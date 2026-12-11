@@ -8,7 +8,7 @@
 
 use loro::{TreeID, TreeParentId};
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{BlockType, ListStyle};
 
@@ -27,7 +27,7 @@ pub(super) fn parent_of(tree: &loro::LoroTree, id: &TreeID) -> Option<TreeID> {
 
 /// The block just before `id` among its siblings, or `None` when it is first.
 pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<TreeID> {
-    let siblings = doc::children_of(tree, parent_of(tree, id));
+    let siblings = document::children_of(tree, parent_of(tree, id));
     let here = siblings.iter().position(|sibling| sibling == id)?;
     siblings.get(here.checked_sub(1)?).copied()
 }
@@ -36,8 +36,8 @@ impl ProseState {
     /// The marker a live list item carries, for a test and for the view.
     #[must_use]
     pub fn list_style_of(&self, id: &crate::message::BlockId) -> Option<ListStyle> {
-        doc::list_style_of(
-            &doc::blocks(&self.doc),
+        document::list_style_of(
+            &document::blocks(&self.doc),
             &crate::logic::outcome::tree_id(*id),
         )
     }
@@ -49,24 +49,24 @@ impl ProseState {
     /// value, so a key that no longer applies is deleted rather than left at a
     /// stale one (`PROSE-096`).
     pub(super) fn write_list_style(
-        attrs: &doc::Fields<doc::AttrKey>,
+        attrs: &document::Fields<document::AttrKey>,
         style: ListStyle,
-    ) -> Result<(), doc::WriteError> {
+    ) -> Result<(), document::WriteError> {
         match style {
             ListStyle::Bullet => {
-                attrs.insert(doc::AttrKey::Marker, 0_i64)?;
-                attrs.delete(doc::AttrKey::Spelling)?;
-                attrs.delete(doc::AttrKey::Ticked)?;
+                attrs.insert(document::AttrKey::Marker, 0_i64)?;
+                attrs.delete(document::AttrKey::Spelling)?;
+                attrs.delete(document::AttrKey::Ticked)?;
             }
             ListStyle::Ordered(ordered) => {
-                attrs.insert(doc::AttrKey::Marker, 1_i64)?;
-                attrs.insert(doc::AttrKey::Spelling, i64::from(ordered.code()))?;
-                attrs.delete(doc::AttrKey::Ticked)?;
+                attrs.insert(document::AttrKey::Marker, 1_i64)?;
+                attrs.insert(document::AttrKey::Spelling, i64::from(ordered.code()))?;
+                attrs.delete(document::AttrKey::Ticked)?;
             }
             ListStyle::Todo(ticked) => {
-                attrs.insert(doc::AttrKey::Marker, 2_i64)?;
-                attrs.delete(doc::AttrKey::Spelling)?;
-                attrs.insert(doc::AttrKey::Ticked, ticked.is_done())?;
+                attrs.insert(document::AttrKey::Marker, 2_i64)?;
+                attrs.delete(document::AttrKey::Spelling)?;
+                attrs.insert(document::AttrKey::Ticked, ticked.is_done())?;
             }
         }
         Ok(())
@@ -78,15 +78,17 @@ impl ProseState {
     /// (`PROSE-FEAT-141`). Changing one item's marker may break a numbering run
     /// in two, which is read back rather than written (`PROSE-FEAT-026`).
     pub(super) fn set_list_style(&mut self, id: &TreeID, style: ListStyle) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, id) != Some(BlockType::ListItem) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, id) != Some(BlockType::ListItem) {
             return Self::err_no_block(id);
         }
-        let Some(node) = doc::node_of(&tree, id) else {
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
-        let Some(attrs) = doc::attrs_at(&node) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused));
+        let Some(attrs) = document::attrs_at(&node) else {
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
+            ));
         };
         if let Err(e) = Self::write_list_style(&attrs, style) {
             return Self::err_write(e);
@@ -101,14 +103,14 @@ impl ProseState {
     /// become its parent. The command is refused and reported there, rather
     /// than silently dropped (`PROSE-FEAT-028`).
     pub(super) fn indent_list(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, id) != Some(BlockType::ListItem) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, id) != Some(BlockType::ListItem) {
             return Self::err_no_block(id);
         }
         let Some(previous) = previous_sibling(&tree, id) else {
             return Self::err_nesting();
         };
-        if doc::block_type_of(&tree, &previous) != Some(BlockType::ListItem) {
+        if document::block_type_of(&tree, &previous) != Some(BlockType::ListItem) {
             return Self::err_nesting();
         }
         if let Err(e) = tree.mov(*id, TreeParentId::Node(previous)) {
@@ -125,12 +127,12 @@ impl ProseState {
     /// already at the top level. It becomes an ordinary paragraph, which is how
     /// a user leaves a list. Its text stays (`PROSE-FEAT-146`).
     pub(super) fn unindent_list(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, id) != Some(BlockType::ListItem) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, id) != Some(BlockType::ListItem) {
             return Self::err_no_block(id);
         }
         let parent = parent_of(&tree, id)
-            .filter(|parent| doc::block_type_of(&tree, parent) == Some(BlockType::ListItem));
+            .filter(|parent| document::block_type_of(&tree, parent) == Some(BlockType::ListItem));
         let Some(parent) = parent else {
             return self.leave_the_list(id);
         };
@@ -143,14 +145,17 @@ impl ProseState {
     /// Turn a top-level item into an ordinary paragraph, keeping its text and
     /// its place (`PROSE-FEAT-027`).
     fn leave_the_list(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
-        if let Err(e) = node.insert(doc::NodeKey::Type, i64::from(BlockType::Paragraph.code())) {
+        if let Err(e) = node.insert(
+            document::NodeKey::Type,
+            i64::from(BlockType::Paragraph.code()),
+        ) {
             return Self::err_write(e);
         }
-        if let Err(e) = node.delete(doc::NodeKey::Attrs) {
+        if let Err(e) = node.delete(document::NodeKey::Attrs) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())

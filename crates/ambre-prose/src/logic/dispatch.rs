@@ -4,8 +4,8 @@
 
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
+use crate::logic::document::mark;
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::mark;
 use crate::message::ProseImport;
 use crate::message::{ProseCommand, ProseEvent, ProseRefusal};
 use ambre_bus::interop::InteropRequest;

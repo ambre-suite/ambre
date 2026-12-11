@@ -180,7 +180,8 @@ pub fn resized(from: PictureBox, handle: PictureHandle, moved: Size<Px<Doc>>) ->
         side(handle.across(), from.size.width, moved.width).max(MIN_SIDE),
         side(handle.down(), from.size.height, moved.height).max(MIN_SIDE),
     );
-    let locked = crate::picture::locked_size(asked, from.size, handle.lock(), None);
+    let locked =
+        crate::logic::document::picture::locked_size(asked, from.size, handle.lock(), None);
     // The document stores whole pixels, so the box drawn is the box stored.
     let size = Size::new(
         locked.width.max(MIN_SIDE).round(),

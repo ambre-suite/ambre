@@ -5,10 +5,10 @@
 //! one undo takes the file back (`PROSE-IO-051`).
 
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
-use crate::comment;
-use crate::doc;
 use crate::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::ProseState;
+use crate::logic::document;
+use crate::logic::document::comment;
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
@@ -50,13 +50,13 @@ impl ImportWriter {
     /// A write after the last block of `state`, read once: nothing writes
     /// the document between two slices (`PROSE-IO-100`).
     pub(in crate::logic) fn start(state: &ProseState) -> Self {
-        let tree = doc::blocks(&state.doc);
-        let roots = doc::roots(&tree);
+        let tree = document::blocks(&state.doc);
+        let roots = document::roots(&tree);
         let blank = match roots.as_slice() {
             [only]
-                if doc::block_type_of(&tree, only) == Some(BlockType::Paragraph)
-                    && doc::get_block_text(&state.doc, only).is_empty()
-                    && doc::children_of(&tree, Some(*only)).is_empty() =>
+                if document::block_type_of(&tree, only) == Some(BlockType::Paragraph)
+                    && document::get_block_text(&state.doc, only).is_empty()
+                    && document::children_of(&tree, Some(*only)).is_empty() =>
             {
                 Some(*only)
             }
@@ -117,7 +117,7 @@ impl ImportWriter {
         for run in runs {
             let end = at + Len::<DocChar>::of(run.text.chars().count());
             for (key, value) in &run.marks {
-                if key.root() != crate::mark::MarkRoot::Comment.as_str() {
+                if key.root() != crate::logic::document::mark::MarkRoot::Comment.as_str() {
                     continue;
                 }
                 let LoroValue::String(id) = value else {
@@ -229,40 +229,44 @@ impl ProseState {
         &self,
         annotations: &ImportAnnotations,
         anchors: &HashMap<Id<Comment>, comment::Span>,
-    ) -> Result<(), doc::WriteError> {
-        let user = self.my_user_id.ok_or(doc::WriteError::NoIdentity)?;
+    ) -> Result<(), document::WriteError> {
+        let user = self.my_user_id.ok_or(document::WriteError::NoIdentity)?;
         for (id, thread) in annotations.ids.threads.iter().zip(&annotations.comments) {
             let Some(span) = anchors.get(id).copied() else {
                 continue;
             };
             let entry = self.write_thread(id, span)?;
             entry.insert(
-                doc::AnnotKey::Resolved,
+                document::AnnotKey::Resolved,
                 thread.resolved == ambre_core::ThreadState::Resolved,
             )?;
-            let replies = comment::replies_of(&entry)
-                .ok_or(doc::WriteError::Refused(doc::RefusalCause::NoReplyList))?;
+            let replies = comment::replies_of(&entry).ok_or(document::WriteError::Refused(
+                document::RefusalCause::NoReplyList,
+            ))?;
             for reply in &thread.replies {
                 let map = replies
                     .push_container(loro::LoroMap::new())
-                    .map(doc::Fields::<doc::ReplyKey>::new)?;
+                    .map(document::Fields::<document::ReplyKey>::new)?;
                 map.insert(
-                    doc::ReplyKey::Id,
+                    document::ReplyKey::Id,
                     self.ids.mint::<Id<Reply>>().to_hyphenated(),
                 )?;
-                map.insert(doc::ReplyKey::Author, author_text(reply.author.as_ref()))?;
-                map.insert(doc::ReplyKey::User, user.to_string())?;
+                map.insert(
+                    document::ReplyKey::Author,
+                    author_text(reply.author.as_ref()),
+                )?;
+                map.insert(document::ReplyKey::User, user.to_string())?;
                 let created = reply.created_at.unwrap_or(annotations.now);
-                map.insert(doc::ReplyKey::Created, created.to_i64_saturating())?;
-                let body = map.insert_container(doc::ReplyKey::Text, loro::LoroText::new())?;
+                map.insert(document::ReplyKey::Created, created.to_i64_saturating())?;
+                let body = map.insert_container(document::ReplyKey::Text, loro::LoroText::new())?;
                 body.insert(0, &reply.text)?;
             }
         }
         #[cfg(test)]
         if crate::logic::sliced::fault::strikes_after_threads() {
-            return Err(doc::WriteError::Engine(loro::LoroError::LockError));
+            return Err(document::WriteError::Engine(loro::LoroError::LockError));
         }
-        let annots = doc::annots(&self.doc);
+        let annots = document::annots(&self.doc);
         for (id, suggestion) in annotations
             .ids
             .suggestions
@@ -271,13 +275,16 @@ impl ProseState {
         {
             let entry = annots
                 .insert_container(&id.to_hyphenated(), loro::LoroMap::new())
-                .map(doc::Fields::<doc::AnnotKey>::new)?;
-            entry.insert(doc::AnnotKey::Kind, doc::AnnotKind::Suggestion.as_str())?;
+                .map(document::Fields::<document::AnnotKey>::new)?;
             entry.insert(
-                doc::AnnotKey::Author,
+                document::AnnotKey::Kind,
+                document::AnnotKind::Suggestion.as_str(),
+            )?;
+            entry.insert(
+                document::AnnotKey::Author,
                 author_text(suggestion.author.as_ref()),
             )?;
-            entry.insert(doc::AnnotKey::User, user.to_string())?;
+            entry.insert(document::AnnotKey::User, user.to_string())?;
         }
         Ok(())
     }
@@ -345,7 +352,7 @@ impl ProseState {
         for op in ops.get_mut(start..end).unwrap_or_default() {
             #[cfg(test)]
             if crate::logic::sliced::fault::strikes(writer.written()) {
-                return Err(Self::err_write(doc::WriteError::Engine(
+                return Err(Self::err_write(document::WriteError::Engine(
                     loro::LoroError::LockError,
                 )));
             }
@@ -393,12 +400,12 @@ impl ProseState {
             } = op
             && !last.contains_key(&parent)
             && let Some(cell) = parent_id
-            && let Some(first) = doc::children_of(&doc::blocks(&self.doc), Some(cell))
+            && let Some(first) = document::children_of(&document::blocks(&self.doc), Some(cell))
                 .first()
                 .copied()
         {
             if let Err(e) = write_runs(
-                &doc::get_block_text(&self.doc, &first),
+                &document::get_block_text(&self.doc, &first),
                 Pos::<DocChar>::ZERO,
                 runs,
             ) {
@@ -427,7 +434,7 @@ impl ProseState {
                 }
                 if init.block_type().has_body()
                     && let Err(e) = write_runs(
-                        &doc::get_block_text(&self.doc, &id),
+                        &document::get_block_text(&self.doc, &id),
                         Pos::<DocChar>::ZERO,
                         runs,
                     )
@@ -438,7 +445,7 @@ impl ProseState {
             }
             ImportOp::Table { rows, cols, .. } => {
                 let id = self.mint_table(parent_id, after, *rows, *cols)?;
-                if let Some(grid) = Grid::read(&doc::blocks(&self.doc), &id) {
+                if let Some(grid) = Grid::read(&document::blocks(&self.doc), &id) {
                     grids.insert(Pos::<Op>::from_usize(minted.len()), grid);
                 }
                 id
@@ -473,7 +480,7 @@ impl ProseState {
         writer: &mut ImportWriter,
     ) -> Result<HashMap<Id<Comment>, comment::Span>, ProseOutcome> {
         if let Some(blank) = writer.blank {
-            if let Err(e) = doc::hide_block(&self.doc, &doc::blocks(&self.doc), &blank) {
+            if let Err(e) = document::hide_block(&self.doc, &document::blocks(&self.doc), &blank) {
                 return Err(Self::err_write(e));
             }
             writer.hidden = Some(blank);
@@ -494,20 +501,20 @@ impl ProseState {
         &self,
         writer: &ImportWriter,
         annotations: Option<&ImportAnnotations>,
-    ) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
         for root in &writer.roots {
-            if doc::node_of(&tree, root).is_some() {
-                doc::hide_block(&self.doc, &tree, root)?;
+            if document::node_of(&tree, root).is_some() {
+                document::hide_block(&self.doc, &tree, root)?;
             }
         }
         if let Some(blank) = writer.hidden {
-            doc::Fields::new(tree.get_meta(blank)?).delete(doc::NodeKey::Hidden)?;
+            document::Fields::new(tree.get_meta(blank)?).delete(document::NodeKey::Hidden)?;
         }
         let Some(annotations) = annotations else {
             return Ok(());
         };
-        let annots = doc::annots(&self.doc);
+        let annots = document::annots(&self.doc);
         let keys = annotations
             .ids
             .threads

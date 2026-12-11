@@ -60,7 +60,7 @@ pub(crate) struct Anchor<V> {
 pub(crate) fn anchors<V: Clone>(
     document: &LoroDoc,
     roots: &Roots,
-    root: crate::mark::MarkRoot,
+    root: crate::logic::document::mark::MarkRoot,
     parse: impl Fn(&str) -> Option<V>,
 ) -> Vec<Anchor<V>> {
     let key = root.as_str();

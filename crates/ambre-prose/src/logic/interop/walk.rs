@@ -2,22 +2,22 @@
 //! writer (`PROSE-IO-046`).
 
 use super::build::cell_styled;
-use crate::doc::{self, StoredLevel};
 use crate::interop::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
     IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
     ProseIr, Referencing,
 };
 use crate::logic::ProseState;
+use crate::logic::document::mark::MarkRoot;
+use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::{MarkedRun, body_span, marked_runs};
-use crate::mark::MarkRoot;
 use crate::message::{AnchorState, ProseEvent, SuggestionKind};
 use crate::message::{
     BlockType, ExportFormat, FootnoteCall, HeadingLevel, InteropError, ListStyle, OrderedStyle,
 };
-use crate::{comment, suggest};
+use crate::{logic::document::comment, logic::document::suggest};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::Flag as _;
 use ambre_core::id::{Comment, Footnote, Id, Suggestion};
@@ -41,7 +41,10 @@ pub(in crate::logic) const fn image_align(
 /// A picture of the document as the form holds it, with the bytes the
 /// export fetched. One the media flow did not answer goes out without, and
 /// the writer puts a placeholder in its place (`PROSE-IO-008`).
-fn ir_image(record: &crate::picture::ImageRecord, maps: &WalkMaps) -> ambre_prose_form::IrImage {
+fn ir_image(
+    record: &crate::logic::document::picture::ImageRecord,
+    maps: &WalkMaps,
+) -> ambre_prose_form::IrImage {
     let pt = |px: ambre_core::Px<ambre_core::Doc>| {
         ambre_core::PrintLength::<ambre_core::Pt>::new(px.get() * 72.0 / 96.0)
     };
@@ -51,7 +54,7 @@ fn ir_image(record: &crate::picture::ImageRecord, maps: &WalkMaps) -> ambre_pros
         .and_then(|address| maps.pictures.get(address))
         .and_then(|data| {
             Some(ambre_prose_form::IrImageBytes {
-                format: crate::picture::file_format(data)?,
+                format: crate::logic::document::picture::file_format(data)?,
                 data: data.clone().into_role(),
             })
         });
@@ -134,9 +137,11 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     };
     let raw = raw.as_str();
     match root {
-        MarkRoot::Ink => look.color = crate::mark::parse_color(raw).ok(),
-        MarkRoot::Highlight => look.background = crate::mark::parse_color(raw).ok(),
-        MarkRoot::FontSize => look.font_size = crate::mark::read_font_size(raw),
+        MarkRoot::Ink => look.color = crate::logic::document::mark::parse_color(raw).ok(),
+        MarkRoot::Highlight => {
+            look.background = crate::logic::document::mark::parse_color(raw).ok()
+        }
+        MarkRoot::FontSize => look.font_size = crate::logic::document::mark::read_font_size(raw),
         MarkRoot::FontFamily => look.font_family = Some(ambre_core::FontFamily::from_label(raw)),
         _ => return false,
     }
@@ -169,9 +174,9 @@ fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             "i" => out.italic = ambre_core::Slant::Italic,
             "u" => out.underline = ambre_core::Underline::Underlined,
             "s" => out.strikethrough = ambre_core::Strikethrough::Struck,
-            "sup" => out.superscript = crate::mark::Superscript::Raised,
-            "sub" => out.subscript = crate::mark::Subscript::Lowered,
-            "c" => out.code = crate::mark::InlineCode::Code,
+            "sup" => out.superscript = crate::logic::document::mark::Superscript::Raised,
+            "sub" => out.subscript = crate::logic::document::mark::Subscript::Lowered,
+            "c" => out.code = crate::logic::document::mark::InlineCode::Code,
             "a" => {
                 if let LoroValue::String(url) = value {
                     out.link = Some(ambre_core::LinkUrl::new(url.to_string()));
@@ -223,15 +228,15 @@ impl ProseState {
     /// Start the walk: the annotations, the footnotes and the meta, then the
     /// top-level blocks left to walk.
     pub(in crate::logic) fn walk_start(&self) -> Walk {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let (comments, suggestions, mut maps) = self.walk_annotations();
-        maps.notes = crate::note::ordinals(&self.doc, &self.roots)
+        maps.notes = crate::logic::document::note::ordinals(&self.doc, &self.roots)
             .into_iter()
             .collect();
-        let bands = doc::read_bands(&self.doc, &self.roots);
+        let bands = document::read_bands(&self.doc, &self.roots);
         let mut footnotes = Vec::new();
-        for (id, ordinal) in crate::note::ordinals(&self.doc, &self.roots) {
-            if let Some(body) = crate::note::body(&self.doc, &self.roots, &id) {
+        for (id, ordinal) in crate::logic::document::note::ordinals(&self.doc, &self.roots) {
+            if let Some(body) = crate::logic::document::note::body(&self.doc, &self.roots, &id) {
                 let runs = marked_runs(&body, body_span(&body))
                     .into_iter()
                     .map(|run| ir_run(run, &maps))
@@ -239,8 +244,8 @@ impl ProseState {
                 footnotes.push(IrFootnote { ordinal, runs });
             }
         }
-        let title = doc::read_title(&self.doc, &self.roots);
-        let roots = doc::roots(&tree);
+        let title = document::read_title(&self.doc, &self.roots);
+        let roots = document::roots(&tree);
         Walk {
             ir: ProseIr {
                 meta: IrMeta {
@@ -264,7 +269,7 @@ impl ProseState {
     /// Walk at most `room` top-level blocks of `walk`, each with what it
     /// nests. Answers how many it walked.
     pub(in crate::logic) fn walk_roots(&self, walk: &mut Walk, room: Count<Steps>) -> Count<Steps> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Walk {
             ir,
             maps,
@@ -330,8 +335,8 @@ impl ProseState {
         maps: &WalkMaps,
     ) -> Vec<IrBlock> {
         let ids = match parent {
-            None => doc::roots(tree),
-            Some(parent) => doc::children_of(tree, Some(parent)),
+            None => document::roots(tree),
+            Some(parent) => document::children_of(tree, Some(parent)),
         };
         ids.into_iter()
             .filter_map(|id| self.walk_block(tree, id, maps))
@@ -349,24 +354,26 @@ impl ProseState {
                 })
                 .unwrap_or_default()
         };
-        Some(match doc::block_type_of(tree, &id)? {
+        Some(match document::block_type_of(tree, &id)? {
             BlockType::Paragraph => IrBlock::Paragraph {
                 styled: OwnStyle::from_bool(
-                    !doc::read_paragraph_style(tree, &id).is_empty()
-                        || doc::style_of(tree, &id).is_some_and(|style| {
-                            doc::BuiltInStyle::of(&style) != Some(doc::BuiltInStyle::Body)
+                    !document::read_paragraph_style(tree, &id).is_empty()
+                        || document::style_of(tree, &id).is_some_and(|style| {
+                            document::BuiltInStyle::of(&style) != Some(document::BuiltInStyle::Body)
                         }),
                 ),
                 runs: runs(),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
-                level: doc::heading_level_of(tree, &id)
+                level: document::heading_level_of(tree, &id)
                     .unwrap_or(StoredLevel::of(HeadingLevel::H1)),
                 runs: runs(),
             },
             BlockType::ListItem => IrBlock::ListItem {
-                style: ir_list_style(doc::list_style_of(tree, &id).unwrap_or(ListStyle::Bullet)),
+                style: ir_list_style(
+                    document::list_style_of(tree, &id).unwrap_or(ListStyle::Bullet),
+                ),
                 runs: runs(),
                 children: self.walk_children(tree, Some(id), maps),
             },
@@ -377,7 +384,7 @@ impl ProseState {
             BlockType::Table => {
                 let grid = Grid::read(tree, &id)?;
                 IrBlock::Table {
-                    merged: Merging::from_bool(!doc::regions(tree, &id).is_empty()),
+                    merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
                         .iter()
@@ -395,7 +402,7 @@ impl ProseState {
             }
             BlockType::TableRow | BlockType::TableCell => return None,
             BlockType::Image => IrBlock::Image(Box::new(ir_image(
-                &crate::picture::read_image(tree, &id)?,
+                &crate::logic::document::picture::read_image(tree, &id)?,
                 maps,
             ))),
             BlockType::PageBreak => IrBlock::PageBreak,
@@ -410,9 +417,9 @@ impl ProseState {
     pub(in crate::logic) fn export_document(&self, format: ExportFormat) -> ProseOutcome {
         match format {
             // The native file is the Logic dispatcher's (`PROSE-IO-028`).
-            ExportFormat::Ambre => {
-                Self::err_write(doc::WriteError::Refused(doc::RefusalCause::FileByLogic))
-            }
+            ExportFormat::Ambre => Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::FileByLogic,
+            )),
             ExportFormat::Markdown(_)
             | ExportFormat::Html(_)
             | ExportFormat::Word(_)

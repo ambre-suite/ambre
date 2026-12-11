@@ -143,8 +143,8 @@ the algorithm is `features/ambre-spec-prose-pagination.md section 2`. The engine
 There is no command that edits an entry, because there is no entry to edit: an entry is changed by
 changing the heading it reads.
 
-**Code:** `crates/ambre-prose/src/toc.rs` holds the build; `logic/derived.rs` holds the commands;
-`layout/reflow.rs` holds the settling; `view/mod.rs` follows an entry.
+**Code:** `crates/ambre-prose/src/logic/document/toc.rs` holds the build; `logic/derived.rs` holds
+the commands; `layout/reflow.rs` holds the settling; `ui/mod.rs` follows an entry.
 
 ---
 

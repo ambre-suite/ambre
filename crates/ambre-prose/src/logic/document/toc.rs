@@ -14,12 +14,12 @@ use std::collections::HashMap;
 
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 
-use crate::doc;
 use crate::layout::place::BlockLayout;
 use crate::logic::Roots;
+use crate::logic::document;
+use crate::logic::document::numbering;
 use crate::logic::outcome::block_id;
 use crate::message::{BlockType, Page, TableOfContents, TocEntry};
-use crate::numbering;
 
 /// The entries one table of contents lists (`PROSE-FEAT-003`).
 ///
@@ -35,18 +35,18 @@ pub fn build(
     toc: &TreeID,
     pages: &HashMap<TreeID, Ordinal<Page>>,
 ) -> Option<TableOfContents> {
-    let doc::TocSettings {
+    let document::TocSettings {
         max_level,
         numbered,
-    } = doc::toc_settings(tree, toc)?;
+    } = document::toc_settings(tree, toc)?;
     let entries = numbering::heading_numbers(tree)
         .into_iter()
         .filter_map(|(heading, number)| {
-            let level = doc::heading_level_of(tree, &heading)?.clamped();
+            let level = document::heading_level_of(tree, &heading)?.clamped();
             (level <= max_level).then(|| TocEntry {
                 block_id: block_id(heading),
                 level,
-                text: doc::get_block_text(document, &heading).to_string(),
+                text: document::get_block_text(document, &heading).to_string(),
                 heading_number: numbered.is_numbered().then_some(number),
                 page: pages.get(&heading).copied(),
             })
@@ -70,13 +70,13 @@ pub(crate) fn all(
     roots: &Roots,
     blocks: &[BlockLayout],
 ) -> Vec<(TreeID, TableOfContents)> {
-    let Some(tree) = doc::blocks_read(document, roots) else {
+    let Some(tree) = document::blocks_read(document, roots) else {
         return Vec::new();
     };
     let pages = heading_pages(&tree, blocks);
     tree.nodes()
         .into_iter()
-        .filter(|id| doc::block_type_of(&tree, id) == Some(BlockType::Toc))
+        .filter(|id| document::block_type_of(&tree, id) == Some(BlockType::Toc))
         .filter_map(|id| Some((id, build(document, &tree, &id, &pages)?)))
         .collect()
 }
@@ -91,7 +91,7 @@ pub(crate) fn one(
     blocks: &[BlockLayout],
     toc: &TreeID,
 ) -> Option<TableOfContents> {
-    let tree = doc::blocks_read(document, roots)?;
+    let tree = document::blocks_read(document, roots)?;
     build(document, &tree, toc, &heading_pages(&tree, blocks))
 }
 

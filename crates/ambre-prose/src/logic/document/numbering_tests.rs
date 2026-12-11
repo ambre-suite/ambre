@@ -19,19 +19,20 @@ fn heading(state: &mut ProseState, level: u8) -> BlockId {
 /// Write a level no command can carry, the way an import leaves one
 /// (`PROSE-FEAT-094`).
 fn store_raw_level(state: &ProseState, id: &BlockId, level: i64) {
-    let tree = doc::blocks(state.document());
-    let node = doc::node_of(&tree, &crate::logic::outcome::tree_id(*id)).expect("a live block");
-    let attrs = doc::attrs_at(&node).expect("the attribute map");
+    let tree = document::blocks(state.document());
+    let node =
+        document::node_of(&tree, &crate::logic::outcome::tree_id(*id)).expect("a live block");
+    let attrs = document::attrs_at(&node).expect("the attribute map");
     attrs
-        .insert(doc::AttrKey::Level, level)
+        .insert(document::AttrKey::Level, level)
         .expect("the level is stored");
     state.document().commit();
 }
 
 /// Everything the document stores on one block.
 fn stored(state: &ProseState, id: &BlockId) -> loro::LoroValue {
-    let tree = doc::blocks(state.document());
-    doc::node_of(&tree, &crate::logic::outcome::tree_id(*id))
+    let tree = document::blocks(state.document());
+    document::node_of(&tree, &crate::logic::outcome::tree_id(*id))
         .expect("a live block")
         .map()
         .get_deep_value()
@@ -39,7 +40,7 @@ fn stored(state: &ProseState, id: &BlockId) -> loro::LoroValue {
 
 /// The numbers of the document, in document order.
 fn numbers(state: &ProseState) -> Vec<Vec<u32>> {
-    heading_numbers(&doc::blocks(state.document()))
+    heading_numbers(&document::blocks(state.document()))
         .into_iter()
         .map(|(_, number)| number.parts().to_vec())
         .collect()
@@ -106,11 +107,13 @@ fn a_level_outside_the_range_is_numbered_at_the_nearest_one() {
     // Zero numbers as a level one, and nine as a level six under it.
     assert_eq!(numbers(&state), vec![vec![1], vec![1, 0, 0, 0, 0, 1]]);
     assert_eq!(
-        state.heading_level_of(&low).map(doc::StoredLevel::get),
+        state.heading_level_of(&low).map(document::StoredLevel::get),
         Some(0)
     );
     assert_eq!(
-        state.heading_level_of(&high).map(doc::StoredLevel::get),
+        state
+            .heading_level_of(&high)
+            .map(document::StoredLevel::get),
         Some(9)
     );
 }
@@ -130,7 +133,7 @@ fn numbering_leaves_the_document_untouched() {
     let before = state.document().get_deep_value();
     let _ = numbers(&state);
     let _ = compute_heading_number(
-        &doc::blocks(state.document()),
+        &document::blocks(state.document()),
         &crate::logic::outcome::tree_id(state.root_blocks()[1]),
     );
     assert_eq!(state.document().get_deep_value(), before);
@@ -144,7 +147,7 @@ fn one_heading_reads_the_same_number_as_the_walk() {
     for level in [1, 2, 2, 1] {
         heading(&mut state, level);
     }
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     for (id, number) in heading_numbers(&tree) {
         assert_eq!(compute_heading_number(&tree, &id), Some(number));
     }
@@ -156,7 +159,7 @@ fn a_block_that_is_no_heading_has_no_number() {
     let mut state = ProseState::new().expect("a document is built");
     let paragraph = state.root_blocks()[0];
     heading(&mut state, 1);
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     assert!(
         compute_heading_number(&tree, &crate::logic::outcome::tree_id(paragraph)).is_none(),
         "a paragraph carries no heading number"
@@ -190,7 +193,7 @@ fn paragraph(state: &mut ProseState) -> BlockId {
 /// The ordinal of one block.
 fn ordinal(state: &ProseState, id: &BlockId) -> Option<u32> {
     compute_ordinal(
-        &doc::blocks(state.document()),
+        &document::blocks(state.document()),
         &crate::logic::outcome::tree_id(*id),
     )
     .map(Ordinal::<ListItem>::get)
@@ -242,7 +245,7 @@ fn a_nested_run_is_numbered_and_measured_on_its_own_level() {
     let second = item(&mut state, DECIMAL);
     state.handle_command(ProseCommand::IndentList { block_id: second });
 
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     assert_eq!(
         list_depth(&tree, &crate::logic::outcome::tree_id(first)),
         Count::<ListDepth>::ZERO

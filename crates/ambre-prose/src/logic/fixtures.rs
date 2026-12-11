@@ -23,7 +23,7 @@ use ambre_core::{
 };
 use loro::{LoroTree, LoroValue, TextDelta, TreeID};
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockInit, HeaderField, HfTarget, ProseCommand, ProseEvent, ProseRefusal};
 
@@ -77,13 +77,13 @@ impl ProseState {
     /// reason.
     #[must_use]
     pub fn canonical_dump(&self) -> String {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let order = self.dump_order(&tree);
         let names = PlaceNames::of(&order);
 
         let mut out = String::from("prose\n");
         for (i, id) in order.iter().enumerate() {
-            let meta = doc::node_of(&tree, id)
+            let meta = document::node_of(&tree, id)
                 .map(|node| node.map().get_deep_value())
                 .unwrap_or(LoroValue::Null);
             let parent = match tree.parent(*id) {
@@ -91,7 +91,7 @@ impl ProseState {
                 _ => "root".to_owned(),
             };
             out.push_str(&format!("[{i}] under {parent} {}\n", render(&meta, &names)));
-            let delta = doc::get_block_text(&self.doc, id).to_delta();
+            let delta = document::get_block_text(&self.doc, id).to_delta();
             if !delta.is_empty() {
                 out.push_str(&format!("[{i}] text {}\n", render_delta(&delta, &names)));
             }
@@ -99,16 +99,16 @@ impl ProseState {
         // A root no operation reached reads as an empty map, as it did
         // opened, and the dump attaches nothing (`PROSE-142`).
         let read = |root| {
-            doc::root_map_read(&self.doc, &self.roots, root).map_or_else(
+            document::root_map_read(&self.doc, &self.roots, root).map_or_else(
                 || LoroValue::Map(Default::default()),
                 |map| map.get_deep_value(),
             )
         };
-        for root in [doc::Root::Meta, doc::Root::Styles] {
+        for root in [document::Root::Meta, document::Root::Styles] {
             let label = root.as_str();
             out.push_str(&format!("{label} {}\n", render(&read(root), &names)));
         }
-        let annots = match read(doc::Root::Annots) {
+        let annots = match read(document::Root::Annots) {
             LoroValue::Map(map) => map
                 .iter()
                 .map(|(k, v)| Annotation {
@@ -139,7 +139,7 @@ impl ProseState {
         // A note in the order its carrier sits in the text.
         let mut notes: Vec<TreeID> = Vec::new();
         for id in order.clone() {
-            for span in doc::get_block_text(&self.doc, &id).to_delta() {
+            for span in document::get_block_text(&self.doc, &id).to_delta() {
                 let TextDelta::Insert {
                     attributes: Some(attributes),
                     ..
@@ -148,9 +148,10 @@ impl ProseState {
                     continue;
                 };
                 if let Some(LoroValue::String(note)) =
-                    attributes.get(crate::mark::MarkRoot::Footnote.as_str())
+                    attributes.get(crate::logic::document::mark::MarkRoot::Footnote.as_str())
                     && let Some(uuid) = Id::<Footnote>::parse_str(note.as_str()).ok()
-                    && let Some(block) = crate::note::block(&self.doc, &self.roots, &uuid)
+                    && let Some(block) =
+                        crate::logic::document::note::block(&self.doc, &self.roots, &uuid)
                 {
                     notes.push(block);
                 }
@@ -171,7 +172,7 @@ fn push_subtree(tree: &LoroTree, root: TreeID, order: &mut Vec<TreeID>) {
             continue;
         }
         order.push(id);
-        let mut children = doc::children_of(tree, Some(id));
+        let mut children = document::children_of(tree, Some(id));
         children.reverse();
         stack.extend(children);
     }
@@ -289,7 +290,9 @@ fn render(value: &LoroValue, names: &PlaceNames) -> String {
                     // Minted per route: the reply is named by its place in
                     // the list, the hiding session by nothing. The walk runs
                     // over every map, so it compares the stored spellings.
-                    _ if k == doc::ReplyKey::Id.as_str() || k == doc::NodeKey::Hidden.as_str() => {
+                    _ if k == document::ReplyKey::Id.as_str()
+                        || k == document::NodeKey::Hidden.as_str() =>
+                    {
                         format!("{k}=<masked>")
                     }
                     _ => format!("{k}={}", render(v, names)),
@@ -493,7 +496,7 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
         },
     )?;
     let table = root_after(&state, body)?;
-    let grid = super::tables::Grid::read(&doc::blocks(&state.doc), &table)
+    let grid = super::tables::Grid::read(&document::blocks(&state.doc), &table)
         .ok_or(FixtureError::Missing("no grid"))?;
     for (row, col, cell_text) in [
         (0, 0, "Region"),
@@ -504,8 +507,8 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
         let cell = grid
             .cell(CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)))
             .ok_or(FixtureError::Missing("no cell"))?;
-        let tree = doc::blocks(&state.doc);
-        let paragraph = *doc::children_of(&tree, Some(cell))
+        let tree = document::blocks(&state.doc);
+        let paragraph = *document::children_of(&tree, Some(cell))
             .first()
             .ok_or(FixtureError::Missing("an empty cell"))?;
         run(

@@ -23,7 +23,7 @@ of this feature: the suggestion converges under one, and it is painted under the
 | `PROSE-FEAT-258` | `INV` | A span MUST be able to carry a suggested insertion mark and a suggested deletion mark at once. | this spec section 3 | `ambre_prose::logic::suggestions::tests::deleting_another_peers_insertion_marks_it_rather_than_removing_it` | none | verified |
 | `PROSE-FEAT-259` | `INV` | A suggestion that crossed a block boundary MUST be held as several marked spans sharing one identity. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_deletion_across_a_break_is_one_suggestion_and_one_accept` | none | verified |
 | `PROSE-FEAT-260` | `INV` | The peer owning a marked span MUST be read from the annotation entry the mark points at, never inferred from where the span sits. | this spec section 3 | `ambre_prose::logic::suggestions::tests::deleting_another_peers_insertion_marks_it_rather_than_removing_it` | none | verified |
-| `PROSE-FEAT-261` | `INV` | The set of pending suggestions MUST be derived from the marks and the annotation entries, never stored beside them. | this spec section 3 | structural -- `ambre_prose::suggest::pending` reads the marks and the entries, and no container holds a list; `ambre_prose::logic::suggestions::tests::an_undo_takes_back_the_whole_suggestion` | none | verified |
+| `PROSE-FEAT-261` | `INV` | The set of pending suggestions MUST be derived from the marks and the annotation entries, never stored beside them. | this spec section 3 | structural -- `ambre_prose::logic::document::suggest::pending` reads the marks and the entries, and no container holds a list; `ambre_prose::logic::suggestions::tests::an_undo_takes_back_the_whole_suggestion` | none | verified |
 | `PROSE-FEAT-262` | `INV` | Every edit intercepted while suggesting MUST carry the intercepting peer's current identity. | this spec section 3 | `ambre_prose::logic::suggestions::tests::typed_text_becomes_a_suggested_insertion_by_its_author`; `ambre_prose::logic::suggestions::tests::a_session_with_no_user_cannot_suggest` | none | verified |
 | `PROSE-FEAT-011` | `CONC` | Track changes MUST converge under concurrent accept and reject of the same suggestion: one outcome, never a half-applied edit. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_concurrent_accept_and_reject_converge_on_one_outcome` | none | verified |
 | `PROSE-UI-051` | `OBS` | A suggested insertion and a suggested deletion MUST be distinguishable in the text itself, not by an affordance the reader has to open. | this spec section 4 | `ambre_prose::ui::paint::tests::an_insertion_is_underlined_and_a_deletion_struck_through` | none | verified |
@@ -200,7 +200,7 @@ accept racing a reject of one suggestion therefore converges on the removal (`PR
 suggestion, derived each time (`PROSE-FEAT-261`). The suggestion commands and the word-count pause
 answer it, never a keystroke.
 
-**Code:** `crates/ambre-prose/src/suggest.rs` reads the suggestions off the document.
+**Code:** `crates/ambre-prose/src/logic/document/suggest.rs` reads the suggestions off the document.
 `crates/ambre-prose/src/logic/suggestions.rs` holds the interception and the five commands.
 
 ---

@@ -12,8 +12,8 @@ use std::collections::HashSet;
 use ambre_core::id::{Footnote, Id};
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
 use crate::message::{FootnoteCall, FootnoteEntry};
 
 /// The entry of footnote `id`, when `annots` holds one of that kind.
@@ -22,36 +22,36 @@ pub(crate) fn entry(
     document: &LoroDoc,
     roots: &Roots,
     id: &Id<Footnote>,
-) -> Option<doc::Fields<doc::AnnotKey>> {
-    let annots = doc::annots_read(document, roots)?;
+) -> Option<document::Fields<document::AnnotKey>> {
+    let annots = document::annots_read(document, roots)?;
     let Some(ValueOrContainer::Container(Container::Map(map))) = annots.get(&id.to_hyphenated())
     else {
         return None;
     };
-    let map = doc::Fields::new(map);
-    (doc::kind_of(&map) == Some(doc::AnnotKind::Footnote)).then_some(map)
+    let map = document::Fields::new(map);
+    (document::kind_of(&map) == Some(document::AnnotKind::Footnote)).then_some(map)
 }
 
 /// The block holding the text of footnote `id`, when its entry names a live
 /// one (`PROSE-FEAT-305`).
 #[must_use]
 pub(crate) fn block(document: &LoroDoc, roots: &Roots, id: &Id<Footnote>) -> Option<TreeID> {
-    let named = doc::read_string(&entry(document, roots, id)?, doc::AnnotKey::NoteBlock)?;
+    let named = document::read_string(&entry(document, roots, id)?, document::AnnotKey::NoteBlock)?;
     let block = TreeID::try_from(named.as_str()).ok()?;
-    let tree = doc::blocks_read(document, roots)?;
-    doc::is_note(&tree, &block).then_some(block)
+    let tree = document::blocks_read(document, roots)?;
+    document::is_note(&tree, &block).then_some(block)
 }
 
 /// The body of footnote `id`: the text of its block.
 #[must_use]
 pub(crate) fn body(document: &LoroDoc, roots: &Roots, id: &Id<Footnote>) -> Option<LoroText> {
-    block(document, roots, id).map(|block| doc::get_block_text(document, &block))
+    block(document, roots, id).map(|block| document::get_block_text(document, &block))
 }
 
 /// Every footnote the document holds, whether a call reaches it or not.
 #[must_use]
 pub(crate) fn all(document: &LoroDoc, roots: &Roots) -> Vec<Id<Footnote>> {
-    let Some(annots) = doc::annots_read(document, roots) else {
+    let Some(annots) = document::annots_read(document, roots) else {
         return Vec::new();
     };
     let mut ids: Vec<Id<Footnote>> = annots
@@ -66,10 +66,16 @@ pub(crate) fn all(document: &LoroDoc, roots: &Roots) -> Vec<Id<Footnote>> {
 /// Every footnote call of the document, in document order, with the note it
 /// names. A call whose value names no note id is left out.
 #[must_use]
-pub(crate) fn footnote_calls(document: &LoroDoc, roots: &Roots) -> Vec<doc::Anchor<Id<Footnote>>> {
-    doc::anchors(document, roots, crate::mark::MarkRoot::Footnote, |value| {
-        Id::<Footnote>::parse_str(value).ok()
-    })
+pub(crate) fn footnote_calls(
+    document: &LoroDoc,
+    roots: &Roots,
+) -> Vec<document::Anchor<Id<Footnote>>> {
+    document::anchors(
+        document,
+        roots,
+        crate::logic::document::mark::MarkRoot::Footnote,
+        |value| Id::<Footnote>::parse_str(value).ok(),
+    )
 }
 
 /// Each reachable note and its number, in the order of its first call

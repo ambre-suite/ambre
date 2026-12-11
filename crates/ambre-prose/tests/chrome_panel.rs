@@ -427,7 +427,7 @@ fn mount_prose_panel(signals: ProseSignals) -> web_sys::Element {
 #[wasm_bindgen_test]
 async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
     use ambre_core::{Mm, PrintLength};
-    use ambre_prose::doc::PageFormat;
+    use ambre_prose::logic::document::PageFormat;
     use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     let wide = PageFormat {
@@ -516,7 +516,7 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
 #[wasm_bindgen_test]
 async fn a_page_control_hands_the_whole_format_to_the_view() {
     use ambre_core::{Mm, PrintLength};
-    use ambre_prose::doc::PageFormat;
+    use ambre_prose::logic::document::PageFormat;
     let signals = ProseSignals::new();
     signals.page.set(Some(PageFormat::default()));
     let root = mount_prose_panel(signals);
@@ -972,7 +972,7 @@ async fn the_suggestion_section_comes_first_with_two_text_actions() {
 /// default styles follow.
 #[wasm_bindgen_test]
 async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles() {
-    use ambre_prose::doc::PageFormat;
+    use ambre_prose::logic::document::PageFormat;
     let signals = ProseSignals::new();
     signals.page.set(Some(PageFormat::default()));
     let root = mount_prose_panel_with_subtitle(signals);
@@ -1021,7 +1021,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     let signals = ProseSignals::new();
     signals
         .page
-        .set(Some(ambre_prose::doc::PageFormat::default()));
+        .set(Some(ambre_prose::logic::document::PageFormat::default()));
     let caret = Some(ambre_core::index::Pos::new(2));
     signals.caret.set(caret);
     let root = mount_prose_panel(signals);
@@ -1521,10 +1521,12 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
 async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
     use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::Other("Noto Serif".to_owned()),
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::Other("Noto Serif".to_owned()),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     selection_with(signals, ambre_prose::message::SelectionValues::default());
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1571,11 +1573,13 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
 async fn with_no_selection_the_panel_shows_the_default_fonts() {
     use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: None,
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: None,
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     let markers = ambre_chrome::reach_markers(&root);
@@ -1610,11 +1614,13 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
     use ambre_prose::message::DefaultFont;
     use ambre_prose::ui::panel::TextValue;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: None,
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: None,
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     let field = "[aria-label=\"Heading font\"]";
@@ -1642,11 +1648,13 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
             ambre_core::FontFamily::Serif
         ))))
     );
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: Some(ambre_core::FontFamily::Serif),
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: Some(ambre_core::FontFamily::Serif),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     leptos::task::tick().await;
     assert_eq!(
         option(3).get_attribute("aria-selected").as_deref(),

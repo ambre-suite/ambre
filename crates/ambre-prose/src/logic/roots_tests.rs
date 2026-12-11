@@ -3,12 +3,12 @@ use ambre_core::id::{Comment, Footnote, Id, Suggestion};
 use loro::{ExportMode, LoroDoc, LoroValue};
 
 use super::Roots;
-use crate::doc::{self, Root};
+use crate::logic::document::{self, Root};
 
 /// A document with operations in `annots` alone: no tree, no `meta`.
 fn annotations_alone() -> LoroDoc {
     let document = LoroDoc::new();
-    doc::annots(&document)
+    document::annots(&document)
         .insert("committed", 1)
         .expect("the map takes a value");
     document.commit();
@@ -17,15 +17,15 @@ fn annotations_alone() -> LoroDoc {
 
 /// Every reader that opens the tree or `meta`, once each.
 fn read_all(document: &LoroDoc, roots: &Roots) {
-    assert!(doc::blocks_read(document, roots).is_none());
-    assert!(doc::meta_read(document, roots).is_none());
-    let _ = doc::read_bands(document, roots);
-    let _ = doc::read_page_format(document, roots);
-    let _ = doc::read_defaults(document, roots);
-    let _ = doc::read_title(document, roots);
-    let _ = doc::read_locale(document, roots);
-    let _ = doc::read_updated_at(document, roots);
-    let count = crate::count::compute_word_count(document, roots);
+    assert!(document::blocks_read(document, roots).is_none());
+    assert!(document::meta_read(document, roots).is_none());
+    let _ = document::read_bands(document, roots);
+    let _ = document::read_page_format(document, roots);
+    let _ = document::read_defaults(document, roots);
+    let _ = document::read_title(document, roots);
+    let _ = document::read_locale(document, roots);
+    let _ = document::read_updated_at(document, roots);
+    let count = crate::logic::document::count::compute_word_count(document, roots);
     assert_eq!(count, crate::message::WordCount::default());
 }
 
@@ -47,7 +47,7 @@ fn a_read_of_a_document_with_no_tree_attaches_no_root() {
     assert!(!roots.holds(Root::Blocks));
     assert!(!roots.holds(Root::Meta));
     // A write still in its transaction: the reads must leave it there.
-    doc::annots(&document)
+    document::annots(&document)
         .insert("pending", 2)
         .expect("the map takes a value");
     let frontiers = document.state_frontiers();
@@ -85,45 +85,47 @@ type Reader = (&'static str, fn(&LoroDoc, &Roots));
 /// references, the links and the tables of contents.
 const TREE_READERS: [Reader; 12] = [
     ("comment::text_blocks", |document, roots| {
-        assert!(crate::comment::text_blocks(document, roots).is_empty());
+        assert!(crate::logic::document::comment::text_blocks(document, roots).is_empty());
     }),
     ("suggest::text_blocks", |document, roots| {
-        assert!(crate::suggest::text_blocks(document, roots).is_empty());
+        assert!(crate::logic::document::suggest::text_blocks(document, roots).is_empty());
     }),
-    ("doc::anchors", |document, roots| {
-        let read = |root| doc::anchors(document, roots, root, |value| Some(value.to_owned()));
-        assert!(read(crate::mark::MarkRoot::Footnote).is_empty());
-        assert!(read(crate::mark::MarkRoot::CrossRef).is_empty());
+    ("document::anchors", |document, roots| {
+        let read = |root| document::anchors(document, roots, root, |value| Some(value.to_owned()));
+        assert!(read(crate::logic::document::mark::MarkRoot::Footnote).is_empty());
+        assert!(read(crate::logic::document::mark::MarkRoot::CrossRef).is_empty());
     }),
     ("note::footnote_calls", |document, roots| {
-        assert!(crate::note::footnote_calls(document, roots).is_empty());
+        assert!(crate::logic::document::note::footnote_calls(document, roots).is_empty());
     }),
     ("note::ordinals", |document, roots| {
-        assert!(crate::note::ordinals(document, roots).is_empty());
+        assert!(crate::logic::document::note::ordinals(document, roots).is_empty());
     }),
     ("comment::threads", |document, roots| {
-        assert!(crate::comment::threads(document, roots).is_empty());
+        assert!(crate::logic::document::comment::threads(document, roots).is_empty());
     }),
     ("suggest::pending", |document, roots| {
-        assert!(crate::suggest::pending(document, roots).is_empty());
+        assert!(crate::logic::document::suggest::pending(document, roots).is_empty());
     }),
     ("link::links", |document, roots| {
-        assert!(crate::link::links(document, roots).is_empty());
+        assert!(crate::logic::document::link::links(document, roots).is_empty());
     }),
     ("xref::resolve", |document, roots| {
         let kind = crate::message::CrossRefKind::HeadingNumber;
         let target = loro::TreeID::new(1, 0);
-        assert!(crate::xref::resolve(document, roots, None, &target, &kind).is_none());
+        assert!(
+            crate::logic::document::xref::resolve(document, roots, None, &target, &kind).is_none()
+        );
     }),
     ("xref::resolve_all", |document, roots| {
-        assert!(crate::xref::resolve_all(document, roots, None).is_empty());
+        assert!(crate::logic::document::xref::resolve_all(document, roots, None).is_empty());
     }),
     ("toc::all", |document, roots| {
-        assert!(crate::toc::all(document, roots, &[]).is_empty());
+        assert!(crate::logic::document::toc::all(document, roots, &[]).is_empty());
     }),
     ("toc::one", |document, roots| {
         let toc = loro::TreeID::new(1, 0);
-        assert!(crate::toc::one(document, roots, &[], &toc).is_none());
+        assert!(crate::logic::document::toc::one(document, roots, &[], &toc).is_none());
     }),
 ];
 
@@ -135,7 +137,7 @@ fn each_tree_reader_leaves_a_document_with_no_tree_as_it_was() {
     for (name, read) in TREE_READERS {
         let document = annotations_alone();
         let roots = Roots::watch(&document);
-        doc::annots(&document)
+        document::annots(&document)
             .insert("pending", 2)
             .expect("the map takes a value");
         let frontiers = document.state_frontiers();
@@ -162,8 +164,8 @@ fn each_tree_reader_leaves_a_document_with_no_tree_as_it_was() {
 /// the tree and `meta`, and no operation in `annots` or `styles`.
 fn text_alone() -> (LoroDoc, Roots) {
     let author = LoroDoc::new();
-    let paragraph = doc::seed(&author).expect("the scaffolding");
-    let _ = doc::get_block_text(&author, &paragraph).insert(0, "one two");
+    let paragraph = document::seed(&author).expect("the scaffolding");
+    let _ = document::get_block_text(&author, &paragraph).insert(0, "one two");
     author.commit();
     let reader = LoroDoc::new();
     let roots = Roots::watch(&reader);
@@ -179,22 +181,22 @@ fn text_alone() -> (LoroDoc, Roots) {
 
 /// Every reader that opens `annots` or `styles`, once each.
 fn read_annotations(document: &LoroDoc, roots: &Roots) {
-    assert!(doc::annots_read(document, roots).is_none());
-    assert!(doc::root_map_read(document, roots, Root::Styles).is_none());
+    assert!(document::annots_read(document, roots).is_none());
+    assert!(document::root_map_read(document, roots, Root::Styles).is_none());
     let note = Id::<Footnote>::mint();
-    assert!(crate::note::entry(document, roots, &note).is_none());
-    assert!(crate::note::block(document, roots, &note).is_none());
-    assert!(crate::note::body(document, roots, &note).is_none());
-    assert!(crate::note::all(document, roots).is_empty());
-    assert!(crate::note::ordinals(document, roots).is_empty());
-    assert!(crate::note::entries(document, roots).is_empty());
+    assert!(crate::logic::document::note::entry(document, roots, &note).is_none());
+    assert!(crate::logic::document::note::block(document, roots, &note).is_none());
+    assert!(crate::logic::document::note::body(document, roots, &note).is_none());
+    assert!(crate::logic::document::note::all(document, roots).is_empty());
+    assert!(crate::logic::document::note::ordinals(document, roots).is_empty());
+    assert!(crate::logic::document::note::entries(document, roots).is_empty());
     let thread = Id::<Comment>::mint();
-    assert!(crate::comment::entry(document, roots, &thread).is_none());
-    assert!(crate::comment::all(document, roots).is_empty());
-    assert!(crate::comment::threads(document, roots).is_empty());
+    assert!(crate::logic::document::comment::entry(document, roots, &thread).is_none());
+    assert!(crate::logic::document::comment::all(document, roots).is_empty());
+    assert!(crate::logic::document::comment::threads(document, roots).is_empty());
     let suggestion = Id::<Suggestion>::mint();
-    assert!(crate::suggest::entry(document, roots, &suggestion).is_none());
-    assert!(crate::suggest::pending(document, roots).is_empty());
+    assert!(crate::logic::document::suggest::entry(document, roots, &suggestion).is_none());
+    assert!(crate::logic::document::suggest::pending(document, roots).is_empty());
 }
 
 /// `PROSE-142`: a read of the annotations and the styles of a document
@@ -208,7 +210,7 @@ fn a_read_of_a_document_with_no_annotations_attaches_no_root() {
     assert!(!roots.holds(Root::Annots));
     assert!(!roots.holds(Root::Styles));
     // A write still in its transaction: the reads must leave it there.
-    doc::root_map(&document, Root::Meta)
+    document::root_map(&document, Root::Meta)
         .insert("pending", 2)
         .expect("the map takes a value");
     let frontiers = document.state_frontiers();
@@ -244,11 +246,11 @@ fn a_written_annotation_reads_through_the_roots() {
     let document = annotations_alone();
     let roots = Roots::watch(&document);
     assert!(roots.holds(Root::Annots));
-    let annots = doc::annots_read(&document, &roots).expect("the dictionary");
+    let annots = document::annots_read(&document, &roots).expect("the dictionary");
     assert_eq!(annots.len(), 1);
     let (text, roots) = text_alone();
     assert!(roots.holds(Root::Blocks));
-    assert!(doc::root_map_read(&text, &roots, Root::Blocks).is_none());
+    assert!(document::root_map_read(&text, &roots, Root::Blocks).is_none());
 }
 
 /// `PROSE-142`: the set follows an import that adds the tree and `meta`,
@@ -273,11 +275,11 @@ fn the_roots_follow_an_import_that_adds_the_tree() {
         )
         .expect("the import");
     assert!(!roots.holds(Root::Blocks), "a map is not the tree");
-    assert!(doc::blocks_read(&reader, &roots).is_none());
+    assert!(document::blocks_read(&reader, &roots).is_none());
 
     let author = LoroDoc::new();
-    let paragraph = doc::seed(&author).expect("the scaffolding");
-    let _ = doc::get_block_text(&author, &paragraph).insert(0, "one two");
+    let paragraph = document::seed(&author).expect("the scaffolding");
+    let _ = document::get_block_text(&author, &paragraph).insert(0, "one two");
     author.commit();
     reader
         .import(
@@ -288,13 +290,13 @@ fn the_roots_follow_an_import_that_adds_the_tree() {
         .expect("the import");
     assert!(roots.holds(Root::Blocks));
     assert!(roots.holds(Root::Meta));
-    assert!(doc::blocks_read(&reader, &roots).is_some());
-    let count = crate::count::compute_word_count(&reader, &roots);
+    assert!(document::blocks_read(&reader, &roots).is_some());
+    let count = crate::logic::document::count::compute_word_count(&reader, &roots);
     assert_eq!(count.words.get(), 2);
 
     let local = annotations_alone();
     let roots = Roots::watch(&local);
-    let _ = doc::seed(&local).expect("the scaffolding");
+    let _ = document::seed(&local).expect("the scaffolding");
     assert!(!roots.holds(Root::Blocks), "no commit yet");
     local.commit();
     assert!(roots.holds(Root::Blocks));
@@ -305,7 +307,7 @@ fn the_roots_follow_an_import_that_adds_the_tree() {
 #[test]
 fn the_roots_follow_a_snapshot_import() {
     let author = LoroDoc::new();
-    let _ = doc::seed(&author).expect("the scaffolding");
+    let _ = document::seed(&author).expect("the scaffolding");
     author.commit();
     let reader = LoroDoc::new();
     let roots = Roots::watch(&reader);

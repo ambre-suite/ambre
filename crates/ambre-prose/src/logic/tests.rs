@@ -5,7 +5,7 @@ use crate::message::{
     BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
     ProseRefusal, RefusedAction,
 };
-use crate::{doc, schema};
+use crate::{logic::document, logic::document::schema};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::{Len, Pos, Span};
 use loro::{ExportMode, LoroDoc};
@@ -84,7 +84,7 @@ fn a_mark_value_the_grammar_refuses_is_not_a_range_failure() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..4),
         key: "fs".into(),
-        value: Some(crate::mark::test_value("huge")),
+        value: Some(crate::logic::document::mark::test_value("huge")),
     });
     let error = refusal(&outcome);
     assert!(matches!(error.refused, RefusedAction::Command(_)));
@@ -133,10 +133,10 @@ fn a_second_export_from_the_same_vector_yields_the_same_bytes() {
 fn a_document_with_its_own_scaffolding(text: &str) -> Vec<u8> {
     let doc = LoroDoc::new();
     ProseState::prepare(&doc);
-    let root = doc::seed(&doc).expect("the scaffolding is written");
+    let root = document::seed(&doc).expect("the scaffolding is written");
     schema::stamp(&doc);
     doc.commit();
-    doc::get_block_text(&doc, &root)
+    document::get_block_text(&doc, &root)
         .insert(0, text)
         .expect("the text is written");
     doc.commit();

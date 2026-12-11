@@ -5,8 +5,8 @@
 use super::blocks::{clip_run, init, len_of, marked};
 use super::html_write;
 use super::payload::{MAGIC, Payload, own_payload};
-use crate::doc::{self, StoredLevel};
 use crate::logic::ProseState;
+use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::text::{marked_runs, write_runs};
 use crate::message::{BlockId, ProseEvent};
@@ -18,12 +18,13 @@ use loro::{TreeID, TreeParentId};
 impl ProseState {
     /// The kind a block pastes back as.
     fn clip_kind(&self, id: &TreeID) -> ClipKind {
-        let tree = doc::blocks(&self.doc);
-        match doc::block_type_of(&tree, id) {
+        let tree = document::blocks(&self.doc);
+        match document::block_type_of(&tree, id) {
             Some(BlockType::Heading) => ClipKind::Heading(
-                doc::heading_level_of(&tree, id).map_or(HeadingLevel::H1, StoredLevel::clamped),
+                document::heading_level_of(&tree, id)
+                    .map_or(HeadingLevel::H1, StoredLevel::clamped),
             ),
-            Some(BlockType::ListItem) => match doc::list_style_of(&tree, id) {
+            Some(BlockType::ListItem) => match document::list_style_of(&tree, id) {
                 Some(ListStyle::Ordered(style)) => ClipKind::Ordered(style),
                 Some(ListStyle::Todo(done)) => ClipKind::Todo(done),
                 _ => ClipKind::Bullet,
@@ -125,14 +126,14 @@ impl ProseState {
         }
         // A table lands beside the caret's block when its parent takes one,
         // and the block sits in no band or note.
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let parent = match tree.parent(at.0) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             _ => None,
         };
         let tables = html.iter().any(|item| matches!(item, ClipItem::Table(_)))
-            && !doc::is_aside(&tree, &at.0)
-            && doc::nesting_allows(&tree, parent, BlockType::Table);
+            && !document::is_aside(&tree, &at.0)
+            && document::nesting_allows(&tree, parent, BlockType::Table);
         if tables {
             return self.paste_items(at, html);
         }
@@ -219,7 +220,7 @@ impl ProseState {
             }]);
         };
         // A band or a note is one block: a paste of several has nowhere to go.
-        if doc::is_aside(&doc::blocks(&self.doc), &at.0) {
+        if document::is_aside(&document::blocks(&self.doc), &at.0) {
             return Self::err_nesting();
         }
         let tail = marked_runs(&body, Span::<DocChar>::new(pos, len));
@@ -241,13 +242,13 @@ impl ProseState {
             if let Err(e) = self.write_init(&id, &init) {
                 return Self::err_write(e);
             }
-            let text = doc::get_block_text(&self.doc, &id);
+            let text = document::get_block_text(&self.doc, &id);
             if let Err(e) = write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)) {
                 return Self::err_write(e);
             }
             previous = id;
         }
-        let text = doc::get_block_text(&self.doc, &previous);
+        let text = document::get_block_text(&self.doc, &previous);
         let offset = len_of(last).as_end();
         if let Err(e) = write_runs(&text, offset, &tail) {
             return Self::err_write(e);
@@ -264,11 +265,11 @@ impl ProseState {
     /// lands as a heading. A typed target, or one whose parent refuses the
     /// type, keeps its own.
     pub(super) fn adopt(&mut self, id: &TreeID, first: &ClipBlock) -> Result<(), ProseOutcome> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let init = init(&first.kind);
         let kind = init.block_type();
         if kind == BlockType::Paragraph
-            || doc::block_type_of(&tree, id) != Some(BlockType::Paragraph)
+            || document::block_type_of(&tree, id) != Some(BlockType::Paragraph)
         {
             return Ok(());
         }
@@ -277,13 +278,13 @@ impl ProseState {
             Some(TreeParentId::Root) => None,
             _ => return Ok(()),
         };
-        if !doc::nesting_allows(&tree, parent, kind) {
+        if !document::nesting_allows(&tree, parent, kind) {
             return Ok(());
         }
-        let Some(node) = doc::node_of(&tree, id) else {
+        let Some(node) = document::node_of(&tree, id) else {
             return Err(Self::err_no_block(id));
         };
-        if let Err(e) = node.insert(doc::NodeKey::Type, i64::from(kind.code())) {
+        if let Err(e) = node.insert(document::NodeKey::Type, i64::from(kind.code())) {
             return Err(Self::err_write(e));
         }
         self.write_init(id, &init).map_err(Self::err_write)

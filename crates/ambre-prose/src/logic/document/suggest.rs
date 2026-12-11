@@ -13,10 +13,10 @@ use ambre_core::id::{self, Id, User};
 use ambre_core::index::{Pos, Span};
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::block_id;
-use crate::mark::MarkRoot;
 use crate::message::MarkKey;
 use crate::message::{Suggestion, SuggestionKind, SuggestionSpan};
 
@@ -48,20 +48,20 @@ pub(crate) fn entry(
     document: &LoroDoc,
     roots: &Roots,
     id: &Id<id::Suggestion>,
-) -> Option<doc::Fields<doc::AnnotKey>> {
-    let annots = doc::annots_read(document, roots)?;
+) -> Option<document::Fields<document::AnnotKey>> {
+    let annots = document::annots_read(document, roots)?;
     let Some(ValueOrContainer::Container(Container::Map(map))) = annots.get(&id.to_hyphenated())
     else {
         return None;
     };
-    let map = doc::Fields::new(map);
-    (doc::kind_of(&map) == Some(doc::AnnotKind::Suggestion)).then_some(map)
+    let map = document::Fields::new(map);
+    (document::kind_of(&map) == Some(document::AnnotKind::Suggestion)).then_some(map)
 }
 
 /// The user an entry names as its author (`PROSE-FEAT-260`).
 #[must_use]
-pub(crate) fn owner(entry: &doc::Fields<doc::AnnotKey>) -> Option<Id<User>> {
-    Id::<User>::parse_str(&doc::read_string(entry, doc::AnnotKey::User)?).ok()
+pub(crate) fn owner(entry: &document::Fields<document::AnnotKey>) -> Option<Id<User>> {
+    Id::<User>::parse_str(&document::read_string(entry, document::AnnotKey::User)?).ok()
 }
 
 /// One run of text under the marks it carries, in its block's own offsets.
@@ -84,7 +84,7 @@ pub(crate) fn runs(
 ) -> Vec<Run> {
     let mut out = Vec::new();
     let mut offset = Pos::<DocChar>::ZERO;
-    for delta in doc::get_block_text(document, block).to_delta() {
+    for delta in document::get_block_text(document, block).to_delta() {
         let loro::TextDelta::Insert { insert, attributes } = delta else {
             continue;
         };
@@ -118,7 +118,10 @@ pub(crate) fn runs(
 /// its expansion. Typed text would then grow a suggestion its typist never
 /// made (`PROSE-FEAT-266`). Only the inserted range is read, so a keystroke
 /// pays for its own characters and not for the block.
-pub(crate) fn strip_inherited(body: &LoroText, span: Span<DocChar>) -> Result<(), doc::WriteError> {
+pub(crate) fn strip_inherited(
+    body: &LoroText,
+    span: Span<DocChar>,
+) -> Result<(), document::WriteError> {
     let (start, end) = (span.start.to_usize(), span.end.to_usize());
     let delta = body.slice_delta(start, end, loro::cursor::PosType::Unicode)?;
     let mut keys: Vec<String> = delta
@@ -188,7 +191,7 @@ pub(crate) fn spans(
 pub(crate) fn text_blocks(document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
     // A document without the tree has no block, and the read attaches
     // nothing (`PROSE-142`).
-    doc::blocks_read(document, roots).map_or_else(Vec::new, |tree| doc::flow(&tree))
+    document::blocks_read(document, roots).map_or_else(Vec::new, |tree| document::flow(&tree))
 }
 
 /// Every pending suggestion: an entry with at least one live span, in the
@@ -216,7 +219,7 @@ pub fn pending(document: &LoroDoc, roots: &Roots) -> Vec<Suggestion> {
         out.push(Suggestion {
             suggestion_id: id,
             kind,
-            author: doc::read_string(&entry, doc::AnnotKey::Author).and_then(|name| {
+            author: document::read_string(&entry, document::AnnotKey::Author).and_then(|name| {
                 ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()
             }),
             user_id,

@@ -1,6 +1,6 @@
 use crate::logic::ProseState;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::ProseOutcome;
-use crate::mark::MarkRoot;
 use crate::message::{
     Align, BlockId, BlockType, ListStyle, ParagraphStyle, ProseCommand, ProseEvent,
 };
@@ -68,7 +68,7 @@ fn refused(outcome: &ProseOutcome) -> bool {
 }
 
 fn value(key: MarkRoot, raw: &str) -> crate::message::MarkValue {
-    crate::mark::validate_value(&key.key(), Some(raw)).expect("a valid value")
+    crate::logic::document::mark::validate_value(&key.key(), Some(raw)).expect("a valid value")
 }
 
 fn mark(
@@ -128,11 +128,11 @@ fn a_colour_a_highlight_and_a_size_reach_the_whole_selection() {
     let read = values(&mut state, anchor, focus);
     assert_eq!(
         read.color,
-        Reading::Uniform(crate::mark::parse_color("#b4530b").ok())
+        Reading::Uniform(crate::logic::document::mark::parse_color("#b4530b").ok())
     );
     assert_eq!(
         read.highlight,
-        Reading::Uniform(crate::mark::parse_color("#ffff00").ok())
+        Reading::Uniform(crate::logic::document::mark::parse_color("#ffff00").ok())
     );
     assert_eq!(
         read.font_size,
@@ -144,7 +144,7 @@ fn a_colour_a_highlight_and_a_size_reach_the_whole_selection() {
         anchor,
         focus,
         key: MarkRoot::FontSize.key(),
-        value: Some(crate::mark::test_value("2000")),
+        value: Some(crate::logic::document::mark::test_value("2000")),
     });
     assert!(refused(&out), "a size past the cap is shown to the author");
     assert!(out.update.is_none());
@@ -199,7 +199,7 @@ fn the_value_command_refuses_a_presence_mark_and_an_anchor() {
             anchor,
             focus,
             key: key.key(),
-            value: Some(crate::mark::test_value("x")),
+            value: Some(crate::logic::document::mark::test_value("x")),
         });
         assert!(refused(&out), "{key:?}");
     }
@@ -525,7 +525,7 @@ fn the_body_font_is_written_and_reaches_every_run() {
     state.handle_command(ProseCommand::Undo);
     assert_eq!(
         state.defaults().font_family,
-        crate::doc::DocDefaults::default().font_family
+        crate::logic::document::DocDefaults::default().font_family
     );
 }
 
@@ -571,7 +571,7 @@ fn the_heading_font_reaches_every_heading_and_no_body_run() {
     let shaped = |state: &ProseState, block: &BlockId| {
         crate::layout::measure::EffectiveStyle::resolve(
             &state.defaults(),
-            &crate::doc::blocks(state.document()),
+            &crate::logic::document::blocks(state.document()),
             &crate::logic::outcome::tree_id(*block),
             ambre_core::Weight::Regular,
         )
@@ -852,7 +852,7 @@ fn a_quote_is_laid_out_italic_and_set_in() {
         },
     });
     let defaults = state.defaults();
-    let tree = crate::doc::blocks(&state.doc);
+    let tree = crate::logic::document::blocks(&state.doc);
     let laid = |block: BlockId| {
         crate::layout::measure::EffectiveStyle::resolve(
             &defaults,
@@ -863,7 +863,10 @@ fn a_quote_is_laid_out_italic_and_set_in() {
     };
     let quote = laid(first);
     assert_eq!(quote.slant, ambre_core::Slant::Italic);
-    assert_eq!(quote.indent_left, crate::doc::QUOTE_INDENT.to_doc_px());
+    assert_eq!(
+        quote.indent_left,
+        crate::logic::document::QUOTE_INDENT.to_doc_px()
+    );
     assert_eq!(
         laid(second).indent_left,
         PrintLength::<Pt>::new(6.0).to_doc_px(),

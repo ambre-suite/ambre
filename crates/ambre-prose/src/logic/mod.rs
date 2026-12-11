@@ -23,6 +23,8 @@ pub use roots::Roots;
 mod derived;
 /// The native container, Prose side.
 mod docfile;
+/// The persisted document: its containers, its keys, its schema, and the reads and pure rules over it.
+pub mod document;
 /// The search session and its two replacements.
 mod find;
 /// The import of an arbitrary form, as the fuzz target drives it.

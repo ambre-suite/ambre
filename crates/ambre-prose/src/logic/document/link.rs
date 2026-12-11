@@ -9,11 +9,11 @@ use crate::message::DocChar;
 use ambre_core::index::Pos;
 use loro::{LoroDoc, LoroValue, TextDelta};
 
-use crate::comment::text_blocks;
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
+use crate::logic::document::comment::text_blocks;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::block_id;
-use crate::mark::MarkRoot;
 use crate::message::LinkSpan;
 use ambre_core::crdt::CrdtName as _;
 
@@ -26,7 +26,7 @@ pub fn links(document: &LoroDoc, roots: &Roots) -> Vec<LinkSpan> {
     for id in text_blocks(document, roots) {
         let block = block_id(id);
         let mut offset = Pos::<DocChar>::ZERO;
-        for delta in doc::get_block_text(document, &id).to_delta() {
+        for delta in document::get_block_text(document, &id).to_delta() {
             let TextDelta::Insert { insert, attributes } = delta else {
                 continue;
             };

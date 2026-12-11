@@ -16,10 +16,11 @@ fn novel(count: usize) -> (LoroDoc, Vec<TreeID>) {
     let text = vec!["word"; 40].join(" ");
     let mut ids = Vec::new();
     for _ in 0..count {
-        let Some(id) = crate::doc::create_block(&document, None, BlockType::Paragraph) else {
+        let Some(id) = crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+        else {
             break;
         };
-        let _ = crate::doc::get_block_text(&document, &id).insert(0, &text);
+        let _ = crate::logic::document::get_block_text(&document, &id).insert(0, &text);
         ids.push(id);
     }
     (document, ids)

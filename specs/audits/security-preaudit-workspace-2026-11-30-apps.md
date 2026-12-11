@@ -1296,8 +1296,8 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W453 -- high -- A cross-reference mark is copied once per character it covers, label included
 
-- **Where:** `crates/ambre-prose/src/doc/anchors.rs:45-86` (`anchors`, the clone at `:73-81`);
-  `crates/ambre-prose/src/xref.rs:60-77` (`decode`), `:96-98`, `:118-135` (`resolve_all`);
+- **Where:** `crates/ambre-prose/src/logic/document/anchors.rs:45-86` (`anchors`, the clone at `:73-81`);
+  `crates/ambre-prose/src/logic/document/xref.rs:60-77` (`decode`), `:96-98`, `:118-135` (`resolve_all`);
   `crates/ambre-prose/src/logic/xrefs.rs:79-84`; `crates/ambre-prose/src/logic/derived.rs:150`;
   `crates/ambre-prose/src/ui/state.rs:1041-1052` (the view asks for a count 500 ms after a change).
 - **Rule:** `PROSE-FEAT-072` fixes the form of the record alone. No row bounds the label, nor
@@ -1321,8 +1321,8 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W454 -- high -- The author of a comment reply and of a suggestion is read from fields the writer fills
 
-- **Where:** `crates/ambre-prose/src/comment.rs:105-120` (`read_reply`);
-  `crates/ambre-prose/src/suggest.rs:60-64` (`owner`), `:212-223` (`pending`);
+- **Where:** `crates/ambre-prose/src/logic/document/comment.rs:105-120` (`read_reply`);
+  `crates/ambre-prose/src/logic/document/suggest.rs:60-64` (`owner`), `:212-223` (`pending`);
   `crates/ambre-prose/src/chrome/mod.rs:326-333`;
   `crates/ambre-prose/src/logic/comments.rs:304-327`;
   `crates/ambre-prose/src/logic/suggestions.rs:389-411`.
@@ -1350,7 +1350,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W455 -- low -- Each read of a block walks its whole chain of parents
 
-- **Where:** `crates/ambre-prose/src/doc/tree.rs:28-33` (`node_of`), `:38-49` (`is_hidden`).
+- **Where:** `crates/ambre-prose/src/logic/document/tree.rs:28-33` (`node_of`), `:38-49` (`is_hidden`).
 - **Rule:** `PROSE-140` bounds the call stack alone.
 - **Path:** Mallory writes D blocks, each the child of the block before. Each `node_of` climbs
   to the root, and the layout calls it several times per block. A full layout costs D squared
@@ -1362,7 +1362,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 ### W456 -- low -- Four walks are quadratic on counts a peer chooses
 
 - **Where:** `crates/ambre-prose/src/logic/mod.rs:1517-1533` (`gone`, a `contains` on a vector
-  per node); `crates/ambre-prose/src/comment.rs:231-238` (`threads`);
+  per node); `crates/ambre-prose/src/logic/document/comment.rs:231-238` (`threads`);
   `crates/ambre-prose/src/logic/tables.rs:112-126`, `:56-63`;
   `crates/ambre-prose/src/layout/place.rs:592-601` with `layout/measure.rs:301-311`.
 - **Rule:** no row found. `PROSE-017` covers termination alone.
@@ -1374,7 +1374,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W457 -- info -- A stored picture size is not held to the display bound, and each reader writes repairs
 
-- **Where:** `crates/ambre-prose/src/picture.rs:498-502` (`read_image`), `:459-465`;
+- **Where:** `crates/ambre-prose/src/logic/document/picture.rs:498-502` (`read_image`), `:459-465`;
   `crates/ambre-prose/src/logic/mod.rs:1180-1184`; `crates/ambre-prose/src/logic/tables.rs:790-795`.
 - **Fact:** a peer stores a width of `1e300`. The test of a finite value runs on the 64-bit
   number, and the cast to 32 bits is infinite (`PROSE-FEAT-059`). The placement ends and

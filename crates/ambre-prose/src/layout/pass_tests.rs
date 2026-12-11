@@ -18,13 +18,13 @@ fn document_of(types: &[BlockType]) -> (LoroDoc, Vec<TreeID>) {
     let document = LoroDoc::new();
     let ids = types
         .iter()
-        .filter_map(|kind| doc::create_block(&document, None, *kind))
+        .filter_map(|kind| document::create_block(&document, None, *kind))
         .collect();
     (document, ids)
 }
 
 fn write_text(document: &LoroDoc, id: &TreeID, text: &str) {
-    let body = doc::get_block_text(document, id);
+    let body = document::get_block_text(document, id);
     let _ = body.insert(0, text);
 }
 
@@ -35,12 +35,13 @@ fn ids_of(blocks: &[MeasuredBlock]) -> Vec<TreeID> {
 #[test]
 fn the_walk_visits_the_tree_depth_first() {
     let document = LoroDoc::new();
-    let Some(first) = doc::create_block(&document, None, BlockType::Paragraph) else {
+    let Some(first) = document::create_block(&document, None, BlockType::Paragraph) else {
         return;
     };
-    let nested = doc::create_block(&document, Some(first), BlockType::ListItem);
-    let deeper = nested.and_then(|id| doc::create_block(&document, Some(id), BlockType::ListItem));
-    let Some(second) = doc::create_block(&document, None, BlockType::Paragraph) else {
+    let nested = document::create_block(&document, Some(first), BlockType::ListItem);
+    let deeper =
+        nested.and_then(|id| document::create_block(&document, Some(id), BlockType::ListItem));
+    let Some(second) = document::create_block(&document, None, BlockType::Paragraph) else {
         return;
     };
     let mut measurer = crate::layout::measure::shipped_measurer();
@@ -80,17 +81,18 @@ fn an_image_that_declares_no_size_is_measured_on_what_it_carries() {
 #[test]
 fn a_table_is_one_block_and_each_of_its_rows_is_a_break() {
     let document = LoroDoc::new();
-    let Some(table) = doc::create_block(&document, None, BlockType::Table) else {
+    let Some(table) = document::create_block(&document, None, BlockType::Table) else {
         return;
     };
     for _ in 0..3 {
-        let Some(row) = doc::create_block(&document, Some(table), BlockType::TableRow) else {
+        let Some(row) = document::create_block(&document, Some(table), BlockType::TableRow) else {
             return;
         };
-        let Some(cell) = doc::create_block(&document, Some(row), BlockType::TableCell) else {
+        let Some(cell) = document::create_block(&document, Some(row), BlockType::TableCell) else {
             return;
         };
-        let Some(paragraph) = doc::create_block(&document, Some(cell), BlockType::Paragraph) else {
+        let Some(paragraph) = document::create_block(&document, Some(cell), BlockType::Paragraph)
+        else {
             return;
         };
         write_text(&document, &paragraph, "a cell of one short line");
@@ -117,7 +119,7 @@ fn measuring_the_document_writes_nothing_to_it() {
     }
     // Every document past its first operation carries its version in `meta`
     // (`PROSE-028`), and the reader of `meta` takes the root it holds.
-    crate::schema::stamp(&document);
+    crate::logic::document::schema::stamp(&document);
     let before = format!("{:?}", document.get_deep_value());
     let mut measurer = crate::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
@@ -211,7 +213,7 @@ fn a_chain_of_ten_thousand_nested_blocks_measures_on_a_small_stack() {
         let document = LoroDoc::new();
         let mut parent = None;
         for _ in 0..10_000 {
-            parent = doc::create_block(&document, parent, BlockType::Paragraph);
+            parent = document::create_block(&document, parent, BlockType::Paragraph);
             if let Some(id) = &parent {
                 write_text(&document, id, "a");
             }
@@ -219,7 +221,7 @@ fn a_chain_of_ten_thousand_nested_blocks_measures_on_a_small_stack() {
         let mut measurer = crate::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);
         let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-        let count = crate::count::compute_word_count(&document, &roots);
+        let count = crate::logic::document::count::compute_word_count(&document, &roots);
         (measured.len(), count.paragraphs)
     });
     assert_eq!(measured, 10_000);
@@ -235,10 +237,11 @@ fn tables_nested_in_cells_measure_on_a_small_stack() {
         let document = LoroDoc::new();
         let mut parent = None;
         for _ in 0..2_000 {
-            let table = doc::create_block(&document, parent, BlockType::Table);
+            let table = document::create_block(&document, parent, BlockType::Table);
             let row =
-                table.and_then(|t| doc::create_block(&document, Some(t), BlockType::TableRow));
-            parent = row.and_then(|r| doc::create_block(&document, Some(r), BlockType::TableCell));
+                table.and_then(|t| document::create_block(&document, Some(t), BlockType::TableRow));
+            parent =
+                row.and_then(|r| document::create_block(&document, Some(r), BlockType::TableCell));
         }
         let mut measurer = crate::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);

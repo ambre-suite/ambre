@@ -1,10 +1,10 @@
 use super::build::{Op, Parent, build};
 use super::*;
-use crate::doc::{self, StoredLevel};
 use crate::interop::{
     IrBlock, IrRun, IrTableCell, IrTableRow, Merging, OwnStyle, ProseIr, Warnings,
 };
 use crate::logic::ProseState;
+use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::text::MarkedRun;
 use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionKind};
@@ -13,7 +13,7 @@ use crate::message::{
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
 };
 use crate::ui::tests::append;
-use crate::{comment, suggest};
+use crate::{logic::document::comment, logic::document::suggest};
 use ambre_bus::interop::{
     Direction, InteropAnswer, InteropFailure, InteropRequest, Outcome, Steps,
 };
@@ -57,8 +57,8 @@ fn export(state: &mut ProseState, flavor: MarkdownFlavor) -> (String, Conversion
 }
 
 fn texts(state: &ProseState) -> Vec<String> {
-    let tree = doc::blocks(&state.doc);
-    doc::flow(&tree)
+    let tree = document::blocks(&state.doc);
+    document::flow(&tree)
         .into_iter()
         .filter_map(|id| state.body_of(&id).map(|b| b.to_string()))
         .collect()
@@ -152,10 +152,10 @@ fn a_markdown_file_lands_as_blocks() {
 fn a_styled_cell_is_reported_on_export() {
     let mut state = document();
     import(&mut state, SAMPLE);
-    let tree = doc::blocks(&state.doc);
-    let cell = doc::flow(&tree)
+    let tree = document::blocks(&state.doc);
+    let cell = document::flow(&tree)
         .into_iter()
-        .find(|id| doc::block_type_of(&tree, id) == Some(BlockType::TableCell))
+        .find(|id| document::block_type_of(&tree, id) == Some(BlockType::TableCell))
         .expect("the sample holds a table");
     state.handle_command(ProseCommand::SetCellStyle {
         cell_id: crate::logic::outcome::block_id(cell),
@@ -293,11 +293,11 @@ fn a_block_the_item_refuses_is_lifted_and_reported() {
             .get(),
         1
     );
-    let tree = doc::blocks(&state.doc);
-    let roots = doc::roots(&tree);
+    let tree = document::blocks(&state.doc);
+    let roots = document::roots(&tree);
     assert_eq!(roots.len(), 2);
     assert_eq!(
-        doc::block_type_of(&tree, &roots[1]),
+        document::block_type_of(&tree, &roots[1]),
         Some(BlockType::CodeBlock)
     );
 }
@@ -327,10 +327,12 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
         },
         "deep",
     );
-    let tree = doc::blocks(&state.doc);
-    let attrs =
-        doc::attrs_at(&doc::node_of(&tree, &tree_id(heading)).expect("node")).expect("attrs");
-    attrs.insert(doc::AttrKey::Level, 9_i64).expect("written");
+    let tree = document::blocks(&state.doc);
+    let attrs = document::attrs_at(&document::node_of(&tree, &tree_id(heading)).expect("node"))
+        .expect("attrs");
+    attrs
+        .insert(document::AttrKey::Level, 9_i64)
+        .expect("written");
     state.doc.commit();
     let ir = state.walk();
     assert!(ir.blocks.contains(&IrBlock::Heading {

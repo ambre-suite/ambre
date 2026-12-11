@@ -1,7 +1,7 @@
 use super::payload::{MAGIC, Payload};
-use crate::doc;
-use crate::link::HREF_MAX;
 use crate::logic::ProseState;
+use crate::logic::document;
+use crate::logic::document::link::HREF_MAX;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::text::marked_runs;
 use crate::message::{BlockId, BlockInit, ProseCommand, ProseEvent};
@@ -374,7 +374,7 @@ fn the_html_half_alone_pastes_what_the_rich_half_does() {
             block_id: body,
             range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
     }
     append(
@@ -429,7 +429,8 @@ fn the_html_half_alone_pastes_what_the_rich_half_does() {
 fn a_peer_mark_value_reaches_the_html_half_only_when_safe() {
     let (mut state, _) = document();
     let block = append(&mut state, BlockInit::Paragraph, "link ink mark size");
-    let body = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
+    let body =
+        crate::logic::document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
     let long = format!(
         "https://example.org/{}",
         "a".repeat(HREF_MAX.saturating_len().to_usize())
@@ -463,7 +464,8 @@ fn a_peer_mark_value_reaches_the_html_half_only_when_safe() {
 fn a_peer_mark_value_is_written_canonical() {
     let (mut state, _) = document();
     let block = append(&mut state, BlockInit::Paragraph, "link ink");
-    let body = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
+    let body =
+        crate::logic::document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
     for (range, key, value) in [
         (0..4, "a", "HTTPS://example.org/"),
         (5..8, "fg", "#FF0000"),
@@ -549,12 +551,12 @@ fn golden_block(state: &ProseState, block: &BlockId) -> String {
     let mut out = kind;
     if state.block_type_of(block) == Some(BlockType::Table) {
         let table = tree_id(*block);
-        let tree = doc::blocks(state.document());
+        let tree = document::blocks(state.document());
         for row in state.grid_of(&table).expect("a table").cells {
             let cells: Vec<String> = row
                 .iter()
                 .map(|cell| {
-                    doc::children_of(&tree, Some(*cell))
+                    document::children_of(&tree, Some(*cell))
                         .iter()
                         .map(|child| {
                             let text = state.text_of(&block_id(*child)).unwrap_or_default();
@@ -707,9 +709,9 @@ fn an_html_table_pastes_as_a_table_with_its_merged_cells() {
         offset: Pos::<DocChar>::ZERO,
     }));
     let table = tree_id(roots[0]);
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     let grid = state.grid_of(&table).expect("a table");
-    let cell = |row: usize, col: usize| doc::children_of(&tree, Some(grid.cells[row][col]));
+    let cell = |row: usize, col: usize| document::children_of(&tree, Some(grid.cells[row][col]));
     let bold = block_id(cell(1, 2)[0]);
     assert!(format!("{:?}", state.marks_of(&bold)).contains("\"b\""));
     let list = cell(2, 2);
@@ -775,8 +777,8 @@ fn a_table_pasted_inside_a_cell_lands_as_its_cells() {
         (block_id(paragraph), 0),
         "<table><tr><td>a</td><td>b</td></tr></table>",
     );
-    let tree = doc::blocks(state.document());
-    let texts: Vec<String> = doc::children_of(&tree, Some(cell))
+    let tree = document::blocks(state.document());
+    let texts: Vec<String> = document::children_of(&tree, Some(cell))
         .iter()
         .map(|child| state.text_of(&block_id(*child)).unwrap_or_default())
         .collect();

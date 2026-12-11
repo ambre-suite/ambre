@@ -17,8 +17,8 @@ use ambre_commands::{Property, Reach};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, StaticKey};
 
-use crate::doc::PageFormat;
 use crate::layout::run::Flow;
+use crate::logic::document::PageFormat;
 use crate::message::Words;
 use crate::ui::commands;
 
@@ -606,11 +606,11 @@ impl Paper {
 /// The orientation the panel shows: landscape when the page is wider than
 /// tall.
 #[must_use]
-pub fn orientation_of(format: &PageFormat) -> crate::doc::Orientation {
+pub fn orientation_of(format: &PageFormat) -> crate::logic::document::Orientation {
     if format.width > format.height {
-        crate::doc::Orientation::Landscape
+        crate::logic::document::Orientation::Landscape
     } else {
-        crate::doc::Orientation::Portrait
+        crate::logic::document::Orientation::Portrait
     }
 }
 
@@ -620,8 +620,8 @@ pub fn orientation_of(format: &PageFormat) -> crate::doc::Orientation {
 pub fn with_paper(format: PageFormat, paper: Paper) -> Option<PageFormat> {
     let (w, h) = paper.portrait()?;
     let (width, height) = match orientation_of(&format) {
-        crate::doc::Orientation::Portrait => (w, h),
-        crate::doc::Orientation::Landscape => (h, w),
+        crate::logic::document::Orientation::Portrait => (w, h),
+        crate::logic::document::Orientation::Landscape => (h, w),
     };
     Some(PageFormat {
         width,
@@ -633,7 +633,10 @@ pub fn with_paper(format: PageFormat, paper: Paper) -> Option<PageFormat> {
 /// The page turned to `orientation`: the two dimensions swap when it
 /// differs from the page's own.
 #[must_use]
-pub fn with_orientation(format: PageFormat, orientation: crate::doc::Orientation) -> PageFormat {
+pub fn with_orientation(
+    format: PageFormat,
+    orientation: crate::logic::document::Orientation,
+) -> PageFormat {
     if orientation_of(&format) == orientation {
         return format;
     }

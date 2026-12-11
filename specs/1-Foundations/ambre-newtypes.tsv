@@ -57,10 +57,10 @@ ambre-primitives | src/allowlist.rs | crate::allowlist | LineCount | usize	the g
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineNo | usize	the gate depends on no workspace crate: a 1-based line number of the allowlist, for its messages
 ambre-primitives | src/records.rs | crate::records | SiteKey | String	the gate depends on no workspace crate: one site as one line of six fields
 ambre-primitives | src/unwraps.rs | crate::unwraps | SiteCount | usize	the gate depends on no workspace crate: a number of sites the report counts
-ambre-prose | src/doc/containers.rs | crate::doc::containers | BodyKey | String	a container name, a tag and a tree id joined by a colon, built from the tree id alone
+ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey | String	a container name, a tag and a tree id joined by a colon, built from the tree id alone
 ambre-prose | src/logic/ids.rs | crate::logic::ids | IdSequence | u64	the 62 bits of a pinned id, a sequence that ends rather than wraps, private to the fixture ids
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple | f32	a ratio that is finite and above zero. Bounded holds it with the least positive f32 as MIN, but a crate outside core names no float constant of Bounded, and SINGLE and ONE_AND_HALF are const
-ambre-prose | src/xref.rs | crate::xref | CrossRefMark | String	the hex of a cross-reference record, with no Debug since it spells a label of the document
+ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark | String	the hex of a cross-reference record, with no Debug since it spells a label of the document
 ambre-prose-form | src/kinds.rs | crate::kinds | MarkKey | String	an open key of the mark registry: any text a newer client wrote, which the registry rules on by its root
 ambre-prose-form | src/kinds.rs | crate::kinds | StoredLevel | u8	a heading level as the document holds it, raw on purpose: an import may store one outside one to six
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone | std::borrow::Cow<'static,str>	an IANA zone name with a const UTC, which Validated cannot build at compile time, and whose existence only the OOXML module's database decides

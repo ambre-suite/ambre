@@ -17,7 +17,7 @@ use ambre_core::{PrintLength, StoredAsI64};
 use ambre_core::{Pt, Rgb, StepDirection};
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID, TreeParentId};
 
-use crate::doc::{self, Region};
+use crate::logic::document::{self, AttrKey, RefusalCause, Region, WriteError};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, CellBorder, ProseEvent, ProseRefusal, TableValue, VAlign};
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
@@ -36,13 +36,13 @@ pub(crate) struct Grid {
 impl Grid {
     /// The grid of a live table, or `None` when the id names no table.
     pub(crate) fn read(tree: &LoroTree, table: &TreeID) -> Option<Self> {
-        if doc::block_type_of(tree, table) != Some(BlockType::Table) {
+        if document::block_type_of(tree, table) != Some(BlockType::Table) {
             return None;
         }
-        let rows = doc::children_of(tree, Some(*table));
+        let rows = document::children_of(tree, Some(*table));
         let cells = rows
             .iter()
-            .map(|row| doc::children_of(tree, Some(*row)))
+            .map(|row| document::children_of(tree, Some(*row)))
             .collect();
         Some(Self {
             table: *table,
@@ -145,11 +145,11 @@ pub(super) fn next_stamp(document: &LoroDoc) -> ambre_core::LamportStamp {
 /// flow inside it. A peer writes the tree and nothing bounds its depth, so
 /// the walk holds its own stack, never the call stack (`PROSE-140`).
 fn descendants<'t>(tree: &'t LoroTree, block: &TreeID) -> impl Iterator<Item = TreeID> + 't {
-    let mut pending: Vec<TreeID> = doc::children_of(tree, Some(*block));
+    let mut pending: Vec<TreeID> = document::children_of(tree, Some(*block));
     pending.reverse();
     std::iter::from_fn(move || {
         let next = pending.pop()?;
-        pending.extend(doc::children_of(tree, Some(next)).into_iter().rev());
+        pending.extend(document::children_of(tree, Some(next)).into_iter().rev());
         Some(next)
     })
 }
@@ -157,15 +157,15 @@ fn descendants<'t>(tree: &'t LoroTree, block: &TreeID) -> impl Iterator<Item = T
 /// Whether any text block under `block` holds a character.
 fn holds_text(document: &LoroDoc, tree: &LoroTree, block: &TreeID) -> bool {
     descendants(tree, block).any(|child| {
-        doc::block_type_of(tree, &child).is_some_and(|t| t.has_body())
-            && !doc::get_block_text(document, &child).is_empty()
+        document::block_type_of(tree, &child).is_some_and(|t| t.has_body())
+            && !document::get_block_text(document, &child).is_empty()
     })
 }
 
 /// The first text block of a cell, where a caret entering it lands.
 fn first_text_block(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
     descendants(tree, block)
-        .find(|child| doc::block_type_of(tree, child).is_some_and(|t| t.has_body()))
+        .find(|child| document::block_type_of(tree, child).is_some_and(|t| t.has_body()))
 }
 
 /// A width or a padding the format holds: finite, and not negative. A column
@@ -192,29 +192,29 @@ impl ProseState {
     /// The grid of a live table.
     #[must_use]
     pub(crate) fn grid_of(&self, table: &TreeID) -> Option<Grid> {
-        Grid::read(&doc::blocks(&self.doc), table)
+        Grid::read(&document::blocks(&self.doc), table)
     }
 
     /// The column widths a table carries, in points.
     #[must_use]
     pub(crate) fn column_widths(&self, table: &TreeID) -> Vec<PrintLength<Pt>> {
-        doc::col_widths(&doc::blocks(&self.doc), table)
+        document::col_widths(&document::blocks(&self.doc), table)
     }
 
     /// The regions a table holds, as the document stores them.
     #[must_use]
     pub(crate) fn regions_of(&self, table: &TreeID) -> Vec<Region> {
-        doc::regions(&doc::blocks(&self.doc), table)
+        document::regions(&document::blocks(&self.doc), table)
     }
 
     /// The regions that stand, with the rectangle each covers today.
     #[must_use]
     pub(crate) fn merged_rects(&self, table: &TreeID) -> Vec<(Region, CellRect)> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Vec::new();
         };
-        surviving_regions(&grid, &doc::regions(&tree, table)).0
+        surviving_regions(&grid, &document::regions(&tree, table)).0
     }
 }
 
@@ -223,7 +223,7 @@ impl ProseState {
     fn table_of(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
         let mut current = *block;
         loop {
-            if doc::block_type_of(tree, &current) == Some(BlockType::Table) {
+            if document::block_type_of(tree, &current) == Some(BlockType::Table) {
                 return Some(current);
             }
             match tree.parent(current) {
@@ -235,14 +235,14 @@ impl ProseState {
 
     /// Mint one cell at the end of a row, holding one empty paragraph.
     fn mint_cell(&self, row: &TreeID) -> Option<TreeID> {
-        let cell = doc::create_block(&self.doc, Some(*row), BlockType::TableCell)?;
-        doc::create_block(&self.doc, Some(cell), BlockType::Paragraph)?;
+        let cell = document::create_block(&self.doc, Some(*row), BlockType::TableCell)?;
+        document::create_block(&self.doc, Some(cell), BlockType::Paragraph)?;
         Some(cell)
     }
 
     /// Mint one row at the end of a table, holding `cols` cells.
     fn mint_row(&self, table: &TreeID, cols: Len<Col>) -> Option<TreeID> {
-        let row = doc::create_block(&self.doc, Some(*table), BlockType::TableRow)?;
+        let row = document::create_block(&self.doc, Some(*table), BlockType::TableRow)?;
         for _ in 0..cols.get() {
             self.mint_cell(&row)?;
         }
@@ -250,23 +250,20 @@ impl ProseState {
     }
 
     /// The attribute map of a live table, minted when it has none.
-    fn table_attrs(&self, table: &TreeID) -> Option<doc::Fields<doc::AttrKey>> {
-        let tree = doc::blocks(&self.doc);
-        doc::attrs_at(&doc::node_of(&tree, table)?)
+    fn table_attrs(&self, table: &TreeID) -> Option<document::Fields<AttrKey>> {
+        let tree = document::blocks(&self.doc);
+        document::attrs_at(&document::node_of(&tree, table)?)
     }
 
     /// Drop one region record.
-    fn drop_region(&self, table: &TreeID, anchor: &TreeID) -> Result<(), doc::WriteError> {
+    fn drop_region(&self, table: &TreeID, anchor: &TreeID) -> Result<(), WriteError> {
         let Some(map) = self
             .table_attrs(table)
-            .and_then(|attrs| doc::map_at(&attrs, doc::AttrKey::Merged))
+            .and_then(|attrs| document::map_at(&attrs, AttrKey::Merged))
         else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::RegionMapRefused,
-            ));
+            return Err(WriteError::Refused(RefusalCause::RegionMapRefused));
         };
-        map.delete(&anchor.to_string())
-            .map_err(doc::WriteError::from)
+        map.delete(&anchor.to_string()).map_err(WriteError::from)
     }
 
     /// Drop every region with a corner in the given positions
@@ -276,9 +273,9 @@ impl ProseState {
         &self,
         grid: &Grid,
         doomed: impl Fn(CellPos) -> bool,
-    ) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        for region in doc::regions(&tree, &grid.table) {
+    ) -> Result<(), WriteError> {
+        let tree = document::blocks(&self.doc);
+        for region in document::regions(&tree, &grid.table) {
             let cornered = [region.anchor, region.extent]
                 .iter()
                 .any(|corner| grid.position_of(corner).is_some_and(&doomed));
@@ -322,29 +319,29 @@ impl ProseState {
     ) -> Result<TreeID, ProseOutcome> {
         let table = self.mint_placed(parent_id, after_id, BlockType::Table)?;
         let Some(attrs) = self.table_attrs(&table) else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::AttrMapRefused,
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::AttrMapRefused,
             )));
         };
-        let Some(widths) = doc::movable_list_at(&attrs, doc::AttrKey::ColWidths) else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::WidthListRefused,
+        let Some(widths) = document::movable_list_at(&attrs, AttrKey::ColWidths) else {
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::WidthListRefused,
             )));
         };
         for _ in 0..cols.get() {
-            if let Err(e) = widths.push(f64::from(doc::DEFAULT_COLUMN_WIDTH.get())) {
+            if let Err(e) = widths.push(f64::from(document::DEFAULT_COLUMN_WIDTH.get())) {
                 return Err(Self::err_write(e));
             }
         }
-        if doc::map_at(&attrs, doc::AttrKey::Merged).is_none() {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::RegionMapRefused,
+        if document::map_at(&attrs, AttrKey::Merged).is_none() {
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::RegionMapRefused,
             )));
         }
         for _ in 0..rows.get() {
             if self.mint_row(&table, cols).is_none() {
-                return Err(Self::err_write(doc::WriteError::Refused(
-                    doc::RefusalCause::TreeRefusedRow,
+                return Err(Self::err_write(WriteError::Refused(
+                    RefusalCause::TreeRefusedRow,
                 )));
             }
         }
@@ -366,7 +363,7 @@ impl ProseState {
 
     /// The write half of a row insert, answering the new row.
     fn add_row(&self, table: &TreeID, after_row: Option<TreeID>) -> Result<TreeID, ProseOutcome> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Err(Self::err_no_block(table));
         };
@@ -375,10 +372,10 @@ impl ProseState {
         {
             return Err(Self::err_no_block(&after));
         }
-        let cols = Len::<Col>::of(doc::col_widths(&tree, table).len());
+        let cols = Len::<Col>::of(document::col_widths(&tree, table).len());
         let Some(row) = self.mint_row(table, cols) else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::TreeRefusedRow,
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::TreeRefusedRow,
             )));
         };
         let moved = match after_row {
@@ -393,8 +390,8 @@ impl ProseState {
     /// (`PROSE-FEAT-049`). The last row takes the table with it
     /// (`PROSE-FEAT-293`).
     pub(super) fn delete_table_row(&mut self, row: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, row) != Some(BlockType::TableRow) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, row) != Some(BlockType::TableRow) {
             return Self::err_no_block(row);
         }
         let Some(grid) = Self::table_of(&tree, row).and_then(|t| Grid::read(&tree, &t)) else {
@@ -416,7 +413,7 @@ impl ProseState {
         if let Err(e) = self.drop_regions_cornered_in(&grid, |at| at.row == index) {
             return Self::err_write(e);
         }
-        if let Err(e) = doc::hide_block(&self.doc, &tree, &doomed) {
+        if let Err(e) = document::hide_block(&self.doc, &tree, &doomed) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -430,16 +427,16 @@ impl ProseState {
         at_col: Pos<Col>,
         width: Option<PrintLength<Pt>>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Self::err_no_block(table);
         };
-        let width = width.unwrap_or(doc::DEFAULT_COLUMN_WIDTH);
+        let width = width.unwrap_or(document::DEFAULT_COLUMN_WIDTH);
         if !usable(width, Floor::AboveZero) {
             return Self::err_table(TableValue::Width(width));
         }
-        let Some(widths) = doc::col_widths_read(&tree, table) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::NoWidthList));
+        let Some(widths) = document::col_widths_read(&tree, table) else {
+            return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));
         };
         let at = at_col.to_usize();
         if at > widths.len() {
@@ -447,12 +444,14 @@ impl ProseState {
         }
         for row in &grid.rows {
             let Some(cell) = self.mint_cell(row) else {
-                return Self::err_write(doc::WriteError::Refused(
-                    doc::RefusalCause::TreeRefusedCell,
-                ));
+                return Self::err_write(WriteError::Refused(RefusalCause::TreeRefusedCell));
             };
             // A row a concurrent edit left short takes the cell at its end.
-            let index = at.min(doc::children_of(&tree, Some(*row)).len().saturating_sub(1));
+            let index = at.min(
+                document::children_of(&tree, Some(*row))
+                    .len()
+                    .saturating_sub(1),
+            );
             if let Err(e) = tree.mov_to(cell, *row, index) {
                 return Self::err_write(e);
             }
@@ -467,18 +466,18 @@ impl ProseState {
     /// entry (`PROSE-FEAT-235`). The last column takes the table with it
     /// (`PROSE-FEAT-045`).
     pub(super) fn delete_table_col(&mut self, table: &TreeID, col: Pos<Col>) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Self::err_no_block(table);
         };
-        let Some(widths) = doc::col_widths_read(&tree, table) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::NoWidthList));
+        let Some(widths) = document::col_widths_read(&tree, table) else {
+            return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));
         };
         if col.to_usize() >= widths.len() {
             return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
         }
         if widths.len() == 1 {
-            if let Err(e) = doc::hide_block(&self.doc, &tree, table) {
+            if let Err(e) = document::hide_block(&self.doc, &tree, table) {
                 return Self::err_write(e);
             }
             return self.commit_with(Vec::new());
@@ -488,7 +487,7 @@ impl ProseState {
         }
         for row in (0..grid.rows.len()).map(Pos::<Row>::from_usize) {
             if let Some(cell) = grid.cell(CellPos::new(row, col))
-                && let Err(e) = doc::hide_block(&self.doc, &tree, &cell)
+                && let Err(e) = document::hide_block(&self.doc, &tree, &cell)
             {
                 return Self::err_write(e);
             }
@@ -506,15 +505,15 @@ impl ProseState {
         col: Pos<Col>,
         width: PrintLength<Pt>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         if Grid::read(&tree, table).is_none() {
             return Self::err_no_block(table);
         }
         if !usable(width, Floor::AboveZero) {
             return Self::err_table(TableValue::Width(width));
         }
-        let Some(widths) = doc::col_widths_read(&tree, table) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::NoWidthList));
+        let Some(widths) = document::col_widths_read(&tree, table) else {
+            return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));
         };
         if col.to_usize() >= widths.len() {
             return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
@@ -538,12 +537,12 @@ impl ProseState {
         start: CellPos,
         end: CellPos,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Self::err_no_block(table);
         };
         let rect = CellRect::spanning(start, end);
-        let cols = Len::<Col>::of(doc::col_widths(&tree, table).len());
+        let cols = Len::<Col>::of(document::col_widths(&tree, table).len());
         if rect.bottom_right.row >= grid.row_count().as_end()
             || rect.bottom_right.col >= cols.as_end()
         {
@@ -572,7 +571,7 @@ impl ProseState {
             return ProseOutcome::refused(ProseRefusal::MergeOverText);
         }
         let stamp = next_stamp(&self.doc);
-        let (standing, _) = surviving_regions(&grid, &doc::regions(&tree, table));
+        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, table));
         for (region, other) in standing {
             if other.overlaps(rect)
                 && let Err(e) = self.drop_region(table, &region.anchor)
@@ -594,23 +593,21 @@ impl ProseState {
         anchor: &TreeID,
         extent: &TreeID,
         stamp: ambre_core::LamportStamp,
-    ) -> Result<(), doc::WriteError> {
+    ) -> Result<(), WriteError> {
         let Some(map) = self
             .table_attrs(table)
-            .and_then(|attrs| doc::map_at(&attrs, doc::AttrKey::Merged))
+            .and_then(|attrs| document::map_at(&attrs, AttrKey::Merged))
         else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::RegionMapRefused,
-            ));
+            return Err(WriteError::Refused(RefusalCause::RegionMapRefused));
         };
         let record = LoroValue::Map(
             [
                 (
-                    doc::RegionKey::Extent.as_str().to_owned(),
+                    document::RegionKey::Extent.as_str().to_owned(),
                     LoroValue::from(extent.to_string()),
                 ),
                 (
-                    doc::RegionKey::Stamp.as_str().to_owned(),
+                    document::RegionKey::Stamp.as_str().to_owned(),
                     LoroValue::I64(stamp.to_i64_saturating()),
                 ),
             ]
@@ -619,15 +616,15 @@ impl ProseState {
             .into(),
         );
         map.insert(&anchor.to_string(), record)
-            .map_err(doc::WriteError::from)
+            .map_err(WriteError::from)
     }
 
     /// Remove the region `cell` anchors, or the one covering it
     /// (`PROSE-FEAT-245`). A cell in no region writes nothing
     /// (`PROSE-FEAT-247`).
     pub(super) fn unmerge_table_cell(&mut self, cell: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
             return Self::err_no_block(cell);
         }
         let Some(grid) = Self::table_of(&tree, cell).and_then(|t| Grid::read(&tree, &t)) else {
@@ -636,7 +633,7 @@ impl ProseState {
         let Some(position) = grid.position_of(cell) else {
             return Self::err_no_block(cell);
         };
-        let (standing, _) = surviving_regions(&grid, &doc::regions(&tree, &grid.table));
+        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &grid.table));
         let Some((region, _)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
             return ProseOutcome::nothing();
         };
@@ -656,16 +653,16 @@ impl ProseState {
         border: Option<CellBorder>,
         padding: Option<PrintLength<Pt>>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
+        let tree = document::blocks(&self.doc);
+        if document::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
             return Self::err_no_block(cell);
         }
-        let mut writes: Vec<(doc::AttrKey, LoroValue)> = Vec::new();
+        let mut writes: Vec<(AttrKey, LoroValue)> = Vec::new();
         if let Some(bg) = bg {
-            writes.push((doc::AttrKey::CellBg, bg.to_string().into()));
+            writes.push((AttrKey::CellBg, bg.to_string().into()));
         }
         if let Some(valign) = valign {
-            writes.push((doc::AttrKey::VAlign, i64::from(valign.code()).into()));
+            writes.push((AttrKey::VAlign, i64::from(valign.code()).into()));
         }
         if let Some(border) = border {
             let width = border.width;
@@ -673,26 +670,27 @@ impl ProseState {
                 return Self::err_table(TableValue::Border(width));
             }
             for key in [
-                doc::AttrKey::EdgeTop,
-                doc::AttrKey::EdgeBottom,
-                doc::AttrKey::EdgeLeft,
-                doc::AttrKey::EdgeRight,
+                AttrKey::EdgeTop,
+                AttrKey::EdgeBottom,
+                AttrKey::EdgeLeft,
+                AttrKey::EdgeRight,
             ] {
                 writes.push((key, f64::from(width.get()).into()));
             }
-            writes.push((doc::AttrKey::EdgeColor, border.color.to_string().into()));
+            writes.push((AttrKey::EdgeColor, border.color.to_string().into()));
         }
         if let Some(padding) = padding {
             if !usable(padding, Floor::ZeroAllowed) {
                 return Self::err_table(TableValue::Padding(padding));
             }
-            writes.push((doc::AttrKey::Padding, f64::from(padding.get()).into()));
+            writes.push((AttrKey::Padding, f64::from(padding.get()).into()));
         }
         if writes.is_empty() {
             return ProseOutcome::nothing();
         }
-        let Some(attrs) = doc::node_of(&tree, cell).and_then(|n| doc::attrs_at(&n)) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused));
+        let Some(attrs) = document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
+        else {
+            return Self::err_write(WriteError::Refused(RefusalCause::AttrMapRefused));
         };
         for (key, value) in writes {
             if let Err(e) = attrs.insert(key, value) {
@@ -712,7 +710,7 @@ impl ProseState {
         cell: &TreeID,
         direction: StepDirection,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let Some(table) = Self::table_of(&tree, cell) else {
             return Self::err_no_block(cell);
         };
@@ -722,7 +720,7 @@ impl ProseState {
         let Some(position) = grid.position_of(cell) else {
             return Self::err_no_block(cell);
         };
-        let (standing, _) = surviving_regions(&grid, &doc::regions(&tree, &table));
+        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &table));
         let stop_of = |position: CellPos, cell: TreeID| match standing
             .iter()
             .find(|(_, rect)| rect.contains(position))
@@ -753,11 +751,9 @@ impl ProseState {
             Ok(row) => row,
             Err(refused) => return refused,
         };
-        let tree = doc::blocks(&self.doc);
-        let Some(first) = doc::children_of(&tree, Some(row)).first().copied() else {
-            return Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::AppendedRowEmpty,
-            ));
+        let tree = document::blocks(&self.doc);
+        let Some(first) = document::children_of(&tree, Some(row)).first().copied() else {
+            return Self::err_write(WriteError::Refused(RefusalCause::AppendedRowEmpty));
         };
         let entered = Self::entered(&tree, first);
         self.commit_with(vec![entered])
@@ -780,13 +776,13 @@ impl ProseState {
     /// kept (`PROSE-FEAT-255`). The pass writes region records alone, and the
     /// change that arrived is applied whatever it finds (`PROSE-FEAT-256`).
     pub(super) fn validate_tables(&mut self) -> Vec<ProseEvent> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut events = Vec::new();
-        for table in doc::roots(&tree) {
+        for table in document::roots(&tree) {
             let Some(grid) = Grid::read(&tree, &table) else {
                 continue;
             };
-            let (standing, dropped) = surviving_regions(&grid, &doc::regions(&tree, &table));
+            let (standing, dropped) = surviving_regions(&grid, &document::regions(&tree, &table));
             for region in dropped {
                 if let Err(e) = self.drop_region(&table, &region.anchor) {
                     tracing::warn!("Prose: a stale region could not be dropped: {e}");

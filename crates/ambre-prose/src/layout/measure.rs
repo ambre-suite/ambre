@@ -14,9 +14,9 @@ use parley::{
 
 pub use super::effective::EffectiveStyle;
 pub use super::marked::{MarkedSpan, marked_text};
-use crate::doc;
 use crate::layout::fonts;
 use crate::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
+use crate::logic::document;
 use crate::message::{Align, DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
 use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, Weight, char_to_byte};
@@ -321,14 +321,14 @@ impl Measurer {
     pub fn measure_block(
         &mut self,
         document: &LoroDoc,
-        defaults: &doc::DocDefaults,
+        defaults: &document::DocDefaults,
         id: &TreeID,
         content_width: Px<Doc>,
         weight: Weight,
     ) -> (EffectiveStyle, TextMetrics) {
-        let tree = doc::blocks(document);
+        let tree = document::blocks(document);
         let style = EffectiveStyle::resolve(defaults, &tree, id, weight);
-        let text = doc::get_block_text(document, id).to_string();
+        let text = document::get_block_text(document, id).to_string();
         let metrics = self.measure(&text, &style, style.text_width(content_width));
         (style, metrics)
     }

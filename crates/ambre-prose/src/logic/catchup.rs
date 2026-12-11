@@ -14,9 +14,9 @@ use std::collections::VecDeque;
 
 use crate::message::DocChar;
 
+use crate::logic::document::rebase;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{ProseCommand, ProseEvent, TextEdit};
-use crate::rebase;
 
 use super::ProseState;
 

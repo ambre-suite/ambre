@@ -457,7 +457,7 @@ impl ProseUiState {
             let crate::ui::hit::HitOffset::Laid(offset) = offset else {
                 return None;
             };
-            let index = crate::toc::lines(toc)
+            let index = crate::logic::document::toc::lines(toc)
                 .chars()
                 .take(offset.to_usize())
                 .filter(|c| *c == '\n')

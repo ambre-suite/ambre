@@ -5,7 +5,7 @@
 use super::catchup;
 use super::state::ProseState;
 use crate::message::ProseEvent;
-use crate::{doc, schema};
+use crate::{logic::document, logic::document::schema};
 use ambre_core::schema::SchemaError;
 use loro::{ExportMode, LoroDoc};
 
@@ -146,10 +146,10 @@ impl ProseState {
         let carried = LoroDoc::decode_import_blob_meta(payload.as_bytes(), false)
             .map(|meta| meta.partial_end_vv)
             .unwrap_or_default();
-        let tree = doc::blocks(&self.doc);
-        let roots = doc::roots(&tree);
+        let tree = document::blocks(&self.doc);
+        let roots = document::roots(&tree);
         if let [root] = roots[..]
-            && doc::grown_empty_roots(&self.doc, &tree) == roots
+            && document::grown_empty_roots(&self.doc, &tree) == roots
             && !carried.includes_id(root.id())
             && let Err(e) = tree.delete(root)
         {
@@ -201,11 +201,11 @@ impl ProseState {
     /// write one.
     #[cfg(test)]
     pub(super) fn image_for_test(&mut self, stored: &str) -> Option<crate::message::BlockId> {
-        let id = doc::create_block(&self.doc, None, crate::message::BlockType::Image)?;
-        let tree = doc::blocks(&self.doc);
-        let node = doc::node_of(&tree, &id)?;
-        let attrs = doc::attrs_at(&node)?;
-        attrs.insert(doc::AttrKey::ContentHash, stored).ok()?;
+        let id = document::create_block(&self.doc, None, crate::message::BlockType::Image)?;
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, &id)?;
+        let attrs = document::attrs_at(&node)?;
+        attrs.insert(document::AttrKey::ContentHash, stored).ok()?;
         self.doc.commit();
         Some(crate::logic::outcome::block_id(id))
     }

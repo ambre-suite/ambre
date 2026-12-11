@@ -1,5 +1,5 @@
-use crate::doc::StoredLevel;
 use crate::logic::ProseState;
+use crate::logic::document::StoredLevel;
 use crate::message::DocChar;
 use crate::message::{BlockInit, BlockType, HeadingLevel, ProseCommand};
 use ambre_core::index::Pos;
@@ -306,14 +306,16 @@ fn a_deleted_block_keeps_its_node_and_names_the_session_that_hid_it() {
     let second = state.root_blocks()[1];
     state.handle_command(ProseCommand::DeleteBlock { block_id: second });
 
-    let tree = crate::doc::blocks(state.document());
+    let tree = crate::logic::document::blocks(state.document());
     let id = crate::logic::outcome::tree_id(second);
     assert!(tree.contains(id), "the node stays in the tree");
     assert_eq!(tree.is_node_deleted(&id).ok(), Some(false));
     let marker = tree
         .get_meta(id)
         .ok()
-        .and_then(|node| crate::doc::Fields::new(node).value(crate::doc::NodeKey::Hidden))
+        .and_then(|node| {
+            crate::logic::document::Fields::new(node).value(crate::logic::document::NodeKey::Hidden)
+        })
         .and_then(|value| value.into_string().ok())
         .map(|value| value.to_string());
     assert_eq!(marker.as_deref(), Some("7"), "the marker names the session");

@@ -12,7 +12,6 @@
 //! gave. Then [`Paginator::settle_toc`] is the bounded pass that brings the two
 //! into step, off the keystroke path (`PROSE-019`, `PROSE-084`).
 
-use crate::doc;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::{Block, Measurer, ShapedRuns};
 use crate::layout::pass::{self, PageLayout};
@@ -20,8 +19,9 @@ use crate::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
 use crate::layout::run::LayoutVersion;
 use crate::layout::run::{Flow, RunChar, ShapedLayout, ShapedRun, TextEnds, Window, text_ends};
 use crate::logic::Roots;
+use crate::logic::document;
+use crate::logic::document::toc;
 use crate::message::{BlockType, Page};
-use crate::toc;
 use ambre_core::Ordinal;
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Len, Pos, Span};
@@ -75,7 +75,7 @@ pub struct Paginator {
     page_box: PageBox,
     /// What the last layout inherited from the document. A change to any of
     /// it re-styles every block, so no tail can be reused (`PROSE-082`).
-    defaults: doc::DocDefaults,
+    defaults: document::DocDefaults,
     measured: Vec<MeasuredBlock>,
     layout: PageLayout,
     /// The page each heading started on when the tables of contents were
@@ -118,7 +118,7 @@ impl Paginator {
             measurer,
             sheet: Sheet::Paged,
             page_box: PageBox::default(),
-            defaults: doc::DocDefaults::default(),
+            defaults: document::DocDefaults::default(),
             measured: Vec::new(),
             layout: PageLayout::default(),
             toc_pages: HashMap::new(),
@@ -153,7 +153,7 @@ impl Paginator {
     fn box_of(&self, document: &LoroDoc, roots: &Roots) -> PageBox {
         match self.sheet {
             Sheet::Paged => PageBox::read(document, roots),
-            Sheet::Flow(width) => PageBox::flow(width, doc::read_page_format(document, roots)),
+            Sheet::Flow(width) => PageBox::flow(width, document::read_page_format(document, roots)),
         }
     }
 
@@ -459,7 +459,7 @@ impl Paginator {
     /// import and a footnote edit all take (`PROSE-082`, `PROSE-035`).
     pub fn full(&mut self, document: &LoroDoc, roots: &Roots) -> &PageLayout {
         let page_box = self.box_of(document, roots);
-        self.defaults = doc::read_defaults(document, roots);
+        self.defaults = document::read_defaults(document, roots);
         // Every block is about to be shaped again, so what an earlier run was
         // missing says nothing about this one (`PROSE-110`).
         self.measurer.forget_missing();
@@ -507,7 +507,7 @@ impl Paginator {
         let bands = self.bands_of(document, roots, page_box);
         if page_box != self.page_box
             || bands != self.bands
-            || doc::read_defaults(document, roots) != self.defaults
+            || document::read_defaults(document, roots) != self.defaults
             || self.measured.is_empty()
             || self.measurer.coverage_grew(self.layout.missing_scripts)
             // A call added or removed renumbers every later note, and a note
@@ -584,7 +584,7 @@ impl Paginator {
     /// how many it ran. No reflow calls it: a keystroke never pays for it
     /// (`PROSE-084`).
     pub fn settle_toc(&mut self, document: &LoroDoc, roots: &Roots) -> Count<Passes> {
-        let Some(tree) = doc::blocks_read(document, roots) else {
+        let Some(tree) = document::blocks_read(document, roots) else {
             return Count::<Passes>::ZERO;
         };
         if self.measured.is_empty() {
@@ -730,7 +730,7 @@ impl Paginator {
         self.measured = measured;
         self.version = self.version.next();
         self.layout = pass::layout_of(page_box, &placement);
-        self.layout.fonts = crate::doc::DocFonts::of(&self.defaults);
+        self.layout.fonts = crate::logic::document::DocFonts::of(&self.defaults);
         self.bands.stamp(&mut self.layout);
         if matches!(self.sheet, Sheet::Flow(_)) {
             self.layout.flow = Some(pass::Flowed {

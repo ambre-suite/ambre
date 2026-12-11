@@ -15,12 +15,12 @@ use crate::message::DocChar;
 use ambre_core::id::{Comment, Id, Reply, User};
 use loro::{Container, LoroDoc, LoroList, TreeID, ValueOrContainer};
 
-use crate::doc::{self, AnnotKey, Fields, ReplyKey};
 use crate::logic::Roots;
+use crate::logic::document::{self, AnnotKey, Fields, ReplyKey};
 use ambre_core::ThreadState;
 
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::block_id;
-use crate::mark::MarkRoot;
 use crate::message::MarkKey;
 use crate::message::{AnchorState, CommentReply, CommentThread};
 use ambre_bus::{Authored, Instant};
@@ -60,13 +60,13 @@ pub(crate) fn entry(
     roots: &Roots,
     id: &Id<Comment>,
 ) -> Option<Fields<AnnotKey>> {
-    let annots = doc::annots_read(document, roots)?;
+    let annots = document::annots_read(document, roots)?;
     let Some(ValueOrContainer::Container(Container::Map(map))) = annots.get(&id.to_hyphenated())
     else {
         return None;
     };
     let map = Fields::new(map);
-    (doc::kind_of(&map) == Some(doc::AnnotKind::Comment)).then_some(map)
+    (document::kind_of(&map) == Some(document::AnnotKind::Comment)).then_some(map)
 }
 
 /// The reply list of an entry.
@@ -109,12 +109,12 @@ fn read_reply(map: &Fields<ReplyKey>) -> Option<CommentReply> {
         _ => String::new(),
     };
     Some(CommentReply {
-        reply_id: Id::<Reply>::parse_str(&doc::read_string(map, ReplyKey::Id)?).ok()?,
-        author: doc::read_string(map, ReplyKey::Author)
+        reply_id: Id::<Reply>::parse_str(&document::read_string(map, ReplyKey::Id)?).ok()?,
+        author: document::read_string(map, ReplyKey::Author)
             .and_then(|name| ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()),
-        user_id: Id::<User>::parse_str(&doc::read_string(map, ReplyKey::User)?).ok()?,
+        user_id: Id::<User>::parse_str(&document::read_string(map, ReplyKey::User)?).ok()?,
         created_at: Instant::<Authored>::from_i64(
-            doc::read_i64(map, ReplyKey::Created).unwrap_or(0),
+            document::read_i64(map, ReplyKey::Created).unwrap_or(0),
         ),
         text,
     })
@@ -136,7 +136,7 @@ pub(crate) fn replies(entry: &Fields<AnnotKey>) -> Vec<CommentReply> {
 /// Every thread the document holds, marked or not.
 #[must_use]
 pub(crate) fn all(document: &LoroDoc, roots: &Roots) -> Vec<Id<Comment>> {
-    let Some(annots) = doc::annots_read(document, roots) else {
+    let Some(annots) = document::annots_read(document, roots) else {
         return Vec::new();
     };
     let mut ids: Vec<Id<Comment>> = annots
@@ -151,10 +151,12 @@ pub(crate) fn all(document: &LoroDoc, roots: &Roots) -> Vec<Id<Comment>> {
 /// The cached anchor of an entry.
 #[must_use]
 pub(crate) fn cached(entry: &Fields<AnnotKey>) -> Option<Span> {
-    let block = TreeID::try_from(doc::read_string(entry, AnnotKey::AnchorBlock)?.as_str()).ok()?;
+    let block =
+        TreeID::try_from(document::read_string(entry, AnnotKey::AnchorBlock)?.as_str()).ok()?;
     let start =
-        Pos::<DocChar>::new(u32::try_from(doc::read_i64(entry, AnnotKey::AnchorStart)?).ok()?);
-    let end = Pos::<DocChar>::new(u32::try_from(doc::read_i64(entry, AnnotKey::AnchorEnd)?).ok()?);
+        Pos::<DocChar>::new(u32::try_from(document::read_i64(entry, AnnotKey::AnchorStart)?).ok()?);
+    let end =
+        Pos::<DocChar>::new(u32::try_from(document::read_i64(entry, AnnotKey::AnchorEnd)?).ok()?);
     Some(Span { block, start, end })
 }
 
@@ -165,7 +167,7 @@ pub(crate) fn runs(document: &LoroDoc, blocks: &[TreeID]) -> Vec<(Id<Comment>, S
     let mut out = Vec::new();
     for id in blocks {
         let mut offset = Pos::<DocChar>::ZERO;
-        for delta in doc::get_block_text(document, id).to_delta() {
+        for delta in document::get_block_text(document, id).to_delta() {
             let loro::TextDelta::Insert { insert, attributes } = delta else {
                 continue;
             };
@@ -220,7 +222,7 @@ fn spans_of(runs: &[(Id<Comment>, Span)]) -> HashMap<Id<Comment>, Span> {
 pub(crate) fn text_blocks(document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
     // A document without the tree has no block, and the read attaches
     // nothing (`PROSE-142`).
-    doc::blocks_read(document, roots).map_or_else(Vec::new, |tree| doc::flow(&tree))
+    document::blocks_read(document, roots).map_or_else(Vec::new, |tree| document::flow(&tree))
 }
 
 /// Every thread as the view lists it: the marked ones in the order their
@@ -251,7 +253,7 @@ pub fn threads(document: &LoroDoc, roots: &Roots) -> Vec<CommentThread> {
                 anchor_end: anchor.map_or(Pos::<DocChar>::ZERO, |span| span.end),
                 orphaned: AnchorState::from_bool(live.is_none()),
                 resolved: ThreadState::resolved_if(
-                    doc::read_bool(&entry, AnnotKey::Resolved) == Some(true),
+                    document::read_bool(&entry, AnnotKey::Resolved) == Some(true),
                 ),
                 replies: replies(&entry),
             })

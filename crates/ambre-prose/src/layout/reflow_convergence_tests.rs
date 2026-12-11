@@ -22,10 +22,11 @@ const FONT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/
 fn document_of(paragraphs: &[String]) -> LoroDoc {
     let document = LoroDoc::new();
     for text in paragraphs {
-        let Some(id) = crate::doc::create_block(&document, None, BlockType::Paragraph) else {
+        let Some(id) = crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+        else {
             break;
         };
-        let body = crate::doc::get_block_text(&document, &id);
+        let body = crate::logic::document::get_block_text(&document, &id);
         let _ = body.insert(0, text);
     }
     document
@@ -110,12 +111,13 @@ fn the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again() {
         .map(|_| "Dear members, the autumn workshop showed it. ".repeat(6))
         .collect();
     let document = LoroDoc::new();
-    crate::doc::seed(&document).expect("a seeded document");
+    crate::logic::document::seed(&document).expect("a seeded document");
     for text in &paragraphs {
-        let id = crate::doc::create_block(&document, None, BlockType::Paragraph).expect("a block");
-        let _ = crate::doc::get_block_text(&document, &id).insert(0, text);
+        let id = crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+            .expect("a block");
+        let _ = crate::logic::document::get_block_text(&document, &id).insert(0, text);
     }
-    crate::doc::write_default_font(
+    crate::logic::document::write_default_font(
         &document,
         &ambre_core::FontFamily::Other(ambre_draw::BundledFamily::PageSerif.face_name().to_owned()),
     )
@@ -168,13 +170,17 @@ fn a_metric_face_is_missing_until_it_arrives_then_lays_the_page_out_again() {
         .map(|_| "Dear members, the autumn workshop showed it. ".repeat(6))
         .collect();
     let document = LoroDoc::new();
-    crate::doc::seed(&document).expect("a seeded document");
+    crate::logic::document::seed(&document).expect("a seeded document");
     for text in &paragraphs {
-        let id = crate::doc::create_block(&document, None, BlockType::Paragraph).expect("a block");
-        let _ = crate::doc::get_block_text(&document, &id).insert(0, text);
+        let id = crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+            .expect("a block");
+        let _ = crate::logic::document::get_block_text(&document, &id).insert(0, text);
     }
-    crate::doc::write_default_font(&document, &ambre_core::FontFamily::from_label("Georgia"))
-        .expect("the body font is written");
+    crate::logic::document::write_default_font(
+        &document,
+        &ambre_core::FontFamily::from_label("Georgia"),
+    )
+    .expect("the body font is written");
     let face = LazyFont::Metric(
         ambre_core::MetricFace::Gelasio,
         ambre_draw::MetricStyle::Regular,

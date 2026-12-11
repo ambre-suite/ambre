@@ -1188,7 +1188,7 @@ fn linked() -> (Rig, BlockId) {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(6..10),
         key: "a".into(),
-        value: Some(crate::mark::test_value(TARGET)),
+        value: Some(crate::logic::document::mark::test_value(TARGET)),
     });
     rig.deliver();
     rig.lay();
@@ -1360,7 +1360,9 @@ fn a_target_that_could_run_code_is_held_back() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(6..10),
         key: "a".into(),
-        value: Some(crate::mark::test_value("javascript:alert(1)")),
+        value: Some(crate::logic::document::mark::test_value(
+            "javascript:alert(1)",
+        )),
     });
     rig.deliver();
     rig.lay();
@@ -4059,7 +4061,7 @@ fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
 /// from a zoom of 150 %, it keeps the selection and the zoom.
 #[test]
 fn a_page_write_keeps_the_selection_and_the_zoom() {
-    use crate::doc::PageFormat;
+    use crate::logic::document::PageFormat;
     use ambre_core::{Mm, PrintLength, Scale};
     let mut rig = Rig::new(&["first paragraph", "second paragraph"]);
     let first = rig.blocks()[0];

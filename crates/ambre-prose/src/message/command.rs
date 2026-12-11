@@ -393,7 +393,7 @@ pub enum ProseCommand {
     /// orientation follows the two dimensions. One undo takes it back
     /// (`PROSE-UI-252`).
     SetPageFormat {
-        format: crate::doc::PageFormat,
+        format: crate::logic::document::PageFormat,
     },
     /// Remove every formatting mark over every block a selection covers, in
     /// one commit, so one undo takes it back (`PROSE-UI-254`).

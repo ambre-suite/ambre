@@ -86,10 +86,10 @@ pub struct ProseSignals {
     pub history: RwSignal<History>,
     /// The page format the layout was measured on, which the context panel
     /// shows (`PROSE-UI-253`). `None` before the first layout.
-    pub page: RwSignal<Option<crate::doc::PageFormat>>,
+    pub page: RwSignal<Option<crate::logic::document::PageFormat>>,
     /// A page format a control of the context panel asked for, until the
     /// view drains it into one command (`PROSE-UI-252`).
-    pub page_write: RwSignal<Option<crate::doc::PageFormat>>,
+    pub page_write: RwSignal<Option<crate::logic::document::PageFormat>>,
     /// Whether this session suggests, as the Logic thread last reported it.
     /// The control of the panel and the status chip read it
     /// (`PROSE-UI-275`).
@@ -103,7 +103,7 @@ pub struct ProseSignals {
     pub selection: RwSignal<Option<crate::ui::panel::PickedSelection>>,
     /// The two default fonts the layout was measured with, which the
     /// default styles section shows (`PROSE-UI-261`).
-    pub fonts: RwSignal<Option<crate::doc::DocFonts>>,
+    pub fonts: RwSignal<Option<crate::logic::document::DocFonts>>,
     /// The field of the format bar a link or a comment press opened.
     pub prompt: RwSignal<Option<crate::ui::toolbar::BarPrompt>>,
     /// The words of the selected text, which the subtitle of the context

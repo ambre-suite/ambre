@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-pagination.md section 2`).
 
 use super::measure::at_least_floor_of;
-use crate::doc;
+use crate::logic::document;
 use crate::message::{
     Align, KeepTogether, KeepWithNext, LineHeight as StoredLineHeight, ParagraphStyle,
 };
@@ -46,33 +46,34 @@ impl EffectiveStyle {
     /// paragraph property the block sets written over them.
     #[must_use]
     pub fn resolve(
-        defaults: &doc::DocDefaults,
+        defaults: &document::DocDefaults,
         tree: &LoroTree,
-        id: &impl doc::BlockRef,
+        id: &impl document::BlockRef,
         weight: Weight,
     ) -> Self {
-        let paragraph = doc::read_paragraph_style(tree, id);
+        let paragraph = document::read_paragraph_style(tree, id);
         let mut style = Self::from_parts(defaults, &paragraph, weight);
         // A heading takes the heading font, and the body font while the
         // document names none: the version 1 rule (`PROSE-UI-266`).
         if let Some(family) = defaults.heading_font_family.as_ref()
-            && doc::block_type_of(tree, id) == Some(crate::message::BlockType::Heading)
+            && document::block_type_of(tree, id) == Some(crate::message::BlockType::Heading)
         {
             style.font_family = family.clone();
         }
         // A heading is measured at the size of its level, as the cascade
         // draws it (`PROSE-UI-287`).
-        if let Some(level) = doc::heading_level_of(tree, id) {
-            style.font_size = crate::style::heading_size(level.clamped(), defaults).to_px();
+        if let Some(level) = document::heading_level_of(tree, id) {
+            style.font_size =
+                crate::logic::document::style::heading_size(level.clamped(), defaults).to_px();
         }
         // The built-in quote: italic, and set in from the left unless the
         // paragraph names its own indent (`PROSE-UI-263`).
-        if doc::style_of(tree, id).and_then(|s| doc::BuiltInStyle::of(&s))
-            == Some(doc::BuiltInStyle::Quote)
+        if document::style_of(tree, id).and_then(|s| document::BuiltInStyle::of(&s))
+            == Some(document::BuiltInStyle::Quote)
         {
             style.slant = ambre_core::Slant::Italic;
             if paragraph.indent_left.is_none() {
-                style.indent_left = doc::QUOTE_INDENT.to_doc_px();
+                style.indent_left = document::QUOTE_INDENT.to_doc_px();
             }
         }
         style
@@ -81,7 +82,7 @@ impl EffectiveStyle {
     /// The same resolution, from parts a caller already holds.
     #[must_use]
     pub fn from_parts(
-        defaults: &doc::DocDefaults,
+        defaults: &document::DocDefaults,
         paragraph: &ParagraphStyle,
         weight: Weight,
     ) -> Self {
@@ -135,7 +136,7 @@ impl EffectiveStyle {
 /// `AtLeast` has no parley equivalent: it is a floor on a height only shaping
 /// knows. It is handed over as the font's own height here, and the floor is
 /// applied by [`Measurer::shape`], which has the measured line to compare.
-fn line_height_of(paragraph: &ParagraphStyle, defaults: &doc::DocDefaults) -> LineHeight {
+fn line_height_of(paragraph: &ParagraphStyle, defaults: &document::DocDefaults) -> LineHeight {
     match paragraph.line_height {
         None => LineHeight::FontSizeRelative(defaults.line_height.get()),
         Some(height) => match height {

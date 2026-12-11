@@ -10,12 +10,12 @@
 use loro::{LoroDoc, TreeID};
 use serde::{Deserialize, Serialize};
 
-use crate::doc;
 use crate::layout::pass::PageLayout;
 use crate::logic::Roots;
+use crate::logic::document;
+use crate::logic::document::numbering;
 use crate::logic::outcome::block_id;
 use crate::message::{CrossRefKind, ResolvedCrossRef};
-use crate::numbering;
 
 /// The record's wire form. `postcard` prefixes a label with its length, so
 /// no character of it can be read as a delimiter.
@@ -97,8 +97,8 @@ pub fn resolve(
     if let CrossRefKind::CustomText(label) = kind {
         return Some(label.clone());
     }
-    let tree = doc::blocks_read(document, roots)?;
-    doc::node_of(&tree, target)?;
+    let tree = document::blocks_read(document, roots)?;
+    document::node_of(&tree, target)?;
     match kind {
         CrossRefKind::PageNumber => layout?
             .blocks
@@ -121,18 +121,23 @@ pub fn resolve_all(
     roots: &Roots,
     layout: Option<&PageLayout>,
 ) -> Vec<ResolvedCrossRef> {
-    doc::anchors(document, roots, crate::mark::MarkRoot::CrossRef, decode)
-        .into_iter()
-        .map(|anchor| {
-            let (target, kind) = anchor.value;
-            ResolvedCrossRef {
-                block_id: block_id(anchor.block),
-                offset: anchor.offset,
-                target: block_id(target),
-                shown: resolve(document, roots, layout, &target, &kind),
-            }
-        })
-        .collect()
+    document::anchors(
+        document,
+        roots,
+        crate::logic::document::mark::MarkRoot::CrossRef,
+        decode,
+    )
+    .into_iter()
+    .map(|anchor| {
+        let (target, kind) = anchor.value;
+        ResolvedCrossRef {
+            block_id: block_id(anchor.block),
+            offset: anchor.offset,
+            target: block_id(target),
+            shown: resolve(document, roots, layout, &target, &kind),
+        }
+    })
+    .collect()
 }
 
 /// The unit tests of the `xref` module.

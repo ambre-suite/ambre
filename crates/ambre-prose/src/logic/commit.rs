@@ -4,7 +4,7 @@
 
 use super::state::ProseState;
 use super::{catchup, history};
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use ambre_core::HistoryStep;
@@ -66,10 +66,11 @@ impl ProseState {
         let Some(erased) = self.touched.erased() else {
             return true;
         };
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         erased.iter().any(|block| {
-            doc::node_of(&tree, block)
-                .is_some_and(|node| doc::read_bool(&node, doc::NodeKey::Regrown) == Some(true))
+            document::node_of(&tree, block).is_some_and(|node| {
+                document::read_bool(&node, document::NodeKey::Regrown) == Some(true)
+            })
         })
     }
 
@@ -94,19 +95,22 @@ impl ProseState {
     /// The caller commits, so the repair rides the same delta as the write that
     /// caused it.
     pub(super) fn regrow_root(&mut self) -> Vec<ProseEvent> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         // The first grown paragraph stays, whatever else the tree holds: it is
         // the block a document that has nothing else is never without
         // (`PROSE-027`). Only the peers that grew one too many lose theirs.
-        for id in doc::grown_empty_roots(&self.doc, &tree).into_iter().skip(1) {
+        for id in document::grown_empty_roots(&self.doc, &tree)
+            .into_iter()
+            .skip(1)
+        {
             if let Err(e) = tree.delete(id) {
                 tracing::warn!("Prose: the tree refused to drop a grown paragraph: {e:?}");
             }
         }
-        if !doc::roots(&tree).is_empty() {
+        if !document::roots(&tree).is_empty() {
             return Vec::new();
         }
-        if doc::grow_root(&self.doc).is_none() {
+        if document::grow_root(&self.doc).is_none() {
             return vec![ProseEvent::Error(ProseError::new(
                 RefusedAction::KeepingBlock,
                 ProseRefusal::WriteFailed,
@@ -193,11 +197,11 @@ impl ProseState {
     /// moves, so only a block that is gone now counts. Deleting a table hides
     /// the table alone, and its cells go with it.
     fn gone(&self, reported: Vec<TreeID>) -> Vec<TreeID> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut out = Vec::new();
         let mut stack: Vec<TreeID> = reported
             .into_iter()
-            .filter(|id| doc::node_of(&tree, id).is_none())
+            .filter(|id| document::node_of(&tree, id).is_none())
             .collect();
         while let Some(id) = stack.pop() {
             if out.contains(&id) {

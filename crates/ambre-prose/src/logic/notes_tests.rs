@@ -78,7 +78,7 @@ fn numbers(state: &ProseState) -> Vec<(String, Option<u32>)> {
 fn deleting_a_note_deletes_a_call_spelled_another_way() {
     let (mut state, ids) = document(ambre_core::PeerId::new(1), &["Hello world"]);
     let id = add(&mut state, ids[0], Pos::<DocChar>::new(5), "A note.");
-    let body = doc::get_block_text(state.document(), &crate::logic::outcome::tree_id(ids[0]));
+    let body = document::get_block_text(state.document(), &crate::logic::outcome::tree_id(ids[0]));
     let upper = id.to_hyphenated().to_uppercase();
     body.insert(0, "\u{fffc}").expect("the carrier lands");
     body.mark(0..1, MarkRoot::Footnote.as_str(), upper)
@@ -134,7 +134,7 @@ fn a_note_is_numbered_from_the_order_of_its_calls_and_stores_no_number() {
             ("later".to_owned(), Some(2))
         ]
     );
-    let stored = format!("{:?}", doc::annots(state.document()).get_deep_value());
+    let stored = format!("{:?}", document::annots(state.document()).get_deep_value());
     assert!(!stored.contains("ordinal") && !stored.contains("number"));
     state.handle_command(ProseCommand::MoveBlock {
         block_id: ids[0],
@@ -278,25 +278,25 @@ fn a_note_deleted_while_a_peer_edits_it_leaves_no_call() {
 fn an_entry_is_a_note_by_its_declared_kind_and_by_nothing_else() {
     let (mut state, ids) = document(ambre_core::PeerId::new(1), &["text"]);
     let real = add(&mut state, ids[0], Pos::<DocChar>::new(4), "a note");
-    let annots = doc::annots(state.document());
+    let annots = document::annots(state.document());
     let shaped_alike = Id::<Footnote>::mint();
     let entry = annots
         .insert_container(&shaped_alike.to_hyphenated(), LoroMap::new())
-        .map(doc::Fields::<doc::AnnotKey>::new)
+        .map(document::Fields::<document::AnnotKey>::new)
         .expect("an entry");
     entry
-        .insert(doc::AnnotKey::NoteBlock, "no kind")
+        .insert(document::AnnotKey::NoteBlock, "no kind")
         .expect("a block name");
     let other = Id::<Footnote>::mint();
     let entry = annots
         .insert_container(&other.to_hyphenated(), LoroMap::new())
-        .map(doc::Fields::<doc::AnnotKey>::new)
+        .map(document::Fields::<document::AnnotKey>::new)
         .expect("an entry");
     entry
-        .insert(doc::AnnotKey::Kind, "comment")
+        .insert(document::AnnotKey::Kind, "comment")
         .expect("a kind");
     entry
-        .insert(doc::AnnotKey::NoteBlock, "a comment")
+        .insert(document::AnnotKey::NoteBlock, "a comment")
         .expect("a block name");
     state.document().commit();
     assert_eq!(note::all(state.document(), state.roots()), vec![real]);
@@ -308,7 +308,7 @@ fn a_note_is_refused_in_a_band_and_the_refusal_is_reported() {
     state.handle_command(ProseCommand::SetFooterEnabled {
         shown: crate::message::BandState::On,
     });
-    let footer = doc::read_bands(state.document(), state.roots())
+    let footer = document::read_bands(state.document(), state.roots())
         .footer
         .block
         .expect("the footer block");
@@ -343,9 +343,9 @@ fn a_note_holds_its_text_in_a_block_out_of_the_flow() {
         Some("a note more".to_owned())
     );
     state.handle_command(ProseCommand::DeleteFootnote { footnote_id: id });
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     assert!(
-        !doc::children_of(&tree, None).contains(&block),
+        !document::children_of(&tree, None).contains(&block),
         "the block went with it"
     );
 }

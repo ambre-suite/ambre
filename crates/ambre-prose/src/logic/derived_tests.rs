@@ -5,8 +5,8 @@ use ambre_core::index::Pos;
 use loro::LoroValue;
 
 use super::ProseState;
-use crate::count::compute_word_count;
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::count::compute_word_count;
 use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, BlockInit, BlockType, ProseCommand, ProseEvent, TableOfContents};
 use crate::ui::state::{ProseUiState, RECOUNT_DELAY};
@@ -104,7 +104,7 @@ fn texts(toc: &TableOfContents) -> Vec<&str> {
 
 /// The metadata a block carries, as a plain value.
 fn meta_of(state: &ProseState, id: BlockId) -> LoroValue {
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     tree.get_meta(tree_id(id))
         .map(|meta| meta.get_deep_value())
         .unwrap_or(LoroValue::Null)
@@ -148,15 +148,15 @@ fn a_heading_no_layout_places_draws_no_page_number() {
     let mut state = fresh();
     let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
     heading(&mut state, 1, "Lost");
-    let tree = doc::blocks(state.document());
-    let built = crate::toc::build(
+    let tree = document::blocks(state.document());
+    let built = crate::logic::document::toc::build(
         state.document(),
         &tree,
         &tree_id(toc),
         &std::collections::HashMap::new(),
     )
     .expect("a live table of contents");
-    assert_eq!(crate::toc::lines(&built), "Lost");
+    assert_eq!(crate::logic::document::toc::lines(&built), "Lost");
 }
 
 #[test]
@@ -165,18 +165,18 @@ fn the_block_holds_its_two_settings_and_no_entry() {
     let toc = insert_toc(&mut state, 3, TocNumbering::Numbered);
     heading(&mut state, 1, "A heading");
     let _ = settled(&mut state, toc);
-    let tree = doc::blocks(state.document());
-    let attrs = doc::attrs_read(&tree, &tree_id(toc)).expect("the settings");
+    let tree = document::blocks(state.document());
+    let attrs = document::attrs_read(&tree, &tree_id(toc)).expect("the settings");
     let mut keys: Vec<String> = attrs.map().keys().map(|key| key.to_string()).collect();
     keys.sort();
     assert_eq!(
         keys,
         [
-            doc::AttrKey::MaxLevel.as_str(),
-            doc::AttrKey::Numbered.as_str()
+            document::AttrKey::MaxLevel.as_str(),
+            document::AttrKey::Numbered.as_str()
         ]
     );
-    assert!(doc::children_of(&tree, Some(tree_id(toc))).is_empty());
+    assert!(document::children_of(&tree, Some(tree_id(toc))).is_empty());
     assert_eq!(state.text_of(&toc), None);
 }
 
@@ -249,9 +249,9 @@ fn an_insert_lands_where_it_was_named_carrying_its_settings() {
     let toc = insert_toc(&mut state, 3, TocNumbering::Numbered);
     assert_eq!(state.root_blocks().get(1), Some(&toc));
     assert_eq!(state.root_blocks().first(), Some(&first));
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     assert_eq!(
-        doc::toc_settings(&tree, &tree_id(toc)),
+        document::toc_settings(&tree, &tree_id(toc)),
         Some(settings(HeadingLevel::H3, TocNumbering::Numbered))
     );
 }
@@ -276,9 +276,9 @@ fn a_settings_change_lands_on_the_block() {
         max_level: HeadingLevel::H4,
         numbered: TocNumbering::Numbered,
     });
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     assert_eq!(
-        doc::toc_settings(&tree, &tree_id(toc)),
+        document::toc_settings(&tree, &tree_id(toc)),
         Some(settings(HeadingLevel::H4, TocNumbering::Numbered))
     );
 }
@@ -329,8 +329,8 @@ fn changing_one_block_leaves_another_and_the_headings_alone() {
     assert_eq!(meta_of(&state, other), other_before);
 }
 
-fn settings(max_level: HeadingLevel, numbered: TocNumbering) -> doc::TocSettings {
-    doc::TocSettings {
+fn settings(max_level: HeadingLevel, numbered: TocNumbering) -> document::TocSettings {
+    document::TocSettings {
         max_level,
         numbered,
     }
@@ -344,16 +344,16 @@ fn a_stored_depth_outside_one_to_six_reads_as_the_nearer_end() {
     let mut state = fresh();
     let toc = insert_toc(&mut state, 3, TocNumbering::Plain);
     for (stored, read) in [(0, HeadingLevel::H1), (200, HeadingLevel::H6)] {
-        let tree = doc::blocks(state.document());
-        let node = doc::node_of(&tree, &tree_id(toc)).expect("a live block");
-        doc::attrs_at(&node)
+        let tree = document::blocks(state.document());
+        let node = document::node_of(&tree, &tree_id(toc)).expect("a live block");
+        document::attrs_at(&node)
             .expect("the attribute map")
-            .insert(doc::AttrKey::MaxLevel, LoroValue::I64(stored))
+            .insert(document::AttrKey::MaxLevel, LoroValue::I64(stored))
             .expect("the depth is stored");
         state.document().commit();
-        let tree = doc::blocks(state.document());
+        let tree = document::blocks(state.document());
         assert_eq!(
-            doc::toc_settings(&tree, &tree_id(toc)),
+            document::toc_settings(&tree, &tree_id(toc)),
             Some(settings(read, TocNumbering::Plain))
         );
     }

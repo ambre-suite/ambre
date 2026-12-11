@@ -5,10 +5,10 @@ use crate::message::ProseCommand;
 
 /// The first table at the root of the document.
 pub(crate) fn the_table(state: &ProseState) -> TreeID {
-    let tree = doc::blocks(state.document());
-    doc::roots(&tree)
+    let tree = document::blocks(state.document());
+    document::roots(&tree)
         .into_iter()
-        .find(|id| doc::block_type_of(&tree, id) == Some(BlockType::Table))
+        .find(|id| document::block_type_of(&tree, id) == Some(BlockType::Table))
         .expect("the document holds a table")
 }
 
@@ -27,7 +27,7 @@ pub(crate) fn cell_at(state: &ProseState, table: TreeID, row: usize, col: usize)
 
 /// The first text block of a cell.
 pub(crate) fn first_block_of(state: &ProseState, cell: TreeID) -> TreeID {
-    first_text_block(&doc::blocks(state.document()), &cell).expect("a cell holds a paragraph")
+    first_text_block(&document::blocks(state.document()), &cell).expect("a cell holds a paragraph")
 }
 
 /// A document holding one table of `rows` by `cols` after its paragraph.
@@ -177,8 +177,8 @@ fn a_table_of_no_row_or_no_column_is_refused() {
 fn a_region_is_stored_as_two_corners_and_a_stamp_alone() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
     merge(&mut state, table, (0, 0), (1, 1));
-    let tree = doc::blocks(state.document());
-    let map = doc::merged_read(&tree, &table).expect("a region map");
+    let tree = document::blocks(state.document());
+    let map = document::merged_read(&tree, &table).expect("a region map");
     let LoroValue::Map(entries) = map.get_value() else {
         panic!("the region map reads as a map");
     };
@@ -193,8 +193,8 @@ fn a_region_is_stored_as_two_corners_and_a_stamp_alone() {
     assert_eq!(
         keys,
         vec![
-            doc::RegionKey::Extent.as_str(),
-            doc::RegionKey::Stamp.as_str()
+            document::RegionKey::Extent.as_str(),
+            document::RegionKey::Stamp.as_str()
         ]
     );
 }
@@ -207,9 +207,9 @@ fn the_regions_that_stand_are_decided_by_the_records_and_the_grid() {
     merge(&mut state, table, (0, 0), (1, 1));
     let before = state.merged_rects(&table);
     let cell = cell_at(&state, table, 1, 1);
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     let paragraph = first_text_block(&tree, &cell).expect("a paragraph");
-    doc::get_block_text(state.document(), &paragraph)
+    document::get_block_text(state.document(), &paragraph)
         .insert(0, "masked")
         .expect("a write");
     state.document().commit();
@@ -236,7 +236,7 @@ fn a_column_insert_splices_one_width_beside_the_cells() {
     assert_eq!(
         state.column_widths(&table),
         vec![
-            doc::DEFAULT_COLUMN_WIDTH,
+            document::DEFAULT_COLUMN_WIDTH,
             PrintLength::<Pt>::new(50.0),
             PrintLength::<Pt>::new(100.0)
         ]
@@ -255,7 +255,7 @@ fn a_column_insert_carrying_no_width_takes_the_default() {
     });
     assert_eq!(
         state.column_widths(&table),
-        vec![doc::DEFAULT_COLUMN_WIDTH; 2]
+        vec![document::DEFAULT_COLUMN_WIDTH; 2]
     );
 }
 
@@ -317,7 +317,7 @@ fn a_column_delete_removes_one_width_beside_the_cells() {
     });
     assert_eq!(
         state.column_widths(&table),
-        vec![doc::DEFAULT_COLUMN_WIDTH, PrintLength::<Pt>::new(30.0)]
+        vec![document::DEFAULT_COLUMN_WIDTH, PrintLength::<Pt>::new(30.0)]
     );
     assert_eq!(row_lengths(&state, table), vec![2, 2]);
 }
@@ -414,7 +414,7 @@ fn a_delete_leaves_surviving_widths_and_texts_alone() {
     });
     assert_eq!(
         state.column_widths(&table),
-        vec![PrintLength::<Pt>::new(20.0), doc::DEFAULT_COLUMN_WIDTH]
+        vec![PrintLength::<Pt>::new(20.0), document::DEFAULT_COLUMN_WIDTH]
     );
     assert_eq!(
         texts(&state, table),
@@ -434,7 +434,7 @@ fn a_resize_rewrites_one_width_and_nothing_else() {
         col_index: Pos::<Col>::new(1),
         width: PrintLength::<Pt>::new(144.0),
     });
-    let d = doc::DEFAULT_COLUMN_WIDTH;
+    let d = document::DEFAULT_COLUMN_WIDTH;
     assert_eq!(
         state.column_widths(&table),
         vec![d, PrintLength::<Pt>::new(144.0), d]
@@ -559,21 +559,21 @@ fn a_cell_style_lands_on_the_named_cell_alone() {
         }),
         padding: Some(PrintLength::<Pt>::new(4.0)),
     });
-    let tree = doc::blocks(state.document());
-    let attrs = doc::attrs_read(&tree, &styled).expect("the cell carries its style");
+    let tree = document::blocks(state.document());
+    let attrs = document::attrs_read(&tree, &styled).expect("the cell carries its style");
     assert_eq!(
         attrs
-            .get(doc::AttrKey::CellBg)
+            .get(document::AttrKey::CellBg)
             .and_then(|v| v.into_value().ok()),
         Some(LoroValue::from("#ff8800"))
     );
     assert_eq!(
         attrs
-            .get(doc::AttrKey::EdgeColor)
+            .get(document::AttrKey::EdgeColor)
             .and_then(|v| v.into_value().ok()),
         Some(LoroValue::from("#123456"))
     );
-    assert!(doc::attrs_read(&tree, &other).is_none());
+    assert!(document::attrs_read(&tree, &other).is_none());
     assert_eq!(texts(&state, table)[0][0], "text");
     assert_eq!(state.column_widths(&table), widths);
     assert_eq!(state.regions_of(&table), regions);
@@ -716,16 +716,16 @@ fn of_two_regions_over_one_cell_the_later_stands() {
         + 10;
     let map = state
         .table_attrs(&table)
-        .and_then(|attrs| doc::map_at(&attrs, doc::AttrKey::Merged))
+        .and_then(|attrs| document::map_at(&attrs, document::AttrKey::Merged))
         .expect("the region map");
     let record = LoroValue::Map(
         [
             (
-                doc::RegionKey::Extent.as_str().to_owned(),
+                document::RegionKey::Extent.as_str().to_owned(),
                 LoroValue::from(extent.to_string()),
             ),
             (
-                doc::RegionKey::Stamp.as_str().to_owned(),
+                document::RegionKey::Stamp.as_str().to_owned(),
                 LoroValue::I64(later),
             ),
         ]
@@ -758,17 +758,17 @@ fn region_resolution_orders_by_the_lamport_stamp() {
     let (anchor, extent) = (cell_at(&state, table, 0, 1), cell_at(&state, table, 1, 1));
     let map = state
         .table_attrs(&table)
-        .and_then(|attrs| doc::map_at(&attrs, doc::AttrKey::Merged))
+        .and_then(|attrs| document::map_at(&attrs, document::AttrKey::Merged))
         .expect("the region map");
     let earlier = first.stamp.to_i64_saturating() - 1;
     let record = LoroValue::Map(
         [
             (
-                doc::RegionKey::Extent.as_str().to_owned(),
+                document::RegionKey::Extent.as_str().to_owned(),
                 LoroValue::from(extent.to_string()),
             ),
             (
-                doc::RegionKey::Stamp.as_str().to_owned(),
+                document::RegionKey::Stamp.as_str().to_owned(),
                 LoroValue::I64(earlier),
             ),
         ]
@@ -791,18 +791,18 @@ fn a_deep_cell_finds_its_text_on_a_small_stack() {
         .stack_size(1024 * 1024)
         .spawn(|| {
             let document = LoroDoc::new();
-            let cell = doc::create_block(&document, None, BlockType::TableCell);
+            let cell = document::create_block(&document, None, BlockType::TableCell);
             let mut parent = cell;
             for _ in 0..10_000 {
-                parent = doc::create_block(&document, parent, BlockType::HRule);
+                parent = document::create_block(&document, parent, BlockType::HRule);
             }
-            let text = doc::create_block(&document, parent, BlockType::Paragraph);
+            let text = document::create_block(&document, parent, BlockType::Paragraph);
             if let Some(id) = &text {
-                doc::get_block_text(&document, id)
+                document::get_block_text(&document, id)
                     .insert(0, "deep")
                     .expect("the text");
             }
-            let tree = doc::blocks(&document);
+            let tree = document::blocks(&document);
             let cell = cell.expect("the cell");
             (
                 first_text_block(&tree, &cell) == text,

@@ -82,7 +82,7 @@ fn page_setup_shows_the_page_whatever_holds_the_focus() {
         PanelKind::Page
     );
 }
-use crate::doc::Orientation;
+use crate::logic::document::Orientation;
 
 #[test]
 fn each_bar_reaches_the_panel_and_holds_no_clipboard() {

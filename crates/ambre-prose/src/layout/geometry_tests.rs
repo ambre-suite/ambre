@@ -3,7 +3,7 @@ use ambre_core::{Mm, PrintLength};
 
 /// A4 portrait at 96 DPI, the format `seed` writes.
 fn a4() -> PageBox {
-    PageBox::from_mm(doc::PageFormat::default())
+    PageBox::from_mm(document::PageFormat::default())
 }
 
 /// At a zoom of 100 %, an A4 page is its printed size at 96 DPI. It is
@@ -44,10 +44,10 @@ fn a_band_taller_than_a_quarter_is_clipped_and_never_grows_the_page() {
 
 #[test]
 fn a_margin_wider_than_the_sheet_leaves_a_content_box_of_zero() {
-    let page = PageBox::from_mm(doc::PageFormat {
+    let page = PageBox::from_mm(document::PageFormat {
         margin_left: PrintLength::<Mm>::new(500.0),
         margin_top: PrintLength::<Mm>::new(500.0),
-        ..doc::PageFormat::default()
+        ..document::PageFormat::default()
     });
     assert_eq!(page.content_width, Px::<Doc>::ZERO);
     assert_eq!(page.content_height, Px::<Doc>::ZERO);

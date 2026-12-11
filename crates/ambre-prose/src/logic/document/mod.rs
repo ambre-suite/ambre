@@ -1,30 +1,59 @@
-//! The Prose document format: the containers, the keys, and the three reads
-//! the engine reaches them through (`ambre-spec-prose-schema.md`).
+//! The Prose document format: the containers, the keys, the schema version,
+//! and the reads and pure rules derived from the document
+//! (`ambre-spec-prose-schema.md`).
 //!
-//! Nothing here holds state. Every function takes a `LoroDoc` or one of its
-//! containers and answers a value. The engine of [`crate::logic`] is therefore
+//! Nothing here holds state. Every function takes a `LoroDoc`, one of its
+//! containers or a value read off them, and answers a value. The engine of [`crate::logic`] is therefore
 //! the one place a document is mutated (`PROSE-FEAT-005`).
 
 /// The anchors in a body: a footnote call and a cross reference.
 mod anchors;
+/// The text a header or a footer shows on one page, its fields resolved.
+pub mod band;
 /// The header and footer configuration.
 mod bands;
+/// The comment threads as the view lists them.
+pub mod comment;
 /// The containers a read or a write opens, and the body key of a block.
 mod containers;
+/// The four text counts of the word count.
+pub mod count;
 /// The write errors and the refusal cause each one reads as.
 mod error;
 /// The container names and the keys of every register.
 mod keys;
+/// The links of the document as the view lists them.
+pub mod link;
+/// The inline mark registry: the expansion policy and the canonical value.
+pub mod mark;
+/// The footnotes as the view lists them, each one numbered or orphaned.
+pub mod note;
+/// The number in front of a heading, read from the document order.
+pub mod numbering;
 /// The page format and the document defaults.
 mod page;
+/// The pure rules of a picture: bounds, size, decode and cache.
+pub mod picture;
+/// The rewrite of two concurrent edits of one text.
+pub(crate) mod rebase;
+/// The persisted version register and the migration registry.
+pub mod schema;
+/// The cascade that resolves the final look of one run of text.
+pub mod style;
 /// The built-in styles and the paragraph style, one key per property.
 mod styles;
+/// The pending suggestions, read off their marks and entries.
+pub mod suggest;
 /// The column widths and the merged regions of a table.
 mod table;
+/// The entries of a table of contents, read off the headings and a layout.
+pub mod toc;
 /// The block reads, the nesting rules and the construction of blocks.
 mod tree;
 /// The typed reads of a field, and the reads of the document register.
 mod values;
+/// The stored record of a cross reference and the value it shows.
+pub mod xref;
 
 // The stored heading level lives with the intermediate form, which names it.
 pub(crate) use ambre_crdt::{FieldValues, Fields};

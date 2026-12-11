@@ -16,7 +16,7 @@ fn mark(
             block_id: block,
             range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
             key: key.into(),
-            value: Some(crate::mark::test_value(value)),
+            value: Some(crate::logic::document::mark::test_value(value)),
         })
         .display
 }

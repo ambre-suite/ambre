@@ -10,9 +10,9 @@
 use loro::TreeID;
 use loro::TreeParentId;
 
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::mark::{self, MarkRoot};
 use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
 use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};
 use ambre_core::crdt::CrdtName as _;
@@ -130,7 +130,7 @@ impl ProseState {
         }
         let links = if key.as_str() == MarkRoot::Link.as_str() {
             vec![crate::message::ProseEvent::LinksUpdated {
-                links: crate::link::links(&self.doc, &self.roots),
+                links: crate::logic::document::link::links(&self.doc, &self.roots),
             }]
         } else {
             Vec::new()
@@ -153,19 +153,21 @@ impl ProseState {
         if blocks.is_empty() {
             return Self::err_bad_range();
         }
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut wrote = false;
         for (block, _) in blocks {
             let id = tree_id(block);
-            let Some(node) = doc::node_of(&tree, &id) else {
+            let Some(node) = document::node_of(&tree, &id) else {
                 return Self::err_no_block(&id);
             };
-            let changed =
-                doc::changed_paragraph_style(&doc::read_paragraph_style(&tree, &id), style);
+            let changed = document::changed_paragraph_style(
+                &document::read_paragraph_style(&tree, &id),
+                style,
+            );
             if changed.is_empty() {
                 continue;
             }
-            if let Err(e) = doc::write_paragraph_style(&node, &changed) {
+            if let Err(e) = document::write_paragraph_style(&node, &changed) {
                 return Self::err_write(e);
             }
             wrote = true;
@@ -188,7 +190,7 @@ impl ProseState {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let targets: Vec<TreeID> = self
             .block_spans(anchor, focus)
             .into_iter()
@@ -196,7 +198,7 @@ impl ProseState {
             // The paragraph style control turns these three into one another.
             .filter(|id| {
                 matches!(
-                    doc::block_type_of(&tree, id),
+                    document::block_type_of(&tree, id),
                     Some(BlockType::Paragraph | BlockType::Heading | BlockType::ListItem)
                 )
             })
@@ -211,7 +213,7 @@ impl ProseState {
                 Some(TreeParentId::Root) => None,
                 _ => return Self::err_no_block(id),
             };
-            if !doc::nesting_allows(&tree, parent, wanted) {
+            if !document::nesting_allows(&tree, parent, wanted) {
                 return Self::err_nesting();
             }
         }
@@ -233,7 +235,7 @@ impl ProseState {
         tree: &loro::LoroTree,
         id: &TreeID,
         kind: ParagraphKind,
-    ) -> Result<(), doc::WriteError> {
+    ) -> Result<(), document::WriteError> {
         if matches!(kind, ParagraphKind::List(_)) {
             return Ok(());
         }
@@ -277,11 +279,12 @@ impl ProseState {
 
     /// Move the left indent of one block that is no list item one
     /// [`INDENT_STEP`], never left of the margin.
-    fn step_indent(&self, id: &TreeID, step: IndentStep) -> Result<Changed, doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        let node = doc::node_of(&tree, id)
-            .ok_or(doc::WriteError::Refused(doc::RefusalCause::BlockVanished))?;
-        let held = doc::read_paragraph_style(&tree, id);
+    fn step_indent(&self, id: &TreeID, step: IndentStep) -> Result<Changed, document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        let held = document::read_paragraph_style(&tree, id);
         let left = held.indent_left.unwrap_or(PrintLength::ZERO);
         let moved = match step {
             IndentStep::In => left + INDENT_STEP,
@@ -291,22 +294,22 @@ impl ProseState {
             indent_left: Some(moved),
             ..ParagraphStyle::default()
         };
-        let changed = doc::changed_paragraph_style(&held, &wanted);
+        let changed = document::changed_paragraph_style(&held, &wanted);
         if changed.is_empty() {
             return Ok(Changed::Nothing);
         }
-        doc::write_paragraph_style(&node, &changed)?;
+        document::write_paragraph_style(&node, &changed)?;
         Ok(Changed::Written)
     }
 
     /// One step in, first block first. An item whose block moved with an
     /// item before it in this gesture stays where its parent took it.
-    fn indent_in(&self, blocks: &[TreeID]) -> Result<Changed, doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
+    fn indent_in(&self, blocks: &[TreeID]) -> Result<Changed, document::WriteError> {
+        let tree = document::blocks(&self.doc);
         let mut moved: Vec<TreeID> = Vec::new();
         let mut changed = Changed::Nothing;
         for id in blocks {
-            if doc::block_type_of(&tree, id) != Some(BlockType::ListItem) {
+            if document::block_type_of(&tree, id) != Some(BlockType::ListItem) {
                 changed = changed.or(self.step_indent(id, IndentStep::In)?);
                 continue;
             }
@@ -321,7 +324,7 @@ impl ProseState {
                 continue;
             }
             let Some(previous) = previous_sibling(&tree, id).filter(|previous| {
-                doc::block_type_of(&tree, previous) == Some(BlockType::ListItem)
+                document::block_type_of(&tree, previous) == Some(BlockType::ListItem)
             }) else {
                 continue;
             };
@@ -334,18 +337,18 @@ impl ProseState {
 
     /// One step out, last block first, so items raised past one parent keep
     /// their order. A top-level item leaves its list, as a body paragraph.
-    fn indent_out(&self, blocks: &[TreeID]) -> Result<Changed, doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
+    fn indent_out(&self, blocks: &[TreeID]) -> Result<Changed, document::WriteError> {
+        let tree = document::blocks(&self.doc);
         blocks
             .iter()
             .rev()
             .try_fold(Changed::Nothing, |changed, id| {
-                if doc::block_type_of(&tree, id) != Some(BlockType::ListItem) {
+                if document::block_type_of(&tree, id) != Some(BlockType::ListItem) {
                     return Ok(changed.or(self.step_indent(id, IndentStep::Out)?));
                 }
-                match parent_of(&tree, id)
-                    .filter(|parent| doc::block_type_of(&tree, parent) == Some(BlockType::ListItem))
-                {
+                match parent_of(&tree, id).filter(|parent| {
+                    document::block_type_of(&tree, parent) == Some(BlockType::ListItem)
+                }) {
                     Some(parent) => tree.mov_after(*id, parent)?,
                     None => {
                         Self::release_children(&tree, id, ParagraphKind::Body)?;
@@ -365,42 +368,47 @@ impl ProseState {
         tree: &loro::LoroTree,
         id: &TreeID,
         kind: ParagraphKind,
-    ) -> Result<(), doc::WriteError> {
-        let node = doc::node_of(tree, id)
-            .ok_or(doc::WriteError::Refused(doc::RefusalCause::BlockVanished))?;
-        node.insert(doc::NodeKey::Type, i64::from(type_of(kind).code()))?;
+    ) -> Result<(), document::WriteError> {
+        let node = document::node_of(tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        node.insert(document::NodeKey::Type, i64::from(type_of(kind).code()))?;
         match kind {
             ParagraphKind::Quote => {
-                node.insert(doc::NodeKey::Style, doc::BuiltInStyle::Quote.name())?;
+                node.insert(
+                    document::NodeKey::Style,
+                    document::BuiltInStyle::Quote.name(),
+                )?;
             }
-            _ => node.delete(doc::NodeKey::Style)?,
+            _ => node.delete(document::NodeKey::Style)?,
         }
-        let attrs = doc::attrs_at(&node)
-            .ok_or(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused))?;
+        let attrs = document::attrs_at(&node).ok_or(document::WriteError::Refused(
+            document::RefusalCause::AttrMapRefused,
+        ))?;
         match kind {
             ParagraphKind::Body | ParagraphKind::Quote => {
                 for key in [
-                    doc::AttrKey::Level,
-                    doc::AttrKey::Marker,
-                    doc::AttrKey::Spelling,
-                    doc::AttrKey::Ticked,
+                    document::AttrKey::Level,
+                    document::AttrKey::Marker,
+                    document::AttrKey::Spelling,
+                    document::AttrKey::Ticked,
                 ] {
                     attrs.delete(key)?;
                 }
             }
             ParagraphKind::Heading(level) => {
-                attrs.insert(doc::AttrKey::Level, i64::from(level.get()))?;
+                attrs.insert(document::AttrKey::Level, i64::from(level.get()))?;
                 for key in [
-                    doc::AttrKey::Marker,
-                    doc::AttrKey::Spelling,
-                    doc::AttrKey::Ticked,
+                    document::AttrKey::Marker,
+                    document::AttrKey::Spelling,
+                    document::AttrKey::Ticked,
                 ] {
                     attrs.delete(key)?;
                 }
             }
             ParagraphKind::List(style) => {
                 Self::write_list_style(&attrs, style)?;
-                attrs.delete(doc::AttrKey::Level)?;
+                attrs.delete(document::AttrKey::Level)?;
             }
         }
         Ok(())
@@ -411,13 +419,13 @@ impl ProseState {
     /// back.
     pub(super) fn set_default_font(&mut self, font: crate::message::DefaultFont) -> ProseOutcome {
         use crate::message::DefaultFont;
-        let now = doc::read_defaults(&self.doc, &self.roots);
+        let now = document::read_defaults(&self.doc, &self.roots);
         let written = match font {
             DefaultFont::Body(family) if now.font_family != family => {
-                doc::write_default_font(&self.doc, &family)
+                document::write_default_font(&self.doc, &family)
             }
             DefaultFont::Heading(family) if now.heading_font_family != family => {
-                doc::write_heading_font(&self.doc, family.as_ref())
+                document::write_heading_font(&self.doc, family.as_ref())
             }
             DefaultFont::Body(_) | DefaultFont::Heading(_) => return ProseOutcome::nothing(),
         };
@@ -440,31 +448,35 @@ impl ProseState {
         let body = ambre_core::FontFamily::Other(
             ambre_draw::BundledFamily::PageSerif.face_name().to_owned(),
         );
-        if let Err(e) = doc::write_default_font(&self.doc, &body) {
+        if let Err(e) = document::write_default_font(&self.doc, &body) {
             return Self::err_write(e);
         }
-        if let Err(e) = doc::write_heading_font(&self.doc, Some(&ambre_core::FontFamily::Sans)) {
+        if let Err(e) = document::write_heading_font(&self.doc, Some(&ambre_core::FontFamily::Sans))
+        {
             return Self::err_write(e);
         }
         // The four margins of the mockup's page, on the format the scaffold
         // laid (`PROSE-UI-304`).
-        let format = doc::PageFormat {
+        let format = document::PageFormat {
             margin_top: NEW_MARGIN,
             margin_bottom: NEW_MARGIN,
             margin_left: NEW_MARGIN,
             margin_right: NEW_MARGIN,
-            ..doc::read_page_format(&self.doc, &self.roots)
+            ..document::read_page_format(&self.doc, &self.roots)
         };
-        if !doc::write_whole_page_format(&self.doc, format) {
+        if !document::write_whole_page_format(&self.doc, format) {
             return ProseOutcome::refused(ProseRefusal::PageWithoutContent);
         }
-        let tree = doc::blocks(&self.doc);
-        for id in doc::roots(&tree) {
-            if doc::block_type_of(&tree, &id) != Some(BlockType::Paragraph) {
+        let tree = document::blocks(&self.doc);
+        for id in document::roots(&tree) {
+            if document::block_type_of(&tree, &id) != Some(BlockType::Paragraph) {
                 continue;
             }
-            let written = doc::node_of(&tree, &id).map(|node| {
-                node.insert(doc::NodeKey::SpaceAfter, f64::from(NEW_SPACE_AFTER.get()))
+            let written = document::node_of(&tree, &id).map(|node| {
+                node.insert(
+                    document::NodeKey::SpaceAfter,
+                    f64::from(NEW_SPACE_AFTER.get()),
+                )
             });
             if let Some(Err(e)) = written {
                 return Self::err_write(e);
@@ -478,8 +490,8 @@ impl ProseState {
     /// The defaults the document holds now: its fonts, its size, its line
     /// height. A read for the panel and for a test.
     #[must_use]
-    pub fn defaults(&self) -> doc::DocDefaults {
-        doc::read_defaults(&self.doc, &self.roots)
+    pub fn defaults(&self) -> document::DocDefaults {
+        document::read_defaults(&self.doc, &self.roots)
     }
 }
 

@@ -3,9 +3,9 @@
 //! (`PROSE-UI-135`, `PROSE-UI-201`).
 
 use crate::layout::run::RunChar;
+use crate::logic::document::rebase;
 use crate::message::DocChar;
 use crate::message::{BlockId, TextEdit};
-use crate::rebase;
 use ambre_core::index::{Delta, Len, Pos, Span};
 use ambre_core::{Byte, char_to_byte};
 

@@ -28,15 +28,15 @@ use std::collections::BTreeSet;
 use ambre_core::schema::{migration_peer, step_fingerprint};
 use loro::{ExportMode, LoroDoc, LoroValue, TreeID};
 
-use crate::doc;
 use crate::logic::ProseState;
+use crate::logic::document;
+use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
 use crate::logic::outcome::tree_id;
 use crate::message::HeadingLevel;
 use crate::message::{
     Align, BlockInit, CellBorder, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
     ParagraphStyle, ProseCommand, VAlign,
 };
-use crate::schema::{MIGRATIONS, SCHEMA_VERSION};
 use ambre_core::{Authored, Instant, PrintLength, Pt};
 
 /// The frozen shapes, one section per `SCHEMA_VERSION`.
@@ -51,18 +51,18 @@ const STEPS: &str = include_str!("../../schema/migrations.txt");
 /// The source the key declarations are read from, so the coverage assertion
 /// cannot drift from the module it guards.
 pub(super) const DOC_SOURCE: &str = concat!(
-    include_str!("../doc/mod.rs"),
-    include_str!("../doc/anchors.rs"),
-    include_str!("../doc/bands.rs"),
-    include_str!("../doc/containers.rs"),
-    include_str!("../doc/error.rs"),
-    include_str!("../doc/keys.rs"),
-    include_str!("../doc/page.rs"),
-    include_str!("../doc/styles.rs"),
-    include_str!("../doc/table.rs"),
-    include_str!("../doc/tree.rs"),
-    include_str!("../doc/values.rs"),
-    include_str!("../doc/tests.rs"),
+    include_str!("document/mod.rs"),
+    include_str!("document/anchors.rs"),
+    include_str!("document/bands.rs"),
+    include_str!("document/containers.rs"),
+    include_str!("document/error.rs"),
+    include_str!("document/keys.rs"),
+    include_str!("document/page.rs"),
+    include_str!("document/styles.rs"),
+    include_str!("document/table.rs"),
+    include_str!("document/tree.rs"),
+    include_str!("document/values.rs"),
+    include_str!("document/tests.rs"),
 );
 
 /// The segment a tree node, a body container or a user-named register collapses
@@ -152,7 +152,7 @@ fn shape_of(doc: &LoroDoc) -> Shape {
     };
 
     for (name, value) in roots.iter() {
-        if doc::parse_body_key(name).is_some() {
+        if document::parse_body_key(name).is_some() {
             // Every body is one shape: the name carries a `TreeID`.
             shape.keys.insert(body_tag(name));
             shape.record(ANY_BODY, value);
@@ -160,7 +160,7 @@ fn shape_of(doc: &LoroDoc) -> Shape {
         }
         shape.keys.insert(name.clone());
         shape.record(name, value);
-        if name != doc::Root::Blocks.as_str() {
+        if name != document::Root::Blocks.as_str() {
             walk_map(name, value, &mut shape);
         }
     }
@@ -187,13 +187,13 @@ fn body_tag(name: &str) -> String {
 /// The union is the point: a heading carries `a/level` and a paragraph does
 /// not, and the schema holds both.
 fn walk_tree(doc: &LoroDoc, shape: &mut Shape) {
-    let tree = doc::blocks(doc);
+    let tree = document::blocks(doc);
     for id in tree.nodes() {
         let Ok(meta) = tree.get_meta(id) else {
             continue;
         };
         walk_map(
-            &format!("{}/{ANY}", doc::Root::Blocks.as_str()),
+            &format!("{}/{ANY}", document::Root::Blocks.as_str()),
             &meta.get_deep_value(),
             shape,
         );
@@ -209,7 +209,7 @@ fn walk_marks(doc: &LoroDoc, shape: &mut Shape) {
         return;
     };
     for name in roots.keys() {
-        if doc::parse_body_key(name).is_none() {
+        if document::parse_body_key(name).is_none() {
             continue;
         }
         let LoroValue::List(runs) = doc.get_text(name.as_str()).get_richtext_value() else {
@@ -311,35 +311,41 @@ pub(super) fn declared_string_consts(source: &str) -> Vec<String> {
 
 /// Every name the schema enums of `doc.rs` declare, through their `ALL`.
 ///
-/// The attributes no command writes yet stay out ([`doc::UNWRITTEN_ATTRS`]).
+/// The attributes no command writes yet stay out ([`document::UNWRITTEN_ATTRS`]).
 /// The text mark roots are read through [`declared_mark_roots`].
 pub(super) fn declared_keys() -> Vec<String> {
     fn names<K: Copy>(all: &[K], spell: fn(K) -> &'static str) -> Vec<String> {
         all.iter().map(|key| spell(*key).to_owned()).collect()
     }
-    let mut found = names(doc::Root::ALL, doc::Root::as_str);
-    found.extend(names(doc::MetaKey::ALL, doc::MetaKey::as_str));
-    found.extend(names(doc::PageKey::ALL, doc::PageKey::as_str));
-    found.extend(names(doc::DefaultsKey::ALL, doc::DefaultsKey::as_str));
-    found.extend(names(doc::BandKey::ALL, doc::BandKey::as_str));
-    found.extend(names(doc::NodeKey::ALL, doc::NodeKey::as_str));
-    found.extend(names(doc::LineHeightKey::ALL, doc::LineHeightKey::as_str));
-    let written: Vec<doc::AttrKey> = doc::AttrKey::ALL
+    let mut found = names(document::Root::ALL, document::Root::as_str);
+    found.extend(names(document::MetaKey::ALL, document::MetaKey::as_str));
+    found.extend(names(document::PageKey::ALL, document::PageKey::as_str));
+    found.extend(names(
+        document::DefaultsKey::ALL,
+        document::DefaultsKey::as_str,
+    ));
+    found.extend(names(document::BandKey::ALL, document::BandKey::as_str));
+    found.extend(names(document::NodeKey::ALL, document::NodeKey::as_str));
+    found.extend(names(
+        document::LineHeightKey::ALL,
+        document::LineHeightKey::as_str,
+    ));
+    let written: Vec<document::AttrKey> = document::AttrKey::ALL
         .iter()
         .copied()
-        .filter(|key| !doc::UNWRITTEN_ATTRS.contains(key))
+        .filter(|key| !document::UNWRITTEN_ATTRS.contains(key))
         .collect();
-    found.extend(names(&written, doc::AttrKey::as_str));
-    found.extend(names(doc::RegionKey::ALL, doc::RegionKey::as_str));
-    found.extend(names(doc::AnnotKey::ALL, doc::AnnotKey::as_str));
-    found.extend(names(doc::ReplyKey::ALL, doc::ReplyKey::as_str));
+    found.extend(names(&written, document::AttrKey::as_str));
+    found.extend(names(document::RegionKey::ALL, document::RegionKey::as_str));
+    found.extend(names(document::AnnotKey::ALL, document::AnnotKey::as_str));
+    found.extend(names(document::ReplyKey::ALL, document::ReplyKey::as_str));
     found.extend(declared_string_consts(DOC_SOURCE));
     found
 }
 
 /// Every root the mark registry declares, through its `ALL`.
 pub(super) fn declared_mark_roots() -> Vec<String> {
-    crate::mark::MarkRoot::ALL
+    crate::logic::document::mark::MarkRoot::ALL
         .iter()
         .map(|root| root.as_str().to_owned())
         .collect()
@@ -353,7 +359,7 @@ pub(super) fn declared_mark_roots() -> Vec<String> {
 /// The last child of the tree's root, a band or a note included.
 /// An insert that names no anchor lands there.
 fn last_child(state: &ProseState) -> Option<crate::message::BlockId> {
-    let tree = doc::blocks(&state.doc);
+    let tree = document::blocks(&state.doc);
     tree.children(None)?
         .last()
         .copied()
@@ -457,8 +463,8 @@ pub(super) fn document_of_every_key() -> ProseState {
     write_a_suggestion(&mut state, root);
     // No command sets the document locale yet, so the scenario writes the
     // register directly: the freeze still has to hold its type.
-    if doc::meta(&state.doc)
-        .insert(doc::MetaKey::Locale, "fr")
+    if document::meta(&state.doc)
+        .insert(document::MetaKey::Locale, "fr")
         .is_err()
     {
         panic!("the scenario could not write the locale");
@@ -468,10 +474,12 @@ pub(super) fn document_of_every_key() -> ProseState {
         // The style path refuses an anchor its own command owns
         // (`PROSE-FEAT-298`). The scenario still has to reach every root, so
         // it lays those marks on the body directly.
-        if crate::mark::is_owned_anchor(&key) {
-            let body = doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(root));
+        if crate::logic::document::mark::is_owned_anchor(&key) {
+            let body = document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(root));
             let value = mark_value_for(key.as_str());
-            let text = value.as_ref().map_or("", crate::mark::MarkValue::as_str);
+            let text = value
+                .as_ref()
+                .map_or("", crate::logic::document::mark::MarkValue::as_str);
             if body.mark(0..3, key.as_str(), text).is_err() {
                 panic!("the scenario could not lay the {key} mark");
             }
@@ -640,12 +648,12 @@ fn mark_roots_to_apply() -> Vec<MarkKey> {
 ///
 /// A flag key takes none, a colour takes a hexadecimal record and a size takes
 /// a number. Every other key takes any text.
-fn mark_value_for(key: &str) -> Option<crate::mark::MarkValue> {
+fn mark_value_for(key: &str) -> Option<crate::logic::document::mark::MarkValue> {
     match key {
         "b" | "i" | "u" | "s" | "sup" | "sub" | "c" => None,
-        "fg" | "bg" => Some(crate::mark::test_value("#ff8800")),
-        "fs" => Some(crate::mark::test_value("11")),
-        _ => Some(crate::mark::test_value("x")),
+        "fg" | "bg" => Some(crate::logic::document::mark::test_value("#ff8800")),
+        "fs" => Some(crate::logic::document::mark::test_value("11")),
+        _ => Some(crate::logic::document::mark::test_value("x")),
     }
 }
 
@@ -791,9 +799,9 @@ fn version_2_adds_the_optional_heading_font_and_moves_no_other_line() {
     );
     let defaults = fresh.defaults();
     assert_eq!(defaults.heading_font_family, None);
-    let heading = crate::style::resolve(
+    let heading = crate::logic::document::style::resolve(
         &std::collections::BTreeMap::new(),
-        crate::style::BlockContext {
+        crate::logic::document::style::BlockContext {
             block_type: crate::message::BlockType::Heading,
             heading_level: Some(HeadingLevel::H1),
         },
@@ -845,7 +853,7 @@ fn a_key_appearing_moves_the_shape() {
     let state = document_of_every_key();
     let before = render(&shape_of(&state.doc));
     // The key is outside the schema on purpose, so it reaches the map raw.
-    doc::root_map(&state.doc, doc::Root::Meta)
+    document::root_map(&state.doc, document::Root::Meta)
         .insert("a_key_no_build_writes", 1_i64)
         .expect("the register takes a key");
     assert_ne!(
@@ -861,8 +869,8 @@ fn a_value_type_changing_moves_the_shape() {
     let before = render(&shape_of(&state.doc));
     // `title` is seeded as a string; the same key under a number is the drift
     // a reviewer cannot be asked to spot.
-    doc::meta(&state.doc)
-        .insert(doc::MetaKey::Title, 1_i64)
+    document::meta(&state.doc)
+        .insert(document::MetaKey::Title, 1_i64)
         .expect("the register takes a key");
     assert_ne!(
         before,

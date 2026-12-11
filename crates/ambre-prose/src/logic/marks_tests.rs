@@ -56,7 +56,10 @@ fn clearing_a_selection_over_two_blocks_is_one_undo_item() {
     });
     let anchor = (first, Pos::<DocChar>::ZERO);
     let focus = (second, Pos::<DocChar>::new(5));
-    for key in [crate::mark::MarkRoot::Bold, crate::mark::MarkRoot::Italic] {
+    for key in [
+        crate::logic::document::mark::MarkRoot::Bold,
+        crate::logic::document::mark::MarkRoot::Italic,
+    ] {
         state.handle_command(ProseCommand::FormatSelection {
             anchor,
             focus,
@@ -88,7 +91,7 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
     let out = state.handle_command(ProseCommand::FormatSelection {
         anchor,
         focus,
-        key: crate::mark::MarkRoot::Superscript.key(),
+        key: crate::logic::document::mark::MarkRoot::Superscript.key(),
         action: crate::message::MarkAction::Apply,
     });
     assert!(out.update.is_some(), "the panel's mark is accepted");
@@ -163,7 +166,7 @@ fn a_size_or_font_mark_reaches_the_glyphs() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..4),
             key: key.into(),
-            value: Some(crate::mark::test_value(value)),
+            value: Some(crate::logic::document::mark::test_value(value)),
         });
         let marked = laid_width(&mut state, block);
         assert!(
@@ -187,7 +190,7 @@ fn a_size_reaches_the_document_in_its_canonical_spelling() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "fs".into(),
-        value: Some(crate::mark::test_value("11.0")),
+        value: Some(crate::logic::document::mark::test_value("11.0")),
     });
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("\"11\""), "{rendered}");
@@ -247,7 +250,8 @@ pub(crate) fn anchor(
     block: &crate::message::BlockId,
     range: std::ops::Range<usize>,
 ) {
-    let text = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(*block));
+    let text =
+        crate::logic::document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(*block));
     text.mark(range, "cm", "a-comment-id")
         .expect("the anchor lands");
     state.doc.commit();
@@ -265,7 +269,7 @@ fn refusal(outcome: &crate::logic::outcome::ProseOutcome) -> Option<crate::messa
 fn runs(
     state: &ProseState,
     block: &crate::message::BlockId,
-) -> Vec<(String, crate::style::ResolvedStyle)> {
+) -> Vec<(String, crate::logic::document::style::ResolvedStyle)> {
     state.resolved_runs(block)
 }
 
@@ -298,7 +302,7 @@ fn a_colour_reaches_the_document_in_one_spelling() {
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "fg".into(),
         // The opaque eight-digit spelling of the same colour.
-        value: Some(crate::mark::test_value("#3366CCFF")),
+        value: Some(crate::logic::document::mark::test_value("#3366CCFF")),
     });
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("#3366cc\""), "{rendered}");
@@ -309,10 +313,12 @@ fn a_colour_reaches_the_document_in_one_spelling() {
 #[test]
 fn a_stored_colour_written_back_leaves_the_bytes_unchanged() {
     for spelling in ["#3366cc", "#3366cc80", "#000000"] {
-        let parsed = crate::mark::parse_color(spelling).expect("a colour");
-        let canonical = crate::mark::canonical_color(parsed);
+        let parsed = crate::logic::document::mark::parse_color(spelling).expect("a colour");
+        let canonical = crate::logic::document::mark::canonical_color(parsed);
         assert_eq!(
-            crate::mark::canonical_color(crate::mark::parse_color(&canonical).expect("a colour")),
+            crate::logic::document::mark::canonical_color(
+                crate::logic::document::mark::parse_color(&canonical).expect("a colour")
+            ),
             canonical,
             "{spelling}"
         );
@@ -339,7 +345,7 @@ fn a_value_the_grammar_refuses_never_reaches_the_document() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
         assert!(refused(&outcome), "{key} took {value:?}");
         assert!(outcome.update.is_none(), "{key} took {value:?}");
@@ -359,7 +365,7 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: Some(crate::mark::test_value("x")),
+            value: Some(crate::logic::document::mark::test_value("x")),
         });
         assert!(
             matches!(
@@ -374,7 +380,9 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "a".into(),
-        value: Some(crate::mark::test_value("https://example.org")),
+        value: Some(crate::logic::document::mark::test_value(
+            "https://example.org",
+        )),
     });
     assert!(link.update.is_some(), "the link is a style command's");
 }
@@ -486,7 +494,7 @@ fn clearing_strips_the_formatting_and_spares_the_anchors() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
     }
 
@@ -569,7 +577,7 @@ fn typing_at_a_span_edge_follows_the_registry() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..3),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
         state.handle_command(ProseCommand::InsertText {
             block_id: block,

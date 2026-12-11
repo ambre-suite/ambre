@@ -18,10 +18,10 @@ use std::hint::black_box;
 
 use ambre_core::{Doc, Px};
 use ambre_draw::ParleyBrush;
-use ambre_prose::doc::DocDefaults;
 use ambre_prose::layout::fonts::register_faces;
 use ambre_prose::layout::measure::{EffectiveStyle, Measurer, reshape_paragraph};
 use ambre_prose::layout::run::{ParleyRunData, RunLine, ShapedRun};
+use ambre_prose::logic::document::DocDefaults;
 use ambre_prose::message::ParagraphStyle;
 use parley::{FontContext, LayoutContext};
 

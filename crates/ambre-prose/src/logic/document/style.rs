@@ -15,11 +15,11 @@ use ambre_core::{
 };
 use std::collections::BTreeMap;
 
-use crate::doc::DocDefaults;
+use crate::logic::document::DocDefaults;
 use crate::message::MarkKey;
 use crate::message::{BlockType, HeadingLevel};
 
-use crate::mark::{self, InlineCode, MarkRoot, Script};
+use crate::logic::document::mark::{self, InlineCode, MarkRoot, Script};
 use ambre_core::Flag as _;
 use ambre_core::crdt::CrdtName as _;
 

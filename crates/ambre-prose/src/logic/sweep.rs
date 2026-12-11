@@ -15,7 +15,7 @@
 
 use loro::{LoroValue, TreeID, ValueOrContainer};
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::ProseEvent;
 
@@ -29,7 +29,7 @@ impl ProseState {
     /// The removal is an ordinary delta of this session, so the next snapshot
     /// folds it in like any other edit.
     pub fn sweep_hidden(&mut self) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let ended: Vec<TreeID> = tree
             .nodes()
             .into_iter()
@@ -54,7 +54,7 @@ impl ProseState {
                 continue;
             }
             for node in Self::subtree(&tree, id) {
-                let body = doc::get_block_text(&self.doc, &node);
+                let body = document::get_block_text(&self.doc, &node);
                 let len = body.len_unicode();
                 if len > 0
                     && let Err(e) = body.delete(0, len)
@@ -88,8 +88,8 @@ impl ProseState {
     /// The PeerID a block's own hiding marker names, or `None` when the block
     /// carries no marker or one that reads as no PeerID.
     fn marker_of(&self, id: &TreeID) -> Option<ambre_core::PeerId> {
-        let node = doc::Fields::new(doc::blocks(&self.doc).get_meta(*id).ok()?);
-        match node.get(doc::NodeKey::Hidden)? {
+        let node = document::Fields::new(document::blocks(&self.doc).get_meta(*id).ok()?);
+        match node.get(document::NodeKey::Hidden)? {
             ValueOrContainer::Value(LoroValue::String(peer)) => {
                 peer.parse().ok().map(ambre_core::PeerId::new)
             }

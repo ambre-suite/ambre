@@ -10,8 +10,8 @@ use loro::{TreeID, TreeParentId};
 
 use crate::message::CodeLang;
 
-use crate::doc;
-use crate::doc::StoredLevel;
+use crate::logic::document;
+use crate::logic::document::StoredLevel;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{BlockId, BlockInit, BlockType, HeadingLevel, ParagraphStyle, StyleId};
 
@@ -51,26 +51,26 @@ impl ProseState {
     /// The type a live block carries, for a test and for the view's own reads.
     #[must_use]
     pub fn block_type_of(&self, id: &BlockId) -> Option<BlockType> {
-        doc::block_type_of(&doc::blocks(&self.doc), &tree_id(*id))
+        document::block_type_of(&document::blocks(&self.doc), &tree_id(*id))
     }
 
     /// The style id a live block carries, or `None` for the type's built-in.
     #[must_use]
     pub fn style_of(&self, id: &BlockId) -> Option<StyleId> {
-        doc::style_of(&doc::blocks(&self.doc), &tree_id(*id))
+        document::style_of(&document::blocks(&self.doc), &tree_id(*id))
     }
 
     /// The paragraph style a live block carries.
     #[must_use]
     pub fn paragraph_style_of(&self, id: &BlockId) -> ParagraphStyle {
-        doc::read_paragraph_style(&doc::blocks(&self.doc), &tree_id(*id))
+        document::read_paragraph_style(&document::blocks(&self.doc), &tree_id(*id))
     }
 
     /// The level a live heading carries, as the document holds it.
     #[must_use]
     pub fn heading_level_of(&self, id: &BlockId) -> Option<StoredLevel> {
         let attrs = self.attrs_of(&tree_id(*id))?;
-        match attrs.get(doc::AttrKey::Level)?.into_value() {
+        match attrs.get(document::AttrKey::Level)?.into_value() {
             Ok(loro::LoroValue::I64(n)) => u8::try_from(n).ok().map(StoredLevel::from_stored),
             _ => None,
         }
@@ -86,15 +86,15 @@ impl ProseState {
     /// plain code block is kept, for a copy or a reading that needs it.
     pub(super) fn stored_lang(&self, id: &TreeID) -> Option<loro::LoroStringValue> {
         let attrs = self.attrs_of(id)?;
-        match attrs.get(doc::AttrKey::Lang)?.into_value() {
+        match attrs.get(document::AttrKey::Lang)?.into_value() {
             Ok(loro::LoroValue::String(lang)) => Some(lang),
             _ => None,
         }
     }
 
     /// The attribute map of a live block, or `None` when the type carries none.
-    fn attrs_of(&self, id: &TreeID) -> Option<doc::Fields<doc::AttrKey>> {
-        doc::attrs_read(&doc::blocks(&self.doc), id)
+    fn attrs_of(&self, id: &TreeID) -> Option<document::Fields<document::AttrKey>> {
+        document::attrs_read(&document::blocks(&self.doc), id)
     }
 
     // -- the lifecycle -----------------------------------------------------
@@ -117,10 +117,10 @@ impl ProseState {
         if let Err(e) = self.write_init(&id, init) {
             return Self::err_write(e);
         }
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         if let Some(style_id) = style_id
-            && let Some(node) = doc::node_of(&tree, &id)
-            && let Err(e) = node.insert(doc::NodeKey::Style, style_id.as_str())
+            && let Some(node) = document::node_of(&tree, &id)
+            && let Err(e) = node.insert(document::NodeKey::Style, style_id.as_str())
         {
             return Self::err_write(e);
         }
@@ -141,29 +141,29 @@ impl ProseState {
         after_id: Option<TreeID>,
         block_type: BlockType,
     ) -> Result<TreeID, ProseOutcome> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         if Self::names_a_band(&tree, &[parent_id, after_id]) {
             return Err(Self::err_nesting());
         }
         if let Some(parent) = parent_id
-            && doc::node_of(&tree, &parent).is_none()
+            && document::node_of(&tree, &parent).is_none()
         {
             return Err(Self::err_no_block(&parent));
         }
         if let Some(after) = after_id
-            && doc::node_of(&tree, &after).is_none()
+            && document::node_of(&tree, &after).is_none()
         {
             return Err(Self::err_no_block(&after));
         }
         let Ok(parent_id) = landing_parent(&tree, parent_id, after_id) else {
             return Err(Self::err_nesting());
         };
-        if !doc::nesting_allows(&tree, parent_id, block_type) {
+        if !document::nesting_allows(&tree, parent_id, block_type) {
             return Err(Self::err_nesting());
         }
-        let Some(id) = doc::create_block(&self.doc, parent_id, block_type) else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::TreeRefusedBlock,
+        let Some(id) = document::create_block(&self.doc, parent_id, block_type) else {
+            return Err(Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::TreeRefusedBlock,
             )));
         };
         if let Some(after) = after_id
@@ -175,27 +175,36 @@ impl ProseState {
     }
 
     /// Write the attributes one initializer carries.
-    pub(super) fn write_init(&self, id: &TreeID, init: &BlockInit) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
-            return Err(doc::WriteError::Refused(doc::RefusalCause::BlockVanished));
+    pub(super) fn write_init(
+        &self,
+        id: &TreeID,
+        init: &BlockInit,
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::BlockVanished,
+            ));
         };
-        let attrs = |key: doc::AttrKey, value: loro::LoroValue| -> Result<(), doc::WriteError> {
-            let map = doc::attrs_at(&node)
-                .ok_or(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused))?;
-            map.insert(key, value).map_err(doc::WriteError::from)
-        };
+        let attrs =
+            |key: document::AttrKey, value: loro::LoroValue| -> Result<(), document::WriteError> {
+                let map = document::attrs_at(&node).ok_or(document::WriteError::Refused(
+                    document::RefusalCause::AttrMapRefused,
+                ))?;
+                map.insert(key, value).map_err(document::WriteError::from)
+            };
         match init {
             BlockInit::Heading { level } => {
-                attrs(doc::AttrKey::Level, i64::from(level.get()).into())
+                attrs(document::AttrKey::Level, i64::from(level.get()).into())
             }
             BlockInit::CodeBlock { lang } => attrs(
-                doc::AttrKey::Lang,
+                document::AttrKey::Lang,
                 crate::message::stored_code_lang(lang.as_ref()).into(),
             ),
             BlockInit::ListItem { style } => {
-                let map = doc::attrs_at(&node)
-                    .ok_or(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused))?;
+                let map = document::attrs_at(&node).ok_or(document::WriteError::Refused(
+                    document::RefusalCause::AttrMapRefused,
+                ))?;
                 Self::write_list_style(&map, *style)
             }
             // The three remaining types carry no attribute, so they carry no
@@ -218,10 +227,10 @@ impl ProseState {
         block_type: BlockType,
     ) -> Option<BlockId> {
         let parent = parent_id.map(tree_id);
-        if !doc::nesting_allows(&doc::blocks(&self.doc), parent, block_type) {
+        if !document::nesting_allows(&document::blocks(&self.doc), parent, block_type) {
             return None;
         }
-        let id = doc::create_block(&self.doc, parent, block_type)?;
+        let id = document::create_block(&self.doc, parent, block_type)?;
         self.doc.commit();
         Some(crate::logic::outcome::block_id(id))
     }
@@ -231,14 +240,14 @@ impl ProseState {
     /// A deletion that empties the tree is re-grown by the commit path from the
     /// tombstone every peer picks alike (`PROSE-027`, `PROSE-094`).
     pub(super) fn delete_block(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::node_of(&tree, id).is_none() {
+        let tree = document::blocks(&self.doc);
+        if document::node_of(&tree, id).is_none() {
             return Self::err_no_block(id);
         }
         if Self::names_a_band(&tree, &[Some(*id)]) {
             return Self::err_nesting();
         }
-        if let Err(e) = doc::hide_block(&self.doc, &tree, id) {
+        if let Err(e) = document::hide_block(&self.doc, &tree, id) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -255,20 +264,20 @@ impl ProseState {
         new_parent: Option<TreeID>,
         after_id: Option<TreeID>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(block_type) = doc::block_type_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(block_type) = document::block_type_of(&tree, id) else {
             return Self::err_no_block(id);
         };
         if Self::names_a_band(&tree, &[Some(*id), new_parent, after_id]) {
             return Self::err_nesting();
         }
         if let Some(parent) = new_parent
-            && doc::node_of(&tree, &parent).is_none()
+            && document::node_of(&tree, &parent).is_none()
         {
             return Self::err_no_block(&parent);
         }
         if let Some(after) = after_id
-            && doc::node_of(&tree, &after).is_none()
+            && document::node_of(&tree, &after).is_none()
         {
             return Self::err_no_block(&after);
         }
@@ -280,11 +289,11 @@ impl ProseState {
         if let Some(parent) = new_parent {
             // A block moved under itself or under its own descendant leaves the
             // tree for a cycle, and no parentage of section 4 describes that.
-            if parent == *id || doc::is_ancestor_of(&tree, id, &parent) {
+            if parent == *id || document::is_ancestor_of(&tree, id, &parent) {
                 return Self::err_nesting();
             }
         }
-        if !doc::nesting_allows(&tree, new_parent, block_type) {
+        if !document::nesting_allows(&tree, new_parent, block_type) {
             return Self::err_nesting();
         }
         let parent: TreeParentId = new_parent.into();
@@ -311,11 +320,11 @@ impl ProseState {
         id: &TreeID,
         style_id: &crate::message::StyleId,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
-        if let Err(e) = node.insert(doc::NodeKey::Style, style_id.as_str()) {
+        if let Err(e) = node.insert(document::NodeKey::Style, style_id.as_str()) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -334,8 +343,8 @@ impl ProseState {
         id: &TreeID,
         level: Option<HeadingLevel>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let was = doc::block_type_of(&tree, id);
+        let tree = document::blocks(&self.doc);
+        let was = document::block_type_of(&tree, id);
         if !matches!(was, Some(BlockType::Heading | BlockType::Paragraph)) {
             return Self::err_no_block(id);
         }
@@ -348,17 +357,19 @@ impl ProseState {
                 Some(TreeParentId::Root) => None,
                 _ => return Self::err_no_block(id),
             };
-            if !doc::nesting_allows(&tree, parent, BlockType::Heading) {
+            if !document::nesting_allows(&tree, parent, BlockType::Heading) {
                 return Self::err_nesting();
             }
-            if let Some(node) = doc::node_of(&tree, id)
-                && let Err(e) =
-                    node.insert(doc::NodeKey::Type, i64::from(BlockType::Heading.code()))
+            if let Some(node) = document::node_of(&tree, id)
+                && let Err(e) = node.insert(
+                    document::NodeKey::Type,
+                    i64::from(BlockType::Heading.code()),
+                )
             {
                 return Self::err_write(e);
             }
         }
-        self.write_attr(id, doc::AttrKey::Level, i64::from(level.get()).into())
+        self.write_attr(id, document::AttrKey::Level, i64::from(level.get()).into())
     }
 
     /// Turn a heading back into a paragraph, keeping its text and its place.
@@ -367,17 +378,20 @@ impl ProseState {
     /// at all, and absence is the value (`PROSE-096`). A block that is already
     /// a paragraph is left as it is.
     fn unmake_heading(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
-        if doc::block_type_of(&tree, id) == Some(BlockType::Paragraph) {
+        if document::block_type_of(&tree, id) == Some(BlockType::Paragraph) {
             return self.commit_with(Vec::new());
         }
-        if let Err(e) = node.insert(doc::NodeKey::Type, i64::from(BlockType::Paragraph.code())) {
+        if let Err(e) = node.insert(
+            document::NodeKey::Type,
+            i64::from(BlockType::Paragraph.code()),
+        ) {
             return Self::err_write(e);
         }
-        if let Err(e) = node.delete(doc::NodeKey::Attrs) {
+        if let Err(e) = node.delete(document::NodeKey::Attrs) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -389,26 +403,28 @@ impl ProseState {
         id: &TreeID,
         lang: Option<&ambre_core::Validated<crate::message::CodeLang>>,
     ) -> ProseOutcome {
-        if doc::block_type_of(&doc::blocks(&self.doc), id) != Some(BlockType::CodeBlock) {
+        if document::block_type_of(&document::blocks(&self.doc), id) != Some(BlockType::CodeBlock) {
             return Self::err_no_block(id);
         }
         let stored = crate::message::stored_code_lang(lang);
-        self.write_attr(id, doc::AttrKey::Lang, stored.into())
+        self.write_attr(id, document::AttrKey::Lang, stored.into())
     }
 
     /// Write one attribute of a live block.
     fn write_attr(
         &mut self,
         id: &TreeID,
-        key: doc::AttrKey,
+        key: document::AttrKey,
         value: loro::LoroValue,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
-        let Some(attrs) = doc::attrs_at(&node) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused));
+        let Some(attrs) = document::attrs_at(&node) else {
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
+            ));
         };
         if let Err(e) = attrs.insert(key, value) {
             return Self::err_write(e);
@@ -425,18 +441,18 @@ impl ProseState {
         id: &TreeID,
         style: &ParagraphStyle,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
             return Self::err_no_block(id);
         };
         // Only the properties whose value differs are written, so a write that
         // changes nothing exports no delta (`PROSE-FEAT-025`, `PROSE-047`).
-        let stored = doc::read_paragraph_style(&tree, id);
-        let changed = doc::changed_paragraph_style(&stored, style);
+        let stored = document::read_paragraph_style(&tree, id);
+        let changed = document::changed_paragraph_style(&stored, style);
         if changed.is_empty() {
             return ProseOutcome::nothing();
         }
-        if let Err(e) = doc::write_paragraph_style(&node, &changed) {
+        if let Err(e) = document::write_paragraph_style(&node, &changed) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -455,47 +471,51 @@ impl ProseState {
         &self,
         source: &TreeID,
         target: &TreeID,
-    ) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        let Some(target_node) = doc::node_of(&tree, target) else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::NewBlockVanished,
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let Some(target_node) = document::node_of(&tree, target) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::NewBlockVanished,
             ));
         };
         let carried = ParagraphStyle {
             indent_first: None,
-            ..doc::read_paragraph_style(&tree, source)
+            ..document::read_paragraph_style(&tree, source)
         };
-        doc::write_paragraph_style(&target_node, &carried)
+        document::write_paragraph_style(&target_node, &carried)
     }
 
     pub(super) fn carry_style(
         &self,
         source: &TreeID,
         target: &TreeID,
-    ) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        let Some(target_node) = doc::node_of(&tree, target) else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::NewBlockVanished,
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let Some(target_node) = document::node_of(&tree, target) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::NewBlockVanished,
             ));
         };
-        if let Some(style_id) = doc::style_of(&tree, source) {
-            target_node.insert(doc::NodeKey::Style, style_id.as_str())?;
+        if let Some(style_id) = document::style_of(&tree, source) {
+            target_node.insert(document::NodeKey::Style, style_id.as_str())?;
         }
-        doc::write_paragraph_style(&target_node, &doc::read_paragraph_style(&tree, source))?;
+        document::write_paragraph_style(
+            &target_node,
+            &document::read_paragraph_style(&tree, source),
+        )?;
         // The attributes the split must carry. Without them the second half
         // of a heading has no level, and that of a code block no language.
         let level = self.heading_level_of(&crate::logic::outcome::block_id(*source));
         let lang = self.stored_lang(source);
         if level.is_some() || lang.is_some() {
-            let attrs = doc::attrs_at(&target_node)
-                .ok_or(doc::WriteError::Refused(doc::RefusalCause::AttrMapRefused))?;
+            let attrs = document::attrs_at(&target_node).ok_or(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
+            ))?;
             if let Some(level) = level {
-                attrs.insert(doc::AttrKey::Level, i64::from(level.get()))?;
+                attrs.insert(document::AttrKey::Level, i64::from(level.get()))?;
             }
             if let Some(lang) = lang {
-                attrs.insert(doc::AttrKey::Lang, lang.as_str())?;
+                attrs.insert(document::AttrKey::Lang, lang.as_str())?;
             }
         }
         Ok(())
@@ -504,7 +524,7 @@ impl ProseState {
     /// The parentage of a live block, for a test and for the view's outline.
     #[must_use]
     pub fn parent_of(&self, id: &BlockId) -> Option<BlockId> {
-        match doc::blocks(&self.doc).parent(tree_id(*id)) {
+        match document::blocks(&self.doc).parent(tree_id(*id)) {
             Some(TreeParentId::Node(parent)) => Some(crate::logic::outcome::block_id(parent)),
             _ => None,
         }
@@ -514,7 +534,7 @@ impl ProseState {
     /// view's own reads.
     #[must_use]
     pub fn child_blocks(&self, parent: &BlockId) -> Vec<BlockId> {
-        doc::children_of(&doc::blocks(&self.doc), Some(tree_id(*parent)))
+        document::children_of(&document::blocks(&self.doc), Some(tree_id(*parent)))
             .into_iter()
             .map(crate::logic::outcome::block_id)
             .collect()
@@ -526,14 +546,14 @@ impl ProseState {
     /// A test quantifies over it after a merge, where no single write can.
     #[must_use]
     pub fn parentages_are_declared(&self) -> bool {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         self.document_order().into_iter().all(|id| {
-            let Some(block_type) = doc::block_type_of(&tree, &id) else {
+            let Some(block_type) = document::block_type_of(&tree, &id) else {
                 return false;
             };
             match tree.parent(id) {
                 Some(TreeParentId::Node(parent)) => {
-                    doc::block_type_of(&tree, &parent).is_some_and(|p| p.accepts(block_type))
+                    document::block_type_of(&tree, &parent).is_some_and(|p| p.accepts(block_type))
                 }
                 Some(TreeParentId::Root) => block_type.accepted_at_root(),
                 _ => false,

@@ -32,8 +32,8 @@ use ambre_draw::{Affine, DrawSurface, Rect};
 use loro::TreeID;
 
 use super::ProseState;
-use crate::doc;
 use crate::layout::run::{RunChar, ShapedRun};
+use crate::logic::document;
 use crate::message::Page;
 use crate::message::{BlockType, ConversionReport, DocChar, PdfExport, ProseConstruct};
 use crate::ui::print::{LinkArea, LinkSource, LinkTo, PrintedBlock, link_areas};
@@ -136,7 +136,7 @@ impl ProseState {
         if !layout.missing_scripts.is_empty() {
             return Err(InteropError::Stopped(ambre_core::StopCause::FontsLoading));
         }
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let body_top = layout.body_top();
         let places = layout
             .blocks
@@ -153,7 +153,12 @@ impl ProseState {
             .iter()
             .filter(|block| block.block_type == BlockType::Toc)
             .filter_map(|block| {
-                let toc = crate::toc::build(&self.doc, &tree, &block.block_id, &HashMap::new())?;
+                let toc = crate::logic::document::toc::build(
+                    &self.doc,
+                    &tree,
+                    &block.block_id,
+                    &HashMap::new(),
+                )?;
                 let headings = toc
                     .entries
                     .iter()
@@ -171,7 +176,7 @@ impl ProseState {
             .filter_map(|(address, bytes)| {
                 Some((
                     address,
-                    std::sync::Arc::new(crate::picture::printed(&bytes)?),
+                    std::sync::Arc::new(crate::logic::document::picture::printed(&bytes)?),
                 ))
             })
             .collect();
@@ -180,7 +185,7 @@ impl ProseState {
             .iter()
             .filter(|block| block.block_type == BlockType::Image)
             .filter(|block| {
-                crate::picture::read_image(&tree, &block.block_id)
+                crate::logic::document::picture::read_image(&tree, &block.block_id)
                     .and_then(|record| record.address)
                     .is_none_or(|address| !pictures.contains_key(&address))
             })
@@ -192,8 +197,8 @@ impl ProseState {
                 Count::of(missing),
             );
         }
-        let title = doc::read_title(&self.doc, &self.roots);
-        let stored = doc::read_locale(&self.doc, &self.roots);
+        let title = document::read_title(&self.doc, &self.roots);
+        let stored = document::read_locale(&self.doc, &self.roots);
         let document_locale =
             DocumentLocale::from_register(stored.as_ref().map(ambre_core::Validated::as_str));
         let mut document = PrintDocument::new(PrintPage {
@@ -225,10 +230,10 @@ impl ProseState {
     /// may open, and each cross reference.
     fn link_sources(&self) -> HashMap<TreeID, Vec<LinkSource>> {
         let mut sources: HashMap<TreeID, Vec<LinkSource>> = HashMap::new();
-        for link in crate::link::links(&self.doc, &self.roots) {
+        for link in crate::logic::document::link::links(&self.doc, &self.roots) {
             // A target the view would not open is no link in the file
             // either (`PROSE-UI-153`).
-            if !crate::link::openable(&link.url) {
+            if !crate::logic::document::link::openable(&link.url) {
                 continue;
             }
             sources
@@ -239,11 +244,11 @@ impl ProseState {
                     to: LinkTo::Address(link.url),
                 });
         }
-        for anchor in doc::anchors(
+        for anchor in document::anchors(
             &self.doc,
             &self.roots,
-            crate::mark::MarkRoot::CrossRef,
-            crate::xref::decode,
+            crate::logic::document::mark::MarkRoot::CrossRef,
+            crate::logic::document::xref::decode,
         ) {
             let (target, _) = anchor.value;
             let carrier = anchor.offset + Len::<DocChar>::new(1);
@@ -374,7 +379,7 @@ fn within(wanted: &[(TreeID, Len<RunChar>)], limit: Len<RunChar>) -> Vec<TreeID>
 }
 
 /// The lines of each table of contents `printed` drew, each leading to the
-/// heading it lists. Line `n` of the run is entry `n` (`crate::toc::lines`).
+/// heading it lists. Line `n` of the run is entry `n` (`crate::logic::document::toc::lines`).
 fn toc_sources(
     tocs: &HashMap<TreeID, Vec<TreeID>>,
     printed: &[PrintedBlock],

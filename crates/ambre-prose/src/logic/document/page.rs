@@ -175,7 +175,7 @@ pub fn read_defaults(doc: &LoroDoc, roots: &Roots) -> DocDefaults {
             .filter(|number| *number > 0.0)
             .and_then(FontSize::new)
             .map_or(fallback.font_size, |size| {
-                size.at_most(crate::mark::FONT_SIZE_MAX)
+                size.at_most(crate::logic::document::mark::FONT_SIZE_MAX)
             }),
         line_height: read_f32(&defaults, DefaultsKey::LineHeight)
             .and_then(LineSpacingMultiple::new)

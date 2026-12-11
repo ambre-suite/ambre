@@ -156,13 +156,13 @@ never stored (`PROSE-005`). The third answers the expansion policy of a mark key
 is total over every key (`PROSE-090`).
 
 ```rust
-// ambre-prose/src/doc.rs
+// ambre-prose/src/logic/document/containers.rs
 pub fn get_block_text(doc: &LoroDoc, id: &TreeID) -> LoroText;
 
-// ambre-prose/src/numbering.rs
+// ambre-prose/src/logic/document/numbering.rs
 pub fn list_depth(tree: &LoroTree, item_id: &TreeID) -> Count<ListDepth>;
 
-// ambre-prose/src/mark.rs
+// ambre-prose/src/logic/document/mark.rs
 pub fn expand_type_for(mark_key: &MarkKey) -> ExpandType;
 ```
 

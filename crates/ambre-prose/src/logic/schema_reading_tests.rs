@@ -41,16 +41,16 @@ use loro::{LoroValue, TreeID, TreeParentId};
 use super::schema_shape::{
     ANY, ANY_BODY, declared_keys, declared_mark_roots, document_of_every_key, section_of,
 };
-use crate::doc;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::EffectiveStyle;
 use crate::layout::pass::{cell_style, column_widths};
 use crate::logic::ProseState;
+use crate::logic::document;
+use crate::logic::document::mark::Script;
+use crate::logic::document::schema::SCHEMA_VERSION;
+use crate::logic::document::style::ResolvedStyle;
 use crate::logic::outcome::block_id;
-use crate::mark::Script;
 use crate::message::ParagraphStyle;
-use crate::schema::SCHEMA_VERSION;
-use crate::style::ResolvedStyle;
 use ambre_core::Flag as _;
 
 /// The frozen readings, one section per `SCHEMA_VERSION`.
@@ -110,22 +110,22 @@ fn stored_values(state: &ProseState) -> Vec<Stored> {
         return found;
     };
     for (root, value) in roots.iter() {
-        if doc::Root::parse(root) == Some(doc::Root::Blocks) {
+        if document::Root::parse(root) == Some(document::Root::Blocks) {
             continue;
         }
         walk(root, Vec::new(), value, &mut found);
-        if let Some(block) = doc::parse_body_key(root) {
+        if let Some(block) = document::parse_body_key(root) {
             marks(state, root, &block, &mut found);
         }
     }
-    let tree = doc::blocks(&state.doc);
+    let tree = document::blocks(&state.doc);
     for id in tree.nodes() {
         let Ok(meta) = tree.get_meta(id) else {
             continue;
         };
         let at = vec![Segment::Key(id.to_string())];
         walk(
-            doc::Root::Blocks.as_str(),
+            document::Root::Blocks.as_str(),
             at,
             &meta.get_deep_value(),
             &mut found,
@@ -164,7 +164,7 @@ fn walk(root: &str, segments: Vec<Segment>, value: &LoroValue, found: &mut Vec<S
 /// character its run starts on.
 fn marks(state: &ProseState, root: &str, block: &TreeID, found: &mut Vec<Stored>) {
     let mut offset = 0_u32;
-    for span in doc::get_block_text(&state.doc, block).to_delta() {
+    for span in document::get_block_text(&state.doc, block).to_delta() {
         let loro::TextDelta::Insert { insert, attributes } = span else {
             continue;
         };
@@ -203,7 +203,7 @@ fn names_one(key: &str) -> bool {
 /// annotation and a list position collapse to [`ANY`]. So does the thread a
 /// comment or a suggestion mark carries.
 fn frozen_path(stored: &Stored) -> String {
-    let mut path = if doc::parse_body_key(&stored.root).is_some() {
+    let mut path = if document::parse_body_key(&stored.root).is_some() {
         ANY_BODY.to_owned()
     } else {
         stored.root.clone()
@@ -225,7 +225,7 @@ fn frozen_path(stored: &Stored) -> String {
 
 /// A block, by its place in the tree: one-based, a dot per level.
 fn block_name(state: &ProseState, id: &TreeID) -> String {
-    let tree = doc::blocks(&state.doc);
+    let tree = document::blocks(&state.doc);
     let mut places = Vec::new();
     let mut current = *id;
     loop {
@@ -263,20 +263,20 @@ fn reading(reader: &ProseState, stored: &Stored) -> Option<String> {
     if UNREAD.contains(&frozen_path(stored).as_str()) {
         return Some("read by no reader of this build".to_owned());
     }
-    if let Some(block) = doc::parse_body_key(&stored.root) {
+    if let Some(block) = document::parse_body_key(&stored.root) {
         return match stored.key(0) {
             Some(mark) => mark_reading(reader, &block, mark.strip_prefix('@')?, stored),
             None => {
                 let name = block_name(reader, &block);
                 // A container keeps the body every block is given, and no
                 // reader opens it.
-                let tree = doc::blocks(&reader.doc);
-                if doc::is_hidden(&tree, &block) {
+                let tree = document::blocks(&reader.doc);
+                if document::is_hidden(&tree, &block) {
                     return Some(format!(
                         "{name} hidden, so read by no reader until restored"
                     ));
                 }
-                let kind = doc::block_type_of(&tree, &block)?;
+                let kind = document::block_type_of(&tree, &block)?;
                 Some(match reader.text_of(&block_id(block)) {
                     Some(text) => format!("{name} reads {text:?}"),
                     None => format!("{name} is a {kind:?}, whose body no reader opens"),
@@ -284,11 +284,11 @@ fn reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             }
         };
     }
-    match doc::Root::parse(&stored.root)? {
-        doc::Root::Meta => meta_reading(reader, stored),
-        doc::Root::Blocks => block_reading(reader, stored),
-        doc::Root::Annots => annotation_reading(reader, stored),
-        doc::Root::Styles => None,
+    match document::Root::parse(&stored.root)? {
+        document::Root::Meta => meta_reading(reader, stored),
+        document::Root::Blocks => block_reading(reader, stored),
+        document::Root::Annots => annotation_reading(reader, stored),
+        document::Root::Styles => None,
     }
 }
 
@@ -311,55 +311,62 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             verdict(version, SCHEMA_VERSION)
         ));
     }
-    let key = doc::MetaKey::parse(stored_key)?;
+    let key = document::MetaKey::parse(stored_key)?;
     match key {
-        doc::MetaKey::Title => Some(format!("titled {:?}", doc::read_title(document, roots))),
-        doc::MetaKey::Locale => Some(doc::read_locale(document, roots).map_or_else(
+        document::MetaKey::Title => Some(format!(
+            "titled {:?}",
+            document::read_title(document, roots)
+        )),
+        document::MetaKey::Locale => Some(document::read_locale(document, roots).map_or_else(
             || "in no well-formed language".to_owned(),
             |tag| format!("in {:?}", tag.as_str()),
         )),
-        doc::MetaKey::UpdatedAt => {
-            let date = crate::band::civil_date(doc::read_updated_at(document, roots)?);
+        document::MetaKey::UpdatedAt => {
+            let date = crate::logic::document::band::civil_date(document::read_updated_at(
+                document, roots,
+            )?);
             Some(format!("last modified {date} UTC"))
         }
-        doc::MetaKey::Page => {
-            let page = PageBox::from_mm(doc::read_page_format(document, roots));
-            let length = match doc::PageKey::parse(stored.key(1)?)? {
-                doc::PageKey::WidthMm => page.page_width,
-                doc::PageKey::HeightMm => page.page_height,
-                doc::PageKey::MarginLeftMm => page.margin_left,
-                doc::PageKey::MarginTopMm => page.margin_top,
-                doc::PageKey::MarginRightMm => {
+        document::MetaKey::Page => {
+            let page = PageBox::from_mm(document::read_page_format(document, roots));
+            let length = match document::PageKey::parse(stored.key(1)?)? {
+                document::PageKey::WidthMm => page.page_width,
+                document::PageKey::HeightMm => page.page_height,
+                document::PageKey::MarginLeftMm => page.margin_left,
+                document::PageKey::MarginTopMm => page.margin_top,
+                document::PageKey::MarginRightMm => {
                     page.page_width - page.margin_left - page.content_width
                 }
-                doc::PageKey::MarginBottomMm => {
+                document::PageKey::MarginBottomMm => {
                     page.page_height - page.margin_top - page.content_height
                 }
-                doc::PageKey::Orientation => return None,
+                document::PageKey::Orientation => return None,
             };
             Some(format!("{} is {} px", stored.key(1)?, length.get()))
         }
-        doc::MetaKey::Defaults => {
-            let defaults = doc::read_defaults(document, roots);
+        document::MetaKey::Defaults => {
+            let defaults = document::read_defaults(document, roots);
             let style = EffectiveStyle::from_parts(
                 &defaults,
                 &ParagraphStyle::default(),
                 ambre_core::Weight::Regular,
             );
-            match doc::DefaultsKey::parse(stored.key(1)?)? {
-                doc::DefaultsKey::FontFamily => {
+            match document::DefaultsKey::parse(stored.key(1)?)? {
+                document::DefaultsKey::FontFamily => {
                     Some(format!("body set in {:?}", style.font_family.label()))
                 }
-                doc::DefaultsKey::FontSizePt => {
+                document::DefaultsKey::FontSizePt => {
                     Some(format!("body set at {} px", style.font_size.get()))
                 }
-                doc::DefaultsKey::LineHeight => Some(format!("body lines {:?}", style.line_height)),
+                document::DefaultsKey::LineHeight => {
+                    Some(format!("body lines {:?}", style.line_height))
+                }
                 // Read through the cascade, so the reading names the face a
                 // heading is set in, not the stored label alone.
-                doc::DefaultsKey::HeadingFontFamily => {
-                    let heading = crate::style::resolve(
+                document::DefaultsKey::HeadingFontFamily => {
+                    let heading = crate::logic::document::style::resolve(
                         &std::collections::BTreeMap::new(),
-                        crate::style::BlockContext {
+                        crate::logic::document::style::BlockContext {
                             block_type: crate::message::BlockType::Heading,
                             heading_level: Some(crate::message::HeadingLevel::H1),
                         },
@@ -372,31 +379,31 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
                 }
             }
         }
-        doc::MetaKey::DifferentFirstPage => Some(format!(
+        document::MetaKey::DifferentFirstPage => Some(format!(
             "first page has its own bands {}",
-            doc::read_bands(document, roots)
+            document::read_bands(document, roots)
                 .different_first_page
                 .has_own()
         )),
-        doc::MetaKey::Header
-        | doc::MetaKey::Footer
-        | doc::MetaKey::HeaderFirst
-        | doc::MetaKey::FooterFirst => {
-            let bands = doc::read_bands(document, roots);
+        document::MetaKey::Header
+        | document::MetaKey::Footer
+        | document::MetaKey::HeaderFirst
+        | document::MetaKey::FooterFirst => {
+            let bands = document::read_bands(document, roots);
             let (band, enabled) = match key {
-                doc::MetaKey::Header => (bands.header, Some(bands.header_enabled)),
-                doc::MetaKey::Footer => (bands.footer, Some(bands.footer_enabled)),
-                doc::MetaKey::HeaderFirst => (bands.header_first, None),
+                document::MetaKey::Header => (bands.header, Some(bands.header_enabled)),
+                document::MetaKey::Footer => (bands.footer, Some(bands.footer_enabled)),
+                document::MetaKey::HeaderFirst => (bands.header_first, None),
                 _ => (bands.footer_first, None),
             };
             let key = key.as_str();
-            match doc::BandKey::parse(stored.key(1)?)? {
-                doc::BandKey::Enabled => Some(format!("{key} shown {}", enabled?.is_on())),
-                doc::BandKey::Block => Some(format!(
+            match document::BandKey::parse(stored.key(1)?)? {
+                document::BandKey::Enabled => Some(format!("{key} shown {}", enabled?.is_on())),
+                document::BandKey::Block => Some(format!(
                     "{key} drawn from {}",
                     block_name(reader, &band.block?)
                 )),
-                doc::BandKey::Align => Some(format!("{key} aligned {:?}", band.align)),
+                document::BandKey::Align => Some(format!("{key} aligned {:?}", band.align)),
             }
         }
         _ => None,
@@ -408,52 +415,54 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
 fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
     let document = &reader.doc;
     let roots = &reader.roots;
-    let tree = doc::blocks(document);
+    let tree = document::blocks(document);
     let id = TreeID::try_from(stored.key(0)?).ok()?;
     let name = block_name(reader, &id);
     // A hidden block is skipped by every reader until an undo restores it.
-    let field = doc::NodeKey::parse(stored.key(1)?)?;
-    if doc::is_hidden(&tree, &id) && field != doc::NodeKey::Hidden {
+    let field = document::NodeKey::parse(stored.key(1)?)?;
+    if document::is_hidden(&tree, &id) && field != document::NodeKey::Hidden {
         return Some(format!(
             "{name} hidden, so read by no reader until restored"
         ));
     }
     let style = EffectiveStyle::resolve(
-        &doc::read_defaults(document, roots),
+        &document::read_defaults(document, roots),
         &tree,
         &id,
         ambre_core::Weight::Regular,
     );
     let what = match field {
-        doc::NodeKey::Type => format!("is a {:?}", doc::block_type_of(&tree, &id)?),
-        doc::NodeKey::Style => format!("styled {:?}", doc::style_of(&tree, &id)?.as_str()),
-        doc::NodeKey::Hidden => format!("hidden {}", doc::is_hidden(&tree, &id)),
-        doc::NodeKey::Regrown => format!(
+        document::NodeKey::Type => format!("is a {:?}", document::block_type_of(&tree, &id)?),
+        document::NodeKey::Style => {
+            format!("styled {:?}", document::style_of(&tree, &id)?.as_str())
+        }
+        document::NodeKey::Hidden => format!("hidden {}", document::is_hidden(&tree, &id)),
+        document::NodeKey::Regrown => format!(
             "counted among the grown empty roots {}",
-            doc::grown_empty_roots(document, &tree).contains(&id)
+            document::grown_empty_roots(document, &tree).contains(&id)
         ),
-        doc::NodeKey::Band => format!("is a band {}", doc::is_band(&tree, &id)),
-        doc::NodeKey::Note => format!("is a note {}", doc::is_note(&tree, &id)),
-        doc::NodeKey::Align => format!("aligned {:?}", style.align),
-        doc::NodeKey::IndentFirst => {
+        document::NodeKey::Band => format!("is a band {}", document::is_band(&tree, &id)),
+        document::NodeKey::Note => format!("is a note {}", document::is_note(&tree, &id)),
+        document::NodeKey::Align => format!("aligned {:?}", style.align),
+        document::NodeKey::IndentFirst => {
             format!("first line indented {} px", style.indent_first.get())
         }
-        doc::NodeKey::IndentLeft => {
+        document::NodeKey::IndentLeft => {
             format!("indented {} px on the left", style.indent_left.get())
         }
-        doc::NodeKey::IndentRight => {
+        document::NodeKey::IndentRight => {
             format!("indented {} px on the right", style.indent_right.get())
         }
-        doc::NodeKey::SpaceBefore => format!("{} px above", style.space_before.get()),
-        doc::NodeKey::SpaceAfter => format!("{} px below", style.space_after.get()),
-        doc::NodeKey::LineHeight => format!("lines {:?}", style.line_height),
-        doc::NodeKey::KeepTogether => {
+        document::NodeKey::SpaceBefore => format!("{} px above", style.space_before.get()),
+        document::NodeKey::SpaceAfter => format!("{} px below", style.space_after.get()),
+        document::NodeKey::LineHeight => format!("lines {:?}", style.line_height),
+        document::NodeKey::KeepTogether => {
             format!("kept together {}", style.keep_together.as_bool())
         }
-        doc::NodeKey::KeepWithNext => {
+        document::NodeKey::KeepWithNext => {
             format!("kept with the next {}", style.keep_with_next.as_bool())
         }
-        doc::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
+        document::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
     };
     Some(format!("{name} {what}"))
 }
@@ -461,25 +470,25 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
 /// The reading of one block attribute: a heading's level, a list's marker, a
 /// table's grid, a cell's look.
 fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Option<String> {
-    let tree = doc::blocks(&reader.doc);
+    let tree = document::blocks(&reader.doc);
     let cell = || cell_style(&tree, id);
-    let picture = || crate::picture::read_image(&tree, id);
+    let picture = || crate::logic::document::picture::read_image(&tree, id);
     let edge = |pick: fn(&crate::layout::run::CellBorderPx) -> f32| {
         cell().border.map_or(0.0, |border| pick(&border))
     };
-    Some(match doc::AttrKey::parse(stored.key(2)?)? {
-        doc::AttrKey::Level => format!("at level {}", doc::heading_level_of(&tree, id)?),
-        doc::AttrKey::Lang => format!("in {:?}", reader.stored_lang(id)?.as_str()),
-        doc::AttrKey::Marker | doc::AttrKey::Spelling | doc::AttrKey::Ticked => {
+    Some(match document::AttrKey::parse(stored.key(2)?)? {
+        document::AttrKey::Level => format!("at level {}", document::heading_level_of(&tree, id)?),
+        document::AttrKey::Lang => format!("in {:?}", reader.stored_lang(id)?.as_str()),
+        document::AttrKey::Marker | document::AttrKey::Spelling | document::AttrKey::Ticked => {
             // The frozen reading prints the checkbox as its stored bool.
-            match doc::list_style_of(&tree, id)? {
+            match document::list_style_of(&tree, id)? {
                 crate::message::ListStyle::Todo(mark) => {
                     format!("marked Todo({})", mark.is_done())
                 }
                 style => format!("marked {style:?}"),
             }
         }
-        doc::AttrKey::MaxLevel | doc::AttrKey::Numbered => {
+        document::AttrKey::MaxLevel | document::AttrKey::Numbered => {
             let toc = reader.table_of_contents(&block_id(*id))?;
             format!(
                 "lists headings to level {}, numbered {}",
@@ -487,43 +496,43 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
                 toc.numbered.is_numbered()
             )
         }
-        doc::AttrKey::ColWidths => {
+        document::AttrKey::ColWidths => {
             let at = stored.at(3)?;
-            let stored_widths = doc::col_widths(&tree, id);
-            let content =
-                PageBox::from_mm(doc::read_page_format(&reader.doc, &reader.roots)).content_width;
+            let stored_widths = document::col_widths(&tree, id);
+            let content = PageBox::from_mm(document::read_page_format(&reader.doc, &reader.roots))
+                .content_width;
             let cols = Len::<ambre_bus::app::grid::Col>::of(stored_widths.len());
             let widths = column_widths(&stored_widths, cols, content);
             format!("column {} is {} px wide", at + 1, widths.get(at)?.get())
         }
-        doc::AttrKey::Merged => {
+        document::AttrKey::Merged => {
             let anchor = TreeID::try_from(stored.key(3)?).ok()?;
-            let region = doc::regions(&tree, id)
+            let region = document::regions(&tree, id)
                 .into_iter()
                 .find(|region| region.anchor == anchor)?;
-            match doc::RegionKey::parse(stored.key(4)?)? {
-                doc::RegionKey::Extent => format!(
+            match document::RegionKey::parse(stored.key(4)?)? {
+                document::RegionKey::Extent => format!(
                     "merges {} through {}",
                     block_name(reader, &region.anchor),
                     block_name(reader, &region.extent)
                 ),
-                doc::RegionKey::Stamp => format!("merge stamped {}", region.stamp),
+                document::RegionKey::Stamp => format!("merge stamped {}", region.stamp),
             }
         }
-        doc::AttrKey::CellBg => format!("filled {}", colour(cell().fill?)),
-        doc::AttrKey::EdgeTop => format!("top edge {} px", edge(|b| b.top.get())),
-        doc::AttrKey::EdgeBottom => format!("bottom edge {} px", edge(|b| b.bottom.get())),
-        doc::AttrKey::EdgeLeft => format!("left edge {} px", edge(|b| b.left.get())),
-        doc::AttrKey::EdgeRight => format!("right edge {} px", edge(|b| b.right.get())),
-        doc::AttrKey::EdgeColor => format!("edged {}", colour(cell().border?.color?)),
-        doc::AttrKey::Padding => format!("padded {} px", cell().padding.get()),
-        doc::AttrKey::VAlign => format!("set {:?}", cell().valign),
-        doc::AttrKey::ImageWidth => format!("{} px wide", picture()?.size.width.get()),
-        doc::AttrKey::ImageHeight => format!("{} px high", picture()?.size.height.get()),
-        doc::AttrKey::ImageAlt => format!("described {:?}", picture()?.alt.as_str()),
-        doc::AttrKey::ImageCaption => format!("captioned {:?}", picture()?.caption.as_str()),
-        doc::AttrKey::ImageAlign => format!("placed {:?}", picture()?.align),
-        doc::AttrKey::ContentHash => match picture()?.address {
+        document::AttrKey::CellBg => format!("filled {}", colour(cell().fill?)),
+        document::AttrKey::EdgeTop => format!("top edge {} px", edge(|b| b.top.get())),
+        document::AttrKey::EdgeBottom => format!("bottom edge {} px", edge(|b| b.bottom.get())),
+        document::AttrKey::EdgeLeft => format!("left edge {} px", edge(|b| b.left.get())),
+        document::AttrKey::EdgeRight => format!("right edge {} px", edge(|b| b.right.get())),
+        document::AttrKey::EdgeColor => format!("edged {}", colour(cell().border?.color?)),
+        document::AttrKey::Padding => format!("padded {} px", cell().padding.get()),
+        document::AttrKey::VAlign => format!("set {:?}", cell().valign),
+        document::AttrKey::ImageWidth => format!("{} px wide", picture()?.size.width.get()),
+        document::AttrKey::ImageHeight => format!("{} px high", picture()?.size.height.get()),
+        document::AttrKey::ImageAlt => format!("described {:?}", picture()?.alt.as_str()),
+        document::AttrKey::ImageCaption => format!("captioned {:?}", picture()?.caption.as_str()),
+        document::AttrKey::ImageAlign => format!("placed {:?}", picture()?.align),
+        document::AttrKey::ContentHash => match picture()?.address {
             Some(address) => format!("shows the picture at {}", address.as_str()),
             None => "shows no picture".to_owned(),
         },
@@ -534,7 +543,7 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
 /// suggestion the view lists.
 fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
     let id = Uuid::parse_str(stored.key(0)?).ok()?;
-    let field = doc::AnnotKey::parse(stored.key(1)?)?;
+    let field = document::AnnotKey::parse(stored.key(1)?)?;
     if let Some(thread) = reader
         .comments()
         .into_iter()
@@ -542,20 +551,24 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
     {
         let anchor = thread.anchor_block.map(crate::logic::outcome::tree_id);
         return Some(match field {
-            doc::AnnotKey::Kind => "a comment thread".to_owned(),
-            doc::AnnotKey::AnchorBlock => format!("on {}", block_name(reader, &anchor?)),
-            doc::AnnotKey::AnchorStart => format!("from character {}", thread.anchor_start.get()),
-            doc::AnnotKey::AnchorEnd => format!("to character {}", thread.anchor_end.get()),
-            doc::AnnotKey::Resolved => format!("resolved {}", thread.resolved.is_resolved()),
-            doc::AnnotKey::Replies => {
+            document::AnnotKey::Kind => "a comment thread".to_owned(),
+            document::AnnotKey::AnchorBlock => format!("on {}", block_name(reader, &anchor?)),
+            document::AnnotKey::AnchorStart => {
+                format!("from character {}", thread.anchor_start.get())
+            }
+            document::AnnotKey::AnchorEnd => format!("to character {}", thread.anchor_end.get()),
+            document::AnnotKey::Resolved => format!("resolved {}", thread.resolved.is_resolved()),
+            document::AnnotKey::Replies => {
                 let at = stored.at(2)?;
                 let reply = thread.replies.get(at)?;
-                let what = match doc::ReplyKey::parse(stored.key(3)?)? {
-                    doc::ReplyKey::Id => format!("is {}", reply.reply_id.to_hyphenated()),
-                    doc::ReplyKey::Author => format!("by {:?}", author_text(reply.author.as_ref())),
-                    doc::ReplyKey::User => format!("by user {}", reply.user_id),
-                    doc::ReplyKey::Created => format!("at {} ms", reply.created_at.get()),
-                    doc::ReplyKey::Text => format!("reads {:?}", reply.text),
+                let what = match document::ReplyKey::parse(stored.key(3)?)? {
+                    document::ReplyKey::Id => format!("is {}", reply.reply_id.to_hyphenated()),
+                    document::ReplyKey::Author => {
+                        format!("by {:?}", author_text(reply.author.as_ref()))
+                    }
+                    document::ReplyKey::User => format!("by user {}", reply.user_id),
+                    document::ReplyKey::Created => format!("at {} ms", reply.created_at.get()),
+                    document::ReplyKey::Text => format!("reads {:?}", reply.text),
                 };
                 format!("reply {} {what}", at + 1)
             }
@@ -568,11 +581,11 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         .find(|n| n.footnote_id.uuid() == id)
     {
         return Some(match field {
-            doc::AnnotKey::Kind => format!(
+            document::AnnotKey::Kind => format!(
                 "footnote {:?}",
                 note.ordinal.map(Ordinal::<FootnoteCall>::get)
             ),
-            doc::AnnotKey::NoteBlock => format!("note reads {:?}", note.text),
+            document::AnnotKey::NoteBlock => format!("note reads {:?}", note.text),
             _ => return None,
         });
     }
@@ -581,12 +594,12 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         .into_iter()
         .find(|s| s.suggestion_id.uuid() == id)?;
     Some(match field {
-        doc::AnnotKey::Kind => format!("a suggested {:?}", suggestion.kind),
-        doc::AnnotKey::Author => {
+        document::AnnotKey::Kind => format!("a suggested {:?}", suggestion.kind),
+        document::AnnotKey::Author => {
             format!("suggested by {:?}", author_text(suggestion.author.as_ref()))
         }
-        doc::AnnotKey::User => format!("suggested by user {}", suggestion.user_id),
-        doc::AnnotKey::NoteBlock => {
+        document::AnnotKey::User => format!("suggested by user {}", suggestion.user_id),
+        document::AnnotKey::NoteBlock => {
             let span = suggestion.spans.first()?;
             format!(
                 "first span on {}",
@@ -646,7 +659,7 @@ fn mark_reading(
             .map_or(Len::<crate::message::Page>::ONE, |layout| layout.page_count);
         format!(
             "band shows {:?} on page 1",
-            crate::band::resolve(
+            crate::logic::document::band::resolve(
                 &reader.doc,
                 &reader.roots,
                 block,
@@ -654,7 +667,7 @@ fn mark_reading(
                 pages
             )
         )
-    } else if mark == crate::mark::MarkRoot::Footnote.as_str() {
+    } else if mark == crate::logic::document::mark::MarkRoot::Footnote.as_str() {
         let id = ambre_core::Id::<ambre_core::id::Footnote>::parse_str(stored.string()?).ok();
         match reader
             .footnotes()
@@ -667,8 +680,12 @@ fn mark_reading(
             ),
             None => "calls no note".to_owned(),
         }
-    } else if mark == crate::mark::MarkRoot::CrossRef.as_str() {
-        let resolved = crate::xref::resolve_all(&reader.doc, &reader.roots, reader.full_layout());
+    } else if mark == crate::logic::document::mark::MarkRoot::CrossRef.as_str() {
+        let resolved = crate::logic::document::xref::resolve_all(
+            &reader.doc,
+            &reader.roots,
+            reader.full_layout(),
+        );
         match resolved.into_iter().find(|r| {
             crate::logic::outcome::tree_id(r.block_id) == *block
                 && r.offset == Pos::<DocChar>::new(at)
@@ -694,7 +711,7 @@ fn mark_reading(
             ),
             None => "anchors no thread".to_owned(),
         }
-    } else if let Some((kind, id)) = crate::suggest::of_key(mark) {
+    } else if let Some((kind, id)) = crate::logic::document::suggest::of_key(mark) {
         match reader
             .suggestions()
             .into_iter()
@@ -853,10 +870,10 @@ fn a_reader_moving_moves_the_reading() {
     // The page box is read from the document, so the reader is moved by
     // rewriting what it reads, on the reader's copy alone.
     let misread = reopened(&state);
-    let page = doc::map_read(&doc::meta(&misread.doc), doc::MetaKey::Page)
-        .map(doc::Fields::new)
+    let page = document::map_read(&document::meta(&misread.doc), document::MetaKey::Page)
+        .map(document::Fields::new)
         .expect("the document carries a page");
-    page.insert(doc::PageKey::WidthMm, 210.0 * 25.4)
+    page.insert(document::PageKey::WidthMm, 210.0 * 25.4)
         .expect("the register takes a value");
     misread.doc.commit();
     let after = readings_of(&state, &misread).lines;

@@ -7,10 +7,11 @@ fn document_of(count: usize) -> (LoroDoc, Vec<TreeID>) {
     let document = LoroDoc::new();
     let mut ids = Vec::new();
     for index in 0..count {
-        let Some(id) = crate::doc::create_block(&document, None, BlockType::Paragraph) else {
+        let Some(id) = crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+        else {
             break;
         };
-        let body = crate::doc::get_block_text(&document, &id);
+        let body = crate::logic::document::get_block_text(&document, &id);
         let _ = body.insert(0, &format!("paragraph number {index}"));
         ids.push(id);
     }
@@ -18,7 +19,7 @@ fn document_of(count: usize) -> (LoroDoc, Vec<TreeID>) {
 }
 
 fn grow(document: &LoroDoc, id: &TreeID, times: usize) {
-    let body = crate::doc::get_block_text(document, id);
+    let body = crate::logic::document::get_block_text(document, id);
     for _ in 0..times {
         let at = body.len_unicode();
         let _ = body.insert(at, " and a good deal more text than it carried before");
@@ -86,11 +87,14 @@ fn a_document_default_change_forces_a_full_recomputation() {
     let roots = crate::logic::Roots::watch(&document);
     let _ = paginator.full(&document, &roots);
     let after_full = paginator.shaped();
-    let meta = crate::doc::meta(&document);
-    let Some(defaults) = crate::doc::map_at(&meta, crate::doc::MetaKey::Defaults) else {
+    let meta = crate::logic::document::meta(&document);
+    let Some(defaults) =
+        crate::logic::document::map_at(&meta, crate::logic::document::MetaKey::Defaults)
+    else {
         return;
     };
-    let _ = crate::doc::Fields::new(defaults).insert(crate::doc::DefaultsKey::FontSizePt, 24.0);
+    let _ = crate::logic::document::Fields::new(defaults)
+        .insert(crate::logic::document::DefaultsKey::FontSizePt, 24.0);
     // Roots learns of a root at a commit, as the Logic thread commits
     // each write (`PROSE-142`).
     document.commit();
@@ -110,11 +114,13 @@ fn a_page_box_change_forces_a_full_recomputation() {
     let roots = crate::logic::Roots::watch(&document);
     let _ = paginator.full(&document, &roots);
     let after_full = paginator.shaped();
-    let meta = crate::doc::meta(&document);
-    let Some(page) = crate::doc::map_at(&meta, crate::doc::MetaKey::Page) else {
+    let meta = crate::logic::document::meta(&document);
+    let Some(page) = crate::logic::document::map_at(&meta, crate::logic::document::MetaKey::Page)
+    else {
         return;
     };
-    let _ = crate::doc::Fields::new(page).insert(crate::doc::PageKey::WidthMm, 100.0);
+    let _ = crate::logic::document::Fields::new(page)
+        .insert(crate::logic::document::PageKey::WidthMm, 100.0);
     // Roots learns of a root at a commit, as the Logic thread commits
     // each write (`PROSE-142`).
     document.commit();
@@ -154,11 +160,12 @@ fn a_block_inserted_in_the_middle_reflows_the_whole_tail() {
     let Some(anchor) = ids.get(4) else {
         return;
     };
-    let Some(added) = crate::doc::create_block(&document, Some(*anchor), BlockType::Paragraph)
+    let Some(added) =
+        crate::logic::document::create_block(&document, Some(*anchor), BlockType::Paragraph)
     else {
         return;
     };
-    let body = crate::doc::get_block_text(&document, &added);
+    let body = crate::logic::document::get_block_text(&document, &added);
     let _ = body.insert(0, "a paragraph that was not there before");
     let reflowed = paginator.reflow(&document, &roots, &[added]).clone();
     assert_eq!(reflowed.blocks, full_layout(&document).blocks);
@@ -169,28 +176,31 @@ fn a_block_inserted_in_the_middle_reflows_the_whole_tail() {
 fn outline(headings: usize) -> (LoroDoc, Vec<TreeID>) {
     let document = LoroDoc::new();
     let mut ids = Vec::new();
-    let Some(toc) = crate::doc::create_block(&document, None, BlockType::Toc) else {
+    let Some(toc) = crate::logic::document::create_block(&document, None, BlockType::Toc) else {
         return (document, ids);
     };
     let mut last = toc;
     for index in 0..headings {
-        let Some(heading) = crate::doc::create_block(&document, None, BlockType::Heading) else {
-            break;
-        };
-        let tree = crate::doc::blocks(&document);
-        let _ = tree.mov_after(heading, last);
-        let attrs =
-            crate::doc::node_of(&tree, &heading).and_then(|node| crate::doc::attrs_at(&node));
-        if let Some(attrs) = attrs {
-            let _ = attrs.insert(crate::doc::AttrKey::Level, 1_i64);
-        }
-        let body = crate::doc::get_block_text(&document, &heading);
-        let _ = body.insert(0, &format!("Heading {index}"));
-        let Some(paragraph) = crate::doc::create_block(&document, None, BlockType::Paragraph)
+        let Some(heading) =
+            crate::logic::document::create_block(&document, None, BlockType::Heading)
         else {
             break;
         };
-        let _ = crate::doc::blocks(&document).mov_after(paragraph, heading);
+        let tree = crate::logic::document::blocks(&document);
+        let _ = tree.mov_after(heading, last);
+        let attrs = crate::logic::document::node_of(&tree, &heading)
+            .and_then(|node| crate::logic::document::attrs_at(&node));
+        if let Some(attrs) = attrs {
+            let _ = attrs.insert(crate::logic::document::AttrKey::Level, 1_i64);
+        }
+        let body = crate::logic::document::get_block_text(&document, &heading);
+        let _ = body.insert(0, &format!("Heading {index}"));
+        let Some(paragraph) =
+            crate::logic::document::create_block(&document, None, BlockType::Paragraph)
+        else {
+            break;
+        };
+        let _ = crate::logic::document::blocks(&document).mov_after(paragraph, heading);
         grow(&document, &paragraph, 12);
         ids.push(heading);
         last = paragraph;
@@ -211,8 +221,8 @@ fn settling_stops_once_the_pages_hold_and_never_runs_past_its_bound() {
         passes > Count::<Passes>::ZERO && passes <= TOC_SETTLE_PASSES,
         "{passes}"
     );
-    let tree = crate::doc::blocks(&document);
-    let pages = crate::toc::heading_pages(&tree, &paginator.layout().blocks);
+    let tree = crate::logic::document::blocks(&document);
+    let pages = crate::logic::document::toc::heading_pages(&tree, &paginator.layout().blocks);
     assert_eq!(&pages, paginator.toc_pages());
     assert_eq!(pages.len(), headings.len());
     // Settled, a second call finds nothing to move.
@@ -235,15 +245,17 @@ fn a_reflow_does_not_settle_the_table_of_contents() {
     };
     // A page break ahead of the first heading moves every heading a page
     // down.
-    let Some(page_break) = crate::doc::create_block(&document, None, BlockType::PageBreak) else {
+    let Some(page_break) =
+        crate::logic::document::create_block(&document, None, BlockType::PageBreak)
+    else {
         return;
     };
-    let _ = crate::doc::blocks(&document).mov_before(page_break, *first);
+    let _ = crate::logic::document::blocks(&document).mov_before(page_break, *first);
     let _ = paginator.reflow(&document, &roots, &[page_break]);
     // `PROSE-084`: the keystroke path laid the document out and left the
     // entries on the pages they had.
     assert_eq!(paginator.toc_pages(), &settled);
-    let tree = crate::doc::blocks(&document);
-    let moved = crate::toc::heading_pages(&tree, &paginator.layout().blocks);
+    let tree = crate::logic::document::blocks(&document);
+    let moved = crate::logic::document::toc::heading_pages(&tree, &paginator.layout().blocks);
     assert_ne!(&moved, paginator.toc_pages());
 }

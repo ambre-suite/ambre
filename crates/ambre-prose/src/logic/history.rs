@@ -10,7 +10,7 @@ use ambre_core::index::Pos;
 use loro::event::Diff;
 use loro::{ContainerID, Frontiers, LoroDoc, TextDelta, TreeExternalDiff, TreeID};
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::block_id;
 use crate::message::BlockId;
 use ambre_core::crdt::CrdtName as _;
@@ -29,7 +29,7 @@ pub(super) fn edit_point(
 ) -> Option<(BlockId, Pos<DocChar>)> {
     let after = document.state_frontiers();
     let diff = document.diff(before, &after).ok()?;
-    let tree = doc::blocks(document);
+    let tree = document::blocks(document);
     let mut created = None;
     for (container, change) in diff.iter() {
         match change {
@@ -37,10 +37,10 @@ pub(super) fn edit_point(
                 let ContainerID::Root { name, .. } = container else {
                     continue;
                 };
-                let Some(id) = doc::parse_body_key(name) else {
+                let Some(id) = document::parse_body_key(name) else {
                     continue;
                 };
-                if doc::node_of(&tree, &id).is_none() {
+                if document::node_of(&tree, &id).is_none() {
                     continue;
                 }
                 if let Some(offset) = text_point(deltas) {
@@ -54,17 +54,18 @@ pub(super) fn edit_point(
                     continue;
                 };
                 let shown = delta.updated.iter().any(|(key, value)| {
-                    AsRef::<str>::as_ref(key) == doc::NodeKey::Hidden.as_str() && value.is_none()
+                    AsRef::<str>::as_ref(key) == document::NodeKey::Hidden.as_str()
+                        && value.is_none()
                 });
                 let id = TreeID::new(*peer, *counter);
                 if shown && id.associated_meta_container() == *container {
-                    created = doc::node_of(&tree, &id).map(|_| id);
+                    created = document::node_of(&tree, &id).map(|_| id);
                 }
             }
             Diff::Tree(tree_diff) if created.is_none() => {
                 created = tree_diff.diff.iter().find_map(|item| match item.action {
                     TreeExternalDiff::Create { .. } | TreeExternalDiff::Move { .. } => {
-                        doc::node_of(&tree, &item.target).map(|_| item.target)
+                        document::node_of(&tree, &item.target).map(|_| item.target)
                     }
                     TreeExternalDiff::Delete { .. } => None,
                 });

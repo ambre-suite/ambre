@@ -1417,7 +1417,7 @@ fn a_prose_document_this_client_did_not_create_takes_no_seed() {
     });
     assert_eq!(
         body_font(&state, opened),
-        ambre_prose::doc::DocDefaults::default().font_family
+        ambre_prose::logic::document::DocDefaults::default().font_family
     );
 }
 

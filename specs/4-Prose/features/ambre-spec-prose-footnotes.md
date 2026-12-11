@@ -122,7 +122,7 @@ removes a call forces a full recomputation. All three are
 identity, so the call is selected and deleted whole, as section 4 draws it. The author's own text
 never carries a call (`PROSE-FEAT-100`).
 
-**Code:** `crates/ambre-prose/src/note.rs` reads the notes and counts the numbers.
+**Code:** `crates/ambre-prose/src/logic/document/note.rs` reads the notes and counts the numbers.
 `crates/ambre-prose/src/logic/notes.rs` holds the three commands. The list reaches the view as
 `FootnotesUpdated`, after each command and at each pause in typing.
 

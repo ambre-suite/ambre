@@ -59,12 +59,12 @@ fn shown(state: &mut ProseState) -> Vec<Option<String>> {
 fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     let (mut state, ids) = document();
     let heading_text = state.text_of(&ids[2]);
-    let heading_marks = doc::get_block_text(state.document(), &tree_id(ids[2])).to_delta();
+    let heading_marks = document::get_block_text(state.document(), &tree_id(ids[2])).to_delta();
     refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
-    let anchors = doc::anchors(
+    let anchors = document::anchors(
         state.document(),
         state.roots(),
-        crate::mark::MarkRoot::CrossRef,
+        crate::logic::document::mark::MarkRoot::CrossRef,
         |value| Some(value.to_owned()),
     );
     assert_eq!(anchors.len(), 1);
@@ -72,7 +72,7 @@ fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     assert_eq!(named, tree_id(ids[2]));
     assert_eq!(state.text_of(&ids[2]), heading_text);
     assert_eq!(
-        doc::get_block_text(state.document(), &tree_id(ids[2])).to_delta(),
+        document::get_block_text(state.document(), &tree_id(ids[2])).to_delta(),
         heading_marks
     );
     state.handle_command(ProseCommand::InsertText {
@@ -173,10 +173,10 @@ fn a_gone_target_breaks_the_reference_and_the_reference_stays() {
         "the label survives, the number breaks and resolves to no neighbour"
     );
     assert_eq!(
-        doc::anchors(
+        document::anchors(
             state.document(),
             state.roots(),
-            crate::mark::MarkRoot::CrossRef,
+            crate::logic::document::mark::MarkRoot::CrossRef,
             xref::decode
         )
         .len(),
@@ -200,10 +200,10 @@ fn a_reference_is_one_character_to_the_caret() {
         range: Span::<DocChar>::from_usize_range(4..5),
     });
     assert!(
-        doc::anchors(
+        document::anchors(
             state.document(),
             state.roots(),
-            crate::mark::MarkRoot::CrossRef,
+            crate::logic::document::mark::MarkRoot::CrossRef,
             xref::decode
         )
         .is_empty()

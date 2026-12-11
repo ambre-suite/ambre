@@ -22,7 +22,7 @@ use ambre_core::id::{Id, User};
 use crate::message::{DocChar, EncodedCursor};
 use ambre_core::Payload;
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{BlockId, CursorPosition, PresencePayload, ProseEvent, RemoteCursor};
 
@@ -229,7 +229,7 @@ impl ProseState {
         body.get_cursor(offset, Side::Left).or_else(|| {
             Some(Cursor::new(
                 None,
-                doc::get_block_text(&self.doc, block_id).id(),
+                document::get_block_text(&self.doc, block_id).id(),
                 Side::Left,
                 offset,
             ))

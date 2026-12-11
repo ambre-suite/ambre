@@ -15,8 +15,8 @@ use ambre_core::Count;
 use loro::LoroDoc;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
 use crate::message::{Graphemes, Paragraphs, WordCount, Words};
 
 /// The four text counts of the whole document, `pages` left at zero.
@@ -27,17 +27,17 @@ use crate::message::{Graphemes, Paragraphs, WordCount, Words};
 #[must_use]
 pub fn compute_word_count(document: &LoroDoc, roots: &Roots) -> WordCount {
     let mut count = WordCount::default();
-    let Some(tree) = doc::blocks_read(document, roots) else {
+    let Some(tree) = document::blocks_read(document, roots) else {
         return count;
     };
     // The flow starts at the body roots, so a band is never counted. It is
     // walked with a stack of its own, whatever the depth a peer gave the
     // tree (`PROSE-140`).
-    for block in doc::live_flow(&tree) {
-        let has_body = doc::block_type_of(&tree, &block).is_some_and(|t| t.has_body());
+    for block in document::live_flow(&tree) {
+        let has_body = document::block_type_of(&tree, &block).is_some_and(|t| t.has_body());
         if has_body {
             add_block(
-                &doc::get_block_text(document, &block.id()).to_string(),
+                &document::get_block_text(document, &block.id()).to_string(),
                 &mut count,
             );
         }

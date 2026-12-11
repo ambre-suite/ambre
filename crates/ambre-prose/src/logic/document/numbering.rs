@@ -21,7 +21,7 @@ use std::ops::ControlFlow;
 
 use loro::{LoroTree, TreeID};
 
-use crate::doc;
+use crate::logic::document;
 use crate::message::{HeadingLevel, HeadingNumber, ListStyle, OrderedStyle};
 
 /// The number an ordered list item is drawn with, one for the first item
@@ -73,7 +73,7 @@ pub fn heading_numbers(tree: &LoroTree) -> Vec<(TreeID, HeadingNumber)> {
     let mut counters = Counters::new();
     let mut out = Vec::new();
     walk(tree, &mut |tree, id| {
-        if let Some(stored) = doc::heading_level_of(tree, id)
+        if let Some(stored) = document::heading_level_of(tree, id)
             && let Some(number) = counters.bump(stored.clamped())
         {
             out.push((*id, number));
@@ -94,7 +94,7 @@ pub fn compute_heading_number(tree: &LoroTree, heading_id: &TreeID) -> Option<He
     let mut counters = Counters::new();
     let mut found = None;
     walk(tree, &mut |tree, id| {
-        let Some(stored) = doc::heading_level_of(tree, id) else {
+        let Some(stored) = document::heading_level_of(tree, id) else {
             return ControlFlow::Continue(());
         };
         let number = counters.bump(stored.clamped());
@@ -112,7 +112,7 @@ pub fn compute_heading_number(tree: &LoroTree, heading_id: &TreeID) -> Option<He
 /// A bullet, a checkbox, and a block that is no list item all answer `None`,
 /// and each of those breaks a run (`PROSE-FEAT-026`).
 fn ordered_style_of(tree: &LoroTree, id: &TreeID) -> Option<OrderedStyle> {
-    match doc::list_style_of(tree, id) {
+    match document::list_style_of(tree, id) {
         Some(ListStyle::Ordered(style)) => Some(style),
         _ => None,
     }
@@ -136,7 +136,7 @@ pub fn compute_ordinal(tree: &LoroTree, item_id: &TreeID) -> Option<Ordinal<List
         Some(loro::TreeParentId::Root) => None,
         _ => return None,
     };
-    let siblings = doc::children_of(tree, parent);
+    let siblings = document::children_of(tree, parent);
     let here = siblings.iter().position(|sibling| sibling == item_id)?;
     let mut ordinal = Ordinal::<ListItem>::FIRST;
     for before in siblings.iter().take(here).rev() {
@@ -159,7 +159,7 @@ pub fn list_depth(tree: &LoroTree, item_id: &TreeID) -> Count<ListDepth> {
     let mut depth = Count::<ListDepth>::ZERO;
     let mut here = *item_id;
     while let Some(loro::TreeParentId::Node(parent)) = tree.parent(here) {
-        if doc::block_type_of(tree, &parent) != Some(crate::message::BlockType::ListItem) {
+        if document::block_type_of(tree, &parent) != Some(crate::message::BlockType::ListItem) {
             break;
         }
         depth = depth.incremented();
@@ -185,13 +185,13 @@ impl ambre_core::NarrowCount for ListDepth {
 /// A peer writes the tree, and nothing bounds its depth. So the walk holds
 /// the blocks still to visit on a stack of its own (`PROSE-140`).
 fn walk(tree: &LoroTree, visit: &mut impl FnMut(&LoroTree, &TreeID) -> ControlFlow<()>) {
-    let mut pending: Vec<TreeID> = doc::children_of(tree, None);
+    let mut pending: Vec<TreeID> = document::children_of(tree, None);
     pending.reverse();
     while let Some(id) = pending.pop() {
         if visit(tree, &id).is_break() {
             return;
         }
-        pending.extend(doc::children_of(tree, Some(id)).into_iter().rev());
+        pending.extend(document::children_of(tree, Some(id)).into_iter().rev());
     }
 }
 

@@ -12,7 +12,7 @@ use ambre_core::{Commands, Count, StaticKey};
 use ambre_core::{Doc, Point, Px, View};
 
 use crate::layout::run::RunChar;
-use crate::mark::MarkRoot;
+use crate::logic::document::mark::MarkRoot;
 use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
@@ -130,7 +130,7 @@ impl ProseUiState {
                 } else {
                     chars.collect()
                 };
-                crate::count::words_in(&selected)
+                crate::logic::document::count::words_in(&selected)
             })
             .fold(Count::<Words>::ZERO, Count::<Words>::plus);
         Some(words)
@@ -259,7 +259,9 @@ impl ProseUiState {
         let PickedSelection { anchor, focus } = selection?;
         let mark = |root: MarkRoot, raw: Option<String>| {
             let value = match raw {
-                Some(raw) => Some(crate::mark::validate_value(&root.key(), Some(&raw)).ok()?),
+                Some(raw) => Some(
+                    crate::logic::document::mark::validate_value(&root.key(), Some(&raw)).ok()?,
+                ),
                 None => None,
             };
             Some(ProseCommand::MarkSelection {
@@ -269,14 +271,15 @@ impl ProseUiState {
                 value,
             })
         };
-        let colour = crate::mark::canonical_color;
+        let colour = crate::logic::document::mark::canonical_color;
         match value {
             TextValue::Font(family) => {
                 mark(MarkRoot::FontFamily, family.map(|f| f.label().to_owned()))
             }
-            TextValue::Size(size) => {
-                mark(MarkRoot::FontSize, size.map(crate::mark::canonical_number))
-            }
+            TextValue::Size(size) => mark(
+                MarkRoot::FontSize,
+                size.map(crate::logic::document::mark::canonical_number),
+            ),
             TextValue::Colour(rgb) => mark(MarkRoot::Ink, rgb.map(colour)),
             TextValue::Highlight(rgb) => mark(MarkRoot::Highlight, rgb.map(colour)),
             // An empty address takes the link off.

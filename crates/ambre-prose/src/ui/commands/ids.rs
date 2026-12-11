@@ -1,7 +1,7 @@
 //! The command ids and the categories of the table, the menus that list
 //! them, and the mark each format control sets (`ambre-spec-commands.md`).
 
-use crate::mark::MarkRoot;
+use crate::logic::document::mark::MarkRoot;
 use ambre_commands::{KeyBinding, KeyChar};
 use ambre_core::{Categories, Commands, StaticKey};
 

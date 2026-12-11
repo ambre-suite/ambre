@@ -11,7 +11,7 @@ use crate::message::{HeadingLevel, OrderedStyle};
 use ambre_core::Rgba;
 
 use super::{ClipBlock, ClipKind, ClipRun, ClipValue, safe_family, safe_link};
-use crate::mark::{self, MarkRoot};
+use crate::logic::document::mark::{self, MarkRoot};
 use ambre_core::crdt::CrdtName as _;
 
 /// The flag marks, in the order their elements nest, each with its element.

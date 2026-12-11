@@ -14,8 +14,8 @@ use crate::message::DocChar;
 use ambre_core::id::{Comment, Id, Reply};
 use loro::{LoroList, LoroMap, LoroText, TreeID, UpdateOptions};
 
-use crate::comment::{self, ReplySlot, Span};
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::comment::{self, ReplySlot, Span};
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{ProseEvent, ProseRefusal};
 
@@ -37,11 +37,11 @@ impl ProseState {
         text: &str,
         now: Instant<Authored>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::is_band(&tree, block) {
+        let tree = document::blocks(&self.doc);
+        if document::is_band(&tree, block) {
             return ProseOutcome::refused(ProseRefusal::CommentInBand);
         }
-        if doc::is_note(&tree, block) {
+        if document::is_note(&tree, block) {
             return ProseOutcome::refused(ProseRefusal::CommentInNote);
         }
         let Some(body) = self.body_of(block) else {
@@ -61,8 +61,9 @@ impl ProseState {
             end,
         };
         let written = self.write_thread(&id, span).and_then(|entry| {
-            let replies = comment::replies_of(&entry)
-                .ok_or(doc::WriteError::Refused(doc::RefusalCause::NoReplyList))?;
+            let replies = comment::replies_of(&entry).ok_or(document::WriteError::Refused(
+                document::RefusalCause::NoReplyList,
+            ))?;
             self.write_reply(&replies, text, now)
         });
         if let Err(e) = written {
@@ -94,12 +95,14 @@ impl ProseState {
             return ProseOutcome::refused(ProseRefusal::NoIdentity);
         }
         let Some(replies) = comment::replies_of(&entry) else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::NoReplyList));
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::NoReplyList,
+            ));
         };
         if let Err(e) = self.write_reply(&replies, text, now) {
             return Self::err_write(e);
         }
-        if let Err(e) = entry.insert(doc::AnnotKey::Resolved, false) {
+        if let Err(e) = entry.insert(document::AnnotKey::Resolved, false) {
             return Self::err_write(e);
         }
         self.commit_comments()
@@ -114,7 +117,7 @@ impl ProseState {
         let Some(entry) = comment::entry(&self.doc, &self.roots, id) else {
             return ProseOutcome::refused(ProseRefusal::NoSuchComment(*id));
         };
-        if let Err(e) = entry.insert(doc::AnnotKey::Resolved, state.is_resolved()) {
+        if let Err(e) = entry.insert(document::AnnotKey::Resolved, state.is_resolved()) {
             return Self::err_write(e);
         }
         self.commit_comments()
@@ -147,7 +150,7 @@ impl ProseState {
             self.remove_thread(id)
         } else {
             list.delete(index.to_usize(), 1)
-                .map_err(doc::WriteError::from)
+                .map_err(document::WriteError::from)
         };
         if let Err(e) = removed {
             return Self::err_write(e);
@@ -167,13 +170,16 @@ impl ProseState {
             Ok(found) => found,
             Err(outcome) => return outcome,
         };
-        let body =
-            comment::reply_at(&list, index).and_then(|map| match map.get(doc::ReplyKey::Text) {
+        let body = comment::reply_at(&list, index).and_then(|map| {
+            match map.get(document::ReplyKey::Text) {
                 Some(loro::ValueOrContainer::Container(loro::Container::Text(text))) => Some(text),
                 _ => None,
-            });
+            }
+        });
         let Some(body) = body else {
-            return Self::err_write(doc::WriteError::Refused(doc::RefusalCause::ReplyEmpty));
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::ReplyEmpty,
+            ));
         };
         if let Err(e) = body.update(text, UpdateOptions::default()) {
             return Self::err_write(e);
@@ -200,13 +206,13 @@ impl ProseState {
         if ids.is_empty() {
             return false;
         }
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut blocks: Vec<TreeID> = ids
             .iter()
             .filter_map(|id| comment::entry(&self.doc, &self.roots, id))
             .filter_map(|entry| comment::cached(&entry))
             .map(|span| span.block)
-            .filter(|block| doc::node_of(&tree, block).is_some())
+            .filter(|block| document::node_of(&tree, block).is_some())
             .collect();
         blocks.sort_unstable();
         blocks.dedup();
@@ -250,24 +256,30 @@ impl ProseState {
         &self,
         id: &Id<Comment>,
         span: Span,
-    ) -> Result<doc::Fields<doc::AnnotKey>, doc::WriteError> {
-        let annots = doc::annots(&self.doc);
+    ) -> Result<document::Fields<document::AnnotKey>, document::WriteError> {
+        let annots = document::annots(&self.doc);
         let entry = annots
             .insert_container(&id.to_hyphenated(), LoroMap::new())
-            .map(doc::Fields::new)?;
-        entry.insert(doc::AnnotKey::Kind, doc::AnnotKind::Comment.as_str())?;
-        entry.insert(doc::AnnotKey::Resolved, false)?;
+            .map(document::Fields::new)?;
+        entry.insert(
+            document::AnnotKey::Kind,
+            document::AnnotKind::Comment.as_str(),
+        )?;
+        entry.insert(document::AnnotKey::Resolved, false)?;
         Self::write_anchor(&entry, span)?;
-        entry.insert_container(doc::AnnotKey::Replies, LoroList::new())?;
+        entry.insert_container(document::AnnotKey::Replies, LoroList::new())?;
         Ok(entry)
     }
 
-    fn write_anchor(entry: &doc::Fields<doc::AnnotKey>, span: Span) -> Result<(), doc::WriteError> {
-        entry.insert(doc::AnnotKey::AnchorBlock, span.block.to_string())?;
-        entry.insert(doc::AnnotKey::AnchorStart, i64::from(span.start.get()))?;
+    fn write_anchor(
+        entry: &document::Fields<document::AnnotKey>,
+        span: Span,
+    ) -> Result<(), document::WriteError> {
+        entry.insert(document::AnnotKey::AnchorBlock, span.block.to_string())?;
+        entry.insert(document::AnnotKey::AnchorStart, i64::from(span.start.get()))?;
         entry
-            .insert(doc::AnnotKey::AnchorEnd, i64::from(span.end.get()))
-            .map_err(doc::WriteError::from)
+            .insert(document::AnnotKey::AnchorEnd, i64::from(span.end.get()))
+            .map_err(document::WriteError::from)
     }
 
     /// One reply at the end of `list`, stamped from the session identity and
@@ -277,26 +289,26 @@ impl ProseState {
         list: &LoroList,
         text: &str,
         now: Instant<Authored>,
-    ) -> Result<(), doc::WriteError> {
-        let user = self.my_user_id.ok_or(doc::WriteError::NoIdentity)?;
+    ) -> Result<(), document::WriteError> {
+        let user = self.my_user_id.ok_or(document::WriteError::NoIdentity)?;
         let reply = list
             .push_container(LoroMap::new())
-            .map(doc::Fields::<doc::ReplyKey>::new)?;
+            .map(document::Fields::<document::ReplyKey>::new)?;
         reply.insert(
-            doc::ReplyKey::Id,
+            document::ReplyKey::Id,
             self.ids.mint::<Id<Reply>>().to_hyphenated(),
         )?;
         reply.insert(
-            doc::ReplyKey::Author,
+            document::ReplyKey::Author,
             self.my_name
                 .clone()
                 .map(ambre_core::Validated::into_string)
                 .unwrap_or_default(),
         )?;
-        reply.insert(doc::ReplyKey::User, user.to_string())?;
-        reply.insert(doc::ReplyKey::Created, now.to_i64_saturating())?;
-        let body = reply.insert_container(doc::ReplyKey::Text, LoroText::new())?;
-        body.insert(0, text).map_err(doc::WriteError::from)
+        reply.insert(document::ReplyKey::User, user.to_string())?;
+        reply.insert(document::ReplyKey::Created, now.to_i64_saturating())?;
+        let body = reply.insert_container(document::ReplyKey::Text, LoroText::new())?;
+        body.insert(0, text).map_err(document::WriteError::from)
     }
 
     /// The list holding reply `reply` of thread `id`, and its place, when the
@@ -316,29 +328,29 @@ impl ProseState {
         let wanted = reply.to_hyphenated();
         let found = comment::reply_slots(&list).into_iter().find_map(|slot| {
             let map = comment::reply_at(&list, slot)?;
-            (doc::read_string(&map, doc::ReplyKey::Id)? == wanted).then_some((slot, map))
+            (document::read_string(&map, document::ReplyKey::Id)? == wanted).then_some((slot, map))
         });
         let Some((index, map)) = found else {
             return Err(ProseOutcome::refused(ProseRefusal::NoSuchReply(*reply)));
         };
         let mine = self.my_user_id.map(|user| user.to_string());
-        if mine.is_none() || doc::read_string(&map, doc::ReplyKey::User) != mine {
+        if mine.is_none() || document::read_string(&map, document::ReplyKey::User) != mine {
             return Err(ProseOutcome::refused(ProseRefusal::NotYourReply));
         }
         Ok((list, index))
     }
 
     /// Take thread `id`'s mark off every run it covers, then its entry.
-    fn remove_thread(&self, id: &Id<Comment>) -> Result<(), doc::WriteError> {
+    fn remove_thread(&self, id: &Id<Comment>) -> Result<(), document::WriteError> {
         let key = comment::mark_key(id);
         let runs = comment::runs(&self.doc, &comment::text_blocks(&self.doc, &self.roots));
         for (_, span) in runs.iter().filter(|(thread, _)| thread == id) {
-            doc::get_block_text(&self.doc, &span.block)
+            document::get_block_text(&self.doc, &span.block)
                 .unmark(span.start.to_usize()..span.end.to_usize(), key.as_str())?;
         }
-        doc::annots(&self.doc)
+        document::annots(&self.doc)
             .delete(&id.to_hyphenated())
-            .map_err(doc::WriteError::from)
+            .map_err(document::WriteError::from)
     }
 
     /// Commit a comment command out of the undo stack, and answer the list

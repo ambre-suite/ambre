@@ -19,7 +19,7 @@ use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
 use super::ProseSignals;
-use crate::doc::{Orientation, PageFormat};
+use crate::logic::document::{Orientation, PageFormat};
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;

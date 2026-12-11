@@ -1,9 +1,9 @@
 use super::*;
 
 /// A page of `width` by `height`, margins of `margin`, in millimetres.
-fn page(width: f32, height: f32, margin: f32) -> doc::PageFormat {
+fn page(width: f32, height: f32, margin: f32) -> document::PageFormat {
     use ambre_core::{Mm, PrintLength};
-    doc::PageFormat {
+    document::PageFormat {
         width: PrintLength::<Mm>::new(width),
         height: PrintLength::<Mm>::new(height),
         margin_top: PrintLength::<Mm>::new(margin),
@@ -65,7 +65,7 @@ pub(crate) fn with_header() -> (ProseState, BlockId) {
 }
 
 fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
-    let text = doc::get_block_text(state.document(), &crate::logic::outcome::tree_id(*id));
+    let text = document::get_block_text(state.document(), &crate::logic::outcome::tree_id(*id));
     let mut found = Vec::new();
     for span in text.to_delta() {
         if let loro::TextDelta::Insert {
@@ -152,12 +152,12 @@ fn the_configuration_names_the_block_and_holds_no_text() {
         pos: Pos::<DocChar>::ZERO,
         text: "Secret title".to_owned(),
     });
-    let meta = doc::meta(state.document()).map().get_deep_value();
+    let meta = document::meta(state.document()).map().get_deep_value();
     let dump = format!("{meta:?}");
     assert!(dump.contains(&crate::logic::outcome::tree_id(header).to_string()));
-    assert!(dump.contains("enabled") && dump.contains(doc::BandKey::Block.as_str()));
+    assert!(dump.contains("enabled") && dump.contains(document::BandKey::Block.as_str()));
     assert!(!dump.contains("Secret title"));
-    let bands = doc::read_bands(state.document(), state.roots());
+    let bands = document::read_bands(state.document(), state.roots());
     assert_eq!(bands.header.align, Align::Left);
 }
 
@@ -235,10 +235,12 @@ fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
         first_page: crate::message::FirstPage::SameAsRest,
     });
     assert_eq!(state.text_of(&first).as_deref(), Some("Cover"));
-    let meta = doc::meta(state.document());
+    let meta = document::meta(state.document());
     // A key of `meta` looked for in a band register, so the raw map.
-    let per_side = doc::map_read(&meta, doc::MetaKey::Header)
-        .is_some_and(|map| map.get(doc::MetaKey::DifferentFirstPage.as_str()).is_some());
+    let per_side = document::map_read(&meta, document::MetaKey::Header).is_some_and(|map| {
+        map.get(document::MetaKey::DifferentFirstPage.as_str())
+            .is_some()
+    });
     assert!(!per_side, "the setting is the document's, not a side's");
 }
 
@@ -358,7 +360,7 @@ fn an_alignment_lands_on_the_band_named_and_on_no_other() {
         block_id: header,
         align: Align::Right,
     });
-    let bands = doc::read_bands(state.document(), state.roots());
+    let bands = document::read_bands(state.document(), state.roots());
     assert_eq!(bands.header.align, Align::Right);
     assert_eq!(bands.footer.align, Align::Left);
     assert_eq!(bands.header_first.align, Align::Left);
@@ -384,7 +386,7 @@ fn a_stamp_dates_this_peers_writes_and_never_undoes() {
     });
     assert!(stamped.update.is_some());
     assert_eq!(
-        doc::read_updated_at(state.document(), state.roots()),
+        document::read_updated_at(state.document(), state.roots()),
         Some(Instant::<Authored>::new(42))
     );
     let again = state.handle_command(ProseCommand::StampModified {
@@ -394,7 +396,7 @@ fn a_stamp_dates_this_peers_writes_and_never_undoes() {
     state.handle_command(ProseCommand::Undo);
     assert_eq!(state.text_of(&header).as_deref(), Some(""));
     assert_eq!(
-        doc::read_updated_at(state.document(), state.roots()),
+        document::read_updated_at(state.document(), state.roots()),
         Some(Instant::<Authored>::new(42))
     );
 }
@@ -462,14 +464,14 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
     });
     send(&stamp, &mut bob);
     let header = crate::logic::outcome::tree_id(alice.bands().header.expect("the header"));
-    let seen_by_alice = crate::band::resolve(
+    let seen_by_alice = crate::logic::document::band::resolve(
         alice.document(),
         alice.roots(),
         &header,
         Pos::<Page>::ZERO,
         Len::<Page>::ONE,
     );
-    let seen_by_bob = crate::band::resolve(
+    let seen_by_bob = crate::logic::document::band::resolve(
         bob.document(),
         bob.roots(),
         &header,
@@ -494,7 +496,7 @@ fn the_date_is_drawn_in_the_document_language() {
     let header = crate::logic::outcome::tree_id(header);
     // A new document carries no language, so the date takes the neutral
     // form rather than a fixed language (`LOCALE-013`).
-    let seeded = crate::band::resolve(
+    let seeded = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -502,8 +504,8 @@ fn the_date_is_drawn_in_the_document_language() {
         Len::<Page>::ONE,
     );
     assert_eq!(seeded, "2026-03-05");
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "en");
-    let english = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "en");
+    let english = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -511,8 +513,8 @@ fn the_date_is_drawn_in_the_document_language() {
         Len::<Page>::ONE,
     );
     assert_eq!(english, "March 5, 2026");
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "fr");
-    let french = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr");
+    let french = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -521,8 +523,8 @@ fn the_date_is_drawn_in_the_document_language() {
     );
     assert_eq!(french, "5 mars 2026");
     // A peer's malformed tag is no language, not French nor English.
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "fr_FR");
-    let unnamed = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr_FR");
+    let unnamed = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -546,7 +548,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
     let header = crate::logic::outcome::tree_id(header);
-    let before = crate::doc::read_bands(state.document(), state.roots());
+    let before = crate::logic::document::read_bands(state.document(), state.roots());
     let out = state.handle_command(ProseCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").unwrap(),
     });
@@ -557,7 +559,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
             .any(|e| matches!(e, ProseEvent::BandsUpdated { .. })),
         "the bands redraw"
     );
-    let drawn = crate::band::resolve(
+    let drawn = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -566,7 +568,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
     );
     assert_eq!(drawn, "5 mars 2026");
     assert_eq!(
-        crate::doc::read_bands(state.document(), state.roots()),
+        crate::logic::document::read_bands(state.document(), state.roots()),
         before
     );
     let again = state.handle_command(ProseCommand::SetDocumentLocale {
@@ -596,7 +598,7 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
     let header = crate::logic::outcome::tree_id(header);
     let drawn: Vec<String> = (0..3)
         .map(|page| {
-            crate::band::resolve(
+            crate::logic::document::band::resolve(
                 state.document(),
                 state.roots(),
                 &header,
@@ -615,7 +617,7 @@ fn the_first_page_draws_its_own_bands_only_while_the_setting_is_on() {
         shown: crate::message::BandState::On,
     });
     let set = state.bands();
-    let block = |band: Option<doc::Band>| band.and_then(|b| b.block).map(block_id);
+    let block = |band: Option<document::Band>| band.and_then(|b| b.block).map(block_id);
     let off = state.paginate(&[]).clone();
     for page in (0..2).map(Pos::<Page>::new) {
         let (header, footer) = off.bands_on_page(page);

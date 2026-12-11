@@ -4,16 +4,16 @@
 //! reads no document and writes none (`PROSE-IO-055`).
 
 use super::walk::image_align;
-use crate::doc;
 use crate::interop::{
     IrBlock, IrChange, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrThread, OwnStyle, ProseIr,
     Warnings,
 };
+use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::text::MarkedRun;
-use crate::mark::MarkRoot;
 use crate::message::SuggestionKind;
 use crate::message::{BlockInit, BlockType, DroppedElement, LiftedBlock, ListStyle, OrderedStyle};
-use crate::{comment, suggest};
+use crate::{logic::document::comment, logic::document::suggest};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::Flag as _;
 use ambre_core::id::{Comment, Id, Suggestion};
@@ -319,15 +319,15 @@ impl Builder<'_, '_> {
 /// A cell stores a look of its own: a fill, a border, a padding or a
 /// vertical alignment (`PROSE-IO-004`).
 pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID) -> bool {
-    doc::attrs_read(tree, cell).is_some_and(|attrs| {
+    document::attrs_read(tree, cell).is_some_and(|attrs| {
         [
-            doc::AttrKey::CellBg,
-            doc::AttrKey::EdgeTop,
-            doc::AttrKey::EdgeBottom,
-            doc::AttrKey::EdgeLeft,
-            doc::AttrKey::EdgeRight,
-            doc::AttrKey::Padding,
-            doc::AttrKey::VAlign,
+            document::AttrKey::CellBg,
+            document::AttrKey::EdgeTop,
+            document::AttrKey::EdgeBottom,
+            document::AttrKey::EdgeLeft,
+            document::AttrKey::EdgeRight,
+            document::AttrKey::Padding,
+            document::AttrKey::VAlign,
         ]
         .iter()
         .any(|key| attrs.contains(*key))
@@ -342,7 +342,7 @@ fn display_of(image: &ambre_prose_form::IrImage) -> crate::message::DisplaySize 
         ambre_core::Px::<ambre_core::Doc>::new(pt.get() * 96.0 / 72.0)
     };
     let size = ambre_core::Size::new(px(image.width), px(image.height));
-    crate::picture::clamp_display(size).unwrap_or(ambre_core::Size::new(
+    crate::logic::document::picture::clamp_display(size).unwrap_or(ambre_core::Size::new(
         ambre_core::Px::new(1.0),
         ambre_core::Px::new(1.0),
     ))
@@ -426,14 +426,20 @@ fn marked_of(run: &IrRun) -> MarkedRun {
 /// (`PROSE-IO-025`).
 fn look_marks(look: &IrLook) -> Vec<(crate::message::MarkKey, LoroValue)> {
     let spelled = [
-        (MarkRoot::Ink, look.color.map(crate::mark::canonical_color)),
+        (
+            MarkRoot::Ink,
+            look.color
+                .map(crate::logic::document::mark::canonical_color),
+        ),
         (
             MarkRoot::Highlight,
-            look.background.map(crate::mark::canonical_color),
+            look.background
+                .map(crate::logic::document::mark::canonical_color),
         ),
         (
             MarkRoot::FontSize,
-            look.font_size.map(crate::mark::canonical_number),
+            look.font_size
+                .map(crate::logic::document::mark::canonical_number),
         ),
         (
             MarkRoot::FontFamily,

@@ -1037,7 +1037,7 @@ fn a_colour_mark_draws_its_glyphs_and_their_line_in_its_colour() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..4),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
     }
     let mut ui = ProseUiState::default();
@@ -1076,7 +1076,7 @@ fn a_highlight_mark_goes_under_the_selection_and_the_glyphs() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..4),
         key: "bg".into(),
-        value: Some(crate::mark::test_value("#ffff00")),
+        value: Some(crate::logic::document::mark::test_value("#ffff00")),
     });
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));

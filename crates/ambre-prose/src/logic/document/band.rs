@@ -14,8 +14,8 @@ use ambre_core::{
 };
 use loro::{LoroDoc, LoroValue, TextDelta, TreeID};
 
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
 use crate::message::{DateFieldFormat, HeaderField, Page};
 
 /// The span of one day.
@@ -30,7 +30,7 @@ pub fn resolve(
     page: Pos<Page>,
     page_count: Len<Page>,
 ) -> String {
-    let text = doc::get_block_text(document, block);
+    let text = document::get_block_text(document, block);
     let mut out = String::new();
     for span in text.to_delta() {
         let TextDelta::Insert { insert, attributes } = span else {
@@ -123,9 +123,9 @@ fn field_value(
     match field {
         HeaderField::PageNumber => page.number().to_string(),
         HeaderField::PageCount => count.to_string(),
-        HeaderField::Title => doc::read_title(document, roots),
-        HeaderField::Date(format) => doc::read_updated_at(document, roots)
-            .map(|at| format_date(at, format, doc::read_locale(document, roots).as_ref()))
+        HeaderField::Title => document::read_title(document, roots),
+        HeaderField::Date(format) => document::read_updated_at(document, roots)
+            .map(|at| format_date(at, format, document::read_locale(document, roots).as_ref()))
             .unwrap_or_default(),
     }
 }

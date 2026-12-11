@@ -9,11 +9,11 @@ use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
 use loro::{LoroMap, LoroText, TreeID, UpdateOptions};
 
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
+use crate::logic::document::note;
 use crate::logic::outcome::ProseOutcome;
-use crate::mark::MarkRoot;
 use crate::message::{BlockType, ProseEvent, ProseRefusal};
-use crate::note;
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
@@ -22,7 +22,7 @@ use ambre_core::crdt::CrdtName as _;
 /// cross reference.
 pub(super) enum OwnedAnchor<'a> {
     Footnote(&'a Id<Footnote>),
-    CrossRef(&'a crate::xref::CrossRefMark),
+    CrossRef(&'a crate::logic::document::xref::CrossRefMark),
 }
 
 impl OwnedAnchor<'_> {
@@ -56,11 +56,11 @@ impl ProseState {
         pos: Pos<DocChar>,
         text: &str,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        if doc::is_band(&tree, block) {
+        let tree = document::blocks(&self.doc);
+        if document::is_band(&tree, block) {
             return ProseOutcome::refused(ProseRefusal::FootnoteInBand);
         }
-        if doc::is_note(&tree, block) {
+        if document::is_note(&tree, block) {
             return ProseOutcome::refused(ProseRefusal::FootnoteInNote);
         }
         let Some(body) = self.body_of(block) else {
@@ -100,22 +100,23 @@ impl ProseState {
         if note::entry(&self.doc, &self.roots, id).is_none() {
             return ProseOutcome::refused(ProseRefusal::NoSuchFootnote(*id));
         }
-        let calls: Vec<doc::Anchor<Id<Footnote>>> = note::footnote_calls(&self.doc, &self.roots)
-            .into_iter()
-            .filter(|anchor| anchor.value == *id)
-            .collect();
+        let calls: Vec<document::Anchor<Id<Footnote>>> =
+            note::footnote_calls(&self.doc, &self.roots)
+                .into_iter()
+                .filter(|anchor| anchor.value == *id)
+                .collect();
         for call in calls.iter().rev() {
-            let body = doc::get_block_text(&self.doc, &call.block);
+            let body = document::get_block_text(&self.doc, &call.block);
             if let Err(e) = body.delete(call.offset.to_usize(), 1) {
                 return Self::err_write(e);
             }
         }
         if let Some(block) = note::block(&self.doc, &self.roots, id)
-            && let Err(e) = doc::blocks(&self.doc).delete(block)
+            && let Err(e) = document::blocks(&self.doc).delete(block)
         {
             return Self::err_write(e);
         }
-        if let Err(e) = doc::annots(&self.doc).delete(&id.to_hyphenated()) {
+        if let Err(e) = document::annots(&self.doc).delete(&id.to_hyphenated()) {
             return Self::err_write(e);
         }
         self.commit_notes()
@@ -130,17 +131,20 @@ impl ProseState {
     /// The entry of a new note, and the block holding its text. That block is a
     /// root paragraph marked as a note, so the body flow never meets it
     /// (`PROSE-FEAT-305`).
-    fn write_note(&self, id: &Id<Footnote>, text: &str) -> Result<(), doc::WriteError> {
+    fn write_note(&self, id: &Id<Footnote>, text: &str) -> Result<(), document::WriteError> {
         let block = write_note_block(&self.doc, text)?;
-        let annots = doc::annots(&self.doc);
+        let annots = document::annots(&self.doc);
         let entry = annots
             .insert_container(&id.to_hyphenated(), LoroMap::new())
-            .map(doc::Fields::<doc::AnnotKey>::new)?;
-        entry.insert(doc::AnnotKey::Kind, doc::AnnotKind::Footnote.as_str())?;
+            .map(document::Fields::<document::AnnotKey>::new)?;
+        entry.insert(
+            document::AnnotKey::Kind,
+            document::AnnotKind::Footnote.as_str(),
+        )?;
         entry
-            .insert(doc::AnnotKey::NoteBlock, block.to_string())
+            .insert(document::AnnotKey::NoteBlock, block.to_string())
             .map(|_| ())
-            .map_err(doc::WriteError::from)
+            .map_err(document::WriteError::from)
     }
 
     /// One carrier character at `at`, marked with `anchor` under its root.
@@ -149,12 +153,12 @@ impl ProseState {
         body: &LoroText,
         at: Pos<DocChar>,
         anchor: &OwnedAnchor<'_>,
-    ) -> Result<(), doc::WriteError> {
+    ) -> Result<(), document::WriteError> {
         let at = at.to_usize();
         let mut buffer = [0_u8; 4];
-        body.insert(at, doc::CARRIER.encode_utf8(&mut buffer))?;
+        body.insert(at, document::CARRIER.encode_utf8(&mut buffer))?;
         body.mark(at..at + 1, anchor.root().as_str(), anchor.stored())
-            .map_err(doc::WriteError::from)
+            .map_err(document::WriteError::from)
     }
 
     /// Commit a footnote command and answer the list it leaves.
@@ -165,17 +169,17 @@ impl ProseState {
 }
 
 /// A root paragraph marked as a note, holding `text`.
-fn write_note_block(document: &loro::LoroDoc, text: &str) -> Result<TreeID, doc::WriteError> {
-    let block = doc::create_block(document, None, BlockType::Paragraph).ok_or(
-        doc::WriteError::Refused(doc::RefusalCause::TreeRefusedNoteBlock),
+fn write_note_block(document: &loro::LoroDoc, text: &str) -> Result<TreeID, document::WriteError> {
+    let block = document::create_block(document, None, BlockType::Paragraph).ok_or(
+        document::WriteError::Refused(document::RefusalCause::TreeRefusedNoteBlock),
     )?;
-    let tree = doc::blocks(document);
-    doc::node_of(&tree, &block)
-        .ok_or(doc::WriteError::Refused(
-            doc::RefusalCause::NoteBlockMissing,
+    let tree = document::blocks(document);
+    document::node_of(&tree, &block)
+        .ok_or(document::WriteError::Refused(
+            document::RefusalCause::NoteBlockMissing,
         ))?
-        .insert(doc::NodeKey::Note, true)?;
-    doc::get_block_text(document, &block).insert(0, text)?;
+        .insert(document::NodeKey::Note, true)?;
+    document::get_block_text(document, &block).insert(0, text)?;
     Ok(block)
 }
 

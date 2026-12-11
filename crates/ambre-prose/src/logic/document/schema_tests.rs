@@ -8,8 +8,8 @@ use ambre_core::index::Pos;
 /// register at all.
 fn snapshot_at(version: Option<Version<Schema>>) -> Payload<SnapshotBytes> {
     let doc = LoroDoc::new();
-    crate::doc::meta(&doc)
-        .insert(crate::doc::MetaKey::Title, "")
+    crate::logic::document::meta(&doc)
+        .insert(crate::logic::document::MetaKey::Title, "")
         .expect("seed");
     if let Some(v) = version {
         doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
@@ -121,10 +121,11 @@ fn a_document_from_a_newer_client_is_refused_and_changes_nothing() {
 /// The styled document as a version 1 build wrote it, frozen before the
 /// heading font raised the version (`PROSE-146`).
 const VERSION_1: &[u8] =
-    include_bytes!("../../../fixtures/frozen/prose/styled_document@v1-s1.ambre");
+    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s1.ambre");
 
 /// The same generator, run by this build.
-const CURRENT: &[u8] = include_bytes!("../../../fixtures/current/prose/styled_document.ambre");
+const CURRENT: &[u8] =
+    include_bytes!("../../../../../fixtures/current/prose/styled_document.ambre");
 
 /// A document opened from a container file, under a pinned peer.
 fn opened(file: &[u8], peer: u64) -> ProseState {
@@ -137,7 +138,9 @@ fn opened(file: &[u8], peer: u64) -> ProseState {
 }
 
 /// The runs of every root block, in document order.
-fn every_run(state: &ProseState) -> Vec<Vec<(String, crate::style::ResolvedStyle)>> {
+fn every_run(
+    state: &ProseState,
+) -> Vec<Vec<(String, crate::logic::document::style::ResolvedStyle)>> {
     state
         .root_blocks()
         .iter()

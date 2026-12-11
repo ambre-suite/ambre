@@ -10,10 +10,10 @@ use ambre_core::id::{Id, Suggestion};
 use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroMap, TreeID};
 
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::suggest;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind};
-use crate::suggest;
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
@@ -209,7 +209,7 @@ impl ProseState {
         };
         // Back to front, so a removal never moves an offset still to come.
         for (block, start, end, treatment) in plan.iter().rev() {
-            let body = doc::get_block_text(&self.doc, block);
+            let body = document::get_block_text(&self.doc, block);
             let range = Span::<DocChar>::new(*start, *end).to_usize_range();
             let written = match (treatment, id) {
                 (Treatment::Remove, _) => body.delete(range.start, range.len()),
@@ -283,7 +283,7 @@ impl ProseState {
         &mut self,
         id: &Id<Suggestion>,
         verdict: Verdict,
-    ) -> Result<Settled, doc::WriteError> {
+    ) -> Result<Settled, document::WriteError> {
         let spans: Vec<_> =
             suggest::spans(&self.doc, &suggest::text_blocks(&self.doc, &self.roots))
                 .into_iter()
@@ -294,7 +294,7 @@ impl ProseState {
             return Ok(Settled::Gone);
         }
         for (_, kind, block, start, end) in spans.iter().rev() {
-            let body = doc::get_block_text(&self.doc, block);
+            let body = document::get_block_text(&self.doc, block);
             let range = Span::<DocChar>::new(*start, *end).to_usize_range();
             let removes = matches!(
                 (kind, verdict),
@@ -309,7 +309,7 @@ impl ProseState {
             written?;
         }
         if entry.is_some() {
-            doc::annots(&self.doc).delete(&id.to_hyphenated())?;
+            document::annots(&self.doc).delete(&id.to_hyphenated())?;
         }
         if self.burst.is_some_and(|burst| burst.id == *id) {
             self.burst = None;
@@ -321,7 +321,7 @@ impl ProseState {
     /// list walks the flow alone, so a suggestion there could never be
     /// accepted.
     fn refuse_suggesting_in(&self, block: &TreeID) -> Option<ProseOutcome> {
-        doc::is_aside(&doc::blocks(&self.doc), block)
+        document::is_aside(&document::blocks(&self.doc), block)
             .then(|| ProseOutcome::refused(ProseRefusal::NotWhileSuggesting))
     }
 
@@ -487,21 +487,24 @@ impl ProseState {
     /// A new suggestion's entry: its kind and its author, from the session's
     /// identity and never from a command (`PROSE-FEAT-262`,
     /// `PROSE-FEAT-082`).
-    fn write_entry(&self) -> Result<Id<Suggestion>, doc::WriteError> {
-        let user = self.my_user_id.ok_or(doc::WriteError::NoIdentity)?;
+    fn write_entry(&self) -> Result<Id<Suggestion>, document::WriteError> {
+        let user = self.my_user_id.ok_or(document::WriteError::NoIdentity)?;
         let id: Id<Suggestion> = self.ids.mint();
-        let entry = doc::annots(&self.doc)
+        let entry = document::annots(&self.doc)
             .insert_container(&id.to_hyphenated(), LoroMap::new())
-            .map(doc::Fields::<doc::AnnotKey>::new)?;
-        entry.insert(doc::AnnotKey::Kind, doc::AnnotKind::Suggestion.as_str())?;
+            .map(document::Fields::<document::AnnotKey>::new)?;
         entry.insert(
-            doc::AnnotKey::Author,
+            document::AnnotKey::Kind,
+            document::AnnotKind::Suggestion.as_str(),
+        )?;
+        entry.insert(
+            document::AnnotKey::Author,
             self.my_name
                 .clone()
                 .map(ambre_core::Validated::into_string)
                 .unwrap_or_default(),
         )?;
-        entry.insert(doc::AnnotKey::User, user.to_string())?;
+        entry.insert(document::AnnotKey::User, user.to_string())?;
         Ok(id)
     }
 }

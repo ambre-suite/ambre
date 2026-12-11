@@ -20,14 +20,14 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-018` | `INV` | The document MUST hold none of the five figures. | this spec section 2; this spec section 4 | `ambre_prose::logic::derived::tests::the_document_holds_none_of_the_five_figures`; `ambre_prose::count::tests::counting_writes_nothing_to_the_document` | none | verified |
+| `PROSE-FEAT-018` | `INV` | The document MUST hold none of the five figures. | this spec section 2; this spec section 4 | `ambre_prose::logic::derived::tests::the_document_holds_none_of_the_five_figures`; `ambre_prose::logic::document::count::tests::counting_writes_nothing_to_the_document` | none | verified |
 | `PROSE-FEAT-119` | `OBS` | The four text counts shown MUST be those of the document's text, once they have settled. | this spec section 2 | `ambre_prose::logic::derived::tests::the_counts_shown_are_those_of_the_text_once_settled` | none | verified |
 | `PROSE-FEAT-038` | `OBS` | The page count shown MUST be the number of pages of the layout that is applied. | this spec section 2 | `ambre_prose::logic::derived::tests::the_page_count_is_the_one_of_the_layout_taken` | none | verified |
 | `PROSE-FEAT-336` | `OBS` | An empty document MUST count one page, before any layout and after one. | this spec section 2; `PROSE-FEAT-038` | `ambre_prose::logic::derived::tests::an_empty_document_counts_one_page` -- before the first layout, the layout of an empty document, and a recount | none | verified |
-| `PROSE-FEAT-039` | `INV` | The character count MUST be taken over grapheme clusters, never over bytes or code points. | this spec section 2; `PROSE-FEAT-006` | `ambre_prose::count::tests::a_character_is_a_grapheme_cluster_and_not_a_code_point` | none | verified |
-| `PROSE-FEAT-120` | `INV` | The character count MUST exclude every whitespace cluster, including the break between two paragraphs. | this spec section 2 | `ambre_prose::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
-| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and including the whitespace, MUST be taken beside it. | this spec section 2; this spec section 4 | `ambre_prose::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
-| `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
+| `PROSE-FEAT-039` | `INV` | The character count MUST be taken over grapheme clusters, never over bytes or code points. | this spec section 2; `PROSE-FEAT-006` | `ambre_prose::logic::document::count::tests::a_character_is_a_grapheme_cluster_and_not_a_code_point` | none | verified |
+| `PROSE-FEAT-120` | `INV` | The character count MUST exclude every whitespace cluster, including the break between two paragraphs. | this spec section 2 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
+| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and including the whitespace, MUST be taken beside it. | this spec section 2; this spec section 4 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
+| `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::logic::document::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
 | `PROSE-FEAT-312` | `OBS` | Each figure the status bar shows MUST carry its label, in the order it shows them, and a count past a thousand MUST read in groups of three digits. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` | none | verified |
 | `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
 | `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the first page the canvas shows, and never past the page count. | this spec section 3; `PROSE-FEAT-038` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_app::host::prose::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2 | none | verified |
@@ -104,8 +104,8 @@ offers each application (`PROSE-FEAT-040`): the words, the characters without th
 owner ruled on 2026-12-01 for the chrome mockup. Trame fills the same slot with its own summary
 (`2-Trame/features/ambre-spec-trame-status-bar.md`), and neither application builds a bar.
 
-**Code:** `crates/ambre-prose/src/count.rs` holds the counts; `logic/derived.rs` holds the command
-and the page stamp; `ui.rs` holds the delay.
+**Code:** `crates/ambre-prose/src/logic/document/count.rs` holds the counts; `logic/derived.rs`
+holds the command and the page stamp; `ui/state.rs` holds the delay.
 
 ---
 

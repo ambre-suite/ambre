@@ -29,12 +29,12 @@ use ambre_bus::{LogicCommand, LossyOutcome, Outbox, SendOutcome};
 
 use crate::layout::run::LayoutVersion;
 use crate::layout::run::{ShapedLayout, ShapedRun};
+use crate::logic::document::rebase;
 use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
     LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
     TableOfContents, TextEdit, WordCount,
 };
-use crate::rebase;
 use crate::ui::Highlight;
 use crate::ui::cache::RunCache;
 use crate::ui::column::PageColumn;

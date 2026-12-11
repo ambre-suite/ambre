@@ -46,7 +46,7 @@ fn bob_hid_a_block() -> (ProseState, ProseState, BlockId) {
 
 /// Whether the block's node is still in the tree, hidden or not.
 fn kept(state: &ProseState, block: BlockId) -> bool {
-    let tree = doc::blocks(state.document());
+    let tree = document::blocks(state.document());
     tree.is_node_deleted(&tree_id(block)) == Ok(false)
 }
 
@@ -57,7 +57,7 @@ fn a_block_hidden_by_a_session_that_ended_is_removed_for_good() {
 
     assert!(!kept(&alice, hidden));
     assert_eq!(
-        doc::get_block_text(alice.document(), &tree_id(hidden)).to_string(),
+        document::get_block_text(alice.document(), &tree_id(hidden)).to_string(),
         "",
         "the body goes with the node"
     );

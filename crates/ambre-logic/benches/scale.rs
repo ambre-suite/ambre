@@ -293,7 +293,7 @@ fn bench_prose_paragraph_shape(c: &mut Criterion) {
     }
     let mut layout_cx = parley::LayoutContext::new();
     let style = measure::EffectiveStyle::from_parts(
-        &ambre_prose::doc::DocDefaults::default(),
+        &ambre_prose::logic::document::DocDefaults::default(),
         &ambre_prose::message::ParagraphStyle::default(),
         ambre_core::Weight::Regular,
     );

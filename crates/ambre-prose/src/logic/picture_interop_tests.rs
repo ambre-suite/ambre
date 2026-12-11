@@ -110,7 +110,7 @@ fn count(report: &ConversionReport, construct: ProseConstruct, outcome: Outcome)
         .sum()
 }
 
-fn pictures_of(state: &ProseState) -> Vec<crate::picture::ImageRecord> {
+fn pictures_of(state: &ProseState) -> Vec<crate::logic::document::picture::ImageRecord> {
     state
         .root_blocks()
         .into_iter()
@@ -671,7 +671,7 @@ fn an_html_export_holds_each_picture_as_a_data_address() {
 /// metadata its file held, as one chosen from a file is.
 #[test]
 fn an_imported_picture_is_stored_without_its_metadata() {
-    use crate::picture::tests::{contains, jpeg_with_metadata};
+    use crate::logic::document::picture::tests::{contains, jpeg_with_metadata};
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     let file = word(vec![paragraph(vec![Inline::Image(Image {
         description: ambre_core::Validated::new("a photograph"),

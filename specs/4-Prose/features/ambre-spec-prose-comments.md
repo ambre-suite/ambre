@@ -212,7 +212,7 @@ marked threads come in the order of their anchors, and the orphans after them. A
 answers it, and so does the pause that recounts the words. The vertical position is the view's,
 computed from the layout, which is why the panel can align to the text without holding a document.
 
-**Code:** `crates/ambre-prose/src/comment.rs` reads the threads off the document, and
+**Code:** `crates/ambre-prose/src/logic/document/comment.rs` reads the threads off the document, and
 `crates/ambre-prose/src/logic/comments.rs` holds the seven commands and the anchor cache.
 
 ---

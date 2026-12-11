@@ -424,7 +424,7 @@ fn the_cache_follows_the_mark_and_never_overrules_it() {
     assert_eq!(span(&state, id), (10, 15));
     let entry = comment::entry(&state.doc, &state.roots, &id).expect("the entry");
     entry
-        .insert(doc::AnnotKey::AnchorStart, 0_i64)
+        .insert(document::AnnotKey::AnchorStart, 0_i64)
         .expect("a write");
     assert_eq!(span(&state, id), (10, 15), "the mark wins");
 }

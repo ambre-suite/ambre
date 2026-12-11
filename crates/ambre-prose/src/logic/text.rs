@@ -16,7 +16,7 @@ use crate::message::{DocChar, MarkKey};
 use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroText, TreeID, TreeParentId};
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{BlockId, BlockType, ProseEvent};
 
@@ -29,15 +29,15 @@ impl ProseState {
     /// A selection's two endpoints arrive in either order, and this is what
     /// tells the head from the tail.
     pub(super) fn document_order(&self) -> Vec<TreeID> {
-        doc::flow(&doc::blocks(&self.doc))
+        document::flow(&document::blocks(&self.doc))
     }
 
     /// The body text of a live block that carries one.
     pub(super) fn body_of(&self, id: &TreeID) -> Option<LoroText> {
-        let tree = doc::blocks(&self.doc);
-        doc::block_type_of(&tree, id)
+        let tree = document::blocks(&self.doc);
+        document::block_type_of(&tree, id)
             .filter(|t| t.has_body())
-            .map(|_| doc::get_block_text(&self.doc, id))
+            .map(|_| document::get_block_text(&self.doc, id))
     }
 
     /// The text a live block carries, for a test and for the view's own reads.
@@ -49,7 +49,7 @@ impl ProseState {
     /// The live root blocks, in document order.
     #[must_use]
     pub fn root_blocks(&self) -> Vec<BlockId> {
-        doc::roots(&doc::blocks(&self.doc))
+        document::roots(&document::blocks(&self.doc))
             .into_iter()
             .map(block_id)
             .collect()
@@ -79,7 +79,7 @@ impl ProseState {
         }
         // Plain text typed inside a suggestion is no part of it
         // (`PROSE-FEAT-307`).
-        if let Err(e) = crate::suggest::strip_inherited(
+        if let Err(e) = crate::logic::document::suggest::strip_inherited(
             &body,
             Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>()),
         ) {
@@ -206,7 +206,7 @@ impl ProseState {
         // structure, and dropping it takes rows the reader never selected.
         // Nor does a block whose subtree reaches past the selection go, because
         // deleting it would take the blocks beyond the focus with it.
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let (first, last) = (anchor_at.min(focus_at), anchor_at.max(focus_at));
         // Both endpoints index `order`, so neither range comes back empty.
         let beyond = order.get(last + 1..).unwrap_or_default();
@@ -216,16 +216,16 @@ impl ProseState {
             .iter()
             .copied()
             .filter(|id| *id != head)
-            .filter(|id| !doc::is_ancestor_of(&tree, id, &head))
-            .filter(|id| doc::block_type_of(&tree, id).is_some_and(BlockType::has_body))
+            .filter(|id| !document::is_ancestor_of(&tree, id, &head))
+            .filter(|id| document::block_type_of(&tree, id).is_some_and(BlockType::has_body))
             .filter(|id| {
                 !beyond
                     .iter()
-                    .any(|later| doc::is_ancestor_of(&tree, id, later))
+                    .any(|later| document::is_ancestor_of(&tree, id, later))
             })
             .collect();
         for id in emptied {
-            if let Err(e) = doc::hide_block(&self.doc, &tree, &id) {
+            if let Err(e) = document::hide_block(&self.doc, &tree, &id) {
                 tracing::warn!("Prose: the tree refused to hide an emptied block: {e}");
             }
         }
@@ -247,7 +247,7 @@ impl ProseState {
         };
         // A band or a note is one block the metadata names. A split would
         // put its tail in the body flow.
-        if doc::is_aside(&doc::blocks(&self.doc), id) {
+        if document::is_aside(&document::blocks(&self.doc), id) {
             return Self::err_nesting();
         }
         let len = Len::<DocChar>::of(body.len_unicode()).as_end();
@@ -255,8 +255,8 @@ impl ProseState {
             return Self::err_bad_range();
         }
         let tail = marked_runs(&body, Span::<DocChar>::new(pos, len));
-        let tree = doc::blocks(&self.doc);
-        let Some(block_type) = doc::block_type_of(&tree, id) else {
+        let tree = document::blocks(&self.doc);
+        let Some(block_type) = document::block_type_of(&tree, id) else {
             return Self::err_no_block(id);
         };
         let parent = match tree.parent(*id) {
@@ -272,9 +272,9 @@ impl ProseState {
         } else {
             block_type
         };
-        let Some(new_block) = doc::create_block(&self.doc, parent, new_type) else {
-            return Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::TreeRefusedBlock,
+        let Some(new_block) = document::create_block(&self.doc, parent, new_type) else {
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::TreeRefusedBlock,
             ));
         };
         if let Err(e) = tree.mov_after(new_block, *id) {
@@ -292,7 +292,7 @@ impl ProseState {
             if let Err(e) = body.delete(pos.to_usize(), len.len_from(pos).to_usize()) {
                 return Self::err_write(e);
             }
-            let new_body = doc::get_block_text(&self.doc, &new_block);
+            let new_body = document::get_block_text(&self.doc, &new_block);
             if let Err(e) = write_runs(&new_body, Pos::<DocChar>::ZERO, &tail) {
                 return Self::err_write(e);
             }
@@ -307,15 +307,15 @@ impl ProseState {
 impl ProseState {
     /// Write the body style of a new document on a new paragraph: the space
     /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
-    fn write_body_style(&self, target: &TreeID) -> Result<(), doc::WriteError> {
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, target) else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::NewBlockVanished,
+    fn write_body_style(&self, target: &TreeID) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, target) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::NewBlockVanished,
             ));
         };
         node.insert(
-            doc::NodeKey::SpaceAfter,
+            document::NodeKey::SpaceAfter,
             f64::from(super::selection::NEW_SPACE_AFTER.get()),
         )?;
         Ok(())
@@ -404,7 +404,7 @@ pub(super) fn write_runs(
     target: &LoroText,
     dest: Pos<DocChar>,
     runs: &[MarkedRun],
-) -> Result<(), doc::WriteError> {
+) -> Result<(), document::WriteError> {
     let dest = dest.to_usize();
     let mut at = dest;
     for run in runs {

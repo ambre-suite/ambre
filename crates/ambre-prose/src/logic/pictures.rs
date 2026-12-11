@@ -16,14 +16,14 @@ use ambre_core::{AltText, Caption, ContentHash, MediaBytes, Payload, Seq, Valida
 use loro::{LoroValue, TreeID};
 
 use super::ProseState;
-use crate::doc;
+use crate::logic::document::picture::{self, ImageRecord, Want};
+use crate::logic::document::{self, AttrKey};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
     AspectLock, BlockType, DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest,
     ProseCommand, ProseError, ProseRefusal, RefusedAction,
 };
 use crate::message::{BlockId, ProseEvent};
-use crate::picture::{self, ImageRecord, Want};
 
 /// A picture chosen from a file, stored through the media flow, and written
 /// once its address comes back (`PROSE-FEAT-316`).
@@ -171,21 +171,21 @@ impl ProseState {
         size: DisplaySize,
     ) -> Result<TreeID, ProseOutcome> {
         let id = self.mint_placed(parent_id, after_id, BlockType::Image)?;
-        let tree = doc::blocks(&self.doc);
-        let attrs = doc::node_of(&tree, &id).and_then(|node| doc::attrs_at(&node));
+        let tree = document::blocks(&self.doc);
+        let attrs = document::node_of(&tree, &id).and_then(|node| document::attrs_at(&node));
         let Some(attrs) = attrs else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::AttrMapRefused,
+            return Err(Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
             )));
         };
         let written = attrs
-            .insert(doc::AttrKey::ContentHash, address.as_str())
-            .and_then(|()| attrs.insert(doc::AttrKey::ImageAlt, LoroValue::from(alt.as_str())))
-            .and_then(|()| attrs.insert(doc::AttrKey::ImageWidth, side(size.width)))
-            .and_then(|()| attrs.insert(doc::AttrKey::ImageHeight, side(size.height)))
+            .insert(AttrKey::ContentHash, address.as_str())
+            .and_then(|()| attrs.insert(AttrKey::ImageAlt, LoroValue::from(alt.as_str())))
+            .and_then(|()| attrs.insert(AttrKey::ImageWidth, side(size.width)))
+            .and_then(|()| attrs.insert(AttrKey::ImageHeight, side(size.height)))
             .and_then(|()| {
                 attrs.insert(
-                    doc::AttrKey::ImageAlign,
+                    AttrKey::ImageAlign,
                     LoroValue::I64(i64::from(ImageAlign::Block.byte())),
                 )
             });
@@ -204,26 +204,20 @@ impl ProseState {
         align: ImageAlign,
     ) -> Result<TreeID, ProseOutcome> {
         let id = self.write_image(parent_id, after_id, address, alt, size)?;
-        let tree = doc::blocks(&self.doc);
-        let attrs = doc::node_of(&tree, &id).and_then(|node| doc::attrs_at(&node));
+        let tree = document::blocks(&self.doc);
+        let attrs = document::node_of(&tree, &id).and_then(|node| document::attrs_at(&node));
         let written = attrs.map(|attrs| {
             attrs
-                .insert(
-                    doc::AttrKey::ImageCaption,
-                    LoroValue::from(caption.as_str()),
-                )
+                .insert(AttrKey::ImageCaption, LoroValue::from(caption.as_str()))
                 .and_then(|()| {
-                    attrs.insert(
-                        doc::AttrKey::ImageAlign,
-                        LoroValue::I64(i64::from(align.byte())),
-                    )
+                    attrs.insert(AttrKey::ImageAlign, LoroValue::I64(i64::from(align.byte())))
                 })
         });
         match written {
             Some(Ok(())) => Ok(id),
             Some(Err(e)) => Err(Self::err_write(e)),
-            None => Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::AttrMapRefused,
+            None => Err(Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
             ))),
         }
     }
@@ -239,7 +233,7 @@ impl ProseState {
         data: &Payload<ambre_client_core::FileBytes>,
         alt: Validated<AltText>,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         // A gesture that names no place takes the caret's.
         let after_id = match (parent_id, after_id) {
             (None, None) => self.caret_root(&tree),
@@ -248,7 +242,7 @@ impl ProseState {
         let Ok(parent) = super::blocks::landing_parent(&tree, parent_id, after_id) else {
             return Self::err_nesting();
         };
-        if !doc::nesting_allows(&tree, parent, BlockType::Image) {
+        if !document::nesting_allows(&tree, parent, BlockType::Image) {
             return Self::err_nesting();
         }
         let data: Payload<MediaBytes> = data.clone().into_role();
@@ -283,15 +277,17 @@ impl ProseState {
     /// The root block the caret sits in, or the last root block when the
     /// caret names none this document holds.
     fn caret_root(&self, tree: &loro::LoroTree) -> Option<TreeID> {
-        let mut at = self.caret.filter(|id| doc::node_of(tree, id).is_some());
+        let mut at = self
+            .caret
+            .filter(|id| document::node_of(tree, id).is_some());
         while let Some(id) = at {
             match tree.parent(id) {
                 Some(loro::TreeParentId::Node(parent)) => at = Some(parent),
                 _ => break,
             }
         }
-        at.filter(|id| !doc::is_aside(tree, id))
-            .or_else(|| doc::roots(tree).last().copied())
+        at.filter(|id| !document::is_aside(tree, id))
+            .or_else(|| document::roots(tree).last().copied())
     }
 
     /// Validate, clamp and write a display size (`PROSE-FEAT-058`,
@@ -318,8 +314,8 @@ impl ProseState {
         self.write_attrs(
             id,
             &[
-                (doc::AttrKey::ImageWidth, side(size.width)),
-                (doc::AttrKey::ImageHeight, side(size.height)),
+                (AttrKey::ImageWidth, side(size.width)),
+                (AttrKey::ImageHeight, side(size.height)),
             ],
         )
     }
@@ -332,16 +328,13 @@ impl ProseState {
         }
         self.write_attrs(
             id,
-            &[(
-                doc::AttrKey::ImageAlign,
-                LoroValue::I64(i64::from(align.byte())),
-            )],
+            &[(AttrKey::ImageAlign, LoroValue::I64(i64::from(align.byte())))],
         )
     }
 
     /// Store a text on the field it names, on that block alone
     /// (`PROSE-FEAT-219`, `PROSE-FEAT-220`).
-    fn set_image_text(&mut self, id: &TreeID, field: (doc::AttrKey, LoroValue)) -> ProseOutcome {
+    fn set_image_text(&mut self, id: &TreeID, field: (AttrKey, LoroValue)) -> ProseOutcome {
         if self.image_record(id).is_none() {
             return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
         }
@@ -349,7 +342,7 @@ impl ProseState {
     }
 
     pub(super) fn set_image_alt(&mut self, id: &TreeID, alt: &Validated<AltText>) -> ProseOutcome {
-        self.set_image_text(id, (doc::AttrKey::ImageAlt, LoroValue::from(alt.as_str())))
+        self.set_image_text(id, (AttrKey::ImageAlt, LoroValue::from(alt.as_str())))
     }
 
     pub(super) fn set_image_caption(
@@ -359,10 +352,7 @@ impl ProseState {
     ) -> ProseOutcome {
         self.set_image_text(
             id,
-            (
-                doc::AttrKey::ImageCaption,
-                LoroValue::from(caption.as_str()),
-            ),
+            (AttrKey::ImageCaption, LoroValue::from(caption.as_str())),
         )
     }
 
@@ -379,9 +369,10 @@ impl ProseState {
     }
 
     /// Write `fields` on the attribute map of `id`, then commit.
-    fn write_attrs(&mut self, id: &TreeID, fields: &[(doc::AttrKey, LoroValue)]) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let Some(attrs) = doc::node_of(&tree, id).and_then(|node| doc::attrs_at(&node)) else {
+    fn write_attrs(&mut self, id: &TreeID, fields: &[(AttrKey, LoroValue)]) -> ProseOutcome {
+        let tree = document::blocks(&self.doc);
+        let Some(attrs) = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node))
+        else {
             return Self::err_no_block(id);
         };
         for (key, value) in fields {
@@ -394,7 +385,7 @@ impl ProseState {
 
     /// The record of the live picture block `id`.
     pub(super) fn image_record(&self, id: &TreeID) -> Option<ImageRecord> {
-        picture::read_image(&doc::blocks(&self.doc), id)
+        picture::read_image(&document::blocks(&self.doc), id)
     }
 
     // -- the media flow ----------------------------------------------------
@@ -577,11 +568,11 @@ impl ProseState {
     /// on what came back (`PROSE-IO-007`). A document with no picture starts
     /// now. An export already waiting is dropped for this one.
     pub(super) fn fetch_pictures(&mut self, format: crate::message::ExportFormat) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut addresses: Vec<Validated<ContentHash>> = tree
             .nodes()
             .iter()
-            .filter(|id| doc::node_of(&tree, id).is_some())
+            .filter(|id| document::node_of(&tree, id).is_some())
             .filter_map(|id| picture::read_image(&tree, id).and_then(|record| record.address))
             .collect();
         addresses.sort_unstable();
@@ -772,7 +763,7 @@ impl ProseState {
     /// The live picture blocks addressing one address. Sorted, so two peers
     /// name them in one order.
     pub(super) fn blocks_showing(&self, address: &Validated<ContentHash>) -> Vec<BlockId> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let mut ids: Vec<TreeID> = tree
             .nodes()
             .into_iter()

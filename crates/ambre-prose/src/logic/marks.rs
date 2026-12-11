@@ -2,7 +2,7 @@
 //! (`ambre-spec-prose-schema.md section 3`).
 //!
 //! A handler never states an expansion policy. The document was configured from
-//! [`crate::mark::expand_type_for`] at construction, so the policy has one
+//! [`crate::logic::document::mark::expand_type_for`] at construction, so the policy has one
 //! author and one place (`PROSE-007`). A key the registry does not declare is
 //! refused here rather than left to the CRDT engine, so the refusal names the
 //! registry.
@@ -16,12 +16,12 @@ use loro::TreeID;
 
 use loro::LoroValue;
 
-use crate::doc;
+use crate::logic::document;
+use crate::logic::document::mark::{self, MarkRoot};
+use crate::logic::document::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::mark::{self, MarkRoot};
 use crate::message::SelectionValues;
 use crate::message::{ActiveMarks, BlockId, BlockType, ProseEvent, ProseRefusal, TriState};
-use crate::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
 use ambre_commands::Reading;
 use ambre_core::{PrintLength, Pt};
 
@@ -73,7 +73,7 @@ impl ProseState {
             return Vec::new();
         }
         vec![ProseEvent::LinksUpdated {
-            links: crate::link::links(&self.doc, &self.roots),
+            links: crate::logic::document::link::links(&self.doc, &self.roots),
         }]
     }
 
@@ -135,13 +135,14 @@ impl ProseState {
     /// document defaults.
     #[must_use]
     pub fn resolved_runs(&self, id: &BlockId) -> Vec<(String, ResolvedStyle)> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let context = BlockContext {
-            block_type: doc::block_type_of(&tree, &tree_id(*id)).unwrap_or(BlockType::Paragraph),
-            heading_level: doc::heading_level_of(&tree, &tree_id(*id))
-                .map(doc::StoredLevel::clamped),
+            block_type: document::block_type_of(&tree, &tree_id(*id))
+                .unwrap_or(BlockType::Paragraph),
+            heading_level: document::heading_level_of(&tree, &tree_id(*id))
+                .map(document::StoredLevel::clamped),
         };
-        let defaults = doc::read_defaults(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
         let Some(LoroValue::List(runs)) = self.marks_of(id) else {
             return Vec::new();
         };
@@ -220,14 +221,16 @@ impl ProseState {
     fn paragraph_kind_of(&self, block: &BlockId) -> Option<crate::message::ParagraphKind> {
         use crate::message::ParagraphKind;
         Some(match self.block_type_of(block)? {
-            BlockType::Heading => ParagraphKind::Heading(
-                self.heading_level_of(block)
-                    .map_or(crate::message::HeadingLevel::H1, doc::StoredLevel::clamped),
-            ),
+            BlockType::Heading => ParagraphKind::Heading(self.heading_level_of(block).map_or(
+                crate::message::HeadingLevel::H1,
+                document::StoredLevel::clamped,
+            )),
             BlockType::ListItem => ParagraphKind::List(self.list_style_of(block)?),
             BlockType::Paragraph => {
-                if self.style_of(block).and_then(|s| doc::BuiltInStyle::of(&s))
-                    == Some(doc::BuiltInStyle::Quote)
+                if self
+                    .style_of(block)
+                    .and_then(|s| document::BuiltInStyle::of(&s))
+                    == Some(document::BuiltInStyle::Quote)
                 {
                     ParagraphKind::Quote
                 } else {

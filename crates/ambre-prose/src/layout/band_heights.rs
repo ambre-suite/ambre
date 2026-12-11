@@ -2,18 +2,18 @@
 //! (`features/ambre-spec-prose-headers-footers.md`).
 
 use super::pass::{PageLayout, measure_band};
-use crate::doc;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::Measurer;
 use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
+use crate::logic::document;
 use ambre_core::{Doc, Px};
 use loro::{LoroDoc, TreeID};
 
 /// The four bands measured, and the settings they were measured under.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct BandHeights {
-    pub(crate) bands: doc::Bands,
+    pub(crate) bands: document::Bands,
     header_height: Px<Doc>,
     header_first_height: Px<Doc>,
     footer_height: Px<Doc>,
@@ -43,9 +43,9 @@ impl BandHeights {
         roots: &Roots,
         content_width: Px<Doc>,
     ) -> Self {
-        let bands = doc::read_bands(document, roots);
+        let bands = document::read_bands(document, roots);
         let mut runs = Vec::new();
-        let mut height = |band: doc::Band, shown: bool| match band.block {
+        let mut height = |band: document::Band, shown: bool| match band.block {
             Some(id) if shown => {
                 let measured = measure_band(measurer, document, roots, &id, content_width);
                 if let Some(run) = measured.run {

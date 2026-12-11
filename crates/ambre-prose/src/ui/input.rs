@@ -456,7 +456,7 @@ impl ProseUiState {
                     // that could run code in the page's stead is held back
                     // (`PROSE-UI-186`).
                     Some(url) => {
-                        if crate::link::openable(&url) {
+                        if crate::logic::document::link::openable(&url) {
                             self.followed = Some(url);
                         }
                         Consumed::Yes

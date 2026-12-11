@@ -481,12 +481,12 @@ pub struct ImageRecord {
 
 /// The record of the live image block `id`, or `None` for any other block.
 pub(crate) fn read_image(tree: &loro::LoroTree, id: &loro::TreeID) -> Option<ImageRecord> {
-    use crate::doc::AttrKey;
+    use crate::logic::document::AttrKey;
     use loro::LoroValue;
-    if crate::doc::block_type_of(tree, id) != Some(crate::message::BlockType::Image) {
+    if crate::logic::document::block_type_of(tree, id) != Some(crate::message::BlockType::Image) {
         return None;
     }
-    let attrs = crate::doc::attrs_read(tree, id);
+    let attrs = crate::logic::document::attrs_read(tree, id);
     let value = |key: AttrKey| attrs.as_ref().and_then(|attrs| attrs.value(key));
     let text = |key: AttrKey| match value(key) {
         Some(LoroValue::String(text)) => text.to_string(),

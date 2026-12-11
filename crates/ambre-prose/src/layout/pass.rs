@@ -14,12 +14,12 @@ pub(crate) use super::note_plan::NotePlan;
 #[cfg(test)]
 pub(crate) use super::table::{cell_style, column_widths};
 use super::table::{table_calls, table_metrics};
-use crate::doc::{self, Live};
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::{EffectiveStyle, Measurer};
 use crate::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
+use crate::logic::document::{self, Live};
 use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, Page};
 use ambre_core::Ordinal;
 use ambre_core::index::{Len, Pos, Span};
@@ -48,9 +48,9 @@ pub struct PageLayout {
     pub margin_left: Px<Doc>,
     pub margin_top: Px<Doc>,
     /// The page format the layout was measured on, in millimetres.
-    pub format: doc::PageFormat,
+    pub format: document::PageFormat,
     /// The two default fonts the layout was measured with (`PROSE-UI-261`).
-    pub fonts: doc::DocFonts,
+    pub fonts: document::DocFonts,
     pub page_count: Len<Page>,
     pub blocks: Vec<BlockLayout>,
     pub header_height: Px<Doc>,
@@ -70,7 +70,7 @@ pub struct PageLayout {
     /// number taken from here is not one to store (`PROSE-112`).
     pub missing_scripts: Flags<LazyScripts>,
     /// The bands as the document held them when this layout was taken.
-    pub bands: doc::Bands,
+    pub bands: document::Bands,
     /// `Some` for a flow, the view a narrow canvas reads (`PROSE-UI-354`):
     /// one continuous sheet cut into slices, with no page break. `None` for
     /// the pages a print draws.
@@ -99,7 +99,10 @@ impl PageLayout {
     /// its block and its alignment (`PROSE-FEAT-169`, `PROSE-UI-133`,
     /// `PROSE-FEAT-285`). `None` for a hidden side.
     #[must_use]
-    pub fn bands_on_page(&self, page: Pos<Page>) -> (Option<doc::Band>, Option<doc::Band>) {
+    pub fn bands_on_page(
+        &self,
+        page: Pos<Page>,
+    ) -> (Option<document::Band>, Option<document::Band>) {
         self.bands.on_page(page)
     }
 
@@ -162,7 +165,10 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
     let blocks = measure_document_with(
         measurer,
         (document, roots),
-        (page_box.content_width, &doc::read_defaults(document, roots)),
+        (
+            page_box.content_width,
+            &document::read_defaults(document, roots),
+        ),
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
         &notes,
@@ -170,7 +176,7 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
     );
     let placement = place::place(&blocks, bands.body_height(&page_box));
     let mut layout = layout_of(page_box, &placement);
-    layout.fonts = doc::DocFonts::of(&doc::read_defaults(document, roots));
+    layout.fonts = document::DocFonts::of(&document::read_defaults(document, roots));
     bands.stamp(&mut layout);
     layout
 }
@@ -186,7 +192,7 @@ pub(crate) fn layout_of(page_box: PageBox, placement: &Placement) -> PageLayout 
         margin_left: page_box.margin_left,
         margin_top: page_box.margin_top,
         format: page_box.format,
-        fonts: doc::DocFonts::default(),
+        fonts: document::DocFonts::default(),
         page_count: placement.page_count,
         blocks: placement.blocks.clone(),
         header_height: Px::<Doc>::ZERO,
@@ -197,7 +203,7 @@ pub(crate) fn layout_of(page_box: PageBox, placement: &Placement) -> PageLayout 
         // The caller knows what its measurer was missing; this one assembles
         // geometry and placement alone.
         missing_scripts: Flags::<LazyScripts>::EMPTY,
-        bands: doc::Bands::default(),
+        bands: document::Bands::default(),
         flow: None,
     }
 }
@@ -212,7 +218,7 @@ pub(crate) fn measure_band(
     id: &TreeID,
     content_width: Px<Doc>,
 ) -> MeasuredBlock {
-    let Some(tree) = doc::blocks_read(document, roots) else {
+    let Some(tree) = document::blocks_read(document, roots) else {
         return MeasuredBlock {
             block_id: *id,
             block_type: BlockType::Paragraph,
@@ -229,7 +235,7 @@ pub(crate) fn measure_band(
             picture: None,
         };
     };
-    let defaults = doc::read_defaults(document, roots);
+    let defaults = document::read_defaults(document, roots);
     let (cached, toc_pages) = (HashMap::new(), HashMap::new());
     let scope = Walk {
         document,
@@ -259,7 +265,7 @@ pub fn measure_document(
     measure_document_with(
         measurer,
         (document, roots),
-        (content_width, &doc::read_defaults(document, roots)),
+        (content_width, &document::read_defaults(document, roots)),
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
         &notes,
@@ -281,7 +287,7 @@ pub fn measure_document(
 pub(crate) fn measure_document_with(
     measurer: &mut Measurer,
     (document, roots): (&LoroDoc, &Roots),
-    (content_width, defaults): (Px<Doc>, &doc::DocDefaults),
+    (content_width, defaults): (Px<Doc>, &document::DocDefaults),
     (cached, previous): (
         &HashMap<TreeID, &MeasuredBlock>,
         &HashMap<TreeID, &MeasuredBlock>,
@@ -290,7 +296,7 @@ pub(crate) fn measure_document_with(
     notes: &NotePlan,
     keep: Option<&Keep<'_>>,
 ) -> Vec<MeasuredBlock> {
-    let Some(tree) = doc::blocks_read(document, roots) else {
+    let Some(tree) = document::blocks_read(document, roots) else {
         return Vec::new();
     };
     let mut measured = Vec::new();
@@ -307,7 +313,7 @@ pub(crate) fn measure_document_with(
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Flow,
     };
-    for root in doc::live_roots(&tree) {
+    for root in document::live_roots(&tree) {
         walk(measurer, &scope, root, &mut measured);
     }
     measured
@@ -324,7 +330,7 @@ pub(crate) fn measure_document_with(
 pub(crate) fn reshape(
     measurer: &mut Measurer,
     document: &LoroDoc,
-    (content_width, defaults): (Px<Doc>, &doc::DocDefaults),
+    (content_width, defaults): (Px<Doc>, &document::DocDefaults),
     toc_pages: &HashMap<TreeID, Ordinal<Page>>,
     notes: &NotePlan,
     ids: &[TreeID],
@@ -334,7 +340,7 @@ pub(crate) fn reshape(
     if ids.is_empty() {
         return Vec::new();
     }
-    let tree = doc::blocks(document);
+    let tree = document::blocks(document);
     let none = HashMap::new();
     let scope = Walk {
         document,
@@ -351,7 +357,7 @@ pub(crate) fn reshape(
     };
     ids.iter()
         .filter_map(|id| {
-            let block_type = doc::block_type_of(&tree, id)?;
+            let block_type = document::block_type_of(&tree, id)?;
             if block_type == BlockType::Table {
                 return None;
             }
@@ -409,7 +415,7 @@ impl Keep<'_> {
 pub(super) struct Walk<'a> {
     pub(super) document: &'a LoroDoc,
     pub(super) tree: &'a LoroTree,
-    pub(super) defaults: &'a doc::DocDefaults,
+    pub(super) defaults: &'a document::DocDefaults,
     pub(super) content_width: Px<Doc>,
     pub(super) cached: &'a HashMap<TreeID, &'a MeasuredBlock>,
     pub(super) previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
@@ -464,7 +470,7 @@ pub(super) fn walk(
                 block.block_type
             }
             None => {
-                let Some(block_type) = doc::block_type_of(scope.tree, &block) else {
+                let Some(block_type) = document::block_type_of(scope.tree, &block) else {
                     continue;
                 };
                 let mut measured = measure_one(measurer, scope, &block, block_type);
@@ -486,7 +492,7 @@ pub(super) fn walk(
         }
         // Reversed, so the first child is the next block measured.
         pending.extend(
-            doc::live_children(scope.tree, Some(block))
+            document::live_children(scope.tree, Some(block))
                 .into_iter()
                 .rev(),
         );
@@ -497,10 +503,10 @@ pub(super) fn walk(
 fn measure_one(
     measurer: &mut Measurer,
     scope: &Walk<'_>,
-    block: &impl doc::BlockRef,
+    block: &impl document::BlockRef,
     block_type: BlockType,
 ) -> MeasuredBlock {
-    let id = &doc::block_id(block);
+    let id = &document::block_id(block);
     let (document, tree, defaults) = (scope.document, scope.tree, scope.defaults);
     let content_width = scope.content_width;
     let weight = if block_type == BlockType::Heading {
@@ -540,8 +546,8 @@ fn measure_one(
         // the headings. A table of contents that lists nothing measures as
         // nothing.
         BlockType::Toc => {
-            let text = crate::toc::build(document, tree, id, scope.toc_pages)
-                .map(|toc| crate::toc::lines(&toc))
+            let text = crate::logic::document::toc::build(document, tree, id, scope.toc_pages)
+                .map(|toc| crate::logic::document::toc::lines(&toc))
                 .unwrap_or_default();
             if text.is_empty() {
                 (Px::<Doc>::ZERO, None)
@@ -553,7 +559,7 @@ fn measure_one(
         }
         _ => {
             let (text, marks) =
-                crate::layout::measure::marked_text(&doc::get_block_text(document, id));
+                crate::layout::measure::marked_text(&document::get_block_text(document, id));
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
             let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
@@ -605,7 +611,7 @@ fn picture_shape(
     style: &EffectiveStyle,
     text_width: Px<Doc>,
 ) -> crate::layout::run::PictureShape {
-    let record = crate::picture::read_image(tree, id);
+    let record = crate::logic::document::picture::read_image(tree, id);
     let (address, alt, caption, stored, align) = match record {
         Some(record) => (
             record.address,
@@ -622,7 +628,7 @@ fn picture_shape(
             crate::message::ImageAlign::Block,
         ),
     };
-    let laid = crate::picture::laid_size(stored, text_width);
+    let laid = crate::logic::document::picture::laid_size(stored, text_width);
     let x = style.indent_left
         + if align.is_centred() {
             ((text_width - laid.width) / 2.0).max(Px::ZERO)

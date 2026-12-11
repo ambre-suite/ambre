@@ -786,7 +786,7 @@ fn a_picture_past_the_export_cap_is_let_go() {
 /// worker without the location, the camera and the comment it held.
 #[test]
 fn a_picture_from_a_file_is_stored_without_its_metadata() {
-    use crate::picture::tests::{contains, jpeg_with_metadata};
+    use crate::logic::document::picture::tests::{contains, jpeg_with_metadata};
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     state.handle_command(ProseCommand::InsertImageFile {
         parent_id: None,

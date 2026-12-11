@@ -5,8 +5,8 @@
 //! no break position and no measured height is stored, so no reader can find a
 //! stale one (`PROSE-033`, `PROSE-065`).
 
-use crate::doc;
 use crate::logic::Roots;
+use crate::logic::document;
 use ambre_core::{Doc, Px};
 use loro::LoroDoc;
 
@@ -38,13 +38,13 @@ pub struct PageBox {
     pub margin_top: Px<Doc>,
     /// The format the box was read from, in millimetres, which the context
     /// panel shows (`PROSE-UI-253`).
-    pub format: doc::PageFormat,
+    pub format: document::PageFormat,
 }
 
 impl Default for PageBox {
     /// The page a fresh document opens on: A4 portrait with its four margins.
     fn default() -> Self {
-        Self::from_mm(doc::PageFormat::default())
+        Self::from_mm(document::PageFormat::default())
     }
 }
 
@@ -57,13 +57,13 @@ impl PageBox {
     /// document read on the wrong sheet.
     #[must_use]
     pub fn read(document: &LoroDoc, roots: &Roots) -> Self {
-        let format = doc::read_page_format(document, roots);
+        let format = document::read_page_format(document, roots);
         Self::from_mm(format)
     }
 
     /// The pixel box a millimetre format converts to at 96 DPI.
     #[must_use]
-    pub fn from_mm(format: doc::PageFormat) -> Self {
+    pub fn from_mm(format: document::PageFormat) -> Self {
         let page_width = format.width.to_doc_px();
         let page_height = format.height.to_doc_px();
         let horizontal = (format.margin_left + format.margin_right).to_doc_px();
@@ -83,7 +83,7 @@ impl PageBox {
     /// (`PROSE-UI-354`). Its text runs between two pads of paper, and its
     /// slices have no margin above or below: a flow has no page.
     #[must_use]
-    pub fn flow(width: Px<Doc>, format: doc::PageFormat) -> Self {
+    pub fn flow(width: Px<Doc>, format: document::PageFormat) -> Self {
         let width = width.max(FLOW_PAD_SIDE * 2.0 + Px::<Doc>::new(1.0));
         Self {
             page_width: width,

@@ -16,7 +16,7 @@ use ambre_core::StoredAsI64;
 use ambre_core::index::Pos;
 use loro::TreeID;
 
-use crate::doc;
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
     Align, BandSet, BandState, BlockType, FirstPage, HeaderField, HfTarget, ProseEvent,
@@ -28,7 +28,7 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Authored, Instant};
 
 /// The character a field occupies in its block's text.
-pub const FIELD_CHAR: char = doc::CARRIER;
+pub const FIELD_CHAR: char = document::CARRIER;
 
 /// One side of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,10 +39,10 @@ pub(super) enum Side {
 
 impl Side {
     /// The register of the side's regular band, and of its first-page band.
-    fn registers(self) -> (doc::MetaKey, doc::MetaKey) {
+    fn registers(self) -> (document::MetaKey, document::MetaKey) {
         match self {
-            Self::Header => (doc::MetaKey::Header, doc::MetaKey::HeaderFirst),
-            Self::Footer => (doc::MetaKey::Footer, doc::MetaKey::FooterFirst),
+            Self::Header => (document::MetaKey::Header, document::MetaKey::HeaderFirst),
+            Self::Footer => (document::MetaKey::Footer, document::MetaKey::FooterFirst),
         }
     }
 }
@@ -51,7 +51,7 @@ impl ProseState {
     /// The bands as the view needs them.
     #[must_use]
     pub fn bands(&self) -> BandSet {
-        let bands = doc::read_bands(&self.doc, &self.roots);
+        let bands = document::read_bands(&self.doc, &self.roots);
         BandSet {
             header: bands.header.block.map(block_id),
             footer: bands.footer.block.map(block_id),
@@ -74,10 +74,10 @@ impl ProseState {
         let (regular, _) = side.registers();
         let written = self
             .register(regular)
-            .and_then(|map| map.insert(doc::BandKey::Enabled, shown.is_on()).ok());
+            .and_then(|map| map.insert(document::BandKey::Enabled, shown.is_on()).ok());
         if written.is_none() {
-            return Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::BandSettingRefused,
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::BandSettingRefused,
             ));
         }
         self.commit_bands()
@@ -86,8 +86,8 @@ impl ProseState {
     /// Turn the first page's own bands on or off. It touches neither side's
     /// own setting nor any band block (`PROSE-FEAT-170`).
     pub(super) fn set_different_first_page(&mut self, first_page: FirstPage) -> ProseOutcome {
-        let meta = doc::meta(&self.doc);
-        if let Err(e) = meta.insert(doc::MetaKey::DifferentFirstPage, first_page.has_own()) {
+        let meta = document::meta(&self.doc);
+        if let Err(e) = meta.insert(document::MetaKey::DifferentFirstPage, first_page.has_own()) {
             return Self::err_write(e);
         }
         self.commit_bands()
@@ -103,7 +103,7 @@ impl ProseState {
         target: HfTarget,
         pos: Pos<DocChar>,
     ) -> ProseOutcome {
-        let bands = doc::read_bands(&self.doc, &self.roots);
+        let bands = document::read_bands(&self.doc, &self.roots);
         if target == HfTarget::FirstPage && bands.different_first_page == FirstPage::SameAsRest {
             return ProseOutcome::refused(ProseRefusal::FirstPageBandOff);
         }
@@ -118,7 +118,7 @@ impl ProseState {
             return Self::err_no_block(&block);
         };
         let at = pos.to_usize().min(body.len_unicode());
-        let mark = crate::band::FieldMark::of(field);
+        let mark = crate::logic::document::band::FieldMark::of(field);
         let mut buffer = [0_u8; 4];
         if let Err(e) = body.insert(at, FIELD_CHAR.encode_utf8(&mut buffer)) {
             return Self::err_write(e);
@@ -132,18 +132,19 @@ impl ProseState {
     /// Align the band whose block is `id` (`PROSE-FEAT-171`). The text and
     /// the other bands are left alone (`PROSE-FEAT-172`).
     pub(super) fn set_band_align(&mut self, id: &TreeID, align: Align) -> ProseOutcome {
-        let Some(band_align) = doc::BandAlign::of(align) else {
+        let Some(band_align) = document::BandAlign::of(align) else {
             return ProseOutcome::refused(ProseRefusal::BandJustified);
         };
-        let Some(register) = doc::read_bands(&self.doc, &self.roots).register_of(id) else {
+        let Some(register) = document::read_bands(&self.doc, &self.roots).register_of(id) else {
             return Self::err_no_block(id);
         };
-        let written = self
-            .register(register)
-            .and_then(|map| map.insert(doc::BandKey::Align, band_align.as_str()).ok());
+        let written = self.register(register).and_then(|map| {
+            map.insert(document::BandKey::Align, band_align.as_str())
+                .ok()
+        });
         if written.is_none() {
-            return Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::BandAlignRefused,
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::BandAlignRefused,
             ));
         }
         self.commit_bands()
@@ -161,7 +162,7 @@ impl ProseState {
             return ProseOutcome::nothing();
         }
         let stamp = now.to_i64_saturating();
-        if let Err(e) = doc::meta(&self.doc).insert(doc::MetaKey::UpdatedAt, stamp) {
+        if let Err(e) = document::meta(&self.doc).insert(document::MetaKey::UpdatedAt, stamp) {
             return Self::err_write(e);
         }
         self.doc
@@ -178,13 +179,13 @@ impl ProseState {
         &mut self,
         locale: &ambre_client_core::DocumentLocale,
     ) -> ProseOutcome {
-        if doc::read_locale(&self.doc, &self.roots).as_ref() == locale.tag() {
+        if document::read_locale(&self.doc, &self.roots).as_ref() == locale.tag() {
             return ProseOutcome::nothing();
         }
-        let meta = doc::meta(&self.doc);
+        let meta = document::meta(&self.doc);
         let written = match locale.as_str() {
-            Some(tag) => meta.insert(doc::MetaKey::Locale, tag),
-            None => meta.delete(doc::MetaKey::Locale),
+            Some(tag) => meta.insert(document::MetaKey::Locale, tag),
+            None => meta.delete(document::MetaKey::Locale),
         };
         if let Err(e) = written {
             return Self::err_write(e);
@@ -195,11 +196,11 @@ impl ProseState {
     /// Write the page format whole: the orientation and the two dimensions
     /// together, then the four margins, in one commit (`PROSE-032`,
     /// `PROSE-144`). The view lays out again on the next read.
-    pub(super) fn set_page_format(&mut self, format: doc::PageFormat) -> ProseOutcome {
-        if doc::read_page_format(&self.doc, &self.roots) == format {
+    pub(super) fn set_page_format(&mut self, format: document::PageFormat) -> ProseOutcome {
+        if document::read_page_format(&self.doc, &self.roots) == format {
             return ProseOutcome::nothing();
         }
-        if !doc::write_whole_page_format(&self.doc, format) {
+        if !document::write_whole_page_format(&self.doc, format) {
             return ProseOutcome::refused(crate::message::ProseRefusal::PageWithoutContent);
         }
         self.commit_with(Vec::new())
@@ -207,14 +208,14 @@ impl ProseState {
 
     /// The page format the document holds now, in millimetres.
     #[must_use]
-    pub fn page_format(&self) -> doc::PageFormat {
-        doc::read_page_format(&self.doc, &self.roots)
+    pub fn page_format(&self) -> document::PageFormat {
+        document::read_page_format(&self.doc, &self.roots)
     }
 
     /// The orientation the document stores, `None` for none it can read.
     #[must_use]
-    pub fn page_orientation(&self) -> Option<doc::Orientation> {
-        doc::read_orientation(&self.doc, &self.roots)
+    pub fn page_orientation(&self) -> Option<document::Orientation> {
+        document::read_orientation(&self.doc, &self.roots)
     }
 
     /// This session's own operation counter: how far its PeerID has written.
@@ -239,39 +240,39 @@ impl ProseState {
         Ok((self.ensure_band(regular)?, self.ensure_band(first)?))
     }
 
-    fn ensure_band(&mut self, register: doc::MetaKey) -> Result<TreeID, ProseOutcome> {
-        let bands = doc::read_bands(&self.doc, &self.roots);
+    fn ensure_band(&mut self, register: document::MetaKey) -> Result<TreeID, ProseOutcome> {
+        let bands = document::read_bands(&self.doc, &self.roots);
         let named = match register {
-            doc::MetaKey::Header => bands.header.block,
-            doc::MetaKey::Footer => bands.footer.block,
-            doc::MetaKey::HeaderFirst => bands.header_first.block,
+            document::MetaKey::Header => bands.header.block,
+            document::MetaKey::Footer => bands.footer.block,
+            document::MetaKey::HeaderFirst => bands.header_first.block,
             _ => bands.footer_first.block,
         };
         if let Some(id) = named {
             return Ok(id);
         }
-        let Some(id) = doc::create_block(&self.doc, None, BlockType::Paragraph) else {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::TreeRefusedBandBlock,
+        let Some(id) = document::create_block(&self.doc, None, BlockType::Paragraph) else {
+            return Err(Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::TreeRefusedBandBlock,
             )));
         };
-        let tree = doc::blocks(&self.doc);
-        let marked =
-            doc::node_of(&tree, &id).and_then(|node| node.insert(doc::NodeKey::Band, true).ok());
+        let tree = document::blocks(&self.doc);
+        let marked = document::node_of(&tree, &id)
+            .and_then(|node| node.insert(document::NodeKey::Band, true).ok());
         let named = self
             .register(register)
-            .and_then(|map| map.insert(doc::BandKey::Block, id.to_string()).ok());
+            .and_then(|map| map.insert(document::BandKey::Block, id.to_string()).ok());
         if marked.is_none() || named.is_none() {
-            return Err(Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::BandBlockUnnamed,
+            return Err(Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::BandBlockUnnamed,
             )));
         }
         Ok(id)
     }
 
     /// The band register a key names, opened once and never replaced.
-    fn register(&self, key: doc::MetaKey) -> Option<doc::Fields<doc::BandKey>> {
-        doc::map_at(&doc::meta(&self.doc), key).map(doc::Fields::new)
+    fn register(&self, key: document::MetaKey) -> Option<document::Fields<document::BandKey>> {
+        document::map_at(&document::meta(&self.doc), key).map(document::Fields::new)
     }
 
     /// Commit a band write and tell the view the bands as they now stand.

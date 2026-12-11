@@ -552,9 +552,14 @@ fn an_undo_takes_back_the_whole_suggestion() {
     assert_eq!(text(&state, ids[0]), "Hello");
     assert!(state.suggestions().is_empty());
     assert!(
-        crate::suggest::entry(&state.doc, &state.roots, &Id::<id::Suggestion>::mint()).is_none()
+        crate::logic::document::suggest::entry(
+            &state.doc,
+            &state.roots,
+            &Id::<id::Suggestion>::mint()
+        )
+        .is_none()
     );
-    assert_eq!(doc::annots(&state.doc).len(), 0);
+    assert_eq!(document::annots(&state.doc).len(), 0);
 }
 
 proptest! {
@@ -597,7 +602,7 @@ proptest! {
 
 /// The offsets of the characters no deletion covers, in order.
 fn visible_positions(state: &ProseState, block: BlockId) -> Vec<u32> {
-    crate::suggest::runs(
+    crate::logic::document::suggest::runs(
         &state.doc,
         &crate::logic::outcome::tree_id(block),
         Pos::<DocChar>::ZERO,

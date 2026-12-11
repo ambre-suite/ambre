@@ -94,7 +94,7 @@ fn a_default_size_past_the_cap_reads_as_the_cap() {
     let roots = crate::logic::Roots::watch(&doc);
     assert_eq!(
         read_defaults(&doc, &roots).font_size,
-        crate::mark::FONT_SIZE_MAX
+        crate::logic::document::mark::FONT_SIZE_MAX
     );
 }
 
@@ -358,7 +358,7 @@ fn a_deep_tree_under_the_meta_name_reads_on_a_small_stack() {
         .stack_size(1024 * 1024)
         .spawn(|| {
             let doc = LoroDoc::new();
-            crate::schema::stamp(&doc);
+            crate::logic::document::schema::stamp(&doc);
             let _ = meta(&doc).insert(MetaKey::Title, "deep");
             deep_tree_named(&doc, Root::Meta.as_str());
             doc.commit();

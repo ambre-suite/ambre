@@ -18,8 +18,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-073` | `INV` | A reference MUST name its target by the target's own identity, never by the text the target reads. | this spec section 3; `ambre-spec-prose-schema.md section 2` | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there` | none | verified |
-| `PROSE-FEAT-072` | `INV` | A reference's stored value MUST be a record whose parts are delimited by their length; it MUST NOT be a string split on a separator. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::xref::tests::a_value_is_a_length_prefixed_record_and_never_a_joined_string` | none | verified |
-| `PROSE-FEAT-128` | `IO` | A reference read back MUST carry the label the author typed, whatever characters it holds. | this spec section 3; this spec section 5 | `ambre_prose::xref::tests::a_label_holding_any_character_reads_back_whole` | none | verified |
+| `PROSE-FEAT-072` | `INV` | A reference's stored value MUST be a record whose parts are delimited by their length; it MUST NOT be a string split on a separator. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::document::xref::tests::a_value_is_a_length_prefixed_record_and_never_a_joined_string` | none | verified |
+| `PROSE-FEAT-128` | `IO` | A reference read back MUST carry the label the author typed, whatever characters it holds. | this spec section 3; this spec section 5 | `ambre_prose::logic::document::xref::tests::a_label_holding_any_character_reads_back_whole` | none | verified |
 | `PROSE-FEAT-129` | `INV` | The value a reference is drawn as MUST NOT be stored in the document. | this spec section 3; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_page_reference_follows_its_target_to_a_later_page` | none | verified |
 | `PROSE-FEAT-130` | `OBS` | A reference to a page MUST show the page its target starts on in the layout being drawn. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_page_reference_follows_its_target_to_a_later_page`; `::a_reference_shows_the_heading_number_and_the_page_of_its_target` | none | verified |
 | `PROSE-FEAT-131` | `OBS` | A reference to a heading MUST show the heading number the headings feature derives for its target. | this spec section 3; `PROSE-FEAT-030` | `ambre_prose::logic::xrefs::tests::a_reference_shows_the_heading_number_and_the_page_of_its_target` | none | verified |
@@ -80,7 +80,7 @@ rests on where none does.
 **The value is a record, not a joined string:**
 
 ```rust
-// ambre-prose/src/xref.rs
+// ambre-prose/src/logic/document/xref.rs
 /// What the reference mark stores: postcard prefixes a label with its length, and the bytes
 /// are written in hex in the mark's string value (`PROSE-FEAT-072`).
 #[derive(Serialize, Deserialize)]
@@ -144,7 +144,7 @@ another, and it is deleted as one character with the text it sits in.
 record, so the reference is one character to the caret and is deleted whole (`PROSE-UI-084`). A
 note's call is written the same way.
 
-**Code:** `crates/ambre-prose/src/xref.rs` encodes the record and resolves what it shows.
+**Code:** `crates/ambre-prose/src/logic/document/xref.rs` encodes the record and resolves what it shows.
 `crates/ambre-prose/src/logic/xrefs.rs` holds the insert and the follow. The resolved list reaches
 the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 

@@ -253,7 +253,7 @@ fn the_new_paragraph_carries_the_sources_type_and_style() {
     );
     assert_eq!(
         state.heading_level_of(&new_block),
-        Some(crate::doc::StoredLevel::of(HeadingLevel::H3))
+        Some(crate::logic::document::StoredLevel::of(HeadingLevel::H3))
     );
 }
 

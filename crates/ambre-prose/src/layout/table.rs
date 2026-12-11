@@ -3,10 +3,10 @@
 
 use super::note_plan::NotePlan;
 use super::pass::{Place, Walk, walk};
-use crate::doc;
 use crate::layout::measure::{BlockLine, Measurer, TextMetrics};
 use crate::layout::place::{MeasuredBlock, NoteCall};
 use crate::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
+use crate::logic::document;
 use crate::logic::tables::{Grid, surviving_regions};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
@@ -18,13 +18,13 @@ use std::collections::{HashMap, HashSet};
 /// row is the line a table breaks at (`PROSE-071`).
 pub(super) fn table_calls(scope: &Walk<'_>, table: &TreeID) -> Vec<NoteCall> {
     let mut out = Vec::new();
-    for (row_index, row) in doc::children_of(scope.tree, Some(*table))
+    for (row_index, row) in document::children_of(scope.tree, Some(*table))
         .iter()
         .enumerate()
     {
         let line = Pos::<BlockLine>::from_usize(row_index);
-        for cell in doc::children_of(scope.tree, Some(*row)) {
-            for block in doc::children_of(scope.tree, Some(cell)) {
+        for cell in document::children_of(scope.tree, Some(*row)) {
+            for block in document::children_of(scope.tree, Some(cell)) {
                 out.extend(
                     scope
                         .notes
@@ -53,7 +53,7 @@ pub(super) fn table_metrics(
     measurer: &mut Measurer,
     document: &LoroDoc,
     tree: &LoroTree,
-    defaults: &doc::DocDefaults,
+    defaults: &document::DocDefaults,
     table: &TreeID,
     content_width: Px<Doc>,
 ) -> (TextMetrics, TableShape) {
@@ -67,7 +67,7 @@ pub(super) fn table_metrics(
     };
     let cols = grid.cells.iter().map(Vec::len).max().unwrap_or(0);
     let widths = column_widths(
-        &doc::col_widths(tree, table),
+        &document::col_widths(tree, table),
         Len::<Col>::of(cols),
         content_width,
     );
@@ -76,7 +76,7 @@ pub(super) fn table_metrics(
     for width in &widths {
         col_x.push(col_x.last().copied().unwrap_or(Px::<Doc>::ZERO) + *width);
     }
-    let (regions, _) = surviving_regions(&grid, &doc::regions(tree, table));
+    let (regions, _) = surviving_regions(&grid, &document::regions(tree, table));
     let covered: HashSet<CellPos> = regions
         .iter()
         .flat_map(|(_, rect)| rect.cells().filter(move |at| *at != rect.top_left))
@@ -192,7 +192,7 @@ pub(crate) fn column_widths(
 /// The look a cell stores. A value that does not parse, or a width that is
 /// negative or not finite, reads as absent.
 pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
-    let Some(attrs) = doc::attrs_read(tree, cell) else {
+    let Some(attrs) = document::attrs_read(tree, cell) else {
         return CellStyle::default();
     };
     let length = |key| {
@@ -200,12 +200,14 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
             .filter(|pt| pt.is_finite() && *pt >= 0.0)
             .map(|pt| PrintLength::<Pt>::new(pt).to_doc_px())
     };
-    let colour = |key| string_at(&attrs, key).and_then(|raw| crate::mark::parse_color(&raw).ok());
+    let colour = |key| {
+        string_at(&attrs, key).and_then(|raw| crate::logic::document::mark::parse_color(&raw).ok())
+    };
     let edges = [
-        length(doc::AttrKey::EdgeTop),
-        length(doc::AttrKey::EdgeBottom),
-        length(doc::AttrKey::EdgeLeft),
-        length(doc::AttrKey::EdgeRight),
+        length(document::AttrKey::EdgeTop),
+        length(document::AttrKey::EdgeBottom),
+        length(document::AttrKey::EdgeLeft),
+        length(document::AttrKey::EdgeRight),
     ];
     let [top, bottom, left, right] = edges;
     let border = edges.iter().any(Option::is_some).then(|| CellBorderPx {
@@ -213,16 +215,16 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
         bottom: bottom.unwrap_or(Px::<Doc>::ZERO),
         left: left.unwrap_or(Px::<Doc>::ZERO),
         right: right.unwrap_or(Px::<Doc>::ZERO),
-        color: colour(doc::AttrKey::EdgeColor),
+        color: colour(document::AttrKey::EdgeColor),
     });
-    let valign = number_at(&attrs, doc::AttrKey::VAlign)
+    let valign = number_at(&attrs, document::AttrKey::VAlign)
         .and_then(|code| u8::try_from(code as i64).ok())
         .and_then(crate::message::VAlign::from_code)
         .unwrap_or(crate::message::VAlign::Top);
     CellStyle {
-        fill: colour(doc::AttrKey::CellBg),
+        fill: colour(document::AttrKey::CellBg),
         border,
-        padding: length(doc::AttrKey::Padding).unwrap_or(Px::<Doc>::ZERO),
+        padding: length(document::AttrKey::Padding).unwrap_or(Px::<Doc>::ZERO),
 
         valign,
     }
@@ -233,7 +235,7 @@ fn cell_blocks(
     measurer: &mut Measurer,
     document: &LoroDoc,
     tree: &LoroTree,
-    defaults: &doc::DocDefaults,
+    defaults: &document::DocDefaults,
     cell: &TreeID,
     width: Px<Doc>,
 ) -> Vec<MeasuredBlock> {
@@ -255,17 +257,17 @@ fn cell_blocks(
     };
     // The cell is checked once, and the walk below it reads each block in one
     // lookup (`PROSE-140`).
-    let Some(cell) = doc::live(tree, cell) else {
+    let Some(cell) = document::live(tree, cell) else {
         return stacked;
     };
-    for child in doc::live_children(tree, Some(cell)) {
+    for child in document::live_children(tree, Some(cell)) {
         walk(measurer, &scope, child, &mut stacked);
     }
     stacked
 }
 
 /// A number an attribute holds, whichever number shape it was written in.
-fn number_at(attrs: &doc::Fields<doc::AttrKey>, key: doc::AttrKey) -> Option<f32> {
+fn number_at(attrs: &document::Fields<document::AttrKey>, key: document::AttrKey) -> Option<f32> {
     match attrs.get(key).and_then(|value| value.into_value().ok())? {
         LoroValue::Double(number) => Some(number as f32),
         LoroValue::I64(number) => Some(number as f32),
@@ -274,7 +276,10 @@ fn number_at(attrs: &doc::Fields<doc::AttrKey>, key: doc::AttrKey) -> Option<f32
 }
 
 /// A string an attribute holds.
-fn string_at(attrs: &doc::Fields<doc::AttrKey>, key: doc::AttrKey) -> Option<String> {
+fn string_at(
+    attrs: &document::Fields<document::AttrKey>,
+    key: document::AttrKey,
+) -> Option<String> {
     match attrs.get(key).and_then(|value| value.into_value().ok())? {
         LoroValue::String(text) => Some(text.to_string()),
         _ => None,

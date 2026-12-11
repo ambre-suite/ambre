@@ -12,8 +12,8 @@ use loro::TreeID;
 use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable};
 
 use super::{init, len_of, marked};
-use crate::doc;
 use crate::logic::ProseState;
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::logic::tables::{Grid, next_stamp};
 use crate::logic::text::{marked_runs, write_runs};
@@ -90,7 +90,7 @@ impl ProseState {
         }
         let caret = match (landing, caret) {
             (Landing::Split, Some((id, offset))) => {
-                let text = doc::get_block_text(&self.doc, &id);
+                let text = document::get_block_text(&self.doc, &id);
                 if let Err(e) = write_runs(&text, offset, &tail) {
                     return Self::err_write(e);
                 }
@@ -103,7 +103,7 @@ impl ProseState {
                 };
                 match self.place_block(at.0, previous, &empty) {
                     Ok((id, _)) => {
-                        let text = doc::get_block_text(&self.doc, &id);
+                        let text = document::get_block_text(&self.doc, &id);
                         if let Err(e) = write_runs(&text, Pos::<DocChar>::ZERO, &tail) {
                             return Self::err_write(e);
                         }
@@ -132,7 +132,7 @@ impl ProseState {
         if len == Pos::<DocChar>::ZERO {
             self.adopt(&at.0, block)?;
         }
-        let text = doc::get_block_text(&self.doc, &at.0);
+        let text = document::get_block_text(&self.doc, &at.0);
         write_runs(&text, at.1, &marked(block)).map_err(Self::err_write)?;
         Ok((at.0, Some(at.1 + len_of(block))))
     }
@@ -148,7 +148,7 @@ impl ProseState {
         let init = init(&block.kind);
         let id = self.mint_beside(target, previous, init.block_type())?;
         self.write_init(&id, &init).map_err(Self::err_write)?;
-        let text = doc::get_block_text(&self.doc, &id);
+        let text = document::get_block_text(&self.doc, &id);
         write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)).map_err(Self::err_write)?;
         Ok((id, Some(len_of(block).as_end())))
     }
@@ -163,7 +163,7 @@ impl ProseState {
     ) -> Result<TreeID, ProseOutcome> {
         let id = self.mint_placed(None, Some(previous.unwrap_or(target)), kind)?;
         if previous.is_none() {
-            doc::blocks(&self.doc)
+            document::blocks(&self.doc)
                 .mov_before(id, target)
                 .map_err(Self::err_write)?;
         }
@@ -190,11 +190,11 @@ impl ProseState {
         );
         let id = self.mint_table(None, Some(previous.unwrap_or(target)), rows, cols)?;
         if previous.is_none() {
-            doc::blocks(&self.doc)
+            document::blocks(&self.doc)
                 .mov_before(id, target)
                 .map_err(Self::err_write)?;
         }
-        let Some(grid) = Grid::read(&doc::blocks(&self.doc), &id) else {
+        let Some(grid) = Grid::read(&document::blocks(&self.doc), &id) else {
             return Err(Self::err_no_block(&id));
         };
         for (row, cells) in table.rows.iter().enumerate() {
@@ -219,8 +219,8 @@ impl ProseState {
     /// first. A kind a cell does not hold, a code block, lands as a
     /// paragraph.
     fn fill_cell(&self, cell: TreeID, blocks: &[ClipBlock]) -> Result<(), ProseOutcome> {
-        let tree = doc::blocks(&self.doc);
-        let Some(mut previous) = doc::children_of(&tree, Some(cell)).first().copied() else {
+        let tree = document::blocks(&self.doc);
+        let Some(mut previous) = document::children_of(&tree, Some(cell)).first().copied() else {
             return Err(Self::err_no_block(&cell));
         };
         for (index, block) in blocks.iter().enumerate() {
@@ -237,7 +237,7 @@ impl ProseState {
             if index > 0 {
                 self.write_init(&id, &init).map_err(Self::err_write)?;
             }
-            let text = doc::get_block_text(&self.doc, &id);
+            let text = document::get_block_text(&self.doc, &id);
             write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)).map_err(Self::err_write)?;
             previous = id;
         }
@@ -245,18 +245,18 @@ impl ProseState {
     }
 
     /// Give a fresh paragraph the type `init` writes.
-    fn retype(&self, id: &TreeID, init: &BlockInit) -> Result<(), doc::WriteError> {
+    fn retype(&self, id: &TreeID, init: &BlockInit) -> Result<(), document::WriteError> {
         let kind = init.block_type();
         if kind == BlockType::Paragraph {
             return Ok(());
         }
-        let tree = doc::blocks(&self.doc);
-        let Some(node) = doc::node_of(&tree, id) else {
-            return Err(doc::WriteError::Refused(
-                doc::RefusalCause::TreeRefusedBlock,
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::TreeRefusedBlock,
             ));
         };
-        node.insert(doc::NodeKey::Type, i64::from(kind.code()))?;
+        node.insert(document::NodeKey::Type, i64::from(kind.code()))?;
         self.write_init(id, init)
     }
 }

@@ -237,7 +237,7 @@ impl ProseUiState {
             .cloned()
             .unwrap_or_else(|| {
                 EffectiveStyle::from_parts(
-                    &crate::doc::DocDefaults::default(),
+                    &crate::logic::document::DocDefaults::default(),
                     &crate::message::ParagraphStyle::default(),
                     ambre_core::Weight::Regular,
                 )

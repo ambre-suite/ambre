@@ -1,13 +1,13 @@
-use crate::doc;
 use crate::layout::measure::{EffectiveStyle, shipped_measurer};
 use crate::layout::run::RunChar;
+use crate::logic::document;
 use crate::message::ParagraphStyle;
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px};
 
 fn style() -> EffectiveStyle {
     EffectiveStyle::from_parts(
-        &doc::DocDefaults::default(),
+        &document::DocDefaults::default(),
         &ParagraphStyle::default(),
         ambre_core::Weight::Regular,
     )

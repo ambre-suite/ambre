@@ -6,7 +6,7 @@ use crate::layout::place::NoteCall;
 use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
 use crate::message::{DocChar, FootnoteCall, ParagraphStyle};
-use crate::{doc, note};
+use crate::{logic::document, logic::document::note};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Doc, Ordinal, Px};
@@ -74,7 +74,7 @@ impl NotePlan {
     pub(crate) fn key_of(document: &LoroDoc, roots: &Roots) -> Vec<NoteKey> {
         // A document with no tree holds no call, and reading one would mint
         // the tree (`PROSE-079`).
-        if doc::blocks_read(document, roots).is_none() {
+        if document::blocks_read(document, roots).is_none() {
             return Vec::new();
         }
         note::ordinals(document, roots)
@@ -105,7 +105,7 @@ impl NotePlan {
         if key.is_empty() {
             return Self::default();
         }
-        let defaults = doc::read_defaults(document, roots);
+        let defaults = document::read_defaults(document, roots);
         let style = EffectiveStyle::from_parts(
             &defaults,
             &ParagraphStyle::default(),

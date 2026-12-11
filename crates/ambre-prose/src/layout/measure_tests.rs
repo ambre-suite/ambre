@@ -5,7 +5,7 @@ use parley::BoundingBox;
 
 fn style() -> EffectiveStyle {
     EffectiveStyle::from_parts(
-        &doc::DocDefaults::default(),
+        &document::DocDefaults::default(),
         &ParagraphStyle::default(),
         Weight::Regular,
     )
@@ -405,9 +405,9 @@ fn a_font_size_in_points_is_measured_in_pixels() {
 fn the_body_size_lays_out_as_every_view_lays_it_out() {
     // Trame and Toile read `FontSize::to_px` too, so twelve points draw at
     // one height in all three applications.
-    let defaults = doc::DocDefaults {
+    let defaults = document::DocDefaults {
         font_size: ambre_core::FontSize::from_whole_points(12),
-        ..doc::DocDefaults::default()
+        ..document::DocDefaults::default()
     };
     let style = EffectiveStyle::from_parts(&defaults, &ParagraphStyle::default(), Weight::Regular);
     let twelve = ambre_core::FontSize::from_whole_points(12);
