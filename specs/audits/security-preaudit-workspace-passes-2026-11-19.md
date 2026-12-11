@@ -408,7 +408,7 @@ No finding crosses the zero-knowledge boundary or reaches the UI with unescaped 
 | `ambre-docx` | `xml.rs`, `read.rs`, `rel.rs`, `time.rs`, `lib.rs` |
 | `ambre-odt` | `xml.rs`, `read.rs`, `lib.rs` |
 | `ambre-prose-form` | `link.rs`, `word_read.rs` |
-| `ambre-pptx` | `read/mod.rs`, `read/xml.rs`, `read/graphic.rs`, `read/style.rs`, `read/odp.rs` |
+| `ambre-pptx` | `read/mod.rs`, `read/xml.rs`, `read/graphic.rs`, `read/style.rs`, `read/odp/` |
 | `ambre-xlsx` | `read.rs`, `xml.rs`, `lib.rs`, `formula.rs`, `ods/mod.rs`, `ods/read.rs` |
 | `ambre-convert` | `engine/mod.rs`, `engine/html.rs` |
 
@@ -490,7 +490,7 @@ Each site holds a module past its answer deadline from a part inside the 32 MiB 
 | `ambre-pptx/src/read/mod.rs:153` | n `p:pic` whose `r:embed` names no relationship, m relationships | a full scan each; a dropped picture is not counted either |
 | `ambre-pptx/src/read/mod.rs:645` to `:676` | a master whose `a:lvl1pPr` holds a large subtree | the subtree is cloned per text shape |
 | `ambre-pptx/src/read/graphic.rs:201` | a chart part of n categories and n values | a linear search per value |
-| `ambre-xlsx/src/read.rs:209` | n `xf`, each naming a distinct font | `dedupe_styles` compares each style with all before it; `styles.rs:379` bounds no count |
+| `ambre-xlsx/src/read.rs:209` | n `xf`, each naming a distinct font | `dedupe_styles` compares each style with all before it; `styles/read.rs` bounds no count |
 | `ambre-xlsx/src/read.rs:760` and `:789` | a shared formula master of 16 MiB, then 450 000 cells that name it | `formula::shift` lexes the whole master per cell; the 8 192 character cap (`formula.rs:104`) applies after, and a cell left empty is not counted against `MAX_CELLS` |
 | `ambre-xlsx/src/ods/read.rs:880` | 500 000 `table-column`, then 500 000 empty cells in one row | `inherited_style` scans the column runs per cell |
 | `ambre-odt/src/read.rs:1157` and `:1249` | covered by `P66` | not re-reported |
@@ -521,7 +521,7 @@ The `dedupe_styles` row rests on `read_font`, which was not read: it assumes two
 - **External references.** A relationship marked external stays text; no reader fetches one. A linked picture is reported and dropped. ODT picture paths with a scheme, a leading slash or `..` are refused.
 - **Macros.** Named in the report, never inflated.
 - **Links.** A Word or ODT link keeps its address as a `LinkUrl`; `ambre_prose_form::link::openable` passes http, https and mailto alone, reading the scheme as a browser does.
-- **Slicing.** The direct slices of `placed` in `odp.rs:1334` to `:1377` cut at ASCII parentheses. `decode_name`, `decode_ooxml_escapes`, `points` and the formula lexer use `get` or split at found ASCII offsets.
+- **Slicing.** The direct slices of `placed` in `odp/` cut at ASCII parentheses. `decode_name`, `decode_ooxml_escapes`, `points` and the formula lexer use `get` or split at found ASCII offsets.
 - **Bounded chains.** Word style chains stop at 16, ODP style chains at 32, a comment parent loop at the comment count.
 - **Formulas.** Both dialects cap at 8 192 characters; the lexer is linear.
 - **CSV reader.** One record buffer, a room in records and fields, and a guard against a reader that does not advance.
@@ -531,8 +531,8 @@ The `dedupe_styles` row rests on `read_font`, which was not read: it assumes two
 - **`ambre-pdf`:** the whole crate.
 - **`ambre-convert`:** `engine/board/`, `json.rs`, `html_sink.rs`, `markdown.rs`, `svg.rs`, `webp.rs`, `png.rs`, `refusal.rs`, `spell.rs`, `picture/*`, `prose/*` (so the HTML walk, the Markdown reader and both writers), and every file outside `engine/`: `loader.rs`, `lib.rs`, `exports.rs`, `records.rs`, `images.rs`, `raster.rs`, `jpeg.rs`, `markup.rs`, `boards.rs`, `spelling.rs`.
 - **`ambre-prose-form`:** `lib.rs`, `clip.rs`, `kinds.rs`, `zone.rs`, `report.rs`, `word_write.rs`.
-- **`ambre-xlsx`:** `styles.rs` outside lines 330 to 424, `cellref.rs`, `model.rs`, `report.rs`, `book/*`, `write.rs`, `ods/formula.rs`, `ods/number.rs`, `ods/styles.rs`, `ods/write.rs`.
-- **`ambre-docx`, `ambre-odt`, `ambre-pptx`:** every writer, `model.rs`, `report.rs`, `construct.rs`, `pml.rs`, `read_back.rs`, and every test file.
+- **`ambre-xlsx`:** `styles/` outside lines 330 to 424, `cellref.rs`, `model.rs`, `report.rs`, `book/*`, `write.rs`, `ods/formula.rs`, `ods/number.rs`, `ods/styles.rs`, `ods/write.rs`.
+- **`ambre-docx`, `ambre-odt`, `ambre-pptx`:** every writer, `model.rs`, `report.rs`, `construct.rs`, `pml/`, `read_back.rs`, and every test file.
 - **The applications:** none of the CSV, HTML or plain-text paste and import paths of `ambre-prose`, `ambre-trame` and `ambre-toile`. This is a whole third of the scope.
 - **Consequences of the gaps above:**
   - SVG, board (Figma, Miro), Markdown, picture decoding and the HTML walk carry no verdict here.

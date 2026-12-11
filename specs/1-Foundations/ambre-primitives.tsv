@@ -4065,25 +4065,25 @@ ambre-pptx | src/model.rs | crate::model | Slide.name | field | String	free-text
 ambre-pptx | src/model.rs | crate::model | Slide.notes | field | String	free-text	the speaker notes of a slide, as the user typed them
 ambre-pptx | src/model.rs | crate::model | TextBody.text | field | String	free-text	the text a shape holds, as the user typed it
 ambre-pptx | src/model.rs | crate::model | TextBody.typeface | field | String	free-text	the name of a font face, as a reader of the file looks it up
-ambre-pptx | src/pml.rs | crate::pml | APP_XML | const | &str	free-text	a whole markup document: the extended properties part
-ambre-pptx | src/pml.rs | crate::pml | CORE_XML | const | &str	free-text	a whole markup document: the core properties part
-ambre-pptx | src/pml.rs | crate::pml | CT_PML | const | &str	generic	the prefix of every PresentationML content type, which ECMA-376 fixes
-ambre-pptx | src/pml.rs | crate::pml | EMU_PER_PT | const | f64	math	a scalar multiplier: the English Metric Units in one point
-ambre-pptx | src/pml.rs | crate::pml | LAYOUT_XML | const | &str	free-text	a whole markup document: the blank slide layout
-ambre-pptx | src/pml.rs | crate::pml | MASTER_XML | const | &str	free-text	a whole markup document: the slide master
-ambre-pptx | src/pml.rs | crate::pml | NOTES_MASTER_XML | const | &str	free-text	a whole markup document: the notes master
-ambre-pptx | src/pml.rs | crate::pml | NS_A | const | &str	generic	the DrawingML namespace, which ECMA-376 fixes and every reader matches
-ambre-pptx | src/pml.rs | crate::pml | NS_P | const | &str	generic	the PresentationML namespace, which ECMA-376 fixes and every reader matches
-ambre-pptx | src/pml.rs | crate::pml | NS_R | const | &str	generic	the namespace of a relationship id an element cites, which ECMA-376 fixes
-ambre-pptx | src/pml.rs | crate::pml | PNG_SIGNATURE | const | [u8;8]	generic	the byte signature a PNG file opens on, which the PNG specification fixes
-ambre-pptx | src/pml.rs | crate::pml | PRES_PROPS_XML | const | &str	free-text	a whole markup document: the presentation properties
-ambre-pptx | src/pml.rs | crate::pml | TABLE_STYLES_XML | const | &str	free-text	a whole markup document: the table styles part
-ambre-pptx | src/pml.rs | crate::pml | THEME_XML | const | &str	free-text	a whole markup document: the theme
-ambre-pptx | src/pml.rs | crate::pml | VIEW_PROPS_XML | const | &str	free-text	a whole markup document: the view properties
-ambre-pptx | src/pml.rs | crate::pml | emu() | ret | String	generic	the codec of a print length into the whole English Metric Units a DrawingML attribute holds
-ambre-pptx | src/pml.rs | crate::pml | notes_xml(notes) | param | &str	free-text	the speaker notes of a slide, as the user typed them
-ambre-pptx | src/pml.rs | crate::pml | part(path) | param | &str	generic	the raw text a rule checks at the door of a validated part name
-ambre-pptx | src/pml.rs | crate::pml | pml_type(kind) | param | &str	generic	the name of a part kind ECMA-376 fixes, before its content type prefix
+ambre-pptx | src/pml/package.rs | crate::pml::package | APP_XML | const | &str	free-text	a whole markup document: the extended properties part
+ambre-pptx | src/pml/package.rs | crate::pml::package | CORE_XML | const | &str	free-text	a whole markup document: the core properties part
+ambre-pptx | src/pml/names.rs | crate::pml::names | CT_PML | const | &str	generic	the prefix of every PresentationML content type, which ECMA-376 fixes
+ambre-pptx | src/pml/units.rs | crate::pml::units | EMU_PER_PT | const | f64	math	a scalar multiplier: the English Metric Units in one point
+ambre-pptx | src/pml/package.rs | crate::pml::package | LAYOUT_XML | const | &str	free-text	a whole markup document: the blank slide layout
+ambre-pptx | src/pml/package.rs | crate::pml::package | MASTER_XML | const | &str	free-text	a whole markup document: the slide master
+ambre-pptx | src/pml/package.rs | crate::pml::package | NOTES_MASTER_XML | const | &str	free-text	a whole markup document: the notes master
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_A | const | &str	generic	the DrawingML namespace, which ECMA-376 fixes and every reader matches
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_P | const | &str	generic	the PresentationML namespace, which ECMA-376 fixes and every reader matches
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_R | const | &str	generic	the namespace of a relationship id an element cites, which ECMA-376 fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | PNG_SIGNATURE | const | [u8;8]	generic	the byte signature a PNG file opens on, which the PNG specification fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | PRES_PROPS_XML | const | &str	free-text	a whole markup document: the presentation properties
+ambre-pptx | src/pml/package.rs | crate::pml::package | TABLE_STYLES_XML | const | &str	free-text	a whole markup document: the table styles part
+ambre-pptx | src/pml/package.rs | crate::pml::package | THEME_XML | const | &str	free-text	a whole markup document: the theme
+ambre-pptx | src/pml/package.rs | crate::pml::package | VIEW_PROPS_XML | const | &str	free-text	a whole markup document: the view properties
+ambre-pptx | src/pml/units.rs | crate::pml::units | emu() | ret | String	generic	the codec of a print length into the whole English Metric Units a DrawingML attribute holds
+ambre-pptx | src/pml/presentation.rs | crate::pml::presentation | notes_xml(notes) | param | &str	free-text	the speaker notes of a slide, as the user typed them
+ambre-pptx | src/pml/names.rs | crate::pml::names | part(path) | param | &str	generic	the raw text a rule checks at the door of a validated part name
+ambre-pptx | src/pml/names.rs | crate::pml::names | pml_type(kind) | param | &str	generic	the name of a part kind ECMA-376 fixes, before its content type prefix
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | rotation() | ret | Option<String>	generic	the codec of an angle into the 60 000ths of a degree a DrawingML attribute holds
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | run_attributes() | ret | Vec<(&'static str,&'a str)>	generic	the attributes of a text run, each a name and its value as the markup spells them
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | run_attributes(size) | param | &'a str	generic	the codec of a text size into the hundredths of a point a run attribute holds
@@ -4100,9 +4100,9 @@ ambre-pptx | src/xml.rs | crate::xml | element(attributes) | param | &[(&str,&st
 ambre-pptx | src/xml.rs | crate::xml | element(name) | param | &'a str	generic	an element name, which ECMA-376 fixes
 ambre-pptx | src/xml.rs | crate::xml | xml_chars() | ret | Cow<'_,str>	free-text	a text without the characters XML 1.0 forbids
 ambre-pptx | src/xml.rs | crate::xml | xml_chars(text) | param | &str	free-text	a text the user typed, which may hold a character XML 1.0 forbids
-ambre-pptx | src/pml.rs | crate::pml | THEME_TYPE | const | &str	foreign-api	the content type of a theme part, which ECMA-376 fixes and the package layer writes as text
-ambre-pptx | src/pml.rs | crate::pml | pml_type() | ret | String	foreign-api	a PresentationML content type, which the package layer writes as text
-ambre-pptx | src/pml.rs | crate::pml | rel_kind(kind) | param | &str	generic	the name of a presentation property part, which picks its relationship type
+ambre-pptx | src/pml/names.rs | crate::pml::names | THEME_TYPE | const | &str	foreign-api	the content type of a theme part, which ECMA-376 fixes and the package layer writes as text
+ambre-pptx | src/pml/names.rs | crate::pml::names | pml_type() | ret | String	foreign-api	a PresentationML content type, which the package layer writes as text
+ambre-pptx | src/pml/names.rs | crate::pml::names | rel_kind(kind) | param | &str	generic	the name of a presentation property part, which picks its relationship type
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | Fit.scale | field | f64	math	a scalar multiplier: the factor from world units to points on a slide
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxConnector.caption | field | String	free-text	the caption on a connector, as the user typed it
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxSlideSource.name | field | String	free-text	the title of a frame, as the user typed it
@@ -4210,22 +4210,22 @@ ambre-xlsx | src/read/sheet.rs | crate::read::sheet | shifted() | ret | String	g
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | shifted(master) | param | &str	generic	the text of the f element that masters a shared formula
 ambre-xlsx | src/report.rs | crate::report | Report::is_lossless() | ret | bool	generic	predicate result
 ambre-xlsx | src/report.rs | crate::report | XlsxConstruct::label() | ret | &'static str	free-text	the words the user reads for one construct
-ambre-xlsx | src/styles.rs | crate::styles | DefaultFont.name | field | String	free-text	a font family name, as the file names it
-ambre-xlsx | src/styles.rs | crate::styles | INDEXED | const | [u32;64]	generic	the legacy palette the indexed attribute counts into, which the format fixes
-ambre-xlsx | src/styles.rs | crate::styles | alignment_xml() | ret | String	generic	the alignment element of a cell format: the codec of the alignment
-ambre-xlsx | src/styles.rs | crate::styles | apply_tint(tint) | param | f64	math	a scalar multiplier: the tint factor of a colour, between -1 and 1
-ambre-xlsx | src/styles.rs | crate::styles | border_xml() | ret | String	generic	the border element of a cell format: the codec of the borders
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | DefaultFont.name | field | String	free-text	a font family name, as the file names it
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | INDEXED | const | [u32;64]	generic	the legacy palette the indexed attribute counts into, which the format fixes
+ambre-xlsx | src/styles/write.rs | crate::styles::write | alignment_xml() | ret | String	generic	the alignment element of a cell format: the codec of the alignment
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | apply_tint(tint) | param | f64	math	a scalar multiplier: the tint factor of a colour, between -1 and 1
+ambre-xlsx | src/styles/write.rs | crate::styles::write | border_xml() | ret | String	generic	the border element of a cell format: the codec of the borders
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_code() | ret | Option<&'static str>	generic	the number format code a built-in id stands for, which the format fixes
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_code(id) | param | u32	generic	the numFmtId of a cell format, an id the format fixes below 164
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_id() | ret | Option<u32>	generic	the numFmtId a built-in code stands for, which the format fixes
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_id(code) | param | &str	generic	a number format code, as the file spells it
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | code_of() | ret | (String,Outcome)	generic	the number format code a format writes as, and whether it only approximates: the codec of a number format
-ambre-xlsx | src/styles.rs | crate::styles | font_xml() | ret | String	generic	the font element of a cell format: the codec of the font
+ambre-xlsx | src/styles/write.rs | crate::styles::write | font_xml() | ret | String	generic	the font element of a cell format: the codec of the font
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | is_calendar_date() | ret | bool	generic	predicate result
-ambre-xlsx | src/styles.rs | crate::styles | is_on() | ret | bool	generic	predicate result
+ambre-xlsx | src/styles/read.rs | crate::styles::read | is_on() | ret | bool	generic	predicate result
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | number_format_of(code) | param | &str	generic	a number format code, as the file spells it
-ambre-xlsx | src/styles.rs | crate::styles | parse_rgb(text) | param | &str	generic	an RRGGBB or AARRGGBB colour, as the file spells it
-ambre-xlsx | src/styles.rs | crate::styles | write() | ret | String	free-text	a whole markup document: the styles part
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | parse_rgb(text) | param | &str	generic	an RRGGBB or AARRGGBB colour, as the file spells it
+ambre-xlsx | src/styles/write.rs | crate::styles::write | write() | ret | String	free-text	a whole markup document: the styles part
 ambre-xlsx | src/write.rs | crate::write | MAIN_NS | const | &str	generic	the namespace URI of SpreadsheetML, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | REL_NS | const | &str	generic	the namespace URI of the relationships, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | STRINGS_TYPE | const | &str	generic	the content type of the shared-string part, which the format fixes
@@ -4796,7 +4796,7 @@ ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <P
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PageOrientation::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its orientation key
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PaperSize::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its paper key
-ambre-pptx | src/pml.rs | crate::pml | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
 ambre-pptx | src/read/package.rs | crate::read::package | EMU_PER_PT | const | f32	math	the factor between a point and an English Metric Unit
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholder.index | field | Option<String>	foreign-api	the index of a placeholder as the file spells it, which the reader matches against its layout and never parses
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholder.spelled | field | String	foreign-api	the type of a placeholder as the file spells it, which the master matches; the reader folds it into PlaceholderKind beside it
@@ -4898,7 +4898,7 @@ ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers() | ret
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | String	free-text	the text of a paragraph, as the user typed it
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | path_tokens(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/odp.rs | crate::read::odp | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
+ambre-pptx | src/read/odp/deck.rs | crate::read::odp::deck | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Vec<(Option<&'a str>,String)>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(map) | param | impl Fn(f32,f32)->SlidePoint	generic	the map from the view box of a path onto the slide, built by the caller from the box of the item; a point of a view box has no unit
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it

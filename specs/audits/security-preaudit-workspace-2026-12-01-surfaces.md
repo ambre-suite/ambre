@@ -273,7 +273,7 @@ notes taken from the file).
   alone); `crates/ambre-toile/src/logic/state/import.rs:703-706`. The board import checks it
   (`board_import.rs:427-431`).
 - **Premise:** the ODP reader takes the angle from `atan2` of the transform terms
-  (`ambre-pptx/src/read/odp.rs:1432-1439`, by search). Whether its parser takes `NaN` was not read.
+  (`ambre-pptx/src/read/odp/`, by search). Whether its parser takes `NaN` was not read.
 - **Fix:** refuse a rotation that is not finite, as the board import does.
 
 ### W471 -- low -- The media cache evicts no entry that is still loading

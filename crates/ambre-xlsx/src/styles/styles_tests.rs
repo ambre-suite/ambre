@@ -1,4 +1,6 @@
 use super::*;
+use crate::styles::palette::apply_tint;
+use crate::styles::read::{read_alignment, read_clip};
 
 /// A cell format of each wrapping reads back as that wrapping, and only
 /// a clip writes the extension.
