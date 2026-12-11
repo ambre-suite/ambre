@@ -198,7 +198,12 @@ pub(super) fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -
 pub(super) fn limit_notices(rows: Rows) -> impl IntoView {
     move || {
         let now = Instant::<UnixMs>::new(js_sys::Date::now() as u64);
+        // No retention, no warning: the relay deletes nothing (`CHROME-586`).
+        let retained = rows.limits.with(|l| l.retention.is_some());
         let mut soon: Vec<_> = rows.docs.with(|list| {
+            if !retained {
+                return Vec::new();
+            }
             list.iter()
                 .filter(|d| ListView::Every.keeps(d))
                 .filter_map(|d| match crate::limits::expiry(d.expires_at?, now) {

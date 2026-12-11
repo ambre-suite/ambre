@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V5;
+    const CURRENT: Version<Self> = Version::V6;
 }
 
 impl Version<Protocol> {
@@ -244,6 +244,10 @@ impl Version<Protocol> {
     /// Version 5 - a revoke entry of the membership log signs its cap
     /// (`SYNC-300`), and the relay tells a member an address was reclaimed.
     pub const V5: Self = Self::at(5);
+
+    /// Version 6 - a refusal may name a storage cap the owner reached
+    /// (`STORAGE_FULL`).
+    pub const V6: Self = Self::at(6);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

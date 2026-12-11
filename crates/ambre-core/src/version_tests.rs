@@ -14,7 +14,7 @@ fn test_constants() {
     assert_eq!(Version::<Protocol>::MAX.get(), 127);
     assert_eq!(Version::<Protocol>::V0.get(), 0);
     assert_eq!(Version::<Protocol>::V1.get(), 1);
-    assert_eq!(Version::<Protocol>::CURRENT, Version::V5);
+    assert_eq!(Version::<Protocol>::CURRENT, Version::V6);
 }
 
 #[test]
