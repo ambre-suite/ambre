@@ -1,0 +1,195 @@
+//! The commands and events of a space: its catalogue, its members, and the
+//! drafts of a channel or a direct message.
+
+use ambre_bus::{ChannelTopic, DirectMember};
+use ambre_core::id::{Category, Channel, Id, User};
+use ambre_core::{Authored, Instant};
+use ambre_core::{Rank, RankKind, Validated};
+
+/// The order of the categories and channels in the catalogue of a space:
+/// lower first, ties by identifier. Any `u32` is a rank.
+pub enum CatalogPosition {}
+
+impl RankKind for CatalogPosition {
+    type Repr = u32;
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("CatalogPosition");
+}
+
+/// A category of a space, as the view draws it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CategoryView {
+    pub id: Id<Category>,
+    pub name: ambre_core::Validated<ambre_core::Name>,
+    /// The rank among the categories: lower first, ties by identifier.
+    pub position: Rank<CatalogPosition>,
+}
+
+/// One public channel of the catalogue, as the view draws it.
+///
+/// No key: the view has no use for one, and the sealed key stays in the space
+/// document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogueEntry {
+    pub channel_id: Id<Channel>,
+    pub name: ambre_core::Validated<ambre_core::Name>,
+    pub topic: Option<Validated<ChannelTopic>>,
+    /// Absent for a channel outside every category.
+    pub category: Option<Id<Category>>,
+    /// The rank in the catalogue: lower first, ties by identifier.
+    pub position: Rank<CatalogPosition>,
+}
+
+/// A public channel the view asks a space to create and list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublicChannelDraft {
+    /// Minted by the view, so it can follow the channel before it exists.
+    pub channel_id: Id<Channel>,
+    pub name: ambre_core::Validated<ambre_core::Name>,
+    pub topic: Option<Validated<ChannelTopic>>,
+    /// Absent for a channel outside every category.
+    pub category: Option<Id<Category>>,
+    /// The rank in the catalogue: lower first, ties by identifier.
+    pub position: Rank<CatalogPosition>,
+}
+
+/// Whether a member of a space is online, as the member list marks it.
+///
+/// Away and busy join this set with the `Presence states` Story.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Presence {
+    /// A connection of the member holds the space open.
+    Online,
+    /// No connection of the member refreshed their presence in time.
+    Offline,
+}
+
+/// One member of a space, as the member list draws it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberView {
+    pub user_id: Id<User>,
+    pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
+    pub presence: Presence,
+}
+
+/// A private channel the view asks a space to create. It is listed nowhere,
+/// so it has no topic, category nor rank in the catalogue.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrivateChannelDraft {
+    /// Minted by the view, so it can follow the channel before it exists.
+    pub channel_id: Id<Channel>,
+    pub name: ambre_core::Validated<ambre_core::Name>,
+}
+
+/// A direct message the view asks for: this user and `members`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DirectMessageDraft {
+    /// Minted by the view. It names the request, and the channel too when
+    /// the relay creates one. An existing direct message keeps its own.
+    pub channel_id: Id<Channel>,
+    /// Every member but this user.
+    pub members: Vec<DirectMember>,
+}
+
+/// The outcome of a direct message request, Logic thread -> UI thread.
+///
+/// Carried by [`UiEvent::DirectMessage`](crate::UiEvent::DirectMessage).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DirectMessageEvent {
+    /// The direct message of these members, created or found
+    /// (`MURMURE-051`). It is opening: its events follow under `channel_id`,
+    /// which differs from the request's when the direct message existed.
+    Opened { channel_id: Id<Channel> },
+    /// The request failed. Nothing changed on the relay. The Logic thread
+    /// logs the cause; the view tells a fixed notice (`MURMURE-581`).
+    Failed,
+}
+
+/// A command for an open space, UI thread -> Logic thread.
+///
+/// Carried by [`LogicCommand::Space`](crate::LogicCommand::Space). A space is
+/// one document, and its catalogue lists its public channels.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpaceCommand {
+    /// Add a category to the catalogue.
+    AddCategory {
+        category_id: Id<Category>,
+        name: ambre_core::Validated<ambre_core::Name>,
+        /// The rank among the categories: lower first, ties by identifier.
+        position: Rank<CatalogPosition>,
+    },
+    /// Create a public channel, then list it in the catalogue with its key
+    /// sealed under the space key (`MURMURE-037`).
+    CreatePublicChannel {
+        draft: PublicChannelDraft,
+        /// The instant of the creation, stamped by the view.
+        now: Instant<Authored>,
+    },
+    /// Create a private channel of the space, with this user as its owner and
+    /// only member (`MURMURE-048`). The catalogue does not change
+    /// (`MURMURE-050`).
+    CreatePrivateChannel {
+        draft: PrivateChannelDraft,
+        /// The instant of the creation, stamped by the view.
+        now: Instant<Authored>,
+    },
+    /// Join a public channel of the catalogue, with no other member online
+    /// (`MURMURE-039`).
+    JoinChannel { channel_id: Id<Channel> },
+    /// Delete a channel of the space this user owns, with every document it
+    /// groups. Once the relay answers, the client drops it, and a public one
+    /// leaves the catalogue (`MURMURE-462`, `MURMURE-247`). A refusal keeps
+    /// it whole (`MURMURE-463`).
+    DeleteChannel { channel_id: Id<Channel> },
+    /// Leave a channel of the space. Once the relay answers, the client drops
+    /// it with its documents and its keys (`MURMURE-467`). A public one stays
+    /// in the catalogue, and a private one's key is owed to the members who
+    /// stay (`MURMURE-059`). A refusal keeps it whole.
+    LeaveChannel { channel_id: Id<Channel> },
+    /// Send this user's presence on the space, and turn offline the members
+    /// whose presence expired. The view sends it once per refresh period
+    /// (`ambre-spec-budgets.md section 8`): the Logic thread reads no clock.
+    RefreshPresence {
+        /// The view's clock. It never travels: it ages the members.
+        now: Instant<Authored>,
+    },
+}
+
+/// An event from an open space, Logic thread -> UI thread.
+///
+/// Carried by [`UiEvent::Space`](crate::UiEvent::Space).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpaceEvent {
+    /// The space and its catalogue, whole, after an open or any change.
+    Catalogue {
+        /// Absent when the space has no name.
+        name: Option<ambre_core::Validated<ambre_core::Name>>,
+        /// Absent until a writer set the mark of the space (`MURMURE-770`).
+        mark: Option<ambre_bus::SpaceMark>,
+        /// The role the relay gives this user on the space document. It
+        /// decides which controls of the space the sidebar offers.
+        role: ambre_bus::Role,
+        categories: Vec<CategoryView>,
+        channels: Vec<CatalogueEntry>,
+    },
+    /// The members of the space, whole, after an open or any change: the
+    /// online ones first, then the others, each group by display name.
+    Members { members: Vec<MemberView> },
+    /// The relay holds the new channel, and the catalogue lists it when it
+    /// is public.
+    ChannelCreated { channel_id: Id<Channel> },
+    /// The user is now a member of the channel, which the view may open.
+    Joined { channel_id: Id<Channel> },
+    /// The relay deleted the channel, and this client holds nothing of it.
+    ChannelDeleted { channel_id: Id<Channel> },
+    /// The user left the channel, and this client holds nothing of it.
+    ChannelLeft { channel_id: Id<Channel> },
+    /// A creation, a join, a delete or a leave failed. Nothing changed on the
+    /// relay.
+    ChannelFailed { channel_id: Id<Channel> },
+    /// The space could not open. Nothing of it is held.
+    OpenFailed,
+    /// The user is no longer a member of the space: they left it, an owner
+    /// removed them, or it was deleted. Nothing of it is held.
+    Left,
+}

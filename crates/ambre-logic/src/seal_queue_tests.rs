@@ -1,0 +1,123 @@
+use super::*;
+use ambre_bus::DocType;
+use ambre_core::{DeltaBytes, Payload, SealedRowBytes, SnapshotBytes};
+
+fn sealed(bytes: &[u8]) -> Payload<SealedRowBytes> {
+    Payload::new(bytes.to_vec())
+}
+
+/// Each seal takes its own ticket, so no answer lands on another write.
+/// A new queue hands out three tickets in order, none the zero one.
+#[test]
+fn each_seal_takes_its_own_ticket() {
+    let mut queue = SealQueue::default();
+    let tickets = [queue.ticket(), queue.ticket(), queue.ticket()];
+    assert!(Seq::ZERO < tickets[0]);
+    assert!(tickets.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
+/// A write behind a seal waits for it, whatever it is. The store receives
+/// each in the order Logic made them, sealed bytes in place of plaintext.
+#[test]
+fn writes_reach_the_store_in_order_with_their_sealed_bytes() {
+    let doc = Id::<Document>::mint();
+    let mut queue = SealQueue::default();
+    let (first, plain) = queue
+        .push(
+            doc,
+            PersistWrite::Snapshot(Payload::<SnapshotBytes>::new(b"whole".to_vec())),
+        )
+        .expect("a snapshot is sealed");
+    assert_eq!(plain.into_plaintext(), b"whole");
+    let (second, _) = queue
+        .push(
+            doc,
+            PersistWrite::Delta(Payload::<DeltaBytes>::new(b"edit".to_vec())),
+        )
+        .expect("a delta is sealed");
+    assert!(
+        queue
+            .push(
+                doc,
+                PersistWrite::ReadBack {
+                    doc_type: DocType::Prose
+                }
+            )
+            .is_none()
+    );
+    assert!(queue.ready().is_empty(), "nothing goes before its seal");
+
+    // The second seal answers first: still nothing may go.
+    queue.sealed(second, Some(sealed(b"sealed edit")));
+    assert!(queue.ready().is_empty());
+    queue.sealed(first, Some(sealed(b"sealed whole")));
+    assert_eq!(
+        queue.ready(),
+        [
+            (doc, SealedWrite::Snapshot(sealed(b"sealed whole"))),
+            (doc, SealedWrite::Delta(sealed(b"sealed edit"))),
+            (
+                doc,
+                SealedWrite::ReadBack {
+                    doc_type: DocType::Prose
+                }
+            ),
+        ]
+    );
+}
+
+/// A seal answers with the row of the write that asked for it. A delta
+/// sealed comes back a delta, never a snapshot, whichever seal answers
+/// first.
+#[test]
+fn a_sealed_row_keeps_the_kind_of_its_write() {
+    let doc = Id::<Document>::mint();
+    let mut queue = SealQueue::default();
+    let (delta, _) = queue
+        .push(
+            doc,
+            PersistWrite::Delta(Payload::<DeltaBytes>::new(b"edit".to_vec())),
+        )
+        .expect("a delta is sealed");
+    let (snapshot, _) = queue
+        .push(
+            doc,
+            PersistWrite::Snapshot(Payload::<SnapshotBytes>::new(b"whole".to_vec())),
+        )
+        .expect("a snapshot is sealed");
+    queue.sealed(snapshot, Some(sealed(b"s")));
+    queue.sealed(delta, Some(sealed(b"d")));
+    assert_eq!(
+        queue.ready(),
+        [
+            (doc, SealedWrite::Delta(sealed(b"d"))),
+            (doc, SealedWrite::Snapshot(sealed(b"s"))),
+        ]
+    );
+}
+
+/// A write with no content goes at once when nothing waits ahead of it.
+#[test]
+fn a_write_with_no_content_goes_at_once() {
+    let doc = Id::<Document>::mint();
+    let mut queue = SealQueue::default();
+    assert!(queue.push(doc, PersistWrite::Shown).is_none());
+    assert_eq!(queue.ready(), [(doc, SealedWrite::Shown)]);
+}
+
+/// A seal that did not happen drops its write and nothing else: the store
+/// never receives the plaintext, and the writes behind it go.
+#[test]
+fn a_seal_that_did_not_happen_drops_only_its_write() {
+    let doc = Id::<Document>::mint();
+    let mut queue = SealQueue::default();
+    let (ticket, _) = queue
+        .push(
+            doc,
+            PersistWrite::Delta(Payload::<DeltaBytes>::new(b"edit".to_vec())),
+        )
+        .expect("a delta is sealed");
+    queue.push(doc, PersistWrite::Hidden);
+    queue.sealed(ticket, None);
+    assert_eq!(queue.ready(), [(doc, SealedWrite::Hidden)]);
+}

@@ -71,7 +71,7 @@ or a page, and the walk is not told which.
 geometry and typography types, and on `ambre-core` for nothing but identifiers.
 
 ```rust
-// ambre-draw/src/lib.rs
+// ambre-draw/src/surface.rs
 // Dependencies: kurbo, peniko, parley only -- no wgpu, no krilla
 
 /// peniko::Brush implements Default (Brush::Solid(TRANSPARENT)) and satisfies
@@ -222,7 +222,9 @@ live one. A font face and an image each enter the document's table once.
 
 | File | What it holds |
 |---|---|
-| `crates/ambre-draw/src/lib.rs` | the trait, `ImageSource` and the re-exports |
+| `crates/ambre-draw/src/lib.rs` | the re-exports, `DrawSurface` among them |
+| `crates/ambre-draw/src/surface.rs` | the trait |
+| `crates/ambre-draw/src/image.rs` | `ImageSource`, `EncodedImage` and `ImageKey` |
 | `crates/ambre-draw/src/testing.rs` | `RecordingSurface`, behind the `testing` feature |
 | `crates/ambre-draw/src/list.rs` | the recorded draw list and `ListRecorder` |
 | `crates/ambre-canvas/src/render/surface.rs` | `WgpuSurface` and the tessellation |

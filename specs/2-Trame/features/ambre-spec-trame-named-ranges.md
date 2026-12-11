@@ -100,8 +100,8 @@ and the name is the unit two concurrent writers race for.
 4. Reseed the engine, so every formula using the name recomputes.
 5. Send the delta to Sync, and a full data reset to the UI.
 
-**Code.** `logic/sheets.rs` -- `rebuild_named`, `define_name`, `delete_name`;
-`formula/parser/mod.rs` -- `resolve_refs`, which performs the expansion.
+**Code.** `logic/named.rs` -- `rebuild_named`, `define_name`, `delete_name`;
+`formula/parser/resolve.rs` -- `resolve_refs`, which performs the expansion.
 
 ---
 

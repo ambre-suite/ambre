@@ -676,7 +676,7 @@ pub(crate) fn wire(records: &Records) -> Vec<String> {
 }
 
 /// The file of the launcher whose relay flushes the outbox (`BUS-036`).
-const LAUNCHER_LIB: &str = "crates/ambre-app/src/lib.rs";
+const LAUNCHER_LIB: &str = "crates/ambre-app/src/launcher.rs";
 
 /// A file each boundary of the driver closes, and the rows it holds. A
 /// boundary over a file that moved reads nothing, so a file no compile reads

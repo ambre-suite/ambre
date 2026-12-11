@@ -11,18 +11,31 @@
 //! Assembly into protocol types and the compression version byte live in the
 //! Sync thread.
 
+/// Authenticated encryption under XChaCha20-Poly1305.
 pub mod aead;
+/// The sender keys of a call and the chunk seal.
 pub mod call;
+/// The key-commitment tag of an envelope.
 pub mod commitment;
+/// The X25519 exchange and the wrap of a document key.
 pub mod ecdh;
+/// The one seal and open pair of every wire message.
 pub mod envelope;
+/// The errors a cryptographic operation returns.
 pub mod error;
+/// The BLAKE2b digests and the key fingerprints.
 pub mod hash;
+/// The secret key types and the derivation from the Master Seed.
 pub mod keys;
+/// The Argon2id derivation of a key from a passphrase.
 pub mod passphrase;
+/// The PeerID of a session.
 pub mod peer;
+/// The source of random bytes.
 mod random;
+/// The Ed25519 signature of an envelope.
 pub mod signature;
+/// The strength floor of a new passphrase.
 pub mod strength;
 
 pub use ecdh::WrapVersion;
@@ -31,5 +44,6 @@ pub use error::CryptoError;
 pub use hash::{IdentityKeys, fingerprint, inviter_pin};
 pub use keys::{DocumentKey, FileKey, MasterSeed, StoreKey};
 
+/// The host tests of the primitives and the envelope.
 #[cfg(test)]
 mod tests;

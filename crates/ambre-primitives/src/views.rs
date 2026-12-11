@@ -22,12 +22,12 @@ use crate::records::Records;
 /// closed.
 pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-canvas/src/render/mod.rs", "CANVAS-060"),
-    ("crates/ambre-draw/src/lib.rs", "CANVAS-056"),
+    ("crates/ambre-draw/src/surface.rs", "CANVAS-056"),
     (
         "crates/ambre-draw/src/kinetic.rs",
         "KINETIC-001, KINETIC-012",
     ),
-    ("crates/ambre-prose/src/view/mod.rs", "KINETIC-001"),
+    ("crates/ambre-prose/src/view/scroll.rs", "KINETIC-001"),
     ("crates/ambre-toile/src/ui/viewport.rs", "KINETIC-001"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "KINETIC-001"),
     ("crates/ambre-murmure/src/ui/view.rs", "KINETIC-001"),
@@ -44,7 +44,7 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-trame/src/render/walk.rs", "CANVAS-074"),
     ("crates/ambre-toile/src/ui/walk.rs", "CANVAS-074"),
     (
-        "crates/ambre-app/src/lib.rs",
+        "crates/ambre-app/src/wiring.rs",
         "UI-THREAD-059, UI-THREAD-060",
     ),
     (

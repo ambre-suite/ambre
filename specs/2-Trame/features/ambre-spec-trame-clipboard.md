@@ -96,7 +96,7 @@ puts in the transport, never how the seam works.
 **Code.**
 
 * `logic/clipboard.rs` -- the authoritative copy, the paste, the reference shift, the style carry;
-* `ui/view/interact.rs` -- `clipboard_write`, `poll_clipboard`, `paste_clipboard`, `finish_paste`;
+* `ui/view/clipboard.rs` -- `clipboard_write`, `poll_clipboard`, `paste_clipboard`, `finish_paste`;
 * `crates/ambre-app/src/host/mod.rs` -- the OS clipboard, the MIME types and the ownership token.
 
 ---

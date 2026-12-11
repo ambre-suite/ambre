@@ -3,10 +3,14 @@
 //! pipe is detached, a frame paints into a recording surface, and the view
 //! reads a clock the test moves.
 
-use ambre_canvas::PointerButton;
+use ambre_canvas::{
+    AnchorPublisher, BusyPublisher, FilterOpenPublisher, PerfPublisher, PointerButton, TextInput,
+    ThemeControl,
+};
 use ambre_commands::{FunctionKey, Key, KeyChar, ModifierKeys};
 use ambre_core::Flags;
 use ambre_core::index::{Delta, Len, Pos};
+use ambre_draw::Clock;
 use std::cell::Cell;
 use std::rc::Rc;
 

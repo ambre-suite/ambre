@@ -23,12 +23,14 @@
 
 #![forbid(unsafe_code)]
 
+/// The engine states and their documents, on the Logic thread.
 pub mod logic;
+/// The commands and events the two threads exchange, as pure data.
 pub mod message;
+/// The views, painters and host-side models, on the UI thread.
 pub mod ui;
 
-/// Murmure-specific chrome, built on the `ambre-chrome` toolkit. Wasm-only
-/// (leptos CSR + DOM).
+/// The page elements of Murmure, built on the `ambre-chrome` toolkit; wasm-only.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
 

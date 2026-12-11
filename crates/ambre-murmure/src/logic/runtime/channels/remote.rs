@@ -1,0 +1,252 @@
+//! The deltas and snapshots the relay delivers to an open channel.
+
+use super::*;
+use crate::Order;
+use crate::{ChannelState, MurmureError, Signer};
+use ambre_bus::{Relay, Seq, SignedDelta};
+use ambre_bus::{SnapshotVerdict, SyncCommand};
+use ambre_core::id::{Document, Id, Snapshot};
+use ambre_crdt::ledger::SeqLedger;
+
+impl<D> Runtime<D> {
+    /// The snapshot of a channel document, for the relay's compaction, with
+    /// the last delta it folds in (`SRV-083`).
+    pub fn channel_snapshot(
+        &self,
+        document_id: Id<Document>,
+    ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
+        let channel = self.channels.values().find(|c| c.holds(document_id))?;
+        let payload = channel
+            .snapshot(document_id)
+            .map_err(|e| tracing::warn!("Logic: snapshot of {document_id} failed: {e}"))
+            .ok()?;
+        let covered = self
+            .channel_ledgers
+            .get(&document_id)
+            .map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
+        Some((payload, covered))
+    }
+
+    /// Check a snapshot of a channel document against the state this client
+    /// holds, and answer the verdict to Sync (the Murmure segments spec). A
+    /// document no open channel holds is not answered.
+    pub fn check_channel_snapshot(
+        &mut self,
+        document_id: Id<Document>,
+        snapshot_id: Id<Snapshot>,
+        covered: Seq<Relay>,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+        purpose: ambre_bus::SnapshotPurpose,
+    ) {
+        let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
+            return;
+        };
+        let ledger = self.channel_ledgers.get(&document_id);
+        let floor = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::floor);
+        let end = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
+        let confirm = purpose == ambre_bus::SnapshotPurpose::Confirm;
+        let verdict = if covered < floor || (confirm && end < covered) {
+            SnapshotVerdict::Unchecked
+        } else {
+            channel
+                .check_snapshot(document_id, covered, payload)
+                .unwrap_or_else(|e| {
+                    tracing::warn!("Logic: check of {document_id} failed: {e}");
+                    SnapshotVerdict::Unchecked
+                })
+        };
+        if confirm
+            && matches!(verdict, SnapshotVerdict::Match { .. })
+            && let Some(ledger) = self.channel_ledgers.get_mut(&document_id)
+        {
+            ledger.fold_through(covered);
+        }
+        self.ask(SyncCommand::SnapshotVerdict {
+            document_id,
+            snapshot_id,
+            purpose,
+            verdict,
+        });
+    }
+
+    /// Note the relay's number of a delta for a channel or a space document,
+    /// open or opening. A document neither holds is not noted.
+    pub fn record_channel_seq(
+        &mut self,
+        document_id: Id<Document>,
+        seq: Seq<Relay>,
+        payload: Option<&ambre_core::Payload<ambre_core::DeltaBytes>>,
+    ) {
+        if self.holds_murmure(document_id) {
+            self.channel_ledgers
+                .entry(document_id)
+                .or_default()
+                .record(seq, payload);
+        }
+    }
+
+    /// Note a snapshot the relay served for a channel or a space document.
+    /// A reopen resumes after the deltas it covers (`RESID-010`).
+    pub fn note_murmure_snapshot(&mut self, document_id: Id<Document>, covered: Seq<Relay>) {
+        if self.holds_murmure(document_id) {
+            self.channel_ledgers
+                .entry(document_id)
+                .or_default()
+                .raise_floor(covered);
+        }
+    }
+
+    /// Apply remote payloads to the channel that holds `document_id`
+    /// (the Murmure engine spec), each with where the relay placed it.
+    /// Returns `false` when no open channel holds it, so the caller reports
+    /// the drop as it does for a document.
+    pub fn apply_channel_remote(
+        &mut self,
+        document_id: Id<Document>,
+        payloads: &[(Option<Order>, ambre_core::LoroPayloadRef<'_>)],
+    ) -> bool {
+        // A channel still opening keeps the bytes until the document is ready.
+        if let Some(opening) = self
+            .opening
+            .values_mut()
+            .flatten()
+            .find(|o| o.expects(document_id))
+        {
+            for &(order, payload) in payloads {
+                trace_receipt(document_id, opening.receive_at(document_id, order, payload));
+            }
+            return true;
+        }
+        let Some((&channel_id, channel)) = self
+            .channels
+            .iter_mut()
+            .find(|(_, channel)| channel.holds(document_id))
+        else {
+            return false;
+        };
+        let mut events = Vec::new();
+        for &(order, payload) in payloads {
+            match channel.apply_remote_at(document_id, order, payload) {
+                Ok(produced) => events.extend(produced),
+                Err(error) => {
+                    tracing::warn!("Logic: delta for {document_id} refused: {error}");
+                }
+            }
+        }
+        // One segment answers with its whole list, so only the last answer of
+        // a batch is news to the view.
+        if !events.is_empty() {
+            for event in threads::latest_answers(events) {
+                self.emit(UiEvent::Channel { channel_id, event });
+            }
+            self.emit_count(channel_id);
+        }
+        self.follow_close(channel_id);
+        true
+    }
+
+    /// Apply signed deltas to the channel that holds `document_id`, each
+    /// through the authorship check of the engine (the Murmure engine spec).
+    /// A refused delta changes nothing, and still counts as delivered. One
+    /// from a newer build asks the user to update. Returns `false` when no
+    /// open or opening channel holds the document.
+    pub fn apply_channel_signed(
+        &mut self,
+        document_id: Id<Document>,
+        deltas: &[SignedDelta],
+    ) -> bool {
+        let signer = |delta: &SignedDelta| Signer {
+            nonce: delta.nonce,
+            peer: delta.peer,
+            user: delta.user,
+        };
+        let mut verdicts = Vec::with_capacity(deltas.len());
+        let mut open = None;
+        if let Some(opening) = self
+            .opening
+            .values_mut()
+            .flatten()
+            .find(|o| o.expects(document_id))
+        {
+            // A segment still opening is checked once it is ready, against
+            // its registry then.
+            for delta in deltas {
+                let kept =
+                    opening.receive_signed(document_id, delta.seq, &delta.payload, signer(delta));
+                verdicts.push(kept.map(|()| Vec::new()));
+            }
+        } else if let Some((&channel_id, channel)) = self
+            .channels
+            .iter_mut()
+            .find(|(_, channel)| channel.holds(document_id))
+        {
+            for delta in deltas {
+                verdicts.push(channel.apply_signed(
+                    document_id,
+                    delta.seq,
+                    &delta.payload,
+                    signer(delta),
+                ));
+            }
+            open = Some(channel_id);
+        } else {
+            return false;
+        }
+        let mut events = Vec::new();
+        let mut outdated = false;
+        let mut fresh = None;
+        let mut cues = Vec::new();
+        for (delta, verdict) in deltas.iter().zip(verdicts) {
+            let accepted = verdict.is_ok();
+            if accepted && open.is_some() {
+                fresh = self.news_of(delta).map_or(fresh, |mention| {
+                    Some(mention.max(fresh.unwrap_or_default()))
+                });
+                cues.extend(self.cue_of(delta));
+            }
+            self.record_channel_seq(document_id, delta.seq, accepted.then_some(&delta.payload));
+            match verdict {
+                Ok(produced) => events.extend(produced),
+                Err(error) => {
+                    outdated |= matches!(&error, MurmureError::Refused(r) if r.asks_update());
+                    // The refusal names the rule, never a byte of the
+                    // payload (`ZK-001`).
+                    tracing::warn!(
+                        "Logic: refused a delta on doc {document_id} (user {:?}): {error}",
+                        delta.user
+                    );
+                }
+            }
+        }
+        if outdated {
+            self.emit(UiEvent::UpdateRequired);
+        }
+        // One segment answers with its whole list, so only the last answer of
+        // a batch is news to the view.
+        if let Some(channel_id) = open.filter(|_| !events.is_empty()) {
+            for event in threads::latest_answers(events) {
+                self.emit(UiEvent::Channel { channel_id, event });
+            }
+            self.emit_count(channel_id);
+        }
+        if let Some(channel_id) = open {
+            // Taken on every batch, so a message never outlives its own.
+            let message = self
+                .channels
+                .get_mut(&channel_id)
+                .and_then(ChannelState::take_arrived);
+            if let Some(mention) = fresh {
+                self.emit(UiEvent::NewMessage {
+                    channel_id,
+                    mention,
+                    message,
+                });
+            }
+            for cue in cues {
+                self.emit(UiEvent::CallCue { channel_id, cue });
+            }
+            self.follow_close(channel_id);
+        }
+        true
+    }
+}

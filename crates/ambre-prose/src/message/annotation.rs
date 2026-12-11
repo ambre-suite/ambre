@@ -1,0 +1,173 @@
+//! The annotations as the view lists them: the footnotes, the comment
+//! threads, the suggestions, the links and the cross references.
+
+use super::axes::DocChar;
+use super::block::BlockId;
+use super::{FootnoteCall, SuggestionKind};
+use ambre_core::id::{self, Comment, Footnote, Id, Reply, User};
+use ambre_core::index::Pos;
+use ambre_core::{Authored, Instant, Ordinal};
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+/// One footnote as the view lists it (`features/ambre-spec-prose-footnotes.md`).
+///
+/// The ordinal is counted from the calls in document order and never stored
+/// (`PROSE-FEAT-013`, `PROSE-FEAT-095`). `None` marks a note no call reaches,
+/// kept for the author to review (`PROSE-FEAT-098`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct FootnoteEntry {
+    pub footnote_id: Id<Footnote>,
+    pub ordinal: Option<Ordinal<FootnoteCall>>,
+    pub text: String,
+}
+
+// The note's body is the author's: a log carries its length alone.
+impl fmt::Debug for FootnoteEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FootnoteEntry")
+            .field("footnote_id", &self.footnote_id)
+            .field("ordinal", &self.ordinal)
+            .field("text", &ambre_core::RedactedChars::of(&self.text))
+            .finish()
+    }
+}
+
+/// One reply of a comment thread (`features/ambre-spec-prose-comments.md`).
+///
+/// The author is the one the writing session stamped, never a field the
+/// command carried (`PROSE-FEAT-077`). The stamp is display only.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CommentReply {
+    pub reply_id: Id<Reply>,
+    pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    pub user_id: Id<User>,
+    pub created_at: Instant<Authored>,
+    pub text: String,
+}
+
+// The reply's body is the author's: a log carries its length alone.
+impl fmt::Debug for CommentReply {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CommentReply")
+            .field("reply_id", &self.reply_id)
+            .field("author", &self.author)
+            .field("user_id", &self.user_id)
+            .field("created_at", &self.created_at)
+            .field("text", &ambre_core::RedactedChars::of(&self.text))
+            .finish()
+    }
+}
+
+ambre_core::define_flag! {
+    /// Whether a comment's mark still spans text (`PROSE-FEAT-202`,
+    /// `PROSE-FEAT-203`).
+    pub enum AnchorState {
+        /// The mark spans text, so the anchor is its live span.
+        Anchored,
+        /// The text under the mark is gone, so the anchor is the last span
+        /// the mark held.
+        Orphaned,
+    }
+}
+
+/// One comment thread as the view lists it.
+///
+/// The anchor is the live mark's span, or the last one it held when
+/// `orphaned` reads [`AnchorState::Orphaned`] (`PROSE-FEAT-202`,
+/// `PROSE-FEAT-203`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommentThread {
+    pub comment_id: Id<Comment>,
+    pub anchor_block: Option<BlockId>,
+    pub anchor_start: Pos<DocChar>,
+    pub anchor_end: Pos<DocChar>,
+    pub orphaned: AnchorState,
+    pub resolved: ambre_core::ThreadState,
+    pub replies: Vec<CommentReply>,
+}
+
+/// One marked span of a suggestion, in its block's own offsets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SuggestionSpan {
+    pub block_id: BlockId,
+    pub start: Pos<DocChar>,
+    pub end: Pos<DocChar>,
+}
+
+/// One run of a link mark, in its block's own offsets, and the target it
+/// names (`features/ambre-spec-prose-selection.md section 2`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkSpan {
+    pub block_id: BlockId,
+    pub start: Pos<DocChar>,
+    pub end: Pos<DocChar>,
+    pub url: ambre_core::LinkUrl,
+}
+
+/// One pending suggestion as the view lists it, derived from its marks and its
+/// entry (`PROSE-FEAT-261`). A change across a paragraph break holds several
+/// spans and stays one suggestion (`PROSE-FEAT-259`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suggestion {
+    pub suggestion_id: Id<id::Suggestion>,
+    pub kind: SuggestionKind,
+    pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    pub user_id: Id<User>,
+    pub spans: Vec<SuggestionSpan>,
+}
+
+/// What a cross reference shows (`features/ambre-spec-prose-cross-references.md`).
+///
+/// The reference record stores it, and the variant's position is its stored
+/// code: a new kind is appended, never inserted.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CrossRefKind {
+    /// The page the target starts on.
+    PageNumber,
+    /// The derived number of the target heading.
+    HeadingNumber,
+    /// A label the author wrote, whatever characters it holds.
+    CustomText(String),
+}
+
+// The label is the author's: a log carries its length alone.
+impl fmt::Debug for CrossRefKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::PageNumber => f.write_str("PageNumber"),
+            Self::HeadingNumber => f.write_str("HeadingNumber"),
+            Self::CustomText(text) => f
+                .debug_tuple("CustomText")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+        }
+    }
+}
+
+/// One cross reference as drawn from the last layout. Nothing here is stored
+/// (`PROSE-FEAT-129`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct ResolvedCrossRef {
+    /// Where the reference sits: its block and its code-point offset.
+    pub block_id: BlockId,
+    pub offset: Pos<DocChar>,
+    pub target: BlockId,
+    /// The value drawn. `None` is the broken mark (`PROSE-FEAT-014`).
+    pub shown: Option<String>,
+}
+
+// The value drawn may be a label the author wrote: a log carries its length.
+impl fmt::Debug for ResolvedCrossRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ResolvedCrossRef")
+            .field("block_id", &self.block_id)
+            .field("offset", &self.offset)
+            .field("target", &self.target)
+            .field(
+                "shown",
+                &self.shown.as_deref().map(ambre_core::RedactedChars::of),
+            )
+            .finish()
+    }
+}

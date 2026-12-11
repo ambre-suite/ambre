@@ -21,40 +21,52 @@
 // `unsafe` block breaks the build rather than silently landing.
 #![forbid(unsafe_code)]
 
-/// The serde paths the `define_flag!` macro names, so a crate that expands
-/// it needs no serde dependency of its own.
+/// The serde paths the `define_flag!` macro names.
 #[doc(hidden)]
-pub mod __serde {
-    pub use serde::{Deserialize, Deserializer, Serialize, Serializer};
-}
+#[path = "serde_paths.rs"]
+pub mod __serde;
 
-/// The activity summary an update may carry, and the counters it moves
-/// (`ambre-spec-residency.md`).
+/// The activity summary an update carries and the counters it moves.
 pub mod activity;
+/// The binding of a Loro peer to the signing key of its author.
 pub mod authorship;
+/// Padded base64 in the standard and the URL-safe alphabet.
 mod base64;
+/// A number held between two bounds: [`Bounded`].
 pub mod bounded;
+/// The year and the month of a date.
 pub mod calendar;
+/// The names of a call's media keys and chunks.
 pub mod call;
+/// The kind of a Murmure channel document and the state of a segment.
 pub mod channel_kind;
 /// Colours typed by their packing: [`Rgba`], [`Rgb`].
 pub mod color;
 /// The markers of the `.ambre` container this crate names (`ARCH-117`).
 pub mod container;
+/// Why a conversion produced nothing, as closed sets.
 pub mod conversion;
+/// A count of things of one kind: [`Count`].
 pub mod count;
+/// The typed root names and map keys of a CRDT document.
 pub mod crdt;
+/// The address of an identity provider's sign-in page.
 pub mod credential;
+/// The four document types: [`DocType`].
 pub mod doc_type;
+/// An email address: [`Email`].
 pub mod email;
+/// Sealed and signed bytes, one generic type over a role marker.
 pub mod encoded;
+/// The byte newtypes of the encrypted envelope.
 pub mod envelope;
+/// The core error types: [`Error`].
 pub mod error;
+/// The readable digest of a public key a user checks out of band.
 pub mod fingerprint;
 /// Fixed-width byte values, one generic type over a role marker.
 pub mod fixed_bytes;
-/// Fixture machinery (`ambre-spec-fixtures.md`). Behind the non-default
-/// `fixtures` feature so no client build can reach it (I4).
+/// The document-fixture generator contract and its sidecar manifest.
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
 /// Two-variant enums for a `bool` that crosses a store, a wire or a public struct.
@@ -63,59 +75,85 @@ pub mod flag;
 pub mod flags;
 /// Font attributes every application shares: [`FontSize`].
 pub mod font;
-/// The hash tables of every application: foldhash under a key drawn once per
-/// process from the platform entropy source (`ARCH-089`).
+/// The keyed hash tables of every application (`ARCH-089`).
 pub mod hash;
+/// The strongly-typed identifier: [`Id`].
 pub mod id;
-/// Index families: a position, a count, a difference, a span and a list, one
-/// generic type each over an axis marker.
+/// Index families, one generic type each over an axis marker.
 pub mod index;
+/// The identifier of a document key: [`KeyId`].
 pub mod key_id;
+/// A language tag: [`LangTag`].
 pub mod lang;
+/// The version byte in front of a stored layout.
 pub mod layout;
 /// The target of a link: [`LinkUrl`].
 pub mod link;
+/// The values that name and measure a media blob.
 pub mod media;
+/// How many members a document has.
 pub mod member_count;
 /// Two-way choices shared across crates: [`StepDirection`], [`HistoryStep`].
 pub mod mode;
+/// The names a member types and their shared cap.
 pub mod name;
+/// The key the object store holds a blob under.
 pub mod object_key;
 /// Text a log never prints, one generic type over a kind marker: [`Opaque`].
 pub mod opaque;
+/// Shared sorts, one copy per element type.
 pub mod order;
+/// A one-based ordinal: [`Ordinal`].
 pub mod ordinal;
+/// Bytes that cross the threads, one generic type over a role marker.
 pub mod payload;
+/// The identity providers a person signs in with.
 pub mod provider;
+/// The roles of a public key: [`PublicKey`], [`ExchangePublicKey`].
 pub mod public_key;
+/// A rank in an order a person or a rule sets: [`Rank`].
 pub mod rank;
+/// Text a log never prints: [`Redacted`].
 pub mod redacted;
+/// The error of a refused value, which echoes it.
 pub mod refused;
-/// Which documents a client holds, and which leave first
-/// (`ambre-spec-residency.md`).
+/// The documents a client keeps, and the order they leave in.
 pub mod residency;
+/// The roles of a document, channel or organization membership.
 pub mod role;
+/// The scale between two pixel spaces.
 pub mod scale;
-/// The persisted schema version: the register, the read rule and the migration
-/// walk every application shares (`ambre-spec-schema-version.md`).
+/// The persisted schema version every application shares.
 pub mod schema;
+/// The texts a message search and a user search carry.
 pub mod search;
+/// The wrapper under every secret, and the secret newtypes.
 pub mod secret;
+/// Numbers one issuer hands out going up: [`Seq`].
 pub mod seq;
 /// Serde adapters for enum serialization as lowercase strings.
 pub mod serde_enums;
 /// Serde adapters for identifier serialization as hyphenated UUID strings.
 pub mod serde_id;
+/// The pixel spaces, one marker type each.
 pub mod space;
+/// Spans and instants of time, one marker per unit and time base.
 pub mod span;
+/// Keys a `const` table of the code names: [`StaticKey`].
 pub mod static_key;
+/// The status words the relay answers, as closed sets.
 pub mod status;
+/// Offsets into a text, one family per unit.
 pub mod text_offset;
 /// Lengths and angles, one type per unit and per pixel space.
 pub mod unit;
+/// The UUIDv7 wrapper: [`Uuid`].
 pub mod uuid;
+/// A text a rule checked once, at the door: [`Validated`].
 pub mod validated;
+/// Format and schema versions: [`Version`].
 pub mod version;
+/// The one zoom engine of the suite.
 pub mod zoom;
 
 // Re-export the main types for convenient use.

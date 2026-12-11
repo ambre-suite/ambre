@@ -1,0 +1,340 @@
+//! The context of the walk and the blocks it writes: bands, notes, comments,
+//! paragraphs, lists and tables.
+
+use std::collections::BTreeMap;
+
+use ambre_core::Payload;
+
+use crate::model::{
+    Alignment, Block, Comment, CommentState, ListInstance, ListKind, ListMembership, Note,
+    NoteKind, Paragraph, ParagraphRole, RowRole, Table, VerticalMerge, WordId,
+};
+use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
+use crate::rel;
+use crate::write::inlines::date_attrs;
+use crate::write::package::{namespaces, part};
+use crate::write::values::{hex, initials, paragraph_id, twips};
+use crate::xml::XmlWriter;
+
+/// The writer's state across the parts of one package.
+pub(super) struct Context {
+    pub(super) package: PackageWriter,
+    /// The part whose relationships a hyperlink or a picture joins.
+    pub(super) source: PartName,
+    pub(super) images: u32,
+    /// The paragraph ids handed out, for `w14:paraId`.
+    pub(super) paragraphs: u32,
+    /// The kind of each level of each list, as its paragraphs first gave it.
+    pub(super) lists: BTreeMap<WordId<ListInstance>, [Option<ListKind>; 9]>,
+}
+
+impl Context {
+    pub(super) fn relate_part(
+        &mut self,
+        kind: RelKind,
+        name: &str,
+        content_type: &str,
+        bytes: Payload<PartBytes>,
+    ) {
+        let name = part(name);
+        let main = part("word/document.xml");
+        self.package
+            .relate(&main, kind, RelTarget::Part(name.clone()));
+        self.package.part(name, Some(content_type), bytes);
+    }
+
+    pub(super) fn band(
+        &mut self,
+        kind: RelKind,
+        file: &str,
+        content_type: &str,
+        blocks: &[Block],
+    ) -> RelId {
+        let name = part(&format!("word/{file}"));
+        let outer = std::mem::replace(&mut self.source, name.clone());
+        let mut xml = XmlWriter::new();
+        let root = if kind == rel::HEADER {
+            "w:hdr"
+        } else {
+            "w:ftr"
+        };
+        xml.open(root, &namespaces());
+        self.blocks(&mut xml, blocks);
+        xml.close(root);
+        self.source = outer;
+        let main = part("word/document.xml");
+        let id = self
+            .package
+            .relate(&main, kind, RelTarget::Part(name.clone()));
+        self.package.part(name, Some(content_type), xml.finish());
+        id
+    }
+
+    pub(super) fn notes(&mut self, kind: NoteKind, notes: &[Note]) -> Payload<PartBytes> {
+        let (root, element, file, reference) = match kind {
+            NoteKind::Footnote => (
+                "w:footnotes",
+                "w:footnote",
+                "word/footnotes.xml",
+                "w:footnoteRef",
+            ),
+            NoteKind::Endnote => (
+                "w:endnotes",
+                "w:endnote",
+                "word/endnotes.xml",
+                "w:endnoteRef",
+            ),
+        };
+        let outer = std::mem::replace(&mut self.source, part(file));
+        let mut xml = XmlWriter::new();
+        xml.open(root, &namespaces());
+        // The two separator notes Word draws above the notes, which
+        // `settings.xml` names.
+        for (id, separator) in [("-1", "separator"), ("0", "continuationSeparator")] {
+            xml.open(element, &[("w:type", separator), ("w:id", id)]);
+            xml.open("w:p", &[]);
+            xml.open("w:r", &[]);
+            xml.empty(&format!("w:{separator}"), &[]);
+            xml.close("w:r");
+            xml.close("w:p");
+            xml.close(element);
+        }
+        let style = match kind {
+            NoteKind::Footnote => ("FootnoteReference", "FootnoteText"),
+            NoteKind::Endnote => ("EndnoteReference", "EndnoteText"),
+        };
+        for note in notes {
+            let id = note.id.get().to_string();
+            xml.open(element, &[("w:id", &id)]);
+            // The number of the note opens its first paragraph, as Word
+            // writes it; the reader skips it.
+            let mark = |xml: &mut XmlWriter| {
+                xml.open("w:r", &[]);
+                xml.open("w:rPr", &[]);
+                xml.empty("w:rStyle", &[("w:val", style.0)]);
+                xml.close("w:rPr");
+                xml.empty(reference, &[]);
+                xml.close("w:r");
+            };
+            self.blocks_with_mark(&mut xml, &note.blocks, Some(style.1), &mark);
+            xml.close(element);
+        }
+        xml.close(root);
+        self.source = outer;
+        xml.finish()
+    }
+
+    pub(super) fn comments(
+        &mut self,
+        comments: &[Comment],
+    ) -> (Payload<PartBytes>, Payload<PartBytes>) {
+        let outer = std::mem::replace(&mut self.source, part("word/comments.xml"));
+        let mut xml = XmlWriter::new();
+        xml.open("w:comments", &namespaces());
+        // The paragraph id of each comment's last paragraph, which the
+        // extended part keys a reply's parent and a thread's state by.
+        let mut last_paragraph = BTreeMap::new();
+        for comment in comments {
+            let id = comment.id.get().to_string();
+            let dates = date_attrs(comment.date);
+            let initials = initials(&comment.author);
+            let mut attrs = vec![
+                ("w:id", id.as_str()),
+                ("w:author", comment.author.as_str()),
+                ("w:initials", initials.as_str()),
+            ];
+            attrs.extend(dates.iter().map(|(k, v)| (*k, v.as_str())));
+            xml.open("w:comment", &attrs);
+            let paragraphs: Vec<Block> = if comment.paragraphs.is_empty() {
+                vec![Block::Paragraph(Paragraph::default())]
+            } else {
+                comment
+                    .paragraphs
+                    .iter()
+                    .cloned()
+                    .map(Block::Paragraph)
+                    .collect()
+            };
+            let mark = |xml: &mut XmlWriter| {
+                xml.open("w:r", &[]);
+                xml.open("w:rPr", &[]);
+                xml.empty("w:rStyle", &[("w:val", "CommentReference")]);
+                xml.close("w:rPr");
+                xml.empty("w:annotationRef", &[]);
+                xml.close("w:r");
+            };
+            self.blocks_with_mark(&mut xml, &paragraphs, Some("CommentText"), &mark);
+            last_paragraph.insert(comment.id, self.paragraphs);
+            xml.close("w:comment");
+        }
+        xml.close("w:comments");
+        self.source = outer;
+
+        let mut extended = XmlWriter::new();
+        extended.open("w15:commentsEx", &namespaces());
+        for comment in comments {
+            let Some(paragraph) = last_paragraph.get(&comment.id) else {
+                continue;
+            };
+            let paragraph = paragraph_id(*paragraph);
+            let parent = comment
+                .parent
+                .and_then(|parent| last_paragraph.get(&parent))
+                .map(|p| paragraph_id(*p));
+            let done = match comment.state {
+                CommentState::Open => "0",
+                CommentState::Resolved => "1",
+            };
+            let mut attrs = vec![("w15:paraId", paragraph.as_str())];
+            if let Some(parent) = &parent {
+                attrs.push(("w15:paraIdParent", parent));
+            }
+            attrs.push(("w15:done", done));
+            extended.empty("w15:commentEx", &attrs);
+        }
+        extended.close("w15:commentsEx");
+        (xml.finish(), extended.finish())
+    }
+
+    pub(super) fn blocks(&mut self, xml: &mut XmlWriter, blocks: &[Block]) {
+        self.blocks_with_mark(xml, blocks, None, &|_: &mut XmlWriter| {});
+    }
+
+    /// Write `blocks`, the first paragraph opening on `mark` and each
+    /// paragraph of the default role taking `style`.
+    fn blocks_with_mark(
+        &mut self,
+        xml: &mut XmlWriter,
+        blocks: &[Block],
+        style: Option<&str>,
+        mark: &dyn Fn(&mut XmlWriter),
+    ) {
+        let mut first = true;
+        for block in blocks {
+            match block {
+                Block::Paragraph(paragraph) => {
+                    let opening: &dyn Fn(&mut XmlWriter) = if first { mark } else { &|_| {} };
+                    self.paragraph(xml, paragraph, style, opening);
+                }
+                Block::Table(table) => self.table(xml, table),
+            }
+            first = false;
+        }
+    }
+
+    fn paragraph(
+        &mut self,
+        xml: &mut XmlWriter,
+        paragraph: &Paragraph,
+        default_style: Option<&str>,
+        mark: &dyn Fn(&mut XmlWriter),
+    ) {
+        self.paragraphs += 1;
+        let id = paragraph_id(self.paragraphs);
+        xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
+        let style = match paragraph.role {
+            ParagraphRole::Body => default_style.map(str::to_owned),
+            ParagraphRole::Heading(level) => Some(format!("Heading{}", level.get())),
+            ParagraphRole::Title => Some("Title".to_owned()),
+            ParagraphRole::Quote => Some("Quote".to_owned()),
+            ParagraphRole::Code => Some("SourceCode".to_owned()),
+        };
+        if style.is_some() || paragraph.list.is_some() || paragraph.align.is_some() {
+            xml.open("w:pPr", &[]);
+            if let Some(style) = &style {
+                xml.empty("w:pStyle", &[("w:val", style)]);
+            }
+            if let Some(list) = &paragraph.list {
+                self.list(xml, list);
+            }
+            if let Some(align) = paragraph.align {
+                let value = match align {
+                    Alignment::Start => "left",
+                    Alignment::Center => "center",
+                    Alignment::End => "right",
+                    Alignment::Justified => "both",
+                };
+                xml.empty("w:jc", &[("w:val", value)]);
+            }
+            xml.close("w:pPr");
+        }
+        mark(xml);
+        for inline in &paragraph.inlines {
+            self.inline(xml, inline);
+        }
+        xml.close("w:p");
+    }
+
+    fn list(&mut self, xml: &mut XmlWriter, list: &ListMembership) {
+        let levels = self.lists.entry(list.list).or_default();
+        if let Some(slot) = levels.get_mut(usize::from(list.level.get())) {
+            slot.get_or_insert(list.kind);
+        }
+        xml.open("w:numPr", &[]);
+        xml.empty("w:ilvl", &[("w:val", &list.level.get().to_string())]);
+        xml.empty("w:numId", &[("w:val", &list.list.get().to_string())]);
+        xml.close("w:numPr");
+    }
+
+    fn table(&mut self, xml: &mut XmlWriter, table: &Table) {
+        xml.open("w:tbl", &[]);
+        xml.open("w:tblPr", &[]);
+        xml.empty("w:tblStyle", &[("w:val", "TableGrid")]);
+        xml.empty("w:tblW", &[("w:w", "0"), ("w:type", "auto")]);
+        xml.close("w:tblPr");
+        xml.open("w:tblGrid", &[]);
+        for column in &table.columns {
+            xml.empty("w:gridCol", &[("w:w", &twips(*column))]);
+        }
+        xml.close("w:tblGrid");
+        for row in &table.rows {
+            xml.open("w:tr", &[]);
+            if row.role == RowRole::Header {
+                xml.open("w:trPr", &[]);
+                xml.empty("w:tblHeader", &[]);
+                xml.close("w:trPr");
+            }
+            // A row holds at least one cell, as Word requires.
+            let empty = [crate::model::TableCell::default()];
+            let cells = if row.cells.is_empty() {
+                &empty[..]
+            } else {
+                &row.cells[..]
+            };
+            for cell in cells {
+                xml.open("w:tc", &[]);
+                let span = cell.span.get();
+                if span > 1 || cell.merge != VerticalMerge::None || cell.fill.is_some() {
+                    xml.open("w:tcPr", &[]);
+                    if span > 1 {
+                        xml.empty("w:gridSpan", &[("w:val", &span.to_string())]);
+                    }
+                    match cell.merge {
+                        VerticalMerge::None => {}
+                        VerticalMerge::Restart => xml.empty("w:vMerge", &[("w:val", "restart")]),
+                        VerticalMerge::Continue => xml.empty("w:vMerge", &[]),
+                    }
+                    if let Some(fill) = cell.fill {
+                        xml.empty(
+                            "w:shd",
+                            &[
+                                ("w:val", "clear"),
+                                ("w:color", "auto"),
+                                ("w:fill", &hex(fill)),
+                            ],
+                        );
+                    }
+                    xml.close("w:tcPr");
+                }
+                self.blocks(xml, &cell.blocks);
+                // A cell ends on a paragraph, as Word requires.
+                if !matches!(cell.blocks.last(), Some(Block::Paragraph(_))) {
+                    self.paragraph(xml, &Paragraph::default(), None, &|_| {});
+                }
+                xml.close("w:tc");
+            }
+            xml.close("w:tr");
+        }
+        xml.close("w:tbl");
+    }
+}

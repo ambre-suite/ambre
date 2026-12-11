@@ -319,6 +319,10 @@ mod wasm {
 
 /// The loader in the browser, on modules written by hand: what it refuses,
 /// and what a call out of the module becomes (`ARCH-079`).
+///
+/// The module stays inline. It includes a converter module that
+/// `just test-wasm` builds first, so no compile of the lint reads it. The
+/// primitive gate refuses a file that no compile reads (`ARCH-033`).
 #[cfg(all(test, target_arch = "wasm32", feature = "loader"))]
 mod wasm_tests {
     use wasm_bindgen_test::wasm_bindgen_test;
@@ -405,8 +409,9 @@ mod wasm_tests {
     /// a connector bound at both ends come back, as the host engine reads them.
     #[wasm_bindgen_test]
     fn the_miro_fixture_reads_through_the_built_boards_module() {
-        use crate::boards::{BoardKind, BoardNode, BoardPaint};
         use ambre_core::index::Pos;
+
+        use crate::boards::{BoardKind, BoardNode, BoardPaint};
 
         let converter = Converter::load(ConverterFamily::Boards, &module(BOARDS))
             .expect("the boards module loads");
@@ -449,8 +454,9 @@ mod wasm_tests {
     /// the trap of every import, and keeps its frames and their words.
     #[wasm_bindgen_test]
     fn the_figma_fixture_reads_through_the_built_boards_module() {
-        use crate::boards::{BoardKind, BoardNode};
         use ambre_core::index::Pos;
+
+        use crate::boards::{BoardKind, BoardNode};
 
         const FIGMA: &[u8] = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),

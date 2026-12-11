@@ -13,35 +13,65 @@
 // frame (`view`).
 // ============================================================================
 
+/// What a screen reader hears of the board.
 pub mod a11y;
+/// The selection of an arrow, which is no element.
 pub mod arrow;
+/// The command registry: one command per affordance.
 pub mod commands;
+/// The comment pins and the pure model of the comments panel.
 pub mod comments;
+/// The pure model of the deck panel.
 pub mod deck;
+/// The inline text editor of a sticky note or a text element.
 pub mod edit;
+/// The nested Ambre documents and web pages on the board.
 pub mod embed;
+/// The view half of Find on the board.
 pub mod find;
+/// The pure model and the placement of the floating selection toolbar.
 pub mod floatbar;
+/// The adaptive magnetic grid.
 pub mod grid;
+/// The exact hit test of an element.
 pub mod hit;
+/// What the board accepts from the file system.
 pub mod interop;
+/// The board on the shared kinetic scroll.
 pub mod kinetic;
+/// The caption of a connector: its place, its box and its hit test.
 pub mod label;
+/// Following a link on an element.
 pub mod link;
+/// The commands and the selection scope of the context menu.
 pub mod menu;
+/// The board commands that no context-menu entry carries.
 pub mod menu_bar;
+/// The commands of the tool palette.
 pub mod palette;
+/// What the context panel shows, and what the context bar repeats.
 pub mod panel;
+/// The overlay of the other users on the board.
 pub mod presence;
+/// The pure core of a presentation transition.
 pub mod present;
+/// The pure model of the presenter overlay panel.
 pub mod presenter;
+/// The overlay of the reaction badges.
 pub mod reactions;
+/// The screen passes of the board.
 pub mod render;
+/// The pure model of the selection status bar.
 pub mod status;
+/// The pure model of the style inspector.
 pub mod style;
+/// The tool state machine.
 pub mod tool;
+/// `ToileView`, the view state and the bridge to the Logic thread.
 pub mod view;
+/// The world-to-screen camera of the UI thread.
 pub mod viewport;
+/// The board walk that the screen and the page both draw.
 pub mod walk;
 
 pub use tool::Tool;
@@ -50,18 +80,6 @@ pub use view::ToileSignals;
 pub use view::{ToileView, ToileWiring};
 pub use viewport::ViewportTransform;
 
-/// Whether a side panel (comments, deck) is open. A closed panel re-reads
-/// nothing.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PanelState {
-    #[default]
-    Closed,
-    Open,
-}
-
-impl PanelState {
-    /// The panel shows.
-    pub fn is_open(self) -> bool {
-        self == Self::Open
-    }
-}
+/// Whether a side panel is open.
+mod side_panel;
+pub use side_panel::PanelState;

@@ -33,6 +33,10 @@ use crate::logic::animate::AnimatedElement;
 
 use super::label::{LABEL_FONT_SIZE, label_rect};
 
+/// The paths of the shapes: rectangle, ellipse, rounded rectangle, polyline.
+mod paths;
+pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+
 /// A decoded raster image ready to paint: non-premultiplied RGBA8 pixels
 /// (row-major, `width * height * 4` bytes) plus native dimensions.
 ///
@@ -422,18 +426,6 @@ pub(crate) fn style_color(v: Rgba, opacity: ambre_core::Bounded<ambre_core::Opac
     Color::from_rgba8(r, g, b, alpha.get())
 }
 
-/// A closed rectangle as a path (so it maps through the active transform and
-/// honors element rotation, unlike the axis-aligned `fill_rect` fast path).
-pub(crate) fn rect_path(b: Rect) -> BezPath {
-    let mut p = BezPath::with_capacity(5);
-    p.move_to((b.x0, b.y0));
-    p.line_to((b.x1, b.y0));
-    p.line_to((b.x1, b.y1));
-    p.line_to((b.x0, b.y1));
-    p.close_path();
-    p
-}
-
 /// The Phase-0 triangle inscribed in `bounds`: apex at the top-center, base along
 /// the bottom edge. The hit-test reads the same path, so a click lands where the
 /// paint is (`hit.rs`).
@@ -443,84 +435,6 @@ pub fn triangle_path(bounds: Rect) -> BezPath {
     p.line_to((bounds.x1, bounds.y1));
     p.line_to((bounds.x0, bounds.y1));
     p.close_path();
-    p
-}
-
-/// The control-point distance of a cubic quarter circle, as a share of r.
-const KAPPA: f64 = 0.552_284_749_830_793_4;
-
-/// The widest radius four cubics draw within 0.1 of the true ellipse. Their
-/// error is 0.027 % of the radius.
-const ELLIPSE_FOUR_CUBICS_MAX_R: f64 = 370.0;
-
-/// An axis-aligned ellipse inscribed in `b`, as a path.
-///
-/// Up to `ELLIPSE_FOUR_CUBICS_MAX_R`, four cubics are written directly. kurbo
-/// pays a `sincos` per arc, the largest cost of a busy board (`CANVAS-005`).
-pub(crate) fn ellipse_path(b: Rect) -> BezPath {
-    let c = b.center();
-    let (rx, ry) = (b.width().abs() / 2.0, b.height().abs() / 2.0);
-    if rx.max(ry) > ELLIPSE_FOUR_CUBICS_MAX_R {
-        let ell = kurbo::Ellipse::new(c, (rx, ry), 0.0);
-        let mut p = BezPath::new();
-        p.extend(kurbo::Shape::path_elements(&ell, 0.1));
-        return p;
-    }
-    let (kx, ky) = (rx * KAPPA, ry * KAPPA);
-    let mut p = BezPath::with_capacity(6);
-    p.move_to((c.x + rx, c.y));
-    p.curve_to((c.x + rx, c.y + ky), (c.x + kx, c.y + ry), (c.x, c.y + ry));
-    p.curve_to((c.x - kx, c.y + ry), (c.x - rx, c.y + ky), (c.x - rx, c.y));
-    p.curve_to((c.x - rx, c.y - ky), (c.x - kx, c.y - ry), (c.x, c.y - ry));
-    p.curve_to((c.x + kx, c.y - ry), (c.x + rx, c.y - ky), (c.x + rx, c.y));
-    p.close_path();
-    p
-}
-
-/// A rounded rectangle inscribed in `b`, as a path. Used for the
-/// sticky-note card and its shadow; with `radius = 0` (the sticky default) it is
-/// a plain rectangle. The radius is clamped to half the shorter side so a tiny
-/// card stays a valid shape.
-///
-/// Each corner is one cubic quarter-arc, written directly. kurbo's arcs cost a
-/// `sincos` per corner even at radius zero, which was half of a busy board's
-/// frame (`CANVAS-005`).
-pub(crate) fn roundrect_path(b: Rect, radius: f64) -> BezPath {
-    let r = radius.min(b.width() / 2.0).min(b.height() / 2.0).max(0.0);
-    let (x0, y0, x1, y1) = (b.x0, b.y0, b.x1, b.y1);
-    let mut p = BezPath::with_capacity(10);
-    if r <= 0.0 {
-        p.move_to((x0, y0));
-        p.line_to((x1, y0));
-        p.line_to((x1, y1));
-        p.line_to((x0, y1));
-        p.close_path();
-        return p;
-    }
-    let k = r * (1.0 - KAPPA);
-    p.move_to((x0 + r, y0));
-    p.line_to((x1 - r, y0));
-    p.curve_to((x1 - k, y0), (x1, y0 + k), (x1, y0 + r));
-    p.line_to((x1, y1 - r));
-    p.curve_to((x1, y1 - k), (x1 - k, y1), (x1 - r, y1));
-    p.line_to((x0 + r, y1));
-    p.curve_to((x0 + k, y1), (x0, y1 - k), (x0, y1 - r));
-    p.line_to((x0, y0 + r));
-    p.curve_to((x0, y0 + k), (x0 + k, y0), (x0 + r, y0));
-    p.close_path();
-    p
-}
-
-/// A freehand-stroke polyline as an open path.
-pub(crate) fn polyline_path(pts: &[Point]) -> BezPath {
-    let mut p = BezPath::new();
-    let mut it = pts.iter();
-    if let Some(first) = it.next() {
-        p.move_to(*first);
-        for pt in it {
-            p.line_to(*pt);
-        }
-    }
     p
 }
 

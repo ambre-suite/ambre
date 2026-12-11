@@ -1,0 +1,859 @@
+//! The authorship check on the Logic side (`ambre-spec-op-authorship.md`):
+//! Sync derived the PeerID from the signer, and Logic compares it with
+//! every operation a delta carries.
+use ambre_core::crdt::CrdtName as _;
+use ambre_core::index::Pos;
+
+use super::*;
+use ambre_bus::{Col, Row};
+use ambre_trame::message::TrameCommand;
+use loro::{ExportMode, LoroDoc, LoroValue, VersionVector};
+
+const ALICE: ambre_core::PeerId = ambre_core::PeerId::new(0xA11CE);
+const MALLORY: ambre_core::PeerId = ambre_core::PeerId::new(0xBAD);
+
+struct Rig {
+    state: LogicState,
+    sync: Receiver<SyncCommand>,
+    ui: Receiver<UiEvent>,
+    document_id: Id<Document>,
+    peer: ambre_core::PeerId,
+}
+
+/// One open workbook holding its session identity, its opening drained.
+fn rig() -> Rig {
+    let (to_ui, ui) = test_link();
+    let (to_sync, sync) = test_link();
+    let (to_persist, persist) = test_link();
+    std::mem::forget(persist);
+    let mut state = LogicState::new(to_ui, to_sync, to_persist);
+    let document_id = Id::<Document>::mint();
+    state.handle_logic_command(LogicCommand::OpenDocument {
+        document_id,
+        doc_type: DocType::Trame,
+    });
+    let peer = state.grant_identity(document_id);
+    sync.try_iter().for_each(drop);
+    Rig {
+        state,
+        sync,
+        ui,
+        document_id,
+        peer,
+    }
+}
+
+/// The delta a session writing under `peer` sends for one cell edit.
+fn written_by(peer: ambre_core::PeerId, text: &str) -> ambre_core::Payload<ambre_core::DeltaBytes> {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(peer, crate::test_entry(peer)));
+    author
+        .handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(0),
+            col: Pos::<Col>::new(0),
+            text: text.to_owned(),
+        })
+        .update
+        .expect("an edit writes a delta")
+}
+
+/// One delta carrying the operations of every delta in `deltas`.
+fn merged(
+    deltas: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+) -> ambre_core::Payload<ambre_core::DeltaBytes> {
+    let doc = LoroDoc::new();
+    doc.import(TrameState::new().export_snapshot().as_bytes())
+        .expect("the scaffolding");
+    let base = doc.oplog_vv();
+    for delta in deltas {
+        doc.import(delta.as_bytes()).expect("a delta");
+    }
+    doc.export(ExportMode::updates(&base))
+        .expect("an export")
+        .into()
+}
+
+fn signed(
+    payload: ambre_core::Payload<ambre_core::DeltaBytes>,
+    peer: ambre_core::PeerId,
+) -> SignedDelta {
+    SignedDelta {
+        seq: ambre_core::Seq::<ambre_core::Relay>::new(0),
+        payload,
+        nonce: FixedBytes::from_array([0; 16]),
+        peer,
+        user: None,
+        summary: None,
+    }
+}
+
+/// Every operation the document holds, read back from its snapshot.
+fn held(rig: &Rig) -> VersionVector {
+    let doc = LoroDoc::new();
+    doc.import(
+        rig.state.docs[&rig.document_id]
+            .state
+            .export_snapshot()
+            .as_bytes(),
+    )
+    .expect("the document's own snapshot");
+    doc.oplog_vv()
+}
+
+fn edit(rig: &mut Rig, text: &str) -> ambre_core::Payload<ambre_core::DeltaBytes> {
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Trame(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(1),
+            col: Pos::<Col>::new(1),
+            text: text.to_owned(),
+        }),
+    });
+    rig.state.answer_pass();
+    rig.sync
+        .try_iter()
+        .find_map(|cmd| match cmd {
+            SyncCommand::SendUpdate { payload, .. } => Some(payload),
+            _ => None,
+        })
+        .expect("a local edit sends a delta")
+}
+
+/// The PeerIDs whose operations a delta carries.
+fn authors(delta: &ambre_core::Payload<ambre_core::DeltaBytes>) -> Vec<ambre_core::PeerId> {
+    let meta = LoroDoc::decode_import_blob_meta(delta.as_bytes(), false).expect("a readable delta");
+    meta.partial_end_vv
+        .keys()
+        .copied()
+        .map(ambre_core::PeerId::new)
+        .collect()
+}
+
+/// `AUTHOR-012`, `AUTHOR-014`: a delta Mallory signs over Alice's
+/// operation is refused, and so is one that mixes both. Neither changes
+/// the document, its registry or its export cursor.
+#[test]
+fn a_delta_carrying_an_operation_not_its_signers_is_refused_whole() {
+    let mut rig = rig();
+    let before = held(&rig);
+    let forged = written_by(ALICE, "forged");
+    let mixed = merged(&[written_by(MALLORY, "mine"), written_by(ALICE, "hers")]);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(forged, MALLORY),
+    });
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(mixed.clone(), MALLORY),
+    });
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![signed(mixed, MALLORY)],
+    });
+    assert_eq!(held(&rig), before, "a refused delta reached the document");
+    assert!(rig.sync.try_recv().is_err(), "a refusal sent something");
+    // The cursor did not move: the next edit carries this session alone.
+    assert_eq!(authors(&edit(&mut rig, "after")), vec![rig.peer]);
+}
+
+/// `AUTHOR-012`: the delta its signer wrote is imported, and in a batch
+/// only the refused delta is left out.
+#[test]
+fn a_delta_its_signer_wrote_reaches_the_document() {
+    let mut rig = rig();
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![
+            signed(written_by(ALICE, "hers"), ALICE),
+            signed(written_by(MALLORY, "forged"), ALICE),
+        ],
+    });
+    let held = held(&rig);
+    assert!(
+        held.get(&ALICE.get()).is_some(),
+        "the honest delta was dropped"
+    );
+    assert!(
+        held.get(&MALLORY.get()).is_none(),
+        "the forged delta landed"
+    );
+}
+
+/// Two deltas one session writing under `peer` sends, the second after
+/// the first: the second carries operations the first does not.
+fn two_by(peer: ambre_core::PeerId) -> [ambre_core::Payload<ambre_core::DeltaBytes>; 2] {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(peer, crate::test_entry(peer)));
+    ["first", "second"].map(|text| {
+        author
+            .handle_command(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(0),
+                col: Pos::<Col>::new(0),
+                text: text.to_owned(),
+            })
+            .update
+            .expect("an edit writes a delta")
+    })
+}
+
+/// `signed`, with the nonce of a session other than the one `test_entry`
+/// registers: the shape of a second preimage of its PeerID.
+fn colliding(
+    payload: ambre_core::Payload<ambre_core::DeltaBytes>,
+    peer: ambre_core::PeerId,
+) -> SignedDelta {
+    SignedDelta {
+        nonce: FixedBytes::from_array([9; 16]),
+        ..signed(payload, peer)
+    }
+}
+
+/// `AUTHOR-032`: once Alice's session registered its PeerID, a delta under
+/// that PeerID with another nonce is refused. It is refused live and in a
+/// replay, and the document stays as it was.
+#[test]
+fn a_peer_id_another_session_registered_is_refused() {
+    let mut rig = rig();
+    let [hers, forged] = two_by(ALICE);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(hers, ALICE),
+    });
+    let before = held(&rig);
+    assert!(
+        before.get(&ALICE.get()).is_some(),
+        "the honest delta was dropped"
+    );
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: colliding(forged.clone(), ALICE),
+    });
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![colliding(forged, ALICE)],
+    });
+    assert_eq!(held(&rig), before, "a delta under a held PeerID landed");
+}
+
+/// `AUTHOR-032`: inside one replay, the first session of a PeerID keeps it
+/// before the registry holds its entry, and a free PeerID still lands.
+#[test]
+fn a_replay_keeps_a_peer_id_for_its_first_session() {
+    let mut rig = rig();
+    let other = ambre_core::PeerId::new(ALICE.get() + 7);
+    let [hers, forged] = two_by(ALICE);
+    let alone = {
+        let doc = LoroDoc::new();
+        doc.import(TrameState::new().export_snapshot().as_bytes())
+            .expect("the scaffolding");
+        doc.import(hers.as_bytes()).expect("a delta");
+        doc.oplog_vv().get(&ALICE.get()).copied()
+    };
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![
+            signed(hers, ALICE),
+            colliding(forged, ALICE),
+            colliding(written_by(other, "theirs"), other),
+        ],
+    });
+    let held = held(&rig);
+    assert_eq!(
+        held.get(&ALICE.get()).copied(),
+        alone,
+        "the second session of the PeerID landed, or the first was dropped"
+    );
+    assert!(
+        held.get(&other.get()).is_some(),
+        "a free PeerID was refused"
+    );
+}
+
+/// `AUTHOR-032`: an entry that another peer wrote under Alice's PeerID
+/// claims nothing, so Alice's own delta still lands.
+#[test]
+fn an_entry_planted_by_another_peer_claims_nothing() {
+    let mut rig = rig();
+    let planter = LoroDoc::new();
+    planter
+        .import(TrameState::new().export_snapshot().as_bytes())
+        .expect("the scaffolding");
+    planter.set_peer_id(MALLORY.get()).expect("a PeerID");
+    let base = planter.oplog_vv();
+    let mut planted = crate::test_entry(ALICE);
+    planted.nonce = FixedBytes::from_array([7; 16]);
+    planter
+        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str())
+        .insert(ambre_core::PeerKey::of(ALICE).as_str(), planted.to_bytes())
+        .expect("a planted entry");
+    let planting: ambre_core::Payload<ambre_core::DeltaBytes> = planter
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into();
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(planting, MALLORY),
+    });
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(written_by(ALICE, "hers"), ALICE),
+    });
+    assert!(
+        held(&rig).get(&ALICE.get()).is_some(),
+        "a planted entry stalled Alice"
+    );
+}
+
+/// `AUTHOR-007`: the verdict reads the delta and its signer alone, so two
+/// peers fed the same deltas keep the same ones.
+#[test]
+fn two_peers_given_the_same_deltas_keep_the_same_ones() {
+    let deltas = [
+        signed(written_by(ALICE, "hers"), ALICE),
+        signed(written_by(ALICE, "forged"), MALLORY),
+        signed(
+            merged(&[
+                written_by(MALLORY, "a"),
+                written_by(ambre_core::PeerId::new(ALICE.get() + 1), "b"),
+            ]),
+            MALLORY,
+        ),
+    ];
+    let kept: Vec<VersionVector> = (0..2)
+        .map(|_| {
+            let mut rig = rig();
+            for delta in deltas.clone() {
+                rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+                    document_id: rig.document_id,
+                    delta,
+                });
+            }
+            let mut held = held(&rig);
+            held.remove(&rig.peer.get());
+            held
+        })
+        .collect();
+    assert_eq!(kept.first(), kept.get(1));
+}
+
+/// `ARCH-013`: two tabs of one user are two sessions under two PeerIDs.
+/// They edit one cell at once, each takes the other's delta as the relay
+/// hands it on, and both end on the same document.
+#[test]
+fn two_tabs_of_one_user_converge_as_two_users_do() {
+    let user = Some(Id::<User>::mint());
+    let mut tabs = [rig(), rig()];
+    assert_ne!(tabs[0].peer, tabs[1].peer, "two tabs share a PeerID");
+    let sent = [edit(&mut tabs[0], "left"), edit(&mut tabs[1], "right")];
+    for (tab, other) in [(0, 1), (1, 0)] {
+        let document_id = tabs[tab].document_id;
+        let mut delta = signed(sent[other].clone(), tabs[other].peer);
+        delta.user = user;
+        tabs[tab]
+            .state
+            .handle_logic_event(LogicEvent::RemoteUpdate { document_id, delta });
+    }
+    let read = |rig: &Rig| {
+        let doc = LoroDoc::new();
+        doc.import(
+            rig.state.docs[&rig.document_id]
+                .state
+                .export_snapshot()
+                .as_bytes(),
+        )
+        .expect("the document's own snapshot");
+        (doc.oplog_vv(), doc.get_deep_value())
+    };
+    let [left, right] = tabs.each_ref().map(read);
+    assert_eq!(left, right, "the two tabs diverged");
+    assert!(left.0.get(&tabs[0].peer.get()).is_some() && left.0.get(&tabs[1].peer.get()).is_some());
+}
+
+/// `AUTHOR-008`, `AUTHOR-009`, `AUTHOR-011`: a session that never edits
+/// sends nothing. Its first delta writes its own registry entry and
+/// carries its own operations alone, though the document holds Alice's.
+#[test]
+fn the_first_delta_carries_the_registry_entry_and_this_sessions_operations_alone() {
+    let mut rig = rig();
+    let hers = written_by(ALICE, "hers");
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(hers.clone(), ALICE),
+    });
+    assert!(rig.sync.try_recv().is_err(), "an unedited session sent");
+
+    let first = edit(&mut rig, "mine");
+    assert_eq!(authors(&first), vec![rig.peer]);
+    let reader = LoroDoc::new();
+    reader
+        .import(TrameState::new().export_snapshot().as_bytes())
+        .expect("the scaffolding");
+    reader.import(hers.as_bytes()).expect("Alice's delta");
+    let registry = |doc: &LoroDoc| match doc
+        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str())
+        .get_deep_value()
+    {
+        LoroValue::Map(map) => (*map).clone(),
+        _ => Default::default(),
+    };
+    let hers_only = registry(&reader);
+    reader.import(first.as_bytes()).expect("the first delta");
+    let after = registry(&reader);
+    assert_eq!(
+        after.get(ambre_core::PeerKey::of(rig.peer).as_str()),
+        Some(&LoroValue::Binary(
+            crate::test_entry(rig.peer).to_bytes().into()
+        ))
+    );
+    assert_eq!(
+        after.len(),
+        hers_only.len() + 1,
+        "another entry was written"
+    );
+    assert_eq!(
+        after.get(ambre_core::PeerKey::of(ALICE).as_str()),
+        hers_only.get(ambre_core::PeerKey::of(ALICE).as_str())
+    );
+
+    let second = edit(&mut rig, "again");
+    assert_eq!(authors(&second), vec![rig.peer]);
+}
+
+/// A workbook snapshot holding the scaffolding and `deltas`.
+fn snapshot_of(deltas: &[ambre_core::Payload<ambre_core::DeltaBytes>]) -> Vec<u8> {
+    let doc = LoroDoc::new();
+    doc.import(TrameState::new().export_snapshot().as_bytes())
+        .expect("the scaffolding");
+    for delta in deltas {
+        doc.import(delta.as_bytes()).expect("a delta");
+    }
+    doc.export(ExportMode::Snapshot).expect("a snapshot")
+}
+
+/// Alice's delta, numbered `seq` by the relay, reaches the rig.
+fn receive(rig: &mut Rig, payload: ambre_core::Payload<ambre_core::DeltaBytes>, seq: u64) {
+    let mut delta = signed(payload, ALICE);
+    delta.seq = ambre_core::Seq::<ambre_core::Relay>::new(seq);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta,
+    });
+}
+
+/// The verdict Logic answers a pending snapshot covering `covered` with.
+fn verdict(rig: &mut Rig, payload: Vec<u8>, covered: u64) -> SnapshotVerdict {
+    rig.state.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id: rig.document_id,
+        snapshot_id: Id::<Snapshot>::genesis(rig.document_id),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(covered),
+        payload: payload.into(),
+        purpose: SnapshotPurpose::Confirm,
+    });
+    rig.sync
+        .try_iter()
+        .find_map(|cmd| match cmd {
+            SyncCommand::SnapshotVerdict { verdict, .. } => Some(verdict),
+            _ => None,
+        })
+        .expect("a pending snapshot is answered")
+}
+
+/// A delta Alice writes on a scaffolding another build wrote under `peer`.
+fn on_foreign_scaffold(peer: ambre_core::PeerId) -> ambre_core::Payload<ambre_core::DeltaBytes> {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(peer.get())
+        .expect("a fresh document takes a peer id");
+    let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+    meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 99)
+        .expect("an insert");
+    doc.commit();
+    let base = doc.oplog_vv();
+    doc.set_peer_id(ALICE.get()).expect("a peer id");
+    // A key no schema declares: the delta only has to carry an op.
+    meta.insert("note", "x").expect("an insert");
+    doc.commit();
+    doc.export(ExportMode::updates(&base))
+        .expect("an export")
+        .into()
+}
+
+/// Whether the UI was told the document cannot be read.
+fn told_unreadable(rig: &Rig) -> bool {
+    rig.ui.try_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::SyncWarning {
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+                ..
+            }
+        )
+    })
+}
+
+fn ready(rig: &mut Rig) {
+    rig.state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: rig.document_id,
+        role: Role::Owner,
+    });
+}
+
+/// `AUTHOR-025`: a delta built on a scaffolding this client never wrote
+/// is reported once the replay is done, and only then. A delta on this
+/// build's scaffolding is not.
+#[test]
+fn a_delta_waiting_on_a_foreign_scaffold_reports_the_document() {
+    let mut rig = rig();
+    receive(&mut rig, written_by(ALICE, "ours"), 1);
+    receive(
+        &mut rig,
+        on_foreign_scaffold(ambre_core::PeerId::new(0x5CAF)),
+        2,
+    );
+    assert!(
+        !told_unreadable(&rig),
+        "reported before the replay was done"
+    );
+    ready(&mut rig);
+    assert!(told_unreadable(&rig), "the document was not reported");
+    receive(
+        &mut rig,
+        on_foreign_scaffold(ambre_core::PeerId::new(0x5CAF)),
+        3,
+    );
+    assert!(!told_unreadable(&rig), "the document was reported twice");
+
+    let mut clean = rig_with_ready();
+    receive(&mut clean, written_by(ALICE, "ours"), 1);
+    assert!(!told_unreadable(&clean), "a readable delta was reported");
+}
+
+/// A delta waiting on one the client does not hold yet is not reported:
+/// the gap may still fill.
+#[test]
+fn a_delta_past_a_gap_is_not_reported() {
+    let mut rig = rig_with_ready();
+    receive(
+        &mut rig,
+        on_foreign_scaffold(ambre_core::PeerId::new(0x5CAF)),
+        3,
+    );
+    assert!(!told_unreadable(&rig));
+}
+
+fn rig_with_ready() -> Rig {
+    let mut rig = rig();
+    ready(&mut rig);
+    rig.ui.try_iter().for_each(drop);
+    rig
+}
+
+/// `AUTHOR-016`, `AUTHOR-017`, `AUTHOR-018`: a pending snapshot holding
+/// the covered delta matches, a forged one does not, and neither reaches
+/// the document.
+#[test]
+fn a_pending_snapshot_is_answered_and_never_imported() {
+    let mut rig = rig();
+    let hers = written_by(ALICE, "hers");
+    receive(&mut rig, hers.clone(), 1);
+    let before = held(&rig);
+    let forged = snapshot_of(&[written_by(ALICE, "forged")]);
+    assert_eq!(verdict(&mut rig, forged, 1), SnapshotVerdict::Mismatch);
+    assert_eq!(
+        verdict(&mut rig, snapshot_of(&[hers]), 1),
+        SnapshotVerdict::Match { extras: vec![] }
+    );
+    assert_eq!(held(&rig), before, "a pending snapshot was imported");
+}
+
+/// `AUTHOR-015`: a snapshot adopted at a horizon answers for the deltas
+/// below it, so a later one covering less is left unchecked.
+#[test]
+fn an_adopted_snapshot_moves_the_horizon() {
+    let mut rig = rig();
+    let hers = written_by(ALICE, "hers");
+    rig.state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: rig.document_id,
+        payload: (snapshot_of(std::slice::from_ref(&hers))).into(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(5),
+    });
+    assert_eq!(
+        verdict(&mut rig, snapshot_of(&[hers]), 3),
+        SnapshotVerdict::Unchecked
+    );
+}
+
+/// `SRV-083`: a snapshot this client builds names the last delta it holds
+/// with no gap below it, so no trim drops a delta it lacks.
+#[test]
+fn a_built_snapshot_names_the_last_delta_held_without_a_gap() {
+    let mut rig = rig();
+    receive(&mut rig, written_by(ALICE, "one"), 1);
+    receive(&mut rig, written_by(ALICE, "three"), 3);
+    rig.state.handle_logic_event(LogicEvent::SnapshotNeeded {
+        document_id: rig.document_id,
+    });
+    let covered = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::SendSnapshot { covered_seq, .. } => Some(covered_seq),
+        _ => None,
+    });
+    assert_eq!(covered, Some(ambre_core::Seq::<ambre_core::Relay>::new(1)));
+}
+
+/// One open document still waiting for its session identity, with the
+/// receiver of its local persistence.
+fn unidentified(doc_type: DocType) -> (Rig, Receiver<(Id<Document>, PersistWrite)>) {
+    let (to_ui, ui) = test_link();
+    let (to_sync, sync) = test_link();
+    let (to_persist, persist) = test_link();
+    let mut state = LogicState::new(to_ui, to_sync, to_persist);
+    let document_id = Id::<Document>::mint();
+    state.handle_logic_command(LogicCommand::OpenDocument {
+        document_id,
+        doc_type,
+    });
+    sync.try_iter().for_each(drop);
+    ui.try_iter().for_each(drop);
+    let rig = Rig {
+        state,
+        sync,
+        ui,
+        document_id,
+        peer: ambre_core::PeerId::new(0),
+    };
+    (rig, persist)
+}
+
+/// `AUTHOR-026`, `AUTHOR-029`: an edit made before the identity reaches
+/// neither the document nor Sync, and travels under the identity once it
+/// lands.
+#[test]
+fn an_edit_before_the_identity_is_applied_under_it() {
+    let (mut rig, _persist) = unidentified(DocType::Trame);
+    let before = held(&rig);
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Trame(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(1),
+            col: Pos::<Col>::new(1),
+            text: "early".to_owned(),
+        }),
+    });
+    assert_eq!(held(&rig), before, "a held edit reached the document");
+    assert!(rig.sync.try_recv().is_err(), "a held edit was sent");
+
+    let peer = rig.state.grant_identity(rig.document_id);
+    rig.state.answer_pass();
+    let sent: Vec<ambre_core::Payload<ambre_core::DeltaBytes>> = rig
+        .sync
+        .try_iter()
+        .filter_map(|cmd| match cmd {
+            SyncCommand::SendUpdate { payload, .. } => Some(payload),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sent.len(), 1, "the held edit did not travel once");
+    assert_eq!(
+        sent.iter().flat_map(authors).collect::<Vec<_>>(),
+        vec![peer]
+    );
+}
+
+/// A page Alice emptied of every block. Restoring it grows a paragraph, a
+/// write under whatever PeerID the document holds then (`PROSE-027`).
+fn emptied_page() -> Vec<u8> {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(ALICE.get()).expect("a PeerID");
+    let page = DocState::new(DocType::Prose).expect("a page");
+    doc.import(page.export_snapshot().as_bytes())
+        .expect("the scaffolding");
+    let tree = doc.get_tree("blocks");
+    for root in tree.roots() {
+        tree.delete(root).expect("a block deleted");
+    }
+    doc.commit();
+    doc.export(ExportMode::Snapshot).expect("a snapshot")
+}
+
+/// `AUTHOR-027`: a cached document shows before the identity and saves
+/// nothing. Once the identity lands, the document holds the cache and
+/// nothing written under a PeerID but the cache's and the session's.
+#[test]
+fn a_cached_document_shows_before_the_identity_and_is_rebuilt_under_it() {
+    let logged = written_by(ambre_core::PeerId::new(ALICE.get() + 1), "logged");
+    let cases = [
+        (
+            DocType::Trame,
+            snapshot_of(&[written_by(ALICE, "hers")]),
+            vec![logged],
+        ),
+        (DocType::Prose, emptied_page(), Vec::new()),
+    ];
+    for (doc_type, cached, deltas) in cases {
+        let (mut rig, persist) = unidentified(doc_type);
+        let restored = {
+            let doc = LoroDoc::new();
+            doc.import(&cached).expect("the cached snapshot");
+            for delta in &deltas {
+                doc.import(delta.as_bytes()).expect("a logged delta");
+            }
+            doc.oplog_vv()
+        };
+        rig.state
+            .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+                document_id: rig.document_id,
+                doc_type,
+                snapshot: Some(cached.into()),
+                deltas,
+                sessions: Vec::new(),
+            });
+        assert!(
+            rig.ui
+                .try_iter()
+                .any(|e| matches!(e, UiEvent::Viewport { .. })),
+            "{doc_type:?}: the cache was not shown before the identity"
+        );
+        assert!(
+            !persist.try_iter().any(|(_, w)| w.is_write()),
+            "{doc_type:?}: a shown restore was saved"
+        );
+
+        let peer = rig.state.grant_identity(rig.document_id);
+        let held = held(&rig);
+        assert!(
+            held.includes_vv(&restored),
+            "{doc_type:?}: the cache was lost"
+        );
+        let strangers: Vec<u64> = held
+            .keys()
+            .copied()
+            .filter(|p| *p != peer.get() && restored.get(p).is_none())
+            .collect();
+        assert!(
+            strangers.is_empty(),
+            "{doc_type:?}: written under {strangers:x?}"
+        );
+    }
+}
+
+/// The deltas one session writing under `peer` sends, one per text.
+fn session_wrote(
+    peer: ambre_core::PeerId,
+    texts: &[&str],
+) -> Vec<ambre_core::Payload<ambre_core::DeltaBytes>> {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(peer, crate::test_entry(peer)));
+    texts
+        .iter()
+        .map(|text| {
+            author
+                .handle_command(TrameCommand::SetCellText {
+                    row: Pos::<Row>::new(0),
+                    col: Pos::<Col>::new(0),
+                    text: (*text).to_owned(),
+                })
+                .update
+                .expect("an edit writes a delta")
+        })
+        .collect()
+}
+
+/// A document cached with both of Alice's deltas and her session, then
+/// identified. The relay replays the first `relayed` of her deltas before
+/// the replay ends. Returns what Logic sent and saved.
+fn reopened(
+    relayed: usize,
+) -> (
+    Vec<SyncCommand>,
+    Vec<PersistWrite>,
+    Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
+    ambre_core::PeerId,
+) {
+    let hers = session_wrote(ALICE, &["one", "two"]);
+    let (mut rig, persist) = unidentified(DocType::Trame);
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: rig.document_id,
+            doc_type: DocType::Trame,
+            snapshot: Some(snapshot_of(&hers).into()),
+            deltas: Vec::new(),
+            sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+        });
+    let peer = rig.state.grant_identity(rig.document_id);
+    for (seq, delta) in hers.iter().take(relayed).enumerate() {
+        receive(&mut rig, delta.clone(), seq as u64 + 1);
+    }
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
+        "sent before the replay was done"
+    );
+    ready(&mut rig);
+    let sent = rig.sync.try_iter().collect();
+    let saved = persist.try_iter().map(|(_, write)| write).collect();
+    (sent, saved, hers, peer)
+}
+
+/// `AUTHOR-028`: what an earlier session wrote past what the relay holds
+/// travels once the replay is done. It is sealed with that session's
+/// nonce and carries its operations alone. The current session is saved
+/// with its nonce at the identity.
+#[test]
+fn an_earlier_sessions_unsent_edits_travel_with_its_nonce() {
+    let (sent, saved, hers, peer) = reopened(1);
+    let unsent: Vec<(
+        ambre_core::Payload<ambre_core::DeltaBytes>,
+        FixedBytes<SessionNonce>,
+    )> = sent
+        .into_iter()
+        .filter_map(|cmd| match cmd {
+            SyncCommand::SendUnsent { payload, nonce, .. } => Some((payload, nonce)),
+            _ => None,
+        })
+        .collect();
+    let [(payload, nonce)] = unsent.as_slice() else {
+        panic!("expected one unsent delta, got {}", unsent.len());
+    };
+    assert_eq!(*nonce, FixedBytes::from_array([7; 16]));
+    assert_eq!(authors(payload), vec![ALICE]);
+    let meta =
+        LoroDoc::decode_import_blob_meta(payload.as_bytes(), false).expect("a readable delta");
+    let first =
+        LoroDoc::decode_import_blob_meta(hers[0].as_bytes(), false).expect("her first delta");
+    assert_eq!(
+        meta.partial_start_vv.get(&ALICE.get()),
+        first.partial_end_vv.get(&ALICE.get()),
+        "the unsent delta does not start where the relay's copy ends"
+    );
+    assert!(
+        saved
+            .iter()
+            .any(|w| matches!(w, PersistWrite::Session { peer: p, .. } if *p == peer)),
+        "the session was not saved at the identity"
+    );
+    assert!(
+        !saved
+            .iter()
+            .any(|w| matches!(w, PersistWrite::ForgetSession { .. })),
+        "a session with unsent edits was forgotten"
+    );
+}
+
+/// `AUTHOR-028`: an earlier session the relay holds whole sends nothing
+/// and is forgotten.
+#[test]
+fn an_earlier_session_the_relay_holds_whole_is_forgotten() {
+    let (sent, saved, _, _) = reopened(2);
+    assert!(
+        !sent
+            .iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
+        "a held session was sent again"
+    );
+    assert!(
+        saved
+            .iter()
+            .any(|w| matches!(w, PersistWrite::ForgetSession { peer } if *peer == ALICE)),
+        "a held session was not forgotten"
+    );
+}

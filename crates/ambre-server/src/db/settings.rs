@@ -32,7 +32,7 @@ pub async fn settings_document(
             .bind(id_to_uuid(*user))
             .fetch_optional(pool)
             .await?;
-    Ok(found.flatten().map(|uuid| PgId(uuid).into()))
+    Ok(found.flatten().map(uuid_row_to_id))
 }
 
 /// Creates the settings document of `user` with its owner row and its first
@@ -62,7 +62,7 @@ pub async fn claim_settings_document(
     };
     if let Some(existing) = current {
         tx.commit().await?;
-        return Ok(SettingsClaim::Existing(PgId(existing).into()));
+        return Ok(SettingsClaim::Existing(uuid_row_to_id(existing)));
     }
     let inserted: Option<uuid::Uuid> = sqlx::query_scalar(
         "INSERT INTO documents (id, owner_id, doc_type) VALUES ($1, $2, 'settings') \

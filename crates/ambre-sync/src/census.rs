@@ -585,7 +585,7 @@ mod tests {
     /// ready, through the loop as a socket frame does.
     fn replayed(state: &mut SyncState, document_id: Id<Document>) {
         if let Some(doc) = state.documents.get_mut(&document_id) {
-            doc.awaiting_initial_hydration = true;
+            doc.awaiting_initial_hydration = InitialReplay::Awaiting;
         }
         state.handle_sync_event(SyncEvent::WsMessage(WsServerMsg::MissingUpdates {
             document_id,

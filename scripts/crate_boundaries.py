@@ -31,6 +31,7 @@ Rust line outside that file spells it above its tests."""
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from pathlib import Path
@@ -132,13 +133,53 @@ def sources(prefixes: tuple[str, ...]) -> list[Path]:
     return found
 
 
+# A module declaration under its attributes, the file its `#[path]` names
+# captured: `#[cfg(test)] #[path = "x_tests.rs"] mod tests;`.
+PATH_DECL = re.compile(r"((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*;")
+PATH_ATTR = re.compile(r'#\[path\s*=\s*"([^"]+)"\]')
+TEST_CFG = re.compile(r"#\[cfg\((?:test|all\(test\b[^\]]*)\)\]")
+
+
+@functools.lru_cache(maxsize=None)
+def path_declarations(stamp: tuple[tuple[Path, int], ...]) -> dict[str, tuple[Path, bool]]:
+    """Each file a `#[path]` declaration of a directory names: the file that
+    declares it, and whether the declaration sits under a test `cfg`. The
+    stamp lists the `.rs` files of the directory with their mtime, so an edit
+    reads the directory again."""
+    declared: dict[str, tuple[Path, bool]] = {}
+    for sibling, _ in stamp:
+        for found in PATH_DECL.finditer(sibling.read_text()):
+            attrs = found.group(1)
+            named = PATH_ATTR.search(attrs)
+            if named:
+                declared.setdefault(named.group(1), (sibling, bool(TEST_CFG.search(attrs))))
+    return declared
+
+
+def path_declaring(path: Path) -> tuple[Path, bool] | None:
+    """The sibling file whose `#[path]` declaration names this file, and
+    whether that declaration sits under a test `cfg`. A `#[path]` in a file
+    outside an inline module is read from the directory of that file."""
+    stamp = tuple((f, f.stat().st_mtime_ns) for f in sorted(path.parent.glob("*.rs")))
+    found = path_declarations(stamp).get(path.name)
+    return found if found is not None and found[0] != path else None
+
+
 def declared_for_tests(path: Path) -> bool:
     """Whether the module this file holds, or a module above it, is declared
     under `#[cfg(test)]` or `#[cfg(all(test, ...))]`. Such a file is test code
-    from its first line."""
+    from its first line. A declaration through `#[path]` counts, so a sibling
+    `x_tests.rs` of `x.rs` is test code."""
     while True:
         if path.name in ("lib.rs", "main.rs"):
             return False
+        by_path = path_declaring(path)
+        if by_path is not None:
+            declaring, for_tests = by_path
+            if for_tests:
+                return True
+            path = declaring
+            continue
         if path.name == "mod.rs":
             name, parent = path.parent.name, path.parent.parent
             outer = [parent / "mod.rs", parent.with_suffix(".rs"), parent / "lib.rs"]

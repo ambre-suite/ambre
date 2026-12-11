@@ -197,7 +197,8 @@ lines. Only the session that hid it can undo it, so a sweep removes it once that
 answers whether a session runs: its own, or one whose user has a session open here. The sweep is
 an ordinary delta, never a step of the history, and a viewer never sweeps.
 
-**Code.** `crates/ambre-crdt/src/history.rs` -- the mirror, the step, its replay and the history.
+**Code.** `crates/ambre-crdt/src/history.rs` -- the step, its replay and the history.
+`crates/ambre-crdt/src/history/record.rs` -- the mirror, and the recorder that reads each commit.
 `crates/ambre-crdt/src/session.rs` -- whether the session that hid a part still runs.
 Each application's handler seals a step per command, reverts and refreshes in its own engine, cited
 from its undo document.

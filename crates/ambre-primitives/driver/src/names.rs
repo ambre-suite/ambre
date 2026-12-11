@@ -54,7 +54,7 @@ const SCROLL_OFFSETS: &[&str] = &["scroll_y", "center", "anchor_y"];
 /// Each view's scroll setter: its file, its name, and the one body that
 /// moves the offset by a step of the model (`KINETIC-001`).
 pub const SCROLL_SETTERS: &[(&str, &str)] = &[
-    ("crates/ambre-prose/src/view/mod.rs", "scroll_by"),
+    ("crates/ambre-prose/src/view/scroll.rs", "scroll_by"),
     ("crates/ambre-toile/src/ui/viewport.rs", "pan_by_screen"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "accumulate"),
     ("crates/ambre-murmure/src/ui/view.rs", "scroll_by"),

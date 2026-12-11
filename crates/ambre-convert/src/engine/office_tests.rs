@@ -1,0 +1,227 @@
+use ambre_core::FileRefusal;
+use ambre_draw::Payload;
+use ambre_prose_form::{FormReport, IrBlock, IrRun, OwnStyle, ProseIr};
+
+use super::*;
+use crate::{Conversion, ConvertError, Converted, decode_answer, encode_request};
+
+fn round_trip(conversion: &Conversion) -> Result<Converted, ConvertError> {
+    decode_answer(&run(&encode_request(conversion)?))
+}
+
+/// The form crosses into the module and back as bytes. It is written as
+/// a Word package, then read back through the same module as the form it
+/// was, with no loss reported.
+#[test]
+fn a_form_written_by_the_module_reads_back_through_it() {
+    let ir = ProseIr {
+        blocks: vec![IrBlock::Paragraph {
+            styled: OwnStyle::Plain,
+            runs: vec![IrRun::plain("hello")],
+        }],
+        ..ProseIr::default()
+    };
+    let form = ambre_prose_form::encode(&ir).expect("the form encodes");
+    let Ok(Converted::Written { file, report }) = round_trip(&Conversion::WriteDocx {
+        form,
+        zone: ambre_prose_form::TimeZone::UTC,
+    }) else {
+        panic!("a write answers a file");
+    };
+    let report: FormReport = ambre_prose_form::decode(&report).expect("the report decodes");
+    assert!(report.entries().is_empty());
+    let Ok(Converted::Form(bytes)) = round_trip(&Conversion::ReadDocx {
+        data: file,
+        zone: ambre_prose_form::TimeZone::UTC,
+    }) else {
+        panic!("a read answers a form");
+    };
+    let (back, _): (ProseIr, FormReport) =
+        ambre_prose_form::decode(&bytes).expect("the form decodes");
+    assert_eq!(back, ir);
+}
+
+/// The form crosses into the module as an OpenDocument text too, and
+/// reads back through the same module as the form it was.
+#[test]
+fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
+    let ir = ProseIr {
+        blocks: vec![IrBlock::Paragraph {
+            styled: OwnStyle::Plain,
+            runs: vec![IrRun::plain("hello")],
+        }],
+        ..ProseIr::default()
+    };
+    let form = ambre_prose_form::encode(&ir).expect("the form encodes");
+    let Ok(Converted::Written { file, report }) = round_trip(&Conversion::WriteOdt {
+        form,
+        zone: ambre_prose_form::TimeZone::UTC,
+    }) else {
+        panic!("a write answers a file");
+    };
+    let report: FormReport = ambre_prose_form::decode(&report).expect("the report decodes");
+    assert!(report.entries().is_empty());
+    let Ok(Converted::Form(bytes)) = round_trip(&Conversion::ReadOdt {
+        data: file,
+        zone: ambre_prose_form::TimeZone::UTC,
+    }) else {
+        panic!("a read answers a form");
+    };
+    let (back, _): (ProseIr, FormReport) =
+        ambre_prose_form::decode(&bytes).expect("the form decodes");
+    assert_eq!(back, ir);
+}
+
+/// A file that is no package answers the reader's refusal as its kind.
+#[test]
+fn noise_is_refused_as_no_package() {
+    assert_eq!(
+        round_trip(&Conversion::ReadDocx {
+            data: Payload::new(b"not a package".to_vec()),
+            zone: ambre_prose_form::TimeZone::UTC,
+        }),
+        Err(ConvertError::Refused(FileRefusal::NotAPackage))
+    );
+}
+
+/// Trame's form of a workbook crosses into the module as bytes and
+/// leaves as an xlsx file. It reads back through the same module as the
+/// form it was. A Trame formula takes its Excel text on the way.
+#[test]
+fn a_book_written_by_the_module_reads_back_through_it() {
+    use ambre_xlsx::book::{Book, BookCell, BookContent, BookSheet};
+    use ambre_xlsx::model::{Value, Visibility};
+    let at = |t: &str| ambre_xlsx::cellref::CellRef::parse(t).unwrap();
+    let shown = BookSheet {
+        name: "Shown".to_owned(),
+        visibility: Visibility::Visible,
+        cells: Vec::new(),
+        merges: Vec::new(),
+        column_widths: Vec::new(),
+        row_heights: Vec::new(),
+        frozen: ambre_xlsx::model::FrozenPane::NONE,
+    };
+    let book = Book {
+        sheets: vec![
+            shown,
+            BookSheet {
+                name: "Data: 2026".to_owned(),
+                visibility: Visibility::Hidden,
+                cells: vec![
+                    BookCell {
+                        at: at("A1"),
+                        content: BookContent::Literal("2.5".to_owned()),
+                        style: ambre_xlsx::model::StyleId::DEFAULT,
+                    },
+                    BookCell {
+                        at: at("A2"),
+                        content: BookContent::Formula {
+                            trame: ambre_core::Validated::parse("=IFS(A1>1,A1)".to_owned()).ok(),
+                            excel: None,
+                            cached: Value::Number(2.5),
+                        },
+                        style: ambre_xlsx::model::StyleId::DEFAULT,
+                    },
+                ],
+                merges: Vec::new(),
+                column_widths: Vec::new(),
+                row_heights: Vec::new(),
+                frozen: ambre_xlsx::model::FrozenPane::NONE,
+            },
+        ],
+        styles: vec![Payload::new(Vec::new())],
+    };
+    let Ok(Converted::WrittenWorkbook { file, report }) = round_trip(&Conversion::WriteXlsx {
+        workbook: crate::encode_workbook(&book).unwrap(),
+    }) else {
+        panic!("a write answers a file");
+    };
+    // The same book leaves as an OpenDocument spreadsheet, and reads back
+    // as the same form the xlsx file reads back as.
+    let Ok(Converted::WrittenWorkbook { file: ods, .. }) = round_trip(&Conversion::WriteOds {
+        workbook: crate::encode_workbook(&book).unwrap(),
+    }) else {
+        panic!("a write answers a file");
+    };
+    let Ok(Converted::Workbook(from_ods)) = round_trip(&Conversion::ReadOds { data: ods }) else {
+        panic!("a read answers a workbook");
+    };
+    let Ok(Converted::Workbook(from_xlsx)) =
+        round_trip(&Conversion::ReadXlsx { data: file.clone() })
+    else {
+        panic!("a read answers a workbook");
+    };
+    let from_ods: (Book, ambre_xlsx::Report) = crate::decode_workbook(&from_ods).unwrap();
+    let from_xlsx: (Book, ambre_xlsx::Report) = crate::decode_workbook(&from_xlsx).unwrap();
+    assert_eq!(from_ods.0, from_xlsx.0);
+    let report: ambre_xlsx::Report = crate::decode_workbook(&report).unwrap();
+    assert_eq!(
+        report.count(
+            ambre_xlsx::report::XlsxConstruct::Sheet,
+            ambre_xlsx::report::Outcome::Approximated
+        ),
+        ambre_core::Count::new(1),
+        "the name Excel refuses is reported"
+    );
+    let Ok(Converted::Workbook(bytes)) = round_trip(&Conversion::ReadXlsx { data: file }) else {
+        panic!("a read answers a workbook");
+    };
+    let (back, _): (Book, ambre_xlsx::Report) = crate::decode_workbook(&bytes).unwrap();
+    let sheet = &back.sheets[1];
+    assert_eq!(sheet.name, "Data_ 2026");
+    assert_eq!(sheet.visibility, Visibility::Hidden);
+    assert_eq!(
+        sheet.cells[0].content,
+        BookContent::Literal("2.5".to_owned())
+    );
+    assert_eq!(
+        sheet.cells[1].content,
+        BookContent::Formula {
+            trame: ambre_core::Validated::parse("=IFS(A1>1,A1)".to_owned()).ok(),
+            excel: ambre_core::Validated::parse("_xlfn.IFS(A1>1,A1)".to_owned()).ok(),
+            cached: Value::Number(2.5),
+        }
+    );
+}
+
+/// An OpenDocument presentation crosses into the module. It comes back
+/// as the deck the PowerPoint reader answers: one slide per page, with
+/// its notes.
+#[test]
+fn an_odp_reads_through_the_module_as_a_deck() {
+    use ambre_pptx::opc::PartName;
+    use ambre_pptx::opc::odf::{OdfType, OdfWriter};
+    let content = concat!(
+        r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" "#,
+        r#"xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" "#,
+        r#"xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" "#,
+        r#"xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" "#,
+        r#"xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0">"#,
+        r#"<office:body><office:presentation><draw:page draw:name="Intro">"#,
+        r#"<draw:frame svg:x="1cm" svg:y="1cm" svg:width="5cm" svg:height="2cm"><draw:text-box><text:p>Hello</text:p></draw:text-box></draw:frame>"#,
+        r#"<presentation:notes><draw:frame presentation:class="notes"><draw:text-box><text:p>Say hi.</text:p></draw:text-box></draw:frame></presentation:notes>"#,
+        r#"</draw:page></office:presentation></office:body></office:document-content>"#,
+    );
+    let mut w = OdfWriter::new(OdfType::PRESENTATION);
+    w.part(
+        PartName::new("content.xml").expect("a part name"),
+        OdfType::XML,
+        Payload::new(content.as_bytes().to_vec()),
+    );
+    let file = w.finish().expect("the package writes");
+    let Ok(Converted::Deck { deck, thumbs }) = round_trip(&Conversion::ReadOdp {
+        data: file.into_role(),
+        bound: ambre_core::Size::new(
+            ambre_core::Px::<ambre_core::Image>::new(4096),
+            ambre_core::Px::<ambre_core::Image>::new(4096),
+        ),
+    }) else {
+        panic!("a read answers a deck");
+    };
+    let read = crate::decode_imported_deck(&deck).expect("the deck decodes");
+    assert_eq!(read.deck.slides.len(), 1);
+    assert_eq!(read.deck.slides[0].name, "Intro");
+    assert_eq!(read.deck.slides[0].notes, "Say hi.");
+    assert_eq!(read.deck.slides[0].items.len(), 1);
+    assert!(thumbs.is_empty());
+}

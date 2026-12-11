@@ -831,7 +831,7 @@ fn total_propagates_an_error_it_cannot_read() {
 
 /// The names the `call_builtin` dispatch answers, read from its `match` arms.
 fn dispatched_names() -> std::collections::BTreeSet<String> {
-    let src = include_str!("mod.rs");
+    let src = include_str!("dispatch.rs");
     let body = src
         .split_once("pub fn call_builtin(")
         .and_then(|(_, rest)| rest.split_once("        _ =>"))
