@@ -208,7 +208,7 @@ fn the_manifest_describes_the_artifact_beside_it() {
     // manifest cannot name a version its artifact does not hold (`SCHEMA-004`).
     assert_eq!(
         manifest.schema_version,
-        ambre_trame::logic::schema::SCHEMA_VERSION
+        ambre_trame::logic::document::schema::SCHEMA_VERSION
     );
 
     // `shape` matches `shape_of` recomputed from the decoded state, which is what

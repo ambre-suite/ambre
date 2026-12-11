@@ -125,7 +125,7 @@ impl TrameState {
     /// paste, an import or a peer. A literal such as `NaN` or `1e999` parses
     /// as such a number.
     pub(super) fn selection_stats(&mut self) -> TrameOutcome {
-        use crate::formula::functions::exact_sum;
+        use crate::logic::formula::functions::exact_sum;
         use crate::message::{CellFloat, Cells, NumericStats};
         use ambre_core::Bounded;
         // Make sure evaluated values are current before reading them.

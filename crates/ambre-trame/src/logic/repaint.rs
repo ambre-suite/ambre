@@ -9,7 +9,7 @@
 // change the state rebuilt every cache for asks for the whole window.
 
 use super::*;
-use crate::formula::ACTIVE_SHEET;
+use crate::logic::formula::ACTIVE_SHEET;
 
 /// What the view repaints after a change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

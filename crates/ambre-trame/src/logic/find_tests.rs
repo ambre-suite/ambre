@@ -2,7 +2,7 @@ use super::{
     CaseMatch, FindText, FoldedNeedle, MatchExtent, Replacement, SourceForm, fold_needle,
     replace_ci, rewrite,
 };
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 
 /// `query` folded by `case`.
 fn needle(query: &str, case: CaseMatch) -> FoldedNeedle {

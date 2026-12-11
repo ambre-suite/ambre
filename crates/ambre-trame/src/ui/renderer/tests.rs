@@ -17,7 +17,7 @@ use ambre_draw::FontContext;
 use ambre_draw::testing::{DrawOp, FixedClock, RecordingSurface};
 
 use super::super::grid::CellData;
-use crate::test_support::{at, rect, span};
+use crate::logic::test_support::{at, rect, span};
 use crate::{Col, Row};
 
 /// A view state large enough to expose several rows/cols, with the given
@@ -29,9 +29,9 @@ fn fixture(cells: &[(u32, u32, &str)]) -> TrameUiState {
             CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
             CellData {
                 text: text.to_owned(),
-                raw: crate::formula::text::CellText::<crate::formula::text::DisplayForm>::new(
-                    text.to_owned(),
-                ),
+                raw: crate::logic::formula::text::CellText::<
+                    crate::logic::formula::text::DisplayForm,
+                >::new(text.to_owned()),
                 ..Default::default()
             },
         );

@@ -304,7 +304,7 @@ impl TrameState {
     /// grid positions).
     pub(super) fn reseed_styles(&mut self) {
         self.style_base = CellStyle {
-            v_align: super::schema::base_v_align(&self.doc),
+            v_align: super::document::schema::base_v_align(&self.doc),
             ..CellStyle::default()
         };
         self.bold.clear();
@@ -320,7 +320,7 @@ impl TrameState {
         };
         let (shown, read) = super::cells::shown_cells(&self.index, entries.iter());
         // A key no build writes is said, never read in silence (`TRAME-248`).
-        if read == crate::model::LineRead::Skipped {
+        if read == crate::logic::document::LineRead::Skipped {
             self.note_unreadable_key();
         }
         for (cell, _, value) in shown {
@@ -393,7 +393,7 @@ impl TrameState {
         match style.format {
             CellFormat::Text => text,
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
-            _ => match crate::formula::types::finite_number(&text) {
+            _ => match crate::logic::formula::types::finite_number(&text) {
                 Some(v) => format_number(v, style, forms),
                 None => text,
             },

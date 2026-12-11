@@ -25,7 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-064` | `INV` | A formula using a name MUST read the cells the name covers now, not the values they held when it was defined. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it edits a covered cell and reads the new total | none | verified |
 | `TRAME-067` | `INV` | A name reaching another sheet MUST survive that sheet being renamed. | this spec section 5 | `ambre_trame::logic::tests::group1::name_on_another_sheet_survives_its_rename` | none | verified |
 | `TRAME-063` | `IO` | A name MUST survive closing and reopening the document. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it runs over a snapshot export and import | none | verified |
-| `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::formula::parser::tests::undefined_name_is_error` | none | verified |
+| `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::logic::formula::parser::tests::undefined_name_is_error` | none | verified |
 | `TRAME-068` | `CONC` | Two users defining the same name at once MUST converge on one definition. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines and removals of one name, the named-range map compared on both peers | none | verified |
 
 ### 1.2 Give a range a name

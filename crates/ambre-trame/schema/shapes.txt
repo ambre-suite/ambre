@@ -8,7 +8,7 @@
 # of a binary register, so a field added, dropped, reordered or retyped moves
 # it.
 #
-# Written by `logic::schema_shape`, which fails when a build's shape leaves the
+# Written by `logic::document::schema_shape`, which fails when a build's shape leaves the
 # section frozen for its version. A shape that moves needs a raised
 # `SCHEMA_VERSION` and a new section below, never an edit to the section above:
 # a section is the record of what that version wrote.

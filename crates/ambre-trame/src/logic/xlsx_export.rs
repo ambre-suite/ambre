@@ -8,8 +8,8 @@
 use super::cells::SheetLines;
 use super::xlsx::{SheetFile, break_dangling, failed, verbatim_formula};
 use super::*;
-use crate::formula::text::CellText;
-use crate::formula::types::FormulaError;
+use crate::logic::formula::text::CellText;
+use crate::logic::formula::types::FormulaError;
 use crate::message::{TrameConstruct, TrameReport};
 use ambre_bus::interop::{Direction, Outcome};
 use ambre_core::Payload;

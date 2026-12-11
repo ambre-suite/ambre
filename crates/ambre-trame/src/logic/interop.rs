@@ -11,8 +11,8 @@
 // invariant).
 
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::text::CellText;
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::text::CellText;
 use crate::message::{TrameConstruct, TrameReport};
 use crate::message::{TrameExport, TrameImport};
 use crate::{CsvDelimiter, TOTAL_COLS, TOTAL_ROWS};

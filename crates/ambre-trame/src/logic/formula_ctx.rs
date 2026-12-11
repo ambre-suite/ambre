@@ -2,8 +2,8 @@
 //! engine index, and a defined name to its target.
 
 use crate::DefinedName;
-use crate::formula::{EngineSheet, FormulaCtx, NameTarget};
-use crate::hash::HashMap;
+use crate::logic::formula::{EngineSheet, FormulaCtx, NameTarget};
+use crate::logic::hash::HashMap;
 use crate::message::{SheetName, SheetNameKey};
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet};

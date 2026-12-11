@@ -4,5 +4,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let _ = ambre_trame::formula::parser::parse_formula(text);
+    let _ = ambre_trame::logic::formula::parser::parse_formula(text);
 });

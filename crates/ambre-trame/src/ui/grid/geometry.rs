@@ -2,7 +2,7 @@
 // TrameUiState: pixel/axis geometry, hit-testing, merge and fill-handle rectangles.
 
 use super::*;
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 use crate::{COL_WIDTH, ROW_HEIGHT};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, Surface, View};
@@ -44,7 +44,7 @@ impl TrameUiState {
         // A literal the engine would read as a number aligns as one until the
         // pack confirms it.
         entry.numeric = crate::message::CellValueKind::from_bool(
-            !is_formula && crate::formula::types::finite_number(&text).is_some(),
+            !is_formula && crate::logic::formula::types::finite_number(&text).is_some(),
         );
         entry.text = if is_formula { String::new() } else { text };
         // The shown value is now optimistic: a formula awaits recompute, and a

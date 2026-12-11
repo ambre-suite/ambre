@@ -20,8 +20,8 @@ use ambre_core::index::Len;
 use super::line_cells;
 use super::remote::{LocalNote, Readers};
 use super::*;
-use crate::formula::engine::Removal;
-use crate::model::{Axes, Slot, SweepLeft, Swept, UidLeft};
+use crate::logic::document::{Axes, Slot, SweepLeft, Swept, UidLeft};
+use crate::logic::formula::engine::Removal;
 
 /// The elements one slice of a sweep removes at most, both axes and every
 /// sheet together. A slice of this many rows on the sheet of 10k formulas

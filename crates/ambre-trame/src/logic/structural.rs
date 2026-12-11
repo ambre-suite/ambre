@@ -7,12 +7,12 @@
 
 use super::line_cells;
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::SheetQualifier;
-use crate::formula::engine::Carry;
-use crate::formula::identity::{self, AxisEdit, LineEdit};
-use crate::formula::text::{CellText, StoredForm};
-use crate::model::{Axes, CellKey, Removed};
+use crate::logic::document::{Axes, CellKey, Removed};
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::SheetQualifier;
+use crate::logic::formula::engine::Carry;
+use crate::logic::formula::identity::{self, AxisEdit, LineEdit};
+use crate::logic::formula::text::{CellText, StoredForm};
 use ambre_core::index::{Len, Pos, Span};
 
 impl TrameState {

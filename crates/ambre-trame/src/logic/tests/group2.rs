@@ -944,7 +944,7 @@ fn delete_selected_rows_reaches_peers_whole() {
 /// height and its filter mark go with it, as a deleted column's width does.
 #[test]
 fn deleted_line_leaves_no_formatting() {
-    use crate::logic::schema::{SheetContainer, SheetRoot};
+    use crate::logic::document::schema::{SheetContainer, SheetRoot};
     let mut state = TrameState::new();
     for r in 0..3 {
         state.handle_command(TrameCommand::SetCellText {

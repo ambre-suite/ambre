@@ -103,7 +103,7 @@ fn a_freeze_reaches_a_peer_and_one_undo_takes_it_back() {
 fn a_freeze_writes_the_frozen_pane_alone() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     for (row, col) in [(0, 0), (4, 2)] {
         state.handle_command(TrameCommand::SetCellText {

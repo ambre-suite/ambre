@@ -1,5 +1,5 @@
 use super::*;
-use crate::formula::types::FormulaError;
+use crate::logic::formula::types::FormulaError;
 use std::cmp::Ordering;
 
 /// One value of every kind the comparator meets, a NaN among the numbers.

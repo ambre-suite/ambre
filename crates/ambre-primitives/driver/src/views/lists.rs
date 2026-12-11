@@ -182,10 +182,14 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
         "crate::message::picture",
         "the decoded or printed picture a block draws, shared and read-only",
     ),
-    ("ambre-trame", "crate::dimensions", "the sheet's dimensions"),
     (
         "ambre-trame",
-        "crate::hash",
+        "crate::logic::document::dimensions",
+        "the sheet's dimensions",
+    ),
+    (
+        "ambre-trame",
+        "crate::logic::hash",
         "the hash table type, which holds no state of its own",
     ),
     (
