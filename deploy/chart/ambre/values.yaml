@@ -37,6 +37,15 @@ relay:
   # The development mode of the relay: its fallback credentials and the
   # sign-in by bare name of a client built with it. Never in a deployment.
   devMode: false
+  # The bytes each account may store: its snapshots, deltas and media. Empty
+  # sets no cap, and the relay refuses no write for its size (`SRV-384`).
+  # Quote the figure, for example "209715200": Helm writes a large unquoted
+  # number in exponent form, which the relay refuses at its start.
+  storageCapBytes: ""
+  # How many days the relay keeps a Prose, Trame or Toile document after its
+  # creation. Empty keeps each one (`SRV-387`). A value set or shortened on a
+  # running release deletes nothing before seven days have passed (`SRV-388`).
+  documentRetentionDays: ""
   resources: {}
 
 # The SFU. One pod, on the network of its node, so the address it announces

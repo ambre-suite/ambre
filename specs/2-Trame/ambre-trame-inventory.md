@@ -16,22 +16,20 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `trame-autofill` | A user types 1 and 2, grabs the small square at the corner of the selection and drags down. | implemented | 11 |  |
-| `trame-cell-merges` | A user joins a rectangle of cells into one block. | implemented | 45 |  |
 | `trame-context-menu` | A user right-clicks. | implemented | 13 |  |
 | `trame-find-replace` | A user looks for a value in a sheet of 100 000 rows. | implemented | 6 |  |
-| `trame-formula-engine` | A user types `=SUM(A1:A3)*2`. | implemented | 50 |  |
 | `trame-named-ranges` | A user gives a range a name -- `TOTAL` for `A1:A3` -- and writes `=SUM(TOTAL)` instead of the coordinates. | implemented | 10 |  |
 | `trame-pdf-export` | Trame's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination that cuts a grid into pages, and the persisted page setup. | implemented | 19 |  |
 | `trame-resize` | A user drags the boundary of a column header and the column takes the new width, for everyone. | implemented | 13 |  |
 | `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 43 |  |
-| `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | implemented | 24 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 25 |  |
-| `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | implemented | 17 |  |
 | `trame-cell-editing` | A user types into a cell. | partial | 48 |  |
+| `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 45 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 15 |  |
 | `trame-cell-styles` | A user selects a range and presses Bold. | partial | 30 |  |
 | `trame-clipboard` | A user selects a thousand rows, scrolls past them and copies. | partial | 10 |  |
 | `trame-engine` | A user types into a cell, and every value that depended on it changes before the next frame. | partial | 29 |  |
+| `trame-formula-engine` | A user types `=SUM(A1:A3)*2`. | partial | 50 |  |
 | `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 37 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 24 |  |
 | `trame-headers` | Two fixed strips name the rows and the columns, show where the selection is, and carry the gestures that act on a whole axis. | partial | 13 |  |
@@ -39,6 +37,8 @@
 | `trame-number-formats` | A user picks Percent. | partial | 22 |  |
 | `trame-selection` | A user points at a cell, sweeps a rectangle, adds a second one with a modifier, or takes a whole column from its header. | partial | 15 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 37 |  |
+| `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | partial | 24 |  |
+| `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**25 features: 12 implemented, 13 partial, 0 design-only. 652 contract rows, 0 loose.**
+**25 features: 8 implemented, 17 partial, 0 design-only. 652 contract rows, 0 loose.**

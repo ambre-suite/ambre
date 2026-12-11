@@ -102,6 +102,13 @@ pub struct Config {
     /// broadcast + Redis presence-hash write, mirroring `delta_max_size` for the
     /// durable `Update` path.
     pub ephemeral_max_size: ambre_core::Count<ambre_core::Octets>,
+    /// The bytes each account may store, read from `STORAGE_CAP_BYTES`. Unset
+    /// unless the operator sets it (`SRV-384`, `SRV-385`).
+    pub storage_cap: crate::storage_cap::StorageCap,
+    /// How long the instance keeps a Prose, Trame or Toile document, read
+    /// from `DOCUMENT_RETENTION_DAYS`. Unset unless the operator sets it
+    /// (`SRV-387`, `SRV-389`).
+    pub retention: crate::retention::Retention,
     /// The signalling socket of the SFU, which each admission to a call names, read from
     /// `CALL_SFU_URL`. `None` when the deployment runs no SFU: a client then opens none.
     pub call_sfu: Option<ambre_core::Validated<ambre_protocol::signaling::SfuSocket>>,
@@ -265,6 +272,8 @@ impl Default for Config {
             ws_msg_rate_per_sec: Bounded::default(),
             ws_msg_burst: Bounded::default(),
             ephemeral_max_size: ambre_core::Count::<ambre_core::Octets>::new(64 * 1024),
+            storage_cap: crate::storage_cap::StorageCap::Unset,
+            retention: crate::retention::Retention::Unset,
             call_sfu: None,
             call_state_ttl: TimeSpan::<Sec>::new(60),
             call_heartbeat: TimeSpan::<Sec>::new(20),

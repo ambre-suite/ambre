@@ -481,7 +481,7 @@ fn a_file_with_no_record_leaves_the_document_alone() {
 }
 
 /// An empty field writes nothing: a second import into the same sheet leaves
-/// the value under its hole (`TRAME-IO-038`).
+/// the value under its hole.
 #[test]
 fn an_empty_field_keeps_the_cell_under_it() {
     let mut state = TrameState::new();
@@ -498,7 +498,7 @@ fn an_empty_field_keeps_the_cell_under_it() {
 
 /// The three separators detection knows, and one it does not. A separator
 /// inside a quoted field does not count. A pipe lands in columns only when
-/// the caller names it (`TRAME-IO-035`).
+/// the caller names it.
 #[test]
 fn a_separator_outside_the_three_is_named_by_the_caller() {
     let mut state = TrameState::new();

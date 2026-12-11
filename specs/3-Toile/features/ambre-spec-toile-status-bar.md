@@ -23,7 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-053` | `OBS` | With a selection, the band MUST show how many elements are selected, as `1 selected` or `3 selected`. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 selected` caption; `::single_element_shows_count_and_bounds` -- the `1 selected` one; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 selected` caption | none | verified |
 | `TOILE-UI-106` | `OBS` | The bounds MUST appear from one element up, as the corner, then the width by the height, with a middle dot between the three parts. | this spec section 3 | `ambre_toile::ui::status::tests::single_element_shows_count_and_bounds` -- a one-element reply shows its own box; `::multi_element_shows_count_and_bounds` -- the union of three; `ambre_toile::tests::chrome_ui::single_selection_shows_count_and_bounds` -- wasm tier: the mounted band shows `1 item` and the box, and nothing else | none | verified |
 | `TOILE-UI-107` | `OBS` | With no selection, the band MUST show how many elements the board holds, as `0 items`, `1 item` or `12 items`, and no box. | this spec section 3 | `ambre_toile::ui::status::tests::no_selection_counts_the_items_of_the_board` -- the three captions, and no box even when the reply carries one; `ambre_toile::tests::chrome_ui::no_selection_counts_the_items_of_the_board` -- wasm tier: the mounted band shows `12 items` alone beside the zoom and frame-rate chips; `ambre_toile::logic::convergence_tests::the_board_count_counts_every_element_of_the_board` -- the count covers the board, off-screen included | none | verified |
-| `TOILE-UI-054` | `OBS` | A world value MUST read as the nearest whole number, and a value that rounds to zero MUST read `0`. | this spec section 3 | `ambre_toile::ui::status::tests::world_values_read_as_whole_numbers` -- a fraction of each part rounds, and a value just below zero reads `0`; `::multi_element_shows_count_and_bounds` -- a whole value | none | verified |
+| `TOILE-UI-054` | `OBS` | A world value MUST read as the nearest whole number, and a value that rounds to zero MUST read `0`. | this spec section 3, how a number reads | `ambre_toile::ui::status::tests::world_values_read_as_whole_numbers` -- a fraction of each part rounds, and a value just below zero reads `0`; `::multi_element_shows_count_and_bounds` -- a whole value | none | verified |
 
 ### 1.2 Ask for the aggregates
 
@@ -122,9 +122,9 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 | the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers Fit to window and, while something is selected, the zoom to the selection (`CHROME-271`) |
 | the frame chip | the frame rate, expanding on click into the frame timings |
 
-**How a number reads.** Each value shows as the nearest whole number, as the chrome mockup writes
-`220 x 120` (`TOILE-UI-054`). A board unit is coarse, so a fraction is the noise of a drag or a
-zoom.
+**How a number reads.** Each value shows as the nearest whole number, such as `220 x 120`
+(`TOILE-UI-054`). A board unit is coarse, so a fraction is the noise of a drag or a zoom. A whole
+number also keeps the width of the band still. The owner kept whole numbers on 2026-12-10.
 
 **What the user sees with nothing selected.** The band counts the board, as the owner ruled on
 2026-12-03: `12 items`, and no box (`TOILE-UI-107`). A selection reads `3 selected` instead, so the
@@ -141,8 +141,9 @@ two counts never read alike. A lone element shows its own box, as the chrome moc
 | The Logic thread computes the aggregates | unioning the visible bounds on the UI thread | it answers for the visible part alone, and a selection can be far larger than the viewport. Sending the elements up instead would move the whole selection across a queue to compute two numbers |
 | An empty id list means the whole board | a second command for the board extent | it is a second walk to keep in step with the first, over the same cache. A fit needs the extent of a board the UI has never seen, and one command answers both questions |
 | The band shows the box of a lone element | showing the bounds from two elements up | the chrome mockup, authoritative since the owner's ruling of 2026-12-01, draws the box of one item, and the position and the size of one element are what a user reads to place it exactly. The band keeps its width: the box replaces nothing |
-| A world value carries at most one decimal | the full value | the digit count changes with the value, so the band jitters in width under a moving selection |
-| A world value carries at most one decimal | a fixed two decimals | the width is stable but the second digit is noise: board coordinates are coarse, and it moves without telling the user anything |
+| A world value reads as a whole number | the full value | the digit count changes with the value, so the band jitters in width under a moving selection |
+| A world value reads as a whole number | a fixed two decimals | the width is stable but the second digit is noise: board coordinates are coarse, and it moves without telling the user anything |
+| A world value reads as a whole number | at most one decimal | the band widens each time a decimal shows, and a tenth of a board unit is finer than a drag places by hand |
 | The request carries the ids | letting the Logic thread track the selection | it would give two sources for one list. The selection is the UI thread's and it is the only place that knows it, unlike a grid where the Logic thread already tracks a rectangle for its own commands |
 | The UI thread asks the Logic thread for the count of the board | counting the elements the UI thread holds | it holds the culled viewport alone, so the count would move with a pan. The empty id list already asks the Logic thread for the whole board |
 | With nothing selected the band counts the board | an empty band, the rule before 2026-12-03 | the owner ruled the count of the board in: an empty band says nothing, and the mockup draws both captions |

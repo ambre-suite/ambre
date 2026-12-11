@@ -221,12 +221,37 @@ tells a member which of the two it applies, so the client shows them before a re
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `SRV-377` | `POST` | The relay MUST answer the limits of the instance to an authenticated caller: the cap and the bytes the cap counts for that caller when the instance sets a cap, and the retention when it sets one. | this spec section 3, the limits of an instance; `ambre-spec-zero-knowledge.md`, `ZK-061` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-378` | `FRAME` | On an instance that sets neither a cap nor a retention, the answer of the limits MUST carry no limit. | this spec section 3, the limits of an instance; `SRV-377` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-379` | `POST` | On an instance that sets a retention, a listing of a user's documents MUST send the expiry time of each Prose, Trame and Toile document as a whole number of Unix milliseconds, read on the relay's clock. It MUST send none for another kind, or on an instance that sets no retention. | this spec section 3, the limits of an instance; `SRV-243` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-380` | `FAIL` | Given a write that the cap refuses, the relay MUST name the refusal by the code of the cap, from the closed set of `SRV-182`, on a REST answer and on the socket alike. | this spec section 3, the limits of an instance; `SRV-182` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-381` | `FAIL` | Given a document the retention deleted, the relay MUST answer as for a document it never held, to a former member and to a stranger alike. | this spec section 3, the limits of an instance; `SRV-005` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-382` | `FRAME` | The retention MUST NOT delete a document that is not a Prose, a Trame or a Toile document: a settings document, a profile, a space, a `meta` and a Murmure channel never expire. | this spec section 3, the limits of an instance; `SRV-379` | not built | unbuilt -- lands with the `An operator sets how long the instance keeps a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-377` | `POST` | The relay MUST answer the limits of the instance to an authenticated caller: the cap and the bytes the cap counts for that caller when the instance sets a cap, and the retention when it sets one. | this spec section 3, the limits of an instance; `ambre-spec-zero-knowledge.md`, `ZK-061` | `ambre_server::routes::tests::handler_tests::the_limits_answer_names_the_cap_the_count_and_the_retention` -- database tier: under a cap and a retention, the answer is the cap, the bytes of the caller's one delta and the retention in seconds | none | verified |
+| `SRV-378` | `FRAME` | On an instance that sets neither a cap nor a retention, the answer of the limits MUST carry no limit. | this spec section 3, the limits of an instance; `SRV-377` | `ambre_server::routes::tests::handler_tests::an_instance_with_no_limit_answers_none` -- database tier: with neither limit set, the answer is an empty object | none | verified |
+| `SRV-379` | `POST` | On an instance that sets a retention, a listing of a user's documents MUST send the expiry time of each Prose, Trame and Toile document as a whole number of Unix milliseconds, read on the relay's clock. It MUST send none for another kind, or on an instance that sets no retention. | this spec section 3, the limits of an instance; `SRV-243` | `ambre_server::routes::tests::handler_tests::a_listing_dates_the_expiry_of_each_document_that_expires` -- database tier: a Prose row expires at its creation plus the retention, to the millisecond, a Murmure row carries no expiry, and with no retention no row does | none | verified |
+| `SRV-380` | `FAIL` | Given a write that the cap refuses, the relay MUST name the refusal by the code of the cap, from the closed set of `SRV-182`, on a REST answer and on the socket alike. | this spec section 3, the limits of an instance; `SRV-182` | `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- database tier: the REST answer reads `STORAGE_FULL`; `ambre_server::ws::handler::message::hot_tail_tests::a_delta_past_the_cap_is_refused_on_the_socket_by_its_code` -- database tier: the socket names the delta and the same code, and the delta takes no row | none | verified |
+| `SRV-381` | `FAIL` | Given a document the retention deleted, the relay MUST answer as for a document it never held, to a former member and to a stranger alike. | this spec section 3, the limits of an instance; `SRV-005` | `ambre_server::routes::tests::handler_tests::an_expired_document_answers_as_one_never_held` -- database tier: a document the retention pass deleted answers its former owner with the status and the body an unknown identifier answers a stranger | none | verified |
+| `SRV-382` | `FRAME` | The retention MUST NOT delete a document that is not a Prose, a Trame or a Toile document: a settings document, a profile, a space, a `meta` and a Murmure channel never expire. | this spec section 3, the limits of an instance; `SRV-379` | `ambre_server::retention::db_tests::only_prose_trame_and_toile_documents_expire` -- database tier: a Murmure and a settings document past the retention stay, and a Toile document of the same age goes | none | verified |
+
+### 1.10 An operator caps the bytes each account stores
+
+An operator may cap the bytes each account stores. The cap is an option of the install, unset
+unless the operator sets it.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-383` | `POST` | The bytes the cap counts for an account MUST be the sum of the snapshots, the deltas and the media of every document it owns, Murmure documents included. | this spec section 3, the limits of an instance; `ZK-061` | `ambre_server::db::storage::tests::the_cap_counts_every_blob_of_every_document_an_account_owns` -- database tier: a snapshot, a delta and a channel attachment of one owner sum to its count, and a document of another account adds nothing | none | verified |
+| `SRV-384` | `FAIL` | Given a cap, the relay MUST refuse a snapshot, a media upload or a delta that takes the owner of its document past the cap, whoever writes it. The owner MAY pass the cap by the deltas its other sockets admit within the age of `ambre-spec-budgets.md section 8`. | this spec section 3, the limits of an instance; `SRV-383` | `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- database tier: an editor who owns nothing is refused a snapshot one byte past the cap of the owner, under `STORAGE_FULL`, and one that reaches it passes; `ambre_server::storage_cap::db_tests::a_write_past_the_cap_of_the_owner_is_refused` -- database tier: a request one byte past the cap is refused, and a socket counts the deltas it admits, so a burst is refused once it passes; `ambre_server::storage_cap::tests::a_cap_refuses_the_write_that_passes_it` | none | verified |
+| `SRV-385` | `FRAME` | An unset cap MUST refuse no write and read no count. | this spec section 3, the limits of an instance; `SRV-384` | `ambre_server::storage_cap::db_tests::an_unset_cap_reads_nothing_and_refuses_nothing` -- database tier: a write of any size passes on a closed pool, on a request and on a socket alike; `ambre_server::storage_cap::tests::an_unset_cap_admits_every_write` | none | verified |
+| `SRV-386` | `FAIL` | Given an account past the cap, as a cap lowered on a running instance leaves it, the relay MUST refuse each write that adds to it and MUST keep every blob it holds. | this spec section 3, the limits of an instance; `SRV-384` | `ambre_server::storage_cap::db_tests::a_cap_lowered_below_an_account_refuses_and_deletes_nothing` -- database tier: an owner holding twice the cap is refused a write of one byte, and the count it holds is unchanged after the refusal; `ambre_server::storage_cap::tests::a_cap_refuses_the_write_that_passes_it` | none | verified |
+| `SRV-390` | `POST` | Given a cap, the relay MUST measure at its start each blob whose size no write recorded, from the head of its object, so the count holds every byte an account owns. | this spec section 3, the limits of an instance; `SRV-383` | `ambre_server::storage_cap::db_tests::a_start_under_a_cap_measures_each_blob_no_write_sized` -- database tier: a snapshot recorded with no cap and a delta object from before the sizes are measured, and the count then holds both | none | verified |
+| `SRV-391` | `FRAME` | While the measure of `SRV-390` runs, the relay MUST count a blob not yet measured as zero bytes, in a refusal and in the answer of the limits alike. | this spec section 3, the limits of an instance; `SRV-390` | `ambre_server::storage_cap::db_tests::a_start_under_a_cap_measures_each_blob_no_write_sized` -- database tier: before the measure, the count reads zero and a write up to the cap passes | none | verified |
+
+### 1.11 An operator sets how long the instance keeps a document
+
+An operator may set how long the instance keeps a document. The retention is an option of the
+install, unset unless the operator sets it.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-387` | `POST` | Given a retention, the relay MUST delete each Prose, Trame and Toile document once its expiry has passed, its objects included, through the delete path of `SRV-165`. | this spec section 3, the limits of an instance; `SRV-057` | `ambre_server::retention::db_tests::an_expired_document_goes_with_its_objects` -- database tier: a Prose document past its expiry goes with its object, and a younger Trame document keeps its row and its object | none | verified |
+| `SRV-388` | `POST` | The expiry of a document MUST be the later of its creation plus the retention, and the time the retention took its value plus the warning window of `ambre-spec-budgets.md section 8`. | this spec section 3, the limits of an instance; `SRV-387` | `ambre_server::retention::db_tests::a_retention_set_on_a_running_instance_waits_out_the_warning_window` -- database tier: a document past the retention stays inside the window, a start with the same value keeps the time, a new value moves it, and past the window the document goes; `ambre_server::retention::tests::a_retention_deletes_nothing_inside_the_window_after_its_change` | none | verified |
+| `SRV-389` | `FRAME` | An unset retention MUST delete no document. | this spec section 3, the limits of an instance; `SRV-387` | `ambre_server::retention::db_tests::an_unset_retention_deletes_nothing` -- database tier: with no retention the record is cleared, and a document of any age keeps its row and its object; `ambre_server::retention::tests::a_setting_reads_as_whole_days_or_no_retention` | none | verified |
 
 * **Budget.** the per-operation targets of `ambre-spec-budgets.md section 3`, and the roughly
   50 KB per open document of `ambre-spec-budgets.md section 6`. No bench measures the relay: each
@@ -235,7 +260,7 @@ tells a member which of the two it applies, so the client shows them before a re
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 148 `verified`, 1 `human-review`, 13 `unimplemented`. A request test drives what
+* **Verification.** 163 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -362,10 +387,39 @@ removal.
 the instance keeps a document. Both are options of the install, off unless set. The relay answers
 the two to any member who asks (`SRV-377`), and nothing when neither is set (`SRV-378`).
 
-The retention applies to Prose, Trame and Toile documents alone (`SRV-382`). A settings document,
+The retention applies to Prose, Trame and Toile documents alone (`SRV-382`). The relay deletes an
+expired document through the delete path an owner takes, so no row outlives its objects
+(`SRV-387`). An unset retention deletes nothing (`SRV-389`).
+
+A document expires at the later of two times (`SRV-388`). The first is its creation plus the
+retention. The second is the time the retention took its value, plus the warning window. So an
+operator who sets or shortens the retention on a running instance deletes nothing at once. Each user
+keeps the warning window to export what has passed the new retention. A start with the same value
+keeps the earlier time.
+
+ A settings document,
 a profile, a space, a `meta` and a channel hold the account and the conversations, so none of them
 expires. A listing sends the expiry time beside the update time, on the same clock (`SRV-379`). So
 the client dates a document without computing a deletion the relay schedules.
+
+The cap counts every blob of every document an account owns: its snapshots, its deltas and its
+media (`SRV-383`). The relay stores each blob, so it knows each length already. A write adds to the
+owner of its document, whoever writes it (`SRV-384`). An unset cap reads no count (`SRV-385`).
+
+An operator may change the cap on a running instance. A raised cap admits at once. A lowered cap
+deletes nothing, and an account past it keeps every blob. Each write that adds to it is refused
+until its owner deletes enough (`SRV-386`). Only the owner knows what to keep, so the relay never
+chooses a blob to drop.
+
+A request reads the count once. A socket reads it once per the age of `ambre-spec-budgets.md section
+8`, and adds each delta it admits. So several sockets of one owner may pass the cap by the deltas
+each admits within that age (`SRV-384`). The cap bounds a quota, not a secret, and the overshoot is
+bounded.
+
+The relay records a snapshot with the length the store holds, so a cap trusts no length a client
+declares. A snapshot recorded with no cap, and a delta object older than the sizes, carry no size.
+A start under a cap measures each of them from the head of its object (`SRV-390`). Until it ends,
+such a blob counts zero (`SRV-391`).
 
 A write over the cap fails under a code of its own (`SRV-380`). The client knows its role in the
 document. So one code serves both cases: the cap of the user, and the cap of another owner. A

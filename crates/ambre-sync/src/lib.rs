@@ -477,8 +477,9 @@ enum SyncEvent {
         id: Seq<Request>,
         documents: Vec<DocumentSummary>,
         /// The document of each entry that did not read, dropped from the
-        /// list (`SYNC-338`).
+        /// list (`SYNC-342`).
         unreadable: Vec<Option<Id<Document>>>,
+        limits: ambre_bus::InstanceLimits,
     },
     DocumentCreated {
         id: Seq<Request>,
@@ -901,6 +902,12 @@ enum SyncEvent {
         document_id: Id<Document>,
         snapshot_id: Id<Snapshot>,
     },
+    /// The relay refused an upload of `document_id` on the storage cap of
+    /// its owner. The worker keeps it to send again (`SYNC-341`).
+    UploadCapped {
+        document_id: Id<Document>,
+        upload: CappedUpload,
+    },
     /// A snapshot a peer announced was fetched, or could not be (`None`). Only
     /// its contents reaching the Logic thread make it a known parent
     /// (`SYNC-030`).
@@ -944,8 +951,31 @@ impl SyncEvent {
 // Per-document sync session
 // -----------------------------------------------------------------------------
 
+/// An upload the storage cap refused, as the worker sends it again
+/// (`SYNC-341`).
+#[derive(Debug)]
+pub(crate) enum CappedUpload {
+    /// A snapshot that folds in every delta up to `covered_seq`.
+    Snapshot {
+        payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+        covered_seq: Seq<Relay>,
+    },
+    /// A file the request `id` asked for, unsealed.
+    Media {
+        id: Seq<Request>,
+        data: ambre_core::Payload<ambre_core::MediaBytes>,
+    },
+}
+
 struct SyncDocumentState {
     document_id: Id<Document>,
+    /// The deltas the storage cap held, unsealed and in order: the one the
+    /// relay refused and every later one. `None` while the cap holds nothing
+    /// (`SYNC-338`).
+    capped: Option<Vec<pipeline::UpdateFrame>>,
+    /// The snapshot and the files the storage cap refused, kept to send
+    /// again once it has room (`SYNC-341`). The newest snapshot alone.
+    capped_uploads: Vec<CappedUpload>,
     doc_key: DocumentKey,
     /// Document kind, used for lazy server creation on the first outbound update.
     doc_type: DocType,
@@ -1319,6 +1349,8 @@ impl SyncDocumentState {
             existence,
             creating: false,
             pending_updates: Vec::new(),
+            capped: None,
+            capped_uploads: Vec::new(),
             pending_uploads: Vec::new(),
             pending_invites: Vec::new(),
             current_snapshot_id,
@@ -2296,6 +2328,7 @@ impl SyncState {
                 document_id,
                 applied_seq,
             } => self.handle_release_document(document_id, applied_seq),
+            SyncCommand::DropCapped { document_id } => self.drop_capped(document_id),
             SyncCommand::SendUpdate {
                 document_id,
                 payload,

@@ -73,9 +73,9 @@ pub use outbox::{Lane, Outbox, SendOutcome};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{
-    Confidential, DocumentSummary, DraftKey, KeySetup, MemberInfo, MemberStanding, Plaintext,
-    RecipientKeys, RecoveryWords, Request, RestCommand, RestEvent, RowPlace, SealedRow, UserInfo,
-    next_request,
+    Confidential, DocumentSummary, DraftKey, InstanceLimits, KeySetup, MemberInfo, MemberStanding,
+    Plaintext, RecipientKeys, RecoveryWords, Request, RestCommand, RestEvent, RowPlace, SealedRow,
+    StorageUse, UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

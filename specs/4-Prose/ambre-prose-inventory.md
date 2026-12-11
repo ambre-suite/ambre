@@ -16,6 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 38 |  |
+| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 15 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
@@ -23,25 +24,24 @@
 | `prose-images` | A picture in the document. | implemented | 69 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 104 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 17 |  |
-| `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 60 | 1 |
-| `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 11 |  |
 | `prose-ruler` | A horizontal scale above the page, carrying three handles. | implemented | 13 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
+| `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 47 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 46 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | implemented | 86 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 27 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-clipboard` | Copy, cut and paste. | partial | 30 |  |
-| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | partial | 17 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 31 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 50 |  |
+| `prose-pagination` | A document becomes a sequence of measured pages. | partial | 61 | 1 |
+| `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
-| `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | partial | 15 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 87 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 47 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**28 features: 18 implemented, 9 partial, 1 design-only. 928 contract rows, 1 loose.**
+**28 features: 17 implemented, 10 partial, 1 design-only. 931 contract rows, 1 loose.**

@@ -139,9 +139,11 @@ lint-wasm:
 # integration tests included: those sign in by a bare name to reach a session.
 
 # native tier: the whole workspace, fixture belts and PDF export included, on
-# native x86_64, in one build.
+# native x86_64, in one build. The call simulation of `ambre-sfu` is left to
+# `test-sim`, which CI runs on a runner of its own. libtest reads `--skip` as a
+# substring of the test path, and `ambre-sfu` holds the one module named `sim`.
 test-native:
-    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens,ambre-canvas/shaders
+    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens,ambre-canvas/shaders -- --skip sim::
     cargo test -p ambre-crypto -p ambre-sync --tests --features ambre-sync/dev-login
     just fixtures-check
     just tokens-check
@@ -314,9 +316,14 @@ write-cost runs="1":
 test-db-cluster:
     REDIS_URL="redis+cluster://127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003" just test-db
 
+# The call simulation of `ambre-sfu`, which `test-native` skips: every test of
+# its `sim` module, the guard of one path per seed in two processes included.
+test-sim:
+    cargo test -p ambre-sfu --lib sim::
+
 # One path per seed (`CALL-053`): every test of the SFU simulation in 20
-# concurrent processes, in the release build. The native tier runs the same
-# guard in three processes.
+# concurrent processes, in the release build. `test-sim` runs the same guard in
+# two processes.
 sim-paths:
     AMBRE_SIM_PROCESSES=20 cargo test -p ambre-sfu --release sim::paths -- --nocapture
 

@@ -100,7 +100,7 @@ pub(crate) enum BootSignIn {
 #[cfg(feature = "dev-login")]
 pub(crate) fn sign_in_field(to_logic: ShellOutbox) -> AnyView {
     // A failed sign-in redraws the field, which keeps the name last sent
-    // (`CHROME-586`).
+    // (`CHROME-589`).
     let value = RwSignal::new(
         stored_user().map_or_else(|| "alice".to_owned(), |name| name.as_str().to_owned()),
     );

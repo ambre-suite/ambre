@@ -274,14 +274,19 @@ mod db_tests {
         let tag = Id::<Snapshot>::mint();
         db::insert_update(
             &state.db,
-            doc,
-            &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(*author),
-            &tag,
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                seq.unsigned_abs(),
-            ),
-            ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+            &db::NewUpdate {
+                document_id: doc,
+                author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    *author,
+                ),
+                snapshot_id: &tag,
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    seq.unsigned_abs(),
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+            },
             &ambre_core::ObjectKey::new(format!("k{seq}")),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .unwrap();
@@ -305,6 +310,7 @@ mod db_tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(*author),
             &key,
             covered,
+            None,
         )
         .await
         .unwrap()

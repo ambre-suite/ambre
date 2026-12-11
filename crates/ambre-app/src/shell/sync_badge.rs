@@ -28,13 +28,48 @@ pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl 
             let now = status.get();
             match shown {
                 SyncShown::Always => true,
-                SyncShown::OnTrouble => now.hydrating || !now.connected.is_connected(),
+                SyncShown::OnTrouble => {
+                    now.hydrating
+                        || !now.connected.is_connected()
+                        || now.held != crate::CapHold::Clear
+                }
             }
         }>
-            <span class="ambre-sync">
-                <span class=move || status.get().dot_class()></span>
-                <span class="label">{move || status.get().label()}</span>
-            </span>
+            {move || {
+                let now = status.get();
+                match now.held {
+                    // A change the cap refused reads Not saved, in the danger
+                    // colour, on a phone too (`CHROME-482`).
+                    crate::CapHold::Mine | crate::CapHold::Owner => {
+                        let title = if now.held == crate::CapHold::Owner {
+                            ambre_chrome::commands::tr!(
+                                "The relay refused the last change: the owner of this document has no space left. The change stays on this device.",
+                                "Le relais a refus\u{e9} la derni\u{e8}re modification\u{a0}: le propri\u{e9}taire de ce document n'a plus d'espace. La modification reste sur cet appareil."
+                            )
+                        } else {
+                            ambre_chrome::commands::tr!(
+                                "The relay refused the last change: your account has no space left. The change stays on this device.",
+                                "Le relais a refus\u{e9} la derni\u{e8}re modification\u{a0}: votre compte n'a plus d'espace. La modification reste sur cet appareil."
+                            )
+                        };
+                        view! {
+                            <span class="ambre-sync ambre-sync-held" title=title>
+                                <span class="dot held"></span>
+                                <span>{ambre_chrome::commands::tr!("Not saved", "Non enregistr\u{e9}")}</span>
+                                <span class="label">{ambre_chrome::commands::tr!(": storage full", "\u{a0}: stockage plein")}</span>
+                            </span>
+                        }
+                        .into_any()
+                    }
+                    crate::CapHold::Clear => view! {
+                        <span class="ambre-sync">
+                            <span class=now.dot_class()></span>
+                            <span class="label">{now.label()}</span>
+                        </span>
+                    }
+                    .into_any(),
+                }
+            }}
         </Show>
     }
 }
@@ -68,6 +103,7 @@ mod tests {
         let status = RwSignal::new(ChromeStatus {
             hydrating: false,
             connected: ambre_core::LinkState::Connected,
+            held: crate::CapHold::Clear,
         });
         let container = document().create_element("div").unwrap();
         document().body().unwrap().append_child(&container).unwrap();
@@ -81,11 +117,74 @@ mod tests {
         status.set(ChromeStatus {
             hydrating: false,
             connected: ambre_core::LinkState::Disconnected,
+            held: crate::CapHold::Clear,
         });
         leptos::task::tick().await;
         assert_eq!(text(&container, ".label"), "Offline");
         let dot = container.query_selector(".dot").unwrap().unwrap();
         assert_eq!(dot.class_name(), "dot offline");
+        container.remove();
+    }
+
+    /// `CHROME-482`: a change the cap refused reads Not saved, with the cap
+    /// named, in the danger colour, until the hold clears. The tooltip names
+    /// whose space is full.
+    #[wasm_bindgen_test]
+    async fn a_change_the_cap_refused_reads_not_saved_until_the_hold_clears() {
+        let calm = ChromeStatus {
+            hydrating: false,
+            connected: ambre_core::LinkState::Connected,
+            held: crate::CapHold::Clear,
+        };
+        let status = RwSignal::new(ChromeStatus {
+            held: crate::CapHold::Mine,
+            ..calm
+        });
+        let container = document().create_element("div").unwrap();
+        document().body().unwrap().append_child(&container).unwrap();
+        let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+        StoredValue::new_local(mount_to(
+            target,
+            move || view! { <SyncBadge status=status.into() shown=SyncShown::Always /> },
+        ));
+        let badge = container
+            .query_selector(".ambre-sync-held")
+            .unwrap()
+            .unwrap();
+        assert_eq!(badge.text_content().unwrap(), "Not saved: storage full");
+        assert!(
+            badge
+                .get_attribute("title")
+                .unwrap()
+                .contains("your account")
+        );
+        assert!(container.query_selector(".dot.held").unwrap().is_some());
+
+        status.set(ChromeStatus {
+            held: crate::CapHold::Owner,
+            ..calm
+        });
+        leptos::task::tick().await;
+        let badge = container
+            .query_selector(".ambre-sync-held")
+            .unwrap()
+            .unwrap();
+        assert!(
+            badge
+                .get_attribute("title")
+                .unwrap()
+                .contains("the owner of this document")
+        );
+
+        status.set(calm);
+        leptos::task::tick().await;
+        assert!(
+            container
+                .query_selector(".ambre-sync-held")
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(text(&container, ".label"), "Synced");
         container.remove();
     }
 
@@ -96,6 +195,7 @@ mod tests {
         let status = RwSignal::new(ChromeStatus {
             hydrating: false,
             connected: ambre_core::LinkState::Connected,
+            held: crate::CapHold::Clear,
         });
         let container = document().create_element("div").unwrap();
         document().body().unwrap().append_child(&container).unwrap();
@@ -112,18 +212,21 @@ mod tests {
         status.set(ChromeStatus {
             hydrating: false,
             connected: ambre_core::LinkState::Disconnected,
+            held: crate::CapHold::Clear,
         });
         leptos::task::tick().await;
         assert_eq!(text(&container, ".label"), "Offline");
         status.set(ChromeStatus {
             hydrating: true,
             connected: ambre_core::LinkState::Connected,
+            held: crate::CapHold::Clear,
         });
         leptos::task::tick().await;
         assert_eq!(text(&container, ".label"), "Syncing");
         status.set(ChromeStatus {
             hydrating: false,
             connected: ambre_core::LinkState::Connected,
+            held: crate::CapHold::Clear,
         });
         leptos::task::tick().await;
         assert!(container.query_selector(".ambre-sync").unwrap().is_none());

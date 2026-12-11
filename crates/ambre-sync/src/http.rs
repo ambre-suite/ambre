@@ -1009,7 +1009,7 @@ pub(crate) enum HttpError {
     /// error code, kept only with the status that may carry it. A 403
     /// carries a want of access or a setup still owed (`SYNC-134`). A 409
     /// carries a membership, a key or a log that moved under the request
-    /// (`SYNC-143`, `SRV-104`).
+    /// (`SYNC-143`, `SRV-104`). A 507 carries the storage cap (`SYNC-341`).
     Refused {
         /// The method.
         method: Method,
@@ -1044,10 +1044,13 @@ impl HttpError {
         status: HttpStatus,
         code: Option<RefusalCode>,
     ) -> Self {
-        use RefusalCode::{Forbidden, KeyChanged, LogMoved, MembersChanged, SetupRequired};
+        use RefusalCode::{
+            Forbidden, KeyChanged, LogMoved, MembersChanged, SetupRequired, StorageFull,
+        };
         let code = match (status.get(), code) {
             (403, Some(code @ (SetupRequired | Forbidden)))
-            | (409, Some(code @ (MembersChanged | KeyChanged | LogMoved))) => Some(code),
+            | (409, Some(code @ (MembersChanged | KeyChanged | LogMoved)))
+            | (507, Some(code @ StorageFull)) => Some(code),
             _ => None,
         };
         Self::Refused {
@@ -1159,6 +1162,18 @@ impl Reported for HttpError {
     }
 }
 
+/// Whether the relay refused on the storage cap of the owner of the document
+/// (`SRV-384`), a refusal the worker keeps the request for (`SYNC-341`).
+pub(crate) fn is_capped(failure: &ApiFailure) -> bool {
+    matches!(
+        failure,
+        ApiFailure::Relay {
+            code: Some(ambre_core::RefusalCode::StorageFull),
+            ..
+        }
+    )
+}
+
 /// A failure a step met, such as a media leg's upload. The step's text went to
 /// the log where the step failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1194,7 +1209,7 @@ fn expect_ok(request: &Outgoing, resp: &Incoming) -> Result<(), HttpError> {
     if resp.status.is_success() {
         return Ok(());
     }
-    let code = if matches!(resp.status.get(), 403 | 409) {
+    let code = if matches!(resp.status.get(), 403 | 409 | 507) {
         crate::json::read_whole::<RefusalBody>(serde_json::Deserializer::from_slice(
             resp.body.as_bytes(),
         ))
@@ -1864,7 +1879,7 @@ pub(crate) struct MarkReadRequest {
 }
 
 /// `GET /api/documents`. Each entry stays raw until [`Self::read`] reads it
-/// alone, so one entry that does not read fails no other (`SYNC-338`).
+/// alone, so one entry that does not read fails no other (`SYNC-342`).
 #[derive(Deserialize)]
 pub(crate) struct DocumentListResponse {
     documents: Vec<Box<serde_json::value::RawValue>>,
@@ -1939,6 +1954,43 @@ pub(crate) struct DocumentEntry {
     /// The relay's clock when it last wrote the document, in Unix
     /// milliseconds (`SYNC-181`).
     pub updated_at: ambre_core::Instant<ambre_core::Relayed>,
+    /// When the relay deletes the document under a retention, on the same
+    /// clock. Absent with no retention (`SRV-379`).
+    #[serde(default)]
+    pub expires_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+}
+
+/// The cap the relay answers with the bytes it counts for the caller
+/// (`SRV-377`).
+#[derive(Deserialize)]
+pub(crate) struct CapEntry {
+    #[serde(rename = "cap_bytes")]
+    pub cap: ambre_core::Count<ambre_core::Octets>,
+    #[serde(rename = "stored_bytes")]
+    pub stored: ambre_core::Count<ambre_core::Octets>,
+}
+
+/// The answer of `GET /limits`. A limit the instance does not set is absent
+/// (`SRV-378`).
+#[derive(Deserialize)]
+pub(crate) struct LimitsResponse {
+    #[serde(default)]
+    pub cap: Option<CapEntry>,
+    #[serde(default)]
+    pub retention_secs: Option<ambre_core::TimeSpan<ambre_core::Sec>>,
+}
+
+impl LimitsResponse {
+    /// The limits as the threads of the client read them.
+    pub(crate) fn limits(self) -> ambre_bus::InstanceLimits {
+        ambre_bus::InstanceLimits {
+            cap: self.cap.map(|c| ambre_bus::StorageUse {
+                cap: c.cap,
+                stored: c.stored,
+            }),
+            retention: self.retention_secs,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -2916,7 +2968,7 @@ mod tests {
         );
     }
 
-    /// `SYNC-338`: one entry that does not read drops alone, named by its
+    /// `SYNC-342`: one entry that does not read drops alone, named by its
     /// document. A key wrapped before the version byte keeps its refusal,
     /// so the entry never reads with a key of that layout. An entry whose id
     /// does not read either is dropped with no name.
@@ -3741,6 +3793,30 @@ mod tests {
             send().await.unwrap_err().to_string(),
             format!("POST {url}: HTTP 409")
         );
+    }
+
+    /// A 507 carries the storage cap, which the worker keeps an upload for
+    /// (`SYNC-341`).
+    #[tokio::test]
+    async fn a_refusal_on_the_cap_reads_as_the_cap() {
+        let url = &Url::<ApiRoot>::of(
+            UrlScheme::Https,
+            &Url::<RelayHost>::new("relay.test".to_owned()),
+        )
+        .route("/documents/d/media/upload-url");
+        let auth = session("access-1", "refresh-1");
+        let body = serde_json::json!({});
+        let transport = Scripted::new([Ok((
+            507,
+            serde_json::json!({ "error": "STORAGE_FULL", "message": "m" }),
+        ))]);
+        let refused = send_json_auth_via(&transport, Method::Post, url, &body, &auth)
+            .await
+            .unwrap_err();
+        assert!(is_capped(&refused.failure()));
+        assert!(!is_capped(
+            &refusal("POST", "u", 409, Some(RefusalCode::StorageFull)).failure()
+        ));
     }
 
     /// An unlock finding no master material reads as a setup owed, not as a

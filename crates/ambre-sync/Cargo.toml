@@ -36,7 +36,7 @@ ambre-crypto   = { path = "../ambre-crypto" }
 
 serde    = { workspace = true }
 # `raw_value` keeps each entry of a listing apart, so one entry that does not
-# read drops alone (`SYNC-338`).
+# read drops alone (`SYNC-342`).
 serde_json = { workspace = true, features = ["raw_value"] }
 postcard = { workspace = true }
 thiserror = { workspace = true }

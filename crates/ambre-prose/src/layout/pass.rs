@@ -20,7 +20,7 @@ use ambre_core::{Doc, Flags, PrintLength, Pt, Px};
 use ambre_draw::LazyScripts;
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID};
 
-use crate::doc;
+use crate::doc::{self, Live};
 use crate::events::grid::{CellPos, Col, Row};
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::{BlockLine, EffectiveStyle, Measurer, TextMetrics};
@@ -569,8 +569,8 @@ pub(crate) fn measure_document_with(
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Flow,
     };
-    for root in doc::roots(&tree) {
-        walk(measurer, &scope, &root, &mut measured);
+    for root in doc::live_roots(&tree) {
+        walk(measurer, &scope, root, &mut measured);
     }
     measured
 }
@@ -706,9 +706,13 @@ enum Place {
 /// A peer writes the tree, and nothing bounds its depth. So the walk keeps
 /// the blocks still to measure on a stack of its own, never on the call
 /// stack (`PROSE-140`).
-fn walk(measurer: &mut Measurer, scope: &Walk<'_>, id: &TreeID, out: &mut Vec<MeasuredBlock>) {
-    let mut pending = vec![*id];
-    while let Some(id) = pending.pop() {
+///
+/// Each block is a [`Live`] block, so a read of it is one lookup. The walk
+/// costs as many reads as the tree holds blocks (audit `W455`).
+fn walk(measurer: &mut Measurer, scope: &Walk<'_>, start: Live, out: &mut Vec<MeasuredBlock>) {
+    let mut pending = vec![start];
+    while let Some(block) = pending.pop() {
+        let id = block.id();
         // A block measured before keeps its type, so only an edited one is
         // looked up in the tree.
         let block_type = match scope.cached.get(&id) {
@@ -717,20 +721,20 @@ fn walk(measurer: &mut Measurer, scope: &Walk<'_>, id: &TreeID, out: &mut Vec<Me
                 block.block_type
             }
             None => {
-                let Some(block_type) = doc::block_type_of(scope.tree, &id) else {
+                let Some(block_type) = doc::block_type_of(scope.tree, &block) else {
                     continue;
                 };
-                let mut block = measure_one(measurer, scope, &id, block_type);
+                let mut measured = measure_one(measurer, scope, &block, block_type);
                 if let Some(keep) = scope.keep {
                     let consumed = scope.consumed.get();
                     if !keep.keeps(&id, consumed) {
-                        block.run = None;
+                        measured.run = None;
                     }
                     scope
                         .consumed
-                        .set(consumed + block.height.min(keep.body_height));
+                        .set(consumed + measured.height.min(keep.body_height));
                 }
-                out.push(block);
+                out.push(measured);
                 block_type
             }
         };
@@ -738,7 +742,11 @@ fn walk(measurer: &mut Measurer, scope: &Walk<'_>, id: &TreeID, out: &mut Vec<Me
             continue;
         }
         // Reversed, so the first child is the next block measured.
-        pending.extend(doc::children_of(scope.tree, Some(id)).into_iter().rev());
+        pending.extend(
+            doc::live_children(scope.tree, Some(block))
+                .into_iter()
+                .rev(),
+        );
     }
 }
 
@@ -746,9 +754,10 @@ fn walk(measurer: &mut Measurer, scope: &Walk<'_>, id: &TreeID, out: &mut Vec<Me
 fn measure_one(
     measurer: &mut Measurer,
     scope: &Walk<'_>,
-    id: &TreeID,
+    block: &impl doc::BlockRef,
     block_type: BlockType,
 ) -> MeasuredBlock {
+    let id = &doc::block_id(block);
     let (document, tree, defaults) = (scope.document, scope.tree, scope.defaults);
     let content_width = scope.content_width;
     let weight = if block_type == BlockType::Heading {
@@ -756,7 +765,7 @@ fn measure_one(
     } else {
         ambre_core::Weight::Regular
     };
-    let style = EffectiveStyle::resolve(defaults, tree, id, weight);
+    let style = EffectiveStyle::resolve(defaults, tree, block, weight);
     let text_width = style.text_width(content_width);
     let mut notes = Vec::new();
     let mut run = None;
@@ -1129,8 +1138,13 @@ fn cell_blocks(
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Cell,
     };
-    for child in doc::children_of(tree, Some(*cell)) {
-        walk(measurer, &scope, &child, &mut stacked);
+    // The cell is checked once, and the walk below it reads each block in one
+    // lookup (`PROSE-140`).
+    let Some(cell) = doc::live(tree, cell) else {
+        return stacked;
+    };
+    for child in doc::live_children(tree, Some(cell)) {
+        walk(measurer, &scope, child, &mut stacked);
     }
     stacked
 }

@@ -166,7 +166,9 @@ pub struct Trim {
 }
 
 /// Inserts snapshot metadata under `snapshot_id`, the id the relay minted for
-/// its upload link (`SRV-247`), and returns it.
+/// its upload link (`SRV-247`), and returns it. `size` is the length of the
+/// blob the storage cap counts (`SRV-383`). It is `None` when no cap read
+/// it, and the measure of a later start under a cap fills it (`SRV-390`).
 ///
 /// # Errors
 ///
@@ -179,16 +181,18 @@ pub async fn create_snapshot(
     author_pubkey: &FixedBytes<ambre_core::PublicKey>,
     s3_key: &ambre_core::ObjectKey,
     covered_seq: ambre_core::Seq<ambre_core::Relay>,
+    size: Option<ambre_core::Count<ambre_core::Octets>>,
 ) -> Result<Id<Snapshot>, AppError> {
     let did = id_to_uuid(*document_id);
     let inserted = sqlx::query(
-        "INSERT INTO snapshots (id, document_id, author_pubkey, s3_key, covered_seq) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING"
+        "INSERT INTO snapshots (id, document_id, author_pubkey, s3_key, covered_seq, size_bytes) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING"
     )
     .bind(id_to_uuid(snapshot_id))
     .bind(did)
     .bind(author_pubkey.as_slice())
     .bind(s3_key.as_str())
     .bind(covered_seq.to_i64_saturating())
+    .bind(size.map(|n| n.to_i64_saturating()))
     .execute(pool)
     .await?;
     if inserted.rows_affected() == 0 {
@@ -394,27 +398,25 @@ pub async fn get_snapshot(
     row.as_ref().map(snapshot_row).transpose()
 }
 
-/// Inserts an update metadata row (idempotent on conflict).
+/// Inserts an update metadata row (idempotent on conflict). `size` is the
+/// length of the sealed envelope its object holds, which the storage cap counts
+/// (`SRV-383`).
 pub async fn insert_update(
     pool: &PgPool,
-    document_id: &Id<Document>,
-    author_pubkey: &FixedBytes<ambre_core::PublicKey>,
-    snapshot_id: &Id<Snapshot>,
-    clock: ambre_protocol::messages::Seq<ambre_protocol::messages::DeltaAuthor>,
-    seq: ambre_core::Seq<ambre_core::Relay>,
+    update: &NewUpdate<'_>,
     s3_key: &ambre_core::ObjectKey,
+    size: ambre_core::Count<ambre_core::Octets>,
 ) -> Result<(), AppError> {
-    let did = id_to_uuid(*document_id);
-    let sid = id_to_uuid(*snapshot_id);
     sqlx::query(
-        "INSERT INTO updates (document_id, author_pubkey, snapshot_id, clock, seq, s3_key) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (document_id, author_pubkey, clock) DO NOTHING"
+        "INSERT INTO updates (document_id, author_pubkey, snapshot_id, clock, seq, s3_key, size_bytes) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (document_id, author_pubkey, clock) DO NOTHING"
     )
-    .bind(did)
-    .bind(author_pubkey.as_slice())
-    .bind(sid)
-    .bind(clock.to_i64_saturating())
-    .bind(seq.to_i64_saturating())
+    .bind(id_to_uuid(*update.document_id))
+    .bind(update.author_pubkey.as_slice())
+    .bind(id_to_uuid(*update.snapshot_id))
+    .bind(update.clock.to_i64_saturating())
+    .bind(update.seq.to_i64_saturating())
     .bind(s3_key.as_str())
+    .bind(size.to_i64_saturating())
     .execute(pool)
     .await?;
     Ok(())
@@ -454,8 +456,8 @@ pub async fn insert_inline_update(
                    SELECT seq FROM updates WHERE document_id = $1 AND batch_key IS NOT NULL \
                    ORDER BY seq DESC LIMIT 1), 0) \
          ), ins AS ( \
-             INSERT INTO updates (document_id, author_pubkey, snapshot_id, clock, seq, wire) \
-             SELECT $1, $2, $3, $4, $5, $6 FROM tail \
+             INSERT INTO updates (document_id, author_pubkey, snapshot_id, clock, seq, wire, size_bytes) \
+             SELECT $1, $2, $3, $4, $5, $6, octet_length($6) FROM tail \
              WHERE tail.n < $7 AND tail.bytes + octet_length($6) <= $8 \
              ON CONFLICT (document_id, author_pubkey, clock) DO NOTHING \
              RETURNING 1 \

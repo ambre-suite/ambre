@@ -141,6 +141,9 @@ pub struct Runtime<D> {
     /// amendments. They leave at the channel's next tick, which stamps them.
     /// Removed with the channel.
     owed_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
+    /// The edits and deletes the storage cap refused, written again at the
+    /// channel's next send (`MURMURE-868`). Removed with the channel.
+    capped_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
     /// Who watches each open channel and who types in it, with this client's
     /// own samples (the Murmure typing and presence spec). Taken on the
     /// first tick, removed with the channel and on logout.
@@ -252,6 +255,7 @@ impl<D> Runtime<D> {
             closing_segments: HashMap::new(),
             close_successors: HashMap::new(),
             owed_replays: HashMap::new(),
+            capped_replays: HashMap::new(),
             channel_watchers: HashMap::new(),
             call_asks: HashMap::new(),
             unheld_calls: HashMap::new(),
@@ -312,6 +316,7 @@ impl<D> Runtime<D> {
         self.closing_segments.clear();
         self.close_successors.clear();
         self.owed_replays.clear();
+        self.capped_replays.clear();
         self.channel_watchers.clear();
         self.channel_members.clear();
         self.spaces.clear();

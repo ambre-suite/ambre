@@ -32,7 +32,7 @@ own half: the board anchor, what the overlay paints, and the trail the receiver 
 | `TOILE-UI-014` | `OBS` | Every peer MUST be painted in their own colour, the same colour that peer carries in the other applications. | this spec section 4 | `ambre_toile::ui::presence::tests::two_peers_get_distinct_colours` -- two peers fill in two colours, the colour being `ambre_draw::peer_color` over the resolved id, which `PRESENCE-006` holds across applications | none | verified |
 | `TOILE-UI-216` | `OBS` | A peer's pointer MUST be painted as an arrow with a label chip beside it. | this spec section 4 | `ambre_toile::ui::presence::tests::cursor_draws_arrow_and_label_chip` -- the filled arrow, the chip and the one glyph run | none | verified |
 | `TOILE-UI-078` | `OBS` | A selection ghost MUST outline only the elements the board paints this frame. | this spec section 4 | `ambre_toile::ui::presence::tests::selection_ghosts_outline_visible_elements_only` -- one outline for a selection of two, one of which is culled out | none | verified |
-| `TOILE-UI-217` | `OBS` | A peer's stroke MUST be painted while it is still in flight, before it commits. | this spec section 4 | `ambre_toile::ui::presence::tests::live_stroke_draws_a_polyline` -- the one polyline. Nothing asserts it disappears when the stroke commits, which is beyond what the rule claims, and no tool streams one anyway (`TOILE-UI-073`) | none | verified |
+| `TOILE-UI-217` | `OBS` | A peer's stroke MUST be painted while it is still in flight, before it commits. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::presence::tests::live_stroke_draws_a_polyline` -- the one polyline. Nothing asserts it disappears when the stroke commits, which is beyond what the rule claims, and no tool streams one anyway (`TOILE-UI-073`) | none | verified |
 | `TOILE-UI-077` | `OBS` | A laser trail MUST fade to nothing once the peer stops moving the highlighter. | this spec section 4 | `ambre_toile::ui::presence::tests::a_still_highlighter_fades_out` -- it paints one trail at its own clock and again a fade later, and reads no segment at all the second time | none | verified |
 | `TOILE-UI-218` | `OBS` | A board with no peer on it MUST paint no overlay at all. | this spec section 4 | `ambre_toile::ui::presence::tests::empty_paints_nothing_and_is_empty` -- the empty draw log, and the pass leaves no transform behind | none | verified |
 | `TOILE-UI-221` | `OBS` | Two peers MUST be painted in a stable order, so an overlap does not flicker between frames. | this spec section 4 | structural -- the pass sorts the peers by their resolved id before painting, so the order is a function of the set and not of a hash iteration | none | verified |
@@ -40,7 +40,7 @@ own half: the board anchor, what the overlay paints, and the trail the receiver 
 | `TOILE-UI-220` | `INV` | The overlay MUST hold no peer from a board that is no longer open. | this spec section 4 | `ambre_toile::ui::view::view_tests::opening_another_board_drops_its_peers` | none | verified |
 | `TOILE-UI-075` | `OBS` | A peer who leaves the board MUST stop being painted. | this spec section 4 | `ambre_toile::ui::presence::tests::a_peer_absent_from_the_set_stops_being_painted` -- it adopts a two-peer set, then a one-peer set, then an empty one, and counts what each paints | none | verified |
 | `TOILE-UI-076` | `OBS` | A peer's label MUST be the display name their session carries, followed by the handle of the member the transport resolved (`PRESENCE-017`). | this spec section 4 | `ambre_toile::ui::presence::tests::the_label_is_the_name_the_sample_carried` -- the reader, over a name; `ambre_toile::logic::convergence_tests::the_outbound_sample_carries_the_session_display_name` -- the writer. That a label decides neither identity nor colour is `PRESENCE-004` | none | verified |
-| `TOILE-UI-367` | `OBS` | A peer's label MUST fall back to a prefix of their identifier only when they send no display name. | this spec section 4 | `ambre_toile::ui::presence::tests::the_label_is_the_name_the_sample_carried` -- the reader, over an absent name and a blank one | none | verified |
+| `TOILE-UI-367` | `OBS` | A peer who sends no display name MUST read as the handle of the member alone. | this spec section 4, the label; `ambre-spec-presence.md`, `PRESENCE-017` | `ambre_toile::ui::presence::tests::the_label_is_the_name_the_sample_carried` -- the reader, over an absent name and a blank one | none | verified |
 | `TOILE-287` | `INV` | A local clock that steps backwards MUST NOT age a peer out of the live set. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_clock_that_steps_backwards_ages_nobody` -- a sample lands at a late clock, the next tick reads an earlier one, and the peer is still there | none | verified |
 
 ### 1.2 A peer's sample arrives
@@ -194,8 +194,11 @@ The overlay is one pass, above all content, painted in screen space and never cu
 (`features/ambre-spec-toile-reactions.md`), so a chip is never hidden by a ghost. The pass is skipped
 whole when no peer is known.
 
-**The label is a hex handle today.** The overlay prints the last four bytes of the `Id<User>`, because
-nothing hands it the display name the member list already carries (`TOILE-UI-076`).
+**The label.** A chip reads the display name the sample carried, then the handle of the member the
+transport resolved (`TOILE-UI-076`). A peer who sends no name reads the handle alone, the one every
+surface of the suite shows for that member (`PRESENCE-017`). The handle is already resolved, so a
+peer with no name stays one member among the others (`TOILE-UI-367`). The owner ruled the handle on
+2026-12-10.
 
 **What sends nothing.** No gesture emits `Presence`, and no tool produces a highlighter point
 (`TOILE-UI-073`, `TOILE-UI-074`). The tool machine that would own the highlighter is

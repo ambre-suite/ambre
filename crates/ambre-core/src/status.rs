@@ -221,6 +221,9 @@ closed_words! {
         BadRequest => "BAD_REQUEST",
         /// The body exceeds its ceiling.
         PayloadTooLarge => "PAYLOAD_TOO_LARGE",
+        /// The write takes the owner of the document past the storage cap of
+        /// the instance (`SRV-384`).
+        StorageFull => "STORAGE_FULL",
         /// The caller sent too many requests in the window.
         RateLimited => "RATE_LIMITED",
         /// The rate limiter cannot be read, so an auth request is refused.
@@ -251,6 +254,7 @@ impl RefusalCode {
             Self::InvalidSignature => 422,
             Self::UnknownProvider | Self::BadRequest => 400,
             Self::PayloadTooLarge => 413,
+            Self::StorageFull => 507,
             Self::RateLimited => 429,
             Self::InternalError => 500,
             Self::RateLimiterUnavailable => 503,
@@ -511,6 +515,7 @@ mod tests {
             (UnknownProvider, "UNKNOWN_PROVIDER"),
             (BadRequest, "BAD_REQUEST"),
             (PayloadTooLarge, "PAYLOAD_TOO_LARGE"),
+            (StorageFull, "STORAGE_FULL"),
             (RateLimited, "RATE_LIMITED"),
             (RateLimiterUnavailable, "RATE_LIMITER_UNAVAILABLE"),
             (InternalError, "INTERNAL_ERROR"),

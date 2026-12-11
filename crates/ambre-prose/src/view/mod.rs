@@ -163,7 +163,13 @@ impl ProseUiState {
     /// computed itself does not reach the column (`KINETIC-001`).
     pub fn scroll_by(&mut self, step: ScrollStep) {
         let moved = self.viewport.scroll_y + Px::<Doc>::new(step.y().get() / self.viewport.scale());
-        self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, moved);
+        let scrolled = self.column.clamp_scroll(&self.viewport, moved);
+        // The Go chip sits where its tap landed, so the text moving from
+        // under it closes it.
+        if scrolled != self.viewport.scroll_y {
+            self.go_to = None;
+        }
+        self.viewport.scroll_y = scrolled;
     }
 
     /// Move a page wider than the canvas sideways by `dx` screen pixels,

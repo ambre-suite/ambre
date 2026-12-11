@@ -57,6 +57,9 @@ pub async fn media_upload_url(
             state.config.media_max_size.get()
         )));
     }
+    // A media blob adds to the bytes of the owner of the document, whoever
+    // uploads it (`SRV-384`).
+    crate::storage_cap::admit_write(&state, &doc_id, req.size).await?;
     // A held address already names a blob other members read. A second link
     // would let this writer replace it, and each reader would then fail the
     // address check (`SRV-271`, audit `P16`). The client confirms its claim
@@ -172,19 +175,29 @@ pub async fn media_confirm_upload(
     // other address is recorded only once its object exists. A row with no
     // object would refuse the address to every member for good (`SRV-271`,
     // `SRV-292`).
-    if !db::document_holds_media(&state.db, &doc_id, &req.content_hash).await?
-        && !s3::holds_object(&state.s3, &state.s3_bucket, &key).await?
-    {
-        return Err(AppError::NotFound {
-            resource: Resource::Media,
-        });
-    }
+    // The row records the length the store holds, which the storage cap
+    // counts, never the one the caller declares (`SRV-383`).
+    let size = if db::document_holds_media(&state.db, &doc_id, &req.content_hash).await? {
+        req.size
+    } else {
+        match s3::object_size(&state.s3, &state.s3_bucket, &key).await? {
+            None => {
+                return Err(AppError::NotFound {
+                    resource: Resource::Media,
+                });
+            }
+            // A store that answers no length leaves the declared one, which
+            // the upload link signed.
+            Some(held) if held.is_zero() => req.size,
+            Some(held) => held,
+        }
+    };
     db::insert_media(
         &state.db,
         &doc_id,
         &s.user_id,
         &req.content_hash,
-        req.size,
+        size,
         &key,
     )
     .await?;

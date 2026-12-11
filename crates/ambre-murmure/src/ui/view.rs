@@ -128,6 +128,16 @@ pub struct PageReads {
     /// the composer gets back. Given `true`, it takes a reply alone
     /// (`MURMURE-558`).
     pub take_returned: Rc<dyn Fn(Region) -> Option<AskedAll>>,
+    /// Take the draft the storage cap sent back, with its channel, which
+    /// the channel's composer gets back (`MURMURE-862`).
+    pub take_capped: Rc<dyn Fn() -> Option<CappedDraft>>,
+    /// Hand the page where the banner of the cap ends, from the foot of the
+    /// channel's region. Answers the channel whose draft the storage cap
+    /// holds, framed as unsent until a send leaves it, and the room its
+    /// banner takes (`MURMURE-863`).
+    pub cap_line: Rc<dyn Fn(Px<View>) -> Option<CapRoom>>,
+    /// A send left the channel's composer of that channel.
+    pub cap_sent: Rc<dyn Fn(Id<Channel>)>,
     /// Open the address of a link a click landed on, in a fresh tab with no
     /// opener (`MURMURE-567`).
     pub open_link: Rc<dyn Fn(&ambre_core::LinkUrl)>,
@@ -178,6 +188,13 @@ pub const CHANNEL_CANVAS: ambre_core::StaticKey<ambre_core::Canvases> =
 
 /// How far down the viewport a message the pane names comes to rest.
 const AT_FRACTION: f32 = 0.25;
+
+/// A draft the storage cap sent back, with its channel (`MURMURE-862`).
+pub type CappedDraft = (Id<Channel>, crate::message::HeldSend);
+
+/// The channel whose draft the storage cap holds, and the room its banner
+/// takes over the composer (`MURMURE-863`).
+pub type CapRoom = (Id<Channel>, Px<View>);
 
 /// How far a focused row may pass an edge of the viewport before the list
 /// moves to show it: a rounding, not a scroll.
@@ -381,6 +398,10 @@ pub struct MurmureView {
     shelf_seen: Seq<crate::ui::drafts::ShelfVersion>,
     /// What the video region shows of the call, as the last plan read it (`MURMURE-620`).
     stage: Option<crate::ui::call_videos::CallStage>,
+    /// The draft the storage cap sent back, while the channel's composer
+    /// holds one typed since: it waits for the composer to empty
+    /// (`MURMURE-862`).
+    capped: Option<CappedDraft>,
     /// Whether the content changed since the last paint.
     dirty: Repaint,
 }
@@ -488,6 +509,7 @@ impl MurmureView {
             barred: None,
             shelf_seen: Seq::ZERO,
             stage: None,
+            capped: None,
             dirty: Repaint::Due,
         }
     }
@@ -1465,6 +1487,11 @@ impl MurmureView {
                 self.dirty = Repaint::Due;
             }
         }
+        // A send the storage cap refused gives its draft back to the
+        // channel's composer, once that holds no other (`MURMURE-862`).
+        if self.region == Region::Channel {
+            self.take_capped();
+        }
         let dirty = std::mem::take(&mut self.dirty);
         RepaintPlan {
             content: match dirty {
@@ -1492,9 +1519,17 @@ impl MurmureView {
         // A draft kept on the device comes back on its paint, and the draft
         // painted is kept (`MURMURE-210`, `MURMURE-212`).
         self.composer.unshelve(writes_in, &self.reads.drafts);
+        if self.region == Region::Channel {
+            let held = (self.reads.cap_line)(self.composer.frame_band());
+            self.composer
+                .hold(held.map(|(channel, room)| (DraftOf::Channel(channel), room)));
+        }
         let sent = self.composer.flush(font_cx, writes_in, size, palette);
         self.composer.shelve(&self.reads.drafts);
         if let Some(sent) = sent {
+            if let Some(DraftOf::Channel(channel)) = sent.message_to() {
+                (self.reads.cap_sent)(channel);
+            }
             // The view stamps the time of the message or the edit
             // (`MURMURE-199`, `MURMURE-203`).
             let now = self.now();
@@ -1756,6 +1791,28 @@ impl MurmureView {
         }
         self.listed.clone_from(&list);
         (self.reads.show_mentions)(self.region, list);
+    }
+
+    /// Give the draft the storage cap sent back to the composer of its
+    /// channel with its files. A composer that holds a draft typed since
+    /// keeps it, and the one sent back waits until it empties
+    /// (`MURMURE-862`).
+    fn take_capped(&mut self) {
+        let Some((channel, mut held)) = self.capped.take().or_else(|| (self.reads.take_capped)())
+        else {
+            return;
+        };
+        let of = DraftOf::Channel(channel);
+        if !self.composer.blank(of) {
+            self.capped = Some((channel, held));
+            return;
+        }
+        self.composer
+            .uploads_mut()
+            .restore(of, std::mem::take(&mut held.attachments));
+        self.composer.restore(of, held.draft, ReplyEcho::ThreadOnly);
+        self.reads.pipe.focus();
+        self.dirty = Repaint::Due;
     }
 
     /// Hand a lossless `command` to the Logic thread. A full channel holds
@@ -2395,6 +2452,11 @@ mod tests {
         picked: Rc<Cell<Option<(Region, Pos<MentionEntry>)>>>,
         /// The send a cancelled `@channel` question gives back.
         returned: Rc<RefCell<Option<AskedAll>>>,
+        /// The draft the storage cap sends back, the channel it holds with
+        /// the room of its banner, and where the view last said it ends.
+        capped: Rc<RefCell<Option<CappedDraft>>>,
+        held: Rc<Cell<Option<CapRoom>>>,
+        cap_band: Rc<Cell<Px<View>>>,
         /// Each address the view opened, oldest first.
         opened: Rc<RefCell<Vec<ambre_core::LinkUrl>>>,
         /// Each format bar the view handed the page, oldest first.
@@ -2473,6 +2535,12 @@ mod tests {
         let pick = Rc::clone(&picked);
         let returned = Rc::new(RefCell::new(None::<AskedAll>));
         let given = Rc::clone(&returned);
+        let capped = Rc::new(RefCell::new(None::<(Id<Channel>, HeldSend)>));
+        let sent_back = Rc::clone(&capped);
+        let held = Rc::new(Cell::new(None::<(Id<Channel>, Px<View>)>));
+        let (holds, releases) = (Rc::clone(&held), Rc::clone(&held));
+        let cap_band = Rc::new(Cell::new(Px::<View>::ZERO));
+        let ends = Rc::clone(&cap_band);
         let opened = Rc::new(RefCell::new(Vec::new()));
         let opens = Rc::clone(&opened);
         let bars = Rc::new(RefCell::new(Vec::new()));
@@ -2558,6 +2626,16 @@ mod tests {
                     None
                 }
             }),
+            take_capped: Rc::new(move || sent_back.borrow_mut().take()),
+            cap_line: Rc::new(move |band| {
+                ends.set(band);
+                holds.get()
+            }),
+            cap_sent: Rc::new(move |channel| {
+                if releases.get().is_some_and(|(held, _)| held == channel) {
+                    releases.set(None);
+                }
+            }),
             open_link: Rc::new(move |address: &ambre_core::LinkUrl| {
                 opens.borrow_mut().push(address.clone())
             }),
@@ -2622,6 +2700,9 @@ mod tests {
             lists,
             picked,
             returned,
+            capped,
+            held,
+            cap_band,
             opened,
             bars,
             press,
@@ -7959,6 +8040,98 @@ mod tests {
         );
         assert_eq!(listed(&page), None, "the pick closed the list");
         assert!(page.view.composer().focused());
+    }
+
+    /// A send the storage cap refused gives the channel's composer its draft
+    /// back once that holds no other, under the room of its banner. Enter
+    /// sends it as any draft, and the hold ends (`MURMURE-862`,
+    /// `MURMURE-863`).
+    #[test]
+    fn a_draft_the_cap_sent_back_returns_to_the_composer_and_leaves_on_retry() {
+        let channel = Id::<Channel>::mint();
+        let mut page = composing(channel);
+        frame_with_fonts(&mut page.view);
+        let plain = page.view.composer().band();
+        let room = Px::<View>::new(30.0);
+        page.held.set(Some((channel, room)));
+        type_text(&mut page, "later");
+        *page.capped.borrow_mut() = Some((
+            channel,
+            HeldSend {
+                draft: crate::message::MessageDraft {
+                    text: "one\ntwo".to_owned(),
+                    mentions: Vec::new(),
+                    styles: Vec::new(),
+                },
+                attachments: Vec::new(),
+                reply: None,
+            },
+        ));
+        frame_with_fonts(&mut page.view);
+        assert_eq!(
+            page.view.composer().draft(channel).as_deref(),
+            Some("later"),
+            "a draft typed since stays"
+        );
+        assert!(
+            page.capped.borrow().is_none(),
+            "the view keeps it meanwhile"
+        );
+        frame_with_fonts(&mut page.view);
+        assert_eq!(
+            page.view.composer().band(),
+            plain + room,
+            "the banner has room"
+        );
+        assert_eq!(page.cap_band.get(), plain, "the banner ends over the frame");
+
+        for _ in 0.."later".len() {
+            key(
+                &mut page,
+                Key::Backspace,
+                ModifierKeys::NONE,
+                Instant::<PageLoad>::new(0.0),
+            );
+        }
+        frame_with_fonts(&mut page.view);
+        frame_with_fonts(&mut page.view);
+        assert_eq!(
+            page.view.composer().draft(channel).as_deref(),
+            Some("one\ntwo")
+        );
+        // The frame of the draft given back reads unsent, under its room.
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let danger = ambre_canvas::Theme::default().palette().cell_error;
+        let frames: Vec<_> = surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                ambre_draw::testing::DrawOp::StrokePath { color, bounds, .. } => {
+                    Some((*color, bounds.y0))
+                }
+                _ => None,
+            })
+            .collect();
+        let band = f64::from(page.view.composer().band().get());
+        assert!(
+            frames
+                .iter()
+                .any(|&(color, top)| color == Some(danger) && top >= 400.0 - band + 30.0),
+            "the frame in the danger colour, under the room: {frames:?}"
+        );
+        key(
+            &mut page,
+            Key::Enter,
+            ModifierKeys::NONE,
+            Instant::<PageLoad>::new(0.0),
+        );
+        frame_with_fonts(&mut page.view);
+        let texts: Vec<String> = sent(&page).into_iter().map(|(text, _)| text).collect();
+        assert_eq!(texts, ["one\ntwo"]);
+        assert_eq!(page.held.get(), None, "Retry was an ordinary send");
     }
 
     /// A cancelled `@channel` gives the channel's composer its draft back,

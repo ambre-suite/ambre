@@ -63,7 +63,7 @@ pub(crate) enum Arrival {
     /// The relay was out of reach at boot (`CHROME-562`).
     Unreachable,
     /// A sign-in from the panel, or the development name of the boot, failed
-    /// for `cause` (`CHROME-586`).
+    /// for `cause` (`CHROME-589`).
     Failed(ambre_bus::AuthFailure),
 }
 
@@ -71,7 +71,7 @@ impl Arrival {
     /// The arrival once a sign-in with no face shown is refused for `cause`.
     /// A refused provider return did not finish. Any other refused sign-in
     /// names its failure on the panel, which redraws its control idle
-    /// (`CHROME-586`). A relay out of reach keeps its own face.
+    /// (`CHROME-589`). A relay out of reach keeps its own face.
     pub(crate) const fn refused(self, cause: ambre_bus::AuthFailure) -> Self {
         match self {
             Self::Returning => Self::Unfinished,

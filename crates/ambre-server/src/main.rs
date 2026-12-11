@@ -20,10 +20,12 @@ mod oidc;
 mod payload;
 mod redis_keys;
 mod redis_ops;
+mod retention;
 mod routes;
 mod s3;
 mod secrets;
 mod state;
+mod storage_cap;
 mod supervise;
 mod ws;
 
@@ -273,6 +275,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "EPHEMERAL_MAX_BYTES",
             64 * 1024,
         )),
+        // A cap the operator mistyped stops the start: it is never silently
+        // off (`SRV-385`).
+        storage_cap: storage_cap::StorageCap::from_setting(
+            std::env::var("STORAGE_CAP_BYTES").ok().as_deref(),
+        )?,
+        // A retention the operator mistyped stops the start: it never keeps
+        // nothing, or everything, by mistake (`SRV-389`).
+        retention: retention::Retention::from_setting(
+            std::env::var("DOCUMENT_RETENTION_DAYS").ok().as_deref(),
+        )?,
         call_sfu: std::env::var("CALL_SFU_URL")
             .ok()
             .map(|url| ambre_core::Validated::parse(url.trim()))
@@ -296,6 +308,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         ..Default::default()
     };
+
+    // The register dates the retention of this start, so a retention set or
+    // shortened on a running instance waits out its warning window (`SRV-388`).
+    retention::record(&db, config.retention).await?;
 
     // OIDC is optional (a self-host / dev deployment may run without provider
     // login). But when credentials ARE configured, a discovery failure is a
@@ -331,6 +347,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         jwt: jwt_keys.clone(),
         oidc_clients: oidc_clients.clone(),
     });
+
+    // Under a cap, the blobs no write sized are measured once, beside the
+    // requests: the count reads them as zero until then (`SRV-390`, `SRV-391`).
+    tokio::spawn(storage_cap::measure_unsized(Arc::clone(&state)));
 
     // Spawn S3 flusher
     let flush_state = AppState {

@@ -24,6 +24,8 @@ struct Page {
     inner: web_sys::Document,
     selection: RwSignal<Selection>,
     sheet: RwSignal<PhoneSheet>,
+    /// The line that heads the sheet, none at first.
+    lead: RwSignal<Option<String>>,
     ran: RwSignal<Option<StaticKey<Commands>>>,
     tool: RwSignal<ambre_toile::ui::Tool>,
     _handle: super::test_mount::Mounted,
@@ -90,6 +92,7 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
     let (frame, inner) = styled_frame(width);
     let selection = RwSignal::new(Selection::Empty);
     let sheet = RwSignal::new(PhoneSheet::Closed);
+    let lead = RwSignal::new(None::<String>);
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
     let tool = RwSignal::new(ambre_toile::ui::Tool::Select);
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -140,6 +143,7 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
                         sections=content.sections
                         cover=cover
                         sheet=Some(sheet)
+                        lead=lead
                     />
                 </ContextRegion>
                 <CanvasOverlay slot>
@@ -156,10 +160,83 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
         inner,
         selection,
         sheet,
+        lead,
         ran,
         tool,
         _handle: handle,
     }
+}
+
+/// `CHROME-481`: on a phone, the date the relay deletes the document heads
+/// its document sheet, over the sections. A selection sheet and a wider
+/// window show none of it.
+#[wasm_bindgen_test]
+async fn the_document_sheet_of_a_phone_opens_on_the_expiry() {
+    let words = "Kept until 8\u{a0}Jan\u{a0}2027: this instance deletes a document 30 days after its creation.";
+    let p = page(DocType::Trame, 370, None).await;
+    p.lead.set(Some(words.to_owned()));
+    ambre_chrome::show_panel();
+    leptos::task::tick().await;
+    assert_eq!(p.sheet.get_untracked(), PhoneSheet::Document);
+    assert!(p.shown(".ambre-ctx-lead"), "the document sheet states it");
+    assert_eq!(p.texts(".ambre-ctx-lead"), [words]);
+    let lead = p.el(".ambre-ctx-lead").get_bounding_client_rect();
+    let head = p.el(".ambre-ctx-head").get_bounding_client_rect();
+    let sections = p.el(".ambre-ctx-sections").get_bounding_client_rect();
+    assert!(
+        lead.top() >= head.bottom() - 0.5,
+        "under the head of the sheet"
+    );
+    assert!(lead.bottom() <= sections.top() + 0.5, "over the sections");
+    p.sheet.set(PhoneSheet::Selection);
+    leptos::task::tick().await;
+    assert!(
+        !p.shown(".ambre-ctx-lead"),
+        "a selection sheet leaves it out"
+    );
+    drop(p);
+
+    let desk = page(DocType::Trame, 800, None).await;
+    desk.lead.set(Some(words.to_owned()));
+    leptos::task::tick().await;
+    assert!(desk.shown(".ambre-ctx-panel"));
+    assert!(
+        !desk.shown(".ambre-ctx-lead"),
+        "a wider window shows the chip instead"
+    );
+    drop(desk);
+
+    // The header of a phone shows the chip inside the warning window alone,
+    // as the days left.
+    let (frame, inner) = styled_frame(370);
+    let now = js_sys::Date::now() as u64;
+    let day = 86_400_000_u64;
+    let month = ambre_core::TimeSpan::<ambre_core::Sec>::new(30 * 86_400);
+    let chip = move |expires: u64| {
+        crate::limits::chip_view(
+            ambre_core::Instant::<ambre_core::Relayed>::new(expires),
+            month,
+            crate::limits::ChipPlace::Header,
+        )
+    };
+    let _mounted = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        view! { <header class="ambre-header">{chip(now + 20 * day)}{chip(now + 3 * day - 60_000)}</header> }
+    });
+    leptos::task::tick().await;
+    assert!(
+        !laid_out(&frame, &inner, ".ambre-expiry:not(.ambre-expiry-soon)"),
+        "no date on a phone"
+    );
+    assert!(
+        laid_out(&frame, &inner, ".ambre-expiry-soon"),
+        "the days left show"
+    );
+    assert!(!laid_out(
+        &frame,
+        &inner,
+        ".ambre-expiry-soon .ambre-expiry-lead"
+    ));
+    frame.remove();
 }
 
 /// `CHROME-470`, `CHROME-471`, `CHROME-472`, `CHROME-476`: on a phone, a page

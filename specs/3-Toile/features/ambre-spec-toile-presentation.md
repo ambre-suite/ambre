@@ -38,7 +38,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-085` | `OBS` | An element the next slide drops MUST fade out over the whole transition. | this spec section 4 | `ambre_toile::ui::present::tests::the_covering_cull_holds_both_ends_of_the_glide` -- the cull a transition asks for covers the camera it starts on and the one it lands on, so neither slide's elements leave the visible set while the fade runs | none | verified |
 | `TOILE-FEAT-113` | `OBS` | A deck whose configuration asks for autoplay MUST move to the next slide on its own. | this spec section 3; section 6 | not built | unbuilt -- lands with the `Autoplay and loop in a presentation` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TOILE-FEAT-114` | `OBS` | A deck whose configuration asks for a loop MUST move from the last slide back to the first. | this spec section 3; section 6 | not built | unbuilt -- lands with the `Autoplay and loop in a presentation` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TOILE-UI-436` | `OBS` | The Ambre menu of the board MUST offer Start presentation after Rename, with the chord `F5`. | this spec section 4; `ambre-spec-shell.md` section 2, the Ambre menu | `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the home and the chord the table declares; `ambre_app::shell::app_root::tests::the_board_menu_starts_the_presentation_after_rename` -- wasm tier, the entry follows Rename under a rule, with its icon and `F5` | none | verified |
+| `TOILE-UI-436` | `OBS` | The Ambre menu of the board MUST offer Start presentation after Rename, with the chord `F5`. | this spec section 4, where the start sits; `ambre-spec-shell.md` section 2, the Ambre menu | `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the home and the chord the table declares; `ambre_app::shell::app_root::tests::the_board_menu_starts_the_presentation_after_rename` -- wasm tier, the entry follows Rename under a rule, with its icon and `F5` | none | verified |
 | `TOILE-UI-438` | `OBS` | The status bar MUST NOT offer the start of the presentation. | this spec section 4; `ambre-spec-shell.md` section 2 | `ambre_toile::tests::chrome_ui::the_status_bar_offers_no_start_of_the_presentation` -- wasm tier, the band names no such command and shows no such words; `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the table homes it in no status bar | none | verified |
 
 ### 1.2 Order the deck
@@ -109,7 +109,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-319` | `POST` | Every panel control MUST resolve to the local command it names. | this spec section 4 | `ambre_toile::tests::chrome_ui::presenter_nav_buttons_fire_intents`; `ambre_toile::tests::chrome_ui::presenter_broadcast_button_fires_toggle`; `ambre_toile::tests::chrome_ui::presenter_follow_button_fires_with_peer` | none | verified |
 | `TOILE-FEAT-094` | `POST` | Leaving presentation mode MUST stop this viewer's broadcast. | this spec section 3 | `ambre_toile::logic::convergence_tests::leaving_the_presentation_stops_the_broadcast` -- after the exit the viewer is not broadcasting, says so, and its presence sample names no slide | none | verified |
 | `TOILE-FEAT-095` | `FRAME` | Entering or leaving presentation mode MUST NOT write to the document. | this spec section 3 | `ambre_toile::logic::convergence_tests::present_mode_toggle_is_local`; `ambre_toile::logic::convergence_tests::present_broadcast_toggle_is_local` | none | verified |
-| `TOILE-FEAT-111` | `POST` | Entering presentation mode MUST start from an empty source snapshot, so the first slide fades in. | this spec section 3 | `ambre_toile::logic::convergence_tests::enter_present_starts_from_empty_snapshot` -- the slide event on entry carries an empty source and the first frame's snapshot | none | verified |
+| `TOILE-FEAT-111` | `POST` | Entering presentation mode MUST start from an empty source snapshot, so the first slide fades in. | this spec section 3, the entry fades in | `ambre_toile::logic::convergence_tests::enter_present_starts_from_empty_snapshot` -- the slide event on entry carries an empty source and the first frame's snapshot | none | verified |
 
 * **Budget.** the transition frame under 4 ms at 500 elements, the slide-transition row of
   `ambre-spec-budgets.md section 1`. A transition frame is a full repaint and a fresh cull. It costs a frame
@@ -209,6 +209,10 @@ holds no order of its own (`TOILE-FEAT-098`, `TOILE-UI-343`).
    only the old one holds (`TOILE-FEAT-004`);
 4. stop at the raw phase, so the transition ends exactly on its length.
 
+**The entry fades in.** Entering presentation mode starts from an empty snapshot, so the first slide
+fades in over one transition length. The fade marks the change of mode, and the length of the deck
+transition bounds it (`TOILE-FEAT-111`). The owner kept the fade on 2026-12-10.
+
 **Membership is declared, never spatial.** A slide's elements are the frame's own children, not
 whatever overlaps its box. An element in no frame never animates.
 
@@ -241,6 +245,10 @@ whatever overlaps its box. An element in no frame never animates.
 | the panel's follow button | adopts, or stops adopting, the broadcasting peer's slide (`TOILE-UI-089`) |
 | typing in the panel's notes area | splices that slide's notes (`TOILE-UI-088`) |
 | a slide change | glides the camera and animates the content until the transition ends |
+
+**Where the start sits.** Start presentation follows Rename in the Ambre menu: the file actions come
+first, then the show, as PowerPoint files its Slide Show tab after File. `F5` follows PowerPoint
+and Impress (`TOILE-UI-436`). The owner ruled the place on 2026-12-10.
 
 **The panel** is chrome, not a painted overlay: it is a floating Leptos component, like the find panel
 (`features/ambre-spec-toile-find.md section 4`). It opens with presentation mode and shows the slide counter,

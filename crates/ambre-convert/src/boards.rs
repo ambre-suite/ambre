@@ -152,8 +152,9 @@ impl BoardItem {
 pub enum BoardKind {
     /// The root of the tree.
     Root,
-    /// A Figma page. Each page holds its own plane of coordinates.
-    Page,
+    /// A Figma page, with its name. Each page holds its own plane of
+    /// coordinates.
+    Page(Validated<FrameTitleText>),
     /// A frame, with its title.
     Frame(Validated<FrameTitleText>),
     Group,

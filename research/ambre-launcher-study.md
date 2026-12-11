@@ -173,7 +173,7 @@ answered the open questions, and replaced the first ruling on the unread marker 
 
 | # | Question | Ruling |
 |---|---|---|
-| R1 | Where do the limits rows of the home land? | with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP), which carries the answer of the relay they read |
+| R1 | Where do the limits rows of the home land? | with the `A client shows the limits of its instance` (`ambre-roadmap-journal.md`, shipped under MVP), which carries the answer of the relay they read |
 | R2 | Does a shared row name its owner? | yes: Shared by, then the owner's display name. The page asks once per distinct owner and keeps the answer for the session. The relay learns nothing new, since the member already shares the document with that owner |
 | R3 | Does a member who does not own a document get Leave? | yes, under a story of its own, the `A member leaves a shared document from its row` Story (`ambre-roadmap.md` MVP). The mockup does not draw it |
 | R4 | Does a space of Murmure show an unread marker? | yes, with the launcher story: one dot per space, no count (`MURMURE-495`, `SRV-110`). The home reads the activity answer of the relay once it loads. A thread lights the dot only when the user follows it. The relay learns nothing new (`ZK-015`) |

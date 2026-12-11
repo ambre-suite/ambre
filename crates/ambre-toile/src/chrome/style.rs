@@ -341,7 +341,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let text = move || {
         let font = Signal::derive(move || {
             base().map_or(Reading::Uniform(None), |(b, m)| {
-                // A family the picker does not offer shows the "Default" entry.
+                // A family the picker does not offer shows the default entry.
                 reading(
                     b.font.family.filter(|f| f.picker_label().is_some()),
                     m.font_family,
@@ -376,6 +376,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 <div class="ambre-font-field">
                     <FontField
                         property=prop(panel::FONT)
+                        default_label=crate::message::default_face_label()
                         value=font
                         on_write=Callback::new(move |f: Option<FontFamily>| commit(StyleEdit::Font(f)))
                     />

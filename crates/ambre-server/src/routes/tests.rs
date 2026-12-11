@@ -762,12 +762,17 @@ pub(super) mod handler_tests {
         insert(doc, 2).await;
         crate::db::insert_update(
             &state.db,
-            &doc,
-            &author,
-            &snap,
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(3),
-            ambre_core::Seq::<ambre_core::Relay>::new(3),
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &author,
+                snapshot_id: &snap,
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    3,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(3),
+            },
             &ambre_core::ObjectKey::new("updates/3".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .unwrap();
@@ -2334,12 +2339,20 @@ pub(super) mod handler_tests {
         for seq in 1..=1_005u64 {
             crate::db::insert_update(
                 &pool,
-                &doc,
-                &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([1u8; 32]),
-                &snapshot,
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(seq),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq),
+                &crate::db::NewUpdate {
+                    document_id: &doc,
+                    author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                        [1u8; 32],
+                    ),
+                    snapshot_id: &snapshot,
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq,
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq),
+                },
                 &ambre_core::ObjectKey::from("k"),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .unwrap();
@@ -5460,14 +5473,20 @@ pub(super) mod handler_tests {
         for seq in 1..=3i64 {
             crate::db::insert_update(
                 &state.db,
-                &document,
-                &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([3u8; 32]),
-                &Id::<Snapshot>::mint(),
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                    seq.unsigned_abs(),
-                ),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                &crate::db::NewUpdate {
+                    document_id: &document,
+                    author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                        [3u8; 32],
+                    ),
+                    snapshot_id: &Id::<Snapshot>::mint(),
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq.unsigned_abs(),
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                },
                 &ambre_core::ObjectKey::new(format!("k{seq}")),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .unwrap();
@@ -6555,5 +6574,259 @@ pub(super) mod handler_tests {
 
         // The intruder gained no membership: the owner still lists exactly itself.
         assert_eq!(list_members(&app, &owner, &doc_id).await.len(), 1);
+    }
+
+    /// `SRV-384`: a snapshot an editor uploads is refused when it takes the
+    /// owner of the document past the cap, though the editor owns nothing. A
+    /// snapshot that reaches the cap passes. The refusal names the cap.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor(pool: sqlx::PgPool) {
+        let mut state = test_app_state(pool.clone()).await;
+        let config = Config {
+            storage_cap: crate::storage_cap::StorageCap::Bytes(ambre_core::Count::<
+                ambre_core::Octets,
+            >::new(1000)),
+            ..(*state.config).clone()
+        };
+        Arc::get_mut(&mut state).unwrap().config = Arc::new(config);
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let editor_email = "editor@ambre.app";
+        let editor = setup_named(&app, editor_email, 7).await;
+        invite(&app, &owner, &doc_id, editor_email, "editor").await;
+        let doc = Id::<Document>::parse_str(&doc_id).unwrap();
+        crate::db::insert_update(
+            &pool,
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    [6u8; 32],
+                ),
+                snapshot_id: &Id::<Snapshot>::mint(),
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    1,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            },
+            &ambre_core::ObjectKey::new("updates/fill".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(900),
+        )
+        .await
+        .unwrap();
+
+        let ask = |size: u64| {
+            Request::post(format!("/api/documents/{doc_id}/snapshot/upload-id"))
+                .header("content-type", "application/json")
+                .header("authorization", &editor)
+                .body(Body::from(
+                    serde_json::json!({ "size_bytes": size }).to_string(),
+                ))
+                .unwrap()
+        };
+        let resp = app.clone().oneshot(ask(101)).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::INSUFFICIENT_STORAGE);
+        let body = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["error"], "STORAGE_FULL");
+        let resp = app.oneshot(ask(100)).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+    }
+
+    /// GETs `uri` as `auth`, with its status and its JSON body.
+    async fn get_json(app: &Router, auth: &str, uri: &str) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::get(uri)
+                    .header("authorization", auth)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let body = axum::body::to_bytes(resp.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    /// The test state with `cap` and `retention`.
+    async fn limited_state(
+        pool: sqlx::PgPool,
+        cap: crate::storage_cap::StorageCap,
+        retention: crate::retention::Retention,
+    ) -> Arc<AppState> {
+        let mut state = test_app_state(pool).await;
+        let config = Config {
+            storage_cap: cap,
+            retention,
+            ..(*state.config).clone()
+        };
+        Arc::get_mut(&mut state).unwrap().config = Arc::new(config);
+        state
+    }
+
+    fn thirty_days() -> crate::retention::Retention {
+        crate::retention::Retention::Keep(TimeSpan::<Sec>::new(30 * 24 * 3600))
+    }
+
+    /// `SRV-377`, `ZK-061`: the relay answers the cap, the bytes it counts for
+    /// the caller and the retention, and no other field.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn the_limits_answer_names_the_cap_the_count_and_the_retention(pool: sqlx::PgPool) {
+        let state = limited_state(
+            pool.clone(),
+            crate::storage_cap::StorageCap::Bytes(ambre_core::Count::<ambre_core::Octets>::new(
+                1000,
+            )),
+            thirty_days(),
+        )
+        .await;
+        let app = build_test_router(state);
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let doc = Id::<Document>::parse_str(&doc_id).unwrap();
+        crate::db::insert_update(
+            &pool,
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    [6u8; 32],
+                ),
+                snapshot_id: &Id::<Snapshot>::mint(),
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    1,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            },
+            &ambre_core::ObjectKey::new("updates/1".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(250),
+        )
+        .await
+        .unwrap();
+
+        let (status, json) = get_json(&app, &owner, "/api/limits").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "cap": { "cap_bytes": 1000, "stored_bytes": 250 },
+                "retention_secs": 30 * 24 * 3600,
+            })
+        );
+    }
+
+    /// `SRV-378`: an instance with neither a cap nor a retention answers no
+    /// limit.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_instance_with_no_limit_answers_none(pool: sqlx::PgPool) {
+        let app = build_test_router(test_app_state(pool).await);
+        let owner = setup_and_get_auth(&app).await;
+        let (status, json) = get_json(&app, &owner, "/api/limits").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(json, serde_json::json!({}));
+    }
+
+    /// `SRV-379`, `ZK-061`: under a retention, a listed Prose document carries
+    /// its expiry in Unix milliseconds: its creation plus the retention. A
+    /// Murmure document carries none, and with no retention no row does.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_listing_dates_the_expiry_of_each_document_that_expires(pool: sqlx::PgPool) {
+        let state = limited_state(
+            pool.clone(),
+            crate::storage_cap::StorageCap::Unset,
+            thirty_days(),
+        )
+        .await;
+        crate::retention::record(&pool, thirty_days())
+            .await
+            .unwrap();
+        let app = build_test_router(state);
+        let owner = setup_and_get_auth(&app).await;
+        let prose = create_test_doc(&app, &owner).await;
+        let owner_id: uuid::Uuid = sqlx::query_scalar("SELECT owner_id FROM documents LIMIT 1")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        let channel = crate::test_helpers::create_test_document(
+            &pool,
+            Id::<User>::from_bytes(*owner_id.as_bytes()),
+            "murmure",
+        )
+        .await;
+        let created: i64 = sqlx::query_scalar(
+            "SELECT (EXTRACT(EPOCH FROM created_at) * 1000)::BIGINT FROM documents WHERE id = $1",
+        )
+        .bind(uuid::Uuid::parse_str(&prose).unwrap())
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+        let (_, json) = get_json(&app, &owner, "/api/documents").await;
+        let docs = json["documents"].as_array().unwrap();
+        let entry = |id: &str| docs.iter().find(|d| d["id"] == id).unwrap().clone();
+        let expires = entry(&prose)["expires_at"].as_i64().unwrap();
+        assert!((expires - created - 30 * 24 * 3600 * 1000).abs() <= 1);
+        assert!(entry(&channel.to_string()).get("expires_at").is_none());
+
+        let plain = build_test_router(test_app_state(pool).await);
+        let (_, json) = get_json(&plain, &owner, "/api/documents").await;
+        assert!(
+            json["documents"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|d| d.get("expires_at").is_none())
+        );
+    }
+
+    /// `SRV-381`: a document the retention deleted answers its former owner
+    /// as a document the relay never held answers a stranger.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_expired_document_answers_as_one_never_held(pool: sqlx::PgPool) {
+        let stub = S3Stub::spawn([]).await;
+        let mut state =
+            test_app_state_with_s3(pool.clone(), offline_s3(Some(&stub.endpoint))).await;
+        let config = Config {
+            retention: thirty_days(),
+            ..(*state.config).clone()
+        };
+        Arc::get_mut(&mut state).unwrap().config = Arc::new(config);
+        crate::retention::record(&pool, thirty_days())
+            .await
+            .unwrap();
+        sqlx::query("UPDATE instance_retention SET set_at = set_at - 8 * 24 * 3600")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let stranger = setup_named(&app, "stranger@ambre.app", 8).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        sqlx::query("UPDATE documents SET created_at = now() - interval '40 days'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        crate::retention::delete_expired(&state).await;
+
+        let gone = get_json(&app, &owner, &format!("/api/documents/{doc_id}")).await;
+        let never = get_json(
+            &app,
+            &stranger,
+            &format!("/api/documents/{}", Id::<Document>::mint()),
+        )
+        .await;
+        assert_eq!(gone.0, StatusCode::NOT_FOUND);
+        assert_eq!(gone, never);
     }
 }

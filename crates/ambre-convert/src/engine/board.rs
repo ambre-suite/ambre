@@ -138,7 +138,7 @@ impl<'v> FigmaWalk<'_, 'v> {
             "CANVAS" => {
                 let at = self
                     .build
-                    .push(parent, BoardItem::new(BoardKind::Page, bounds));
+                    .push(parent, BoardItem::new(BoardKind::Page(title(node)), bounds));
                 self.children(node, at, depth + 1);
                 return;
             }

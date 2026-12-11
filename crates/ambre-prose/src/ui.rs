@@ -445,6 +445,10 @@ pub struct ProseUiState {
     /// The spelling popover a press on an underlined word opened, until the
     /// reader picks from it or presses elsewhere.
     pub spelling: Option<crate::view::annotate::SpellingPopover>,
+    /// The chip a tap on a cross reference or a contents entry showed,
+    /// until its Go action, another input or a scroll (`PROSE-UI-364`,
+    /// `PROSE-UI-365`).
+    pub(crate) go_to: Option<crate::view::annotate::GoTo>,
     /// The four band blocks and their settings, as last answered: the blocks
     /// the ordinary text commands aim at to edit a band.
     pub bands: BandSet,
@@ -477,6 +481,9 @@ pub struct ProseUiState {
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles (`PROSE-UI-297`).
     pub page_breaks: crate::view::column::PageBreaks,
+    /// Whether this user shows the ruler. The sheets outline their margins
+    /// while it shows, and only then (`PROSE-UI-288`).
+    pub ruler_shown: ambre_client_core::RulerShown,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,

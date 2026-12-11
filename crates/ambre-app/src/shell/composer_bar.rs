@@ -63,9 +63,27 @@ pub(super) fn ComposerBar(
         }
     };
     let label = |words: &'static str| Signal::stored(words.to_owned());
+    // A send the storage cap refused turns Send into Retry, an ordinary
+    // send of the draft given back (the Murmure composer spec).
+    let held = move || {
+        region == Region::Channel
+            && relay.capped.with(|c| {
+                c.is_some_and(|(channel, _)| {
+                    relay.pane.with(|p| p.shown_channel() == Some(channel))
+                })
+            })
+    };
+    let send_label = Signal::derive(move || {
+        if held() {
+            ambre_chrome::commands::tr!("Send again", "Renvoyer")
+        } else {
+            ambre_chrome::commands::tr!("Send", "Envoyer")
+        }
+        .to_owned()
+    });
     view! {
         <Show when=shown>
-            <div class="murmure-composer-bar" data-region=match region {
+            <div class="murmure-composer-bar" data-held=move || held().then_some("") data-region=match region {
                 Region::Channel => "channel",
                 Region::Thread => "thread",
             }>
@@ -104,13 +122,75 @@ pub(super) fn ComposerBar(
                 />
                 <IconButton
                     icon=icondata::LuSend
-                    label=label(ambre_chrome::commands::tr!("Send", "Envoyer"))
+                    label=send_label
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-send"
                     on_press=Callback::new(move |()| relay.press_bar(region, BarPress::Send))
-                />
+                >
+                    <span class="murmure-retry">{ambre_chrome::commands::tr!("Retry", "R\u{e9}essayer")}</span>
+                </IconButton>
             </div>
         </Show>
+    }
+}
+
+/// The banner of a send the storage cap refused, over the composer of the
+/// channel (the Murmure composer spec). It says the message is not sent, and
+/// whose storage is full. The user's own offers Free space, which opens the
+/// documents. That of the owner of the refused document offers no action.
+/// The composer leaves it room over its frame, so it hides no message.
+#[component]
+pub(super) fn CapLine(
+    /// The refused send, and where the composer leaves the banner room.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let docs = use_context::<crate::Wiring>().map(|w| w.docs);
+    let whose = move |document| {
+        let owner = docs.and_then(|docs| {
+            docs.with(|list| {
+                list.iter()
+                    .find(|d| d.document_id == document)
+                    .and_then(|d| d.owner)
+            })
+        });
+        crate::CapHold::of(owner, relay.me())
+    };
+    move || {
+        let (channel, document) = relay.capped.get()?;
+        if relay.pane.with(|p| p.shown_channel() != Some(channel)) {
+            return None;
+        }
+        let mine = whose(document) == crate::CapHold::Mine;
+        let words = if mine {
+            ambre_chrome::commands::tr!(
+                "Not sent: your storage is full. Delete a document you own to free space.",
+                "Non envoy\u{e9}\u{a0}: votre stockage est plein. Supprimez un document dont vous \u{ea}tes propri\u{e9}taire pour lib\u{e9}rer de l'espace."
+            )
+        } else {
+            ambre_chrome::commands::tr!(
+                "Not sent: the storage of the owner of this channel is full. Ask them to free space.",
+                "Non envoy\u{e9}\u{a0}: le stockage du propri\u{e9}taire de ce canal est plein. Demandez-lui de lib\u{e9}rer de l'espace."
+            )
+        };
+        // The documents are the home, which the router opens in place.
+        let free = mine.then(|| {
+            view! {
+                <a class="murmure-capline-act" href="/">
+                    {ambre_chrome::commands::tr!("Free space", "Lib\u{e9}rer de l'espace")}
+                </a>
+            }
+        });
+        Some(view! {
+            <div
+                class="murmure-capline"
+                role="alert"
+                style:bottom=move || format!("{}px", relay.cap_band.get().get())
+            >
+                <leptos_icons::Icon icon=icondata::LuCircleAlert />
+                <span class="murmure-capline-words">{words}</span>
+                {free}
+            </div>
+        })
     }
 }

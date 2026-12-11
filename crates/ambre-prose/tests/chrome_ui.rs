@@ -1,6 +1,6 @@
 //! The Prose chrome beside the comment panel, mounted in headless Chrome.
-//! It covers the suggestion popover, the format bar, the slash menu and a
-//! ruler drag (`features/ambre-spec-prose-track-changes.md section 4`,
+//! It covers the suggestion popover, the Go chip, the format bar, the slash
+//! menu and a ruler drag (`features/ambre-spec-prose-track-changes.md section 4`,
 //! `features/ambre-spec-prose-toolbar.md section 4`,
 //! `features/ambre-spec-prose-slash-command.md section 4`,
 //! `features/ambre-spec-prose-ruler.md section 4`).
@@ -502,6 +502,51 @@ async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
     root.remove();
 }
 
+/// `PROSE-UI-364`, `PROSE-UI-365`: the Go chip sits under the reference or
+/// the entry the tap landed on, as a text action: the icon, then `Go`. Its
+/// press hands the Go intent back to the view. The DOM sends no command.
+#[wasm_bindgen_test]
+async fn the_go_chip_sits_under_its_target_and_hands_back_go() {
+    use ambre_prose::view::annotate::GoChip;
+
+    let signals = ProseSignals::new();
+    signals.canvas_origin.set(origin());
+    let root = mount_in_container(move || view! { <chrome::ProseGoChip signals=signals /> });
+    leptos::task::tick().await;
+    assert!(one(&root, ".ambre-prose-go").is_none(), "nothing tapped");
+
+    signals.go_chip.set(Some(GoChip {
+        rect: ScreenRect {
+            x0: Px::<View>::new(100.0),
+            y0: Px::<View>::new(200.0),
+            x1: Px::<View>::new(150.0),
+            y1: Px::<View>::new(220.0),
+        },
+    }));
+    leptos::task::tick().await;
+    let r = one(&root, ".ambre-prose-go")
+        .unwrap()
+        .get_bounding_client_rect();
+    // Under the target: its corner moved onto the page, 4 pixels below it.
+    assert_eq!((r.left() as f32, r.top() as f32), (140.0, 254.0));
+    let button = one(&root, ".ambre-prose-go .ambre-action-text").unwrap();
+    assert!(button.query_selector("svg").unwrap().is_some(), "the icon");
+    assert_eq!(
+        one(&root, ".ambre-prose-go .ambre-action-label")
+            .unwrap()
+            .text_content()
+            .as_deref(),
+        Some("Go")
+    );
+    button.click();
+    assert_eq!(signals.intent.get_untracked(), Some(AnnotationIntent::Go));
+
+    signals.go_chip.set(None);
+    leptos::task::tick().await;
+    assert!(one(&root, ".ambre-prose-go").is_none(), "closed");
+    root.remove();
+}
+
 /// `PROSE-UI-262`: the bar shows, in order, bold, italic, underline, the
 /// link and the paragraph style list, and no comment, which the creation bar
 /// homes. The list hands its pick to the view. The comment and the link
@@ -569,11 +614,23 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         ))
     );
 
-    // The list reads Heading after its glyph whatever the selection holds
+    // The list names the style of the selection after its glyph: Body
+    // before the Logic thread answers, then the style it reads
     // (`PROSE-UI-290`).
     let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
         .expect("the list trigger");
-    assert_eq!(trigger.text_content().unwrap_or_default(), "Heading");
+    assert_eq!(trigger.text_content().unwrap_or_default(), "Body");
+    signals.toolbar.update(|bar| {
+        let mut marks = ambre_prose::message::ActiveMarks::default();
+        marks.values.kind = ambre_commands::Reading::Uniform(Some(
+            ambre_prose::message::ParagraphKind::Heading(ambre_prose::message::HeadingLevel::H2),
+        ));
+        bar.active = Some(marks);
+    });
+    leptos::task::tick().await;
+    let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
+        .expect("the list trigger");
+    assert_eq!(trigger.text_content().unwrap_or_default(), "Heading 2");
     // The glyph is an SVG element, no HTML element, so it is queried as an
     // element alone.
     assert!(

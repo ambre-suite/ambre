@@ -28,17 +28,17 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | `TOILE-UI-066` | `OBS` | The panel MUST report a field that differs across the selection as mixed, rather than showing one member's value as shared. | this spec section 3 | `ambre_toile::ui::style::tests::differing_fill_flags_only_fill_mixed` -- the fill flag; `ambre_toile::ui::style::tests::differing_stroke_width_and_opacity_flag_both` -- two more; `ambre_toile::ui::style::tests::differing_text_decorations_flag_underline_and_strikethrough` -- the two decorations; `ambre_toile::ui::style::tests::a_mixed_field_stays_mixed` -- a later agreeing pair never clears the mix | none | verified |
 | `TOILE-UI-161` | `OBS` | The panel MUST report a field that agrees across the selection as a value, never as mixed. | this spec section 3 | `ambre_toile::ui::style::tests::differing_fill_flags_only_fill_mixed` -- the three fields that agree stay unflagged; `ambre_toile::ui::style::tests::identical_elements_are_not_mixed` -- no flag at all on a uniform pair; `ambre_toile::ui::style::tests::two_elements_on_the_default_family_are_not_mixed` -- a fresh element and one the picker reset to the default agree | none | verified |
 | `TOILE-UI-162` | `OBS` | A selection of one MUST show that element's style with nothing mixed. | this spec section 3 | `ambre_toile::ui::style::tests::single_element_shows_its_style_with_no_mixed` -- the base is the element's own style and no flag is raised | none | verified |
-| `TOILE-UI-397` | `OBS` | An element that names no family MUST show the picker's "Default" entry, and an element that names a family MUST show that family. | this spec section 3 | `ambre_toile::ui::style::tests::an_element_with_no_family_shows_the_default_entry` -- a fresh element and the "Default" pick each read the "Default" label; `::an_element_set_to_sans_shows_sans` -- an explicit Sans reads "Sans", never "Default" | none | verified |
+| `TOILE-UI-397` | `OBS` | An element that names no family MUST show the picker's default entry: the face that draws it, marked as the default. An element that names a family MUST show that family. | this spec section 3, the default face | `ambre_toile::ui::style::tests::an_element_with_no_family_shows_the_default_entry` -- a fresh element and the default pick each read `Noto Sans (default)`; `::an_element_set_to_sans_shows_sans` -- an explicit Sans reads "Sans", never the default entry | none | verified |
 | `TOILE-UI-163` | `OBS` | The panel MUST show nothing when no selected element resolves. | this spec section 3 | `ambre_toile::ui::style::tests::empty_selection_has_no_model` -- no model for an empty selection; `ambre_toile::ui::style::tests::unresolved_selection_has_no_model` -- none for an id the painted set does not hold | none | verified |
 | `TOILE-UI-164` | `OBS` | The bar MUST report every field it edits as mixed when it differs across the selection. | this spec section 6 | `ambre_toile::ui::floatbar::tests::bar_reports_every_edited_field_mixed` -- it folds two elements differing on the colour, the family, the size and the four decorations and reads every flag back set | none | verified |
 | `TOILE-UI-165` | `OBS` | The bar MUST show the selection's fill when every member shares it. | this spec section 4 | `ambre_toile::ui::floatbar::tests::common_fill_survives_when_shared` -- the shared colour reaches the swatch | none | verified |
 | `TOILE-UI-166` | `OBS` | The bar MUST show no fill when the selection's fills differ. | this spec section 4 | `ambre_toile::ui::floatbar::tests::common_fill_is_none_when_mixed` -- the swatch is empty for two different fills | none | verified |
-| `TOILE-UI-068` | `OBS` | The bar MUST sit at the midpoint of the selection's top edge. | this spec section 4 | `ambre_toile::ui::floatbar::tests::anchor_is_top_edge_midpoint_in_screen_space` -- both coordinates against a hand-computed midpoint | none | verified |
-| `TOILE-UI-167` | `OBS` | A multi-selection MUST anchor the bar to the union of its members' boxes. | this spec section 4 | `ambre_toile::ui::floatbar::tests::union_bounds_anchor_a_multi_selection` -- the anchor of a two-element selection is the union's top-edge midpoint | none | verified |
+| `TOILE-UI-068` | `OBS` | The bar MUST sit at the midpoint of the selection's top edge. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 2, the bar of Miro | `ambre_toile::ui::floatbar::tests::anchor_is_top_edge_midpoint_in_screen_space` -- both coordinates against a hand-computed midpoint | none | verified |
+| `TOILE-UI-167` | `OBS` | A multi-selection MUST anchor the bar to the union of its members' boxes. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 2, the bar of Miro | `ambre_toile::ui::floatbar::tests::union_bounds_anchor_a_multi_selection` -- the anchor of a two-element selection is the union's top-edge midpoint | none | verified |
 | `TOILE-UI-168` | `OBS` | The anchor MUST be in the units the page positions with, not the units the canvas draws in. | this spec section 4 | `ambre_toile::ui::floatbar::tests::the_canvas_offset_applies_to_the_anchor` -- the anchor after the canvas offset, the canvas drawing in CSS pixels (`CANVAS-032`) | none | verified |
 | `TOILE-UI-169` | `OBS` | The bar MUST hide when no selected element resolves. | this spec section 4 | `ambre_toile::ui::floatbar::tests::empty_selection_hides_bar` -- nothing is published for an empty selection; `ambre_toile::ui::floatbar::tests::unresolved_selection_hides_bar` -- none for an id the painted set does not hold | none | verified |
-| `TOILE-UI-170` | `OBS` | The bar MUST hide while a move, a resize or a rotate is in flight, so it does not follow the preview. | this spec section 6 | `ambre_toile::ui::view::view_tests::the_bar_hides_during_a_move` -- it reads the bar the view would publish before, during and after a move drag | none | verified |
-| `TOILE-UI-171` | `OBS` | The bar MUST offer lock and unlock according to what is selected; the context panel offers group and ungroup. | this spec section 4 | `ambre_toile::ui::floatbar::tests::flags_track_group_and_lock_state` -- the group flag and both lock flags on a mixed pair | none | verified |
+| `TOILE-UI-170` | `OBS` | The bar MUST hide while a move, a resize or a rotate is in flight, so it does not follow the preview. | this spec section 6; `research/ambre-toile-open-choices-study.md` section 2, the bar of Miro | `ambre_toile::ui::view::view_tests::the_bar_hides_during_a_move` -- it reads the bar the view would publish before, during and after a move drag | none | verified |
+| `TOILE-UI-171` | `OBS` | The bar MUST offer group, ungroup, lock and unlock according to what is selected. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-070` | `OBS` | Both surfaces MUST read the whole selection, not the part on screen. | this spec section 6 | `ambre_toile::ui::style::tests::off_screen_selection_contributes_its_style` -- an off-screen member's differing fill still flags mixed; `ambre_toile::logic::convergence_tests::selection_data_includes_offscreen_elements` -- Logic answers the whole selection | none | verified |
 | `TOILE-UI-071` | `IO` | A style written by an older build MUST survive a change to the value's layout. | this spec section 6; `SCHEMA-018` | `ambre_toile::message::tests::a_style_round_trips_through_its_version` -- the register carries its layout version and a style reads back whole; `::a_style_from_an_unknown_layout_is_reported` -- a layout this build does not know is reported, never reset | none | verified |
 | `TOILE-UI-439` | `INV` | A rectangle MUST be born with corners of a 10 px radius, and a note and an ellipse with square corners. A stored corner MUST keep its value. | this spec section 3, corners at birth | `ambre_toile::message::tests::a_rectangle_is_born_with_rounded_corners` -- the birth style of each kind, and the decode fallback keeps square corners | none | verified |
@@ -72,10 +72,10 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 * **Boundary.** none: both surfaces are chrome on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The value they emit enters the document and leaves as bytes the Sync
   worker seals (`ZK-001`).
-* **Verification.** 34 `verified`. What holds is the read: the base value, the flags, the anchor,
-  the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write holds: each surface
-  writes one field, a restyle undoes as one step, and two bar edits compose. A style carries its own
-  layout version (`TOILE-UI-071`). The lock itself is `TOILE-033`.
+* **Verification.** 33 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
+  flags, the anchor, the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write
+  holds: each surface writes one field, a restyle undoes as one step, and two bar edits compose. A
+  style carries its own layout version (`TOILE-UI-071`). The lock itself is `TOILE-033`.
 
 ---
 
@@ -149,6 +149,24 @@ size makes its body track the card (`features/ambre-spec-toile-elements.md`,
 born square, so the corner tells a shape from a note at a glance, where both are filled boxes. The
 owner ruled the 10 px radius on 2026-12-10. The style register stores the corner at birth, so an
 element drawn before keeps its own. A rectangle an import lands keeps the corners its file draws.
+
+**The ink of a label.** A label with no ink of its own takes a dark shade of the hue of its fill.
+The words then read as part of the card. The four fills of the panel take these inks:
+
+| Fill | Ink | Contrast |
+| :--- | :--- | ---: |
+| apricot `#fbe7d2` | `#5b3412` | 9.0 to 1 |
+| blue `#dbe9f7` | `#1d3c63` | 9.1 to 1 |
+| lemon `#fff3a8` | `#4a4020` | 9.1 to 1 |
+| green `#dff0e3` | `#1f4a2b` | 8.5 to 1 |
+
+Each ink reads well above the 4.5 to 1 that WCAG 2.2 SC 1.4.3 asks of body text. Any other fill
+takes a shade of its hue held to that floor (`features/ambre-spec-toile-elements.md section 3`, `TOILE-311`).
+The owner kept the four inks on 2026-12-10.
+
+**The default face.** An element that names no family draws in the base face of the canvas, Noto
+Sans. The picker names that face and marks it as the default, so a user knows which face is drawn
+(`TOILE-UI-397`). The owner ruled the label on 2026-12-10.
 
 **Code:**
 

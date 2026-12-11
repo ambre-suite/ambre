@@ -18,15 +18,15 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-093` | `OBS` | A cell the user did not align MUST put a number right and anything else left. | this spec section 3 | `ambre_trame::logic::tests::group1::a_formatted_number_aligns_as_a_number_everywhere` -- the `numeric` flag the pack hands `cell_alignment` | none | verified |
+| `TRAME-UI-093` | `OBS` | A cell the user did not align MUST put a number right, a boolean and an error in its centre, and anything else left. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-094` | `OBS` | The alignment control MUST resolve an automatic alignment the way the renderer does. | this spec section 3 | `ambre_trame::logic::tests::group1::a_formatted_number_aligns_as_a_number_everywhere` -- the toolbar event against the pack | none | verified |
 | `TRAME-UI-095` | `OBS` | A cell that does not wrap MUST spill only over neighbours that are empty. | this spec section 3 | `ambre_trame::render::tests::spill_width_stops_at_first_non_empty_neighbour` -- over an occupied neighbour, an immediate one and the grid edge | none | verified |
 | `TRAME-UI-096` | `OBS` | A spill MUST run in the direction the text is aligned in. | this spec section 3 | `ambre_trame::render::tests::a_spill_runs_in_the_direction_of_the_alignment` | none | verified |
-| `TRAME-UI-204` | `OBS` | A line that does not wrap and that its room cannot hold MUST end on an ellipsis at the edge of that room. | this spec section 3; `TRAME-UI-095` | `ambre_trame::render::tests::a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis` -- a neighbour that holds text cuts the line to fewer glyphs; `ambre_trame::render::tests::a_cut_head_is_the_longest_that_fits_with_its_ellipsis` -- the longest head that fits, and never half a character | none | verified |
+| `TRAME-UI-204` | `OBS` | A line that does not wrap and that its room cannot hold MUST be cut at the edge of that room, with no ellipsis. | this spec section 3; `TRAME-UI-095`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-097` | `OBS` | A cell that wraps MUST stay inside its own box. | this spec section 3 | `ambre_trame::render::tests::a_wrapped_cell_is_cut_at_its_own_box` | none | verified |
 | `TRAME-UI-211` | `OBS` | A cell that clips MUST draw its line whole, cut at its own box, with no spill and no ellipsis, whether its neighbours are empty or not. | this spec section 3; `TRAME-UI-095`, `TRAME-UI-204` | `ambre_trame::render::tests::a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis` -- beside empty and full neighbours, the clip is the cell's rect and the glyphs are those of the whole line | none | verified |
 | `TRAME-UI-098` | `OBS` | Text taller than its row MUST be cut, never painted over the row below. | this spec section 3 | `ambre_trame::render::tests::text_taller_than_its_row_is_cut_at_the_row` | none | verified |
-| `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
+| `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
 | `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom` | none | verified |
 | `TRAME-UI-177` | `OBS` | A cell's size MUST be read in points, so one size draws at one height in Trame and in Prose. | this spec section 3 | `ambre_trame::render::tests::a_cell_size_in_points_lays_out_as_prose_lays_it_out` -- a sized cell and the body default, against `FontSize::to_px` | none | verified |
 | `TRAME-UI-139` | `OBS` | A fill and a border MUST be cut at the cell's own edge, whatever its text does. | this spec section 3 | `ambre_trame::render::tests::a_fill_and_a_border_stop_at_the_cell_edge` | none | verified |
@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
   measures it.
 * **Boundary.** none: the renderer paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 12 `verified`, 3 `unimplemented`. The render tests draw one cell into a
+* **Verification.** 10 `verified`, 5 `unimplemented`. The render tests draw one cell into a
   recording surface and read its decisions back. They read the clip a spill or a wrap pushes, the
   fill rect, the border segments and the glyph origin under a zoom. The two alignment rows hold: the
   pack decides once, on the **computed** value, and the renderer and the toolbar read that answer.

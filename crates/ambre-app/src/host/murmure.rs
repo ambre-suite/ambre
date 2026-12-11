@@ -65,6 +65,15 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         show_bar: Rc::new(move |region, bar| relay.show_bar(region, bar)),
         take_press: Rc::new(move |region| relay.take_press(region)),
         take_returned: Rc::new(move |region| relay.take_returned(region)),
+        take_capped: Rc::new(move || relay.take_capped()),
+        cap_line: Rc::new(move |band| {
+            let (channel, _) = relay.capped.get_untracked()?;
+            if relay.cap_band.get_untracked() != band {
+                relay.cap_band.set(band);
+            }
+            Some((channel, cap_room()))
+        }),
+        cap_sent: Rc::new(move |channel| relay.cap_sent(channel)),
         open_link: Rc::new(super::open_address),
         drafts: relay.drafts(),
         ask_emoji: Rc::new(move |region| relay.ask_emoji(region)),
@@ -90,6 +99,23 @@ const OPENED_FOR: TimeSpan<Ms> = TimeSpan::<Ms>::new(60_000);
 /// Hand the browser a file a member fetched. A raster image opens in a tab of
 /// its own. Any other file saves, typed as a plain stream of bytes. So no
 /// file a member sent runs in this page's origin.
+/// The room the banner of the cap takes over the composer, with the gap
+/// under it (the Murmure composer spec). `0` before it shows.
+fn cap_room() -> ambre_core::Px<ambre_core::View> {
+    use wasm_bindgen::JsCast as _;
+    let tall = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(".murmure-capline").ok().flatten())
+        .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+        .map_or(0, |e| e.offset_height());
+    // The gap under the banner is the stylesheet's `--space-3`.
+    if tall > 0 {
+        ambre_core::Px::<ambre_core::View>::new(tall as f32) + ambre_canvas::theme::SPACE_3
+    } else {
+        ambre_core::Px::<ambre_core::View>::ZERO
+    }
+}
+
 fn save_file(file: &Attachment, data: ambre_core::Payload<ambre_core::MediaBytes>) {
     use wasm_bindgen::JsCast;
     let opens = opens_as(&file.media_type);

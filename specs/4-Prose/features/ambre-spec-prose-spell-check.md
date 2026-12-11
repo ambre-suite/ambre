@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-103` | `INV` | An edit made while a check is in flight MUST land at once, and its block MUST be checked again after that check answers. | this spec section 2; derived | `ambre_prose::logic::spelling::tests::the_check_leaves_for_the_converter_thread_and_nothing_waits` -- the edit lands, the stale answer underlines nothing, and the next check underlines the word where it moved | none | verified |
 | `PROSE-FEAT-042` | `INV` | A dictionary MUST be fetched as its own module, on the first check of its language. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-080` | `ambre_logic::dispatch::tests::a_prose_spell_check_runs_on_the_converter_thread_and_sync_sees_no_word` -- the first check of a French document asks Sync for the `SpellFr` module, and for no other | none | verified |
 | `PROSE-FEAT-104` | `INV` | The main binary MUST NOT carry a dictionary. | this spec section 2; this spec section 4; `ARCH-078` | ci-gate -- `scripts/converter_boundary.py`, run by `just converter-boundary` in the CI `lint` job, refuses `spellbook` in Main and in Sync. The dictionaries are embedded by the features `spell_en` and `spell_fr` of `ambre-convert`, which pull `spellbook`, so neither instance can carry one | none | verified |
-| `PROSE-FEAT-105` | `INV` | A reported error MUST carry at most five suggestions. | this spec section 2; this spec section 3 | `ambre_convert::engine::spell::tests::a_suggestion_answers_at_most_five_corrections`; `ambre_prose::logic::spelling::tests::a_suggestion_comes_back_at_most_five` | none | verified |
+| `PROSE-FEAT-105` | `INV` | A reported error MUST carry at most five suggestions. | this spec section 2; this spec section 3; this spec section 2, the values the owner ruled | `ambre_convert::engine::spell::tests::a_suggestion_answers_at_most_five_corrections`; `ambre_prose::logic::spelling::tests::a_suggestion_comes_back_at_most_five` | none | verified |
 | `PROSE-FEAT-106` | `INV` | The document MUST NOT hold the errors: they are derived from its text, on each reader's machine. | this spec section 2; derived | `ambre_prose::logic::spelling::tests::a_check_writes_nothing_to_the_document` -- a check and its answer write no delta and no presence sample, and the snapshot reads as before | none | verified |
 
 ### 1.2 A check answers
@@ -118,6 +118,13 @@ word alone, in a job of its own.
 The view is told `Misspelled`, one block at a time, and `SpellingSuggestions` for the word pressed.
 The page painter draws the wave (`features/ambre-spec-prose-page-rendering.md`), and the popover is
 DOM chrome beside the suggestion popover.
+
+**The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
+it names cites the reason the table gives.
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-FEAT-105` | five suggestions at most | five covers a near miss and fits a phone popover, and each suggestion costs a check |
 
 ---
 

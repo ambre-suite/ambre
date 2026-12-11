@@ -38,8 +38,12 @@ mod state;
 /// Height of the column-letter strip at zoom 1.
 pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(26.0);
 
-/// Width of the row-number strip at zoom 1.
+/// The narrowest the row-number strip gets at zoom 1. Five digits fit it, so
+/// it widens only past row 99 999 (`TRAME-UI-198`).
 pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(40.0);
+
+/// The room a row number keeps on each side inside its strip, at zoom 1.
+pub const HEADER_PAD_X: Px<Doc> = Px::<Doc>::new(4.0);
 
 /// Whether the grid draws its header strips, the column letters and the row
 /// numbers (`CHROME-276`).

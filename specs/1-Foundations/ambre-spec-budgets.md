@@ -525,6 +525,20 @@
 | `tachys`, erased views | +50 999 | The erased view of the content of each call site |
 | the rest | +2 898 | The application crates |
 
+* **The ceiling of Main went up to 11 310 000 on 2026-12-10, by a ruling of the owner.** The
+  ruling covers the views of the limits of an instance alone, so it sets no precedent. Main read
+  11 228 806 raw bytes at `fc7e1b3`. The views of the home and the header took it to 11 276 959.
+* **One cut came first.** The views share one line builder, end on `into_any`, and hold no `Show`.
+  Their words join plain strings, with no `format!`. Main then read 11 263 185, still 13 185 over
+  11 250 000. The refusal of the cap, the card of an expired document and the banner of Murmure
+  still had to fit. The ceiling holds that room, by the A client shows the limits of its instance
+  (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Main is 11 330 000 by a ruling of the owner of 2026-12-11.** The limits of an
+  instance held under 11 310 000 alone, and so did the product choices of the MVP. Merged, they
+  read 11 319 755 raw bytes. No cut was tried first: the owner ruled the raise. The row is the Main
+  holds the limits and the MVP product choices together (`ambre-roadmap-journal.md`, shipped
+  under MVP).
+
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
   home and the sign-in screens still have to fit. Each figure is `just size` on the session
@@ -1348,6 +1362,7 @@
 | `SyncDocumentState`, per open document | < 1 MB | `DocumentKey`, counters, sync state, quarantine |
 | `quarantine`, per document | ~2 MB max | Capped at 1000 updates of ~2 KB average |
 | deltas held for a writer, per document | ~2 MB max | Capped at 1000 updates, as the quarantine (`SYNC-211`) |
+| Trame lines one write adds past the used range | 10 000 lines | `MATERIALIZE_ROWS` and `MATERIALIZE_COLS` in `ambre_trame::logic::schema`. Each line costs one list element in the document of every peer, so a mistyped row number past the cap is refused rather than stored for ever (`TRAME-089`). The owner kept the cap on 2026-12-10 |
 | edits held while a channel log walks again, per document | ~2 MB max | Capped at 1000 edits, as the quarantine. Past it the walk drops them all (`SYNC-234`) |
 | snapshots deferred while a channel log walks again, per document | ~64 KB max | Capped at 1000 identifiers, as the quarantine. The blob is fetched again after the walk (`SYNC-234`) |
 | Links in the row of a kept log, per document | 32 links, 12 KiB | `KEPT_LINKS_LIMIT` in `ambre-sync`: the links nearest the kept key along its walk, so the row stops growing with each rotation (`SYNC-313`). The store reads every row at each session, and each read clones it. `ambre_sync::members::tests::the_row_of_a_kept_log_keeps_the_nearest_links_its_key_walks` holds the count and the bytes. On 2026-11-24, by that test, 32 links under empty log heads read 8 691 B; a head adds at most 41 B a link |
@@ -1472,7 +1487,8 @@ A duration a rule waits on before it acts. Each figure is a first estimate, to m
 | Period of the read cursor moves Sync sends | 1 s | the relay serves 300 REST requests a minute to one member. A member who reads a channel as it fills marks it read at each message, so a move per mark spends the whole budget at five messages a second. One move a second per document leaves most of it to the requests that carry content (`SYNC-269`) | `CURSOR_PERIOD` in `ambre_sync::cursors` |
 | Delay before Sync sends again a delta the relay failed to sequence | 1 s, doubled at each failure since the last echo, five failures at most | five failures wait 31 s in all, which outlasts a clock store that restarts. A relay that keeps failing is not hammered, and past the budget the document holds the delta (`SYNC-159`, `SYNC-156`) | `RESEND_RETRY_BASE` and `RESEND_RETRY_LIMIT` in `ambre_sync::updates` |
 | Send window of a document's deltas | 25 ms | the client share of the inter-user budget is 50 ms (README). Outside the window, one key spends 24.55 ms of it on the targets of section 1: 2 ms for the Prose insert and its export, two hops between the instances at 1 ms each, 0.2 ms for the seal, 0.35 ms for the open, 2 ms for the import, 3 ms for a partial reflow and 15 ms for the display. The window takes the 25 ms left. A key typed alone waits for nothing, and a document sends at most 40 deltas a second (`SYNC-192`, `SYNC-193`) | `SEND_WINDOW` in `ambre_logic::send_window`; `ambre_logic::send_window::tests::no_key_waits_past_the_window` holds the wait on a simulated clock, and `ambre_logic::window_tests::a_held_delta_leaves_with_no_message` holds the wake of the thread |
-| Warning window before the relay deletes a document on its retention | 7 days | a week leaves a user who opens the document weekly one chance to export it (`CHROME-480`) | **none exists** |
+| Age of the stored bytes a socket reads before it checks a delta against the storage cap | 30 s | the membership recheck of a socket waits as long, so one read of the register a document per half minute holds both, and the deltas of a burst add to the count the socket holds. An owner may pass the cap by the deltas of other sockets inside that age (`SRV-384`) | `STORED_BYTES_TTL` in `ambre_server::storage_cap` |
+| Warning window before the relay deletes a document on its retention | 7 days | a week leaves a user who opens the document weekly one chance to export it (`CHROME-480`). A retention set or shortened on a running instance waits it out before it deletes (`SRV-388`) | `WARNING_WINDOW` in `ambre_server::retention` |
 | Coalescing delay of the user settings, per device | 1 s | a fold or a side clicked several times in a second is one choice, so one delta carries it, and the relay learns one instant instead of each click (`SETTINGS-036`) | **none exists** |
 | Margin before the announced expiry of an access token at which Sync renews it | 60 s | twice the request deadline of Sync: the renewal may take one, and a request sent under the old token just before it may take the other. Both land while the old token lives (`SYNC-183`) | `RENEWAL_MARGIN` in `ambre_sync::renewal` |
 | Delay before Sync renews a kept session again at boot, after a failure that is no `401` | 1 s, doubled at each failure, five failures at most | five failures wait 31 s in all, which outlasts a relay that restarts and most rate-limit windows, while the page waits on the sign-in screen. Past the budget the record stays for the next boot (`SRV-331`) | `RESUME_RETRY_BASE` and `RESUME_RETRY_LIMIT` in `ambre_sync::kept` |

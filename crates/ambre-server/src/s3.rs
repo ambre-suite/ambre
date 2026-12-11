@@ -609,16 +609,23 @@ pub async fn delete_prefix(
     }
 }
 
-/// Whether the store holds an object under `key`, read by its head alone.
+/// The length of the object at `key`, or `None` when no object holds it,
+/// read by its head alone. A store that answers no length reads zero bytes.
 ///
 /// A media confirmation records an address only once an upload put its
 /// object, so a writer cannot hold an address it never filled (`SRV-292`).
-/// The error text names no key: a store failure is logged (`ZK-030`).
-pub async fn holds_object(
+/// The storage cap counts the length the store holds, never one a caller
+/// declares (`SRV-383`). The error text names no key: a store failure is
+/// logged (`ZK-030`).
+///
+/// # Errors
+///
+/// [`AppError::S3`] when the store fails.
+pub async fn object_size(
     s3: &S3Client,
     bucket: &StoreText<BucketName>,
     key: &ambre_core::ObjectKey,
-) -> Result<bool, AppError> {
+) -> Result<Option<ambre_core::Count<ambre_core::Octets>>, AppError> {
     match s3
         .head_object()
         .bucket(bucket.as_str())
@@ -626,10 +633,14 @@ pub async fn holds_object(
         .send()
         .await
     {
-        Ok(_) => Ok(true),
+        Ok(head) => Ok(Some(ambre_core::Count::<ambre_core::Octets>::new(
+            head.content_length()
+                .and_then(|n| u64::try_from(n).ok())
+                .unwrap_or(0),
+        ))),
         // `as_service_error` and never `into_service_error`, which panics on a
         // dispatch failure, as in `fetch_object`.
-        Err(e) if e.as_service_error().is_some_and(|se| se.is_not_found()) => Ok(false),
+        Err(e) if e.as_service_error().is_some_and(|se| se.is_not_found()) => Ok(None),
         Err(e) => Err(AppError::S3(crate::error::FaultText::of("head object", e))),
     }
 }
@@ -775,6 +786,7 @@ async fn flush_cycle(state: &crate::state::AppState, kind: Cycle) {
     futures_util::future::join_all(tasks).await;
 
     crate::deletion::finish_deletions(state).await;
+    crate::retention::delete_expired(state).await;
 }
 
 /// How long the per-document flush lock lives. It comfortably exceeds one

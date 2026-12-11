@@ -443,7 +443,7 @@ fn filter_values_are_ordered_as_the_column_reads() {
 }
 
 /// Texts that differ only in case list once each, beside each other, in one
-/// order whatever the column order (`TRAME-257`).
+/// order whatever the column order.
 #[test]
 fn filter_values_list_each_case_once_and_together() {
     let mut state = TrameState::new();

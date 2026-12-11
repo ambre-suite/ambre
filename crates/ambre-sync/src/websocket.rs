@@ -905,12 +905,19 @@ impl SyncState {
                 id,
                 documents,
                 unreadable,
+                limits,
             } => {
+                // A read that shows room under the cap sends again what the
+                // cap held (`SYNC-339`).
+                if limits.cap.is_some_and(|space| !space.is_full()) {
+                    self.release_capped();
+                }
                 self.reply(
                     id,
                     RestEvent::DocumentList {
                         documents,
                         unreadable,
+                        limits,
                     },
                 );
             }
@@ -1771,6 +1778,10 @@ impl SyncState {
                 covered_seq,
                 blob,
             } => self.adopt_fetched_snapshot(document_id, snapshot_id, covered_seq, blob),
+            SyncEvent::UploadCapped {
+                document_id,
+                upload,
+            } => self.hold_capped_upload(document_id, upload),
             SyncEvent::SnapshotUploaded {
                 document_id,
                 snapshot_id,
@@ -3224,7 +3235,7 @@ mod tests {
         assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
     }
 
-    /// `SYNC-339`: a failed listing reaches the Logic thread as a failure of
+    /// `SYNC-343`: a failed listing reaches the Logic thread as a failure of
     /// the listing, and any other failed request as one of the service plane.
     #[test]
     fn a_failed_listing_reaches_logic_as_a_failure_of_the_listing() {

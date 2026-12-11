@@ -314,6 +314,124 @@ body {
     color: var(--text-dim);
 }
 
+/* The expiry of the open document, beside the sync state (`CHROME-479` to
+   `CHROME-481`). A phone shows it inside the warning window alone, as the
+   days left; a wider screen shows the date or the days in words. */
+.ambre-expiry {
+    display: none;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+    white-space: nowrap;
+}
+
+.ambre-expiry-soon {
+    display: inline-flex;
+    color: var(--text);
+}
+
+.ambre-expiry .dot {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--text-faint);
+}
+
+.ambre-expiry-soon .dot {
+    background: var(--accent);
+}
+
+.ambre-expiry-lead {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-expiry {
+        display: inline-flex;
+    }
+
+    .ambre-expiry-lead {
+        display: inline;
+    }
+}
+
+/* A change the cap refused: the sync state reads Not saved in the danger
+   colour, a phone included (`CHROME-482`). */
+.ambre-header .ambre-sync.ambre-sync-held {
+    display: inline-flex;
+    color: var(--text);
+}
+
+.ambre-sync .dot.held {
+    background: var(--error);
+}
+
+/* The card of a document the relay no longer holds, under the header, in
+   place of the loading screen (`CHROME-486`, `CHROME-487`). */
+.ambre-doc-gone {
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    z-index: 50;
+    padding: var(--space-8);
+    background: var(--bg);
+}
+
+.ambre-gone-card {
+    display: grid;
+    gap: var(--space-5);
+    max-width: calc(var(--space-20) * 11);
+    margin: var(--space-20) auto;
+    padding: var(--space-8) var(--space-10);
+    border: thin solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-gone-card h3 {
+    margin: 0;
+    font-size: var(--font-subheading);
+}
+
+.ambre-gone-card p {
+    margin: 0;
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-gone-card b {
+    color: var(--text);
+}
+
+.ambre-gone-home {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-6);
+    border: thin solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+}
+
+/* The space of the user in the avatar menu (`CHROME-484`). */
+.ambre-menu-space {
+    padding: var(--space-1) var(--space-5) var(--space-4);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-menu-space b {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.ambre-menu-space-full b {
+    color: var(--error);
+}
+
 /* Search for a command shows on a phone alone, where the field of the header
    keeps its icon (`CHROME-297`). A width query only adds (`CHROME-031`), so
    the entry starts hidden and the phone query restores it. */
@@ -968,6 +1086,15 @@ body {
    bar keeps an open field of the link or of the comment alone
    (`PROSE-UI-339`). The narrow layout is the base, and a wider window shows
    the bar with every control. */
+/* The Go chip a tap on a cross reference or a contents entry shows
+   (`PROSE-UI-364`, `PROSE-UI-365`). It is the text action of the context
+   panel, the mockup's `.chip.tact`: the box, the icon and the label of
+   `.ambre-action-text`, 44 px high on a phone. It floats over the page, so
+   it takes the shadow of the mockup's popovers. */
+.ambre-prose-go > .ambre-icon-button.ambre-action-text {
+    box-shadow: var(--shadow-mid);
+}
+
 .ambre-prose-format-bar {
     display: contents;
 }
@@ -2636,6 +2763,69 @@ body {
 .murmure-composer-bar .ambre-icon-button.murmure-composer-send:hover {
     background: var(--surface-hover);
     color: var(--text);
+}
+
+/* A send the storage cap refused (MURMURE-863). Send reads Retry, on the
+   danger colour; the word shows only then. */
+.murmure-retry {
+    display: none;
+}
+
+.murmure-composer-bar[data-held] .ambre-icon-button.murmure-composer-send {
+    width: auto;
+    gap: var(--space-3);
+    padding: 0 var(--space-5);
+    background: var(--error);
+    color: var(--on-identity);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.murmure-composer-bar[data-held] .murmure-retry {
+    display: inline;
+}
+
+/* Its banner, over the frame of the composer, in the room the canvas leaves
+   there: the host sets its foot, so it hides no message. It names whose
+   storage is full in the danger colour on its soft ground. */
+.murmure-capline {
+    position: absolute;
+    left: var(--composer-side);
+    right: var(--composer-side);
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+    border-radius: var(--space-5);
+    background: color-mix(in srgb, var(--error) 12%, var(--surface));
+    color: var(--error);
+    font-size: var(--font-ui);
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.murmure-capline svg {
+    flex: none;
+    width: var(--space-8);
+    height: var(--space-8);
+}
+
+.murmure-capline-words {
+    flex: 1;
+    min-width: 0;
+}
+
+.murmure-capline-act {
+    flex: none;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
 }
 
 /* A phone keeps the way back, the name, the join as the phone and its
@@ -4633,6 +4823,16 @@ body {
     display: none;
 }
 
+/* The line that heads a phone sheet (`CHROME-481`), which a phone alone
+   shows: muted, over the sections. */
+.ambre-ctx-lead {
+    display: none;
+    margin: 0;
+    padding: var(--space-5) var(--space-6) 0 var(--space-7);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
 /* On a phone the panel is a sheet from the bottom edge, whatever its side
    (`CHROME-167`): it floats over the content and takes the full width. */
 @media (max-width: 599px) {
@@ -4675,6 +4875,12 @@ body {
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
         display: inline-grid;
+    }
+
+    /* The date the relay deletes the document heads the document sheet,
+       which a selection sheet leaves out (`CHROME-481`). */
+    .ambre-ctx-panel:not([data-sheet="selection"]) .ambre-ctx-lead {
+        display: block;
     }
 }
 
@@ -6664,7 +6870,7 @@ body {
 }
 
 /* The bad notice of `research/mockups/launcher.html`: a listing that failed
-   or dropped an entry (`CHROME-584`, `CHROME-585`). */
+   or dropped an entry (`CHROME-587`, `CHROME-588`). */
 .ambre-home-notice-bad {
     border-left-color: var(--error);
 }
@@ -6679,6 +6885,115 @@ body {
     height: var(--icon);
     margin-top: var(--space-1);
     color: var(--text-dim);
+}
+
+/* The limits of the instance (`CHROME-531` to `CHROME-533`, `CHROME-584`,
+   `CHROME-585`): a notice inside the warning window takes the accent, and
+   one past the cap the danger colour. */
+.ambre-home-notice-soon {
+    border-left-color: var(--accent);
+}
+
+.ambre-home-notice-full {
+    border-left-color: var(--error);
+}
+
+.ambre-home-notice b,
+.ambre-home-foot b,
+.ambre-home-pfoot b {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.ambre-home-wide {
+    display: none;
+}
+
+/* The foot of the navigation: the space, its meter and the retention. */
+.ambre-home-foot {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) var(--space-1) 0;
+    padding: var(--space-5) var(--space-4) var(--space-1);
+    border-top: thin solid var(--border);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-home-foot-full b {
+    color: var(--error);
+}
+
+.ambre-home-meter {
+    height: var(--space-3);
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--border);
+}
+
+.ambre-home-meter > i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--text-dim);
+}
+
+.ambre-home-foot-full .ambre-home-meter > i {
+    background: var(--error);
+}
+
+/* The foot of the list on a phone, which has no navigation column. */
+.ambre-home-pfoot {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-7) var(--space-2) 0;
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+/* The expiry of a row: a dot, then the date or the days left. */
+.ambre-home-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    white-space: nowrap;
+    color: var(--text-dim);
+}
+
+.ambre-home-chip::before {
+    content: "";
+    flex: none;
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--text-faint);
+}
+
+.ambre-home-chip-soon {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.ambre-home-chip-soon::before {
+    background: var(--accent);
+}
+
+.ambre-home-line2 > .ambre-home-expiry::before {
+    content: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-home-wide {
+        display: inline;
+    }
+
+    .ambre-home-expiry {
+        grid-area: expiry;
+    }
+
+    .ambre-home-list-expiring {
+        --home-expiry: calc(var(--space-20) * 3.5);
+    }
 }
 
 /* The status line is read to a screen reader, and shown to no one. */
@@ -7351,8 +7666,8 @@ body {
 
     .ambre-home-cols,
     .ambre-home-row {
-        grid-template-columns: 28px minmax(0, 1fr) 170px 96px 32px;
-        grid-template-areas: "tile name sharing edited more";
+        grid-template-columns: 28px minmax(0, 1fr) 170px 96px var(--home-expiry, 0) 32px;
+        grid-template-areas: "tile name sharing edited expiry more";
         column-gap: var(--space-6);
     }
 

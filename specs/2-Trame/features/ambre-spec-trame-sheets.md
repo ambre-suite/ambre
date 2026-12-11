@@ -24,7 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-072` | `INV` | A sheet's cells MUST NOT be reachable through another sheet's coordinates. | this spec section 3 | `ambre_trame::logic::tests::group3::create_sheet_lists_and_isolates`; `ambre_trame::logic::tests::group1::multi_sheet_isolation_and_name_lookup` | none | verified |
 | `TRAME-078` | `INV` | Two sheets MUST NOT carry the same name, case ignored. | this spec section 6 | `ambre_trame::logic::tests::group3::created_sheet_never_repeats_a_name`; `::rename_to_a_taken_name_is_refused`; `::concurrent_duplicate_names_read_apart`; `::created_sheet_never_repeats_a_name_whatever_its_case`; `::rename_to_a_name_taken_in_another_case_is_refused`; `::concurrent_names_differing_in_case_read_apart`; `ambre_trame::message::command::tests::a_sheet_name_key_ignores_case` | none | verified |
 | `TRAME-079` | `OBS` | The tab strip MUST show every sheet of the document, in the document's order. | this spec section 4 | `ambre_trame::logic::tests::group3::move_sheet_reorders_tabs`; `::first_scroll_viewport_hydrates_sheet_list_once` -- the order the Logic thread publishes; `ambre_trame::tests::chrome_ui::sheet_tabs_render_active_and_emit_intents` -- the strip drawing one tab per entry in that order, what joins the two halves being the launcher mirroring the list into the strip's signals | none | verified |
-| `TRAME-UI-207` | `OBS` | A tab MUST read as a rounded label with no separator, and the active tab on the sunken ground, in bold, over a line of the accent. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sheet_tabs_take_the_look_of_the_mockup` -- wasm tier under the shell and token sheets: the border, the radius, the ground, the weight and the inset line of each tab, the 22 px add button, and the figures after the tabs | none | verified |
+| `TRAME-UI-207` | `OBS` | A tab MUST read as a rounded label with no separator, and the active tab on the sunken ground, in bold, over a line of the accent. | this spec section 4, the look of a tab | `ambre_trame::tests::chrome_ui::the_sheet_tabs_take_the_look_of_the_mockup` -- wasm tier under the shell and token sheets: the border, the radius, the ground, the weight and the inset line of each tab, the 22 px add button, and the figures after the tabs | none | verified |
 | `TRAME-071` | `CONC` | Two users adding a sheet at once MUST each keep theirs. | this spec section 2, row 1 | `ambre_trame::logic::tests::group11::two_peers_adding_a_sheet_keep_both` | none | verified |
 | `TRAME-074` | `CONC` | Two users reordering tabs at once MUST converge on one order. | this spec section 6 | `ambre_trame::logic::convergence_tests::concurrent_tab_moves_converge_on_one_order` | none | verified |
 | `TRAME-077` | `CONC` | Two users deleting the last two sheets at once MUST still leave one. | this spec section 6 | `ambre_trame::logic::tests::group11::two_peers_deleting_the_last_two_sheets_keep_one` -- both read the default sheet, and the merge writes nothing | none | verified |
@@ -36,7 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-159` | `FRAME` | Adding a sheet MUST NOT change which sheet the reader is on. | this spec section 4 | `ambre_trame::logic::tests::group3::create_sheet_lists_and_isolates` -- it asserts the active id after the create, the new tab never being activated because nothing sends the second command the create leaves to the caller (section 6) | none | verified |
+| `TRAME-159` | `POST` | Adding a sheet MUST open the new sheet for the reader who added it. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-232` | `FRAME` | Adding a sheet MUST NOT change what a formula on another sheet reads. | this spec section 4 | `ambre_trame::logic::tests::group3::a_new_sheet_leaves_a_cross_sheet_formula_on_its_sheet` -- the new id sorts before the formula's own sheet, so its engine index moves | none | verified |
 
 ### 1.3 Rename a sheet
@@ -81,9 +81,9 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a sheet create, rename, reorder or delete is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 24 `verified`. What holds is each gesture on one peer, and what it leaves
-  alone. Three concurrent cases hold too: two adds (`TRAME-071`), a delete under a reader
-  (`TRAME-075`), and two deletes of the last two sheets (`TRAME-077`).
+* **Verification.** 23 `verified`, 1 `unimplemented`. What holds is each gesture on one peer, and
+  what it leaves alone. Three concurrent cases hold too: two adds (`TRAME-071`), a delete under a
+  reader (`TRAME-075`), and two deletes of the last two sheets (`TRAME-077`).
 
 ---
 
@@ -155,6 +155,10 @@ not painted on the canvas.
 | a drag of a tab | reorders the strip, dropping at the slot under the pointer (`TRAME-073`) |
 | a delete on a tab | removes the sheet, unless it is the last one, which raises an error message and writes nothing (`TRAME-163`) |
 | the order shown | the document's order, refreshed after every lifecycle command (`TRAME-079`) |
+
+**The look of a tab.** The active tab carries three marks: the sunken ground, the bold name and the
+accent line. The line and the weight mark it without colour alone, as WCAG 2.2 SC 1.4.1 asks
+(`TRAME-UI-207`). The owner ruled the look on 2026-12-10.
 
 Each handler sends one command and decides nothing. The fallback after an active-sheet delete, the
 refusal of the last sheet and the id of a new sheet are all the Logic thread's.

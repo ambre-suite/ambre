@@ -10,7 +10,7 @@
 // ============================================================================
 
 use ambre_core::index::Pos;
-use ambre_core::{Commands, StaticKey};
+use ambre_core::{Commands, CssClasses, StaticKey};
 use std::collections::HashMap;
 
 use ambre_core::Flag as _;
@@ -34,7 +34,7 @@ use ambre_chrome::{For, FormatBar, FormatControl, Pressed};
 use crate::events::{SuggestionKind, TriState};
 use crate::ui::ProseUiState;
 use crate::view::annotate::{
-    AnnotationIntent, HoveredSuggestion, LostReply, Offered, PanelThread, SpellingPopover,
+    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, Offered, PanelThread, SpellingPopover,
 };
 use crate::view::ruler::{RulerDrag, RulerHandle, RulerRelease, RulerShown, RulerState};
 use crate::view::slash::SlashMenuState;
@@ -74,6 +74,9 @@ pub struct ProseSignals {
     /// The spelling popover a press on a misspelled word opened
     /// (`PROSE-UI-248`).
     pub spelling: RwSignal<Option<SpellingPopover>>,
+    /// The Go chip a tap on a cross reference or a contents entry showed
+    /// (`PROSE-UI-364`, `PROSE-UI-365`).
+    pub go_chip: RwSignal<Option<GoChip>>,
     /// What the chrome asked for, until the view drains it.
     pub intent: RwSignal<Option<AnnotationIntent>>,
     /// The pointer rests on a link: the canvas shows the link cursor
@@ -171,6 +174,7 @@ impl ProseSignals {
             hovered: RwSignal::new(None),
             at_caret: RwSignal::new(None),
             spelling: RwSignal::new(None),
+            go_chip: RwSignal::new(None),
             intent: RwSignal::new(None),
             over_link: RwSignal::new(LinkHover::Elsewhere),
             followed: RwSignal::new(None),
@@ -523,6 +527,46 @@ pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
     }
 }
 
+/// The classes of the Go chip: a text action of the context panel, the icon
+/// then the label (`CHROME-405`, `CHROME-406`).
+const GO_CLASSES: StaticKey<CssClasses> =
+    StaticKey::new("ambre-action ambre-action-text ambre-prose-go-action");
+
+/// The Go chip under the cross reference or the contents entry a tap landed
+/// on (`PROSE-UI-364`, `PROSE-UI-365`). Its press hands the view one intent:
+/// the DOM holds no command channel.
+#[component]
+pub fn ProseGoChip(signals: ProseSignals) -> impl IntoView {
+    move || {
+        let origin = signals.canvas_origin.get();
+        signals.go_chip.get().map(|chip| {
+            let left = format!("{}px", chip.rect.x0.on_page(origin.x).get());
+            let top = format!("{}px", chip.rect.y1.on_page(origin.y).get() + 4.0);
+            view! {
+                <div
+                    class="ambre-prose-go"
+                    style:position="fixed"
+                    style:left=left
+                    style:top=top
+                    style:z-index="61"
+                    role="group"
+                >
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuArrowUpRight
+                        label=ambre_commands::tr!("Go to the target", "Aller \u{e0} la cible")
+                        on_press=Callback::new(move |()| {
+                            signals.intent.set(Some(AnnotationIntent::Go));
+                        })
+                        class=GO_CLASSES.as_str()
+                    >
+                        <span class="ambre-action-label">{ambre_commands::tr!("Go", "Aller")}</span>
+                    </ambre_chrome::IconButton>
+                </div>
+            }
+        })
+    }
+}
+
 /// The format bar over a non-empty selection
 /// (`features/ambre-spec-prose-toolbar.md section 4`), drawn by the shared
 /// bar (`CHROME-105`).
@@ -576,7 +620,10 @@ pub fn ProseFormatBar(
             <div class="ambre-prose-format-bar" data-field=field>
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals)}
+                {bar_kind_list(signals, bar.active.as_ref().map_or_else(
+                    || crate::message::SelectionValues::default().kind,
+                    |m| m.values.kind,
+                ))}
                 {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
@@ -586,22 +633,27 @@ pub fn ProseFormatBar(
 }
 
 /// The paragraph style list of the bar: body, three headings, quote
-/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
-/// `Heading` after its glyph whatever the selection holds, as the mockup
-/// draws it (`PROSE-UI-290`); the panel shows the style of
-/// the selection.
-fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
-    use crate::view::panel::{BAR_KINDS, KIND, TextValue};
+/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger names
+/// the style of the selection after the heading glyph, and the list marks it
+/// (`PROSE-UI-290`).
+fn bar_kind_list(
+    signals: ProseSignals,
+    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
+) -> impl IntoView {
+    use crate::view::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
         .collect::<Vec<_>>();
-    let selected = None;
+    let selected = bar_kind(kind)
+        .and_then(|marked| BAR_KINDS.iter().position(|(offered, _)| *offered == marked))
+        .map(Pos::<ambre_chrome::ChoiceRow>::from_usize);
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
         if let Some((kind, _)) = p.to_index().and_then(|i| BAR_KINDS.get(i)) {
             signals.pick_text_write(TextValue::Kind(*kind));
         }
     });
+    let caption = ambre_commands::shown(&bar_style_words(kind)).to_owned();
     view! {
         <ambre_chrome::Select
             label=ambre_commands::tr!("Paragraph style", "Style de paragraphe")
@@ -609,7 +661,7 @@ fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
             selected=Signal::stored(selected)
             on_pick=pick
             reach=ambre_commands::Reach::Property(KIND)
-            caption=Some((icondata::LuHeading, ambre_commands::tr!("Heading", "Titre").to_owned()))
+            caption=Some((icondata::LuHeading, caption))
         />
     }
 }

@@ -1813,7 +1813,7 @@ mod tests {
         disp
     }
 
-    /// `TOILE-UI-025`: on a snapping board a drag lands the corner of the
+    /// The rule the owner replaced. On a snapping board a drag lands the corner of the
     /// moved box on the drawn step, in the preview as in the commit.
     #[test]
     fn a_drag_on_a_snapping_board_lands_the_box_on_the_grid() {

@@ -27,14 +27,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-105` | `OBS` | `count` MUST count every non-empty cell. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_aggregate_numeric_cells` -- a column holding numbers, a blank and a word, asserting the count of the non-empty ones | none | verified |
 | `TRAME-UI-172` | `OBS` | A numeric aggregate MUST count the numbers alone. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_aggregate_numeric_cells` -- the same column, where the word and the blank leave the sum, the average and the extremes untouched | none | verified |
 | `TRAME-UI-107` | `OBS` | The band MUST show a numeric aggregate only when the selection holds a number. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_selection_with_no_number_shows_no_numeric_aggregate`; `::the_band_shows_the_sum_and_the_average_alone` | none | verified |
-| `TRAME-UI-195` | `OBS` | The band MUST show the sum and the average of the numbers selected, and no other aggregate and no label of the application. | this spec section 3; `CHROME-162` | `ambre_trame::tests::chrome_ui::the_band_shows_the_sum_and_the_average_alone` -- wasm tier, the band reads `Sum 6` and `Average 2` and nothing else; `::a_selection_with_no_number_shows_no_numeric_aggregate` -- no number, no aggregate | none | verified |
+| `TRAME-UI-195` | `OBS` | The band MUST show the aggregates the reader picks, and the sum, the average and the count until the reader picks. | this spec section 3; `CHROME-162`; `research/ambre-trame-open-choices-study.md` section 2; section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-108` | `OBS` | A selection of one cell MUST show no aggregate. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_lone_cell_asks_for_no_aggregate`; `ambre_trame::ui::view::lifecycle::tests::a_single_cell_clears_and_sends_nothing` | none | verified |
 | `TRAME-UI-110` | `OBS` | A row the filter hides MUST count in an aggregate, as it counts in a formula over the same cells. | this spec section 4 | `ambre_trame::logic::tests::group5::status_bar_total_matches_sum_under_a_filter` | none | verified |
 | `TRAME-UI-135` | `OBS` | An aggregate MUST read with no decimals when it is a whole number, and with two otherwise. | this spec section 3 | `ambre_trame::tests::chrome_ui::an_aggregate_reads_whole_or_with_two_decimals` | none | verified |
 | `TRAME-UI-178` | `OBS` | A cell value that is not a finite number MUST count in `count` and in no numeric aggregate. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_leaves_a_value_that_is_not_finite_out_of_the_totals` -- a typed `NaN`, two infinities and `1e999`, which read as text, beside two numbers; type-level -- the totals hold a `Bounded<CellFloat>`, which refuses a value that is not finite | none | verified |
 | `TRAME-UI-179` | `OBS` | A sum whose exact total is past the largest finite number MUST read `#NUM!`, and so MUST its average. | this spec section 2; section 3 | `ambre_trame::logic::tests::group4::selection_stats_sums_as_a_formula_over_the_same_cells_does` -- the sum, in two orders, beside `=SUM` over the same cells; `ambre_trame::message::event::tests::an_overflowed_sum_leaves_no_average_and_exact_extremes` -- the average; `ambre_trame::tests::chrome_ui::a_sum_past_the_largest_number_reads_num` -- the band | none | verified |
-| `TRAME-UI-205` | `OBS` | An aggregate MUST group the thousands of its whole part as the shown locale groups them, and with a comma under no locale. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_band_groups_its_thousands_and_shows_no_frame_rate` -- wasm tier, `Sum 12,580` and a negative sum with decimals under no locale | none | verified |
-| `TRAME-UI-206` | `OBS` | The band MUST NOT show a frame rate, in a development build too. | this spec section 3; `CHROME-238` | `ambre_trame::tests::chrome_ui::the_band_groups_its_thousands_and_shows_no_frame_rate` -- wasm tier, no frame chip and no `fps` in the band | none | verified |
+| `TRAME-UI-205` | `OBS` | An aggregate MUST group the thousands of its whole part as the shown locale groups them, and with no mark under no locale. | this spec section 3, how a number reads; `ambre-spec-locale.md`, `LOCALE-013` | `ambre_trame::tests::chrome_ui::the_band_groups_as_the_cells_and_shows_no_frame_rate` -- wasm tier, `Sum 12,580` under `en`, then `Sum 12580` and a negative sum with decimals under no locale | none | verified |
+| `TRAME-UI-206` | `OBS` | The band MUST NOT show a frame rate, in a development build too. | this spec section 3; `CHROME-238` | `ambre_trame::tests::chrome_ui::the_band_groups_as_the_cells_and_shows_no_frame_rate` -- wasm tier, no frame chip and no `fps` in the band | none | verified |
 
 ### 1.2 Select a different block
 
@@ -49,10 +49,10 @@ status values are normative in `ambre-spec-template.md`.
   phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the band reads and shows. It writes nothing to the document, opens no path,
   and `UI-THREAD-004` bans a network, crypto or persistence path on the thread it paints on.
-* **Verification.** 17 `verified`. The walk, the counts, the read-only guarantee and the
-  whole-selection coverage each have a host test. So do the refresh on a selection change, the clear
-  decision and the request offered again after a refusal. The band, its number format and its
-  overflow are read back on the wasm tier. The count and the numeric aggregates are two rows
+* **Verification.** 16 `verified`, 1 `unimplemented`. The walk, the counts, the read-only guarantee
+  and the whole-selection coverage each have a host test. So do the refresh on a selection change,
+  the clear decision and the request offered again after a refusal. The band, its number format and
+  its overflow are read back on the wasm tier. The count and the numeric aggregates are two rows
   (`TRAME-UI-105`, `TRAME-UI-172`) over one test.
 
 ---
@@ -143,7 +143,9 @@ reads the frame rate off the band of the board, the one band that keeps it (`CHR
 
 **How a number reads.** A whole number shows with no decimals, any other with two, so the band
 keeps a stable width as the selection changes. The whole part groups its thousands in the forms
-the cells show in, and with a comma when the workbook names no locale (`TRAME-UI-205`). A sum
+the cells show in, and with no mark when the workbook names no locale (`TRAME-UI-205`). The band
+then reads as the cells read, with no fixed language (`LOCALE-013`), as the owner ruled on
+2026-12-10. A sum
 that overflows reads `#NUM!`, as `=SUM` over the same cells does, and its average reads the same
 (`TRAME-UI-179`).
 

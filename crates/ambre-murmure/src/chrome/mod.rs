@@ -42,7 +42,7 @@ use ambre_chrome::{
     Pressed, ShellAction, ShellRegion, Toasts,
 };
 use ambre_core::id::{Channel, Document, Id, Space, User};
-use ambre_core::{Css, Name, Point, Px, StepDirection, Validated};
+use ambre_core::{Css, Name, Point, Px, StepDirection, Validated, View};
 use leptos::prelude::*;
 
 pub use crate::ui::notices::{
@@ -505,6 +505,16 @@ pub struct MurmureRelay {
     /// The send the author cancelled, until its region takes the draft back
     /// (`MURMURE-558`).
     returned: RwSignal<Option<AskedAll>>,
+    /// The channel whose send the storage cap refused, with the document
+    /// the relay refused, until a send leaves that channel again
+    /// (`MURMURE-863`). The banner and Retry read it.
+    pub capped: RwSignal<Option<(Id<Channel>, Id<Document>)>>,
+    /// The draft that send held, until the channel's region takes it back
+    /// (`MURMURE-862`).
+    capped_draft: RwSignal<Option<(Id<Channel>, crate::message::HeldSend)>>,
+    /// Where the banner of the cap ends, from the foot of the channel's
+    /// canvas, as the view last painted the composer (`MURMURE-863`).
+    pub cap_band: RwSignal<Px<View>>,
     /// The threads a removal from a channel set apart, which the dialog asks
     /// the owner to erase or keep (`MURMURE-737`). `None` once answered.
     pub unproven: RwSignal<Option<UnprovenThreads>>,
@@ -681,6 +691,9 @@ impl MurmureRelay {
             editing: RwSignal::new(None),
             asking_all: RwSignal::new(None),
             returned: RwSignal::new(None),
+            capped: RwSignal::new(None),
+            capped_draft: RwSignal::new(None),
+            cap_band: RwSignal::new(Px::<View>::ZERO),
             unproven: RwSignal::new(None),
             keys: RwSignal::new(ambre_chrome::Openness::Closed),
             drafts: StoredValue::new_local(DraftShelf::default()),
@@ -896,6 +909,26 @@ impl MurmureRelay {
         }
         self.returned.set(None);
         Some(asked)
+    }
+
+    /// The draft the storage cap sent back, which the channel's region takes
+    /// once (`MURMURE-862`).
+    pub fn take_capped(&self) -> Option<(Id<Channel>, crate::message::HeldSend)> {
+        let held = self.capped_draft.get_untracked()?;
+        self.capped_draft.set(None);
+        Some(held)
+    }
+
+    /// A send left `channel`: its draft no longer reads as held
+    /// (`MURMURE-863`).
+    pub fn cap_sent(&self, channel: Id<Channel>) {
+        if self
+            .capped
+            .get_untracked()
+            .is_some_and(|(held, _)| held == channel)
+        {
+            self.capped.set(None);
+        }
     }
 
     /// The edit the member asked for, which one region takes once
@@ -1268,6 +1301,19 @@ impl MurmureRelay {
                     members: *members,
                     held: held.clone(),
                 }));
+                Vec::new()
+            }
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::SendCapped { document, held, .. },
+            } => {
+                self.capped.set(Some((*channel_id, *document)));
+                // A second refusal before the composer took the first joins it.
+                let held = match self.capped_draft.get_untracked() {
+                    Some((channel, first)) if channel == *channel_id => first.then(held),
+                    _ => held.clone(),
+                };
+                self.capped_draft.set(Some((*channel_id, held)));
                 Vec::new()
             }
             UiEvent::Channel {

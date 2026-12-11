@@ -292,8 +292,7 @@ fn a_merged_fill_carries_the_style_and_shifts_the_formula() {
     }
 }
 
-/// A source of unequal blocks fills cell by cell and merges nothing
-/// (`TRAME-143`).
+/// A source of unequal blocks fills cell by cell and merges nothing.
 #[test]
 fn a_source_of_unequal_blocks_fills_cell_by_cell() {
     let mut state = TrameState::new();

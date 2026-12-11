@@ -266,6 +266,7 @@ impl ProseView {
         self.take_ruler();
         self.take_slash_pick();
         self.sync_page_breaks();
+        self.sync_ruler_shown();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -296,6 +297,16 @@ impl ProseView {
     fn sync_page_breaks(&mut self) {
         let asked = self.annotations.page_breaks.get_untracked();
         if self.state.set_page_breaks(asked) == ambre_prose::view::zoom::ZoomChange::Moved {
+            self.dirty = true;
+        }
+    }
+
+    /// Outline the margins of each sheet while the ruler shows: view state
+    /// alone, nothing is sent (`PROSE-UI-288`).
+    fn sync_ruler_shown(&mut self) {
+        let shown = self.annotations.ruler_shown.get_untracked();
+        if self.state.ruler_shown != shown {
+            self.state.ruler_shown = shown;
             self.dirty = true;
         }
     }
@@ -569,6 +580,11 @@ impl ProseView {
         // press elsewhere or a check that clears the word closes it.
         if self.annotations.spelling.get_untracked() != self.state.spelling {
             self.annotations.spelling.set(self.state.spelling.clone());
+        }
+        // So does the Go chip a tap showed (`PROSE-UI-364`, `PROSE-UI-365`).
+        let go_chip = self.state.go_chip();
+        if self.annotations.go_chip.get_untracked() != go_chip {
+            self.annotations.go_chip.set(go_chip);
         }
     }
 
@@ -969,13 +985,10 @@ impl ProseView {
             super::TouchPhase::Cancel => self.state.touch_cancel(),
             super::TouchPhase::Up => {
                 // The finger is the view's, so the click a tap replays
-                // answers nothing of its own.
+                // answers nothing of its own. A tap on a reference or an
+                // entry shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
                 if let Some(at) = self.state.touch_end(now) {
-                    let _ = self.feed(&ProseInput::Press {
-                        at,
-                        mods: ModifierKeys::NONE,
-                        now,
-                    });
+                    let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
                 }
             }

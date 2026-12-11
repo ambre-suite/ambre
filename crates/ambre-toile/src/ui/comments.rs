@@ -421,7 +421,7 @@ mod tests {
 
     /// The badge reads the thread's state from the board alone. It shows the
     /// count while the thread is open, a mark once it closes, and never three
-    /// digits (`TOILE-UI-024`).
+    /// digits.
     #[test]
     fn the_badge_reads_the_count_and_the_resolved_state() {
         assert_eq!(
@@ -443,7 +443,7 @@ mod tests {
         );
     }
 
-    /// `TOILE-UI-024`: every pin of the frame paints a disc and its badge glyphs.
+    /// The rule the owner replaced. Every pin of the frame paints a disc and its badge glyphs.
     #[test]
     fn every_pin_paints_a_marker_and_a_badge() {
         let mut font_cx = FontContext::new();

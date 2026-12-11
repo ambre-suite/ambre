@@ -387,6 +387,14 @@ async fn upload_media(
                 content_hash,
             });
         }
+        // The cap keeps the file to send again, and the request stays open
+        // (`SYNC-341`).
+        Err(message) if http::is_capped(&message.failure) => {
+            let _ = tx.send(SyncEvent::UploadCapped {
+                document_id,
+                upload: crate::CappedUpload::Media { id, data },
+            });
+        }
         Err(message) => report(logic_tx, id, ApiRequest::UploadMedia, message),
     }
 }
@@ -725,11 +733,12 @@ mod tests {
                 .filter(|_| url.as_str().ends_with("upload-url"))
             {
                 let target = crate::http::Target::relay(url.as_str());
+                let code = (status.get() == 507).then_some(ambre_core::RefusalCode::StorageFull);
                 return Err(http::HttpError::refused(
                     crate::http::Method::Post,
                     &target,
                     status,
-                    None,
+                    code,
                 ));
             }
             let answer = serde_json::json!({
@@ -915,6 +924,42 @@ mod tests {
                 assert!(sent.is_empty(), "{status}");
             }
         }
+    }
+
+    /// Holds `SYNC-341`: a link refused on the storage cap answers no error.
+    /// The file goes back to the worker to send again, with its request.
+    #[tokio::test]
+    async fn an_upload_refused_on_the_cap_goes_back_to_the_worker() {
+        let key = DocumentKey::from_array([0x31; 32]);
+        let document_id = Id::<Document>::mint();
+        let address = ambre_crypto::commitment::media_address(
+            &key,
+            document_id,
+            &b"a picture".to_vec().into(),
+        );
+        let (logic, logic_rx) = LogicSink::channel();
+        let (tx, events) = ambre_bus::conduit::unbounded::<SyncEvent>();
+        let mut http = FakeMedia::new("", Vec::new());
+        http.link_refusal = Some(ambre_core::HttpStatus::new(507));
+        let id = ambre_bus::next_request();
+        let upload = Upload {
+            id,
+            document_id,
+            data: b"a picture".to_vec().into(),
+            address,
+            doc_key: key.clone(),
+            signing_key: SigningKey::from_bytes(&[0x07; 32]),
+        };
+        upload_media(&http, &base(), upload, &tx, &logic).await;
+        let (errors, sent) = answers(&logic_rx, &events);
+        assert!(errors.is_empty(), "no error answers the request");
+        assert!(matches!(
+            &sent[..],
+            [SyncEvent::UploadCapped {
+                document_id: held,
+                upload: crate::CappedUpload::Media { id: asked, data },
+            }] if *held == document_id && *asked == id && data.as_bytes() == b"a picture"
+        ));
     }
 
     /// Holds `SYNC-055`: a download that fails to fetch, or serves a short,

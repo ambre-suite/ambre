@@ -313,12 +313,15 @@ impl ProseUiState {
         surface.push_transform(camera);
         let margins = margin_box(&self.shaped.layout);
         let flow = self.shaped.layout.flow.is_some();
+        let outlined = self.ruler_shown == ambre_client_core::RulerShown::Shown;
         for page in &frame.pages {
             if flow {
                 paint_flow_slice(surface, palette, page.top, width, height);
             } else {
                 paint_sheet(surface, palette, page.top, width, height);
-                paint_margins(surface, palette, page.top, margins);
+                if outlined {
+                    paint_margins(surface, palette, page.top, margins);
+                }
             }
         }
         // The cell fills go under the selections, so an opaque fill never
@@ -840,8 +843,9 @@ pub(crate) fn margin_ink(palette: &PagePalette) -> ambre_draw::Color {
 }
 
 /// The dashed outline of the margins on a sheet, at `top` down the column
-/// (`PROSE-UI-288`). The screen alone draws it: a print walks no sheet of
-/// this pass, so the paper never carries it.
+/// (`PROSE-UI-288`). The screen draws it while the ruler shows, so a bare
+/// page reads clean. A print walks no sheet of this pass, so the paper never
+/// carries it.
 fn paint_margins<S: DrawSurface>(
     surface: &mut S,
     palette: &PagePalette,
@@ -1180,16 +1184,26 @@ mod tests {
         }
     }
 
-    /// Each sheet on screen carries the dashed outline of its margins, on
-    /// the content box and in the accent (`PROSE-UI-288`).
+    /// While the ruler shows, each sheet on screen carries the dashed
+    /// outline of its margins, on the content box and in the accent. With
+    /// the ruler hidden, no sheet carries it (`PROSE-UI-288`).
     #[test]
-    fn each_sheet_shows_its_margins_as_a_dashed_box() {
+    fn each_sheet_shows_its_margins_as_a_dashed_box_while_the_ruler_shows() {
         let (_, shaped) = laid_out(6, 30);
         let mut ui = ProseUiState::default();
         ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
         ui.apply_layout(shaped);
-        let surface = paint(&mut ui);
         let ink = super::margin_ink(&palette());
+        let bare = paint(&mut ui);
+        assert!(
+            !bare
+                .ops()
+                .iter()
+                .any(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == ink)),
+            "a hidden ruler leaves the page bare"
+        );
+        ui.ruler_shown = ambre_client_core::RulerShown::Shown;
+        let surface = paint(&mut ui);
         let layout = &ui.shaped.layout;
         let left = f64::from(layout.margin_left.get());
         let right = left + f64::from(layout.content_width.get());
@@ -1314,6 +1328,8 @@ mod tests {
         let mut ui = ProseUiState::default();
         ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
         ui.apply_layout(shaped);
+        // The ruler shows, so the margin outline is drawn and read too.
+        ui.ruler_shown = ambre_client_core::RulerShown::Shown;
         let id = first_block(&ui);
         let user = Id::<User>::from_bytes([9; 16]);
         ui.remote_at.insert(

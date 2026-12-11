@@ -23,7 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-064` | `OBS` | The handles MUST show the indents of the block the caret is in, whichever block that is. | this spec section 3 | `ambre_prose::view::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
 | `PROSE-UI-075` | `OBS` | The values the handles show MUST be the ones the page is laid out with, not the block's own stored keys. | this spec section 3; this spec section 5 | `ambre_prose::view::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
 | `PROSE-UI-065` | `OBS` | The scale MUST stay aligned with the page's content width, at any zoom and at any horizontal offset of the page column. | this spec section 3 | `ambre_prose::view::ruler::tests::the_scale_follows_the_column_at_any_zoom` -- the canvas coordinates; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- the element and its handles moved onto the page by the canvas origin, in a headless document | none | verified |
-| `PROSE-UI-257` | `OBS` | Each handle MUST be drawn from the theme tokens, in the dimmed text at rest and in the accent under the pointer and while it is dragged. | this spec section 4 | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the colour at rest, under the pointer and in a drag, the triangle painted in it, and the track; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the marker carries no glyph, and shows its drag state from the press to the release | none | verified |
+| `PROSE-UI-257` | `OBS` | Each handle MUST be drawn from the theme tokens, in the dimmed text at rest and in the accent under the pointer and while it is dragged. | this spec section 4; this spec section 3, the values the owner ruled | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the colour at rest, under the pointer and in a drag, the triangle painted in it, and the track; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the marker carries no glyph, and shows its drag state from the press to the release | none | verified |
 | `PROSE-UI-346` | `OBS` | On a phone, the page MUST show no ruler, whatever the choice of its user. | this spec section 3; `PROSE-UI-307`; `PROSE-UI-299` | `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier, a ruler shown by its user in frames of 370 and 800 px under the shell stylesheet | none | verified |
 
 ### 1.2 Drag a handle
@@ -34,7 +34,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-063` | `POST` | Releasing a handle MUST write the paragraph once, whatever the length of the drag. | this spec section 3 | `ambre_prose::view::ruler::tests::a_drag_of_any_length_writes_the_paragraph_once`; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the pointer's release hands back one value, at the point it let go | none | verified |
 | `PROSE-UI-076` | `FRAME` | A handle in motion MUST NOT touch the document: the paint follows the pointer and nothing is written until the release. | this spec section 3 | `ambre_prose::view::ruler::tests::a_drag_of_any_length_writes_the_paragraph_once`; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the handle element follows each move, and no move hands a release back | none | verified |
 | `PROSE-UI-228` | `POST` | A released handle MUST stay inside the content column. | this spec section 3 | `ambre_prose::view::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
-| `PROSE-UI-229` | `POST` | A released handle MUST leave at least 36 points between the two indents. | this spec section 3 | `ambre_prose::view::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
+| `PROSE-UI-229` | `POST` | A released handle MUST leave at least 36 points between the two indents. | this spec section 3, the values the owner ruled | `ambre_prose::view::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 
 ### 1.3 Toggle the ruler
 
@@ -147,6 +147,14 @@ device also keeps the last choice it showed, and the page boots from that word (
 **Code:** `crates/ambre-prose/src/view/ruler.rs`, the element `ProseRuler` in
 `crates/ambre-prose/src/chrome/mod.rs`, and the host's `take_ruler` and `publish_ruler`. The
 binding to the account is `bind_ruler` in `crates/ambre-app/src/shell/prose_status.rs`.
+
+**The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
+it names cites the reason the table gives.
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-UI-257` | a handle is dimmed at rest, in the accent under the pointer | a dimmed ruler stays quiet, and the accent marks the live handle, as elsewhere in the chrome |
+| `PROSE-UI-229` | 36 pt at least between the two indents | the value matches the 36 pt indent step of `PROSE-UI-267` and leaves room for a word |
 
 ---
 

@@ -454,7 +454,7 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
     // Each failure of a sign-in reads in a notice of
     // `research/mockups/signin.html`. A return did not finish (`CHROME-560`).
     // A sign-in failed for its cause, in the same look, and the control below
-    // shows idle again (`CHROME-586`). A session ended (`CHROME-561`).
+    // shows idle again (`CHROME-589`). A session ended (`CHROME-561`).
     let unfinished = || {
         tr!(
             "Nobody is signed in on this device. Try again.",
@@ -974,7 +974,7 @@ pub(crate) mod tests {
         container.remove();
     }
 
-    /// `CHROME-586`: a provider sign-in that gets no answer shows the
+    /// `CHROME-589`: a provider sign-in that gets no answer shows the
     /// provider control idle again, under a notice that names the failure.
     /// The development panel names its failure the same way.
     #[wasm_bindgen_test]
