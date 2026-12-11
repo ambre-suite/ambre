@@ -16,8 +16,8 @@ use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, SnapshotBytes};
 use loro::{ExportMode, LoroDoc};
 
 use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::sequence::Sequence;
 use crate::logic::session::Session;
 
@@ -187,7 +187,7 @@ impl Created {
                 now,
             } => {
                 schema::write_header(doc, DocumentKind::Meta, channel_id, *now)?;
-                let channel = crate::logic::schema::channel(doc);
+                let channel = crate::logic::document::schema::channel(doc);
                 channel.insert(ChannelKey::Type, channel_type.as_str())?;
                 if let Some(name) = name {
                     channel.insert(ChannelKey::Name, name.as_str())?;
@@ -199,12 +199,12 @@ impl Created {
             }
             Self::Amendments { segment, now } => {
                 schema::write_header(doc, DocumentKind::Amendments, channel_id, *now)?;
-                crate::logic::schema::header(doc)
+                crate::logic::document::schema::header(doc)
                     .insert(schema::HeaderKey::Segment, segment.to_string())?;
             }
             Self::Thread { segment, root, now } => {
                 schema::write_header(doc, DocumentKind::Thread, channel_id, *now)?;
-                let header = crate::logic::schema::header(doc);
+                let header = crate::logic::document::schema::header(doc);
                 header.insert(schema::HeaderKey::Segment, segment.to_string())?;
                 header.insert(schema::HeaderKey::Root, root.to_string())?;
             }
@@ -598,7 +598,7 @@ impl ChannelState {
     /// for a word no build wrote.
     pub fn channel_type(&self) -> Option<ChannelType> {
         schema::string(
-            &crate::logic::schema::channel(&self.meta.doc),
+            &crate::logic::document::schema::channel(&self.meta.doc),
             ChannelKey::Type,
         )
         .and_then(|word| ChannelType::parse(&word))
@@ -608,7 +608,7 @@ impl ChannelState {
     /// one past the cap.
     pub fn name(&self) -> Option<ambre_core::Validated<ambre_core::Name>> {
         schema::name(
-            &crate::logic::schema::channel(&self.meta.doc),
+            &crate::logic::document::schema::channel(&self.meta.doc),
             ChannelKey::Name,
         )
     }
@@ -636,7 +636,7 @@ impl ChannelState {
             .map(ambre_core::trimmed_name)
             .filter(|n| !ambre_core::name_is_empty(n));
         let (doc, session) = self.meta.session()?;
-        let channel = crate::logic::schema::channel(doc);
+        let channel = crate::logic::document::schema::channel(doc);
         match &name {
             Some(name) => channel.insert(ChannelKey::Name, name.as_str())?,
             None if channel.get(ChannelKey::Name).is_some() => channel.delete(ChannelKey::Name)?,

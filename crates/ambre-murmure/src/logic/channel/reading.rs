@@ -4,9 +4,9 @@
 use super::records::{content_of, identity_of, segment_entries};
 use super::{SegmentCounts, amending, read_messages};
 use crate::ChannelState;
+use crate::logic::document::schema::{self, Fields, MessageKey, Root};
 use crate::logic::error::MurmureError;
 use crate::logic::mention;
-use crate::logic::schema::{self, Fields, MessageKey, Root};
 use crate::logic::search::Query;
 use crate::logic::sequence::{Position, Sequence};
 use crate::message::{ChannelMatches, MessageView, SearchMatch};
@@ -168,11 +168,11 @@ impl ChannelState {
         let sequence = self.sequences.get(&document_id);
         let mine = me.to_string();
         let mut walk = ControlFlow::Continue(());
-        crate::logic::schema::root_list(doc, Root::Messages).for_each(|item| {
+        crate::logic::document::schema::root_list(doc, Root::Messages).for_each(|item| {
             if walk.is_break() {
                 return;
             }
-            let Some(message) = crate::logic::schema::fields_of(item) else {
+            let Some(message) = crate::logic::document::schema::fields_of(item) else {
                 return;
             };
             // The spelling this client writes: no parse to learn it is mine.

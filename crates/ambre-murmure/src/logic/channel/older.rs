@@ -3,8 +3,8 @@
 use super::records::{segment_entries, segment_span};
 use crate::ChannelState;
 use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::document::schema::{self, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind, SegmentState};
 use crate::message::{MurmureEvent, Unreadable};
 use ambre_core::id::{Document, Id, Segment};
 use ambre_core::{LoroPayload, Payload, SnapshotBytes};

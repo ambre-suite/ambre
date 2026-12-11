@@ -1,5 +1,5 @@
 use super::*;
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 use crate::logic::state::{BoardKey, ElementKey, Fields, Root, ToileState, entry, root_map};
 use ambre_core::id::{Element, Id};
 use loro::LoroText;
@@ -193,12 +193,12 @@ fn version_2_board() -> Vec<u8> {
     for (key, kind, shape) in [
         (
             "rect",
-            ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+            ElementKind::Shape(crate::logic::document::values::ShapeKind::Rect),
             Some("rect"),
         ),
         (
             "line",
-            ElementKind::Shape(crate::logic::model::ShapeKind::Line),
+            ElementKind::Shape(crate::logic::document::values::ShapeKind::Line),
             Some("line"),
         ),
         ("note", ElementKind::Sticky, None),

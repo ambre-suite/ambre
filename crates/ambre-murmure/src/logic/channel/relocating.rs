@@ -17,8 +17,8 @@ use loro::{LoroDoc, LoroMap, LoroText, VersionVector};
 
 use super::{ChannelState, Sent, read_messages, summary_of};
 use crate::logic::delta;
+use crate::logic::document::schema::{self, MessageKey, NoticeKind, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, MessageKey, NoticeKind, Root};
 use crate::logic::{mention, reaction, style};
 
 /// What a relocation produced: the send of the moved messages, and the
@@ -203,8 +203,9 @@ pub(super) fn replay_of(
 /// Only the author's own reactions were refused with it, so only theirs are
 /// written.
 fn rewrite(doc: &LoroDoc, channel: Id<Channel>, view: &MessageView) -> Result<(), MurmureError> {
-    let message = crate::logic::schema::Fields::new(
-        crate::logic::schema::root_list(doc, Root::Messages).push_container(LoroMap::new())?,
+    let message = crate::logic::document::schema::Fields::new(
+        crate::logic::document::schema::root_list(doc, Root::Messages)
+            .push_container(LoroMap::new())?,
     );
     message.insert(MessageKey::Id, view.id.to_string())?;
     message.insert(MessageKey::Author, view.author.to_string())?;

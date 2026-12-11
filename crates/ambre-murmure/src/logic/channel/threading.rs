@@ -16,8 +16,8 @@ use super::{
     ChannelState, Created, Held, Sent, amending, message_map, reaction_summary, read_messages,
 };
 use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::document::schema::{self, DocumentKind, HeaderKey, MessageKey, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind, HeaderKey, MessageKey, Root};
 use crate::logic::session::Session;
 use ambre_core::Flag as _;
 
@@ -343,14 +343,15 @@ impl ChannelState {
         };
         let document = amendments.id;
         let (doc, session) = amendments.session()?;
-        let threads = crate::logic::schema::root_map(doc, Root::Threads);
+        let threads = crate::logic::document::schema::root_map(doc, Root::Threads);
         let key = root.to_string();
         if schema::string_value(threads.get(&key)).is_some() {
             return Ok(None);
         }
         threads.insert(&key, thread.to_string())?;
         if let Some(receipt) = receipt {
-            crate::logic::schema::root_map(doc, Root::Receipts).insert(&key, receipt.to_hex())?;
+            crate::logic::document::schema::root_map(doc, Root::Receipts)
+                .insert(&key, receipt.to_hex())?;
         }
         let delta = session.export_json(doc)?;
         let mut sent = self.changed(segment, delta);
@@ -577,7 +578,7 @@ fn thread_head(document: Id<Document>, thread: &LoroDoc, channel: Id<Channel>) -
 /// that document, in list order.
 /// The segment and the root a thread document's header names.
 pub(super) fn header_root(doc: &LoroDoc) -> (Option<Id<Segment>>, Option<Id<Message>>) {
-    let header = crate::logic::schema::header(doc);
+    let header = crate::logic::document::schema::header(doc);
     let segment =
         schema::string(&header, HeaderKey::Segment).and_then(|s| Id::<Segment>::parse_str(&s).ok());
     let root =
@@ -598,8 +599,8 @@ pub(super) struct Scanned {
 /// (`MURMURE-739`).
 pub(crate) fn named_receipts(doc: &LoroDoc) -> Vec<ambre_bus::LinkReceipt> {
     let mut named = Vec::new();
-    crate::logic::schema::root_list(doc, Root::Messages).for_each(|item| {
-        let Some(map) = crate::logic::schema::fields_of(item) else {
+    crate::logic::document::schema::root_list(doc, Root::Messages).for_each(|item| {
+        let Some(map) = crate::logic::document::schema::fields_of(item) else {
             return;
         };
         let (Some(thread), Some(signature)) = (
@@ -612,15 +613,15 @@ pub(crate) fn named_receipts(doc: &LoroDoc) -> Vec<ambre_bus::LinkReceipt> {
         };
         named.push(ambre_bus::LinkReceipt { thread, signature });
     });
-    named.extend(crate::logic::schema::fresh_receipts(doc));
+    named.extend(crate::logic::document::schema::fresh_receipts(doc));
     named
 }
 
 /// The thread each root of the segment `doc` names in its `thread` field.
 pub(super) fn named_threads(doc: &LoroDoc) -> Vec<(Id<Message>, Id<Document>)> {
     let mut named = Vec::new();
-    crate::logic::schema::root_list(doc, Root::Messages).for_each(|item| {
-        let Some(map) = crate::logic::schema::fields_of(item) else {
+    crate::logic::document::schema::root_list(doc, Root::Messages).for_each(|item| {
+        let Some(map) = crate::logic::document::schema::fields_of(item) else {
             return;
         };
         // Few messages root a thread: the identifier is read for those alone.

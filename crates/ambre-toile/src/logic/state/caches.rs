@@ -17,13 +17,13 @@ use crate::logic::index::{ElementBounds, SpatialIndex};
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::{ContentHash, Validated};
 
-use crate::logic::model::NodeId;
+use crate::logic::document::values::NodeId;
 
 use super::ToileState;
 use super::codec::{expanded_aabb, map_placement, rotation_of, stored_rect};
 use super::codec::{has_type, value_has_type};
 use super::names::{ElementKey, FieldValues, Fields, Root, entry};
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 use ambre_core::crdt::CrdtName as _;
 
 impl ToileState {

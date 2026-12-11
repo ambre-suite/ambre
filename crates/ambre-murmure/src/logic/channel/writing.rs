@@ -5,8 +5,8 @@ use super::amending;
 use super::records::{
     content_of, identity_of, message_map, reaction_summary, summary_of, write_message,
 };
+use crate::logic::document::schema::{self, Fields, Mark, MessageKey, NoticeKind, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, Fields, Mark, MessageKey, NoticeKind, Root};
 use crate::logic::session::Session;
 use crate::logic::{attachment, mention, reaction, style};
 use crate::message::{
@@ -131,8 +131,9 @@ impl ChannelState {
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
         let id = Id::<Message>::mint();
-        let message = crate::logic::schema::Fields::new(
-            crate::logic::schema::root_list(doc, Root::Messages).push_container(LoroMap::new())?,
+        let message = crate::logic::document::schema::Fields::new(
+            crate::logic::document::schema::root_list(doc, Root::Messages)
+                .push_container(LoroMap::new())?,
         );
         message.insert(MessageKey::Id, id.to_string())?;
         message.insert(MessageKey::Author, author.to_string())?;

@@ -14,7 +14,7 @@ use ambre_core::{DeltaBytes, Payload, Relay, Seq, SnapshotBytes};
 use loro::{Container, ExportMode, LoroDoc, LoroValue, ValueOrContainer};
 
 use crate::logic::channel::push_segment_entry;
-use crate::logic::schema::{
+use crate::logic::document::schema::{
     self, ChannelKey, DocumentKind, HeaderKey, MessageKey, Root, SegmentState,
 };
 use crate::{
@@ -189,7 +189,7 @@ fn every_document_carries_a_header_and_the_foundation_version() {
         (state.active_id().document_id(), DocumentKind::Segment),
     ] {
         let doc = state.doc(id).expect("held");
-        let header = crate::logic::schema::header(doc);
+        let header = crate::logic::document::schema::header(doc);
         assert_eq!(
             schema::string(&header, HeaderKey::Kind).as_deref(),
             Some(kind.as_str())
@@ -200,7 +200,7 @@ fn every_document_carries_a_header_and_the_foundation_version() {
         );
         assert_eq!(
             schema::unsigned(
-                &crate::logic::schema::Fields::new(
+                &crate::logic::document::schema::Fields::new(
                     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 ),
                 ambre_core::schema::MetaKey::SchemaVersion
@@ -344,7 +344,7 @@ fn a_remote_delta_reaches_the_document_it_names_and_no_other() {
         )
         .expect("import");
     let before = remote.oplog_vv();
-    let map = crate::logic::schema::Fields::<MessageKey>::new(
+    let map = crate::logic::document::schema::Fields::<MessageKey>::new(
         remote
             .get_list(Root::Messages.as_str())
             .push_container(loro::LoroMap::new())
@@ -522,7 +522,7 @@ fn an_older_document_opens_and_the_walk_writes_nothing() {
     assert_eq!(opened.oplog_vv(), before, "the walk wrote an operation");
     assert_eq!(
         schema::unsigned(
-            &crate::logic::schema::Fields::new(
+            &crate::logic::document::schema::Fields::new(
                 opened.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
             ),
             ambre_core::schema::MetaKey::SchemaVersion
@@ -535,7 +535,7 @@ fn an_older_document_opens_and_the_walk_writes_nothing() {
 fn a_document_with_no_version_finds_no_migration_and_is_refused() {
     let stored = stored_channel();
     let bare = LoroDoc::new();
-    crate::logic::schema::header(&bare)
+    crate::logic::document::schema::header(&bare)
         .insert(HeaderKey::Kind, "meta")
         .expect("kind");
     bare.commit();
@@ -722,7 +722,10 @@ fn the_body_lives_in_a_text_and_no_map_holds_it() {
         .doc(state.active_id().document_id())
         .expect("active")
         .get_list(Root::Messages.as_str());
-    let Some(message) = list.get(0).and_then(crate::logic::schema::fields_of) else {
+    let Some(message) = list
+        .get(0)
+        .and_then(crate::logic::document::schema::fields_of)
+    else {
         panic!("a message is a map container");
     };
     assert!(matches!(
@@ -771,9 +774,9 @@ fn two_peers_typing_in_one_message_keep_both_texts() {
                      text: &str|
      -> Payload<DeltaBytes> {
         let doc = state.doc(segment.document_id()).expect("segment");
-        let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+        let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
             .get(0)
-            .and_then(crate::logic::schema::fields_of)
+            .and_then(crate::logic::document::schema::fields_of)
         else {
             panic!("a message is a map container");
         };
@@ -831,8 +834,9 @@ fn meta_holds_no_member_list() {
 fn an_unset_property_is_an_absent_key() {
     let unnamed = ChannelState::create(Id::<Channel>::mint(), ChannelType::Direct, None, NOW)
         .expect("create");
-    let channel =
-        crate::logic::schema::channel(unnamed.doc(unnamed.meta_id().document_id()).expect("meta"));
+    let channel = crate::logic::document::schema::channel(
+        unnamed.doc(unnamed.meta_id().document_id()).expect("meta"),
+    );
     assert!(channel.get(ChannelKey::Name).is_none());
     let named = ChannelState::create(
         Id::<Channel>::mint(),
@@ -841,8 +845,9 @@ fn an_unset_property_is_an_absent_key() {
         NOW,
     )
     .expect("create");
-    let channel =
-        crate::logic::schema::channel(named.doc(named.meta_id().document_id()).expect("meta"));
+    let channel = crate::logic::document::schema::channel(
+        named.doc(named.meta_id().document_id()).expect("meta"),
+    );
     assert_eq!(
         schema::string(&channel, ChannelKey::Name).as_deref(),
         Some("general")
@@ -951,9 +956,9 @@ fn a_notice_of_a_kind_no_build_wrote_is_skipped() {
         .announce(Id::<User>::mint(), Id::<User>::mint(), NOW)
         .expect("announce");
     let doc = alice.doc(alice.active_id().document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("the notice is a map");
     };
@@ -982,7 +987,7 @@ fn clearing_a_name_removes_its_key() {
         bob.apply_remote(meta, (&named.delta).into())
             .expect("apply");
         for state in [&alice, &bob] {
-            let channel = crate::logic::schema::channel(state.doc(meta).expect("meta"));
+            let channel = crate::logic::document::schema::channel(state.doc(meta).expect("meta"));
             assert!(
                 channel.get(ChannelKey::Name).is_none(),
                 "no key, no empty name"
@@ -1097,7 +1102,7 @@ fn a_malformed_message_is_skipped_and_the_rest_still_reads() {
         .expect("create")
         .identify();
     let doc = state.doc(state.active_id().document_id()).expect("active");
-    crate::logic::schema::root_list(doc, Root::Messages)
+    crate::logic::document::schema::root_list(doc, Root::Messages)
         .push("not a message")
         .expect("push");
     doc.commit();
@@ -1166,7 +1171,7 @@ fn a_meta_delta_during_the_opening_reaches_the_open_channel() {
     let editor = LoroDoc::new();
     editor.import(stored.meta.as_bytes()).expect("import");
     let before = editor.oplog_vv();
-    crate::logic::schema::channel(&editor)
+    crate::logic::document::schema::channel(&editor)
         .insert(ChannelKey::Name, "renamed")
         .expect("rename");
     editor.commit();
@@ -1199,7 +1204,11 @@ fn a_meta_delta_during_the_opening_reaches_the_open_channel() {
     };
     let meta = state.doc(stored.meta_id.document_id()).expect("meta");
     assert_eq!(
-        schema::string(&crate::logic::schema::channel(meta), ChannelKey::Name).as_deref(),
+        schema::string(
+            &crate::logic::document::schema::channel(meta),
+            ChannelKey::Name
+        )
+        .as_deref(),
         Some("renamed")
     );
 }

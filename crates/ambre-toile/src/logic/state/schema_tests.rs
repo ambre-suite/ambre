@@ -13,8 +13,8 @@ use crate::message::ToileEvent;
 use ambre_core::schema::SchemaError;
 
 use crate::logic::command::{InitContent, ToileCommand};
-use crate::logic::model::{ElementKind, ShapeKind};
-use crate::logic::schema::SCHEMA_VERSION;
+use crate::logic::document::schema::SCHEMA_VERSION;
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::{ElementKey, Root, ToileState};
 
 fn board_with_one_rect() -> ToileState {
@@ -83,7 +83,8 @@ fn a_board_from_a_newer_client_is_refused_and_changes_nothing() {
 #[test]
 fn a_register_that_cannot_be_decoded_reaches_the_user() {
     let source = board_with_one_rect();
-    let crate::logic::model::NodeId::Element(id) = source.layer_order()[0].clone() else {
+    let crate::logic::document::values::NodeId::Element(id) = source.layer_order()[0].clone()
+    else {
         panic!("the board holds one element");
     };
     let em = source.element_map(&id).expect("the rect is there");

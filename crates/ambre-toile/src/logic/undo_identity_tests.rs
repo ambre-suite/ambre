@@ -14,7 +14,7 @@ use kurbo::{Point, Rect, Size, Vec2};
 use proptest::prelude::*;
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome, ZTarget};
-use crate::logic::model::{ElementKind, NodeId, ShapeKind};
+use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 use crate::logic::state::ToileState;
 
 /// What the board shows: each node in paint order, with its box.

@@ -6,7 +6,7 @@ use kurbo::{Point, Size};
 use crate::message::ToileEvent;
 
 use crate::logic::command::{InitContent, ToileCommand};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
 
 /// Every mutating command refreshes the Undo/Redo availability, so the

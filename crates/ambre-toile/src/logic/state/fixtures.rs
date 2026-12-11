@@ -34,7 +34,7 @@ use loro::LoroValue;
 use kurbo::{Point, Size};
 
 use crate::logic::command::{ClipboardPayload, InitContent, ToileCommand, ToileEvent, ZTarget};
-use crate::logic::model::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
+use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
 
 use super::ToileState;
 use super::codec::value_has_type;

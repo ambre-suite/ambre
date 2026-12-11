@@ -12,7 +12,7 @@ use ambre_core::StepDirection;
 use ambre_core::index::{Delta, Len, Pos};
 
 use crate::logic::command::{FindOptions, FindResults, ToileEvent, ToileOutcome};
-use crate::logic::model::NodeId;
+use crate::logic::document::values::NodeId;
 use ambre_bus::app::find::FindQuery;
 use ambre_core::id::{Element, Id};
 
@@ -20,7 +20,7 @@ use super::ToileState;
 use super::codec::{body_of, str_of};
 use super::codec::{has_type, kind_of};
 use super::names::ElementKey;
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 
 impl ToileState {
     /// Scan the text-bearing elements for `query`, returning the matching ids in
