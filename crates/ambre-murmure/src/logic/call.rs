@@ -12,7 +12,7 @@ use ambre_core::id::{Call, Id, User};
 use ambre_core::{Authored, Instant, Ms, TimeSpan};
 use loro::{Container, ContainerID, Index, LoroDoc, LoroMap, ValueOrContainer};
 
-use crate::logic::schema::{self, Fields, MessageKey, Root};
+use crate::logic::document::schema::{self, Fields, MessageKey, Root};
 use crate::message::{CallEnd, CallView};
 
 /// The interval between two asks of who is in the live calls of a shown channel, the call

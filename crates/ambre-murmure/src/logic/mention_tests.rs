@@ -10,7 +10,7 @@ use ambre_core::index::Span;
 use ambre_core::{Relay, Seq};
 use loro::{Container, LoroValue, TextDelta, ValueOrContainer};
 
-use crate::logic::schema::{Mark, MessageKey, Root};
+use crate::logic::document::schema::{Mark, MessageKey, Root};
 use crate::{
     CONFIRM_CHANNEL_PAST, ChannelState, ChannelType, MurmureError, Opening, OpeningChannel,
     Screened, Sent, Signer, screen,
@@ -83,9 +83,9 @@ fn messages(state: &ChannelState) -> Vec<MessageView> {
 /// The value of every `mention` mark over the body of message `n`.
 fn stored_marks(state: &ChannelState, n: usize) -> Vec<LoroValue> {
     let doc = state.doc(state.active_id().document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(n)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };
@@ -194,9 +194,9 @@ fn an_at_channel_names_the_channel_and_no_member() {
         vec![at(MentionTarget::Channel, 0..8)]
     );
     let doc = state.doc(state.active_id().document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of::<MessageKey>)
+        .and_then(crate::logic::document::schema::fields_of::<MessageKey>)
     else {
         panic!("a message is a map");
     };

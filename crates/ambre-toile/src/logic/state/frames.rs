@@ -11,7 +11,7 @@ use super::ToileState;
 use super::codec::{has_type, str_of};
 use super::names::{ElementKey, Root};
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
-use crate::logic::model::{ElementKind, NodeId};
+use crate::logic::document::values::{ElementKind, NodeId};
 use crate::message::{Elements, FRAME_NAME_MAX};
 
 impl ToileState {

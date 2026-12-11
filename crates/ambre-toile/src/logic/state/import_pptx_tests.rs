@@ -268,7 +268,7 @@ fn a_deck_leaves_the_board_it_lands_on_alone() {
     let mut st = ToileState::new();
     let held = st
         .handle_command(ToileCommand::CreateElement {
-            kind: crate::logic::model::ElementKind::Frame,
+            kind: crate::logic::document::values::ElementKind::Frame,
             at: Point::new(-2000.0, 0.0),
             size: kurbo::Size::new(400.0, 300.0),
             content: crate::logic::command::InitContent::None,
@@ -325,7 +325,7 @@ const DECK_FIXTURES: [&str; 2] = ["features.pptx", "libreoffice.pptx"];
 /// frame's corner. The media address is left out: the upload answers it.
 #[derive(Debug, PartialEq)]
 struct StoredItem {
-    kind: crate::logic::model::ElementKind,
+    kind: crate::logic::document::values::ElementKind,
     rect: kurbo::Rect,
     rotation: ambre_core::Radians,
     style: crate::message::ElementStyle,
@@ -360,7 +360,7 @@ struct StoredSlide {
 /// The deck `st` holds, read from the board and never from the export
 /// map: each frame in deck order, its items in paint order.
 fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
-    use crate::logic::model::NodeId;
+    use crate::logic::document::values::NodeId;
     st.slide_order()
         .iter()
         .map(|frame| {
@@ -459,7 +459,7 @@ fn exported_pptx(
 #[test]
 fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
     use crate::logic::command::InitContent;
-    use crate::logic::model::{ElementKind, NodeId, ShapeKind};
+    use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
     let mut first = ToileState::new();
     let out = first.handle_command(ToileCommand::CreateElement {
         kind: ElementKind::Shape(ShapeKind::Rect),

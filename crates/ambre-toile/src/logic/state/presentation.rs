@@ -29,7 +29,7 @@ use crate::logic::command::{
     Broadcast, DeckFrame, DeckView, PlaybackState, PresencePayload, PresentFocus, PresentMode,
     Slide, SlideChange, SlidePosition, TextDelta, ToileError, ToileEvent, ToileOutcome,
 };
-use crate::logic::model::{ElementKind, NodeId};
+use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::text_merge::{Merge, merge_edits};
 
 use super::codec::has_type;

@@ -52,12 +52,12 @@ use crate::logic::command::{
     CommentAnchor, InitContent, Reaction, ReactionKind, TextDelta, ToileCommand, ToileEvent,
     ToileOutcome,
 };
-use crate::logic::interop::{ContentHash, MediaBlob};
-use crate::logic::model::{
+use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
+use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType, Shadow,
     ShapeKind, StrokePoint,
 };
-use crate::logic::schema::{MIGRATIONS, SCHEMA_VERSION};
+use crate::logic::interop::{ContentHash, MediaBlob};
 
 use super::{
     BoardKey, ConfigKey, ConnectorKey, ElementKey, Fields, MediaKey, MessageKey, Root, ThreadKey,

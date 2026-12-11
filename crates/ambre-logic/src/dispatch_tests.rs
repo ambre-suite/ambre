@@ -2572,8 +2572,8 @@ fn board_with_content(state: &mut LogicState) -> Id<Document> {
     state.handle_logic_command(LogicCommand::App {
         document_id: doc_id,
         command: AppCommand::Toile(ToileCommand::CreateElement {
-            kind: ambre_toile::logic::model::ElementKind::Shape(
-                ambre_toile::logic::model::ShapeKind::Rect,
+            kind: ambre_toile::logic::document::values::ElementKind::Shape(
+                ambre_toile::logic::document::values::ShapeKind::Rect,
             ),
             at: kurbo::Point::new(0.0, 0.0),
             size: kurbo::Size::new(100.0, 60.0),
@@ -2654,7 +2654,7 @@ fn a_deck_export_over_a_face_the_thread_lacks_answers_with_the_file() {
     state.handle_logic_command(LogicCommand::App {
         document_id: doc_id,
         command: AppCommand::Toile(ToileCommand::CreateElement {
-            kind: ambre_toile::logic::model::ElementKind::Text,
+            kind: ambre_toile::logic::document::values::ElementKind::Text,
             at: kurbo::Point::new(0.0, 0.0),
             size: kurbo::Size::new(300.0, 80.0),
             content: ambre_toile::message::InitContent::Text("\u{4e2d}\u{6587}".to_owned()),
@@ -2778,7 +2778,7 @@ fn a_pptx_export_reaches_the_ui_as_a_file_and_its_report() {
     state.handle_logic_command(LogicCommand::App {
         document_id: doc_id,
         command: AppCommand::Toile(ToileCommand::CreateElement {
-            kind: ambre_toile::logic::model::ElementKind::Sticky,
+            kind: ambre_toile::logic::document::values::ElementKind::Sticky,
             at: kurbo::Point::new(200.0, 0.0),
             size: kurbo::Size::new(100.0, 100.0),
             content: ambre_toile::message::InitContent::None,

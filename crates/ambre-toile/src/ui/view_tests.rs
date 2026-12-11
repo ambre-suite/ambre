@@ -3860,8 +3860,8 @@ fn a_placed_embed_keeps_the_zoom_and_is_one_undo_item() {
 #[test]
 fn an_import_keeps_the_zoom() {
     use crate::logic::command::{InitContent, ToileCommand};
+    use crate::logic::document::values::{ElementKind, ShapeKind};
     use crate::logic::interop::ImportBatch;
-    use crate::logic::model::{ElementKind, ShapeKind};
     let mut wired = Wired::selecting(1);
     let zoom = wired.rig.view.cam.zoom;
     let rect = |x: f64| ToileCommand::CreateElement {
@@ -3892,7 +3892,7 @@ fn an_import_keeps_the_zoom() {
 #[test]
 fn a_set_link_keeps_the_zoom_and_is_one_undo_item() {
     use crate::logic::command::ToileCommand;
-    use crate::logic::model::LinkTarget;
+    use crate::logic::document::values::LinkTarget;
     let mut wired = Wired::selecting(1);
     let before = settled(wired.state.deep_value());
     let zoom = wired.rig.view.cam.zoom;

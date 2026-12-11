@@ -42,11 +42,11 @@ use loro::{Container, LoroDoc, LoroValue, TextDelta, ValueOrContainer};
 use crate::logic::channel::{
     folded_amendments, header_fold, named_receipts, read_messages, recorded_receipts,
 };
-use crate::logic::schema::{
+use crate::logic::document::schema::{
     AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, DocumentKind, EntryKey, HeaderKey, Mark,
     MessageKey, Root, SCHEMA_VERSION, SegmentKey, SegmentState, SpaceKey,
 };
-use crate::logic::schema_shape::{
+use crate::logic::document::schema_shape::{
     ANY, AUTHOR, ID, KEYED_BY_ID, MEMBER, amended, channel_of_every_key, declared_keys,
     scenario_root, scenario_thread, section_of, space_of_every_key,
 };
@@ -55,7 +55,7 @@ use crate::{ChannelState, SpaceState};
 use ambre_core::Flag as _;
 
 /// The frozen readings, one section per `SCHEMA_VERSION`.
-const FROZEN: &str = include_str!("../../schema/readings.txt");
+const FROZEN: &str = include_str!("../../../schema/readings.txt");
 
 /// The stored values no reader of this build reads.
 const UNREAD: [&str; 6] = [
@@ -136,9 +136,12 @@ fn stored_values(kind: DocumentKind, doc: &LoroDoc) -> Vec<Stored> {
 /// The marks over each message body and each amended body, which the deep
 /// value drops.
 fn stored_marks(kind: DocumentKind, doc: &LoroDoc, found: &mut Vec<Stored>) {
-    let list = crate::logic::schema::root_list(doc, Root::Messages);
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
     for at in 0..list.len() {
-        let Some(message) = list.get(at).and_then(crate::logic::schema::fields_of) else {
+        let Some(message) = list
+            .get(at)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
         body_marks(
@@ -150,8 +153,8 @@ fn stored_marks(kind: DocumentKind, doc: &LoroDoc, found: &mut Vec<Stored>) {
             found,
         );
     }
-    crate::logic::schema::root_map(doc, Root::Amendments).for_each(|key, entry| {
-        if let Some(entry) = crate::logic::schema::fields_of(entry) {
+    crate::logic::document::schema::root_map(doc, Root::Amendments).for_each(|key, entry| {
+        if let Some(entry) = crate::logic::document::schema::fields_of(entry) {
             body_marks(
                 kind,
                 Root::Amendments,
@@ -169,7 +172,7 @@ fn body_marks<K: ambre_core::crdt::FieldKey>(
     kind: DocumentKind,
     root: Root,
     at: Segment,
-    entry: &crate::logic::schema::Fields<K>,
+    entry: &crate::logic::document::schema::Fields<K>,
     content: K,
     found: &mut Vec<Stored>,
 ) {
@@ -298,7 +301,8 @@ fn reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
         _ if foundation == Some(ambre_core::crdt::FoundationRoot::Meta)
             && key == Some(ambre_core::schema::MetaKey::SchemaVersion.as_str()) =>
         {
-            let version = crate::logic::schema::read_version(reader.doc(stored.kind)).ok()?;
+            let version =
+                crate::logic::document::schema::read_version(reader.doc(stored.kind)).ok()?;
             Some(format!(
                 "version {version}, {:?}",
                 verdict(version, SCHEMA_VERSION)
@@ -533,8 +537,8 @@ fn message_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
         // A call message is read through the call the view is given.
         MessageKey::Call => {
             let view = message.call.as_ref()?;
-            (stored.string()? == crate::logic::schema_shape::SCENARIO_CALL.to_string()
-                && view.call == crate::logic::schema_shape::SCENARIO_CALL)
+            (stored.string()? == crate::logic::document::schema_shape::SCENARIO_CALL.to_string()
+                && view.call == crate::logic::document::schema_shape::SCENARIO_CALL)
                 .then(|| format!("message {n} names the call"))
         }
         // The entry is read by its key, the member who wrote the end. Its value, the instant,
@@ -891,7 +895,7 @@ fn a_stored_value_moving_moves_the_reading() {
         .channel
         .doc(scenario.channel.meta_id().document_id())
         .expect("held");
-    crate::logic::schema::channel(meta)
+    crate::logic::document::schema::channel(meta)
         .insert(ChannelKey::Name, "random")
         .expect("the register takes a value");
     meta.commit();
@@ -909,7 +913,7 @@ fn a_reader_moving_moves_the_reading() {
     let channel = reopened_channel(&scenario.channel);
     let space = reopened_space(&scenario.space);
     let meta = channel.doc(channel.meta_id().document_id()).expect("held");
-    crate::logic::schema::channel(meta)
+    crate::logic::document::schema::channel(meta)
         .insert(ChannelKey::Name, "misread")
         .expect("the register takes a value");
     meta.commit();

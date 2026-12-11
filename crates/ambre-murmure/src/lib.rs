@@ -41,13 +41,13 @@ pub use logic::channel::{
     ThreadLinked, ThreadTarget,
 };
 pub use logic::delta::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
+pub use logic::document::schema::{ChannelType, DocumentKind, SCHEMA_VERSION, SegmentState};
 pub use logic::error::MurmureError;
 pub use logic::members::{
     PRESENCE_EXPIRY, REFRESH_PERIOD, Roster, find_members, is_presence_sample, presence_sample,
 };
 pub use logic::mention::{CONFIRM_CHANNEL_PAST, Screened, members_only, screen};
 pub use logic::opening::{Opening, OpeningChannel, Receipt};
-pub use logic::schema::{ChannelType, DocumentKind, SCHEMA_VERSION, SegmentState};
 pub use logic::search::Query;
 pub use logic::sequence::{Order, Position};
 pub use logic::space::{Listing, SpaceState};

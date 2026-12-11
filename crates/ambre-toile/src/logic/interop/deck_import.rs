@@ -42,7 +42,9 @@ use super::{
     ImportBatch, ImportConnector, ImportElement, ImportError, ImportFrame, ImportRef, Limits,
 };
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
-use crate::logic::model::{Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind};
+use crate::logic::document::values::{
+    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+};
 use crate::message::{Cap as EndCap, FontSizeChoice, ToileConstruct};
 
 /// The space between two frames of an imported deck, as a share of the

@@ -1,7 +1,7 @@
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 use crate::logic::state::ToileState;
 use ambre_core::id::{Element, Frame, Id};
 

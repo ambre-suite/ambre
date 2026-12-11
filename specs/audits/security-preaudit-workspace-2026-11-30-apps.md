@@ -463,7 +463,7 @@ hold its two gaps.
 - **Where:** `crates/ambre-murmure/src/logic/channel.rs:1781-1789` (`apply_signed`, the `meta`
   branch); `crates/ambre-murmure/src/logic/opening.rs:168-186`;
   `crates/ambre-murmure/src/logic/delta.rs:1107-1112` (`binary_by`), `:953-976`
-  (`import_kept`); `crates/ambre-murmure/src/logic/schema.rs:654-682` (`admit_with`);
+  (`import_kept`); `crates/ambre-murmure/src/logic/document/schema.rs:654-682` (`admit_with`);
   `crates/ambre-murmure/src/logic/channel.rs:2125-2150` (`live_segments`);
   `crates/ambre-murmure/src/logic/channel/amending.rs:592-605`;
   `crates/ambre-murmure/src/logic/channel/folding.rs:397-431` (`settle_folds`);
@@ -970,7 +970,7 @@ One reader read this scope, in part. The author of this addendum read again the 
 W442 and W443, and fetched `kurbo` 0.13.1, the version `Cargo.lock` pins, for W441.
 
 **Files read whole:** `ambre-toile/src/logic/state/codec.rs`, `derive.rs`, `caches.rs`,
-`presence.rs`; `logic/schema.rs`, `logic/stroke.rs`; `logic/interop/limits.rs`, `showcase.rs`.
+`presence.rs`; `logic/document/schema.rs`, `logic/stroke.rs`; `logic/interop/limits.rs`, `showcase.rs`.
 
 **Read in part:** `logic/state/mod.rs` (1 to 1400), `comments.rs` (1 to 461), `reactions.rs`
 (1 to 140), `clipboard.rs` (150 to 334), `export.rs` (1 to 330, 1190 to 1300);
@@ -1071,7 +1071,7 @@ gate, and W443 is a way around that gate.
 
 ### W444 -- low -- Any editor rewrites the schema version register, and each local restore is then refused
 
-- **Where:** `crates/ambre-toile/src/logic/schema.rs:63-83`, `:132-147`;
+- **Where:** `crates/ambre-toile/src/logic/document/schema.rs:63-83`, `:132-147`;
   `crates/ambre-toile/src/logic/state/mod.rs:828-882` (the relay path reads no version),
   `:996-1010` (the local path does); `crates/ambre-logic/src/data.rs:915-941`.
 - **Rule:** `SCHEMA-006` (every read of a full state MUST compare the version) does not hold
@@ -1117,7 +1117,7 @@ gate, and W443 is a way around that gate.
 ### W447 -- info -- A paste takes any count of elements, and a peer text reaches a client log
 
 - **Where:** `crates/ambre-toile/src/logic/state/clipboard.rs:164-167`;
-  `crates/ambre-toile/src/logic/schema.rs:76-78`.
+  `crates/ambre-toile/src/logic/document/schema.rs:76-78`.
 - **Fact:** a paste mints one element per entry of the payload, and the import limit of
   10 000 elements does not apply. W412 holds the path. Apart from that, an unreadable version
   register is formatted into an error that the client console logs. The text is a peer's, and

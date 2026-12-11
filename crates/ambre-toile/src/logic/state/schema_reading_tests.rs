@@ -46,8 +46,8 @@ use super::{
 };
 use crate::logic::autolayout::AutoLayout;
 use crate::logic::command::{CommentAnchor, DisplayGeom};
-use crate::logic::model::{ElementStyle, FontSpec, LinkTarget, NodeId, Shadow};
-use crate::logic::schema::SCHEMA_VERSION;
+use crate::logic::document::schema::SCHEMA_VERSION;
+use crate::logic::document::values::{ElementStyle, FontSpec, LinkTarget, NodeId, Shadow};
 use ambre_core::Flag as _;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread};
 

@@ -14,8 +14,8 @@ use super::ToileState;
 use super::codec::{bin_of, str_of};
 use super::names::{ConnectorKey, ElementKey};
 use crate::logic::connector::anchor_point;
+use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::interop::{PptxConnector, PptxElement, PptxExport, PptxSlideSource, export_pptx};
-use crate::logic::model::{ElementKind, NodeId};
 
 /// The stem of the name a PowerPoint export carries. The PDF of the deck
 /// carries the same stem: the Logic thread holds a document, not its title.

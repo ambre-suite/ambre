@@ -1597,17 +1597,17 @@ ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | removed() | ret |
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | said() | ret | Option<String>	free-text	the words a screen reader says of a draft
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query.words | field | Vec<String>	newtype-inner	the folded words of a search, the own representation of a Query
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches(text) | param | &str	free-text	text, label or user content
@@ -3518,8 +3518,8 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockS
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
 ambre-trame | src/logic/schema.rs | crate::logic::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-toile | src/logic/schema.rs | crate::logic::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-toile | src/logic/schema.rs | crate::logic::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/schema.rs | crate::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
@@ -3615,17 +3615,17 @@ ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(pe
 ambre-murmure | src/ui/list.rs | crate::ui::list | MessageList::show_call() | ret | bool	generic	state flag/predicate: whether a message of the list changed
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words(name) | param | &impl Fn(Id<User>)->String	free-text	text, label or user content: the display name of a member
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_field() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_literal() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | claim() | ret | Result<(),String>	free-text	the refusal a reviewer reads beside the key
@@ -4935,8 +4935,8 @@ ambre-xlsx | src/write.rs | crate::write | sheet_view_xml(out) | param | &mut St
 ambre-core | src/envelope.rs | crate::envelope | <SnapshotDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<SnapshotDigest>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<ObjectChecksum>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | blank() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | blank() | ret | bool	generic	predicate result
 ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http/transport.rs | crate::http::transport | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
@@ -5203,9 +5203,9 @@ ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.key | field | [Atomic
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.named | field | &'a dyn Fn(Id<Document>)->bool	generic	a predicate the caller passes: whether a root of the document names a thread, or the amendments record it
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | fresh_allowed(named) | param | &dyn Fn(Id<Document>)->bool	generic	the predicate of Held.named, passed on: whether the document names the thread a fresh receipt proves
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-sync | src/sharing/segments.rs | crate::sharing::segments | fresh_needed() | ret | bool	generic	predicate answer: whether no receipt a root holds counts under the pinned link key, selects no mode
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
@@ -5220,7 +5220,7 @@ ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | avata
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | MurmureRelay::shown_space_is_empty() | ret | Memo<bool>	generic	predicate result, a memo of whether the space shown holds no channel
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | colour_label() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | head_name() | ret | String	free-text	the name of a space a person reads in the switcher, or the words of a space with none
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | HELD_FIELD | const | &str	generic	the field name of the fragment of a join that lists the spaces held, which join_fragment writes and held_in reads back
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.initials | field | Option<String>	free-text	the initials a person types, which parse into Validated<SpaceInitials> only at the create
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.link | field | String	free-text	the invite link a person pastes, read into a PinField by read_link

@@ -1,6 +1,6 @@
 use super::authorship::thread_in;
 use super::*;
-use crate::logic::schema::{Fields, MessageKey, Root};
+use crate::logic::document::schema::{Fields, MessageKey, Root};
 use ambre_core::id::{Document, Message};
 use loro::LoroDoc;
 
@@ -33,7 +33,7 @@ fn an_identifier_held_twice_names_no_author() {
     let segment = LoroDoc::new();
     let push = |author: Id<User>| {
         let map = Fields::<MessageKey>::new(
-            crate::logic::schema::root_list(&segment, Root::Messages)
+            crate::logic::document::schema::root_list(&segment, Root::Messages)
                 .push_container(loro::LoroMap::new())
                 .expect("push"),
         );

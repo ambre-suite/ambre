@@ -9,7 +9,7 @@
 
 use super::ImportDepth;
 use crate::logic::command::{MediaRef, ToileCommand};
-use crate::logic::model::{Anchor, ElementStyle, EndCaps, PathType};
+use crate::logic::document::values::{Anchor, ElementStyle, EndCaps, PathType};
 use ambre_core::Count;
 use ambre_core::index::{Axis, Pos};
 use kurbo::Point;

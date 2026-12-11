@@ -4,7 +4,7 @@
 //! register, freehand strokes, connector anchoring) live in the message
 //! vocabulary (`crate::message`). The Logic runtime carries them inside
 //! `AppCommand::Toile` / `AppEvent::Toile`. This module re-exports them so the
-//! engine keeps its `crate::logic::model::...` paths.
+//! engine names them by one path.
 
 pub use crate::message::{
     Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType,

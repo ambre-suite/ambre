@@ -1,8 +1,8 @@
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
+use crate::logic::document::values::ElementKind;
 use crate::logic::interop::PageSize;
-use crate::logic::model::ElementKind;
 use crate::logic::state::ToileState;
 use ambre_core::id::{Element, Frame, Id};
 
@@ -82,7 +82,7 @@ fn empty_board_yields_no_pages() {
 /// Create a rect shape at `(x, y)` sized `w x h` and return its minted id.
 fn shape_at(st: &mut ToileState, x: f64, y: f64, w: f64, h: f64) -> Id<Element> {
     let out = st.handle_command(ToileCommand::CreateElement {
-        kind: ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+        kind: ElementKind::Shape(crate::logic::document::values::ShapeKind::Rect),
         at: Point::new(x, y),
         size: Size::new(w, h),
         content: InitContent::None,
@@ -279,7 +279,7 @@ fn a_board_png_holds_its_shape_inside_its_margin() {
     use crate::message::PngScope;
     let mut st = ToileState::new();
     st.handle_command(ToileCommand::CreateElement {
-        kind: ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+        kind: ElementKind::Shape(crate::logic::document::values::ShapeKind::Rect),
         at: Point::new(0.0, 0.0),
         size: Size::new(100.0, 100.0),
         content: InitContent::None,
