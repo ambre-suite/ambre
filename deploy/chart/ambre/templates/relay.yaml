@@ -90,6 +90,10 @@ spec:
             # The web server is the one proxy in front of the relay (`SRV-285`).
             - name: TRUST_PROXY_HEADERS
               value: "1"
+            - name: STORAGE_CAP_BYTES
+              value: {{ .Values.relay.storageCapBytes | toString | quote }}
+            - name: DOCUMENT_RETENTION_DAYS
+              value: {{ .Values.relay.documentRetentionDays | toString | quote }}
             {{- include "ambre.secretEnv" (dict "root" . "name" "OIDC_GOOGLE_CLIENT_ID" "key" "oidc-google-client-id" "optional" true) | nindent 12 }}
             {{- include "ambre.secretEnv" (dict "root" . "name" "OIDC_GOOGLE_CLIENT_SECRET" "key" "oidc-google-client-secret" "optional" true) | nindent 12 }}
             - name: OIDC_GOOGLE_REDIRECT_URI

@@ -49,6 +49,11 @@ pub(crate) struct HomeState {
     pub(crate) relay: RwSignal<Option<LinkState>>,
     /// The documents whose copy the local store holds (`CHROME-529`).
     pub(crate) copies: RwSignal<HashSet<Id<Document>>>,
+    /// The limits of the instance the last listing carried (`SRV-377`).
+    pub(crate) limits: RwSignal<ambre_bus::InstanceLimits>,
+    /// The document whose open failed under a retention, which the card of
+    /// an expired document names (`CHROME-486`, `CHROME-487`).
+    pub(crate) gone: RwSignal<Option<Id<Document>>>,
 }
 
 impl HomeState {
@@ -58,6 +63,8 @@ impl HomeState {
             owners: RwSignal::new(Owners::default()),
             relay: RwSignal::new(None),
             copies: RwSignal::new(HashSet::new()),
+            limits: RwSignal::new(ambre_bus::InstanceLimits::default()),
+            gone: RwSignal::new(None),
         }
     }
 }
@@ -135,6 +142,8 @@ struct Rows {
     relay: RwSignal<Option<LinkState>>,
     /// The documents whose copy this device holds (`CHROME-529`).
     copies: RwSignal<HashSet<Id<Document>>>,
+    /// The limits of the instance the last listing carried (`SRV-377`).
+    limits: RwSignal<ambre_bus::InstanceLimits>,
     owners: RwSignal<Owners>,
     /// The row whose menu is open.
     menu_for: RwSignal<Option<Id<Document>>>,
@@ -223,6 +232,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         network,
         relay: wiring.state.relay,
         copies: wiring.state.copies,
+        limits: wiring.state.limits,
         owners: wiring.state.owners,
         menu_for: RwSignal::new(None),
         renaming: RwSignal::new(None),
@@ -641,7 +651,135 @@ fn navigation(rows: Rows, murmure: MurmureRelay, docs: RwSignal<Vec<DocItem>>) -
             </h2>
             {spaces(murmure)}
             <span class="ambre-home-grow"></span>
+            {move || limit_lines(rows.limits.get(), FootPlace::Navigation)}
         </nav>
+    }
+}
+
+/// Where the lines of the limits sit.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FootPlace {
+    /// The foot of the navigation: the space, its meter, the space left and
+    /// the rule.
+    Navigation,
+    /// The foot of a phone list: the space and the rule.
+    Phone,
+}
+
+/// The lines of the limits, the same in the foot of the navigation and in
+/// the foot of a phone list. A cap shows the space used, its meter and the
+/// space left (`CHROME-531`, `CHROME-584`). A retention shows its rule
+/// (`CHROME-532`). Each limit shows its own lines alone, and an instance
+/// with none shows nothing (`CHROME-586`).
+fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -> Option<AnyView> {
+    if limits.cap.is_none() && limits.retention.is_none() {
+        return None;
+    }
+    let full = limits.cap.is_some_and(ambre_bus::StorageUse::is_full);
+    let mut lines: Vec<AnyView> = Vec::new();
+    if let Some(space) = limits.cap {
+        lines.push(crate::limits::space_view(
+            space,
+            crate::limits::SpaceTail::None,
+        ));
+    }
+    if let Some(space) = limits.cap.filter(|_| place == FootPlace::Navigation) {
+        let max = (space.cap.get() / 1_000_000).to_string();
+        let now = (space.stored.get().min(space.cap.get()) / 1_000_000).to_string();
+        let width = [&crate::limits::percent(space).to_string(), "%"].concat();
+        lines.push(
+            view! {
+                <div class="ambre-home-meter" role="meter" aria-valuemin="0" aria-valuemax=max aria-valuenow=now aria-label=ambre_chrome::commands::tr!("Storage used", "Stockage utilis\u{e9}")>
+                    <i style:width=width></i>
+                </div>
+            }
+            .into_any(),
+        );
+        lines.push(crate::limits::plain_line(crate::limits::left_line(space)));
+    }
+    if let Some(span) = limits.retention {
+        lines.push(crate::limits::plain_line(crate::limits::rule_sentence(
+            span,
+        )));
+    }
+    let class = match (place, full) {
+        (FootPlace::Phone, _) => "ambre-home-pfoot",
+        (FootPlace::Navigation, false) => "ambre-home-foot",
+        (FootPlace::Navigation, true) => "ambre-home-foot ambre-home-foot-full",
+    };
+    Some(
+        view! { <div class=class aria-label=ambre_chrome::commands::tr!("Limits of this instance", "Limites de cette instance")>{lines}</div> }
+            .into_any(),
+    )
+}
+
+/// The notices of the limits above the list. One names each document inside
+/// the warning window with its days left (`CHROME-533`). Another says, once
+/// the cap of the user is reached, that a change stays on this device
+/// (`CHROME-585`).
+fn limit_notices(rows: Rows) -> impl IntoView {
+    move || {
+        let now = Instant::<UnixMs>::new(js_sys::Date::now() as u64);
+        let mut soon: Vec<_> = rows.docs.with(|list| {
+            list.iter()
+                .filter(|d| ListView::Every.keeps(d))
+                .filter_map(|d| match crate::limits::expiry(d.expires_at?, now) {
+                    crate::limits::Expiry::Soon { days, .. } => {
+                        Some((d.expires_at, d.name.clone(), days))
+                    }
+                    crate::limits::Expiry::Kept(_) => None,
+                })
+                .collect()
+        });
+        soon.sort_by_key(|(at, _, _)| *at);
+        let mut notices: Vec<AnyView> = Vec::new();
+        if !soon.is_empty() {
+            let mut body: Vec<AnyView> = Vec::new();
+            for (i, (_, name, days)) in soon.into_iter().enumerate() {
+                let lead = if i == 0 { " " } else { ", " };
+                body.push(lead.into_any());
+                body.push(
+                    ComposedName::or_placeholder(name.as_ref())
+                        .into_view()
+                        .into_any(),
+                );
+                body.push(
+                    [
+                        " (",
+                        &crate::limits::days_left(days, crate::limits::DaysWords::Bare),
+                        ")",
+                    ]
+                    .concat()
+                    .into_any(),
+                );
+            }
+            body.push(
+                ambre_chrome::commands::tr!(
+                    ". Export a document from its Ambre menu to keep a copy.",
+                    ". Exportez un document depuis son menu Ambre pour en garder une copie."
+                )
+                .into_any(),
+            );
+            notices.push(crate::limits::notice(crate::limits::NoticeKind::Soon, body));
+        }
+        if let Some(space) = rows.limits.with(|l| l.cap.filter(|c| c.is_full())) {
+            let body = vec![
+                [
+                    ambre_chrome::commands::tr!(" your account uses ", " votre compte utilise "),
+                    &crate::limits::used_line(ambre_bus::StorageUse { stored: space.cap, ..space }),
+                    ambre_chrome::commands::tr!(
+                        ". A change stays on this device until you free space",
+                        ". Une modification reste sur cet appareil jusqu'\u{e0} ce que vous lib\u{e9}riez de l'espace"
+                    ),
+                ]
+                .concat()
+                .into_any(),
+                view! { <span class="ambre-home-wide">{ambre_chrome::commands::tr!(": delete a document you own", "\u{a0}: supprimez un document dont vous \u{ea}tes propri\u{e9}taire")}</span> }.into_any(),
+                ".".into_any(),
+            ];
+            notices.push(crate::limits::notice(crate::limits::NoticeKind::Full, body));
+        }
+        notices
     }
 }
 
@@ -829,8 +967,10 @@ fn main_column(
                     </div>
                 </div>
             </Show>
+            {limit_notices(rows)}
             <p class="ambre-home-status" role="status">{status}</p>
             {body}
+            {move || (shown == Column::List).then(|| view! { <div class="ambre-home-phone">{limit_lines(rows.limits.get(), FootPlace::Phone)}</div> })}
         }
         .into_any()
     }
@@ -970,14 +1110,15 @@ fn list(rows: Rows, arranged: Memo<Vec<doc_list::Row>>) -> impl IntoView {
         })
     };
     view! {
-        <div class="ambre-home-cols" aria-hidden="true">
+        <div class="ambre-home-cols" class:ambre-home-list-expiring=move || rows.limits.with(|l| l.retention.is_some()) aria-hidden="true">
             <span></span>
             <span>{ambre_chrome::commands::tr!("Name", "Nom")}</span>
             <span>{move || if shared() { ambre_chrome::commands::tr!("Shared by", "Partag\u{e9} par") } else { ambre_chrome::commands::tr!("Sharing", "Partage") }}</span>
             <span>{ambre_chrome::commands::tr!("Edited", "Modifi\u{e9}")}</span>
+            <span>{move || rows.limits.with(|l| l.retention.is_some()).then(|| ambre_chrome::commands::tr!("Expires", "Expire"))}</span>
             <span></span>
         </div>
-        <ul class="ambre-home-list">
+        <ul class="ambre-home-list" class:ambre-home-list-expiring=move || rows.limits.with(|l| l.retention.is_some())>
             <For
                 each=keyed
                 key=|(row, shown)| (row.doc.document_id, row.doc.name.clone(), row.doc.updated_at, row.opens, *shown)
@@ -1185,6 +1326,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
                         rel_time(doc.updated_at).into_any()
                     }}
                 </span>
+                {expiry_chip(rows, doc.expires_at)}
             </span>
             <button
                 class="ambre-home-more"
@@ -1201,6 +1343,20 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
                 {row_menu(rows, doc.clone())}
             </Show>
         </li>
+    }
+}
+
+/// The expiry of a row: the date the relay deletes its document, and inside
+/// the warning window the days left in the accent colour (`CHROME-488`).
+/// No retention, no chip (`CHROME-586`).
+fn expiry_chip(rows: Rows, expires_at: Option<Instant<Relayed>>) -> impl IntoView {
+    move || {
+        let retention = rows.limits.with(|l| l.retention)?;
+        Some(crate::limits::chip_view(
+            expires_at?,
+            retention,
+            crate::limits::ChipPlace::Row,
+        ))
     }
 }
 
@@ -1629,6 +1785,7 @@ mod tests {
             member_count: Count::<Members>::ONE,
             role,
             owner: None,
+            expires_at: None,
         }
     }
 
@@ -1720,7 +1877,13 @@ mod tests {
         document().body().unwrap().append_child(&root).unwrap();
         let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let outbox = ShellOutbox::new(tx);
+        let limits = wiring.state.limits;
         StoredValue::new_local(mount_to(target, move || {
+            // The shell provides the limits to its avatar menu.
+            provide_context(crate::shell::LimitsContext {
+                limits,
+                gone: RwSignal::new(None),
+            });
             view! {
                 <leptos_router::components::Router>
                     {home_view(props, outbox)}
@@ -2811,6 +2974,102 @@ mod tests {
             "a count"
         );
         assert_eq!(dots.item(0).unwrap().text_content().as_deref(), Some(""));
+        home.root.remove();
+    }
+
+    /// `CHROME-586`, then `CHROME-531`, `CHROME-584`, `CHROME-532`,
+    /// `CHROME-484`, `CHROME-488`, `CHROME-533` and `CHROME-585`. With no
+    /// limit the home shows no space, no expiry and no notice.
+    ///
+    /// Under a cap and a retention, the foot gives the space, its meter and
+    /// the rule. The
+    /// avatar menu gives the same space. Each row gives its expiry. One line
+    /// names each document inside the window. Past the cap, the foot turns
+    /// to the danger colour, and one line says a change stays on this device.
+    #[wasm_bindgen_test]
+    async fn the_home_shows_the_limits_the_relay_answers_and_none_without() {
+        let owner = Owner::new();
+        owner.set();
+        let now = js_sys::Date::now() as u64;
+        let day = 86_400_000_u64;
+        let mut docs = three();
+        docs[1].expires_at = Some(Instant::<Relayed>::new(now + 3 * day - 60_000));
+        docs[2].expires_at = Some(Instant::<Relayed>::new(now + 20 * day));
+        let home = mount(docs, Listing::Arrived);
+        tick().await;
+        for none in [
+            ".ambre-home-foot",
+            ".ambre-home-chip",
+            ".ambre-home-notice-soon",
+            ".ambre-home-notice-full",
+            ".ambre-home-pfoot",
+        ] {
+            assert_eq!(count(&home.root, none), 0, "{none} with no limit");
+        }
+
+        let space = |stored: u64| ambre_bus::StorageUse {
+            cap: Count::<ambre_core::Octets>::new(200_000_000),
+            stored: Count::<ambre_core::Octets>::new(stored),
+        };
+        home.wiring.state.limits.set(ambre_bus::InstanceLimits {
+            cap: Some(space(38_000_000)),
+            retention: Some(ambre_core::TimeSpan::<ambre_core::Sec>::new(30 * 86_400)),
+        });
+        tick().await;
+        assert_eq!(
+            texts(&home.root, ".ambre-home-foot > div"),
+            [
+                "Storage: 38\u{a0}MB of 200\u{a0}MB used",
+                "",
+                "162\u{a0}MB left.",
+                "This instance deletes a document 30 days after its creation."
+            ]
+        );
+        let meter = one(&home.root, ".ambre-home-foot [role=meter]");
+        assert_eq!(meter.get_attribute("aria-valuenow").as_deref(), Some("38"));
+        assert_eq!(meter.get_attribute("aria-valuemax").as_deref(), Some("200"));
+        assert_eq!(
+            texts(&home.row("Payroll"), ".ambre-home-chip"),
+            ["Deleted in 3 days"]
+        );
+        assert_eq!(count(&home.row("Payroll"), ".ambre-home-chip-soon"), 1);
+        let kept = texts(&home.row("Budget 2026"), ".ambre-home-chip");
+        assert!(kept[0].starts_with("Kept until "), "{kept:?}");
+        assert_eq!(count(&home.row("Old budget"), ".ambre-home-chip"), 0);
+        assert_eq!(
+            texts(&home.root, ".ambre-home-notice-soon > div"),
+            [
+                "Deleted within 7 days: Payroll (3 days). Export a document from its Ambre menu to keep a copy."
+            ]
+        );
+        click(&one(
+            &home.root,
+            ".ambre-account-menu .ambre-header-menu-button",
+        ));
+        tick().await;
+        assert_eq!(
+            texts(&home.root, ".ambre-menu-who + hr + .ambre-menu-space"),
+            ["Storage: 38\u{a0}MB of 200\u{a0}MB used, 162\u{a0}MB left"]
+        );
+
+        home.wiring
+            .state
+            .limits
+            .update(|l| l.cap = Some(space(200_000_000)));
+        tick().await;
+        assert_eq!(
+            count(&home.root, ".ambre-home-foot.ambre-home-foot-full"),
+            1
+        );
+        assert_eq!(
+            count(&home.root, ".ambre-menu-space.ambre-menu-space-full"),
+            1
+        );
+        let full = texts(&home.root, ".ambre-home-notice-full > div");
+        assert!(
+            full[0].starts_with("Storage full: your account uses 200\u{a0}MB of 200\u{a0}MB."),
+            "{full:?}"
+        );
         home.root.remove();
     }
 

@@ -365,6 +365,7 @@ async fn load(options: sqlx::postgres::PgConnectOptions) {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         };
         // A random phase, so the typists do not press in step.
         let phase = Duration::from_micros(draw.below(u64::try_from(period.as_micros()).unwrap()));

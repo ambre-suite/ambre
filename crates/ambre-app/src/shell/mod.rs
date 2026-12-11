@@ -76,6 +76,15 @@ pub(crate) struct DocPeers {
 /// The wiring of the shell: each channel, slot and signal the launcher
 /// builds and the mount hands to the widget that reads it. The signals the
 /// shell shares with a view travel as that view's own set.
+/// The limits of the instance the last listing carried, for every view of
+/// the shell (`SRV-377`).
+#[derive(Clone, Copy)]
+pub(crate) struct LimitsContext {
+    pub(crate) limits: RwSignal<ambre_bus::InstanceLimits>,
+    /// The document whose open failed under a retention (`CHROME-486`).
+    pub(crate) gone: RwSignal<Option<ambre_core::id::Id<ambre_core::id::Document>>>,
+}
+
 pub(crate) struct ShellWiring {
     pub(crate) to_logic: crate::outbox::ShellOutbox,
     pub(crate) clipboard_paste: ambre_bus::conduit::Sender<ClipboardPaste>,
@@ -272,6 +281,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let chrome_status = RwSignal::new(ChromeStatus {
             hydrating: boot_doc.is_some(),
             connected: ambre_core::LinkState::Disconnected,
+            held: crate::CapHold::Clear,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 
@@ -355,6 +365,12 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         provide_context(crate::creating::Creator {
             to_logic: to_logic.clone(),
             toasts,
+        });
+        // The limits of the instance, which the avatar menu and the header of
+        // every page read (`CHROME-479`, `CHROME-484`).
+        provide_context(LimitsContext {
+            limits: home.limits,
+            gone: home.gone,
         });
         provide_context(Wiring {
             to_logic,

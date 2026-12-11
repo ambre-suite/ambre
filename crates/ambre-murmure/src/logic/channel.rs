@@ -53,7 +53,7 @@ pub use amending::{ChangeTarget, Linked};
 pub use closing::{Closed, SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RETRY, Successor};
 pub use finalizing::{FINALIZE_RETRY, FinalSnapshot};
 pub use folding::{FOLD_DELAY, FoldSnapshot, Settled};
-pub use relocating::{Relocated, Replay};
+pub use relocating::{Relocated, Replay, Retracted};
 pub use sweeping::{SweepStep, Swept};
 pub use threading::{Replied, RootProof, SeekStep, ThreadLinked, ThreadTarget};
 

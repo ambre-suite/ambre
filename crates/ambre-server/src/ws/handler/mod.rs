@@ -169,6 +169,10 @@ struct WsConnectionState {
     /// a channel hears the activity of its threads, and a delta on a thread
     /// signals it (`SRV-161`).
     doc_channels: HashMap<Id<Document>, (Id<Channel>, ambre_core::ChannelDocumentKind)>,
+    /// The stored bytes of the owner of each document this socket writes, read
+    /// once per [`crate::storage_cap::STORED_BYTES_TTL`]. Empty and never read
+    /// on an instance with no storage cap (`SRV-384`, `SRV-385`).
+    stored_counts: crate::storage_cap::StoredCounts,
 }
 
 impl WsConnectionState {
@@ -262,6 +266,7 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
         msg_bucket: TokenBucket::new(state.config.ws_msg_burst, state.config.ws_msg_rate_per_sec),
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
+        stored_counts: crate::storage_cap::StoredCounts::default(),
     };
 
     let (mut ws_sink, mut ws_stream) = socket.split();

@@ -4808,14 +4808,19 @@ mod tests {
         let snapshot = Id::<Snapshot>::mint();
         db::insert_update(
             &state.db,
-            &document,
-            &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([1; 32]),
-            &snapshot,
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                seq.unsigned_abs(),
-            ),
-            ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+            &db::NewUpdate {
+                document_id: &document,
+                author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    [1; 32],
+                ),
+                snapshot_id: &snapshot,
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    seq.unsigned_abs(),
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+            },
             &ambre_core::ObjectKey::from("k"),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .expect("insert");
@@ -4840,6 +4845,7 @@ mod tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([1; 32]),
             &ambre_core::ObjectKey::from("s"),
             ambre_core::Seq::<ambre_core::Relay>::try_from(covered).expect("a relay number"),
+            None,
         )
         .await
         .expect("snapshot")

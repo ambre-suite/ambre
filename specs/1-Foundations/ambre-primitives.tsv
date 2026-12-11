@@ -71,6 +71,24 @@ ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
+ambre-app | src/limits.rs | crate::limits | Date.day | field | u32	local	the day of the month a display date writes; only the impl of its private struct reads it, and it crosses no thread, store or wire
+ambre-app | src/limits.rs | crate::limits | Date.year | field | i64	local	the year a display date writes; only the impl of its private struct reads it, and it crosses no thread, store or wire
+ambre-app | src/limits.rs | crate::limits | Date::long() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Date::short() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::chip() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::is_soon() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-app | src/limits.rs | crate::limits | Expiry::tooltip() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Month::short() | ret | &'static str	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | days_left() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | left_line() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | percent() | ret | u64	math	the share of the cap the user holds, a ratio in whole percent that a meter width reads
+ambre-app | src/limits.rs | crate::limits | plain_line(words) | param | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_clause() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_sentence() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_tail() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | size() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | used_line() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::sheet_lead() | ret | String	free-text	a display label: the line that heads the document sheet of a phone
 ambre-app | src/lib.rs | crate | ChromeStatus.hydrating | field | bool	generic	a fact that selects no mode: whether the first sync is still landing; the link itself is LinkState, and no caller writes it as a literal
 ambre-app | src/lib.rs | crate | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/lib.rs | crate | ChromeStatus::label() | ret | &'static str	free-text	label
@@ -79,6 +97,7 @@ ambre-app | src/lib.rs | crate | Wiring.filter_values | field | RwSignal<Vec<Str
 ambre-app | src/lib.rs | crate | Wiring.formula_ref | field | RwSignal<String>	free-text	formula bar label
 ambre-app | src/lib.rs | crate | Wiring.formula_text | field | RwSignal<String>	free-text	formula bar text
 ambre-app | src/lib.rs | crate | Wiring.presenter_notes | field | RwSignal<String>	free-text	presenter notes text
+ambre-app | src/lib.rs | crate | CapHold::toast() | ret | String	free-text	a display label: the words of the toast a refusal by the storage cap raises
 ambre-app | src/notify.rs | crate::notify | has_notifications() | ret | bool	generic	predicate result
 ambre-app | src/notify.rs | crate::notify | page_visible() | ret | bool	generic	predicate result
 ambre-app | src/outbox.rs | crate::outbox | ShellOutbox::is_busy() | ret | bool	generic	predicate result
@@ -710,6 +729,7 @@ ambre-bus | src/outbox.rs | crate::outbox | SendOutcome::accepted() | ret | bool
 ambre-bus | src/rest.rs | crate::rest | DraftKey.0 | field | String	newtype-inner	DraftKey newtype
 ambre-bus | src/rest.rs | crate::rest | DraftKey::as_str() | ret | &str	newtype-inner	DraftKey newtype
 ambre-bus | src/rest.rs | crate::rest | DraftKey::new(text) | param | String	newtype-inner	DraftKey newtype
+ambre-bus | src/rest.rs | crate::rest | StorageUse::is_full() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-bus | src/token.rs | crate::token | <Token<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-bus | src/start.rs | crate::start | StartGate::is_open() | ret | bool	generic	gate state flag
 ambre-canvas | src/busy.rs | crate::busy | BusyPublisher::is_busy() | ret | bool	generic	predicate result
@@ -2004,6 +2024,7 @@ ambre-server | src/db/channels.rs | crate::db::channels | segment_locked() | ret
 ambre-server | src/db/content.rs | crate::db::content | SNAPSHOT_COLUMNS | const | &str	free-text	SQL column list
 ambre-server | src/db/content.rs | crate::db::content | KEEP_HIGH_WATER | const | &str	free-text	SQL query fragment
 ambre-server | src/db/content.rs | crate::db::content | GONE | const | &str	free-text	SQL column list a trim returns
+ambre-server | src/db/storage.rs | crate::db::storage | STORED_BYTES | const | &str	free-text	SQL query fragment: the sum the storage cap counts
 ambre-server | src/db/content.rs | crate::db::content | attach_wire() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | document_holds_media() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | parse_status(text) | param | &str	generic	generic codec/parser/bytes API
@@ -3417,6 +3438,9 @@ ambre-server | src/s3.rs | crate::s3 | StoreText.text | field | String	newtype-i
 ambre-server | src/s3.rs | crate::s3 | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
 ambre-server | src/s3.rs | crate::s3 | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
+ambre-server | src/retention.rs | crate::retention | Retention::from_setting(setting) | param | Option<&str>	generic	the DOCUMENT_RETENTION_DAYS text before its parse into a Retention: a whole count of days; no family types an environment text before its parse
+ambre-server | src/retention.rs | crate::retention | expires() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-server | src/storage_cap.rs | crate::storage_cap | StorageCap::from_setting(setting) | param | Option<&str>	generic	the STORAGE_CAP_BYTES text before its parse into a StorageCap: a whole count of bytes; no family types an environment text before its parse
 ambre-server | src/state.rs | crate::state | limit_from_env(value) | param | u64	generic	the 64-bit value an environment variable parses to, refused past 32 bits
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevelCode as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes
 ambre-prose | src/message/mod.rs | crate::message | <LineSpacingRatio as Refuses>::Raw | assoc | f32	generic	the refused value the error echoes
@@ -3889,6 +3913,7 @@ ambre-sync | src/converter.rs | crate::converter | NAME_DIGITS | const | usize	l
 ambre-sync | src/converter.rs | crate::converter | fetch(path) | param | &str	foreign-api	the relative address gloo_net::http::Request::get takes
 ambre-sync | src/converter.rs | crate::converter | module_path() | ret | String	foreign-api	the relative address handed to gloo_net::http::Request::get
 ambre-murmure | src/message/mod.rs | crate::message | CallView::has_ended() | ret | bool	generic	predicate result
+ambre-murmure | src/message/mod.rs | crate::message | HeldSend::push(text) | param | &str	free-text	message body
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | RateVariance.0 | field | f64	newtype-inner	the variance of a rate in square bit/s, the one field of its newtype
 ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
 ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::Repr | assoc | u16	newtype-inner	the number a VP8 picture id holds, at the 16 bits the Vp8Descriptor of str0m reads
@@ -4940,9 +4965,9 @@ ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | blank() | ret | bool	generic	predicate result
-ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http.rs | crate::http | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http.rs | crate::http | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
+ambre-sync | src/http.rs | crate::http | is_capped() | ret | bool	generic	predicate result: whether the relay refused on the storage cap
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::struct_variant(_fields) | param | &'static[&'static str]	trait	serde VariantAccess signature: the field names a map read does not take, so the wrapper drops them
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::tuple_variant(len) | param | usize	trait	serde VariantAccess signature: the length serde_json takes, which the wrapper forwards untouched
 ambre-sync | src/json.rs | crate::json | <Objects<D> as Deserializer<'de>>::deserialize_enum(name) | param | &'static str	trait	serde Deserializer signature: the name serde_json takes, which the wrapper forwards untouched
@@ -5124,6 +5149,7 @@ ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callbac
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads
+ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(lead) | param | Signal<Option<String>>	free-text	the line a person reads at the head of a phone sheet, none without one
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header
 ambre-chrome | src/status.rs | crate::status | Build::shows_diagnostics() | ret | bool	generic	predicate result
@@ -5185,6 +5211,7 @@ ambre-chrome | src/cover.rs | crate::cover | shown() | ret | bool	generic	predic
 ambre-client-core | src/cover.rs | crate::cover | PageBox::overlaps() | ret | bool	generic	predicate result: whether two boxes share an area, selects no mode
 ambre-app | src/call.rs | crate::call | leave_channel(space) | param | &str	foreign-api	the space id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Space> at once
 ambre-murmure | src/logic/runtime/removals.rs | crate::logic::runtime::removals | Runtime<D>::revoke_in_channel() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments | Runtime<D>::deltas_capped() | ret | bool	generic	predicate result: whether the channel took the refused deltas back
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -5215,6 +5242,7 @@ ambre-murmure | src/logic/schema.rs | crate::logic::schema | fresh_receipts_v2()
 ambre-sync | src/sharing.rs | crate::sharing | fresh_needed() | ret | bool	generic	predicate answer: whether no receipt a root holds counts under the pinned link key, selects no mode
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root.rs | crate::shell::app_root | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
+ambre-app | src/shell/app_root.rs | crate::shell::app_root | sheet_lead() | ret | Signal<Option<String>>	free-text	a display label: the line that heads the document sheet of a phone, none with no retention
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::of_word(word) | param | &str	newtype-inner	the stored word of a fieldless enum, parsed back into the colour by its own associated function

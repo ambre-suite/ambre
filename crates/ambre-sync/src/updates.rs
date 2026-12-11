@@ -1479,6 +1479,16 @@ impl SyncState {
             body.wipe();
             return;
         };
+        // The storage cap holds the document: the edit waits, unsealed, behind
+        // the deltas the relay refused (`SYNC-338`).
+        if let Some(held) = self
+            .documents
+            .get_mut(&document_id)
+            .and_then(|d| d.capped.as_mut())
+        {
+            held.push(body);
+            return;
+        }
         // Lazy server creation: a local-only doc materializes on its first update.
         // Buffer the body and fire the create POST once; the buffer is flushed
         // in order from the `DocumentMaterialized` handler.
@@ -1702,7 +1712,133 @@ impl SyncState {
             ambre_core::RefusalCode::SegmentLocked => {
                 self.handle_delta_locked(document_id, &signature);
             }
+            ambre_core::RefusalCode::StorageFull => {
+                self.handle_delta_capped(document_id, &signature);
+            }
             _ => self.hold_refused(document_id, &signature, HoldCause::Refused(code)),
+        }
+    }
+
+    /// The relay refused our delta signed `signature` on the storage cap of
+    /// the owner of the document (`SRV-384`). It and every later delta stay
+    /// on this device, unsealed and in order, and nothing more leaves until
+    /// the cap has room (`SYNC-338`). The first hold is reported.
+    fn handle_delta_capped(
+        &mut self,
+        document_id: Id<Document>,
+        signature: &FixedBytes<Signature>,
+    ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        let Some((clock, bodies)) = doc_state.rekey.delta_capped(signature) else {
+            return;
+        };
+        doc_state.local_clock = clock.before();
+        let first = doc_state.capped.is_none();
+        // A channel takes its messages back, and drops this hold once it has
+        // (`SYNC-340`): the deltas go to the Logic thread, unsealed.
+        let channel = (doc_state.doc_type == DocType::Murmure).then(|| {
+            bodies
+                .iter()
+                .filter_map(|body| pipeline::split_update_body(body.clone()).ok())
+                .map(|body| body.delta)
+                .collect::<Vec<_>>()
+        });
+        let held = doc_state.capped.get_or_insert_with(Vec::new);
+        // A body the cap held before comes after the ones the relay saw.
+        let earlier = std::mem::replace(held, bodies);
+        held.extend(earlier);
+        crate::log::warning!("[Sync] delta refused on the storage cap doc={document_id}");
+        if let Some(deltas) = channel {
+            self.send_to_logic(LogicEvent::DeltasCapped {
+                document_id,
+                deltas,
+            });
+        } else if first {
+            self.send_to_logic(LogicEvent::SyncWarning {
+                document_id,
+                code: SyncWarningCode::StorageFull,
+            });
+        }
+    }
+
+    /// The relay refused `upload` of `document_id` on the storage cap
+    /// (`SYNC-341`). It waits with the deltas the cap held, a newer snapshot
+    /// in place of an older one. A file of a document no channel holds is
+    /// reported as a held change; a channel's composer shows it uploading.
+    pub(crate) fn hold_capped_upload(
+        &mut self,
+        document_id: Id<Document>,
+        upload: crate::CappedUpload,
+    ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        let snapshot = matches!(upload, crate::CappedUpload::Snapshot { .. });
+        if snapshot {
+            doc_state
+                .capped_uploads
+                .retain(|held| !matches!(held, crate::CappedUpload::Snapshot { .. }));
+        }
+        doc_state.capped_uploads.push(upload);
+        crate::log::warning!("[Sync] upload refused on the storage cap doc={document_id}");
+        if !snapshot && doc_state.doc_type != DocType::Murmure {
+            self.send_to_logic(LogicEvent::SyncWarning {
+                document_id,
+                code: SyncWarningCode::StorageFull,
+            });
+        }
+    }
+
+    /// The channel of `document_id` took back what the storage cap held of
+    /// it, so the hold ends with nothing sent (`SYNC-340`). What its
+    /// session writes next carries the same operations.
+    pub(crate) fn drop_capped(&mut self, document_id: Id<Document>) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        for body in doc_state.capped.take().into_iter().flatten() {
+            body.wipe();
+        }
+    }
+
+    /// Sends again, from the first, every delta the storage cap held
+    /// (`SYNC-339`). A read of the limits that shows room under the cap
+    /// calls it, and so does a retry the user asks for.
+    pub(crate) fn release_capped(&mut self) {
+        let uploads: Vec<(Id<Document>, Vec<crate::CappedUpload>)> = self
+            .documents
+            .iter_mut()
+            .filter(|(_, d)| !d.capped_uploads.is_empty())
+            .map(|(id, d)| (*id, std::mem::take(&mut d.capped_uploads)))
+            .collect();
+        for (document_id, held) in uploads {
+            for upload in held {
+                match upload {
+                    crate::CappedUpload::Snapshot {
+                        payload,
+                        covered_seq,
+                    } => self.handle_send_snapshot(document_id, payload, covered_seq),
+                    crate::CappedUpload::Media { id, data } => {
+                        self.handle_upload_media(id, document_id, data);
+                    }
+                }
+            }
+        }
+        let held: Vec<(Id<Document>, Vec<pipeline::UpdateFrame>)> = self
+            .documents
+            .iter_mut()
+            .filter_map(|(id, d)| d.capped.take().map(|bodies| (*id, bodies)))
+            .collect();
+        for (document_id, bodies) in held {
+            crate::log::info!(
+                "[Sync] {} delta(s) the cap held leave again doc={document_id}",
+                bodies.len()
+            );
+            for body in bodies {
+                self.send_body(document_id, body);
+            }
         }
     }
 
@@ -2068,6 +2204,16 @@ impl SyncState {
                     let _ = tx.send(SyncEvent::SnapshotUploaded {
                         document_id,
                         snapshot_id,
+                    });
+                }
+                // The cap keeps it to send again (`SYNC-341`).
+                Err(e) if crate::http::is_capped(&e.failure()) => {
+                    let _ = tx.send(SyncEvent::UploadCapped {
+                        document_id,
+                        upload: crate::CappedUpload::Snapshot {
+                            payload,
+                            covered_seq,
+                        },
                     });
                 }
                 Err(e) => crate::log::error!("Sync: SendSnapshot failed for {document_id:?}: {e}"),
@@ -5969,6 +6115,180 @@ mod tests {
             ),
             "the refusal was told as {told:?}"
         );
+    }
+
+    /// `SYNC-338`, `SYNC-339`: a delta the relay refused on the cap stays
+    /// on this device with every later one and each new edit, and nothing
+    /// leaves. The hold is told once. A read of the limits with room under
+    /// the cap sends them all again, in order, from the refused clock.
+    #[test]
+    fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
+        let (mut state, rx, doc, key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        state.handle_send_update(doc, b"a".to_vec());
+        state.handle_send_update(doc, b"b".to_vec());
+        let sent = signatures(&drain_ws(&ws_rx));
+        let _ = drain(&rx);
+
+        for signature in [sent[0], sent[1]] {
+            state.handle_ws_message(WsServerMsg::DeltaRefused {
+                document_id: doc,
+                signature,
+                code: ambre_core::RefusalCode::StorageFull,
+            });
+        }
+        state.handle_send_update(doc, b"c".to_vec());
+        assert!(drain_ws(&ws_rx).is_empty(), "a held edit left");
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::SyncWarning { document_id, code: SyncWarningCode::StorageFull, .. }]
+                    if *document_id == doc
+            ),
+            "the hold was told as {told:?}"
+        );
+
+        let listing = |stored: u64| SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(stored),
+                }),
+                retention: None,
+            },
+        };
+        state.handle_sync_event(listing(1000));
+        assert!(drain_ws(&ws_rx).is_empty(), "a full cap sent a held edit");
+        state.handle_sync_event(listing(900));
+        let resent = opened_updates(drain_ws(&ws_rx), &[&key]);
+        assert_eq!(
+            resent,
+            vec![
+                (1, key.id(), b"a".to_vec()),
+                (2, key.id(), b"b".to_vec()),
+                (3, key.id(), b"c".to_vec())
+            ]
+        );
+    }
+
+    /// A channel document hands what the cap refused to the Logic thread,
+    /// with no warning. The hold ends once the channel took it back, so
+    /// room under the cap sends nothing again (`SYNC-340`).
+    #[test]
+    fn a_channel_takes_back_what_the_cap_refused_and_the_hold_ends() {
+        let (mut state, rx, doc, _key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        state.documents.get_mut(&doc).expect("open").doc_type = DocType::Murmure;
+        let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        state.handle_send_update(doc, b"a".to_vec());
+        state.handle_send_update(doc, b"b".to_vec());
+        let sent = signatures(&drain_ws(&ws_rx));
+        let _ = drain(&rx);
+
+        state.handle_ws_message(WsServerMsg::DeltaRefused {
+            document_id: doc,
+            signature: sent[0],
+            code: ambre_core::RefusalCode::StorageFull,
+        });
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::DeltasCapped { document_id, deltas }]
+                    if *document_id == doc && deltas.len() == 2
+            ),
+            "the refusal was told as {told:?}"
+        );
+
+        state.handle_command(SyncCommand::DropCapped { document_id: doc });
+        state.handle_sync_event(SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(10),
+                }),
+                retention: None,
+            },
+        });
+        assert!(drain_ws(&ws_rx).is_empty(), "a dropped hold left again");
+        state.handle_send_update(doc, b"c".to_vec());
+        assert_eq!(
+            signatures(&drain_ws(&ws_rx)).len(),
+            1,
+            "the next edit leaves"
+        );
+    }
+
+    /// A file and a snapshot the cap refused wait, the newest snapshot alone,
+    /// and the file is reported held. A read of the limits with room sends
+    /// both again, and the file's request then answers (`SYNC-341`).
+    #[test]
+    fn an_upload_the_cap_refused_waits_and_leaves_again_on_room() {
+        let (mut state, rx, doc, _key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        let _ = drain(&rx);
+        assert!(crate::http::is_capped(&ambre_bus::ApiFailure::Relay {
+            status: ambre_core::HttpStatus::new(507),
+            code: Some(ambre_core::RefusalCode::StorageFull),
+        }));
+        let id = ambre_bus::next_request();
+        state.handle_sync_event(SyncEvent::UploadCapped {
+            document_id: doc,
+            upload: crate::CappedUpload::Media {
+                id,
+                data: b"picture".to_vec().into(),
+            },
+        });
+        for covered in [3, 5] {
+            state.handle_sync_event(SyncEvent::UploadCapped {
+                document_id: doc,
+                upload: crate::CappedUpload::Snapshot {
+                    payload: b"snap".to_vec().into(),
+                    covered_seq: Seq::<Relay>::new(covered),
+                },
+            });
+        }
+        let held = &state.documents[&doc].capped_uploads;
+        assert_eq!(held.len(), 2, "the file and the newest snapshot");
+        assert!(matches!(
+            held[1],
+            crate::CappedUpload::Snapshot { covered_seq, .. } if covered_seq == Seq::<Relay>::new(5)
+        ));
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::SyncWarning { document_id, code: SyncWarningCode::StorageFull }]
+                    if *document_id == doc
+            ),
+            "the file was told as {told:?}"
+        );
+
+        state.handle_sync_event(SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(10),
+                }),
+                retention: None,
+            },
+        });
+        assert!(state.documents[&doc].capped_uploads.is_empty());
+        assert!(drain(&rx).iter().any(|e| matches!(
+            e,
+            LogicEvent::Rest { id: Some(answered), evt: RestEvent::MediaUploaded { .. } }
+                if *answered == id
+        )));
     }
 
     /// A copy whose edit is unanswered waits to finalize, and one the relay

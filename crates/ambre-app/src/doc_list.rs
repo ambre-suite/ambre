@@ -35,6 +35,10 @@ pub struct DocItem {
     pub role: Role,
     /// The owner of the document, none when no relay named one.
     pub owner: Option<Id<User>>,
+    /// When the relay deletes the document under the retention of the
+    /// instance, on the clock of `updated_at` (`SRV-379`). `None` with no
+    /// retention.
+    pub expires_at: Option<Instant<Relayed>>,
 }
 
 /// The view of the list the navigation shows (`CHROME-511`).
@@ -339,6 +343,7 @@ mod tests {
             member_count: Count::<Members>::ONE,
             role: Role::Owner,
             owner: None,
+            expires_at: None,
         }
     }
 

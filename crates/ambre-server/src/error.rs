@@ -18,6 +18,12 @@ pub enum AppError {
     #[error("Payload too large: {0}")]
     PayloadTooLarge(String),
 
+    /// The write takes the owner of the document past the storage cap of the
+    /// instance (`SRV-384`). The text names no figure: the caller may not be
+    /// the owner whose bytes the cap counts.
+    #[error("Storage full")]
+    StorageFull,
+
     #[error("Session expired")]
     SessionExpired,
 
@@ -125,6 +131,7 @@ impl AppError {
             AppError::UnknownProvider(_) => RefusalCode::UnknownProvider,
             AppError::BadRequest(_) => RefusalCode::BadRequest,
             AppError::PayloadTooLarge(_) => RefusalCode::PayloadTooLarge,
+            AppError::StorageFull => RefusalCode::StorageFull,
             AppError::Database(_)
             | AppError::Redis(_)
             | AppError::S3(_)
@@ -195,7 +202,8 @@ impl IntoResponse for AppError {
         // Log by severity. A 5xx is a genuine server fault (Redis/DB/S3/...) and
         // must be loud. A 4xx is client-caused (bad auth, not found, conflict)
         // and is routine, so it stays at debug to keep `error` meaningful.
-        if status.is_server_error() {
+        // A full storage answers 507 and is no fault of the relay.
+        if status.is_server_error() && !matches!(self, AppError::StorageFull) {
             tracing::error!(error = %self, code = %code);
         } else {
             tracing::debug!(error = %self, code = %code);

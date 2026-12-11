@@ -4,6 +4,7 @@ mod calls;
 mod channels;
 mod documents;
 mod keys;
+mod limits;
 mod media;
 mod orgs;
 mod read_cursors;
@@ -20,6 +21,7 @@ pub use calls::*;
 pub use channels::*;
 pub use documents::*;
 pub use keys::*;
+pub use limits::*;
 pub use media::*;
 pub use orgs::*;
 pub use read_cursors::*;
@@ -202,6 +204,7 @@ pub fn api_router(
             "/documents/{id}/read-cursor",
             axum::routing::put(set_read_cursor),
         )
+        .route("/limits", axum::routing::get(get_limits))
         .route("/activity", axum::routing::get(get_activity))
         .route("/read-cursors/mark-read", axum::routing::post(mark_read))
         .route(

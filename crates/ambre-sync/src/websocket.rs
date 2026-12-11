@@ -901,8 +901,17 @@ impl SyncState {
                     address,
                 );
             }
-            SyncEvent::DocumentList { id, documents } => {
-                self.reply(id, RestEvent::DocumentList { documents });
+            SyncEvent::DocumentList {
+                id,
+                documents,
+                limits,
+            } => {
+                // A read that shows room under the cap sends again what the
+                // cap held (`SYNC-339`).
+                if limits.cap.is_some_and(|space| !space.is_full()) {
+                    self.release_capped();
+                }
+                self.reply(id, RestEvent::DocumentList { documents, limits });
             }
             SyncEvent::DocumentCreated {
                 id,
@@ -1757,6 +1766,10 @@ impl SyncState {
                 covered_seq,
                 blob,
             } => self.adopt_fetched_snapshot(document_id, snapshot_id, covered_seq, blob),
+            SyncEvent::UploadCapped {
+                document_id,
+                upload,
+            } => self.hold_capped_upload(document_id, upload),
             SyncEvent::SnapshotUploaded {
                 document_id,
                 snapshot_id,

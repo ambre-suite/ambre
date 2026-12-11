@@ -77,6 +77,7 @@ fn listed() -> Vec<DocItem> {
                 member_count: Count::<Members>::ONE,
                 role: Role::Owner,
                 owner: None,
+                expires_at: None,
             }
         })
         .collect()

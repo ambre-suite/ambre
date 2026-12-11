@@ -442,10 +442,75 @@ impl<D> Runtime<D> {
         }
     }
 
+    /// The relay refused `deltas` of the segment `document_id` on the storage
+    /// cap of its owner (`SRV-384`). The messages they created leave the
+    /// list. They come back to the composer of the channel as one held
+    /// draft, with their files. The Sync worker drops what it held of the
+    /// segment (`MURMURE-868`). Their edits and deletes of older messages
+    /// are written again at the next send. Answers whether the channel took
+    /// them back: a document that is no active segment stays held in the
+    /// Sync worker (`SYNC-338`).
+    pub fn deltas_capped(
+        &mut self,
+        document_id: Id<Document>,
+        deltas: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+    ) -> bool {
+        let Some((&channel_id, channel)) = self
+            .channels
+            .iter_mut()
+            .find(|(_, channel)| channel.holds(document_id))
+        else {
+            return false;
+        };
+        let retracted = match channel.retract_capped(document_id, deltas) {
+            Ok(Some(retracted)) => retracted,
+            Ok(None) => return false,
+            Err(error) => {
+                tracing::warn!("Logic: capped deltas of {document_id} not taken back: {error}");
+                return false;
+            }
+        };
+        self.ask(SyncCommand::DropCapped { document_id });
+        if !retracted.replay.is_empty() {
+            self.capped_replays
+                .entry(channel_id)
+                .or_default()
+                .extend(retracted.replay);
+        }
+        let held = crate::message::HeldSend::joined(&retracted.taken);
+        self.emit(UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::SendCapped {
+                document: document_id,
+                retracted: retracted.taken.iter().map(|m| m.id).collect(),
+                held,
+            },
+        });
+        true
+    }
+
+    /// Write again, stamped `now`, the edits and deletes the storage cap
+    /// refused, ahead of the send that follows them (`MURMURE-868`).
+    pub(crate) fn replay_capped(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
+        let owed = self.capped_replays.remove(&channel_id).unwrap_or_default();
+        self.replay(channel_id, owed, now);
+    }
+
     /// Write again, as amendments stamped `now`, the edits and deletes the
     /// lock of a segment refused (the Murmure messages spec).
     pub(crate) fn replay_owed(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
-        for replay in self.owed_replays.remove(&channel_id).unwrap_or_default() {
+        let owed = self.owed_replays.remove(&channel_id).unwrap_or_default();
+        self.replay(channel_id, owed, now);
+    }
+
+    /// Run each of `owed` as the edit or the delete it was, stamped `now`.
+    fn replay(
+        &mut self,
+        channel_id: Id<Channel>,
+        owed: Vec<crate::Replay>,
+        now: Instant<Authored>,
+    ) {
+        for replay in owed {
             let command = match replay.draft {
                 Some(draft) => MurmureCommand::EditMessage {
                     at: replay.segment.into(),
@@ -466,11 +531,15 @@ impl<D> Runtime<D> {
     /// Forget the replays a channel still owed, when it leaves memory before
     /// its next tick.
     pub(crate) fn drop_replays(&mut self, channel_id: Id<Channel>) {
-        if let Some(owed) = self.owed_replays.remove(&channel_id) {
-            tracing::warn!(
-                "Logic: {} refused changes of {channel_id} closed unreplayed",
-                owed.len()
-            );
+        let owed = self.owed_replays.remove(&channel_id).into_iter().flatten();
+        let capped = self
+            .capped_replays
+            .remove(&channel_id)
+            .into_iter()
+            .flatten();
+        let lost = owed.chain(capped).count();
+        if lost > 0 {
+            tracing::warn!("Logic: {lost} refused changes of {channel_id} closed unreplayed");
         }
     }
 

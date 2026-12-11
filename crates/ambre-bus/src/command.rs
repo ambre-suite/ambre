@@ -97,6 +97,13 @@ pub enum SyncCommand {
         applied_seq: Seq<Relay>,
     },
 
+    /// The channel took back what the storage cap held of `document_id`
+    /// (the Murmure composer spec). The Sync worker drops that hold, and
+    /// sends none of it again.
+    DropCapped {
+        document_id: Id<Document>,
+    },
+
     /// Raw CRDT delta produced by `LoroDoc::export_updates()`.
     SendUpdate {
         document_id: Id<Document>,

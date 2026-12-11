@@ -179,6 +179,7 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::PinMurmureInviter { .. } => "PinMurmureInviter",
         SyncCommand::CloseDocument { .. } => "CloseDocument",
         SyncCommand::ReleaseDocument { .. } => "ReleaseDocument",
+        SyncCommand::DropCapped { .. } => "DropCapped",
         SyncCommand::SendUpdate { .. } => "SendUpdate",
         SyncCommand::SendUnsent { .. } => "SendUnsent",
         SyncCommand::SendSnapshot { .. } => "SendSnapshot",
@@ -284,6 +285,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SegmentFoldFailed { .. } => "SegmentFoldFailed",
         LogicEvent::AmendmentsFolded { .. } => "AmendmentsFolded",
         LogicEvent::DeltasLocked { .. } => "DeltasLocked",
+        LogicEvent::DeltasCapped { .. } => "DeltasCapped",
         LogicEvent::ChannelJoined { .. } => "ChannelJoined",
         LogicEvent::DirectMessageOpened { .. } => "DirectMessageOpened",
         LogicEvent::ChannelDeleted { .. } => "ChannelDeleted",
@@ -362,6 +364,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             inviter: FixedBytes::from_array([6; 32]),
         },
         SyncCommand::CloseDocument { document_id: doc },
+        SyncCommand::DropCapped { document_id: doc },
         SyncCommand::ReleaseDocument {
             document_id: doc,
             applied_seq: ambre_bus::Seq::<ambre_bus::Relay>::new(12),
@@ -813,6 +816,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             amendments: Id::<Document>::mint(),
         },
         LogicEvent::DeltasLocked {
+            document_id: segment.document_id(),
+            deltas: vec![b"{}".to_vec().into()],
+        },
+        LogicEvent::DeltasCapped {
             document_id: segment.document_id(),
             deltas: vec![b"{}".to_vec().into()],
         },

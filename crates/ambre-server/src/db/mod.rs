@@ -16,7 +16,9 @@ mod limit;
 mod members;
 mod orgs;
 mod read_cursors;
+mod retention;
 mod settings;
+mod storage;
 mod users;
 
 pub use calls::*;
@@ -27,7 +29,9 @@ pub use limit::{QueryLimit, clamped_limit};
 pub use members::*;
 pub use orgs::*;
 pub use read_cursors::*;
+pub use retention::*;
 pub use settings::*;
+pub use storage::*;
 pub use users::*;
 
 /// A stored role word, as a [`Role`](ambre_core::Role).
@@ -333,6 +337,7 @@ mod tests {
             &FixedBytes::<ambre_core::PublicKey>::from_array(author),
             &ambre_core::ObjectKey::from("s3/key/snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(1500),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -406,14 +411,18 @@ mod tests {
         for seq in 1..=10i64 {
             insert_update(
                 &pool,
-                &document_id,
-                &FixedBytes::<ambre_core::PublicKey>::from_array(author),
-                &snap,
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                    seq.unsigned_abs(),
-                ),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                &NewUpdate {
+                    document_id: &document_id,
+                    author_pubkey: &FixedBytes::<ambre_core::PublicKey>::from_array(author),
+                    snapshot_id: &snap,
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq.unsigned_abs(),
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                },
                 &ambre_core::ObjectKey::new(format!("k{seq}")),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .expect("insert update");
@@ -427,6 +436,7 @@ mod tests {
             &FixedBytes::<ambre_core::PublicKey>::from_array(author),
             &ambre_core::ObjectKey::from("s3/snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(6),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -491,12 +501,15 @@ mod tests {
         for seq in 1..=3u64 {
             insert_update(
                 &pool,
-                &document_id,
-                &key(5),
-                &Id::<Snapshot>::mint(),
-                clock(seq),
-                relay(seq),
+                &NewUpdate {
+                    document_id: &document_id,
+                    author_pubkey: &key(5),
+                    snapshot_id: &Id::<Snapshot>::mint(),
+                    clock: clock(seq),
+                    seq: relay(seq),
+                },
                 &ambre_core::ObjectKey::new(format!("k{seq}")),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .expect("insert update");
@@ -508,6 +521,7 @@ mod tests {
             &key(5),
             &ambre_core::ObjectKey::from("s3/snap"),
             relay(3),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -552,6 +566,7 @@ mod tests {
             &key(5),
             &ambre_core::ObjectKey::from("s3/bare"),
             relay(7),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -601,14 +616,18 @@ mod tests {
         for seq in 1..=10i64 {
             insert_update(
                 &pool,
-                &document_id,
-                &FixedBytes::<ambre_core::PublicKey>::from_array(author),
-                &snap,
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                    seq.unsigned_abs(),
-                ),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                &NewUpdate {
+                    document_id: &document_id,
+                    author_pubkey: &FixedBytes::<ambre_core::PublicKey>::from_array(author),
+                    snapshot_id: &snap,
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq.unsigned_abs(),
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                },
                 &ambre_core::ObjectKey::new(format!("k{seq}")),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .expect("insert update");
@@ -622,6 +641,7 @@ mod tests {
                 &FixedBytes::<ambre_core::PublicKey>::from_array(author),
                 &ambre_core::ObjectKey::new(format!("s3/snap-{covered}")),
                 ambre_core::Seq::<ambre_core::Relay>::try_from(covered).expect("a relay number"),
+                None,
             )
             .await
             .expect("create snapshot");

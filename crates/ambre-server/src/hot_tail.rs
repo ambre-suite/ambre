@@ -393,12 +393,17 @@ mod db_tests {
         let author = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([6u8; 32]);
         crate::db::insert_update(
             &state.db,
-            &doc,
-            &author,
-            &Id::<Snapshot>::mint(),
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(2),
-            ambre_core::Seq::<ambre_core::Relay>::new(2),
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &author,
+                snapshot_id: &Id::<Snapshot>::mint(),
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    2,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(2),
+            },
             &ambre_core::ObjectKey::new("updates/2".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .unwrap();
@@ -682,6 +687,7 @@ mod db_tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([5u8; 32]),
             &ambre_core::ObjectKey::from("snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(7),
+            None,
         )
         .await
         .unwrap();
@@ -746,12 +752,15 @@ mod db_tests {
         assert!(inline.is_err(), "a second delta took number 7 inline");
         let object = crate::db::insert_update(
             &state.db,
-            &doc,
-            &second,
-            &snap,
-            clock,
-            seq,
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &second,
+                snapshot_id: &snap,
+                clock,
+                seq,
+            },
             &ambre_core::ObjectKey::new("updates/second".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await;
         assert!(
@@ -791,12 +800,17 @@ mod db_tests {
         let author = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([6u8; 32]);
         crate::db::insert_update(
             &state.db,
-            &doc,
-            &author,
-            &Id::<Snapshot>::mint(),
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(1),
-            ambre_core::Seq::<ambre_core::Relay>::new(2),
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &author,
+                snapshot_id: &Id::<Snapshot>::mint(),
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    1,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(2),
+            },
             &ambre_core::ObjectKey::new("updates/2".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .unwrap();

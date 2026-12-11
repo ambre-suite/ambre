@@ -106,6 +106,11 @@ pub struct DocumentSummaryJson {
     /// The relay's clock when it last wrote the row, as a bare number of Unix
     /// milliseconds (`SRV-243`).
     pub updated_at: ambre_core::Instant<ambre_core::Relayed>,
+    /// When the relay deletes the document under the retention of the
+    /// instance, on the clock of `updated_at`. Absent with no retention, and
+    /// for a kind that never expires (`SRV-379`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
 }
 /// Response wrapper for the document listing.
 #[derive(serde::Serialize)]
@@ -119,6 +124,13 @@ pub async fn list_documents(
 ) -> Result<impl IntoResponse, AppError> {
     let s = auth;
     let docs = db::list_documents_for_user(&state.db, &s.user_id).await?;
+    // The retention dates each expiry from the time it took its value, read
+    // once per listing and only when a retention is set (`SRV-388`).
+    let retention = state.config.retention;
+    let set_at = match retention {
+        crate::retention::Retention::Unset => None,
+        crate::retention::Retention::Keep(_) => db::retention_set_at(&state.db).await?,
+    };
     let json: Vec<_> = docs
         .into_iter()
         .map(|d| {
@@ -134,6 +146,8 @@ pub async fn list_documents(
                 wrapper_exchange_pub_key: d.wrapper_exchange_pubkey,
                 member_count: d.member_count,
                 updated_at: d.updated_at,
+                expires_at: set_at
+                    .and_then(|set_at| retention.expiry(d.doc_type, d.created_at, set_at)),
             }
         })
         .collect();

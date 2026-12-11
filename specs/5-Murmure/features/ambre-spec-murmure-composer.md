@@ -24,7 +24,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-564` | `OBS` | The composer MUST draw each style of its draft as it is typed. | this spec section 3; `MURMURE-193` | `ambre_murmure::ui::view::tests::the_field_draws_each_mark_as_it_is_typed` -- markers typed past a wide char give a bold span, a code span on its tint and an underlined link, each at its byte range, and a draft with no mark draws none; `ambre_murmure::ui::view::tests::a_block_marker_becomes_its_mark_and_the_field_draws_it` -- a quote's rule and a list's dot in the margin, a code block in the code face on its tint | none | verified |
 | `MURMURE-570` | `OBS` | A quote and a list MUST draw their lines past their margin mark, in the composer and in the list. | this spec section 3; `MURMURE-564`; `MURMURE-565` | `ambre_murmure::ui::view::tests::the_field_draws_a_blocks_lines_past_its_margin_mark` -- a wrapped quote's lines start past its indent and the plain line after it at the edge; `ambre_murmure::ui::paint::tests::a_sent_block_draws_its_lines_past_its_margin_mark` -- the same for a sent quote and list | none | verified |
 | `MURMURE-195` | `INV` | A draft MUST be kept per channel while the user moves between channels. | this spec section 3 | `ambre_murmure::ui::view::tests::each_channel_keeps_its_own_draft` -- a draft typed in one channel is there when the user comes back from another | none | verified |
-| `MURMURE-863` | `OBS` | Given a send the relay refused on the cap, a banner above the composer MUST say that the message is not sent and whose storage is full: the user's, or that of the owner of the channel, and the composer MUST mark the held draft and read Retry in place of Send. | this spec section 3, a send over the cap; `1-Foundations/ambre-spec-shell.md`, `CHROME-483` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `MURMURE-863` | `OBS` | Given a send the relay refused on the cap, a banner above the composer MUST say that the message is not sent and whose storage is full: the user's, or that of the owner of the document the relay refused, and the composer MUST frame the held draft in the danger colour and read Retry in place of Send until a send leaves the channel. | this spec section 3, a send over the cap; `1-Foundations/ambre-spec-shell.md`, `CHROME-483` | `ambre_app::shell::murmure_regions::a_send_the_cap_refused_lays_its_banner_and_send_reads_retry` -- an alert names the user's full storage with Free space, ends over the frame, Send reads Retry, and a send takes both away; `ambre_murmure::ui::view::tests::a_draft_the_cap_sent_back_returns_to_the_composer_and_leaves_on_retry` -- the band leaves the banner its room, the frame strokes in the danger colour, and Enter ends the hold | none | verified |
 | `MURMURE-525` | `INV` | A draft MUST be kept per thread, apart from the draft of its channel. | this spec section 3; `MURMURE-195` | `ambre_murmure::ui::view::tests::a_thread_keeps_its_own_draft_apart_from_the_channels` -- the thread's draft is not the channel's, and another thread opens on an empty one | none | verified |
 | `MURMURE-530` | `INV` | A thread's draft MUST survive the thread closing and opening again. | this spec section 3; `MURMURE-525` | `ambre_murmure::ui::view::tests::a_threads_draft_survives_the_thread_closing` -- the region dropped and built again shows the draft, and the field does not take the keys | none | verified |
 | `MURMURE-196` | `OBS` | The composer MUST show no permanent formatting toolbar. | this spec section 3 | `ambre_murmure::ui::view::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- the band paints its fill and one rounded frame, and no button and no toolbar, under a list cut to the band's top | none | verified |
@@ -63,7 +63,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-531` | `POST` | With the box under the thread's composer checked, Enter MUST send the reply to the channel as well, then uncheck the box. | this spec section 3; `MURMURE-109` | `ambre_murmure::ui::view::tests::the_box_sends_the_reply_to_the_channel_too_once` -- a press checks it and keeps the keys in the field, one reply asks for the copy, and the next one does not; `::a_tap_on_the_box_checks_it` -- a tap checks it and a second one unchecks it | none | verified |
 | `MURMURE-534` | `POST` | Alt+Enter in the composer of a thread MUST check the box or uncheck it, and send nothing. | this spec section 3; this spec section 5; `MURMURE-531` | `ambre_murmure::ui::view::tests::alt_enter_turns_the_box` -- the chord checks the box and sends nothing, Enter then sends the copy, and two chords leave it unchecked; `::alt_enter_in_a_channel_sends` -- a channel's composer has no box, so the chord sends | none | verified |
 | `MURMURE-535` | `POST` | A turn of the box by a key MUST be announced with its new state. | this spec section 3; `MURMURE-534` | `ambre_murmure::ui::view::tests::a_turn_of_the_box_by_a_key_is_said` -- two chords announce the box checked, then unchecked | none | verified |
-| `MURMURE-862` | `FAIL` | Given a message or a file the relay refused on the cap, the composer MUST keep the draft and its files, unsent. | this spec section 3, a send over the cap; `1-Foundations/ambre-spec-server.md`, `SRV-380`; `MURMURE-212` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `MURMURE-862` | `FAIL` | Given a message the relay refused on the cap, the composer of its channel MUST get the draft back with its files, unsent, once it holds no draft typed since. | this spec section 3, a send over the cap; `1-Foundations/ambre-spec-server.md`, `SRV-384`; `MURMURE-868`; `MURMURE-212` | `ambre_murmure::ui::view::tests::a_draft_the_cap_sent_back_returns_to_the_composer_and_leaves_on_retry` -- a draft typed since stays, and the one given back takes the emptied composer; `ambre_logic::channels::tests::messages_the_cap_refused_come_back_as_one_draft_and_retry_sends_it` -- the refused messages reach the view as one held draft | none | verified |
+| `MURMURE-868` | `FAIL` | Given messages of the active segment the relay refused on the cap, the channel MUST take every operation of this client from the first refused out of the segment, give the messages back to the composer as one draft in segment order, one line apart, with their mentions, styles and files, write their edits and deletes of older messages again ahead of the next send, and leave another document of the channel held by the Sync worker. | this spec section 3, a send over the cap; `1-Foundations/ambre-spec-sync.md`, `SYNC-338`, `SYNC-340` | `ambre_logic::channels::tests::messages_the_cap_refused_come_back_as_one_draft_and_retry_sends_it` -- two refused messages leave the segment and come back as `one` and `two` on two lines, and the retry leaves as one delta; `ambre_logic::channels::tests::an_edit_the_cap_refused_leaves_with_the_next_send_and_other_documents_stay_held` -- a refused edit leaves before the next message, and another document is reported held; `ambre_murmure::ui::list::tests::messages_the_cap_sent_back_leave_the_list_as_one_draft` -- the list drops them, and a mention lands on its words | none | verified |
 
 ### 1.4 Edit a message
 
@@ -122,7 +123,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
 * **Boundary.** none: a draft stays in the client until it is sent, and a sent message is sealed
   like any delta (`ZK-001`).
-* **Verification.** 59 `verified`, 3 `unimplemented`. The host tier drives the view with the events
+* **Verification.** 62 `verified`, 1 `unimplemented`. The host tier drives the view with the events
   the page sends: a press, a tap, text, keys, a paste. The marks are built, drawn in the field and
   sent, and the format bar shows. The host tier holds a stored draft over a store in memory. The
   wasm tier holds its store in a real browser database.
@@ -205,15 +206,17 @@ wrapped draft says the part the caret is on (`MURMURE-576`).
 (`MURMURE-562`). An edit, an amendment, a fold and a relocation carry it. A link holds an `http`
 or `https` address: the engine refuses another one, and reads one stored as text (`MURMURE-561`).
 
-**A send over the cap.** The relay may refuse a message or a file because the storage of an owner
-is full (`1-Foundations/ambre-spec-server.md`, `SRV-380`). The composer then keeps the draft and its
-files (`MURMURE-862`), bordered in the danger colour, and Send reads Retry, so nothing passes for
-sent. A banner in the danger colour sits above the composer. It says the message is not sent, and
-whose storage is full, from the role of the user in the channel (`MURMURE-863`).
+**A send over the cap.** The relay may refuse a message because the storage of the owner of the
+segment is full (`1-Foundations/ambre-spec-server.md`, `SRV-384`). The channel takes the refused
+deltas back from the Sync worker (`SYNC-340`). Their messages leave the list and come back as one
+draft, in segment order, one line apart, as the mockup draws one draft (`MURMURE-868`). A draft
+typed since stays first (`MURMURE-862`).
 
-When the storage is the user's, the banner offers Free space, which opens the documents the user
-owns. When it is the owner's, the way out is theirs, so the banner offers no action. The composer is
-where the user looks, so no toast repeats the banner.
+The draft given back is framed in the danger colour, and Send reads Retry, an ordinary send. A
+banner above the composer says the message is not sent, and whose storage is full, from the listed
+owner of the refused document (`MURMURE-863`). Free space, offered on the user's own storage alone,
+opens the home. No toast repeats the banner. A reply keeps the hold of the Sync worker, since the
+mockup draws no banner in a thread (`SYNC-338`).
 
 **Undo.** A draft has the local history of `ambre-spec-undo.md`. `Ctrl+Z` and `Ctrl+Shift+Z` walk
 the edits of the draft and of its marks (`MURMURE-433`). Sending ends that history: a sent message
