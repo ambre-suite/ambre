@@ -369,7 +369,7 @@ keeps the stored size (`PROSE-FEAT-317`).
 * `crates/ambre-prose/src/view/walk.rs` -- the picture, the placeholder and the broken mark;
 * `crates/ambre-prose/src/view/picture_handles.rs` -- the handles, the hit on them and the box a
   drag of one draws;
-* `crates/ambre-logic/src/data.rs` -- the lowering of each request and the routing of its answer.
+* `crates/ambre-logic/src/data/media.rs` -- the lowering of each request and the routing of its answer.
 
 ---
 

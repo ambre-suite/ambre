@@ -298,7 +298,7 @@ One reader read this scope by search, then by the modules the search named.
 
 One reader built the inventory below from a search of the client for each storage interface.
 
-**Read in part:** `ambre-logic/src/persistence.rs` (86 to 296, 495 to 612, 1045 to 1150),
+**Read in part:** `ambre-logic/src/persistence/` (86 to 296, 495 to 612, 1045 to 1150),
 `settings_flow.rs` (165 to 200), `dispatch.rs` (290 to 312), `store_ledger.rs` (64 to 108);
 `ambre-sync/src/local_store.rs` (whole), `auth.rs` (540 to 690), `kept.rs` (215 to 300, 372 to
 396, 505 to 535, 606 to 790); `ambre-app/src/lib.rs` (1228 to 1262, 1325 to 1350), `signin.rs`
@@ -334,8 +334,8 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 
 ### W415 -- low -- The pins of key verification are stored in the clear, and the pin of a contact belongs to no account
 
-- **Where:** `crates/ambre-logic/src/persistence.rs:143-156` (the row keys), `:1055-1068`
-  (`load_trusted_key`), `:1121-1147` (`save_trusted_key`), `:503-526` (`save_inviter`),
+- **Where:** `crates/ambre-logic/src/persistence/store.rs` (the row keys, `load_trusted_key`,
+  `save_trusted_key`, `save_inviter`),
   `:583-610` (`save_kept_log`); `crates/ambre-app/src/lib.rs:1238-1259`
   (`classify_against_pin`); `crates/ambre-app/src/tofu.rs:36-42`.
 - **Rule:** no row found for the pins. `RESID-025` seals a document copy and a draft alone. The
@@ -365,7 +365,7 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 - **Where:** `crates/ambre-app/src/lib.rs:1339-1350`; `crates/ambre-app/src/signin.rs:159-163`
   (`leave_session`); `crates/ambre-logic/src/settings_flow.rs:170-176`;
   `crates/ambre-sync/src/auth.rs:636-668`; the row keys of
-  `crates/ambre-logic/src/persistence.rs:143-240`.
+  `crates/ambre-logic/src/persistence/store.rs`.
 - **Rule:** section 3 of `ambre-spec-user-settings.md` states that a sign-out leaves nothing on
   the phone (`SETTINGS-014`, `SETTINGS-039`). `ZK-051` bounds the kept session alone.
 - **Path:** a sign-out erases the kept session, the boot hint, the drafts, the local copy of
@@ -380,7 +380,7 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 
 ### W417 -- low -- A second account that opens a shared document deletes the local copy of the first
 
-- **Where:** `crates/ambre-logic/src/persistence.rs:143-147` (a document row is keyed by the
+- **Where:** `crates/ambre-logic/src/persistence/store.rs` (a document row is keyed by the
   document alone); `crates/ambre-app/src/local_store.rs:278-340` (`read_back`, `forget`).
 - **Rule:** `RESID-019` (a change the relay has not acknowledged MUST NOT be lost).
 - **Path:**
@@ -663,7 +663,7 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 
 **Files read whole, production part:** `lib.rs` (1 to 1578), `dispatch.rs` (1 to 1078),
 `data.rs`, `app.rs`, `replay.rs`, `waiting.rs`, `residency.rs`, `snapshot_check.rs`,
-`send_window.rs`, `seal_queue.rs`, `store_ledger.rs`, `persistence.rs`, `converter_thread.rs`,
+`send_window.rs`, `seal_queue.rs`, `store_ledger.rs`, `persistence/`, `converter_thread.rs`,
 `converting.rs`, `pictures.rs`, `settings_flow.rs`; the code of `settings.rs` and
 `deck_export.rs`.
 
@@ -700,8 +700,8 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 ### W430 -- medium -- A writer lifts the PeerID claim of `AUTHOR-032` with one write to the registry key
 
 - **Where:** `crates/ambre-crdt/src/session.rs:57-68` (`peer_unclaimed`);
-  `crates/ambre-logic/src/lib.rs:543-576`; `crates/ambre-logic/src/data.rs:1157-1197`
-  (`apply_signed`), `:1277-1342`.
+  `crates/ambre-logic/src/lib.rs:543-576`; `crates/ambre-logic/src/data/remote.rs`
+  (`apply_signed`).
 - **Rule:** `AUTHOR-032`, and section 6 of `ambre-spec-op-authorship.md`: a collision search
   buys a refused delta, and no operation under the PeerID of another member. `AUTHOR-011`
   binds the sender alone: no receiver of Trame, Toile or Prose enforces it.
@@ -723,8 +723,7 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 
 ### W431 -- low -- The claim verdict is read before a queued replay lands
 
-- **Where:** `crates/ambre-logic/src/data.rs:1165-1167` against `:1191` and `:1354`;
-  `:1287-1310`; `crates/ambre-logic/src/replay.rs:26-36`.
+- **Where:** `crates/ambre-logic/src/data/remote.rs`; `crates/ambre-logic/src/replay.rs:26-36`.
 - **Rule:** `AUTHOR-007`, `AUTHOR-032`.
 - **Path:** a first batch holds the first delta of Alice, past the first slice of the replay.
   A live delta of Mallory under the same PeerID arrives. The verdict reads a document that
@@ -735,7 +734,7 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 
 ### W432 -- low -- The role gate opens by default, reads a role the relay states, and never refreshes
 
-- **Where:** `crates/ambre-logic/src/data.rs:277-283` (the one gate);
+- **Where:** `crates/ambre-logic/src/data/command.rs` (the one gate);
   `crates/ambre-logic/src/lib.rs:691-695` (a document starts as owner);
   `crates/ambre-logic/src/dispatch.rs:752-764`; `crates/ambre-sync/src/updates.rs:1233-1234`.
 - **Rule:** `BUS-007`, `BUS-008`, `SYNC-016`. The bus spec calls the gate a comfort, never a
@@ -772,7 +771,7 @@ listed as not gated were not all read.
 ### W433 -- low -- The snapshot check runs whole on the Logic thread
 
 - **Where:** `crates/ambre-logic/src/snapshot_check.rs:28-89`, `:114-125`, `:151`;
-  `crates/ambre-logic/src/data.rs:1613-1641`.
+  `crates/ambre-logic/src/data/`.
 - **Rule:** `AUTHOR-016` and `AUTHOR-018` hold. No budget row was found for the check.
 - **Facts:** each pending snapshot is imported whole into a fresh document, and the history of
   each common peer is exported on both sides, in one call. A writer that uploads snapshots
@@ -1073,7 +1072,7 @@ gate, and W443 is a way around that gate.
 
 - **Where:** `crates/ambre-toile/src/logic/document/schema.rs:63-83`, `:132-147`;
   `crates/ambre-toile/src/logic/state/mod.rs:828-882` (the relay path reads no version),
-  `:996-1010` (the local path does); `crates/ambre-logic/src/data.rs:915-941`.
+  `:996-1010` (the local path does); `crates/ambre-logic/src/data/`.
 - **Rule:** `SCHEMA-006` (every read of a full state MUST compare the version) does not hold
   for a snapshot of the relay.
 - **Path:** Mallory sets `meta.schema_version` to 999. Each peer that is open imports it and
@@ -1543,7 +1542,7 @@ This list is the scope of the pass, less the sections above. Each item carries n
 - **The clipboard:** `ambre-prose-form/src/clip.rs`, the HTML reader and writer of the converter
   module, `ambre-prose/src/logic/clipboard/html_paste.rs` and `table_paste.rs`, the paste of the
   Murmure composer, and the clipboard specs of the three applications.
-- **Storage:** `ambre-logic/src/residency.rs`, `settings.rs`, and the rest of `persistence.rs`,
+- **Storage:** `ambre-logic/src/residency.rs`, `settings.rs`, and the rest of `persistence/`,
   `settings_flow.rs` and `store_ledger.rs`; `ambre-app/src/kept.rs`, `vault.rs`, `dev_login.rs`;
   the cache headers of the relay; `ambre-spec-key-verification.md`.
 - **Third-party sources:** every file of `loro-internal` but the cited ranges, its binary

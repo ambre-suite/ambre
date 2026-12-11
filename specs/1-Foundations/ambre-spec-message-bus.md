@@ -313,7 +313,7 @@ id and write the first state. A `PersistWrite::Ack` follows the copy, and Main a
 (`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
-routing, `crates/ambre-logic/src/data.rs` for the role gate.
+routing, `crates/ambre-logic/src/data/command.rs` for the role gate.
 
 ---
 

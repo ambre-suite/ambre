@@ -381,7 +381,11 @@ fn a_generator_reading_a_file_through_a_re_export_or_a_macro_is_refused() {
     // The corpus driver reads and writes the corpus by design.
     ws.file("crates/ambre-logic/src/lib.rs", "pub mod fixtures;\n");
     ws.file(
-        "crates/ambre-logic/src/fixtures.rs",
+        "crates/ambre-logic/src/fixtures/mod.rs",
+        "mod driver;\npub use driver::load;\n",
+    );
+    ws.file(
+        "crates/ambre-logic/src/fixtures/driver.rs",
         "pub fn load() -> usize { ambre_core::load(\"corpus\").map_or(0, |b| b.len()) }\n",
     );
     let logic = ws.compile("ambre_logic", "ambre-logic", &externs, Build::Shipped);

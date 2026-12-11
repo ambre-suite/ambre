@@ -1332,32 +1332,32 @@ ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_remote() |
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_replay() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-logic | src/data.rs | crate::data | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/data/pending.rs | crate::data::pending | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/remote.rs | crate::data::remote | LogicState::peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether no other session holds the PeerID of a delta, selects no mode
 ambre-logic | src/data/export.rs | crate::data::export | LogicState::resolve_pending_seal() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/lifecycle.rs | crate::data::lifecycle | LogicState::restore_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/direct.rs | crate::logic::runtime::direct | Runtime<D>::announce_before_invite() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erase_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erased() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-logic | src/fixtures.rs | crate::fixtures | ARTIFACT_EXT | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | ARTIFACT_EXT | const | &str	generic	generic byte/text API or codec
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BASELINE_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | BENCH_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | BENCH_REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the bench fixture registry built at compile time, private to fixtures.rs
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | BENCH_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | BENCH_REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the bench fixture registry built at compile time, private to fixtures.rs
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchBaseline.machine | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchBaseline::names_its_machine() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchMeasurement.id | field | String	free-text	the criterion id of a benchmark, which a reviewer reads in the baseline diff; no code matches it back, and the sort only orders the diff
-ambre-logic | src/fixtures.rs | crate::fixtures | CORPUS_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | CURRENT_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | CORPUS_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | CURRENT_DIR | const | &str	generic	generic byte/text API or codec
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | CorpusReport::is_clean() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Degraded.reason | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Drift::Frozen.reason | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Drift::Manifest.reason | field | String	free-text	free text: message, label, name or report
-ambre-logic | src/fixtures.rs | crate::fixtures | FROZEN_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | FixtureError::Manifest.reason | field | String	free-text	free text: message, label, name or report
-ambre-logic | src/fixtures.rs | crate::fixtures | FixtureError::Stem.reason | field | String	free-text	the words that say why a file of the corpus tree carries no artifact stem
-ambre-logic | src/fixtures.rs | crate::fixtures | MANIFEST_EXT | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the fixture registry built at compile time, private to fixtures.rs
-ambre-logic | src/fixtures.rs | crate::fixtures | canonical_dump() | ret | String	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | FROZEN_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/error.rs | crate::fixtures::error | FixtureError::Manifest.reason | field | String	free-text	free text: message, label, name or report
+ambre-logic | src/fixtures/error.rs | crate::fixtures::error | FixtureError::Stem.reason | field | String	free-text	the words that say why a file of the corpus tree carries no artifact stem
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | MANIFEST_EXT | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the fixture registry built at compile time, private to fixtures.rs
+ambre-logic | src/fixtures/decode.rs | crate::fixtures::decode | canonical_dump() | ret | String	generic	generic byte/text API or codec
 ambre-logic | src/doc_state.rs | crate::doc_state | DocState::adopt_session() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/state.rs | crate::logic::runtime::state | HELD_EDITS_LIMIT | const | usize	math	count, size, limit, index or jitter local to an algorithm
 ambre-logic | src/state.rs | crate::state | Owed.layout | field | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1365,13 +1365,13 @@ ambre-logic | src/state.rs | crate::state | Owed.snapshot | field | bool	generic
 ambre-logic | src/persist_write.rs | crate::persist_write | PersistWrite<S,D>::is_write() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/doc_state.rs | crate::doc_state | authored_by() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/doc_state.rs | crate::doc_state | peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether the registry leaves a PeerID free for a session, selects no mode
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
-ambre-logic | src/persistence.rs | crate::persistence | DbName.0 | field | &'a str	newtype-inner	DbName newtype
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
+ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call
 ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -3601,7 +3601,7 @@ ambre-core | src/status.rs | crate::status | RefusalCode::WORDS | const | &'stat
 ambre-core | src/status.rs | crate::status | RefusalCode::as_str() | ret | &'static str	newtype-inner	the word of the fieldless enum, its own spelling, written by closed_words!
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey::fresh_delta::NEXT | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::fresh_delta::NEXT | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.lamport | field | Lamport	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.start | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-crdt | src/ledger.rs | crate::ledger | SeqLedger.ends | field | BTreeMap<Seq<Relay>,Option<(PeerID,Counter)>>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
@@ -4370,7 +4370,7 @@ ambre-sync | src/call_client.rs | crate::call_client | <HeldWraps as CountKind>:
 ambre-sync | src/call_client.rs | crate::call_client | CallClient::is_seated() | ret | bool	generic	predicate result
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey.text | field | String	newtype-inner	the key text CallKey wraps, call:{id}:{slot}
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
-ambre-logic | src/data.rs | crate::data | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
+ambre-logic | src/data/pending.rs | crate::data::pending | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
 ambre-trame | src/logic/formula/functions/dispatch.rs | crate::logic::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied

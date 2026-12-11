@@ -469,7 +469,7 @@ Sync worker:
 
 - `crates/ambre-sync/src/updates.rs:871`, `:2430`: a 404 on the members read still opens a local
   owner copy for a document whose footing the session holds, when no catalogue pin names it.
-- `crates/ambre-logic/src/persistence.rs:583`-`:607`: the kept log is a plain row with no seal. A
+- `crates/ambre-logic/src/persistence/store.rs`: the kept log is a plain row with no seal. A
   missing or unreadable row reads as a first open, in silence. `P43` stays open for those cases.
 - `crates/ambre-sync/src/auth.rs:572`-`:580`: a task that holds a clone of the Logic sink still
   reaches the Logic thread after a sign-out. No key travels that way.

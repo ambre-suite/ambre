@@ -315,8 +315,8 @@ fn engine_logic(f: &str) -> bool {
 pub const SHELL_OUTBOX: &str = "crates/ambre-app/src/outbox.rs";
 
 /// The corpus driver, which reads and writes the corpus by design, so the
-/// one `fixtures.rs` that holds no generator (`FIXTURE-032`).
-const FIXTURE_DRIVER: &str = "crates/ambre-logic/src/fixtures.rs";
+/// one fixtures module that holds no generator (`FIXTURE-032`).
+const FIXTURE_DRIVER: &str = "crates/ambre-logic/src/fixtures/driver.rs";
 
 /// Whether a file holds a generator: each `fixtures.rs` of a crate's source,
 /// the corpus driver aside. Read off the path, so a generator a new
@@ -403,7 +403,7 @@ pub const KEPT_SESSION: &str = "crates/ambre-sync/src/kept.rs";
 /// The persistence paths `UI-THREAD-004` names: the local store, the sign-in
 /// state and the site choice of a web embed.
 const STORAGE_OWNERS: &[&str] = &[
-    "crates/ambre-logic/src/persistence.rs",
+    "crates/ambre-logic/src/persistence/store.rs",
     "crates/ambre-app/src/signin.rs",
     "crates/ambre-app/src/platform.rs",
     "crates/ambre-app/src/host/web_embed.rs",

@@ -1,7 +1,10 @@
 //! The answer of one IndexedDB request, which its success or its error callback
 //! sends, whichever fires first.
 
-use super::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use futures_channel::oneshot;
 
 /// The sending half of one request's answer, shared by its success and error
 /// callbacks: whichever fires first answers, and the other finds it taken.

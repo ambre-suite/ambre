@@ -1,60 +1,40 @@
-//! IndexedDB-backed persistence for Loro CRDT snapshots and deltas.
-//!
-//! Keeps a full Loro snapshot per document, and the deltas written since it.
-//! An edit then survives a refresh straight from local storage
-//! (offline-first), independent of the network. A keystroke appends its delta; a snapshot
-//! replaces the document's row and drops the deltas it covers.
-//!
-//! Threading: every IndexedDB operation is async and resolves through a JS
-//! callback, which only fires when an event loop is idle. The Logic thread
-//! parks on its doorbell (Atomics-backed) and therefore starves its own event
-//! loop. The store is owned and driven by the **Main thread** instead (see
-//! `ambre-app`). Logic exports snapshot bytes over an `ambre_bus::conduit`
-//! queue, and the Main thread persists them here. Reads/opens return a
-//! one-shot receiver the Main thread awaits (never blocking the page).
+//! The IndexedDB store of the Logic thread: its row keys, its handle and every
+//! request it sends.
 
 use js_sys::Uint8Array;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{IdbDatabase, IdbOpenDbRequest, IdbTransactionMode};
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use ambre_bus::DraftKey;
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{
-    FixedBytes, OpenRange, Payload, SealedRowBytes, SessionNonce, Version, VersionKind,
-};
+use ambre_core::{FixedBytes, Payload, SealedRowBytes, SessionNonce, Version};
 use futures_channel::oneshot;
 
 use crate::store_ledger::Meta;
 
+use super::*;
+
 // layout-exception: the browser-storage rule admits this one file of the crate
 // (`UI-THREAD-004`). Each method left here reaches IndexedDB, so none can move.
-
-/// The answer of one request, sent by whichever callback fires first.
-mod answer;
-/// The name, the version and the object stores of the local store.
-mod schema;
-
-use answer::answer;
-use schema::{DB_NAME, DB_VERSION, IdbShape, IdbStore, pinned_keys, session_of};
 
 /// The name of a database the store opens: the production one, or the one a
 /// test opens apart. It lives beside the one call that opens it, so its
 /// field stays private to this module and to the schema below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct DbName<'a>(&'a str);
+pub(super) struct DbName<'a>(&'a str);
+
+/// The database every session opens.
+const DB_NAME: DbName<'static> = DbName("ambre-persistence");
 
 /// The key of one row, as IndexedDB holds it: text. Each constructor names
 /// what the row belongs to, so a user's key never stands for a document's.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct IdbKey(String);
+pub(super) struct IdbKey(String);
 
 impl IdbKey {
     /// A document's row: its id as 32 lowercase hex digits.
-    fn document(id: Id<Document>) -> Self {
+    pub(super) fn document(id: Id<Document>) -> Self {
         Self(id.to_simple())
     }
 
@@ -153,7 +133,7 @@ impl IdbKey {
 
     /// The document whose row IndexedDB keyed `text`, as
     /// [`IdbKey::document`] wrote it. `None` for any other text.
-    fn document_of(text: &str) -> Option<Id<Document>> {
+    pub(super) fn document_of(text: &str) -> Option<Id<Document>> {
         if text.len() != 32 {
             return None;
         }
@@ -161,7 +141,7 @@ impl IdbKey {
     }
 
     /// The key, for the call into IndexedDB.
-    fn to_js(&self) -> JsValue {
+    pub(super) fn to_js(&self) -> JsValue {
         JsValue::from_str(&self.0)
     }
 }
@@ -202,7 +182,7 @@ pub enum Commit {
 /// and its object store are created on first visit. All operations are async.
 #[derive(Clone)]
 pub struct PersistenceStore {
-    db: IdbDatabase,
+    pub(super) db: IdbDatabase,
 }
 
 impl PersistenceStore {
@@ -217,13 +197,13 @@ impl PersistenceStore {
     /// Open a named database at [`DB_VERSION`], running the shared upgrade path.
     /// [`open`](Self::open) uses the production [`DB_NAME`]; tests pass a unique
     /// name so each runs against an isolated database.
-    fn open_named(db_name: DbName<'_>) -> oneshot::Receiver<Result<Self, String>> {
+    pub(super) fn open_named(db_name: DbName<'_>) -> oneshot::Receiver<Result<Self, String>> {
         Self::open_at(db_name, DB_VERSION)
     }
 
     /// Open a named database at a given version. Only a test passes a version
     /// other than [`DB_VERSION`], to run the upgrade a later version runs.
-    fn open_at(
+    pub(super) fn open_at(
         db_name: DbName<'_>,
         version: Version<IdbShape>,
     ) -> oneshot::Receiver<Result<Self, String>> {
@@ -1260,7 +1240,7 @@ fn rows_of(document: Id<Document>) -> Option<web_sys::IdbKeyRange> {
 }
 
 /// Extract the `IdbDatabase` from an IndexedDB open-request event target.
-fn request_database(event: &web_sys::Event) -> Option<IdbDatabase> {
+pub(super) fn request_database(event: &web_sys::Event) -> Option<IdbDatabase> {
     event
         .target()
         .and_then(|t| t.dyn_into::<IdbOpenDbRequest>().ok())
@@ -1275,7 +1255,8 @@ fn request_database(event: &web_sys::Event) -> Option<IdbDatabase> {
 // upgrade to the next version, which must add trusted_keys WITHOUT a
 // ConstraintError on the existing snapshots store.
 // ============================================================================
-/// The unit tests of this module.
+
+/// The unit tests of the store, run in a browser.
 #[cfg(test)]
-#[path = "persistence_wasm_tests.rs"]
+#[path = "store_wasm_tests.rs"]
 mod wasm_tests;
