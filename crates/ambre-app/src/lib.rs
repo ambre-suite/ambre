@@ -1546,7 +1546,9 @@ pub fn main() {
                     }
                     switchboard::Effect::ShowDocuments(documents, unreadable, limits) => {
                         home_state.limits.set(limits);
-                        home_state.unreadable.set(unreadable.to_vec());
+                        home_state
+                            .unreadable
+                            .set(home::unreadable_names(unreadable));
                         docs.set(
                             documents
                                 .iter()

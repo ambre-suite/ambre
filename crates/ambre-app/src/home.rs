@@ -63,9 +63,9 @@ pub(crate) struct HomeState {
     pub(crate) relay: RwSignal<Option<LinkState>>,
     /// The documents whose copy the local store holds (`CHROME-529`).
     pub(crate) copies: RwSignal<HashSet<Id<Document>>>,
-    /// The document of each entry the last listing dropped, `None` when its
-    /// id did not read either (`CHROME-588`).
-    pub(crate) unreadable: RwSignal<Vec<Option<Id<Document>>>>,
+    /// The words that name each entry the last listing dropped, `None` when
+    /// it dropped none (`CHROME-588`).
+    pub(crate) unreadable: RwSignal<Option<String>>,
     /// The limits of the instance the last listing carried (`SRV-377`).
     pub(crate) limits: RwSignal<ambre_bus::InstanceLimits>,
     /// The document whose open failed under a retention, which the card of
@@ -80,7 +80,7 @@ impl HomeState {
             owners: RwSignal::new(Owners::default()),
             relay: RwSignal::new(None),
             copies: RwSignal::new(HashSet::new()),
-            unreadable: RwSignal::new(Vec::new()),
+            unreadable: RwSignal::new(None),
             limits: RwSignal::new(ambre_bus::InstanceLimits::default()),
             gone: RwSignal::new(None),
         }
@@ -425,7 +425,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 {navigation(rows, wiring.murmure, docs)}
                 <main class="ambre-home-main" aria-label=move || place.get().title()>
                     {crate::account::reclaim_notice(keys)}
-                    {move || wiring.state.unreadable.with(|dropped| unreadable_notice(dropped))}
+                    {move || wiring.state.unreadable.with(unreadable_notice)}
                     {main_column(rows, wiring, create, open_file)}
                 </main>
             </div>
@@ -1055,9 +1055,9 @@ fn list_failed(
     )
 }
 
-/// The entries the last listing dropped, each named by its document
-/// (`CHROME-588`).
-fn unreadable_notice(dropped: &[Option<Id<Document>>]) -> Option<AnyView> {
+/// The words that name each entry the last listing dropped by its document,
+/// `None` when it dropped none (`CHROME-588`).
+pub(crate) fn unreadable_names(dropped: &[Option<Id<Document>>]) -> Option<String> {
     (!dropped.is_empty()).then(|| {
         let mut names = String::new();
         for entry in dropped {
@@ -1070,13 +1070,21 @@ fn unreadable_notice(dropped: &[Option<Id<Document>>]) -> Option<AnyView> {
             }
         }
         names.push('.');
+        names
+    })
+}
+
+/// The notice that names the entries the last listing dropped, in the words
+/// of [`unreadable_names`].
+fn unreadable_notice(names: &Option<String>) -> Option<AnyView> {
+    names.as_ref().map(|names| {
         bad_notice(
             "ambre-home-notice ambre-home-notice-bad ambre-home-unreadable",
             ambre_chrome::commands::tr!(
                 "Unreadable, left out of the list:",
                 "Illisibles, \u{e9}cart\u{e9}s de la liste\u{a0}:"
             ),
-            names,
+            names.clone(),
             ().into_any(),
         )
     })
@@ -3027,7 +3035,10 @@ mod tests {
         owner.set();
         let home = mount(three(), Listing::Arrived);
         let dropped = Id::<Document>::mint();
-        home.wiring.state.unreadable.set(vec![Some(dropped), None]);
+        home.wiring
+            .state
+            .unreadable
+            .set(unreadable_names(&[Some(dropped), None]));
         tick().await;
         assert_eq!(count(&home.root, ".ambre-home-row"), 3);
         let notice = one(&home.root, ".ambre-home-unreadable");
@@ -3038,7 +3049,7 @@ mod tests {
         );
         assert!(shown.contains(&dropped.to_string()), "{shown}");
         assert!(shown.contains("(no id)"), "{shown}");
-        home.wiring.state.unreadable.set(Vec::new());
+        home.wiring.state.unreadable.set(unreadable_names(&[]));
         tick().await;
         assert_eq!(count(&home.root, ".ambre-home-unreadable"), 0);
         home.root.remove();
