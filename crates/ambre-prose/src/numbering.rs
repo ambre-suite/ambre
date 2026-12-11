@@ -22,7 +22,7 @@ use std::ops::ControlFlow;
 use loro::{LoroTree, TreeID};
 
 use crate::doc;
-use crate::events::{HeadingLevel, HeadingNumber, ListStyle, OrderedStyle};
+use crate::message::{HeadingLevel, HeadingNumber, ListStyle, OrderedStyle};
 
 /// The number an ordered list item is drawn with, one for the first item
 /// of its run. It is counted, never stored.
@@ -159,7 +159,7 @@ pub fn list_depth(tree: &LoroTree, item_id: &TreeID) -> Count<ListDepth> {
     let mut depth = Count::<ListDepth>::ZERO;
     let mut here = *item_id;
     while let Some(loro::TreeParentId::Node(parent)) = tree.parent(here) {
-        if doc::block_type_of(tree, &parent) != Some(crate::events::BlockType::ListItem) {
+        if doc::block_type_of(tree, &parent) != Some(crate::message::BlockType::ListItem) {
             break;
         }
         depth = depth.incremented();

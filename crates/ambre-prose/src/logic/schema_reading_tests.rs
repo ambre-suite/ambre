@@ -42,12 +42,13 @@ use super::schema_shape::{
     ANY, ANY_BODY, declared_keys, declared_mark_roots, document_of_every_key, section_of,
 };
 use crate::doc;
-use crate::events::{ParagraphStyle, block_id};
+use crate::events::block_id;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::EffectiveStyle;
 use crate::layout::pass::{cell_style, column_widths};
 use crate::logic::ProseState;
 use crate::mark::Script;
+use crate::message::ParagraphStyle;
 use crate::schema::SCHEMA_VERSION;
 use crate::style::ResolvedStyle;
 use ambre_core::Flag as _;
@@ -359,8 +360,8 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
                     let heading = crate::style::resolve(
                         &std::collections::BTreeMap::new(),
                         crate::style::BlockContext {
-                            block_type: crate::events::BlockType::Heading,
-                            heading_level: Some(crate::events::HeadingLevel::H1),
+                            block_type: crate::message::BlockType::Heading,
+                            heading_level: Some(crate::message::HeadingLevel::H1),
                         },
                         &defaults,
                     );
@@ -491,7 +492,7 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
             let stored_widths = doc::col_widths(&tree, id);
             let content =
                 PageBox::from_mm(doc::read_page_format(&reader.doc, &reader.roots)).content_width;
-            let cols = Len::<crate::events::grid::Col>::of(stored_widths.len());
+            let cols = Len::<ambre_bus::app::grid::Col>::of(stored_widths.len());
             let widths = column_widths(&stored_widths, cols, content);
             format!("column {} is {} px wide", at + 1, widths.get(at)?.get())
         }
@@ -642,14 +643,14 @@ fn mark_reading(
     let what = if mark.starts_with("f:") {
         let pages = reader
             .full_layout()
-            .map_or(Len::<crate::events::Page>::ONE, |layout| layout.page_count);
+            .map_or(Len::<crate::message::Page>::ONE, |layout| layout.page_count);
         format!(
             "band shows {:?} on page 1",
             crate::band::resolve(
                 &reader.doc,
                 &reader.roots,
                 block,
-                Pos::<crate::events::Page>::ZERO,
+                Pos::<crate::message::Page>::ZERO,
                 pages
             )
         )
@@ -831,7 +832,7 @@ fn a_stored_value_moving_moves_the_reading() {
     // the value column can show it.
     let mut moved = document_of_every_key();
     let root = moved.root_blocks()[0];
-    moved.handle_command(crate::events::ProseCommand::SetParagraphStyle {
+    moved.handle_command(crate::message::ProseCommand::SetParagraphStyle {
         block_id: root,
         style: ParagraphStyle {
             indent_left: Some(PrintLength::<Pt>::new(2.0 * 96.0 / 72.0)),

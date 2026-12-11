@@ -26,7 +26,7 @@ fn read_all(document: &LoroDoc, roots: &Roots) {
     let _ = doc::read_locale(document, roots);
     let _ = doc::read_updated_at(document, roots);
     let count = crate::count::compute_word_count(document, roots);
-    assert_eq!(count, crate::events::WordCount::default());
+    assert_eq!(count, crate::message::WordCount::default());
 }
 
 /// The names of the roots the document state holds.
@@ -111,7 +111,7 @@ const TREE_READERS: [Reader; 12] = [
         assert!(crate::link::links(document, roots).is_empty());
     }),
     ("xref::resolve", |document, roots| {
-        let kind = crate::events::CrossRefKind::HeadingNumber;
+        let kind = crate::message::CrossRefKind::HeadingNumber;
         let target = loro::TreeID::new(1, 0);
         assert!(crate::xref::resolve(document, roots, None, &target, &kind).is_none());
     }),

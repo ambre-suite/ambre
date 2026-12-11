@@ -2,7 +2,7 @@
 //! as the converter thread serves them.
 
 use super::*;
-use crate::events::{BlockInit, ProseCommand};
+use crate::message::{BlockInit, ProseCommand};
 use crate::ui::tests::append;
 
 /// A document whose locale is `locale`, holding one paragraph per text.

@@ -1,11 +1,10 @@
 use super::payload::{MAGIC, Payload};
 use crate::doc;
-use crate::events::{
-    BlockId, BlockInit, ProseCommand, ProseEvent, ProseOutcome, block_id, tree_id,
-};
+use crate::events::{ProseOutcome, block_id, tree_id};
 use crate::link::HREF_MAX;
 use crate::logic::ProseState;
 use crate::logic::text::marked_runs;
+use crate::message::{BlockId, BlockInit, ProseCommand, ProseEvent};
 use crate::message::{
     BlockType, CodeLang, DocChar, HeadingLevel, ListStyle, MarkKey, OrderedStyle,
 };

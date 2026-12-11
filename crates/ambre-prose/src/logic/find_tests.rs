@@ -6,12 +6,12 @@ fn pairs(spans: Vec<Span<crate::message::DocChar>>) -> Vec<(u32, u32)> {
 }
 
 use super::*;
-use crate::events::{BlockId, BlockInit, ProseCommand};
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, ProseCommand};
 
 fn query(text: &str) -> Option<FindQuery<FindOptions>> {
     ambre_bus::app::find::FindText::new(text.to_owned())
-        .map(|text| FindQuery::new(text, crate::events::FindOptions::default()))
+        .map(|text| FindQuery::new(text, crate::message::FindOptions::default()))
 }
 
 /// The query for a non-empty `text`, for the scan alone.
@@ -135,8 +135,8 @@ fn a_table_cell_is_body_text_and_is_searched() {
     state.handle_command(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(root),
-        rows: Len::<crate::events::grid::Row>::new(1),
-        cols: Len::<crate::events::grid::Col>::new(1),
+        rows: Len::<ambre_bus::app::grid::Row>::new(1),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
     });
     let cell_text = state
         .document_order()
@@ -347,7 +347,7 @@ fn a_regular_expression_is_refused_rather_than_read_literally() {
     let (mut state, _) = document(&["a.c"]);
     let mut q = query("a.c");
     if let Some(q) = q.as_mut() {
-        q.options.pattern = crate::events::PatternKind::Regex;
+        q.options.pattern = crate::message::PatternKind::Regex;
     }
     let outcome = state.handle_command(ProseCommand::FindStart { query: q });
     assert!(matches!(outcome.display.as_slice(), [ProseEvent::Error(_)]));
@@ -358,7 +358,7 @@ fn a_regular_expression_is_refused_rather_than_read_literally() {
 fn the_text_of_a_band_is_never_matched() {
     let (mut state, _) = document(&["body needle"]);
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header");
     state.handle_command(ProseCommand::InsertText {

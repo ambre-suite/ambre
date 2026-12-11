@@ -27,13 +27,13 @@ use crate::message::DocChar;
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::{LogicCommand, LossyOutcome, Outbox, SendOutcome};
 
-use crate::events::{
+use crate::layout::run::LayoutVersion;
+use crate::layout::run::{ShapedLayout, ShapedRun};
+use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
     LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
     TableOfContents, TextEdit, WordCount,
 };
-use crate::layout::run::LayoutVersion;
-use crate::layout::run::{ShapedLayout, ShapedRun};
 use crate::rebase;
 use crate::ui::Highlight;
 use crate::ui::cache::RunCache;
@@ -137,7 +137,7 @@ pub struct ProseUiState {
     /// Every pending suggestion, and whether this session is suggesting, as
     /// last answered.
     pub suggestions: Vec<Suggestion>,
-    pub edit_mode: crate::events::EditMode,
+    pub edit_mode: crate::message::EditMode,
     /// Every run of a link mark and its target, as last answered.
     pub links: Vec<LinkSpan>,
     /// Every cross reference, as last resolved.
@@ -247,7 +247,7 @@ pub struct ProseUiState {
     /// (`PROSE-UI-057`).
     pub(crate) marks: Option<(
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
-        crate::events::ActiveMarks,
+        crate::message::ActiveMarks,
     )>,
     /// The selection and the layout version the last read was asked for.
     pub(crate) marks_asked: Option<(

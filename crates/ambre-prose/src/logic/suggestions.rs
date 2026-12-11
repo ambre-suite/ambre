@@ -11,9 +11,8 @@ use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroMap, TreeID};
 
 use crate::doc;
-use crate::events::{
-    EditMode, ProseCommand, ProseEvent, ProseOutcome, ProseRefusal, SuggestionKind,
-};
+use crate::events::ProseOutcome;
+use crate::message::{EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind};
 use crate::suggest;
 
 use super::ProseState;
@@ -112,7 +111,7 @@ impl ProseState {
 
     /// Every pending suggestion, as the view lists it.
     #[must_use]
-    pub fn suggestions(&self) -> Vec<crate::events::Suggestion> {
+    pub fn suggestions(&self) -> Vec<crate::message::Suggestion> {
         suggest::pending(&self.doc, &self.roots)
     }
 

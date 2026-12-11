@@ -10,7 +10,8 @@
 
 use ambre_core::{Doc, Px, View};
 
-use crate::events::{BlockId, block_id, tree_id};
+use crate::events::{block_id, tree_id};
+use crate::message::BlockId;
 use crate::message::ProseCommand;
 use crate::ui::column::FIT_GROUND;
 use crate::ui::state::ProseUiState;

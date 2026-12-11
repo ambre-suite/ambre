@@ -15,8 +15,8 @@ use ambre_core::{
 use loro::{LoroDoc, LoroValue, TextDelta, TreeID};
 
 use crate::doc;
-use crate::events::{DateFieldFormat, HeaderField, Page};
 use crate::logic::Roots;
+use crate::message::{DateFieldFormat, HeaderField, Page};
 
 /// The span of one day.
 const DAY: TimeSpan<Ms> = TimeSpan::<Ms>::new(86_400_000);

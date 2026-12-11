@@ -16,8 +16,8 @@ use ambre_core::{
 use std::collections::BTreeMap;
 
 use crate::doc::DocDefaults;
-use crate::events::{BlockType, HeadingLevel};
 use crate::message::MarkKey;
+use crate::message::{BlockType, HeadingLevel};
 
 use crate::mark::{self, InlineCode, MarkRoot, Script};
 use ambre_core::Flag as _;

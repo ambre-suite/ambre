@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::ProseEvent;
 use crate::message::DocChar;
+use crate::message::ProseEvent;
 use ambre_core::index::Pos;
 
 /// `ARCH-086`: a paste of Ambre's own bytes reads no HTML, so it waits on

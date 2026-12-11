@@ -18,8 +18,8 @@ use ambre_core::index::Pos;
 use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, StaticKey};
 
 use crate::doc::PageFormat;
-use crate::events::Words;
 use crate::layout::run::Flow;
+use crate::message::Words;
 use crate::ui::commands;
 
 /// The page, with no text selected.
@@ -322,9 +322,9 @@ ambre_core::define_flag! {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PickedSelection {
     /// The end that comes first in the flow.
-    pub anchor: (crate::events::BlockId, Pos<crate::message::DocChar>),
+    pub anchor: (crate::message::BlockId, Pos<crate::message::DocChar>),
     /// The end that comes last in the flow.
-    pub focus: (crate::events::BlockId, Pos<crate::message::DocChar>),
+    pub focus: (crate::message::BlockId, Pos<crate::message::DocChar>),
 }
 
 /// What a control of the text, paragraph or default styles sections asks
@@ -355,7 +355,7 @@ pub enum TextValue {
     /// A link address, or `None` to take the link off.
     Link(Option<ambre_core::LinkUrl>),
     /// The paragraph properties the style names, and no other.
-    Paragraph(crate::events::ParagraphStyle),
+    Paragraph(crate::message::ParagraphStyle),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
     /// One step in or out for every block of the selection: a list item
@@ -368,10 +368,10 @@ pub enum TextValue {
 /// The line spacings the paragraph section offers. `None` is the
 /// document's own.
 pub const LINE_SPACINGS: [(
-    Option<crate::events::LineHeight>,
+    Option<crate::message::LineHeight>,
     ambre_commands::TitleWords,
 ); 5] = {
-    use crate::events::{LineHeight, LineSpacingMultiple};
+    use crate::message::{LineHeight, LineSpacingMultiple};
     [
         (
             None,
@@ -437,7 +437,7 @@ pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5
         },
     ),
     (
-        crate::message::ParagraphKind::List(crate::events::ListStyle::Bullet),
+        crate::message::ParagraphKind::List(crate::message::ListStyle::Bullet),
         ambre_commands::TitleWords {
             en: "List",
             fr: "Liste",
@@ -492,30 +492,30 @@ pub fn kind_chip(
 ) -> Option<crate::message::ParagraphKind> {
     match kind {
         Some(crate::message::ParagraphKind::List(_)) => Some(crate::message::ParagraphKind::List(
-            crate::events::ListStyle::Bullet,
+            crate::message::ListStyle::Bullet,
         )),
         other => other,
     }
 }
 
 /// The list markers the paragraph section offers.
-pub const LISTS: [(crate::events::ListStyle, ambre_commands::TitleWords); 3] = [
+pub const LISTS: [(crate::message::ListStyle, ambre_commands::TitleWords); 3] = [
     (
-        crate::events::ListStyle::Bullet,
+        crate::message::ListStyle::Bullet,
         ambre_commands::TitleWords {
             en: "Bulleted list",
             fr: "Liste \u{e0} puces",
         },
     ),
     (
-        crate::events::ListStyle::Ordered(crate::message::OrderedStyle::Decimal),
+        crate::message::ListStyle::Ordered(crate::message::OrderedStyle::Decimal),
         ambre_commands::TitleWords {
             en: "Numbered list",
             fr: "Liste num\u{e9}rot\u{e9}e",
         },
     ),
     (
-        crate::events::ListStyle::Todo(crate::message::TodoMark::Open),
+        crate::message::ListStyle::Todo(crate::message::TodoMark::Open),
         ambre_commands::TitleWords {
             en: "Checklist",
             fr: "Liste de t\u{e2}ches",

@@ -1,6 +1,7 @@
 use super::*;
-use crate::events::{ProseCommand, tree_id};
+use crate::events::tree_id;
 use crate::message::DocChar;
+use crate::message::ProseCommand;
 
 /// The first table at the root of the document.
 pub(crate) fn the_table(state: &ProseState) -> TreeID {

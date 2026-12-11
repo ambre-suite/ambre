@@ -4,12 +4,13 @@
 //! Driven through the engine: a note is written by its command, and the
 //! layout read back is the one the view is handed.
 
-use crate::events::{BlockId, BlockInit, ProseCommand, tree_id};
+use crate::events::tree_id;
 use crate::layout::measure::BlockLine;
 use crate::layout::pass::PageLayout;
 use crate::layout::reflow::shipped_paginator;
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, ProseCommand};
 use crate::note;
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
@@ -229,7 +230,7 @@ fn a_note_sits_on_the_page_of_the_line_that_calls_it() {
         .map(|e| e.page_start);
     assert_eq!(
         start,
-        Some(Pos::<crate::events::Page>::new(1)),
+        Some(Pos::<crate::message::Page>::new(1)),
         "the paragraph now starts on the second page"
     );
     check(&mut state);

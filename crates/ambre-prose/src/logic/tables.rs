@@ -18,10 +18,9 @@ use ambre_core::{Pt, Rgb, StepDirection};
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID, TreeParentId};
 
 use crate::doc::{self, Region};
-use crate::events::grid::{CellPos, CellRect, Col, Row};
-use crate::events::{
-    BlockType, CellBorder, ProseEvent, ProseOutcome, ProseRefusal, TableValue, VAlign, block_id,
-};
+use crate::events::{ProseOutcome, block_id};
+use crate::message::{BlockType, CellBorder, ProseEvent, ProseRefusal, TableValue, VAlign};
+use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;

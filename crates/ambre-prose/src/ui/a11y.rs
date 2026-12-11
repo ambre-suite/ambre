@@ -10,7 +10,7 @@
 
 use crate::message::BlockType;
 
-use crate::events::BlockId;
+use crate::message::BlockId;
 use crate::ui::state::ProseUiState;
 
 /// The longest text an announcement carries. A long paragraph is announced

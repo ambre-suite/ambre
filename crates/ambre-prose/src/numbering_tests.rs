@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, ListStyle, OrderedStyle, ProseCommand};
 use crate::logic::ProseState;
+use crate::message::{BlockId, BlockInit, ListStyle, OrderedStyle, ProseCommand};
 
 /// Append one heading of `level` at the end of the document.
 fn heading(state: &mut ProseState, level: u8) -> BlockId {
@@ -294,7 +294,7 @@ fn an_inserted_item_renumbers_the_ones_after_it() {
 fn a_block_that_is_no_ordered_item_has_no_ordinal() {
     let mut state = ProseState::new().expect("a document is built");
     let bullet = item(&mut state, ListStyle::Bullet);
-    let ticked = item(&mut state, ListStyle::Todo(crate::events::TodoMark::Open));
+    let ticked = item(&mut state, ListStyle::Todo(crate::message::TodoMark::Open));
     let text = paragraph(&mut state);
 
     assert_eq!(ordinal(&state, &bullet), None);

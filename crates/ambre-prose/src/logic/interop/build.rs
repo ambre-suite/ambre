@@ -5,16 +5,16 @@
 
 use super::walk::image_align;
 use crate::doc;
-use crate::events::SuggestionKind;
-use crate::events::grid::{CellPos, Col, Row};
 use crate::interop::{
     IrBlock, IrChange, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrThread, OwnStyle, ProseIr,
     Warnings,
 };
 use crate::logic::text::MarkedRun;
 use crate::mark::MarkRoot;
+use crate::message::SuggestionKind;
 use crate::message::{BlockInit, BlockType, DroppedElement, LiftedBlock, ListStyle, OrderedStyle};
 use crate::{comment, suggest};
+use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::Flag as _;
 use ambre_core::id::{Comment, Id, Suggestion};
 use ambre_core::index::{Axis, Len, Pos};

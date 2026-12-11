@@ -2,9 +2,9 @@
 //! yet. It holds the text typed and the text deleted, apart from the document
 //! (`PROSE-UI-135`, `PROSE-UI-201`).
 
-use crate::events::{BlockId, TextEdit};
 use crate::layout::run::RunChar;
 use crate::message::DocChar;
+use crate::message::{BlockId, TextEdit};
 use crate::rebase;
 use ambre_core::index::{Delta, Len, Pos, Span};
 use ambre_core::{Byte, char_to_byte};

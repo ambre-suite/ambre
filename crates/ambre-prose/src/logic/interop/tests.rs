@@ -1,14 +1,13 @@
 use super::build::{Op, Parent, build};
 use super::*;
 use crate::doc::{self, StoredLevel};
-use crate::events::{
-    AnchorState, BlockId, ProseCommand, ProseEvent, ProseOutcome, SuggestionKind, tree_id,
-};
+use crate::events::{ProseOutcome, tree_id};
 use crate::interop::{
     IrBlock, IrRun, IrTableCell, IrTableRow, Merging, OwnStyle, ProseIr, Warnings,
 };
 use crate::logic::ProseState;
 use crate::logic::text::MarkedRun;
+use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionKind};
 use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
@@ -99,9 +98,9 @@ fn a_file_in_a_new_document_takes_no_first_line_indent_of_the_empty_paragraph() 
     let blank = state.root_blocks()[0];
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: blank,
-        style: crate::events::ParagraphStyle {
+        style: crate::message::ParagraphStyle {
             indent_first: Some(ambre_core::PrintLength::<ambre_core::Pt>::new(14.0)),
-            ..crate::events::ParagraphStyle::default()
+            ..crate::message::ParagraphStyle::default()
         },
     });
     assert!(state.paragraph_style_of(&blank).indent_first.is_some());

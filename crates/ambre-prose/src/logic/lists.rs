@@ -9,7 +9,8 @@
 use loro::{TreeID, TreeParentId};
 
 use crate::doc;
-use crate::events::{BlockType, ListStyle, ProseOutcome};
+use crate::events::ProseOutcome;
+use crate::message::{BlockType, ListStyle};
 
 use super::ProseState;
 
@@ -34,7 +35,7 @@ pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<Tre
 impl ProseState {
     /// The marker a live list item carries, for a test and for the view.
     #[must_use]
-    pub fn list_style_of(&self, id: &crate::events::BlockId) -> Option<ListStyle> {
+    pub fn list_style_of(&self, id: &crate::message::BlockId) -> Option<ListStyle> {
         doc::list_style_of(&doc::blocks(&self.doc), &crate::events::tree_id(*id))
     }
 

@@ -1,7 +1,7 @@
 use super::{RulerDrag, RulerHandle, RulerHandles, RulerRelease, RulerState};
-use crate::events::{BlockInit, CursorPosition, ParagraphStyle, ProseCommand};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{BlockInit, CursorPosition, ParagraphStyle, ProseCommand};
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, laid_out};
 use ambre_core::index::Pos;
@@ -14,7 +14,7 @@ fn on_canvas(ruler: &RulerState, points: f32) -> Px<View> {
 }
 
 /// A document of two paragraphs, the second indented, and a view on it.
-fn indented() -> (ProseState, ProseUiState, [crate::events::BlockId; 2]) {
+fn indented() -> (ProseState, ProseUiState, [crate::message::BlockId; 2]) {
     let (mut state, _) = laid_out(0, 0);
     let plain = append(&mut state, BlockInit::Paragraph, "plain text");
     let quoted = append(&mut state, BlockInit::Paragraph, "indented text");
@@ -33,7 +33,7 @@ fn indented() -> (ProseState, ProseUiState, [crate::events::BlockId; 2]) {
     (state, ui, [plain, quoted])
 }
 
-fn caret_in(ui: &mut ProseUiState, block_id: crate::events::BlockId) {
+fn caret_in(ui: &mut ProseUiState, block_id: crate::message::BlockId) {
     ui.cursor = Some(CursorPosition {
         block_id,
         offset: Pos::<DocChar>::ZERO,

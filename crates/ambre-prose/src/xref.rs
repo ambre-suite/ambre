@@ -11,9 +11,10 @@ use loro::{LoroDoc, TreeID};
 use serde::{Deserialize, Serialize};
 
 use crate::doc;
-use crate::events::{CrossRefKind, ResolvedCrossRef, block_id};
+use crate::events::block_id;
 use crate::layout::pass::PageLayout;
 use crate::logic::Roots;
+use crate::message::{CrossRefKind, ResolvedCrossRef};
 use crate::numbering;
 
 /// The record's wire form. `postcard` prefixes a label with its length, so

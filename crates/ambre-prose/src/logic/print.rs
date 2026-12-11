@@ -33,8 +33,8 @@ use loro::TreeID;
 
 use super::ProseState;
 use crate::doc;
-use crate::events::Page;
 use crate::layout::run::{RunChar, ShapedRun};
+use crate::message::Page;
 use crate::message::{BlockType, ConversionReport, DocChar, PdfExport, ProseConstruct};
 use crate::ui::print::{LinkArea, LinkSource, LinkTo, PrintedBlock, link_areas};
 use crate::ui::state::ProseUiState;

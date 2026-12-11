@@ -11,8 +11,8 @@ use ambre_core::{Commands, StaticKey};
 use ambre_core::{Doc, Px, View};
 use ambre_draw::HitTest;
 
-use crate::events::{BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, TriState};
 use crate::logic::ProseState;
+use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, TriState};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::{append, down, view_at};
@@ -481,8 +481,8 @@ fn deleting_a_table_drops_the_draft_in_its_cell() {
     rig.logic.handle_command(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(first),
-        rows: Len::<crate::events::grid::Row>::new(1),
-        cols: Len::<crate::events::grid::Col>::new(1),
+        rows: Len::<ambre_bus::app::grid::Row>::new(1),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
     });
     rig.lay();
     let table = the_table(&rig.logic);
@@ -747,7 +747,7 @@ fn a_press_on_a_document_with_no_block_asks_for_one() {
         Arc::new(crate::layout::pass::PageLayout {
             page_width: Px::<Doc>::new(800.0),
             page_height: Px::<Doc>::new(1000.0),
-            page_count: Len::<crate::events::Page>::ONE,
+            page_count: Len::<crate::message::Page>::ONE,
             ..crate::layout::pass::PageLayout::default()
         }),
         HashMap::new(),
@@ -1274,7 +1274,7 @@ fn a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_care
         block_id: block,
         pos: Pos::<DocChar>::new(4),
         target_block_id: target,
-        kind: crate::events::CrossRefKind::CustomText("Figure".to_owned()),
+        kind: crate::message::CrossRefKind::CustomText("Figure".to_owned()),
     });
     rig.deliver();
     rig.lay();
@@ -1312,7 +1312,7 @@ fn a_press_with_the_modifier_follows_a_contents_entry() {
         parent_id: None,
         after_id: Some(middle),
         init: BlockInit::Heading {
-            level: crate::events::HeadingLevel::H1,
+            level: crate::message::HeadingLevel::H1,
         },
         style_id: None,
     });
@@ -1326,8 +1326,8 @@ fn a_press_with_the_modifier_follows_a_contents_entry() {
     rig.outbox.push(ProseCommand::InsertToc {
         parent_id: None,
         after_id: Some(first),
-        max_level: crate::events::HeadingLevel::H3,
-        numbered: crate::events::TocNumbering::Plain,
+        max_level: crate::message::HeadingLevel::H3,
+        numbered: crate::message::TocNumbering::Plain,
     });
     rig.deliver();
     rig.lay();
@@ -1373,10 +1373,10 @@ fn a_target_that_could_run_code_is_held_back() {
 fn banded() -> (Rig, BlockId, BlockId) {
     let mut rig = Rig::new(&["the body of the page"]);
     rig.outbox.push(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     rig.outbox.push(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     rig.deliver();
     let bands = rig.logic.bands();
@@ -1396,7 +1396,7 @@ fn banded() -> (Rig, BlockId, BlockId) {
 
 /// Where a band's offset is drawn on `page`, as the painter places it.
 fn band_point(rig: &Rig, block: BlockId, offset: u32, page: u32) -> (f32, f32) {
-    let page = Pos::<crate::events::Page>::new(page);
+    let page = Pos::<crate::message::Page>::new(page);
     let ui = &rig.ui;
     let layout = &ui.shaped.layout;
     let slot = ui
@@ -1429,7 +1429,7 @@ fn a_press_in_a_header_or_a_footer_lands_in_its_text() {
             (rig.caret().block_id, rig.caret().offset),
             (block, Pos::<DocChar>::new(4))
         );
-        assert_eq!(rig.ui.band_page, Some(Pos::<crate::events::Page>::ZERO));
+        assert_eq!(rig.ui.band_page, Some(Pos::<crate::message::Page>::ZERO));
         assert!(
             rig.ui.caret_span().is_some(),
             "the caret is placed on its page"
@@ -1494,7 +1494,7 @@ fn noted() -> (Rig, BlockId, BlockId) {
     rig.lay();
     let note = rig
         .ui
-        .note_slots(Pos::<crate::events::Page>::new(0))
+        .note_slots(Pos::<crate::message::Page>::new(0))
         .first()
         .map(|slot| crate::events::block_id(slot.block))
         .expect("the note is drawn on the first page");
@@ -1506,7 +1506,7 @@ fn note_point(rig: &Rig, block: BlockId, offset: u32) -> (f32, f32) {
     let ui = &rig.ui;
     let layout = &ui.shaped.layout;
     let slot = ui
-        .note_slots(Pos::<crate::events::Page>::new(0))
+        .note_slots(Pos::<crate::message::Page>::new(0))
         .into_iter()
         .find(|slot| slot.block == crate::events::tree_id(block))
         .expect("the note is drawn");
@@ -1514,7 +1514,7 @@ fn note_point(rig: &Rig, block: BlockId, offset: u32) -> (f32, f32) {
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
     let x =
         layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32) + Px::<Doc>::new(0.5);
-    let y_doc = ui.column.page_top_y(Pos::<crate::events::Page>::new(0))
+    let y_doc = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
         + slot.top
         + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
     let scale = ui.viewport.scale();
@@ -1988,8 +1988,8 @@ fn enter_erases_the_query_then_sends_one_command() {
             ProseCommand::InsertTable {
                 parent_id: None,
                 after_id: Some(block),
-                rows: Len::<crate::events::grid::Row>::new(3),
-                cols: Len::<crate::events::grid::Col>::new(3),
+                rows: Len::<ambre_bus::app::grid::Row>::new(3),
+                cols: Len::<ambre_bus::app::grid::Col>::new(3),
             },
         ]
     );
@@ -1999,7 +1999,7 @@ fn enter_erases_the_query_then_sends_one_command() {
     let next = roots.iter().position(|b| *b == block).map(|i| roots[i + 1]);
     assert_eq!(
         next.and_then(|b| rig.logic.block_type_of(&b)),
-        Some(crate::events::BlockType::Table)
+        Some(crate::message::BlockType::Table)
     );
 }
 
@@ -2074,7 +2074,7 @@ fn a_space_stays_in_the_query_while_an_item_holds_it() {
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some(""));
     assert_eq!(
         rig.logic.block_type_of(&block),
-        Some(crate::events::BlockType::Heading)
+        Some(crate::message::BlockType::Heading)
     );
 
     let mut rig = Rig::new(&[""]);
@@ -2169,7 +2169,7 @@ fn every_item_is_a_command_the_plane_carries_out() {
             Pos::<crate::ui::slash::SlashChoice>::from_usize(index),
         ));
         rig.deliver();
-        let turned = rig.logic.block_type_of(&block) == Some(crate::events::BlockType::Heading);
+        let turned = rig.logic.block_type_of(&block) == Some(crate::message::BlockType::Heading);
         assert!(
             turned || rig.logic.root_blocks().len() > roots,
             "item {index} changed nothing"
@@ -3772,7 +3772,7 @@ fn an_import_keeps_the_zoom() {
 /// last report.
 #[test]
 fn the_suggestion_mode_command_turns_the_mode_on_then_off() {
-    use crate::events::EditMode;
+    use crate::message::EditMode;
     use crate::ui::annotate::{AnnotationIntent, review_intent};
     let mut rig = Rig::new(&["one"]);
     rig.logic
@@ -3805,7 +3805,7 @@ fn the_suggestion_mode_command_turns_the_mode_on_then_off() {
 /// caret, the bar inserts nothing.
 #[test]
 fn each_insert_of_the_creation_bar_lands_after_the_caret_block() {
-    use crate::events::BlockType;
+    use crate::message::BlockType;
     use crate::ui::commands::{INSERT_SEPARATOR, INSERT_TABLE, INSERT_TEXT};
     for (id, kind) in [
         (INSERT_TEXT, BlockType::Paragraph),
@@ -3862,9 +3862,9 @@ fn each_panel_write_is_one_command_over_the_selection_and_one_undo_item() {
         TextValue::Link(Some(ambre_core::LinkUrl::new(
             " https://example.org ".to_owned(),
         ))),
-        TextValue::Paragraph(crate::events::ParagraphStyle {
-            align: Some(crate::events::Align::Right),
-            ..crate::events::ParagraphStyle::default()
+        TextValue::Paragraph(crate::message::ParagraphStyle {
+            align: Some(crate::message::Align::Right),
+            ..crate::message::ParagraphStyle::default()
         }),
         TextValue::Kind(crate::message::ParagraphKind::Heading(
             crate::message::HeadingLevel::H2,

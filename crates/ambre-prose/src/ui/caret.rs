@@ -11,8 +11,9 @@ use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Point, Px, View};
 use ambre_draw::kinetic::EdgeSpeed;
 
-use crate::events::{BlockId, CursorPosition, block_id, tree_id};
+use crate::events::{block_id, tree_id};
 use crate::message::DocChar;
+use crate::message::{BlockId, CursorPosition};
 
 use crate::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
 use crate::ui::hit::HitOffset;

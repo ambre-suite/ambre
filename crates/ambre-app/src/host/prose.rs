@@ -36,7 +36,7 @@ use ambre_core::{Authored, Instant, PageLoad};
 use ambre_core::{CanvasCss, Css, Point, Px, Size, View};
 use ambre_draw::{Consumed, DrawSurface, ParleyBrush, Rect};
 pub use ambre_prose::chrome::ProseSignals;
-use ambre_prose::events::BlockId;
+use ambre_prose::message::BlockId;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
 use ambre_prose::ui::input::{ProseInput, ProseKey};
 use ambre_prose::ui::paint::{Ground, PagePalette, ThemeInks};
@@ -112,7 +112,10 @@ pub struct ProseView {
     fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
-    shown: Option<(WordCount, ambre_core::index::Pos<ambre_prose::events::Page>)>,
+    shown: Option<(
+        WordCount,
+        ambre_core::index::Pos<ambre_prose::message::Page>,
+    )>,
     /// The zoom chip of the status bar: the chip writes a factor, the view
     /// applies it and writes back what it shows (`CHROME-206`).
     zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, View>>,

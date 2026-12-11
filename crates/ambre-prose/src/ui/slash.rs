@@ -6,11 +6,10 @@
 //! path (`PROSE-UI-059`). The menu remembers where the slash sits and what
 //! was typed after it, and writes none of that (`PROSE-UI-087`).
 
-use crate::events::{
-    BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand, tree_id,
-};
+use crate::events::tree_id;
 use crate::layout::run::Affinity;
 use crate::message::DocChar;
+use crate::message::{BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 use ambre_bus::app::grid::{Col, Row};
@@ -118,7 +117,7 @@ pub const ITEMS: [SlashItem; 12] = [
             en: "Task list",
             fr: "Liste de t\u{e2}ches",
         },
-        command: SlashCommand::List(ListStyle::Todo(crate::events::TodoMark::Open)),
+        command: SlashCommand::List(ListStyle::Todo(crate::message::TodoMark::Open)),
     },
     SlashItem {
         label: crate::ui::commands::TABLE_ITEM,
@@ -156,7 +155,7 @@ impl SlashCommand {
     /// recorded (`PROSE-UI-174`). A heading turns that block; every other
     /// item lands after it.
     #[must_use]
-    pub fn resolve(self, origin: crate::events::BlockId) -> ProseCommand {
+    pub fn resolve(self, origin: crate::message::BlockId) -> ProseCommand {
         let after = |init: BlockInit| ProseCommand::InsertBlock {
             parent_id: None,
             after_id: Some(origin),
@@ -183,7 +182,7 @@ impl SlashCommand {
                 parent_id: None,
                 after_id: Some(origin),
                 max_level: TOC_LEVEL,
-                numbered: crate::events::TocNumbering::Plain,
+                numbered: crate::message::TocNumbering::Plain,
             },
         }
     }

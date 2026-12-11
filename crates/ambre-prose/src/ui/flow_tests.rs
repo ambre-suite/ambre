@@ -3,8 +3,8 @@ use ambre_core::{Doc, Point, Px, Scale, View};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Color, HitTest};
 
-use crate::events::{Page, ProseCommand};
 use crate::logic::ProseState;
+use crate::message::{Page, ProseCommand};
 use crate::ui::cache::RunKey;
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{follow, laid_out};

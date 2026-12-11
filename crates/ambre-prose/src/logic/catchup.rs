@@ -14,7 +14,8 @@ use std::collections::VecDeque;
 
 use crate::message::DocChar;
 
-use crate::events::{ProseCommand, ProseEvent, ProseOutcome, TextEdit};
+use crate::events::ProseOutcome;
+use crate::message::{ProseCommand, ProseEvent, TextEdit};
 use crate::rebase;
 
 use super::ProseState;
@@ -103,17 +104,17 @@ impl CatchUp {
     }
 
     /// A position the view sent, moved through what it had not seen.
-    fn position(&self, pos: Pos<DocChar>, block: crate::events::BlockId) -> Pos<DocChar> {
+    fn position(&self, pos: Pos<DocChar>, block: crate::message::BlockId) -> Pos<DocChar> {
         rebase::through_all(pos, block, &self.unseen())
     }
 
     /// The end of a range the view sent: an insertion at it stays outside.
-    fn end(&self, pos: Pos<DocChar>, block: crate::events::BlockId) -> Pos<DocChar> {
+    fn end(&self, pos: Pos<DocChar>, block: crate::message::BlockId) -> Pos<DocChar> {
         rebase::end_through_all(pos, block, &self.unseen())
     }
 
     /// A range the view sent, both ends moved through what it had not seen.
-    fn range(&self, block: crate::events::BlockId, range: Span<DocChar>) -> Span<DocChar> {
+    fn range(&self, block: crate::message::BlockId, range: Span<DocChar>) -> Span<DocChar> {
         let (start, end) = (range.start.min(range.end), range.start.max(range.end));
         Span::<DocChar>::new(self.position(start, block), self.end(end, block))
     }
@@ -123,11 +124,11 @@ impl CatchUp {
     /// typed there stays outside.
     fn selection(
         &self,
-        anchor: (crate::events::BlockId, Pos<DocChar>),
-        focus: (crate::events::BlockId, Pos<DocChar>),
+        anchor: (crate::message::BlockId, Pos<DocChar>),
+        focus: (crate::message::BlockId, Pos<DocChar>),
     ) -> (
-        (crate::events::BlockId, Pos<DocChar>),
-        (crate::events::BlockId, Pos<DocChar>),
+        (crate::message::BlockId, Pos<DocChar>),
+        (crate::message::BlockId, Pos<DocChar>),
     ) {
         if anchor.0 == focus.0 {
             let span = self.range(anchor.0, Span::<DocChar>::new(anchor.1, focus.1));
@@ -147,7 +148,7 @@ impl CatchUp {
         source: ChangeSource,
         edits: Vec<TextEdit>,
     ) -> (
-        crate::events::ChangeOrigin,
+        crate::message::ChangeOrigin,
         ambre_core::Seq<crate::message::TextChangeSeq>,
         ambre_core::Seq<crate::message::TextAck>,
         Vec<TextEdit>,
@@ -156,7 +157,7 @@ impl CatchUp {
             ChangeSource::Command => std::mem::take(&mut self.predicting),
             ChangeSource::Import => Prediction::None,
         };
-        use crate::events::ChangeOrigin;
+        use crate::message::ChangeOrigin;
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),

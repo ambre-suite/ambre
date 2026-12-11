@@ -11,7 +11,8 @@
 use ambre_core::{Doc, Px, View};
 use ambre_core::{PrintLength, Pt};
 
-use crate::events::{ParagraphStyle, ProseCommand, tree_id};
+use crate::events::tree_id;
+use crate::message::{ParagraphStyle, ProseCommand};
 use crate::ui::state::ProseUiState;
 
 /// One handle of the ruler.

@@ -24,9 +24,9 @@ use ambre_convert::{Conversion, ConvertError, Converted, Converter, FileWork};
 use ambre_core::{ConverterFamily, Seq, StopCause};
 use ambre_prose_form::clip::ClipItem;
 
-use crate::events::ProseEvent;
 use crate::interop::word::TextPackage;
 use crate::interop::{html, markdown, word};
+use crate::message::ProseEvent;
 use crate::message::{ExportFormat, ImportFormat, ReviewExport};
 use ambre_bus::interop::{Direction, ExportedFile, InteropAnswer};
 

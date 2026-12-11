@@ -6,13 +6,13 @@
 //! browser and no channel: a handler answers with a value, which is what makes
 //! this shape reachable at all (`PROSE-024`).
 
-use crate::events::HeadingLevel;
-use crate::events::{
-    Align, BlockInit, ListStyle, OrderedStyle, ParagraphStyle, ProseCommand, ProseEvent,
-};
 use crate::logic::ProseState;
 use crate::logic::tables::tests::{cell_at, document_with_table, texts, type_in};
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
+use crate::message::{
+    Align, BlockInit, ListStyle, OrderedStyle, ParagraphStyle, ProseCommand, ProseEvent,
+};
 use ambre_core::Flag as _;
 use ambre_core::index::{Delta, Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -21,7 +21,7 @@ use ambre_core::{PrintLength, Pt};
 ///
 /// The seed travels as a snapshot, which is how a second peer joins a document
 /// in the live system.
-fn two_peers() -> (ProseState, ProseState, crate::events::BlockId) {
+fn two_peers() -> (ProseState, ProseState, crate::message::BlockId) {
     let alice = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
     let block = alice.root_blocks()[0];
     let seed = alice.export_snapshot();
@@ -560,7 +560,7 @@ fn two_peers_setting_two_paragraph_properties_both_keep_theirs() {
 }
 
 /// One sentence in both peers, so a range means the same thing on each.
-fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::events::BlockId, text: &str) {
+fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::message::BlockId, text: &str) {
     let typed = alice
         .handle_command(ProseCommand::InsertText {
             block_id: block,
@@ -575,7 +575,7 @@ fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::events::Bloc
 /// One mark, and the delta it exported.
 fn mark(
     state: &mut ProseState,
-    block: crate::events::BlockId,
+    block: crate::message::BlockId,
     range: (u32, u32),
     key: &str,
     value: Option<&str>,
@@ -594,7 +594,7 @@ fn mark(
 /// The bold mark over one range, and the delta it exported.
 fn bold(
     state: &mut ProseState,
-    block: crate::events::BlockId,
+    block: crate::message::BlockId,
     range: (u32, u32),
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     mark(state, block, range, "b", None)
@@ -675,7 +675,7 @@ fn a_column_insert_and_a_concurrent_edit_in_the_table_converge() {
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
             table_id: crate::events::block_id(table),
-            at_col: Pos::<crate::events::grid::Col>::new(1),
+            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
         .update
@@ -720,7 +720,7 @@ fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
             table_id: crate::events::block_id(table),
-            at_col: Pos::<crate::events::grid::Col>::new(1),
+            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
         .update
@@ -798,9 +798,9 @@ fn unmerging_brings_a_masked_text_back_verbatim() {
 fn moved(
     events: &[ProseEvent],
 ) -> Option<(
-    crate::events::ChangeOrigin,
-    Vec<crate::events::TextEdit>,
-    Vec<crate::events::BlockId>,
+    crate::message::ChangeOrigin,
+    Vec<crate::message::TextEdit>,
+    Vec<crate::message::BlockId>,
 )> {
     events.iter().find_map(|event| match event {
         ProseEvent::TextChanged {
@@ -826,7 +826,7 @@ fn a_change_tells_the_view_what_it_did_to_the_text() {
     let (origin, edits, removed) = moved(&typed.display).expect("the text moved");
     assert_eq!(
         origin,
-        crate::events::ChangeOrigin::Local,
+        crate::message::ChangeOrigin::Local,
         "the command is this peer's own"
     );
     assert_eq!(edits.len(), 1);
@@ -840,7 +840,7 @@ fn a_change_tells_the_view_what_it_did_to_the_text() {
     let (origin, edits, _) = moved(&answered).expect("the text moved");
     assert_eq!(
         origin,
-        crate::events::ChangeOrigin::Remote,
+        crate::message::ChangeOrigin::Remote,
         "the change came from a peer"
     );
     assert_eq!(
@@ -939,13 +939,13 @@ fn two_peers_setting_the_page_at_once_converge_on_one_agreeing_page() {
 }
 
 /// One end of a selection: a block and an offset in it.
-type Spot = (crate::events::BlockId, Pos<DocChar>);
+type Spot = (crate::message::BlockId, Pos<DocChar>);
 
 /// Two peers, the two blocks they share, and the selection over both.
 type TwoParagraphs = (
     ProseState,
     ProseState,
-    (crate::events::BlockId, crate::events::BlockId),
+    (crate::message::BlockId, crate::message::BlockId),
     (Spot, Spot),
 );
 
@@ -1071,7 +1071,7 @@ fn two_peers_setting_two_paragraph_properties_of_one_selection_keep_both() {
         .update
         .expect("a delta");
     let double =
-        crate::events::LineSpacingMultiple::new(2.0).map(crate::events::LineHeight::Multiple);
+        crate::message::LineSpacingMultiple::new(2.0).map(crate::message::LineHeight::Multiple);
     let from_bob = bob
         .handle_command(ProseCommand::SetSelectionParagraph {
             anchor,

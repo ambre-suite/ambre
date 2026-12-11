@@ -24,9 +24,8 @@ use ambre_core::{
 use loro::{LoroTree, LoroValue, TextDelta, TreeID};
 
 use crate::doc;
-use crate::events::{
-    BlockInit, HeaderField, HfTarget, ProseCommand, ProseEvent, ProseRefusal, block_id, tree_id,
-};
+use crate::events::{block_id, tree_id};
+use crate::message::{BlockInit, HeaderField, HfTarget, ProseCommand, ProseEvent, ProseRefusal};
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
@@ -442,7 +441,7 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
         &mut state,
         ProseCommand::SetHeadingLevel {
             block_id: block_id(title),
-            level: Some(crate::events::HeadingLevel::H1),
+            level: Some(crate::message::HeadingLevel::H1),
         },
     )?;
 
@@ -522,13 +521,13 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
     run(
         &mut state,
         ProseCommand::SetHeaderEnabled {
-            shown: crate::events::BandState::On,
+            shown: crate::message::BandState::On,
         },
     )?;
     run(
         &mut state,
         ProseCommand::SetFooterEnabled {
-            shown: crate::events::BandState::On,
+            shown: crate::message::BandState::On,
         },
     )?;
     let header = state

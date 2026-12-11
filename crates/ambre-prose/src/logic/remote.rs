@@ -4,7 +4,7 @@
 
 use super::catchup;
 use super::state::ProseState;
-use crate::events::ProseEvent;
+use crate::message::ProseEvent;
 use crate::{doc, schema};
 use ambre_core::schema::SchemaError;
 use loro::{ExportMode, LoroDoc};
@@ -200,8 +200,8 @@ impl ProseState {
     /// that binds the answer rather than the gesture. Any text, as a peer may
     /// write one.
     #[cfg(test)]
-    pub(super) fn image_for_test(&mut self, stored: &str) -> Option<crate::events::BlockId> {
-        let id = doc::create_block(&self.doc, None, crate::events::BlockType::Image)?;
+    pub(super) fn image_for_test(&mut self, stored: &str) -> Option<crate::message::BlockId> {
+        let id = doc::create_block(&self.doc, None, crate::message::BlockType::Image)?;
         let tree = doc::blocks(&self.doc);
         let node = doc::node_of(&tree, &id)?;
         let attrs = doc::attrs_at(&node)?;

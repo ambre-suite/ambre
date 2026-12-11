@@ -11,7 +11,8 @@ use loro::TreeID;
 use crate::message::DocChar;
 
 use crate::doc;
-use crate::events::{CrossRefKind, ProseEvent, ProseOutcome, ProseRefusal, block_id};
+use crate::events::{ProseOutcome, block_id};
+use crate::message::{CrossRefKind, ProseEvent, ProseRefusal};
 use crate::xref;
 
 use super::ProseState;
@@ -68,7 +69,9 @@ impl ProseState {
             .blocks
             .iter()
             .find(|placed| placed.block_id == target)
-            .map_or(Pos::<crate::events::Page>::ZERO, |placed| placed.page_start);
+            .map_or(Pos::<crate::message::Page>::ZERO, |placed| {
+                placed.page_start
+            });
         ProseOutcome::display_only(vec![ProseEvent::RevealBlock {
             block: block_id(target),
             page,

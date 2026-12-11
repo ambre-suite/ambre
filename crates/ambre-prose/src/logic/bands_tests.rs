@@ -49,8 +49,8 @@ fn a_page_with_no_room_for_text_is_refused_and_writes_nothing() {
         assert_eq!(state.page_format(), before);
     }
 }
-use crate::events::{BlockId, DateFieldFormat, Page, ProseCommand};
 use crate::message::DocChar;
+use crate::message::{BlockId, DateFieldFormat, Page, ProseCommand};
 use ambre_core::index::{Len, Span};
 use ambre_core::{Authored, Instant};
 use ambre_core::{Doc, Px};
@@ -58,7 +58,7 @@ use ambre_core::{Doc, Px};
 pub(crate) fn with_header() -> (ProseState, BlockId) {
     let mut state = ProseState::new().expect("a fresh document");
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header block");
     (state, header)
@@ -165,17 +165,17 @@ fn the_configuration_names_the_block_and_holds_no_text() {
 fn showing_one_side_changes_that_side_alone() {
     let mut state = ProseState::new().expect("a fresh document");
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let before = state.bands();
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let after = state.bands();
     assert_eq!(after.header_shown, BandState::On);
     assert_eq!(after.footer_shown, before.footer_shown);
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::Off,
+        shown: crate::message::BandState::Off,
     });
     assert_eq!(state.bands().header_shown, BandState::Off);
     assert_eq!(state.bands().footer_shown, BandState::On);
@@ -190,11 +190,11 @@ fn hiding_a_side_keeps_its_text_for_when_it_returns() {
         text: "Kept".to_owned(),
     });
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::Off,
+        shown: crate::message::BandState::Off,
     });
     assert_eq!(state.text_of(&header).as_deref(), Some("Kept"));
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     assert_eq!(state.bands().header, Some(header));
     assert_eq!(state.text_of(&header).as_deref(), Some("Kept"));
@@ -204,7 +204,7 @@ fn hiding_a_side_keeps_its_text_for_when_it_returns() {
 fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
     let (mut state, _) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let first = state.bands().header_first.expect("minted with the side");
     state.handle_command(ProseCommand::InsertText {
@@ -214,7 +214,7 @@ fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
     });
     let before = state.bands();
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let on = state.bands();
     assert_eq!(on.first_page, FirstPage::OwnBands);
@@ -232,7 +232,7 @@ fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
         (before.header_shown, before.footer_shown)
     );
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::SameAsRest,
+        first_page: crate::message::FirstPage::SameAsRest,
     });
     assert_eq!(state.text_of(&first).as_deref(), Some("Cover"));
     let meta = doc::meta(state.document());
@@ -251,7 +251,7 @@ fn a_field_lands_in_the_target_block_as_one_marked_character() {
         text: "Page ".to_owned(),
     });
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let before = state.bands();
     state.handle_command(ProseCommand::InsertHeaderField {
@@ -346,7 +346,7 @@ fn typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole() {
 fn an_alignment_lands_on_the_band_named_and_on_no_other() {
     let (mut state, header) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     state.handle_command(ProseCommand::InsertText {
         block_id: header,
@@ -421,7 +421,7 @@ fn send(from: &ProseOutcome, to: &mut ProseState) {
 fn two_peers_typing_in_one_band_converge_as_a_paragraph_would() {
     let (mut alice, mut bob) = two_peers();
     let shown = alice.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     send(&shown, &mut bob);
     let header = alice.bands().header.expect("the header");
@@ -448,7 +448,7 @@ fn two_peers_typing_in_one_band_converge_as_a_paragraph_would() {
 fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
     let (mut alice, mut bob) = two_peers();
     let shown = alice.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     send(&shown, &mut bob);
     let field = alice.handle_command(ProseCommand::InsertHeaderField {
@@ -600,8 +600,8 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
                 state.document(),
                 state.roots(),
                 &header,
-                Pos::<crate::events::Page>::new(page),
-                Len::<crate::events::Page>::new(3),
+                Pos::<crate::message::Page>::new(page),
+                Len::<crate::message::Page>::new(3),
             )
         })
         .collect();
@@ -612,7 +612,7 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
 fn the_first_page_draws_its_own_bands_only_while_the_setting_is_on() {
     let (mut state, _) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let set = state.bands();
     let block = |band: Option<doc::Band>| band.and_then(|b| b.block).map(block_id);
@@ -622,7 +622,7 @@ fn the_first_page_draws_its_own_bands_only_while_the_setting_is_on() {
         assert_eq!((block(header), block(footer)), (set.header, set.footer));
     }
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let on = state.paginate(&[]).clone();
     let (header, footer) = on.bands_on_page(Pos::<Page>::new(0));
@@ -655,7 +655,7 @@ fn a_shown_band_is_measured_before_the_body_is_placed() {
     let bare = state.paginate(&[]).clone();
     assert_eq!(bare.header_height, Px::<Doc>::new(0.0));
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header");
     state.handle_command(ProseCommand::InsertText {
@@ -681,5 +681,5 @@ fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
     let cap = layout.content_height * crate::layout::geometry::BAND_SHARE;
     assert!((layout.header_height - cap).abs() < Px::<Doc>::new(0.01));
     assert!(layout.body_height() >= layout.content_height * 0.5);
-    assert_eq!(layout.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
 }

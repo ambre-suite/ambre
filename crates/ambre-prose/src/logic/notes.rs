@@ -10,8 +10,9 @@ use ambre_core::index::Pos;
 use loro::{LoroMap, LoroText, TreeID, UpdateOptions};
 
 use crate::doc;
-use crate::events::{BlockType, ProseEvent, ProseOutcome, ProseRefusal};
+use crate::events::ProseOutcome;
 use crate::mark::MarkRoot;
+use crate::message::{BlockType, ProseEvent, ProseRefusal};
 use crate::note;
 
 use super::ProseState;
@@ -122,7 +123,7 @@ impl ProseState {
 
     /// Every note, numbered or orphaned, as the view lists it.
     #[must_use]
-    pub fn footnotes(&self) -> Vec<crate::events::FootnoteEntry> {
+    pub fn footnotes(&self) -> Vec<crate::message::FootnoteEntry> {
         note::entries(&self.doc, &self.roots)
     }
 

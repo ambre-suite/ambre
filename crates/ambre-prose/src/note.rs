@@ -13,8 +13,8 @@ use ambre_core::id::{Footnote, Id};
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
 use crate::doc;
-use crate::events::{FootnoteCall, FootnoteEntry};
 use crate::logic::Roots;
+use crate::message::{FootnoteCall, FootnoteEntry};
 
 /// The entry of footnote `id`, when `annots` holds one of that kind.
 #[must_use]

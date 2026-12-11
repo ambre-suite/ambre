@@ -56,7 +56,7 @@ impl EffectiveStyle {
         // A heading takes the heading font, and the body font while the
         // document names none: the version 1 rule (`PROSE-UI-266`).
         if let Some(family) = defaults.heading_font_family.as_ref()
-            && doc::block_type_of(tree, id) == Some(crate::events::BlockType::Heading)
+            && doc::block_type_of(tree, id) == Some(crate::message::BlockType::Heading)
         {
             style.font_family = family.clone();
         }

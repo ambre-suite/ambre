@@ -5,7 +5,8 @@
 use super::state::ProseState;
 use super::{catchup, history};
 use crate::doc;
-use crate::events::{ProseError, ProseEvent, ProseOutcome, ProseRefusal, RefusedAction, block_id};
+use crate::events::{ProseOutcome, block_id};
+use crate::message::{ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use ambre_core::HistoryStep;
 use loro::{ExportMode, TreeID};
 
@@ -163,10 +164,10 @@ impl ProseState {
     pub(super) fn text_changed(&mut self, source: catchup::ChangeSource) -> Option<ProseEvent> {
         let moves = self.touched.take_moves();
         let removed = self.gone(moves.removed);
-        let edits: Vec<crate::events::TextEdit> = moves
+        let edits: Vec<crate::message::TextEdit> = moves
             .edits
             .into_iter()
-            .map(|(block, at, delta)| crate::events::TextEdit {
+            .map(|(block, at, delta)| crate::message::TextEdit {
                 block_id: block_id(block),
                 at,
                 delta,

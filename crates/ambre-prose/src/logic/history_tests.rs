@@ -1,17 +1,17 @@
-use crate::events::{CursorPosition, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{CursorPosition, ProseCommand, ProseEvent};
 use crate::ui::state::ProseUiState;
 use ambre_core::index::{Pos, Span};
 
-fn placed(display: &[ProseEvent]) -> Option<(crate::events::BlockId, Pos<DocChar>)> {
+fn placed(display: &[ProseEvent]) -> Option<(crate::message::BlockId, Pos<DocChar>)> {
     display.iter().find_map(|event| match event {
         ProseEvent::CaretPlaced { block, offset } => Some((*block, *offset)),
         _ => None,
     })
 }
 
-fn typed() -> (ProseState, crate::events::BlockId) {
+fn typed() -> (ProseState, crate::message::BlockId) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     let block = *state.root_blocks().first().expect("a root block");
     state.handle_command(ProseCommand::InsertText {

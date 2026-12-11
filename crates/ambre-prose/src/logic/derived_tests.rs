@@ -1,5 +1,5 @@
-use crate::events::{HeadingLevel, TocNumbering};
 use crate::message::DocChar;
+use crate::message::{HeadingLevel, TocNumbering};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;
 use loro::LoroValue;
@@ -7,9 +7,8 @@ use loro::LoroValue;
 use super::ProseState;
 use crate::count::compute_word_count;
 use crate::doc;
-use crate::events::{
-    BlockId, BlockInit, BlockType, ProseCommand, ProseEvent, TableOfContents, tree_id,
-};
+use crate::events::tree_id;
+use crate::message::{BlockId, BlockInit, BlockType, ProseCommand, ProseEvent, TableOfContents};
 use crate::ui::state::{ProseUiState, RECOUNT_DELAY};
 use ambre_core::{Instant, PageLoad};
 

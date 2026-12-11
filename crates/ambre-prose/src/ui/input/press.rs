@@ -2,8 +2,8 @@
 //! how many presses landed in place (`features/ambre-spec-prose-selection.md
 //! section 2`).
 
-use crate::events::{BlockInit, ProseCommand};
 use crate::message::DocChar;
+use crate::message::{BlockInit, ProseCommand};
 use crate::ui::caret::SelectUnit;
 use crate::ui::state::{BlockWait, ProseUiState, SendResult};
 use ambre_commands::SelectionMode;

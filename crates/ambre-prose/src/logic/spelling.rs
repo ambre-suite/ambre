@@ -23,8 +23,9 @@ use loro::TreeID;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::doc;
-use crate::events::{BlockId, ProseEvent, ProseOutcome, block_id, tree_id};
+use crate::events::{ProseOutcome, block_id, tree_id};
 use crate::message::DocChar;
+use crate::message::{BlockId, ProseEvent};
 
 use super::ProseState;
 

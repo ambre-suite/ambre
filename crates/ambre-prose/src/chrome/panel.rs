@@ -20,7 +20,7 @@ use leptos::prelude::*;
 
 use super::ProseSignals;
 use crate::doc::{Orientation, PageFormat};
-use crate::events::{Align, ParagraphStyle, TriState};
+use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;
 use crate::ui::panel::{
@@ -36,7 +36,7 @@ enum Pick {
     Paper(Paper),
     Orientation(Orientation),
     Align(Align),
-    Spacing(Option<crate::events::LineHeight>),
+    Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
 }
 
@@ -344,30 +344,30 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // The alignment shows four icons; the lists and the indent steps
         // share one row of icons (`PROSE-UI-330`, `CHROME-398`).
         let current_kind = move || values.with(|v| v.kind);
-        let list = move |style: crate::events::ListStyle, label: ambre_commands::TitleWords| {
+        let list = move |style: crate::message::ListStyle, label: ambre_commands::TitleWords| {
             let icon = match style {
-                crate::events::ListStyle::Bullet => icondata::LuList,
-                crate::events::ListStyle::Ordered(_) => icondata::LuListOrdered,
-                crate::events::ListStyle::Todo(_) => icondata::LuListTodo,
+                crate::message::ListStyle::Bullet => icondata::LuList,
+                crate::message::ListStyle::Ordered(_) => icondata::LuListOrdered,
+                crate::message::ListStyle::Todo(_) => icondata::LuListTodo,
             };
             let pressed = Signal::derive(move || {
                 let on = matches!(
                     (current_kind(), style),
                     (
                         Reading::Uniform(Some(ParagraphKind::List(
-                            crate::events::ListStyle::Bullet
+                            crate::message::ListStyle::Bullet
                         ))),
-                        crate::events::ListStyle::Bullet
+                        crate::message::ListStyle::Bullet
                     ) | (
                         Reading::Uniform(Some(ParagraphKind::List(
-                            crate::events::ListStyle::Ordered(_)
+                            crate::message::ListStyle::Ordered(_)
                         ))),
-                        crate::events::ListStyle::Ordered(_)
+                        crate::message::ListStyle::Ordered(_)
                     ) | (
                         Reading::Uniform(Some(ParagraphKind::List(
-                            crate::events::ListStyle::Todo(_)
+                            crate::message::ListStyle::Todo(_)
                         ))),
-                        crate::events::ListStyle::Todo(_)
+                        crate::message::ListStyle::Todo(_)
                     )
                 );
                 Pressed::from_bool(on)
@@ -430,7 +430,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         let document = signals.fonts.get().unwrap_or_default().line_height;
                         match own {
                             Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(
-                                h.or(Some(crate::events::LineHeight::Multiple(document))),
+                                h.or(Some(crate::message::LineHeight::Multiple(document))),
                             )),
                             Reading::Mixed => Reading::Mixed,
                         }
@@ -439,8 +439,8 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         let Pick::Spacing(h) = h else { return };
                         // The default is the document's: the paragraph's own
                         // spacing goes back to single, the seeded default.
-                        let height = h.unwrap_or(crate::events::LineHeight::Multiple(
-                            crate::events::LineSpacingMultiple::ONE_AND_HALF,
+                        let height = h.unwrap_or(crate::message::LineHeight::Multiple(
+                            crate::message::LineSpacingMultiple::ONE_AND_HALF,
                         ));
                         paragraph(ParagraphStyle { line_height: Some(height), ..ParagraphStyle::default() });
                     })

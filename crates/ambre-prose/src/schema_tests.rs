@@ -1,7 +1,7 @@
 use super::*;
-use crate::events::ProseCommand;
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::ProseCommand;
 use ambre_core::index::Pos;
 
 /// A snapshot carrying `version` in its register. A `None` version writes no
@@ -158,7 +158,7 @@ fn a_version_1_document_opens_with_every_block_resolved_as_before() {
     let headings: Vec<_> = old
         .root_blocks()
         .into_iter()
-        .filter(|id| old.block_type_of(id) == Some(crate::events::BlockType::Heading))
+        .filter(|id| old.block_type_of(id) == Some(crate::message::BlockType::Heading))
         .collect();
     assert!(!headings.is_empty(), "the fixture holds a heading");
     for id in headings {

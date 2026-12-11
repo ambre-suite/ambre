@@ -22,7 +22,7 @@ use ambre_core::id::{Id, Suggestion};
 use ambre_core::index::Pos;
 use ambre_core::{Css, Point, PrintLength, Pt, Px, View};
 use ambre_prose::chrome::{self, ProseSignals};
-use ambre_prose::events::SuggestionKind;
+use ambre_prose::message::SuggestionKind;
 use ambre_prose::message::{ActiveMarks, TriState};
 use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
 use ambre_prose::ui::ruler::{RulerDrag, RulerHandle, RulerHandles, RulerState};
@@ -756,7 +756,7 @@ async fn a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard() {
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::Kind(ambre_prose::message::ParagraphKind::List(
-            ambre_prose::events::ListStyle::Bullet
+            ambre_prose::message::ListStyle::Bullet
         )))
     );
     root.remove();

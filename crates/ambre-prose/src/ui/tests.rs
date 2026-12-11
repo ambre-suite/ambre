@@ -1,9 +1,10 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, Page, ProseCommand, TocEntry, block_id};
+use crate::events::block_id;
 use crate::layout::pass::PageLayout;
 use crate::layout::run::{RunChar, ShapedLayout};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, Page, ProseCommand, TocEntry};
 use crate::ui::state::ProseUiState;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px, View};
@@ -78,7 +79,7 @@ fn a_layout_carries_the_pages_asked_for_alone() {
         first: Pos::<Page>::new(10),
         last: Pos::<Page>::new(12),
     });
-    let Some(crate::events::ProseEvent::LayoutShaped { layout }) = state.layout_event() else {
+    let Some(crate::message::ProseEvent::LayoutShaped { layout }) = state.layout_event() else {
         panic!("a new window is handed over");
     };
     let shaped = layout.shared::<ShapedLayout>().expect("a shaped layout");
@@ -207,7 +208,7 @@ fn each_step_of_a_search_brings_its_match_into_view() {
         &mut ui,
         ProseCommand::FindStart {
             query: ambre_bus::app::find::FindText::new("needle".to_owned()).map(|text| {
-                ambre_bus::app::find::FindQuery::new(text, crate::events::FindOptions::default())
+                ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
             }),
         },
     );
@@ -231,7 +232,7 @@ fn a_layout_is_taken_by_its_pointer() {
     let Some(event) = state.layout_event() else {
         panic!("a layout is handed over");
     };
-    let crate::events::ProseEvent::LayoutShaped { layout } = &event else {
+    let crate::message::ProseEvent::LayoutShaped { layout } = &event else {
         panic!("the event carries a layout");
     };
     let handed = layout.shared::<ShapedLayout>().expect("a shaped layout");
@@ -247,7 +248,7 @@ fn a_layout_is_taken_by_its_pointer() {
         Some(Pos::<crate::layout::run::Flow>::new(3))
     );
     assert_eq!(
-        ui.blocks_on(Pos::<crate::events::Page>::new(0)).len(),
+        ui.blocks_on(Pos::<crate::message::Page>::new(0)).len(),
         4,
         "the page index came with it"
     );
@@ -314,10 +315,10 @@ fn a_newer_layout_replaces_the_one_in_force_and_rebuilds_the_column() {
     assert_eq!(ui.layout_version, ambre_core::Seq::nth(2));
     assert_eq!(
         ui.shaped.layout.page_count,
-        Len::<crate::events::Page>::new(7)
+        Len::<crate::message::Page>::new(7)
     );
     assert_eq!(ui.column, column::PageColumn::of(&ui.shaped.layout));
-    assert_eq!(ui.column.page_count, Len::<crate::events::Page>::new(7));
+    assert_eq!(ui.column.page_count, Len::<crate::message::Page>::new(7));
 }
 
 #[test]
@@ -329,7 +330,7 @@ fn a_late_layout_is_dropped_and_the_newer_one_stays() {
     assert_eq!(ui.layout_version, ambre_core::Seq::nth(5));
     assert_eq!(
         ui.shaped.layout.page_count,
-        Len::<crate::events::Page>::new(9)
+        Len::<crate::message::Page>::new(9)
     );
 }
 
@@ -410,7 +411,7 @@ fn following_an_entry_brings_its_heading_to_the_top_and_sends_nothing() {
     assert!(far.page_start > Pos::<Page>::ZERO);
     let entry = TocEntry {
         block_id: block_id(far.block_id),
-        level: crate::events::HeadingLevel::H1,
+        level: crate::message::HeadingLevel::H1,
         text: String::new(),
         heading_number: None,
         page: Some(far.page_start.number()),

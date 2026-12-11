@@ -64,8 +64,9 @@ impl Bands {
     /// page's own pair while the setting is on, the regular pair otherwise
     /// (`PROSE-FEAT-169`, `PROSE-UI-133`). A hidden side draws nothing.
     #[must_use]
-    pub fn on_page(&self, page: Pos<crate::events::Page>) -> (Option<Band>, Option<Band>) {
-        let first = page == Pos::<crate::events::Page>::ZERO && self.different_first_page.has_own();
+    pub fn on_page(&self, page: Pos<crate::message::Page>) -> (Option<Band>, Option<Band>) {
+        let first =
+            page == Pos::<crate::message::Page>::ZERO && self.different_first_page.has_own();
         let (header, footer) = if first {
             (self.header_first, self.footer_first)
         } else {

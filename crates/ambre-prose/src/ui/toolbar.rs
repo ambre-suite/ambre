@@ -11,9 +11,9 @@ use ambre_core::index::Span;
 use ambre_core::{Commands, Count, StaticKey};
 use ambre_core::{Doc, Point, Px, View};
 
-use crate::events::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
 use crate::layout::run::RunChar;
 use crate::mark::MarkRoot;
+use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 

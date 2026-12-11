@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-slash-command.md section 3`).
 
 use super::ProseKey;
-use crate::events::ProseCommand;
+use crate::message::ProseCommand;
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_commands::ModifierKeys;
 use ambre_core::index::Pos;

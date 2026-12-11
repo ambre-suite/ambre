@@ -16,8 +16,9 @@ use ambre_draw::{Consumed, DrawSurface, Rect};
 use ambre_core::Flag as _;
 use ambre_core::{ContentHash, Validated};
 
-use crate::events::{BlockId, ProseCommand, block_id};
+use crate::events::block_id;
 use crate::message::{AspectLock, DisplaySize, PictureShown};
+use crate::message::{BlockId, ProseCommand};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::walk::PagePalette;
 

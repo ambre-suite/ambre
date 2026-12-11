@@ -17,9 +17,10 @@ use ambre_core::index::Pos;
 use loro::TreeID;
 
 use crate::doc;
-use crate::events::{
+use crate::events::{ProseOutcome, block_id};
+use crate::message::{
     Align, BandSet, BandState, BlockType, FirstPage, HeaderField, HfTarget, ProseEvent,
-    ProseOutcome, ProseRefusal, block_id,
+    ProseRefusal,
 };
 
 use super::ProseState;
@@ -199,7 +200,7 @@ impl ProseState {
             return ProseOutcome::nothing();
         }
         if !doc::write_whole_page_format(&self.doc, format) {
-            return ProseOutcome::refused(crate::events::ProseRefusal::PageWithoutContent);
+            return ProseOutcome::refused(crate::message::ProseRefusal::PageWithoutContent);
         }
         self.commit_with(Vec::new())
     }

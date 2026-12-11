@@ -15,10 +15,10 @@ use parley::{
 pub use super::effective::EffectiveStyle;
 pub use super::marked::{MarkedSpan, marked_text};
 use crate::doc;
-use crate::events::grid::Row;
 use crate::layout::fonts;
 use crate::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
 use crate::message::{Align, DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
+use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, Weight, char_to_byte};
 use ambre_core::{Doc, Flags, Px};
 use ambre_draw::{BundledFamily, LazyScripts, ParleyBrush};

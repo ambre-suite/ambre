@@ -11,11 +11,10 @@ use std::collections::HashMap;
 use ambre_core::id::{Comment, Id, Suggestion};
 use ambre_core::{Commands, Doc, Point, Px, StaticKey, View};
 
-use crate::events::{
-    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind, tree_id,
-};
+use crate::events::tree_id;
 use crate::layout::run::RunChar;
 use crate::message::DocChar;
+use crate::message::{BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind};
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
 use crate::ui::hit::{Fragment, fragment};
@@ -524,7 +523,7 @@ impl ProseUiState {
                     Some(thread) if thread.resolved == ambre_core::ThreadState::Resolved => {
                         LostReply::Resolved
                     }
-                    Some(thread) if thread.orphaned == crate::events::AnchorState::Orphaned => {
+                    Some(thread) if thread.orphaned == crate::message::AnchorState::Orphaned => {
                         LostReply::Orphaned
                     }
                     Some(_) => return None,
@@ -619,7 +618,7 @@ impl ProseUiState {
         self.comments
             .iter()
             .filter(|thread| {
-                thread.orphaned == crate::events::AnchorState::Anchored
+                thread.orphaned == crate::message::AnchorState::Anchored
                     && thread.resolved == ambre_core::ThreadState::Open
             })
             .filter_map(|thread| {
@@ -651,7 +650,7 @@ pub(crate) enum InternalTarget {
     /// A cross reference: its block and its offset.
     Reference(BlockId, ambre_core::index::Pos<crate::message::DocChar>),
     /// An entry of a table of contents.
-    Entry(crate::events::TocEntry),
+    Entry(crate::message::TocEntry),
 }
 
 /// The unit tests of the `annotate` module.

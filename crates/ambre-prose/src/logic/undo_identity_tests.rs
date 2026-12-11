@@ -10,8 +10,8 @@
 use ambre_core::index::Pos;
 use proptest::prelude::*;
 
-use crate::events::BlockId;
 use crate::logic::ProseState;
+use crate::message::BlockId;
 use crate::message::{BlockInit, DocChar, ProseCommand};
 
 /// What the page shows: each root block in order, with its text.

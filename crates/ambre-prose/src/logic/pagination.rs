@@ -3,10 +3,11 @@
 //! (`features/ambre-spec-prose-pagination.md`).
 
 use super::state::{Faces, LayoutBasis, ProseState, Remeasure, Stamp, WINDOW_MARGIN};
-use crate::events::{Page, ProseEvent, ProseOutcome, tree_id};
+use crate::events::{ProseOutcome, tree_id};
 use crate::layout::pass::PageLayout;
 use crate::layout::reflow::{Paginator, Sheet};
 use crate::layout::run::ShapedLayout;
+use crate::message::{Page, ProseEvent};
 use ambre_core::Count;
 use ambre_core::index::Pos;
 use loro::TreeID;
@@ -166,7 +167,7 @@ impl ProseState {
     pub(super) fn set_flow_width(
         &mut self,
         width: Option<ambre_core::Px<ambre_core::Doc>>,
-        anchor: Option<crate::events::BlockId>,
+        anchor: Option<crate::message::BlockId>,
     ) -> ProseOutcome {
         self.flow_width = width;
         match anchor {

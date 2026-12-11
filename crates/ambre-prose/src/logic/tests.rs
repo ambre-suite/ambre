@@ -1,9 +1,10 @@
 use super::*;
-use crate::events::{
-    BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
-    ProseOutcome, ProseRefusal, RefusedAction,
-};
+use crate::events::ProseOutcome;
 use crate::message::DocChar;
+use crate::message::{
+    BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
+    ProseRefusal, RefusedAction,
+};
 use crate::{doc, schema};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::{Len, Pos, Span};

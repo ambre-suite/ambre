@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::{BlockId, CommentThread, ProseCommand};
 use crate::message::DocChar;
+use crate::message::{BlockId, CommentThread, ProseCommand};
 use ambre_core::id::User;
 use ambre_core::{Authored, Instant};
 use proptest::prelude::*;
@@ -125,7 +125,7 @@ fn a_thread_marks_its_range_and_no_character_outside_it() {
     assert_eq!(
         (t.orphaned, t.resolved),
         (
-            crate::events::AnchorState::Anchored,
+            crate::message::AnchorState::Anchored,
             ambre_core::ThreadState::Open
         )
     );
@@ -174,7 +174,7 @@ fn a_thread_is_refused_in_a_band_on_an_empty_range_or_with_no_user() {
         Some(ProseRefusal::BadRange)
     );
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("a header");
     state.handle_command(ProseCommand::InsertText {
@@ -393,7 +393,7 @@ fn deleting_a_thread_leaves_the_text_and_the_thread_beside_it() {
     assert_eq!(span(&state, kept), (6, 17));
     assert_eq!(
         thread(&state, kept).orphaned,
-        crate::events::AnchorState::Anchored
+        crate::message::AnchorState::Anchored
     );
     assert_eq!(state.text_of(&block).as_deref(), Some("Hello brave world"));
     assert!(
@@ -444,7 +444,7 @@ fn deleting_the_range_orphans_the_thread_where_it_last_was() {
         range: index::Span::<DocChar>::from_usize_range(5..11),
     });
     let t = thread(&state, id);
-    assert_eq!(t.orphaned, crate::events::AnchorState::Orphaned);
+    assert_eq!(t.orphaned, crate::message::AnchorState::Orphaned);
     assert_eq!(t.resolved, ambre_core::ThreadState::Resolved);
     assert_eq!(texts(&state, id), vec!["Brave?"]);
     assert_eq!(
@@ -545,7 +545,7 @@ fn an_undo_never_retracts_a_comment() {
     assert_eq!(state.text_of(&block).as_deref(), Some(""));
     assert_eq!(
         thread(&state, id).orphaned,
-        crate::events::AnchorState::Orphaned,
+        crate::message::AnchorState::Orphaned,
         "the undone text took the mark"
     );
 }
@@ -611,8 +611,8 @@ proptest! {
         prop_assert_eq!(here.orphaned, there.orphaned);
         // A thread is orphaned only once its text is gone. It may outlive
         // every `b` when a peer typed inside the passage meanwhile.
-        prop_assert!(here.orphaned == crate::events::AnchorState::Anchored || left == 0);
-        if here.orphaned == crate::events::AnchorState::Anchored {
+        prop_assert!(here.orphaned == crate::message::AnchorState::Anchored || left == 0);
+        if here.orphaned == crate::message::AnchorState::Anchored {
             prop_assert_eq!(span(&alice, id), span(&bob, id));
             let text: String = whole.chars()
                 .skip(here.anchor_start.to_usize())

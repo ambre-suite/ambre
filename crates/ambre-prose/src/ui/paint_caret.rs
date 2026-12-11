@@ -4,8 +4,8 @@
 
 use super::paint::{CARET_WIDTH, LocalCaret, ScreenBlock, covered};
 use super::walk::PagePalette;
-use crate::events::{BlockId, CursorPosition};
 use crate::layout::run::{ParleyRunData, RunChar, RunLine, ShapedRun};
+use crate::message::{BlockId, CursorPosition};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 use crate::ui::walk::{Placed, draw_shape, to_rect};

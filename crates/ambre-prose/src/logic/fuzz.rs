@@ -11,9 +11,10 @@ use ambre_bus::interop::{Direction, FileFormat, InteropAnswer};
 use ambre_core::{Count, Octets, Payload};
 
 use super::ProseState;
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::events::ProseOutcome;
 use crate::interop::{IrBlock, ProseIr};
 use crate::message::ConversionReport;
+use crate::message::ProseEvent;
 use ambre_prose_form::FormBytes;
 
 /// The longest input decoded. Postcard recurses once per nesting level of

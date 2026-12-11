@@ -77,12 +77,12 @@ pub(super) fn nothing_overflows(placement: &Placement, body: f32) {
 #[test]
 fn blocks_that_fit_share_one_page() {
     let placement = place(&[text(1, 3), text(2, 3), text(3, 3)], Px::<Doc>::new(BODY));
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(1));
     assert!(
         placement
             .blocks
             .iter()
-            .all(|block| block.page_start == Pos::<crate::events::Page>::new(0))
+            .all(|block| block.page_start == Pos::<crate::message::Page>::new(0))
     );
     assert_eq!(placement.blocks[0].y_in_page, Px::<Doc>::new(0.0));
     assert_eq!(placement.blocks[1].y_in_page, Px::<Doc>::new(3.0 * LINE));
@@ -97,15 +97,15 @@ fn a_manual_break_opens_a_page_and_leaves_a_zero_height_entry() {
         text(3, 2),
     ];
     let placement = place(&blocks, Px::<Doc>::new(BODY));
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(2));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(2));
     assert_eq!(placement.blocks[1].height, Px::<Doc>::new(0.0));
     assert_eq!(
         placement.blocks[1].page_start,
-        Pos::<crate::events::Page>::new(0)
+        Pos::<crate::message::Page>::new(0)
     );
     assert_eq!(
         placement.blocks[2].page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
     assert_eq!(placement.blocks[2].y_in_page, Px::<Doc>::new(0.0));
 }
@@ -118,7 +118,7 @@ fn a_break_is_honoured_even_where_the_page_had_room_to_spare() {
         of_type(3, BlockType::PageBreak, 0.0),
     ];
     let placement = place(&blocks, Px::<Doc>::new(BODY));
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(4));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(4));
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn a_block_a_whole_page_holds_moves_rather_than_splits() {
     let placement = place(&[text(1, 4), text(2, 8)], Px::<Doc>::new(BODY));
     let second = &placement.blocks[1];
     assert!(!second.is_split());
-    assert_eq!(second.page_start, Pos::<crate::events::Page>::new(1));
+    assert_eq!(second.page_start, Pos::<crate::message::Page>::new(1));
     assert_eq!(second.y_in_page, Px::<Doc>::new(0.0));
 }
 
@@ -137,8 +137,8 @@ fn a_block_taller_than_a_page_splits_and_its_continuation_starts_at_the_top() {
     let placement = place(&[text(1, 25)], Px::<Doc>::new(BODY));
     let block = &placement.blocks[0];
     assert!(block.is_split());
-    assert_eq!(block.page_start, Pos::<crate::events::Page>::new(0));
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(3));
+    assert_eq!(block.page_start, Pos::<crate::message::Page>::new(0));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(3));
     assert_eq!(block.split_points.len(), block.continuation_heights.len());
     // Every continuation sits at the top of its page (`PROSE-018`), which
     // is what a fragment index of the page span says.
@@ -179,7 +179,7 @@ fn a_three_line_block_that_overflows_gives_up_the_two_line_rule() {
     // splits rather than losing a line (`PROSE-072` relaxed).
     let placement = place(&[text(1, 9), text(2, 3)], Px::<Doc>::new(BODY));
     let block = &placement.blocks[1];
-    assert!(block.is_split() || block.page_start == Pos::<crate::events::Page>::new(1));
+    assert!(block.is_split() || block.page_start == Pos::<crate::message::Page>::new(1));
     nothing_overflows(&placement, BODY);
 }
 
@@ -192,12 +192,12 @@ fn a_heading_moves_rather_than_standing_alone_at_a_page_bottom() {
     let placed_heading = &placement.blocks[1];
     assert_eq!(
         placed_heading.page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
     assert_eq!(placed_heading.y_in_page, Px::<Doc>::new(0.0));
     assert_eq!(
         placement.blocks[2].page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
 }
 
@@ -207,9 +207,9 @@ fn a_heading_with_room_under_it_stays_where_it_is() {
     let placement = place(&[text(1, 4), heading, text(3, 4)], Px::<Doc>::new(BODY));
     assert_eq!(
         placement.blocks[1].page_start,
-        Pos::<crate::events::Page>::new(0)
+        Pos::<crate::message::Page>::new(0)
     );
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(1));
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn an_image_is_never_cut_and_moves_to_a_page_of_its_own() {
     assert!(!placement.blocks[1].is_split());
     assert_eq!(
         placement.blocks[1].page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
 }
 
@@ -239,7 +239,7 @@ fn a_block_kept_together_moves_whole_where_a_page_can_hold_it() {
     assert!(!placement.blocks[1].is_split());
     assert_eq!(
         placement.blocks[1].page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
 }
 
@@ -273,7 +273,7 @@ fn a_leading_margin_is_dropped_at_a_page_top() {
     let placement = place(&[text(1, 9), second], Px::<Doc>::new(BODY));
     assert_eq!(
         placement.blocks[1].page_start,
-        Pos::<crate::events::Page>::new(1)
+        Pos::<crate::message::Page>::new(1)
     );
     assert_eq!(placement.blocks[1].y_in_page, Px::<Doc>::new(0.0));
 }
@@ -281,7 +281,7 @@ fn a_leading_margin_is_dropped_at_a_page_top() {
 #[test]
 fn an_empty_document_is_one_page() {
     let placement = place(&[], Px::<Doc>::new(BODY));
-    assert_eq!(placement.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(1));
     assert!(placement.blocks.is_empty());
 }
 

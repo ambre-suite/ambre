@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, OrderedStyle, ProseCommand, ProseEvent};
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, OrderedStyle, ProseCommand, ProseEvent};
 use ambre_core::index::Pos;
 
 /// Every live block in document order, with what a list gesture is allowed
@@ -79,7 +79,7 @@ fn a_new_item_takes_its_place_and_its_style_and_writes_nothing_else() {
         parent_id: Some(host),
         after_id: None,
         init: BlockInit::ListItem {
-            style: ListStyle::Todo(crate::events::TodoMark::Done),
+            style: ListStyle::Todo(crate::message::TodoMark::Done),
         },
         style_id: None,
     });
@@ -91,7 +91,7 @@ fn a_new_item_takes_its_place_and_its_style_and_writes_nothing_else() {
     assert_eq!(state.parent_of(&child), Some(host));
     assert_eq!(
         state.list_style_of(&child),
-        Some(ListStyle::Todo(crate::events::TodoMark::Done))
+        Some(ListStyle::Todo(crate::message::TodoMark::Done))
     );
     assert_eq!(state.block_type_of(&tail), Some(BlockType::ListItem));
     assert_eq!(census_without(&state, child), before);
@@ -113,20 +113,20 @@ fn a_style_change_reaches_the_marker_alone() {
 
     state.handle_command(ProseCommand::SetListStyle {
         block_id: first,
-        style: ListStyle::Todo(crate::events::TodoMark::Done),
+        style: ListStyle::Todo(crate::message::TodoMark::Done),
     });
     assert_eq!(
         state.list_style_of(&first),
-        Some(ListStyle::Todo(crate::events::TodoMark::Done))
+        Some(ListStyle::Todo(crate::message::TodoMark::Done))
     );
     // The ticked state is the one a checkbox carries, and it is read back.
     state.handle_command(ProseCommand::SetListStyle {
         block_id: first,
-        style: ListStyle::Todo(crate::events::TodoMark::Open),
+        style: ListStyle::Todo(crate::message::TodoMark::Open),
     });
     assert_eq!(
         state.list_style_of(&first),
-        Some(ListStyle::Todo(crate::events::TodoMark::Open))
+        Some(ListStyle::Todo(crate::message::TodoMark::Open))
     );
 
     assert_eq!(state.text_of(&first).unwrap_or_default(), "kept");

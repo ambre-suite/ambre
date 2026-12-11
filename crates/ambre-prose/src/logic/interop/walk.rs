@@ -3,7 +3,7 @@
 
 use super::build::cell_styled;
 use crate::doc::{self, StoredLevel};
-use crate::events::{AnchorState, ProseEvent, ProseOutcome, SuggestionKind};
+use crate::events::ProseOutcome;
 use crate::interop::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
     IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
@@ -13,6 +13,7 @@ use crate::logic::ProseState;
 use crate::logic::tables::Grid;
 use crate::logic::text::{MarkedRun, body_span, marked_runs};
 use crate::mark::MarkRoot;
+use crate::message::{AnchorState, ProseEvent, SuggestionKind};
 use crate::message::{
     BlockType, ExportFormat, FootnoteCall, HeadingLevel, InteropError, ListStyle, OrderedStyle,
 };

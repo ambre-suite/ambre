@@ -4,9 +4,10 @@
 
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
-use crate::events::{ProseCommand, ProseEvent, ProseOutcome, ProseRefusal, tree_id};
+use crate::events::{ProseOutcome, tree_id};
 use crate::mark;
 use crate::message::ProseImport;
+use crate::message::{ProseCommand, ProseEvent, ProseRefusal};
 use ambre_bus::interop::InteropRequest;
 use ambre_core::{HistoryStep, StepDirection};
 
@@ -75,7 +76,7 @@ impl ProseState {
     }
 
     fn dispatch_command(&mut self, command: ProseCommand) -> ProseOutcome {
-        if self.edit_mode == crate::events::EditMode::Suggesting {
+        if self.edit_mode == crate::message::EditMode::Suggesting {
             if !suggestions::passes_while_suggesting(&command) {
                 return ProseOutcome::refused(ProseRefusal::NotWhileSuggesting);
             }

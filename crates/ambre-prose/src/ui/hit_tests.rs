@@ -63,9 +63,9 @@ fn a_block_whose_run_was_dropped_resolves_a_point_as_before() {
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     let show = |state: &mut crate::logic::ProseState, first: usize, last: usize| {
-        let _ = state.handle_command(crate::events::ProseCommand::ShowPages {
-            first: Pos::<crate::events::Page>::from_usize(first),
-            last: Pos::<crate::events::Page>::from_usize(last),
+        let _ = state.handle_command(crate::message::ProseCommand::ShowPages {
+            first: Pos::<crate::message::Page>::from_usize(first),
+            last: Pos::<crate::message::Page>::from_usize(last),
         });
         state.layout_event().expect("a new window is handed over")
     };

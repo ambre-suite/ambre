@@ -1,7 +1,7 @@
 use super::*;
-use crate::events::ProseCommand;
 use crate::logic::FileWork;
 use crate::logic::conversion::host_converter;
+use crate::message::ProseCommand;
 use crate::message::{DocChar, ImportFormat, MarkdownFlavor, Page, ProseImport};
 use ambre_bus::interop::InteropRequest;
 use ambre_convert::{Conversion, ConvertError};

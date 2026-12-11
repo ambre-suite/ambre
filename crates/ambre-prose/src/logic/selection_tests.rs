@@ -1,8 +1,9 @@
-use crate::events::{
-    Align, BlockId, BlockType, ListStyle, ParagraphStyle, ProseCommand, ProseEvent, ProseOutcome,
-};
+use crate::events::ProseOutcome;
 use crate::logic::ProseState;
 use crate::mark::MarkRoot;
+use crate::message::{
+    Align, BlockId, BlockType, ListStyle, ParagraphStyle, ProseCommand, ProseEvent,
+};
 use crate::message::{
     DocChar, HeadingLevel, IndentStep, OrderedStyle, ParagraphKind, SelectionValues,
 };
@@ -368,8 +369,8 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
         anchor,
         focus: head,
         style: ParagraphStyle {
-            line_height: crate::events::LineSpacingMultiple::new(2.0)
-                .map(crate::events::LineHeight::Multiple),
+            line_height: crate::message::LineSpacingMultiple::new(2.0)
+                .map(crate::message::LineHeight::Multiple),
             ..ParagraphStyle::default()
         },
     });
@@ -470,9 +471,9 @@ fn an_earlier_document_keeps_the_first_line_indent_it_stores() {
     let half_cm = Some(PrintLength::<ambre_core::Mm>::new(5.0).in_unit::<Pt>());
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: root,
-        style: crate::events::ParagraphStyle {
+        style: crate::message::ParagraphStyle {
             indent_first: half_cm,
-            ..crate::events::ParagraphStyle::default()
+            ..crate::message::ParagraphStyle::default()
         },
     });
     assert_eq!(state.paragraph_style_of(&root).indent_first, half_cm);

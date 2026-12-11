@@ -7,11 +7,12 @@
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
 use crate::comment;
 use crate::doc;
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::events::ProseOutcome;
 use crate::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::ProseState;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
+use crate::message::ProseEvent;
 use crate::message::{BlockInit, BlockType, ConversionReport, DocChar, ImportFormat, InteropError};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::crdt::CrdtName as _;

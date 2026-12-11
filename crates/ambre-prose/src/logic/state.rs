@@ -19,11 +19,10 @@
 
 use super::roots::Roots;
 use super::{catchup, conversion, find, ids, pictures, sliced, spelling, suggestions, touched};
-use crate::events::{
-    Page, ProseError, ProseEvent, ProseOutcome, ProseRefusal, RefusedAction, block_id,
-};
+use crate::events::{ProseOutcome, block_id};
 use crate::layout::reflow::Paginator;
 use crate::layout::run::LayoutVersion;
+use crate::message::{Page, ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use crate::{doc, mark, schema};
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
@@ -140,7 +139,7 @@ pub struct ProseState {
     pub(super) orphans: std::collections::HashSet<Id<ambre_core::id::Comment>>,
     /// Whether this session turns typing and deleting into suggestions.
     /// Per session, never shared (`features/ambre-spec-prose-engine.md`).
-    pub(super) edit_mode: crate::events::EditMode,
+    pub(super) edit_mode: crate::message::EditMode,
     /// The suggestion the next adjacent edit joins (`PROSE-FEAT-085`).
     pub(super) burst: Option<suggestions::Burst>,
     /// Every remote peer's latest caret and self-asserted name, keyed by the
@@ -150,7 +149,7 @@ pub struct ProseState {
     pub(super) presence: HashMap<
         Id<User>,
         (
-            crate::events::CursorPosition,
+            crate::message::CursorPosition,
             Option<ambre_core::Validated<ambre_core::DisplayName>>,
         ),
     >,
@@ -206,7 +205,7 @@ pub struct ProseState {
     /// The five figures as last answered (`PROSE-FEAT-018`). Session state:
     /// the counts move on a recount and the page count on a layout, and
     /// neither ever reaches the document.
-    pub(super) word_count: crate::events::WordCount,
+    pub(super) word_count: crate::message::WordCount,
     /// The open search, if any. Session state: it never enters the document
     /// and no other peer sees it (`FIND-001`, `PROSE-FEAT-148`).
     pub(super) find: Option<find::FindSession>,
@@ -358,7 +357,7 @@ impl ProseState {
             my_user_id: None,
             my_name: None,
             orphans: std::collections::HashSet::new(),
-            edit_mode: crate::events::EditMode::Editing,
+            edit_mode: crate::message::EditMode::Editing,
             burst: None,
             presence: HashMap::new(),
             live: std::collections::HashSet::new(),
@@ -375,7 +374,7 @@ impl ProseState {
             handed_version: ambre_core::Seq::ZERO,
             in_view: Vec::new(),
             ids,
-            word_count: crate::events::WordCount::default(),
+            word_count: crate::message::WordCount::default(),
             find: None,
             stamped_counter,
             touched,

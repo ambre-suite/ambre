@@ -12,9 +12,8 @@ use crate::message::CodeLang;
 
 use crate::doc;
 use crate::doc::StoredLevel;
-use crate::events::{
-    BlockId, BlockInit, BlockType, HeadingLevel, ParagraphStyle, ProseOutcome, StyleId, tree_id,
-};
+use crate::events::{ProseOutcome, tree_id};
+use crate::message::{BlockId, BlockInit, BlockType, HeadingLevel, ParagraphStyle, StyleId};
 
 use super::ProseState;
 

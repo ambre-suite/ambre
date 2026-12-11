@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::ProseCommand;
 use crate::logic::ProseState;
+use crate::message::ProseCommand;
 
 fn a_user(byte: u8) -> Id<User> {
     Id::<User>::from_bytes([byte; 16])

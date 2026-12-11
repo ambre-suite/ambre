@@ -14,7 +14,7 @@
 use crate::message::DocChar;
 use ambre_core::index::{Delta, Len, Pos};
 
-use crate::events::{BlockId, TextEdit};
+use crate::message::{BlockId, TextEdit};
 
 /// The code points an edit covers.
 fn len(edit: &TextEdit) -> Len<DocChar> {

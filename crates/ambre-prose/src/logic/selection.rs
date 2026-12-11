@@ -11,8 +11,9 @@ use loro::TreeID;
 use loro::TreeParentId;
 
 use crate::doc;
-use crate::events::{BlockId, BlockType, ParagraphStyle, ProseOutcome, ProseRefusal, tree_id};
+use crate::events::{ProseOutcome, tree_id};
 use crate::mark::{self, MarkRoot};
+use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
 use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;
@@ -128,7 +129,7 @@ impl ProseState {
             }
         }
         let links = if key.as_str() == MarkRoot::Link.as_str() {
-            vec![crate::events::ProseEvent::LinksUpdated {
+            vec![crate::message::ProseEvent::LinksUpdated {
                 links: crate::link::links(&self.doc, &self.roots),
             }]
         } else {

@@ -1,6 +1,6 @@
-use crate::events::{BlockId, FindMatch, ProseCommand, ProseEvent, TextEdit, WordCount};
 use crate::layout::run::RunChar;
 use crate::message::DocChar;
+use crate::message::{BlockId, FindMatch, ProseCommand, ProseEvent, TextEdit, WordCount};
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::{LogicCommand, Outbox, SendOutcome};
 use ambre_core::id::{Document, Id};
@@ -11,7 +11,7 @@ use ambre_core::{Instant, PageLoad};
 /// `Debug` prints none of it.
 #[test]
 fn the_view_state_prints_lengths_and_counts_alone() {
-    use crate::events::BlockInit;
+    use crate::message::BlockInit;
     let (mut state, _) = crate::ui::tests::laid_out(1, 3);
     crate::ui::tests::append(&mut state, BlockInit::Paragraph, "unseen");
     let mut ui = super::ProseUiState::default();
@@ -67,25 +67,25 @@ fn a_written_file_is_handed_to_the_host_once() {
 #[test]
 fn the_status_bar_reads_the_words_the_characters_and_the_page() {
     let count = WordCount {
-        words: ambre_core::Count::<crate::events::Words>::new(312),
-        characters: ambre_core::Count::<crate::events::Graphemes>::new(1840),
-        characters_with_spaces: ambre_core::Count::<crate::events::Graphemes>::new(2100),
-        paragraphs: ambre_core::Count::<crate::events::Paragraphs>::new(3),
-        pages: Len::<crate::events::Page>::new(2),
+        words: ambre_core::Count::<crate::message::Words>::new(312),
+        characters: ambre_core::Count::<crate::message::Graphemes>::new(1840),
+        characters_with_spaces: ambre_core::Count::<crate::message::Graphemes>::new(2100),
+        paragraphs: ambre_core::Count::<crate::message::Paragraphs>::new(3),
+        pages: Len::<crate::message::Page>::new(2),
     };
     assert_eq!(
-        super::status_figures(&count, Pos::<crate::events::Page>::new(0)).labels(),
+        super::status_figures(&count, Pos::<crate::message::Page>::new(0)).labels(),
         ["312 words", "1,840 characters", "page 1 of 2"]
     );
     let one = WordCount {
-        words: ambre_core::Count::<crate::events::Words>::new(1),
-        characters: ambre_core::Count::<crate::events::Graphemes>::new(1),
-        pages: Len::<crate::events::Page>::ZERO,
+        words: ambre_core::Count::<crate::message::Words>::new(1),
+        characters: ambre_core::Count::<crate::message::Graphemes>::new(1),
+        pages: Len::<crate::message::Page>::ZERO,
         ..count
     };
     // A page past the count, or a count of none, reads the last page.
     assert_eq!(
-        super::status_figures(&one, Pos::<crate::events::Page>::new(5)).labels(),
+        super::status_figures(&one, Pos::<crate::message::Page>::new(5)).labels(),
         ["1 word", "1 character", "page 1 of 1"]
     );
 }
@@ -223,7 +223,7 @@ fn a_confirming_change_clears_the_draft_it_covers() {
     };
     state.inflight.push_back(typed);
     state.apply_event(&ProseEvent::TextChanged {
-        origin: crate::events::ChangeOrigin::Local,
+        origin: crate::message::ChangeOrigin::Local,
         seq: ambre_core::Seq::ZERO,
         acked: ambre_core::Seq::<crate::message::TextAck>::nth(1),
         edits: vec![typed],

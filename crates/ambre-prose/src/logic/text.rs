@@ -17,7 +17,8 @@ use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroText, TreeID, TreeParentId};
 
 use crate::doc;
-use crate::events::{BlockId, BlockType, ProseEvent, ProseOutcome, block_id, tree_id};
+use crate::events::{ProseOutcome, block_id, tree_id};
+use crate::message::{BlockId, BlockType, ProseEvent};
 
 use super::ProseState;
 

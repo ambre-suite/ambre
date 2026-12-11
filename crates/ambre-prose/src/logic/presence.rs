@@ -23,9 +23,8 @@ use crate::message::{DocChar, EncodedCursor};
 use ambre_core::Payload;
 
 use crate::doc;
-use crate::events::{
-    BlockId, CursorPosition, PresencePayload, ProseEvent, ProseOutcome, RemoteCursor, tree_id,
-};
+use crate::events::{ProseOutcome, tree_id};
+use crate::message::{BlockId, CursorPosition, PresencePayload, ProseEvent, RemoteCursor};
 
 use super::ProseState;
 

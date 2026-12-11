@@ -15,9 +15,10 @@ use std::collections::HashMap;
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 
 use crate::doc;
-use crate::events::{BlockType, Page, TableOfContents, TocEntry, block_id};
+use crate::events::block_id;
 use crate::layout::place::BlockLayout;
 use crate::logic::Roots;
+use crate::message::{BlockType, Page, TableOfContents, TocEntry};
 use crate::numbering;
 
 /// The entries one table of contents lists (`PROSE-FEAT-003`).

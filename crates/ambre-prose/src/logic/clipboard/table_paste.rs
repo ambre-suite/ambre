@@ -13,12 +13,13 @@ use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind,
 
 use super::{init, len_of, marked};
 use crate::doc;
-use crate::events::grid::{CellPos, Col, Row};
-use crate::events::{BlockInit, BlockType, ProseEvent, ProseOutcome, block_id};
+use crate::events::{ProseOutcome, block_id};
 use crate::logic::ProseState;
 use crate::logic::tables::{Grid, next_stamp};
 use crate::logic::text::{marked_runs, write_runs};
 use crate::message::DocChar;
+use crate::message::{BlockInit, BlockType, ProseEvent};
+use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::Span;
 
 /// Where the pasted items land around the paragraph of the caret.

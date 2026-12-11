@@ -13,9 +13,10 @@ use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
-use crate::events::{BlockId, block_id};
+use crate::events::block_id;
 use crate::layout::measure::{EffectiveStyle, shape_draft};
 use crate::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
+use crate::message::BlockId;
 use crate::ui::cache::RunKey;
 use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
@@ -400,7 +401,7 @@ impl ProseUiState {
     pub(super) fn resolve_page(
         &self,
         frame: &mut Frame,
-        page: Pos<crate::events::Page>,
+        page: Pos<crate::message::Page>,
         top: Px<Surface>,
     ) {
         let layout = std::sync::Arc::clone(&self.shaped.layout);

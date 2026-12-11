@@ -1,6 +1,6 @@
-use crate::events::{Align, ParagraphStyle, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{Align, ParagraphStyle, ProseCommand, ProseEvent};
 use ambre_core::Flag as _;
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -29,7 +29,7 @@ fn a_folded_key_reads_as_the_counts_of_its_runs() {
     }
 }
 
-fn document_with_text(text: &str) -> (ProseState, crate::events::BlockId) {
+fn document_with_text(text: &str) -> (ProseState, crate::message::BlockId) {
     let mut state = ProseState::new().expect("a document is built");
     let block = state.root_blocks()[0];
     state.handle_command(ProseCommand::InsertText {
@@ -101,17 +101,17 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
             _ => None,
         })
         .expect("the marks are read");
-    assert_eq!(marks.superscript, crate::events::TriState::On);
-    assert_eq!(marks.subscript, crate::events::TriState::Off);
+    assert_eq!(marks.superscript, crate::message::TriState::On);
+    assert_eq!(marks.subscript, crate::message::TriState::Off);
 }
 
-fn carries_mark(state: &ProseState, block: &crate::events::BlockId, key: &str) -> bool {
+fn carries_mark(state: &ProseState, block: &crate::message::BlockId, key: &str) -> bool {
     format!("{:?}", state.marks_of(block)).contains(key)
 }
 
 /// The width of the first line `block` is laid out in, on the layout
 /// the view is handed.
-fn laid_width(state: &mut ProseState, block: crate::events::BlockId) -> f32 {
+fn laid_width(state: &mut ProseState, block: crate::message::BlockId) -> f32 {
     let Some(ProseEvent::LayoutShaped { layout }) = state.layout_event() else {
         panic!("the edit is laid out");
     };
@@ -244,7 +244,7 @@ fn refused(outcome: &crate::events::ProseOutcome) -> bool {
 /// on the text, since a style command refuses the key.
 pub(crate) fn anchor(
     state: &mut ProseState,
-    block: &crate::events::BlockId,
+    block: &crate::message::BlockId,
     range: std::ops::Range<usize>,
 ) {
     let text = crate::doc::get_block_text(&state.doc, &crate::events::tree_id(*block));
@@ -254,7 +254,7 @@ pub(crate) fn anchor(
 }
 
 /// The reason an outcome was refused for, when it was.
-fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::events::ProseRefusal> {
+fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::message::ProseRefusal> {
     outcome.display.iter().find_map(|event| match event {
         ProseEvent::Error(error) => Some(error.reason.clone()),
         _ => None,
@@ -264,7 +264,7 @@ fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::events::Prose
 /// The runs of one block, as text and resolved style.
 fn runs(
     state: &ProseState,
-    block: &crate::events::BlockId,
+    block: &crate::message::BlockId,
 ) -> Vec<(String, crate::style::ResolvedStyle)> {
     state.resolved_runs(block)
 }
@@ -364,7 +364,7 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
         assert!(
             matches!(
                 refusal(&outcome),
-                Some(crate::events::ProseRefusal::AnchorKey(_))
+                Some(crate::message::ProseRefusal::AnchorKey(_))
             ),
             "{key} was written"
         );
@@ -397,7 +397,7 @@ fn a_style_command_never_removes_an_anchor_it_does_not_own() {
     });
     assert!(matches!(
         refusal(&outcome),
-        Some(crate::events::ProseRefusal::AnchorKey(_))
+        Some(crate::message::ProseRefusal::AnchorKey(_))
     ));
     assert_eq!(state.export_snapshot(), before);
 }
@@ -531,7 +531,7 @@ fn setting_a_paragraph_writes_only_what_differs() {
     state.handle_command(ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(block),
-        init: crate::events::BlockInit::Paragraph,
+        init: crate::message::BlockInit::Paragraph,
         style_id: None,
     });
     let other = *state.root_blocks().last().expect("the paragraph landed");

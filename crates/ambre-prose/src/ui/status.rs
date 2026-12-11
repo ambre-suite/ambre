@@ -1,7 +1,7 @@
 //! The figures the status bar shows: the words, the characters and the page
 //! (`features/ambre-spec-prose-word-count.md section 4`).
 
-use crate::events::{Page, WordCount};
+use crate::message::{Page, WordCount};
 use ambre_core::index::Pos;
 
 /// The figures the shared status bar shows (`PROSE-FEAT-040`). They are the

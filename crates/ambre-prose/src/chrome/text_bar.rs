@@ -21,7 +21,7 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
 use super::{ProseSignals, icon_of};
-use crate::events::{ListStyle, TriState};
+use crate::message::{ListStyle, TriState};
 use crate::ui::toolbar::state_of;
 
 /// The classes of an icon button of the bar that runs no command of the

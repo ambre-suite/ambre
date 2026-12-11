@@ -15,12 +15,13 @@ use ambre_core::index::{IdxVec, Len, Pos, Span};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::events::grid::Row;
-use crate::events::{BlockId, Page, tree_id};
+use crate::events::tree_id;
 use crate::layout::measure::{MarkedSpan, reshape_paragraph, shape_paragraph};
 use crate::layout::run::LayoutVersion;
 use crate::message::DocChar;
+use crate::message::{BlockId, Page};
 use crate::ui::input::ProseInput;
+use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, char_len, char_to_byte};
 use ambre_core::{Doc, Px};
 

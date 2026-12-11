@@ -1,7 +1,8 @@
 use super::*;
-use crate::events::{BlockInit, ProseCommand, block_id};
+use crate::events::block_id;
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{BlockInit, ProseCommand};
 use ambre_core::index::{Len, Pos};
 
 /// A document of one paragraph per string, in order.
@@ -82,8 +83,8 @@ fn the_text_of_a_table_cell_is_counted() {
     state.handle_command(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(root),
-        rows: Len::<crate::events::grid::Row>::new(1),
-        cols: Len::<crate::events::grid::Col>::new(1),
+        rows: Len::<ambre_bus::app::grid::Row>::new(1),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
     });
     let table = crate::logic::tables::tests::the_table(&state);
     let cell = crate::logic::tables::tests::cell_at(&state, table, 0, 0);

@@ -17,11 +17,12 @@ use loro::{LoroValue, TreeID};
 
 use super::ProseState;
 use crate::doc;
-use crate::events::{BlockId, ProseEvent, ProseOutcome, block_id};
+use crate::events::{ProseOutcome, block_id};
 use crate::message::{
     AspectLock, BlockType, DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest,
     ProseCommand, ProseError, ProseRefusal, RefusedAction,
 };
+use crate::message::{BlockId, ProseEvent};
 use crate::picture::{self, ImageRecord, Want};
 
 /// A picture chosen from a file, stored through the media flow, and written

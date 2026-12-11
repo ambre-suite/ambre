@@ -16,7 +16,8 @@
 use loro::{LoroValue, TreeID, ValueOrContainer};
 
 use crate::doc;
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::events::ProseOutcome;
+use crate::message::ProseEvent;
 
 use super::ProseState;
 

@@ -29,12 +29,13 @@ use ambre_core::schema::{migration_peer, step_fingerprint};
 use loro::{ExportMode, LoroDoc, LoroValue, TreeID};
 
 use crate::doc;
-use crate::events::HeadingLevel;
-use crate::events::{
-    Align, BlockInit, CellBorder, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
-    ParagraphStyle, ProseCommand, VAlign, tree_id,
-};
+use crate::events::tree_id;
 use crate::logic::ProseState;
+use crate::message::HeadingLevel;
+use crate::message::{
+    Align, BlockInit, CellBorder, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
+    ParagraphStyle, ProseCommand, VAlign,
+};
 use crate::schema::{MIGRATIONS, SCHEMA_VERSION};
 use ambre_core::{Authored, Instant, PrintLength, Pt};
 
@@ -408,8 +409,8 @@ pub(super) fn document_of_every_key() -> ProseState {
             space_before: Some(PrintLength::<Pt>::new(4.0)),
             space_after: Some(PrintLength::<Pt>::new(5.0)),
             line_height: Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_HALF)),
-            keep_together: Some(crate::events::KeepTogether::Together),
-            keep_with_next: Some(crate::events::KeepWithNext::WithNext),
+            keep_together: Some(crate::message::KeepTogether::Together),
+            keep_with_next: Some(crate::message::KeepWithNext::WithNext),
         },
     });
     // Seed leaves the heading font absent, so only a pick writes the key.
@@ -427,7 +428,7 @@ pub(super) fn document_of_every_key() -> ProseState {
             style: ListStyle::Ordered(OrderedStyle::LowerRoman),
         },
         BlockInit::ListItem {
-            style: ListStyle::Todo(crate::events::TodoMark::Done),
+            style: ListStyle::Todo(crate::message::TodoMark::Done),
         },
         BlockInit::CodeBlock {
             lang: ambre_core::Validated::<crate::message::CodeLang>::parse("rust").ok(),
@@ -447,7 +448,7 @@ pub(super) fn document_of_every_key() -> ProseState {
         parent_id: None,
         after_id: Some(root),
         max_level: HeadingLevel::H3,
-        numbered: crate::events::TocNumbering::Numbered,
+        numbered: crate::message::TocNumbering::Numbered,
     });
     write_the_bands(&mut state);
     write_a_note_and_a_reference(&mut state, root);
@@ -493,15 +494,15 @@ pub(super) fn document_of_every_key() -> ProseState {
 /// Both sides shown, the first page's own bands on, one band aligned, a
 /// field in it, and the last-modified stamp.
 fn write_the_bands(state: &mut ProseState) {
-    use crate::events::{DateFieldFormat, HeaderField, HfTarget};
+    use crate::message::{DateFieldFormat, HeaderField, HfTarget};
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let Some(header) = state.bands().header else {
         panic!("the scenario showed the header");
@@ -525,7 +526,7 @@ fn hide_the_rule(state: &mut ProseState) {
     let Some(rule) = state
         .root_blocks()
         .into_iter()
-        .find(|id| state.block_type_of(id) == Some(crate::events::BlockType::HRule))
+        .find(|id| state.block_type_of(id) == Some(crate::message::BlockType::HRule))
     else {
         panic!("the scenario inserted a rule");
     };
@@ -533,7 +534,7 @@ fn hide_the_rule(state: &mut ProseState) {
 }
 
 /// A comment thread on `root`, with one reply after its opening one.
-fn write_a_thread(state: &mut ProseState, root: crate::events::BlockId) {
+fn write_a_thread(state: &mut ProseState, root: crate::message::BlockId) {
     state.set_user_id(ambre_core::Id::from_bytes([7; 16]));
     state.handle_command(ProseCommand::AddComment {
         block_id: root,
@@ -553,9 +554,9 @@ fn write_a_thread(state: &mut ProseState, root: crate::events::BlockId) {
 
 /// A suggested insertion and a suggested deletion on `root`, the mode off
 /// again after them.
-fn write_a_suggestion(state: &mut ProseState, root: crate::events::BlockId) {
+fn write_a_suggestion(state: &mut ProseState, root: crate::message::BlockId) {
     state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Suggesting,
+        mode: crate::message::EditMode::Suggesting,
     });
     state.handle_command(ProseCommand::InsertText {
         block_id: root,
@@ -567,12 +568,12 @@ fn write_a_suggestion(state: &mut ProseState, root: crate::events::BlockId) {
         range: Span::<DocChar>::from_usize_range(3..4),
     });
     state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
     });
 }
 
 /// A footnote and a cross reference to `root`, both called from `root`.
-fn write_a_note_and_a_reference(state: &mut ProseState, root: crate::events::BlockId) {
+fn write_a_note_and_a_reference(state: &mut ProseState, root: crate::message::BlockId) {
     state.handle_command(ProseCommand::InsertFootnote {
         block_id: root,
         pos: Pos::<DocChar>::ZERO,
@@ -582,23 +583,23 @@ fn write_a_note_and_a_reference(state: &mut ProseState, root: crate::events::Blo
         block_id: root,
         pos: Pos::<DocChar>::ZERO,
         target_block_id: root,
-        kind: crate::events::CrossRefKind::PageNumber,
+        kind: crate::message::CrossRefKind::PageNumber,
     });
 }
 
 /// A two by two table after `root`, its first row merged and its last cell
 /// carrying every cell property.
-fn write_a_table(state: &mut ProseState, root: crate::events::BlockId) {
+fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
     state.handle_command(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(root),
-        rows: Len::<crate::events::grid::Row>::new(2),
-        cols: Len::<crate::events::grid::Col>::new(2),
+        rows: Len::<ambre_bus::app::grid::Row>::new(2),
+        cols: Len::<ambre_bus::app::grid::Col>::new(2),
     });
     let Some(table) = state
         .root_blocks()
         .into_iter()
-        .find(|id| state.block_type_of(id) == Some(crate::events::BlockType::Table))
+        .find(|id| state.block_type_of(id) == Some(crate::message::BlockType::Table))
     else {
         panic!("the scenario inserted a table");
     };
@@ -793,7 +794,7 @@ fn version_2_adds_the_optional_heading_font_and_moves_no_other_line() {
     let heading = crate::style::resolve(
         &std::collections::BTreeMap::new(),
         crate::style::BlockContext {
-            block_type: crate::events::BlockType::Heading,
+            block_type: crate::message::BlockType::Heading,
             heading_level: Some(HeadingLevel::H1),
         },
         &defaults,

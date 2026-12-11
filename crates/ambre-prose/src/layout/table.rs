@@ -4,11 +4,11 @@
 use super::note_plan::NotePlan;
 use super::pass::{Place, Walk, walk};
 use crate::doc;
-use crate::events::grid::{CellPos, Col, Row};
 use crate::layout::measure::{BlockLine, Measurer, TextMetrics};
 use crate::layout::place::{MeasuredBlock, NoteCall};
 use crate::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
 use crate::logic::tables::{Grid, surviving_regions};
+use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
 use ambre_core::{Doc, PrintLength, Pt, Px};
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID};

@@ -136,10 +136,10 @@ fn an_empty_document_lays_out_on_one_blank_page() {
     // A document with no register at all is the case a reader that mints
     // one would be caught by (`PROSE-079`).
     assert_eq!(format!("{:?}", document.get_deep_value()), before);
-    assert_eq!(layout.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
     assert_eq!(
         layout
-            .blocks_on_page(Pos::<crate::events::Page>::new(0))
+            .blocks_on_page(Pos::<crate::message::Page>::new(0))
             .count(),
         0
     );
@@ -160,14 +160,14 @@ fn a_manual_break_puts_what_follows_it_on_the_next_page() {
     let mut measurer = crate::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let layout = lay_out(&mut measurer, &document, &roots);
-    assert_eq!(layout.page_count, Len::<crate::events::Page>::new(2));
+    assert_eq!(layout.page_count, Len::<crate::message::Page>::new(2));
     let Some(last) = layout.blocks.last() else {
         return;
     };
-    assert_eq!(last.page_start, Pos::<crate::events::Page>::new(1));
+    assert_eq!(last.page_start, Pos::<crate::message::Page>::new(1));
     assert_eq!(
         layout
-            .blocks_on_page(Pos::<crate::events::Page>::new(1))
+            .blocks_on_page(Pos::<crate::message::Page>::new(1))
             .count(),
         1
     );

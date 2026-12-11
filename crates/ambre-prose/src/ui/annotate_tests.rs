@@ -1,7 +1,7 @@
 use super::{AnnotationIntent, Offered, review_intent};
-use crate::events::ProseCommand;
 use crate::layout::run::RunChar;
 use crate::message::DocChar;
+use crate::message::ProseCommand;
 use ambre_core::id::{self, Comment, Id, User};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, View};
@@ -10,8 +10,9 @@ fn px(value: f32) -> Px<View> {
     Px::<View>::new(value)
 }
 
-use crate::events::{
-    BlockId, CommentThread, ProseEvent, Suggestion, SuggestionKind, SuggestionSpan, block_id,
+use crate::events::block_id;
+use crate::message::{
+    BlockId, CommentThread, ProseEvent, Suggestion, SuggestionKind, SuggestionSpan,
 };
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{down, laid_out};
@@ -82,7 +83,7 @@ fn a_hover_names_the_suggestion_under_the_pointer_and_no_other() {
     let first = suggestion(a, SuggestionKind::Insertion, 2, 6);
     let second = suggestion(b, SuggestionKind::Deletion, 3, 8);
     ui.apply_event(&ProseEvent::SuggestionsUpdated {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
         suggestions: vec![first.clone(), second.clone()],
     });
     let at = middle(&ui, a, 2, 6);
@@ -171,7 +172,7 @@ fn each_open_thread_is_lined_up_with_its_anchor() {
         anchor_block: Some(block),
         anchor_start: Pos::<DocChar>::new(4),
         anchor_end: Pos::<DocChar>::new(9),
-        orphaned: crate::events::AnchorState::Anchored,
+        orphaned: crate::message::AnchorState::Anchored,
         resolved,
         replies: Vec::new(),
     };
@@ -212,7 +213,7 @@ fn the_panel_lists_open_threads_top_to_bottom() {
         anchor_block: Some(block),
         anchor_start: Pos::<DocChar>::ZERO,
         anchor_end: Pos::<DocChar>::new(3),
-        orphaned: crate::events::AnchorState::Anchored,
+        orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
         replies: Vec::new(),
     };
@@ -231,7 +232,7 @@ fn the_panel_lists_open_threads_top_to_bottom() {
 #[test]
 fn each_intent_becomes_its_command_and_a_focus_scrolls() {
     use super::AnnotationIntent;
-    use crate::events::ProseCommand;
+    use crate::message::ProseCommand;
     let mut ui = view(80);
     let far = text_block(&ui, 60);
     let id = Id::<Comment>::mint();
@@ -241,7 +242,7 @@ fn each_intent_becomes_its_command_and_a_focus_scrolls() {
             anchor_block: Some(far),
             anchor_start: Pos::<DocChar>::ZERO,
             anchor_end: Pos::<DocChar>::new(3),
-            orphaned: crate::events::AnchorState::Anchored,
+            orphaned: crate::message::AnchorState::Anchored,
             resolved: ambre_core::ThreadState::Open,
             replies: Vec::new(),
         }],
@@ -313,7 +314,7 @@ fn a_draft_outlives_a_move_and_its_thread_leaving_is_told() {
         anchor_block: Some(a),
         anchor_start: Pos::<DocChar>::new(4),
         anchor_end: Pos::<DocChar>::new(9),
-        orphaned: crate::events::AnchorState::Anchored,
+        orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
         replies: Vec::new(),
     };
@@ -348,7 +349,7 @@ fn a_draft_outlives_a_move_and_its_thread_leaving_is_told() {
     // A peer deletes one, resolves one and cuts the text of another.
     let mut after = vec![moved.clone(), closed, cut];
     after[1].resolved = ambre_core::ThreadState::Resolved;
-    after[2].orphaned = crate::events::AnchorState::Orphaned;
+    after[2].orphaned = crate::message::AnchorState::Orphaned;
     ui.apply_event(&ProseEvent::CommentsUpdated { threads: after });
     let mut lost = ui.lost_drafts(&drafts);
     lost.sort_by_key(|(id, _)| *id.as_bytes());
@@ -385,7 +386,7 @@ fn the_caret_in_a_suggestion_raises_its_popover_with_no_hover() {
     let first = suggestion(a, SuggestionKind::Insertion, 2, 6);
     let second = suggestion(b, SuggestionKind::Deletion, 3, 8);
     ui.apply_event(&ProseEvent::SuggestionsUpdated {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
         suggestions: vec![first.clone(), second.clone()],
     });
     assert_eq!(ui.hovered, None);
@@ -423,7 +424,7 @@ fn the_review_commands_rule_on_the_suggestion_at_the_caret() {
     let a = text_block(&ui, 0);
     let one = suggestion(a, SuggestionKind::Insertion, 2, 6);
     ui.apply_event(&ProseEvent::SuggestionsUpdated {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
         suggestions: vec![one.clone()],
     });
     caret(&mut ui, a, 3);
@@ -452,13 +453,13 @@ fn a_suggestion_that_leaves_the_list_takes_its_popover_along() {
     let a = text_block(&ui, 0);
     let one = suggestion(a, SuggestionKind::Insertion, 2, 6);
     ui.apply_event(&ProseEvent::SuggestionsUpdated {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
         suggestions: vec![one.clone()],
     });
     ui.hover(middle(&ui, a, 2, 6));
     assert!(ui.hovered.is_some());
     ui.apply_event(&ProseEvent::SuggestionsUpdated {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
         suggestions: Vec::new(),
     });
     assert_eq!(ui.hovered, None);

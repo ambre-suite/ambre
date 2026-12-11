@@ -16,8 +16,8 @@ use loro::LoroDoc;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::doc;
-use crate::events::{Graphemes, Paragraphs, WordCount, Words};
 use crate::logic::Roots;
+use crate::message::{Graphemes, Paragraphs, WordCount, Words};
 
 /// The four text counts of the whole document, `pages` left at zero.
 ///

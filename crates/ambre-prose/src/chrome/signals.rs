@@ -93,7 +93,7 @@ pub struct ProseSignals {
     /// Whether this session suggests, as the Logic thread last reported it.
     /// The control of the panel and the status chip read it
     /// (`PROSE-UI-275`).
-    pub mode: RwSignal<crate::events::EditMode>,
+    pub mode: RwSignal<crate::message::EditMode>,
     /// A text, paragraph or default font write a control of the context
     /// panel asked for, until the view drains it into one command
     /// (`PROSE-UI-098`).
@@ -108,7 +108,7 @@ pub struct ProseSignals {
     pub prompt: RwSignal<Option<crate::ui::toolbar::BarPrompt>>,
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection.
-    pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
+    pub selection_words: RwSignal<Option<ambre_core::Count<crate::message::Words>>>,
     /// The block of a caret with no selection, in the flow, which the head of
     /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
     /// nothing in focus (`PROSE-UI-327`).
@@ -161,7 +161,7 @@ impl ProseSignals {
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
             page_write: RwSignal::new(None),
-            mode: RwSignal::new(crate::events::EditMode::Editing),
+            mode: RwSignal::new(crate::message::EditMode::Editing),
             text_write: RwSignal::new(None),
             selection: RwSignal::new(None),
             fonts: RwSignal::new(None),
@@ -211,16 +211,16 @@ impl ProseSignals {
     }
 
     /// Take in the history's availability from a Prose
-    /// [`UndoState`](crate::events::ProseEvent::UndoState). Every other event
+    /// [`UndoState`](crate::message::ProseEvent::UndoState). Every other event
     /// leaves it as it was (`UNDO-006`).
     pub fn mirror_event<
-        S: ambre_bus::Embed<crate::events::ProseEvent>,
+        S: ambre_bus::Embed<crate::message::ProseEvent>,
         P: ambre_bus::ChannelPlane,
     >(
         &self,
         ev: &ambre_bus::UiEvent<S, P>,
     ) {
-        if let Some(crate::events::ProseEvent::UndoState { undo, redo }) = ev.viewport_event() {
+        if let Some(crate::message::ProseEvent::UndoState { undo, redo }) = ev.viewport_event() {
             self.history.set(History {
                 undo: *undo,
                 redo: *redo,

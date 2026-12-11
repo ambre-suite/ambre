@@ -12,8 +12,8 @@
 use ambre_core::index::Pos;
 use std::hint::black_box;
 
-use ambre_prose::events::ProseEvent;
 use ambre_prose::logic::ProseState;
+use ambre_prose::message::ProseEvent;
 use ambre_prose::message::{DocChar, ProseCommand};
 use criterion::{Criterion, criterion_group, criterion_main};
 

@@ -1,6 +1,7 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, CursorPosition, ProseCommand, tree_id};
+use crate::events::tree_id;
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand};
 use ambre_core::FixedBytes;
 use ambre_core::authorship::PeerEntry;
 use ambre_core::id::{Id, User};

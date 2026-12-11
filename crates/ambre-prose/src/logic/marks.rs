@@ -17,11 +17,10 @@ use loro::TreeID;
 use loro::LoroValue;
 
 use crate::doc;
-use crate::events::{
-    ActiveMarks, BlockId, BlockType, ProseEvent, ProseOutcome, ProseRefusal, TriState, tree_id,
-};
+use crate::events::{ProseOutcome, tree_id};
 use crate::mark::{self, MarkRoot};
 use crate::message::SelectionValues;
+use crate::message::{ActiveMarks, BlockId, BlockType, ProseEvent, ProseRefusal, TriState};
 use crate::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
 use ambre_commands::Reading;
 use ambre_core::{PrintLength, Pt};
@@ -419,8 +418,8 @@ struct ValueFold {
     font_size: Fold<Option<ambre_core::FontSize>>,
     color: Fold<Option<ambre_core::Rgba>>,
     highlight: Fold<Option<ambre_core::Rgba>>,
-    align: Fold<crate::events::Align>,
-    line_height: Fold<Option<crate::events::LineHeight>>,
+    align: Fold<crate::message::Align>,
+    line_height: Fold<Option<crate::message::LineHeight>>,
     indent_left: Fold<PrintLength<Pt>>,
     indent_first: Fold<PrintLength<Pt>>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
@@ -434,7 +433,7 @@ impl ValueFold {
             font_size: self.font_size.reading(None),
             color: self.color.reading(None),
             highlight: self.highlight.reading(None),
-            align: self.align.reading(crate::events::Align::Left),
+            align: self.align.reading(crate::message::Align::Left),
             line_height: self.line_height.reading(None),
             indent_left: self.indent_left.reading(PrintLength::<Pt>::ZERO),
             indent_first: self.indent_first.reading(PrintLength::<Pt>::ZERO),
@@ -499,12 +498,12 @@ impl MarkFold {
     /// its kind.
     fn take_block(
         &mut self,
-        paragraph: &crate::events::ParagraphStyle,
+        paragraph: &crate::message::ParagraphStyle,
         kind: Option<crate::message::ParagraphKind>,
     ) {
         let v = &mut self.values;
         v.align = std::mem::take(&mut v.align)
-            .with(paragraph.align.unwrap_or(crate::events::Align::Left));
+            .with(paragraph.align.unwrap_or(crate::message::Align::Left));
         v.line_height = std::mem::take(&mut v.line_height).with(paragraph.line_height);
         v.indent_left = std::mem::take(&mut v.indent_left)
             .with(paragraph.indent_left.unwrap_or(PrintLength::<Pt>::ZERO));

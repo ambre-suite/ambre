@@ -3,7 +3,7 @@ use ambre_client_core::docfile::{AMBRE_VERSION, HEADER_LEN};
 use ambre_core::index::{Pos, Span};
 
 use super::*;
-use crate::events::ProseCommand;
+use crate::message::ProseCommand;
 
 fn doc_id() -> Id<Document> {
     Id::<Document>::from_bytes([

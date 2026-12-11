@@ -3,8 +3,9 @@
 
 use super::column;
 use super::highlight::{Highlight, HighlightKind, answered_span};
-use crate::events::{BlockId, Page, TocEntry, tree_id};
+use crate::events::tree_id;
 use crate::layout::run::ShapedLayout;
+use crate::message::{BlockId, Page, TocEntry};
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::state::ProseUiState;
 use ambre_core::index::{Len, Pos};
@@ -194,7 +195,7 @@ impl ProseUiState {
             };
         for thread in &self.comments {
             if let Some(block) = thread.anchor_block
-                && thread.orphaned == crate::events::AnchorState::Anchored
+                && thread.orphaned == crate::message::AnchorState::Anchored
                 && thread.resolved == ambre_core::ThreadState::Open
             {
                 push(
@@ -207,8 +208,8 @@ impl ProseUiState {
         }
         for suggestion in &self.suggestions {
             let kind = match suggestion.kind {
-                crate::events::SuggestionKind::Insertion => HighlightKind::Insertion,
-                crate::events::SuggestionKind::Deletion => HighlightKind::Deletion,
+                crate::message::SuggestionKind::Insertion => HighlightKind::Insertion,
+                crate::message::SuggestionKind::Deletion => HighlightKind::Deletion,
             };
             for span in &suggestion.spans {
                 push(span.block_id, kind, span.start, span.end);

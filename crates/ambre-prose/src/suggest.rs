@@ -14,10 +14,11 @@ use ambre_core::index::{Pos, Span};
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
 use crate::doc;
-use crate::events::{Suggestion, SuggestionKind, SuggestionSpan, block_id};
+use crate::events::block_id;
 use crate::logic::Roots;
 use crate::mark::MarkRoot;
 use crate::message::MarkKey;
+use crate::message::{Suggestion, SuggestionKind, SuggestionSpan};
 
 /// The mark key of suggestion `id`.
 #[must_use]

@@ -1,5 +1,5 @@
-use crate::events::HeadingLevel;
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
 use crate::message::{BlockInit, CursorPosition};
 use ambre_core::index::Pos;
 use ambre_core::{Px, View};

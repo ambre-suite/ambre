@@ -1,7 +1,7 @@
 //! The format bar over a selection, the mode chip of the status bar, and
 //! the glyph each command of the page declares.
 
-use crate::events::TriState;
+use crate::message::TriState;
 use crate::ui::annotate::AnnotationIntent;
 use crate::ui::toolbar::state_of;
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
@@ -288,7 +288,7 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
             signals.intent.set(Some(intent));
         }
     });
-    let suggesting = move || signals.mode.get() == crate::events::EditMode::Suggesting;
+    let suggesting = move || signals.mode.get() == crate::message::EditMode::Suggesting;
     let words = move || {
         if suggesting() {
             ambre_commands::tr!("Suggesting", "Suggestion")

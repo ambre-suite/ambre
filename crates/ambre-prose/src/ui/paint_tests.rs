@@ -1,6 +1,6 @@
-use crate::events::HeadingLevel;
 use crate::layout::run::RunChar;
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{PrintLength, Pt};
 
@@ -11,10 +11,9 @@ use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Color, DocumentWalk};
 
 use super::{PagePalette, PageView, PageWalk};
-use crate::events::{
-    BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor, block_id, tree_id,
-};
+use crate::events::{block_id, tree_id};
 use crate::logic::ProseState;
+use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor};
 use crate::ui::cache::{Builds, RunCache, RunKey};
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, down, laid_out};
@@ -148,7 +147,7 @@ fn a_finished_pdf_is_handed_to_the_browser_and_nothing_else() {
         ambre_client_core::ExportExtension::Pdf,
     );
     let bytes = ambre_core::Payload::<ambre_client_core::FileBytes>::new(b"%PDF-1.7".to_vec());
-    ui.apply_event(&crate::events::ProseEvent::Interop(
+    ui.apply_event(&crate::message::ProseEvent::Interop(
         InteropAnswer::ExportReady {
             file: ExportedFile {
                 filename: filename.clone(),
@@ -426,10 +425,10 @@ fn a_page_carries_its_bands_and_its_footnotes_below_a_separator() {
     state.load_faces(&crate::layout::fonts::shipped_faces());
     let body = append(&mut state, BlockInit::Paragraph, "Body text with a note.");
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header block");
     state.handle_command(ProseCommand::InsertText {
@@ -805,7 +804,7 @@ fn a_draft_in_a_header_is_drawn_before_the_document_answers() {
     state.load_faces(&crate::layout::fonts::shipped_faces());
     append(&mut state, BlockInit::Paragraph, "Body");
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header block");
     let mut ui = view_of(&mut state);
@@ -868,7 +867,7 @@ fn a_draft_in_a_cell_is_drawn_before_the_document_answers() {
         widest <= f64::from(text_width.get()) + 0.5,
         "at the column's width"
     );
-    let (pieces, _) = ui.pieces(Pos::<crate::events::Page>::new(0));
+    let (pieces, _) = ui.pieces(Pos::<crate::message::Page>::new(0));
     let grown = pieces
         .iter()
         .find_map(|piece| piece.table.clone())
@@ -1146,7 +1145,7 @@ fn a_cell_fill_goes_under_the_selection_and_a_print_still_fills_it() {
     assert!(fill < selected && selected < text);
 
     let mut printed = RecordingSurface::new();
-    ui.print_page(&mut printed, Pos::<crate::events::Page>::ZERO);
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
     assert_eq!(
         printed.count(filled),
         Count::<ambre_draw::testing::Ops>::of(1),
@@ -1279,7 +1278,7 @@ fn the_paragraph_a_split_opens_is_drawn_before_the_answer() {
     ui.apply_layout(shaped);
     let first = first_block(&ui);
     let top_of_second = |ui: &ProseUiState| {
-        let pieces = ui.pieces(Pos::<crate::events::Page>::new(0)).0;
+        let pieces = ui.pieces(Pos::<crate::message::Page>::new(0)).0;
         let at = pieces
             .iter()
             .position(|piece| {
@@ -1311,7 +1310,7 @@ fn the_paragraph_a_split_opens_is_drawn_before_the_answer() {
     // The document answers with the block it minted: the text typed
     // into it is drawn there, and the caret with it.
     let minted = BlockId::new(ambre_core::PeerId::new(9), ambre_core::OpCounter::new(9));
-    ui.apply_event(&crate::events::ProseEvent::BlockSplit {
+    ui.apply_event(&crate::message::ProseEvent::BlockSplit {
         source: first,
         new_block: minted,
     });
@@ -1343,7 +1342,7 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
         new_block: None,
     });
     let minted = BlockId::new(ambre_core::PeerId::new(9), ambre_core::OpCounter::new(9));
-    ui.apply_event(&crate::events::ProseEvent::BlockSplit {
+    ui.apply_event(&crate::message::ProseEvent::BlockSplit {
         source: first,
         new_block: minted,
     });
@@ -1355,7 +1354,7 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
     );
     shape(&mut ui);
     let at = ui
-        .pieces(Pos::<crate::events::Page>::new(0))
+        .pieces(Pos::<crate::message::Page>::new(0))
         .1
         .expect("the new paragraph is drawn");
     let run = ui.ghost().expect("shaped").run.clone();
@@ -1365,7 +1364,7 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
         + run.data().indent()
         + Px::<Doc>::new(caret.x0 as f32)
         + Px::<Doc>::new(0.5);
-    let y = ui.column.page_top_y(Pos::<crate::events::Page>::new(0))
+    let y = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
         + layout.body_top()
         + at.top
         + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
@@ -1394,7 +1393,7 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
 /// The screen point of offset `at` in the text of `block`, a cell of
 /// the table drawn on page 0.
 fn cell_point(ui: &ProseUiState, block: BlockId, at: u32) -> (f32, f32) {
-    let (pieces, _) = ui.pieces(Pos::<crate::events::Page>::new(0));
+    let (pieces, _) = ui.pieces(Pos::<crate::message::Page>::new(0));
     let piece = pieces
         .iter()
         .find(|piece| piece.table.is_some())
@@ -1419,7 +1418,7 @@ fn cell_point(ui: &ProseUiState, block: BlockId, at: u32) -> (f32, f32) {
         + run.data().indent()
         + Px::<Doc>::new(caret.x0 as f32)
         + Px::<Doc>::new(0.5);
-    let y = ui.column.page_top_y(Pos::<crate::events::Page>::new(0))
+    let y = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
         + layout.body_top()
         + piece.fragment.top
         + frame.text_y
@@ -1507,13 +1506,13 @@ fn a_press_in_a_stale_cell_draft_lands_where_it_was_drawn() {
     );
 }
 
-fn thread(block: BlockId, start: u32, end: u32) -> crate::events::CommentThread {
-    crate::events::CommentThread {
+fn thread(block: BlockId, start: u32, end: u32) -> crate::message::CommentThread {
+    crate::message::CommentThread {
         comment_id: Id::mint(),
         anchor_block: Some(block),
         anchor_start: Pos::<DocChar>::new(start),
         anchor_end: Pos::<DocChar>::new(end),
-        orphaned: crate::events::AnchorState::Anchored,
+        orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
         replies: Vec::new(),
     }
@@ -1540,7 +1539,7 @@ fn a_thread_the_logic_thread_sends_is_painted_over_its_range_and_no_other() {
     let id = first_block(&ui);
     let comment = palette().highlight(HighlightKind::Comment);
     assert!(tints(&paint(&mut ui), comment).is_empty());
-    ui.apply_event(&crate::events::ProseEvent::CommentsUpdated {
+    ui.apply_event(&crate::message::ProseEvent::CommentsUpdated {
         threads: vec![thread(id, 4, 9)],
     });
     let surface = paint(&mut ui);
@@ -1562,7 +1561,7 @@ fn two_overlapping_threads_are_both_painted() {
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     ui.apply_layout(shaped);
     let id = first_block(&ui);
-    ui.apply_event(&crate::events::ProseEvent::CommentsUpdated {
+    ui.apply_event(&crate::message::ProseEvent::CommentsUpdated {
         threads: vec![thread(id, 2, 10), thread(id, 6, 14)],
     });
     let surface = paint(&mut ui);
@@ -1629,7 +1628,7 @@ fn a_misspelled_word_is_drawn_with_a_wave_and_no_tint() {
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     ui.apply_layout(shaped);
     let id = first_block(&ui);
-    ui.apply_event(&crate::events::ProseEvent::Misspelled {
+    ui.apply_event(&crate::message::ProseEvent::Misspelled {
         block_id: id,
         ranges: vec![Span::<DocChar>::new(
             Pos::<DocChar>::new(5),
@@ -1685,7 +1684,7 @@ proptest::proptest! {
         ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(f64::from(zoom));
         crate::ui::tests::follow(&mut ui, &mut state);
         proptest::prop_assert_eq!(ui.shown_flow(), ui.wanted_flow());
-        let bottom = ui.column.page_top_y(Pos::<crate::events::Page>::new(1)).get();
+        let bottom = ui.column.page_top_y(Pos::<crate::message::Page>::new(1)).get();
         ui.viewport.scroll_y = ui.column.clamp_scroll(&ui.viewport, Px::<Doc>::new(scroll * bottom));
         let id = first_block(&ui);
         ui.cursor = Some(CursorPosition {

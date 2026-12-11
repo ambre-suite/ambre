@@ -1,6 +1,7 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::events::ProseOutcome;
+use crate::message::ProseEvent;
+use crate::message::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
 use crate::message::{ExportFormat, TocNumbering};
 use crate::ui::tests::append;
 use ambre_bus::interop::InteropAnswer;

@@ -16,7 +16,8 @@ use loro::{LoroList, LoroMap, LoroText, TreeID, UpdateOptions};
 
 use crate::comment::{self, ReplySlot, Span};
 use crate::doc;
-use crate::events::{ProseEvent, ProseOutcome, ProseRefusal};
+use crate::events::ProseOutcome;
+use crate::message::{ProseEvent, ProseRefusal};
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
@@ -182,7 +183,7 @@ impl ProseState {
 
     /// Every thread, marked or orphaned, as the view lists it.
     #[must_use]
-    pub fn comments(&self) -> Vec<crate::events::CommentThread> {
+    pub fn comments(&self) -> Vec<crate::message::CommentThread> {
         comment::threads(&self.doc, &self.roots)
     }
 

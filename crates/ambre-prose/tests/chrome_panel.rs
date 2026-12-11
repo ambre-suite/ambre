@@ -17,7 +17,7 @@ use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Comment, Document, Id, Reply, User};
 use ambre_core::index::Pos;
 use ambre_prose::chrome::{self, ProseCommentsPanel, ProseSignals};
-use ambre_prose::events::{CommentReply, CommentThread, ProseEvent};
+use ambre_prose::message::{CommentReply, CommentThread, ProseEvent};
 use ambre_prose::message::{DocChar, ProseError, ProseRefusal};
 use ambre_prose::ui::annotate::{LostReply, PanelThread};
 use ambre_prose::ui::state::ProseUiState;
@@ -833,7 +833,7 @@ fn face_text(button: &web_sys::Element) -> String {
 async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::events::SuggestionKind;
+    use ambre_prose::message::SuggestionKind;
     use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
     use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
@@ -928,7 +928,7 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
 async fn the_suggestion_section_comes_first_with_two_text_actions() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::events::SuggestionKind;
+    use ambre_prose::message::SuggestionKind;
     use ambre_prose::ui::annotate::{HoveredSuggestion, ScreenRect};
     use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
@@ -1287,7 +1287,7 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
 /// region, so a folded panel never hides the mode.
 #[wasm_bindgen_test]
 async fn the_mode_chip_reads_editing_or_suggesting() {
-    use ambre_prose::events::EditMode;
+    use ambre_prose::message::EditMode;
     use ambre_prose::ui::commands::SUGGEST_CHANGES;
     let signals = ProseSignals::new();
     let root = mount_in_container(move || view! { <chrome::ProseModeChip signals=signals /> });
@@ -1344,7 +1344,7 @@ fn radio(root: &web_sys::Element, label: &str) -> web_sys::HtmlElement {
 #[wasm_bindgen_test]
 async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     use ambre_chrome::commands::Reading;
-    use ambre_prose::events::{Align, ListStyle, ParagraphStyle};
+    use ambre_prose::message::{Align, ListStyle, ParagraphStyle};
     use ambre_prose::message::{HeadingLevel, ParagraphKind, SelectionValues};
     use ambre_prose::ui::panel::{self, PickedSelection, TextValue};
     let signals = ProseSignals::new();
@@ -1408,7 +1408,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     );
 
     // A pick carries the selection the view published (`PROSE-UI-281`).
-    let block = ambre_prose::events::BlockId::new(
+    let block = ambre_prose::message::BlockId::new(
         ambre_core::PeerId::new(1),
         ambre_core::OpCounter::new(0),
     );

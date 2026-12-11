@@ -1,7 +1,7 @@
-use crate::events::HeadingLevel;
-use crate::events::{BlockInit, ProseCommand};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
+use crate::message::{BlockInit, ProseCommand};
 use ambre_core::Validated;
 use ambre_core::index::{Pos, Span};
 
@@ -15,7 +15,7 @@ fn a_marked_run_prints_its_text_by_length_alone() {
 }
 
 /// A document of three root paragraphs holding `texts`.
-fn document_of(texts: &[&str]) -> (ProseState, Vec<crate::events::BlockId>) {
+fn document_of(texts: &[&str]) -> (ProseState, Vec<crate::message::BlockId>) {
     let mut state = ProseState::new().expect("a document is built");
     let first = state.root_blocks()[0];
     let mut ids = vec![first];
@@ -140,9 +140,9 @@ fn enter_at_the_end_of_a_heading_opens_a_body_paragraph() {
     });
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: heading,
-        style: crate::events::ParagraphStyle {
-            align: Some(crate::events::Align::Center),
-            ..crate::events::ParagraphStyle::default()
+        style: crate::message::ParagraphStyle {
+            align: Some(crate::message::Align::Center),
+            ..crate::message::ParagraphStyle::default()
         },
     });
     state.handle_command(ProseCommand::SplitBlock {
@@ -152,7 +152,7 @@ fn enter_at_the_end_of_a_heading_opens_a_body_paragraph() {
     let body = state.root_blocks()[2];
     assert_eq!(
         state.block_type_of(&body),
-        Some(crate::events::BlockType::Paragraph)
+        Some(crate::message::BlockType::Paragraph)
     );
     assert_eq!(state.heading_level_of(&body), None);
     let style = state.paragraph_style_of(&body);
@@ -164,7 +164,7 @@ fn enter_at_the_end_of_a_heading_opens_a_body_paragraph() {
     );
     assert_eq!(
         state.block_type_of(&heading),
-        Some(crate::events::BlockType::Heading)
+        Some(crate::message::BlockType::Heading)
     );
 }
 
@@ -197,7 +197,7 @@ fn a_split_leaves_the_text_the_two_paragraphs_carry_between_them() {
         .display
         .iter()
         .find_map(|e| match e {
-            crate::events::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
+            crate::message::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
             _ => None,
         })
         .expect("the split names the new block");
@@ -226,9 +226,9 @@ fn the_new_paragraph_carries_the_sources_type_and_style() {
     });
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: heading,
-        style: crate::events::ParagraphStyle {
-            align: Some(crate::events::Align::Center),
-            ..crate::events::ParagraphStyle::default()
+        style: crate::message::ParagraphStyle {
+            align: Some(crate::message::Align::Center),
+            ..crate::message::ParagraphStyle::default()
         },
     });
     let outcome = state.handle_command(ProseCommand::SplitBlock {
@@ -239,7 +239,7 @@ fn the_new_paragraph_carries_the_sources_type_and_style() {
         .display
         .iter()
         .find_map(|e| match e {
-            crate::events::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
+            crate::message::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
             _ => None,
         })
         .expect("the split names the new block");
@@ -249,7 +249,7 @@ fn the_new_paragraph_carries_the_sources_type_and_style() {
     );
     assert_eq!(
         state.paragraph_style_of(&new_block).align,
-        Some(crate::events::Align::Center)
+        Some(crate::message::Align::Center)
     );
     assert_eq!(
         state.heading_level_of(&new_block),
@@ -269,7 +269,7 @@ fn a_deletion_that_empties_the_tree_keeps_one_block() {
 /// A block that carries no body was never emptied by a text deletion.
 #[test]
 fn a_deletion_crossing_a_table_leaves_the_table_standing() {
-    use crate::events::BlockType;
+    use crate::message::BlockType;
     let (mut state, ids) = document_of(&["hello"]);
     let table = state
         .insert_for_test(None, BlockType::Table)
@@ -316,7 +316,7 @@ fn a_split_carries_the_marks_of_the_text_it_moves() {
         .display
         .iter()
         .find_map(|e| match e {
-            crate::events::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
+            crate::message::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
             _ => None,
         })
         .expect("the split names the new block");
@@ -348,7 +348,7 @@ fn a_mark_across_the_cut_reaches_both_halves() {
         .display
         .iter()
         .find_map(|e| match e {
-            crate::events::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
+            crate::message::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
             _ => None,
         })
         .expect("the split names the new block");
@@ -408,7 +408,7 @@ fn a_split_code_block_carries_its_language() {
         .display
         .iter()
         .find_map(|e| match e {
-            crate::events::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
+            crate::message::ProseEvent::BlockSplit { new_block, .. } => Some(*new_block),
             _ => None,
         })
         .expect("the split names the new block");

@@ -11,9 +11,10 @@ use loro::{LoroDoc, LoroValue, TextDelta};
 
 use crate::comment::text_blocks;
 use crate::doc;
-use crate::events::{LinkSpan, block_id};
+use crate::events::block_id;
 use crate::logic::Roots;
 use crate::mark::MarkRoot;
+use crate::message::LinkSpan;
 use ambre_core::crdt::CrdtName as _;
 
 /// Every run of a link mark, in document order. Two runs side by side with

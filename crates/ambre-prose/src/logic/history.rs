@@ -11,7 +11,8 @@ use loro::event::Diff;
 use loro::{ContainerID, Frontiers, LoroDoc, TextDelta, TreeExternalDiff, TreeID};
 
 use crate::doc;
-use crate::events::{BlockId, block_id};
+use crate::events::block_id;
+use crate::message::BlockId;
 use ambre_core::crdt::CrdtName as _;
 
 /// The block and the code-point offset an undo or a redo just changed, from

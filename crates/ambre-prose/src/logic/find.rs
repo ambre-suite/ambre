@@ -14,9 +14,8 @@ use ambre_core::index::{Len, Pos, Span};
 use loro::TreeID;
 
 use crate::doc;
-use crate::events::{
-    FindMatch, FindOptions, ProseEvent, ProseOutcome, ProseRefusal, block_id, tree_id,
-};
+use crate::events::{ProseOutcome, block_id, tree_id};
+use crate::message::{FindMatch, FindOptions, ProseEvent, ProseRefusal};
 
 use super::ProseState;
 
@@ -104,7 +103,7 @@ impl ProseState {
         let Some(query) = query else {
             return self.find_close();
         };
-        if query.options.pattern == crate::events::PatternKind::Regex {
+        if query.options.pattern == crate::message::PatternKind::Regex {
             return ProseOutcome::refused(ProseRefusal::FindRefused(FindRefusal::RegexUnbuilt));
         }
         let matches = self.find_all(&query);

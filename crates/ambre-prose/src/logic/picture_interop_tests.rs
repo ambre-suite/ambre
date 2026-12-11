@@ -18,8 +18,8 @@ use ambre_docx::model::{
 };
 
 use super::ProseState;
-use crate::events::ProseEvent;
 use crate::logic::tests::{hash_of, png};
+use crate::message::ProseEvent;
 use crate::message::{
     BlockType, ConversionReport, ExportFormat, ImportFormat, MediaRequest, ProseCommand,
     ProseConstruct, ProseImport,

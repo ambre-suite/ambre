@@ -3,8 +3,8 @@ use ambre_core::FixtureGen;
 use ambre_core::index::{Len, Pos};
 
 use super::{ProseFixture, build_styled_document};
-use crate::events::ProseCommand;
 use crate::logic::ProseState;
+use crate::message::ProseCommand;
 
 #[test]
 fn the_shape_counts_the_blocks_and_the_characters() {

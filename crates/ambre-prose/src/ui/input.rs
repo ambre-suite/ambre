@@ -14,7 +14,7 @@ use ambre_core::index::{Delta, Pos, Span};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
-use crate::events::{ProseCommand, TextEdit};
+use crate::message::{ProseCommand, TextEdit};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
 use crate::ui::zoom::ZoomStep;

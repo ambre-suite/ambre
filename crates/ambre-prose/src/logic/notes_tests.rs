@@ -1,7 +1,8 @@
 use super::*;
 use crate::events::ProseOutcome;
-use crate::events::{BlockId, BlockInit, FootnoteCall, FootnoteEntry, ProseCommand, block_id};
+use crate::events::block_id;
 use crate::message::DocChar;
+use crate::message::{BlockId, BlockInit, FootnoteCall, FootnoteEntry, ProseCommand};
 use ambre_core::index::Span;
 use ambre_core::{Authored, Instant, Ordinal};
 
@@ -305,7 +306,7 @@ fn an_entry_is_a_note_by_its_declared_kind_and_by_nothing_else() {
 fn a_note_is_refused_in_a_band_and_the_refusal_is_reported() {
     let (mut state, _) = document(ambre_core::PeerId::new(1), &["body"]);
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let footer = doc::read_bands(state.document(), state.roots())
         .footer

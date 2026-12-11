@@ -12,9 +12,8 @@ use loro::{LoroValue, TreeID};
 
 use crate::count;
 use crate::doc;
-use crate::events::{
-    BlockType, HeadingLevel, ProseEvent, ProseOutcome, TableOfContents, TocNumbering, block_id,
-};
+use crate::events::{ProseOutcome, block_id};
+use crate::message::{BlockType, HeadingLevel, ProseEvent, TableOfContents, TocNumbering};
 use crate::toc;
 
 use super::ProseState;
@@ -117,7 +116,7 @@ impl ProseState {
     /// The entries one table of contents lists in the layout on hand, for a
     /// test and for the view's own reads (`PROSE-FEAT-003`).
     #[must_use]
-    pub fn table_of_contents(&self, id: &crate::events::BlockId) -> Option<TableOfContents> {
+    pub fn table_of_contents(&self, id: &crate::message::BlockId) -> Option<TableOfContents> {
         let blocks = self
             .paginator
             .as_ref()
@@ -168,7 +167,7 @@ impl ProseState {
 
     /// The five figures as they stand.
     #[must_use]
-    pub fn word_count(&self) -> crate::events::WordCount {
+    pub fn word_count(&self) -> crate::message::WordCount {
         self.word_count
     }
 }

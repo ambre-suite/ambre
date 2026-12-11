@@ -1,7 +1,8 @@
 use super::*;
-use crate::events::HeadingLevel;
-use crate::events::{BlockId, BlockInit, ProseCommand, ResolvedCrossRef, tree_id};
+use crate::events::tree_id;
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
+use crate::message::{BlockId, BlockInit, ProseCommand, ResolvedCrossRef};
 use ambre_core::index::Span;
 
 /// A heading "Intro", a paragraph, and a second heading "Details".
@@ -222,7 +223,7 @@ fn following_a_reference_reveals_its_target_and_writes_nothing() {
         outcome.display,
         vec![ProseEvent::RevealBlock {
             block: ids[2],
-            page: Pos::<crate::events::Page>::ZERO,
+            page: Pos::<crate::message::Page>::ZERO,
         }]
     );
     assert!(outcome.update.is_none());

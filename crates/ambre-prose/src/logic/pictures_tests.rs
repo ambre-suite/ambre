@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::BlockId;
 use crate::logic::tests::{arrive, arrive_decoded, hash_of, png, serve_decodes};
+use crate::message::BlockId;
 use crate::message::{PictureShown, ProseCommand};
 use ambre_core::{Px, Size};
 
@@ -93,7 +93,7 @@ fn an_insertion_under_a_cell_or_a_list_item_is_refused_and_named() {
     state.handle_command(ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(first),
-        init: crate::events::BlockInit::ListItem {
+        init: crate::message::BlockInit::ListItem {
             style: crate::message::ListStyle::Bullet,
         },
         style_id: None,

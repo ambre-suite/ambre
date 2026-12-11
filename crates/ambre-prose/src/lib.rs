@@ -27,7 +27,7 @@ pub mod comment;
 pub mod count;
 /// The persisted containers, their keys, and the reads the engine takes.
 pub mod doc;
-/// The IPC contract, re-exported from `message`, plus the outcome of one command.
+/// The outcome of one command, and the renames between a block id and a CRDT id.
 pub mod events;
 /// Import and export through the intermediate form.
 pub mod interop;
@@ -65,5 +65,6 @@ pub mod ui;
 /// The stored record of a cross reference and the value it shows.
 pub mod xref;
 
-pub use events::{ProseCommand, ProseEvent, ProseOutcome};
+pub use events::ProseOutcome;
 pub use logic::ProseState;
+pub use message::{ProseCommand, ProseEvent};

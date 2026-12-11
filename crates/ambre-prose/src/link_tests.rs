@@ -1,12 +1,12 @@
-use crate::events::{BlockInit, LinkSpan, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{BlockInit, LinkSpan, ProseCommand, ProseEvent};
 use crate::ui::tests::append;
 use ambre_core::index::{Pos, Span};
 
 fn mark(
     state: &mut ProseState,
-    block: crate::events::BlockId,
+    block: crate::message::BlockId,
     range: (u32, u32),
     key: &str,
     value: &str,
