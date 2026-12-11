@@ -31,7 +31,7 @@ pub(crate) use ambre_crdt::{FieldValues, Fields};
 pub use ambre_prose_form::StoredLevel;
 
 pub use anchors::CARRIER;
-pub(crate) use anchors::{Anchor, anchors, flow};
+pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
 pub use bands::{Band, Bands, read_bands};
 pub(crate) use bands::{BandAlign, is_aside, is_band, is_note};
 #[cfg(any(test, feature = "fixtures"))]
@@ -62,12 +62,13 @@ pub(crate) use table::merged_read;
 pub(crate) use table::{Region, col_widths, col_widths_read, regions};
 #[cfg(test)]
 pub(crate) use tree::is_hidden;
+pub use tree::{BlockRef, block_type_of, style_of};
+pub(crate) use tree::{Live, block_id, live, live_children, live_roots};
 pub(crate) use tree::{
     TocSettings, attrs_at, attrs_read, children_of, create_block, grow_root, grown_empty_roots,
     heading_level_of, hide_block, hiding, is_ancestor_of, list_style_of, nesting_allows, node_of,
     roots, seed, toc_settings,
 };
-pub use tree::{block_type_of, style_of};
 pub(crate) use values::{read_bool, read_i64, read_string};
 pub use values::{read_locale, read_title, read_updated_at};
 

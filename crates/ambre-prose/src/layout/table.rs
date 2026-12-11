@@ -253,8 +253,13 @@ fn cell_blocks(
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Cell,
     };
-    for child in doc::children_of(tree, Some(*cell)) {
-        walk(measurer, &scope, &child, &mut stacked);
+    // The cell is checked once, and the walk below it reads each block in one
+    // lookup (`PROSE-140`).
+    let Some(cell) = doc::live(tree, cell) else {
+        return stacked;
+    };
+    for child in doc::live_children(tree, Some(cell)) {
+        walk(measurer, &scope, child, &mut stacked);
     }
     stacked
 }

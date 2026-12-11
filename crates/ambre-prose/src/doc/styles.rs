@@ -5,7 +5,7 @@ use super::Fields;
 use super::containers::{fields_of, map_at};
 use super::error::{RefusalCause, WriteError};
 use super::keys::{LineHeightKey, NodeKey};
-use super::tree::node_of;
+use super::tree::{BlockRef, block_fields};
 use super::values::{read_bool, read_f64, read_i64, read_pt};
 use crate::message::{
     Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, ParagraphStyle,
@@ -13,7 +13,7 @@ use crate::message::{
 };
 use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt};
-use loro::{LoroTree, TreeID};
+use loro::LoroTree;
 
 /// How far the built-in quote sets a paragraph in from the left, when the
 /// paragraph names no left indent of its own.
@@ -168,8 +168,8 @@ pub(crate) fn changed_paragraph_style(
 /// The paragraph style a block carries. An absent key is an unset property, and
 /// the default is what the cascade resolves (`PROSE-096`).
 #[must_use]
-pub fn read_paragraph_style(tree: &LoroTree, id: &TreeID) -> ParagraphStyle {
-    let Some(node) = node_of(tree, id) else {
+pub fn read_paragraph_style(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
+    let Some(node) = block_fields(tree, id) else {
         return ParagraphStyle::default();
     };
     ParagraphStyle {

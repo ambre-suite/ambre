@@ -33,10 +33,13 @@ pub fn compute_word_count(document: &LoroDoc, roots: &Roots) -> WordCount {
     // The flow starts at the body roots, so a band is never counted. It is
     // walked with a stack of its own, whatever the depth a peer gave the
     // tree (`PROSE-140`).
-    for id in doc::flow(&tree) {
-        let has_body = doc::block_type_of(&tree, &id).is_some_and(|t| t.has_body());
+    for block in doc::live_flow(&tree) {
+        let has_body = doc::block_type_of(&tree, &block).is_some_and(|t| t.has_body());
         if has_body {
-            add_block(&doc::get_block_text(document, &id).to_string(), &mut count);
+            add_block(
+                &doc::get_block_text(document, &block.id()).to_string(),
+                &mut count,
+            );
         }
     }
     count

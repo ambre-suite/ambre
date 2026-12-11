@@ -9,7 +9,7 @@ use crate::message::{
 };
 use ambre_core::{Doc, Px};
 use ambre_core::{PrintLength, Pt, Weight};
-use loro::{LoroTree, TreeID};
+use loro::LoroTree;
 use parley::LineHeight;
 
 /// The style one block is measured in.
@@ -48,7 +48,7 @@ impl EffectiveStyle {
     pub fn resolve(
         defaults: &doc::DocDefaults,
         tree: &LoroTree,
-        id: &TreeID,
+        id: &impl doc::BlockRef,
         weight: Weight,
     ) -> Self {
         let paragraph = doc::read_paragraph_style(tree, id);

@@ -10,8 +10,8 @@ name: CI
 # Three lanes (`ambre-spec-testing.md section 7`), each with its duration
 # budget (`ambre-spec-budgets.md section 7`):
 #
-# * the fast lane, every event: `lint`, `test-native`, `test-wasm`, `test-db`,
-#   `deny`, `proverif` and `size`. A push of a branch other than `main` runs
+# * the fast lane, every event: `lint`, `test-native`, `test-sim`, `test-wasm`,
+#   `test-db`, `deny`, `proverif` and `size`. A push of a branch other than `main` runs
 #   it alone. A push also runs `commits`, which reads the commits it brings.
 # * the full lane: the fast lane plus `fuzz`, `instructions`,
 #   `test-db-cluster`, `test-browser` and `reproducible`. A push of `main`, a pull
@@ -430,6 +430,36 @@ jobs:
       - name: Disk space
         if: always()
         run: df -h / && du -sh target
+      - name: Prune the cache
+        if: env.CACHE_WRITE == 'true'
+        run: just ci-cache prune
+
+  # The call simulation of `ambre-sfu`, out of `test-native`. It spends CPU
+  # alone, and the guard of `CALL-053` runs it again in two more processes. On
+  # the runner of `test-native` it took 311 s of a 17 min job, the longest of
+  # the fast lane. On a runner of its own it runs beside the host tier.
+  test-sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: just
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: test-sim
+          prefix-key: v1-rust
+          workspaces: '. -> .rust-cache-cleans-nothing'
+          cache-targets: false
+          cache-directories: target
+          save-if: ${{ env.CACHE_WRITE == 'true' }}
+      - name: Date the std sources
+        run: just ci-cache pin-std
+      - run: just test-sim
       - name: Prune the cache
         if: env.CACHE_WRITE == 'true'
         run: just ci-cache prune

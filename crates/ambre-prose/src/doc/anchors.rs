@@ -2,7 +2,7 @@
 //! on its carrier character.
 
 use super::containers::{blocks_read, get_block_text};
-use super::tree::{block_type_of, children_of, roots};
+use super::tree::{Live, block_type_of, live_children, live_roots};
 use crate::logic::Roots;
 use crate::message::{BlockType, DocChar};
 use ambre_core::crdt::CrdtName;
@@ -22,12 +22,19 @@ pub const CARRIER: char = '\u{fffc}';
 /// tree, which is the document flow. The bands are left out.
 #[must_use]
 pub(crate) fn flow(tree: &LoroTree) -> Vec<TreeID> {
+    live_flow(tree).into_iter().map(Live::id).collect()
+}
+
+/// The blocks of [`flow`], each with the proof of the walk that reached it.
+/// The walk keeps a stack of its own, whatever the depth (`PROSE-140`).
+#[must_use]
+pub(crate) fn live_flow(tree: &LoroTree) -> Vec<Live> {
     let mut order = Vec::new();
-    let mut stack = roots(tree);
+    let mut stack = live_roots(tree);
     stack.reverse();
-    while let Some(id) = stack.pop() {
-        order.push(id);
-        let mut children = children_of(tree, Some(id));
+    while let Some(block) = stack.pop() {
+        order.push(block);
+        let mut children = live_children(tree, Some(block));
         children.reverse();
         stack.extend(children);
     }
@@ -61,10 +68,11 @@ pub(crate) fn anchors<V: Clone>(
         return Vec::new();
     };
     let mut out = Vec::new();
-    for id in flow(&tree) {
-        if !block_type_of(&tree, &id).is_some_and(BlockType::has_body) {
+    for block in live_flow(&tree) {
+        if !block_type_of(&tree, &block).is_some_and(BlockType::has_body) {
             continue;
         }
+        let id = block.id();
         let mut offset = Pos::<DocChar>::ZERO;
         for span in get_block_text(document, &id).to_delta() {
             let loro::TextDelta::Insert { insert, attributes } = span else {
