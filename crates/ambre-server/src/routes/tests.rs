@@ -95,6 +95,11 @@ pub(super) mod handler_tests {
                 axum::routing::get(routes::get_snapshot_metadata).post(routes::create_snapshot),
             )
             .route(
+                "/documents/{id}/snapshot/upload-id",
+                axum::routing::post(routes::snapshot_upload_id),
+            )
+            .route("/limits", axum::routing::get(routes::get_limits))
+            .route(
                 "/documents/{id}/snapshots/{snapshot_id}/confirm",
                 axum::routing::post(routes::confirm_snapshot),
             )
