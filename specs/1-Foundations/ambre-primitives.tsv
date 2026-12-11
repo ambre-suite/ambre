@@ -5353,3 +5353,4 @@ ambre-app | src/home.rs | crate::home | bad_notice(head) | param | &'static str	
 ambre-app | src/home.rs | crate::home | bad_notice(line) | param | String	free-text	the words a notice of the home reads after its head, which a person reads
 ambre-app | src/home.rs | crate::home | HomeState.unreadable | field | RwSignal<Option<String>>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice
 ambre-app | src/home.rs | crate::home | unreadable_names() | ret | Option<String>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice
+ambre-app | src/home.rs | crate::home | unreadable_notice(names) | param | &Option<String>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice
