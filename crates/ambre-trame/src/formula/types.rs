@@ -6,7 +6,7 @@ use std::fmt;
 use crate::message::{DefinedName, SheetName};
 use ambre_bus::{Col, Row};
 
-use crate::model::Element;
+use crate::logic::document::Element;
 
 /// The uid-anchored identities a compiled reference binds to.
 mod anchored;
@@ -616,7 +616,7 @@ impl BinOpKind {
 // Column-label conversions moved to the crate-level `columns` module (single
 // source of truth); re-exported here so existing `types::col_to_alpha` /
 // `types::alpha_to_col` call sites keep compiling.
-pub(crate) use crate::columns::{alpha_to_col, col_to_alpha};
+pub(crate) use crate::logic::document::columns::{alpha_to_col, col_to_alpha};
 
 /// The unit tests of the types module.
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! The positional references the parser produces: the engine's local sheet
 //! index, a cell, a range, and a span of whole rows or columns.
 
-use crate::columns::col_to_alpha;
+use crate::logic::document::columns::col_to_alpha;
 use ambre_bus::{CellPos, Col, Row};
 use ambre_core::index::{Axis, Numbered, Pos};
 use ambre_core::{Ordinal, OrdinalKind};

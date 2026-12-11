@@ -133,7 +133,7 @@ fn a_parse_error_reads_its_message() {
 // -- Engine uid range resolution -----------------------------------------
 
 use crate::formula::test_index::index_with;
-use crate::model::Uid;
+use crate::logic::document::Uid;
 
 fn row_uid(p: u32) -> Uid {
     Uid {

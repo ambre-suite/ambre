@@ -20,7 +20,7 @@ use ambre_bus::{Col, Row};
 use ambre_core::index::Len;
 use ambre_core::index::Pos;
 
-use crate::model::{Element, Line, SheetIndex};
+use crate::logic::document::{Element, Line, SheetIndex};
 
 use super::types::{
     AxisSpan, CellRef, CellValue, EngineSheet, Expr, FormulaError, RangeDep, SheetQualifier,

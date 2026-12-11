@@ -1466,7 +1466,7 @@ to 1322), `surface.rs` (350 to 392, 470 to 700); `ambre-app/src/platform.rs` (52
 
 ### W460 -- info -- A few client log lines print a text a peer wrote
 
-- **Where:** `crates/ambre-trame/src/model/axis.rs:1810-1817` (a key of the hiding register);
+- **Where:** `crates/ambre-trame/src/logic/document/axis.rs:1810-1817` (a key of the hiding register);
   `crates/ambre-prose/src/logic/text.rs:385-388`, `logic/marks.rs:125` (a mark key);
   `crates/ambre-bus/src/app/murmure.rs:166-168` (`Emoji` derives `Debug` over its text);
   `crates/ambre-bus/src/rest.rs:155-157` (`DraftKey`).

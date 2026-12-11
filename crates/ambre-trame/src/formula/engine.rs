@@ -19,7 +19,7 @@ use super::dag::DependencyGraph;
 use super::text::StoredForm;
 use super::types::{CellId, CellValue, EngineSheet, FormulaCtx};
 use super::vm::EvalContext;
-use crate::model::SheetIndex;
+use crate::logic::document::SheetIndex;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, SheetDateTime, TimeSpan};
 

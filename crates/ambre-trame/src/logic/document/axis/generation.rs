@@ -1,8 +1,8 @@
 //! The generation of a derived line: the key it is stored under, and the uid
 //! a derivation mints from it (`TRAME-270`).
 
-use crate::model::sheet_index::Uid;
-use crate::model::{AxisOrder, Element};
+use crate::logic::document::sheet_index::Uid;
+use crate::logic::document::{AxisOrder, Element};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::{OpenRange, Version, VersionKind};
 use blake2::{Blake2b512, Digest};

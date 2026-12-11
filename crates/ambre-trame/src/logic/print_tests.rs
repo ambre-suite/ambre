@@ -828,7 +828,7 @@ fn an_export_prints_on_the_setup_a_peer_stored() {
     let two = bob
         .sheet_order_ids()
         .into_iter()
-        .find(|id| *id != super::super::schema::default_sheet())
+        .find(|id| *id != super::super::document::schema::default_sheet())
         .expect("the second sheet");
     assert_eq!(bob.page_setup(&two), PageSetup::default());
 }

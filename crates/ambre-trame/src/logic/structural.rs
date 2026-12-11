@@ -12,7 +12,7 @@ use crate::formula::SheetQualifier;
 use crate::formula::engine::Carry;
 use crate::formula::identity::{self, AxisEdit, LineEdit};
 use crate::formula::text::{CellText, StoredForm};
-use crate::model::{Axes, CellKey, Removed};
+use crate::logic::document::{Axes, CellKey, Removed};
 use ambre_core::index::{Len, Pos, Span};
 
 impl TrameState {

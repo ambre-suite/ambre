@@ -278,7 +278,7 @@ fn a_version_9_workbook_reads_its_styles_unchanged() {
             .expect("a cell");
         // A version-9 record: the version-10 bytes of a style with no
         // grouping, less the one byte of that absent grouping.
-        let mut bytes = postcard::to_allocvec(&super::super::styles::StyleRecord {
+        let mut bytes = postcard::to_allocvec(&crate::logic::styles::StyleRecord {
             bold: ambre_core::Weight::Bold,
             italic: ambre_core::Slant::Upright,
             style: CellStyle {
@@ -388,7 +388,7 @@ fn a_version_7_workbook_reads_its_wraps_unchanged() {
         .expect("a cell");
     // A wrapped style as a version-7 build stores it: the wrap keeps the
     // byte of the word break flag (`TRAME-317`).
-    let bytes = postcard::to_allocvec(&super::super::styles::StyleRecord {
+    let bytes = postcard::to_allocvec(&crate::logic::styles::StyleRecord {
         bold: ambre_core::Weight::Regular,
         italic: ambre_core::Slant::Upright,
         style: CellStyle {

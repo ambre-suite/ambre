@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::formula::types::CellValue;
-use crate::logic::schema::{SheetContainer, SheetRoot};
+use crate::logic::document::schema::{SheetContainer, SheetRoot};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use loro::LoroValue;

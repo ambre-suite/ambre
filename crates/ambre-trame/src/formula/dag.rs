@@ -22,7 +22,7 @@ use petgraph::stable_graph::StableGraph;
 use petgraph::visit::EdgeRef;
 
 use super::types::{AxisId, CellId, EngineSheet, RangeId};
-use crate::model::SheetIndex;
+use crate::logic::document::SheetIndex;
 
 // -----------------------------------------------------------------------------
 // CycleError

@@ -1,8 +1,8 @@
 //! The element of an axis list, the register that hides an element, and the
 //! slot a line holds.
 
-use crate::model::sheet_index::{KEY_PART_LEN, Uid};
-use crate::model::{AxisOrder, ListAxis};
+use crate::logic::document::sheet_index::{KEY_PART_LEN, Uid};
+use crate::logic::document::{AxisOrder, ListAxis};
 use ambre_bus::{Col, Row};
 use ambre_core::index::Axis;
 

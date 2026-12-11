@@ -2746,7 +2746,7 @@ fn a_paste_keeps_the_zoom_and_is_one_undo_item() {
 #[test]
 fn a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item() {
     use crate::message::{FilterKind, FilterOp, HeaderRow, SortOrder};
-    let sheet = crate::logic::schema::default_sheet();
+    let sheet = crate::logic::document::schema::default_sheet();
     let writes = [
         TrameCommand::SortRange {
             sheet_id: sheet.clone(),

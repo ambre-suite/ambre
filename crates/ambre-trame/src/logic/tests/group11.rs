@@ -3,7 +3,7 @@
 // what they leave alone (`Trame sheet structure held`).
 
 use super::*;
-use crate::logic::schema::{
+use crate::logic::document::schema::{
     COL_WIDTH, MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT,
     ROW_HEIGHT, SheetContainer, SheetRoot, default_sheet,
 };

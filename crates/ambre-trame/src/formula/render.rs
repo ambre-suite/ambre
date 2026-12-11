@@ -17,9 +17,9 @@ use super::types::{
     AxisSpan, BinOpKind, CellRef, CellValue, Expr, RangeDep, SheetQualifier, SpanLines, StoredAxis,
     StoredCell, UnaryOpKind, col_to_alpha,
 };
-use crate::columns::row_label;
+use crate::logic::document::columns::row_label;
+use crate::logic::document::{Element, Uid};
 use crate::message::SheetName;
-use crate::model::{Element, Uid};
 use ambre_core::id::{Id, Sheet};
 
 // -----------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// ambre-trame/src/logic/schema.rs
+// ambre-trame/src/logic/document/schema.rs
 // CRDT container naming, the packed style bit-layout constants, and the
 // workbook's persisted schema version. Pure (free) data and functions with no
 // `TrameState` dependency; re-exported by the parent so the impl submodules
@@ -28,7 +28,7 @@ use ambre_core::schema::{
 };
 
 use crate::formula::identity::{AxisEdit, LineEdit};
-use crate::model::{AxisOrder, Uid};
+use crate::logic::document::{AxisOrder, Uid};
 use ambre_core::crdt::CrdtName as _;
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].

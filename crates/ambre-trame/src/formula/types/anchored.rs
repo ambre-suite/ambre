@@ -8,7 +8,7 @@
 //! (`trame-formula-engine`).
 
 use crate::formula::EngineSheet;
-use crate::model::{Line, SheetIndex, Uid};
+use crate::logic::document::{Line, SheetIndex, Uid};
 use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
 

@@ -18,7 +18,7 @@ use loro::event::{ContainerDiff, Diff};
 use loro::{ContainerID, LoroValue, ValueOrContainer};
 
 use super::{Axis, SheetContainer, SheetRoot};
-use crate::model::{CellKey, Element, parse_cell_key};
+use crate::logic::document::{CellKey, Element, parse_cell_key};
 
 /// The two maps a line purge reads: the cells and their styles.
 pub(super) const PURGED: [SheetRoot; 2] = [SheetRoot::Cells, SheetRoot::CellStyle];

@@ -16,7 +16,7 @@ use crate::hash::HashMap;
 use ambre_core::index::Len;
 use ambre_core::index::Pos;
 
-use crate::model::{Line, SheetIndex};
+use crate::logic::document::{Line, SheetIndex};
 
 use super::types::{
     AxisId, AxisSpan, CellBytecode, CellId, CellRef, EngineSheet, Expr, Op, RangeDep,

@@ -15,7 +15,7 @@ use super::parser::{parse_formula, resolve_refs};
 use super::text::StoredForm;
 use super::types::EngineSheet;
 use super::types::{CellBytecode, CellId, CellValue, FormulaCtx, FormulaError, SheetQualifier};
-use crate::model::SheetIndex;
+use crate::logic::document::SheetIndex;
 use ambre_core::index::Pos;
 
 /// Caches compiled bytecode and tracks stale cells for incremental compilation.

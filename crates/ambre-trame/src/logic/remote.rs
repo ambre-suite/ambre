@@ -25,7 +25,7 @@ use super::*;
 use crate::formula::ACTIVE_SHEET;
 use crate::formula::engine::Removal;
 use crate::formula::text::{CellText, StoredForm};
-use crate::model::{
+use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
 };

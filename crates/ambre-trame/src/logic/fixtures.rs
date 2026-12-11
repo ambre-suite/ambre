@@ -99,7 +99,7 @@ impl TrameState {
             out.push_str(&format!("sheet {sheet} {name}\n"));
             // One index per sheet: `self.index` tracks only the active sheet, and
             // a dump quantifies over all of them.
-            let index = crate::model::Axes::of(&self.doc, &sheet).index();
+            let index = crate::logic::document::Axes::of(&self.doc, &sheet).index();
             let engine_sheet = self.engine_sheet_by_id.get(&sheet).copied();
             // Keyed by grid position, not by stored key. The stored key carries
             // peer ids and mint counters, exactly what two documents "agreeing by
@@ -126,7 +126,7 @@ impl TrameState {
                     let (row, col) = (at.row, at.col);
                     let label = format!(
                         "{}{}",
-                        crate::columns::col_to_alpha(col),
+                        crate::logic::document::columns::col_to_alpha(col),
                         row.get().saturating_add(1)
                     );
                     let line = match engine_sheet {
@@ -641,11 +641,11 @@ fn build_formula_cascade(state: &mut TrameState) {
         // Every later column reads the one beside it and the row above, so a
         // wrong walk order changes the whole cascade rather than one cell.
         for col in 1..=CASCADE.get() {
-            let previous = crate::columns::col_to_alpha(Pos::<Col>::new(col - 1));
+            let previous = crate::logic::document::columns::col_to_alpha(Pos::<Col>::new(col - 1));
             let text = if row == 0 {
                 format!("={previous}{line}")
             } else {
-                let here = crate::columns::col_to_alpha(Pos::<Col>::new(col));
+                let here = crate::logic::document::columns::col_to_alpha(Pos::<Col>::new(col));
                 format!("={previous}{line}+{here}{row}")
             };
             cells.push((at(row, col), text));

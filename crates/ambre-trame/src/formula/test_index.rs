@@ -5,7 +5,7 @@
 
 use crate::formula::EngineSheet;
 use crate::hash::HashMap;
-use crate::model::{SheetIndex, Uid};
+use crate::logic::document::{SheetIndex, Uid};
 use ambre_core::index::Pos;
 
 /// A `SheetIndex` with `rows` materialized rows and `cols` materialized columns.

@@ -3,7 +3,7 @@ use super::super::types::SingleSheetCtx;
 use super::*;
 use crate::Row;
 use crate::formula::ACTIVE_SHEET;
-use crate::model::Uid;
+use crate::logic::document::Uid;
 use ambre_core::index::Pos;
 
 /// Bound cell at grid `(row, col)` on sheet 0.

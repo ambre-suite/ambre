@@ -2,13 +2,13 @@
 //! the formula engine, the derived caches and the tracked selection. Each
 //! command handler of the sibling modules is one slice of its `impl`.
 
-use super::schema::*;
+use super::document::schema::*;
 use super::*;
 use crate::DefinedName;
 use crate::formula::{EngineSheet, FormulaEngine, NameTarget};
 use crate::hash::{HashMap, HashSet};
+use crate::logic::document::{SheetIndex, Uid};
 use crate::message::{CellStyle, SelectionKind, SheetName, SheetNameKey};
-use crate::model::{SheetIndex, Uid};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet};
@@ -83,7 +83,7 @@ pub struct TrameState {
     pub(super) style_base: CellStyle,
     /// The whole workbook CRDT: multi-sheet schema (`trame-schema`). Cells are
     /// keyed by
-    /// stable `(row_lid, col_lid)` pairs -- see [`crate::model`].
+    /// stable `(row_lid, col_lid)` pairs -- see [`crate::logic::document`].
     pub(super) doc: LoroDoc,
     /// Position <-> stable-id cache for the **active sheet**'s rows/columns.
     /// Rebuilt by [`Self::rebuild_index`] after any import; mutated in place by
@@ -131,7 +131,7 @@ pub struct TrameState {
     /// under an element no line carries any more, as an undo of an insert
     /// leaves one. No reseed feeds them, so the engine names none of them, and the
     /// narrowed walk of a structural edit reads them here (`TRAME-280`).
-    pub(super) unplaced: HashMap<Id<Sheet>, HashSet<crate::model::CellKey>>,
+    pub(super) unplaced: HashMap<Id<Sheet>, HashSet<crate::logic::document::CellKey>>,
     /// The path a structural edit takes. Only the test of `TRAME-280` sets the
     /// reference model, which walks every formula and reseeds.
     #[cfg(test)]

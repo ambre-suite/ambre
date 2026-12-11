@@ -508,7 +508,7 @@ impl TrameState {
                 }
             }
         }
-        crate::model::Axes::of(&self.doc, sheet_id).clear();
+        crate::logic::document::Axes::of(&self.doc, sheet_id).clear();
     }
 }
 

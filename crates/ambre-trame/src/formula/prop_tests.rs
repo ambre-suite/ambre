@@ -41,7 +41,7 @@ use super::types::{
     BinOpKind, CellId, CellRef, CellValue, Expr, Op, RangeDep, RangeValue, UnaryOpKind,
 };
 use super::vm::EvalContext;
-use crate::model::Uid;
+use crate::logic::document::Uid;
 use crate::{Col, Row};
 
 // -----------------------------------------------------------------------------

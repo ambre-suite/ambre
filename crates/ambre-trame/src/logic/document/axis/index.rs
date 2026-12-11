@@ -4,9 +4,9 @@
 #[cfg(test)]
 use super::generation::{Before, parse_generation_key};
 #[cfg(test)]
-use crate::model::Element;
-use crate::model::sheet_index::{CellKey, LineRead, Uid, parse_cell_key};
-use crate::model::{
+use crate::logic::document::Element;
+use crate::logic::document::sheet_index::{CellKey, LineRead, Uid, parse_cell_key};
+use crate::logic::document::{
     AxisChange, AxisOrder, AxisView, ElementId, HiddenEdit, LayoutChange, ListAxis, SlotEdit,
 };
 use ambre_bus::{CellPos, CellRect, Col, Row};

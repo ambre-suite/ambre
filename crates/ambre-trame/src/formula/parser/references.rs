@@ -6,8 +6,8 @@ use crate::formula::types::{
     AxisSpan, CellRef, Expr, FormulaError, RangeDep, SheetQualifier, StoredAxis, StoredCell,
     alpha_to_col,
 };
+use crate::logic::document::{Element, ElementId, Uid};
 use crate::message::{DefinedName, SheetName};
-use crate::model::{Element, ElementId, Uid};
 use ambre_bus::Row;
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet};

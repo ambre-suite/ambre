@@ -40,15 +40,15 @@ use super::schema_shape::{
 };
 use crate::formula::types::NameTarget;
 use crate::logic::TrameState;
-use crate::logic::schema::{
+use crate::logic::document::Uid;
+use crate::logic::document::schema::{
     FilterKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer, SheetRoot,
 };
-use crate::model::Uid;
 use crate::{CellPos, Col};
 use ambre_core::Flag as _;
 
 /// The frozen readings, one section per `SCHEMA_VERSION`.
-const FROZEN: &str = include_str!("../../schema/readings.txt");
+const FROZEN: &str = include_str!("../../../schema/readings.txt");
 
 /// One stored value: the root it sits under, the keys down to it, and the value.
 struct Stored {
@@ -328,7 +328,7 @@ fn sheet_reading(
     let at = || index.place(key).map(|(at, _)| at);
     // A line element: a bare minted uid, or a derived uid and its element.
     let element_line = || match &stored.value {
-        LoroValue::String(value) => crate::model::Element::parse(value).map(|e| e.uid),
+        LoroValue::String(value) => crate::logic::document::Element::parse(value).map(|e| e.uid),
         _ => None,
     };
     match root {
@@ -393,11 +393,11 @@ fn sheet_reading(
             ordinal(index.row_pos(&element_line()?)?.get())
         )),
         SheetRoot::LineHidden => {
-            let key = crate::model::HidingKey::parse(key)?;
+            let key = crate::logic::document::HidingKey::parse(key)?;
             let LoroValue::Binary(bytes) = &stored.value else {
                 return None;
             };
-            let hidden = crate::model::parse_register(bytes)?;
+            let hidden = crate::logic::document::parse_register(bytes)?;
             Some(format!(
                 "session {:016x} hides {} lines, none shown",
                 key.peer().get(),
@@ -407,7 +407,7 @@ fn sheet_reading(
                     .count()
             ))
         }
-        SheetRoot::LineGen => crate::model::generation_owner(index, key),
+        SheetRoot::LineGen => crate::logic::document::generation_owner(index, key),
         SheetRoot::Merges => {
             let master = at()?;
             let end = reader.merges.get(&master)?;

@@ -1,4 +1,4 @@
-// ambre-trame/src/model/sheet_index.rs
+// ambre-trame/src/logic/document/sheet_index.rs
 // ============================================================================
 // The identity of a line, and the key of a cell.
 //

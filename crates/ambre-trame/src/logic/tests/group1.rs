@@ -3,7 +3,7 @@
 // logic-module items are reached with `super::super::` paths.
 
 use super::*;
-use crate::logic::schema::{Root, SheetContainer, SheetRoot};
+use crate::logic::document::schema::{Root, SheetContainer, SheetRoot};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
@@ -1064,7 +1064,7 @@ fn toolbar_reports_the_block_style_inside_a_merge() {
 #[test]
 fn style_beyond_the_cap_is_refused_and_not_drawn() {
     let mut state = TrameState::new();
-    let row = crate::logic::schema::MATERIALIZE_ROWS.get() + 5;
+    let row = crate::logic::document::schema::MATERIALIZE_ROWS.get() + 5;
     select(&mut state, (row, 0), (row, 0));
     let out = state.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {

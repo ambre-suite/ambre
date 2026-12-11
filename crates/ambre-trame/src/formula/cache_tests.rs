@@ -1,7 +1,7 @@
 use super::super::test_index::{indices_with, stored};
 use super::super::types::{ACTIVE_SHEET, AxisId, SingleSheetCtx};
 use super::*;
-use crate::model::Uid;
+use crate::logic::document::Uid;
 
 fn cell(row: u32, col: u32) -> CellId {
     CellId::bound(

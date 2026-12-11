@@ -1014,7 +1014,7 @@ Each story carries its finding ID, the file to touch, and the concrete action.
       collapse into `render::text::draw_layout_runs` (+ a `_decorated` variant
       for the underline/strikethrough cell paths). Guards added: `LEFT`/`RIGHT`
       reject a negative/non-finite length with `#NUM!` (`str_count_arg`, no more
-      `as usize` wrap), `Pow` surfaces NaN/inf as `#NUM!`. (`trame/src/columns.rs`,
+      `as usize` wrap), `Pow` surfaces NaN/inf as `#NUM!`. (`trame/src/logic/document/columns.rs`,
       `formula/vm.rs`, `formula/functions/builtins_a.rs`, `render/**`, `ui/**`)
 - [x] **canvas-eviction** -- `TextCache` evicts by LRU (`last_used` tick) down to
       a 75% low-water mark instead of `clear()`ing the whole map (M4). The glyph

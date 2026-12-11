@@ -4,7 +4,7 @@ use super::super::test_index::{index_with, indices_with};
 use super::super::types::ACTIVE_SHEET;
 use super::super::types::CellValue;
 use super::*;
-use crate::model::Uid;
+use crate::logic::document::Uid;
 
 fn cell(row: u32, col: u32) -> CellId {
     CellId::bound(

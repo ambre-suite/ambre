@@ -1,4 +1,4 @@
-// ambre-trame/src/model/mod.rs
+// ambre-trame/src/logic/document/mod.rs
 // ============================================================================
 // Trame document model layer (Logic thread side).
 //
@@ -13,8 +13,20 @@
 
 /// The line order of every sheet, and the only reader and writer of its lists.
 mod axis;
+/// The column-label conversions, shared by the formula engine, the logic and the UI.
+pub mod columns;
+/// The grid sizes the Logic thread and the UI share.
+pub(crate) mod dimensions;
 /// The `Line` trait that reads rows and columns the same way.
 mod line;
+/// The container names, the style layout and the persisted schema version.
+pub mod schema;
+/// The schema reading belt (`SCHEMA-017`).
+#[cfg(test)]
+mod schema_reading;
+/// The schema shape belt (`SCHEMA-018`).
+#[cfg(test)]
+mod schema_shape;
 /// The uid of a line, the key of a cell, and the parse of both.
 mod sheet_index;
 

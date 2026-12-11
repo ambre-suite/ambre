@@ -13,7 +13,7 @@
 //! outside this module cannot read the raw list and miscount a repeated uid:
 //!
 //! ```compile_fail,E0624
-//! use ambre_trame::model::AxisView;
+//! use ambre_trame::logic::document::AxisView;
 //! use ambre_bus::Row;
 //! let _view: AxisView<Row> =
 //!     AxisView::read_hiding(&loro::LoroMovableList::new(), Default::default());
@@ -22,7 +22,7 @@
 //! The struct literal is refused for the same reason:
 //!
 //! ```compile_fail
-//! use ambre_trame::model::AxisView;
+//! use ambre_trame::logic::document::AxisView;
 //! use ambre_bus::Row;
 //! let _view: AxisView<Row> = AxisView { elements: Default::default() };
 //! ```

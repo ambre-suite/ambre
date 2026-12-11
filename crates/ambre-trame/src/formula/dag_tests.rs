@@ -1,8 +1,8 @@
 use super::super::test_index::indices_with;
 use super::super::types::{ACTIVE_SHEET, AxisId, RangeEndpoint};
 use super::*;
-use crate::model::SheetIndex;
-use crate::model::Uid;
+use crate::logic::document::SheetIndex;
+use crate::logic::document::Uid;
 
 /// Bound cell at grid `(row, col)` on sheet 0, matching `index_with`'s
 /// synthetic uids (rows peer 1, cols peer 2, counter == position).

@@ -16,10 +16,6 @@
 //! The UI half is consumed by `ambre-app` and the logic half by `ambre-logic`;
 //! both link into the single WASM binary.
 
-/// The column-label conversions, shared by the formula engine, the logic and the UI.
-pub mod columns;
-/// The grid sizes the Logic thread and the UI share.
-mod dimensions;
 /// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
 pub mod formula;
 /// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
@@ -28,8 +24,6 @@ pub mod hash;
 pub mod logic;
 /// The typed messages between the UI and the Logic thread, and their value types.
 pub mod message;
-/// The stable identity of rows, columns and cells, and the line order of a sheet.
-pub mod model;
 /// The grid drawing on any `DrawSurface`, shared by the screen and the PDF export.
 pub mod render;
 /// The UI-thread half: grid state, renderer, view and command registry.
@@ -51,11 +45,11 @@ pub use crate::message::{
     VAlign, ValidationKind, ValidationOnInvalid,
 };
 pub use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
-pub use dimensions::{
+pub use logic::docfile::{export_ambre_plaintext, import_ambre_plaintext};
+pub use logic::document::dimensions::{
     BODY_LINE, CELL_PAD_Y, COL_WIDTH, LAST_COL, LAST_ROW, MAX_COL_WIDTH, MAX_ROW_HEIGHT,
     MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT, TOTAL_COLS, TOTAL_ROWS,
 };
-pub use logic::docfile::{export_ambre_plaintext, import_ambre_plaintext};
 pub use logic::{
     CaseMatch, FindOptions, MatchExtent, PrintPace, SearchScope, SheetScope, TrameOutcome,
     TrameState,

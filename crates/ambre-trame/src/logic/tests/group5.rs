@@ -3,7 +3,7 @@
 // logic-module items are reached with `super::super::` paths.
 
 use super::*;
-use crate::logic::schema::{SheetContainer, SheetRoot};
+use crate::logic::document::schema::{SheetContainer, SheetRoot};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 

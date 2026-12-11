@@ -3,8 +3,8 @@
 
 use super::change::{AxisPlan, Count, Touch};
 use crate::hash::{HashMap, HashSet};
-use crate::model::sheet_index::{LineRead, Uid};
-use crate::model::{
+use crate::logic::document::sheet_index::{LineRead, Uid};
+use crate::logic::document::{
     AxisChange, Element, ElementId, HiddenEdit, HidingKey, Kept, Register, Slot, SlotEdit,
 };
 use ambre_core::index::{Axis, IdxVec, Len, Pos};

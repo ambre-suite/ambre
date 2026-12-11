@@ -147,7 +147,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
 - **Where:** `crates/ambre-trame/src/logic/interop.rs:527-548` (`used_extent`), `:466-526`
   (`csv_write_request`, one string per cell of the rectangle); `crates/ambre-trame/src/logic/print.rs:411-422`
   (`print_extent`, which also takes each style and merge key), `:150-191` (`paginate`);
-  `crates/ambre-trame/src/model/axis.rs:321-380` (`build`, no cap on the count of lines).
+  `crates/ambre-trame/src/logic/document/axis.rs:321-380` (`build`, no cap on the count of lines).
 - **Rule:** no row found that bounds the cells of an export.
 - **Path:**
   1. Mallory, a writer, appends R row elements and C column elements to the line lists of a sheet.

@@ -14,7 +14,7 @@ use std::cell::OnceCell;
 use super::*;
 use crate::formula::SheetQualifier;
 use crate::formula::identity;
-use crate::model::{Axes, CellRank, ElementId, LineRead};
+use crate::logic::document::{Axes, CellRank, ElementId, LineRead};
 
 impl TrameState {
     /// Display text for a cell. The formula evaluation result if it's a formula

@@ -43,25 +43,25 @@ use ambre_core::schema::{migration_peer, step_fingerprint};
 use loro::{ExportMode, LoroDoc, LoroValue};
 
 use crate::logic::TrameState;
-use crate::logic::schema::{
+use crate::logic::document::Uid;
+use crate::logic::document::schema::{
     FilterKey, FilterRecord, FrozenKey, MIGRATIONS, PageSetupKey, Root, SCHEMA_VERSION,
     SheetContainer, SheetRoot, default_sheet,
 };
 use crate::logic::styles::StyleRecord;
-use crate::model::Uid;
 use crate::{Col, Row};
 
 /// The steps of the schema migrations, checked against what each version froze.
 mod migration;
 
 /// The frozen shapes, one section per `SCHEMA_VERSION`.
-const FROZEN: &str = include_str!("../../schema/shapes.txt");
+const FROZEN: &str = include_str!("../../../schema/shapes.txt");
 
 /// The frozen scaffolding identities, one section per `SCHEMA_VERSION`.
-const SCAFFOLD: &str = include_str!("../../schema/scaffold.txt");
+const SCAFFOLD: &str = include_str!("../../../schema/scaffold.txt");
 
 /// What each migration step writes, one section per `SCHEMA_VERSION`.
-const STEPS: &str = include_str!("../../schema/migrations.txt");
+const STEPS: &str = include_str!("../../../schema/migrations.txt");
 
 /// The source the key declarations are read from, so the coverage assertion
 /// cannot drift from the module it guards.
@@ -511,7 +511,7 @@ fn the_shape_a_build_writes_is_the_shape_frozen_for_its_version() {
 /// The identity hashes the scaffolding's bytes, so it moves with any of them.
 #[test]
 fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
-    let written = format!("{:016x}\n", super::scaffold_identity());
+    let written = format!("{:016x}\n", super::super::scaffold_identity());
     assert_eq!(
         section_of(SCAFFOLD, SCHEMA_VERSION).as_deref(),
         Some(written.as_str()),

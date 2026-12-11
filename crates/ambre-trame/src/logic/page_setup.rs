@@ -10,7 +10,7 @@
 use ambre_core::{Mm, PrintLength};
 use loro::LoroValue;
 
-use super::schema::{Fields, PageSetupKey, SheetContainer, SheetRoot};
+use super::document::schema::{Fields, PageSetupKey, SheetContainer, SheetRoot};
 use super::*;
 use crate::message::{
     PageMargins, PageOrientation, PageSetup, PageSetupPatch, PaperSize, TrameRefusal,

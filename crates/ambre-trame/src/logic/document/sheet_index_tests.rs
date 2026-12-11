@@ -28,8 +28,8 @@ fn a_key_part_spells_as_the_format_did() {
 }
 
 use super::*;
+use crate::logic::document::SheetIndex;
 use crate::logic::{SheetContainer, SheetRoot, default_sheet};
-use crate::model::SheetIndex;
 use ambre_bus::{CellPos, Col, Row};
 use ambre_core::index::{Len, Pos};
 use loro::LoroDoc;
@@ -68,7 +68,7 @@ fn index_with(n_rows: usize, n_cols: usize) -> (LoroDoc, SheetIndex) {
         .unwrap();
     }
     doc.commit();
-    let idx = crate::model::axis::Axes::of(&doc, &default_sheet()).index();
+    let idx = crate::logic::document::axis::Axes::of(&doc, &default_sheet()).index();
     (doc, idx)
 }
 
@@ -83,9 +83,13 @@ fn col_letter_round_trips() {
         (702, "AAA"),
     ] {
         let col = Pos::<Col>::new(idx);
-        assert_eq!(crate::columns::col_to_alpha(col), letters, "idx {idx}");
         assert_eq!(
-            crate::columns::alpha_to_col(letters),
+            crate::logic::document::columns::col_to_alpha(col),
+            letters,
+            "idx {idx}"
+        );
+        assert_eq!(
+            crate::logic::document::columns::alpha_to_col(letters),
             Ok(col),
             "letters {letters}"
         );
@@ -247,7 +251,7 @@ fn cell_key_is_fixed_length_and_stable() {
         Some((r, c)),
         "round-trips, full u32 counter"
     );
-    let derived = Element::derived(c.uid, crate::model::ElementId::minted(r.uid));
+    let derived = Element::derived(c.uid, crate::logic::document::ElementId::minted(r.uid));
     let key = CellKey::of(derived, r);
     assert_eq!(key.as_str().len(), 77, "a derived half spells its element");
     assert_eq!(parse_cell_key(key.as_str()), Some((derived, r)));
@@ -331,7 +335,7 @@ mod incremental_equals_rebuild {
                     Op::DeleteRow(_) | Op::DeleteCol(_) | Op::MoveRow(..) => {}
                 }
                 doc.commit();
-                prop_assert_eq!(&idx, &crate::model::axis::Axes::of(&doc, &default_sheet()).index());
+                prop_assert_eq!(&idx, &crate::logic::document::axis::Axes::of(&doc, &default_sheet()).index());
             }
         }
     }

@@ -1,8 +1,8 @@
 //! The change a list diff makes to an axis: the slot edits, the moved and
 //! dropped lines, and the layout change the view replays.
 
-use crate::model::sheet_index::Uid;
-use crate::model::{Element, Slot};
+use crate::logic::document::sheet_index::Uid;
+use crate::logic::document::{Element, Slot};
 use ambre_bus::{Col, Row};
 use ambre_core::index::{Axis, Len, Pos};
 use loro::LoroValue;

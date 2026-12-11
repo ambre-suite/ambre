@@ -1192,7 +1192,7 @@ fn a_qualifier_resolves_whatever_its_case() {
 /// every per-sheet container is empty, the metrics and the filter included.
 #[test]
 fn deleted_sheet_leaves_no_data() {
-    use crate::logic::schema::{SheetContainer, SheetRoot};
+    use crate::logic::document::schema::{SheetContainer, SheetRoot};
     use loro::LoroValue;
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
@@ -1310,7 +1310,7 @@ fn formula_naming_a_missing_sheet_is_refused() {
 #[test]
 fn write_beyond_the_cap_is_refused_and_said() {
     let mut state = TrameState::new();
-    let row = crate::logic::schema::MATERIALIZE_ROWS.get() + 5;
+    let row = crate::logic::document::schema::MATERIALIZE_ROWS.get() + 5;
     let evts = state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(row),
         col: Pos::<Col>::new(0),

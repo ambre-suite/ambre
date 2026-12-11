@@ -22,7 +22,7 @@ use super::text::fold_cmp;
 use super::types::{
     CellId, CellValue, EngineSheet, FormulaError, Op, RangeId, RangeValue, nearly_equal,
 };
-use crate::model::SheetIndex;
+use crate::logic::document::SheetIndex;
 use ambre_core::{Cells, Count, Instant, SheetDateTime};
 
 /// Upper bound on the number of cells a single range reference may materialize

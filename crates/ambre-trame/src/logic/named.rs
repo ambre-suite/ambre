@@ -67,13 +67,13 @@ impl TrameState {
             // *every* sheet. A cross-sheet reference to it converges regardless of
             // the active tab (`trame-cell-merges`). For the active sheet this
             // equals `self.masked_cells`.
-            let unplaced: HashSet<crate::model::CellKey> = cells
+            let unplaced: HashSet<crate::logic::document::CellKey> = cells
                 .iter()
                 .filter(|(key, value)| {
                     index.place(key).is_none() && !index.conceals(key) && is_formula(value)
                 })
                 .filter_map(|(key, _)| parse_cell_key(key))
-                .map(|(row, col)| crate::model::CellKey::of(row, col))
+                .map(|(row, col)| crate::logic::document::CellKey::of(row, col))
                 .collect();
             if !unplaced.is_empty() {
                 self.unplaced.insert(sheet_id.clone(), unplaced);
@@ -94,7 +94,7 @@ impl TrameState {
             if placed > shown.len() || !masked.is_empty() {
                 self.engine_skipped = true;
             }
-            if read == crate::model::LineRead::Skipped {
+            if read == crate::logic::document::LineRead::Skipped {
                 // A key no build writes, a crafted peer's among them, is said,
                 // never read in silence (`SCHEMA-003`).
                 self.note_unreadable_key();
@@ -219,7 +219,7 @@ impl TrameState {
     /// Build a fresh [`SheetIndex`] for an arbitrary sheet id (the cross-sheet
     /// reseed needs each sheet's position<->id map, not just the active one).
     pub(super) fn build_sheet_index(&self, sheet_id: &Id<Sheet>) -> SheetIndex {
-        let index = crate::model::Axes::of(&self.doc, sheet_id).index();
+        let index = crate::logic::document::Axes::of(&self.doc, sheet_id).index();
         self.note_index_read(&index);
         index
     }
