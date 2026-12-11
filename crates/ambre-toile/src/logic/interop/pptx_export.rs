@@ -34,7 +34,9 @@ use ambre_pptx::model::{
 use kurbo::{BezPath, PathEl, Point, Rect, Shape as _};
 
 use super::ExportElement;
-use crate::logic::model::{Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind};
+use crate::logic::document::values::{
+    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+};
 use crate::message::{Cap, STICKY_DEFAULT_FILL, ToileConstruct, ToileReport};
 use crate::ui::label::{LABEL_H, LABEL_W};
 use crate::ui::walk::{TEXT_PAD, TextHost, resolved_text_ink, sticky_or_style_font_size};

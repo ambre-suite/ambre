@@ -9,7 +9,7 @@ use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
 use ambre_core::index::Span;
 use ambre_core::{Relay, Seq};
 
-use crate::logic::schema::{self, Root};
+use crate::logic::document::schema::{self, Root};
 use crate::{ChannelState, ChannelType, MurmureError, Opening, OpeningChannel, Sent, Signer};
 
 const NOW: Instant<Authored> = Instant::<Authored>::new(1_700_000_000_000);
@@ -57,11 +57,13 @@ impl Member {
     }
 
     /// The map of the one message, read in the segment itself.
-    fn message_map(&self) -> crate::logic::schema::Fields<crate::logic::schema::MessageKey> {
+    fn message_map(
+        &self,
+    ) -> crate::logic::document::schema::Fields<crate::logic::document::schema::MessageKey> {
         let doc = self.state.doc(self.segment().document_id()).expect("held");
-        let Some(map) = crate::logic::schema::root_list(doc, Root::Messages)
+        let Some(map) = crate::logic::document::schema::root_list(doc, Root::Messages)
             .get(0)
-            .and_then(crate::logic::schema::fields_of)
+            .and_then(crate::logic::document::schema::fields_of)
         else {
             panic!("a message is a map container");
         };
@@ -351,7 +353,10 @@ fn a_delete_keeps_the_thread_and_the_reactions() {
     let thread = Id::<Document>::mint().to_string();
     alice
         .message_map()
-        .insert(crate::logic::schema::MessageKey::Thread, thread.as_str())
+        .insert(
+            crate::logic::document::schema::MessageKey::Thread,
+            thread.as_str(),
+        )
         .expect("thread");
 
     let sent = alice
@@ -364,7 +369,7 @@ fn a_delete_keeps_the_thread_and_the_reactions() {
         assert_eq!(
             schema::string(
                 &member.message_map(),
-                crate::logic::schema::MessageKey::Thread
+                crate::logic::document::schema::MessageKey::Thread
             )
             .as_deref(),
             Some(thread.as_str())

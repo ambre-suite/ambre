@@ -16,7 +16,7 @@ use crate::logic::command::{
 };
 use ambre_core::id::{Connector, Element, Id};
 
-use crate::logic::model::NodeId;
+use crate::logic::document::values::NodeId;
 
 use super::ToileState;
 use super::codec::{capture_scalars, kind_of, map_str, write_clip_fields};

@@ -565,7 +565,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 - `ambre-server`: `redis_ops.rs` (1-330, 700-1140, 1282-1980), `routes/channels.rs` (255-750: close, lease, finalize, fold, amendments, thread), `db/channels.rs` (340-1160), `ws/handler/message.rs` (170-430)
 - `ambre-logic`: `lib.rs` (440-770), `data.rs` (1100-1430), `snapshot_check.rs` (1-190)
-- `ambre-murmure`: `logic/channel.rs` (1700-1840, 2190-2370), `channel/amending.rs` (262-530), `channel/folding.rs` (395-555), `logic/schema.rs` (510-580)
+- `ambre-murmure`: `logic/channel.rs` (1700-1840, 2190-2370), `channel/amending.rs` (262-530), `channel/folding.rs` (395-555), `logic/document/schema.rs` (510-580)
 - `ambre-app`: `signin.rs` (1-215), `lib.rs` (1215-1310), `host/murmure.rs` (30-140)
 - `scripts/trunk_post_build.py` (150-390)
 
@@ -586,7 +586,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W401 — medium — the author check admits any write to the `header` and `meta` roots, so one writer makes a channel document unopenable
 
-- **Where:** `ambre-murmure/src/logic/delta.rs:307-308` (`check`: `ContainerID::Root { .. } => {}`), `:397-398` (the same in `check_amendments`); `ambre-murmure/src/logic/schema.rs:552-578` (`admit_with` checks kind and channel after the import); `ambre-murmure/src/logic/channel/amending.rs:301-305` (the amendments header must name its segment).
+- **Where:** `ambre-murmure/src/logic/delta.rs:307-308` (`check`: `ContainerID::Root { .. } => {}`), `:397-398` (the same in `check_amendments`); `ambre-murmure/src/logic/document/schema.rs:552-578` (`admit_with` checks kind and channel after the import); `ambre-murmure/src/logic/channel/amending.rs:301-305` (the amendments header must name its segment).
 - **Rule broken:** `MURMURE-079` (two peers accept and refuse the same deltas), and `MURMURE-013` for the amendments case.
 - **Path:**
   1. Mallory, a writer, sends a signed delta on a segment, a thread or an amendments document with one map operation on the root `header`: `channel` set to another id, `kind` changed, or `segment` changed or deleted on an amendments document.

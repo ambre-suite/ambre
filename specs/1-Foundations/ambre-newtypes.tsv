@@ -107,11 +107,11 @@ ambre-toile | src/message/reactions.rs | crate::message::reactions | VoteTotal |
 ambre-toile | src/message/reactions.rs | crate::message::reactions | VoteWeight | i32	the signed weight of one vote, any i32, which travels and is stored as the bare i32. No family holds a signed i32 that a sum reads
 ambre-toile | src/ui/palette.rs | crate::ui::palette | CanvasCursor | Cow<'static,str>	a CSS cursor value, a 'static keyword or inlined SVG borrowed with no allocation, or a value built at run time. Every text family of core owns a String
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Term | i64	a signed place in a fill series, from a Delta of either axis: a fill line runs down rows or across columns, and Delta keeps the two axes apart
-ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer | String	the root name of one sheet's container, joined in one place
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer | String	the root name of one sheet's container, joined in one place
 ambre-trame | src/message/calendar.rs | crate::message::calendar | DayOfMonth | i64	a day that may run past either end of its month, as DATE reads it
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter | u8	an ASCII byte other than the double quote, CR and LF, checked where it is built
 ambre-trame | src/message/style.rs | crate::message::style | DecimalsStep | i8	a signed step of decimal places, what one press of a control asks for. It moves a Bounded<Decimals> held at its bounds, an operation no family carries
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey | String	the 51-character key of the cell maps, a row and a column joined in one place (trame-schema)
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey | String	the 51-character key of the cell maps, a row and a column joined in one place (trame-schema)
 ambre-xlsx | src/xml.rs | crate::xml | XmlError | String	the words of the foreign XML parser, which a log may print: Validated and Opaque both mask or check a text this error neither checks nor hides
 ambre-docx | src/model.rs | crate::model | WordId | u32	the decimal w:id of WordprocessingML, ST_DecimalNumber: the file fixes its width and its meaning, and it only matches a marker to its comment, its note or its tracked change. One generic over four markers, no count and no order
 ambre-docx | src/xml.rs | crate::xml | XmlWriter | String	a writer under construction, not a value: the field is the buffer each call appends escaped XML to, and finish hands it out as the bytes of a part

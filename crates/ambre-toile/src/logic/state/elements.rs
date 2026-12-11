@@ -13,8 +13,10 @@ use crate::logic::align::{AlignOp, align_deltas};
 use crate::logic::command::{
     ElementCreation, InitContent, MediaRef, ToileError, ToileEvent, ToileOutcome, ZTarget,
 };
+use crate::logic::document::values::{
+    ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint,
+};
 use crate::logic::index::ElementBounds;
-use crate::logic::model::{ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint};
 use crate::logic::text_merge::merge_edits;
 use ambre_bus::Token;
 use ambre_core::id::{Element, Id};

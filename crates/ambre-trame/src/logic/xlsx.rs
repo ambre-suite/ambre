@@ -8,10 +8,10 @@
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::functions::is_builtin;
-use crate::formula::text::CellText;
-use crate::formula::types::FormulaError;
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::functions::is_builtin;
+use crate::logic::formula::text::CellText;
+use crate::logic::formula::types::FormulaError;
 use crate::message::{TrameConstruct, TrameReport};
 use crate::{TOTAL_COLS, TOTAL_ROWS};
 use ambre_bus::interop::{
@@ -102,7 +102,7 @@ pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
     let again = |e: Box<Expr>| Box::new(break_dangling(*e, live));
     match expr {
         Expr::SheetRef {
-            sheet: crate::formula::types::SheetQualifier::Id(id),
+            sheet: crate::logic::formula::types::SheetQualifier::Id(id),
             ..
         } if !live.contains(&id) => Expr::Literal(CellValue::Error(FormulaError::BrokenRef)),
         Expr::BinOp { kind, lhs, rhs } => Expr::BinOp {

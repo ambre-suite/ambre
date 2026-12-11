@@ -149,7 +149,7 @@ pub(crate) fn format_number(value: f64, style: &CellStyle, forms: &NumberForms) 
 // Column-label conversion lives in the crate-level `columns` module. The
 // tests of this module read it through here.
 #[cfg(test)]
-pub(crate) use crate::columns::col_to_alpha;
+pub(crate) use crate::logic::document::columns::col_to_alpha;
 
 /// The unit tests of the packing module.
 #[cfg(test)]

@@ -16,8 +16,10 @@ use ambre_core::{
 use loro::{ExportMode, LoroDoc, LoroValue, VersionVector};
 
 use crate::logic::channel::ChannelState;
+use crate::logic::document::schema::{
+    self, CategoryKey, ChannelType, EntryKey, Fields, Root, SpaceKey,
+};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, CategoryKey, ChannelType, EntryKey, Fields, Root, SpaceKey};
 use crate::logic::session::Session;
 
 /// A public channel the catalogue is asked to list.
@@ -204,13 +206,16 @@ impl SpaceState {
 
     /// The name of the space, absent when it has none or one past the cap.
     pub fn name(&self) -> Option<ambre_core::Validated<ambre_core::Name>> {
-        schema::name(&crate::logic::schema::space(&self.doc), SpaceKey::Name)
+        schema::name(
+            &crate::logic::document::schema::space(&self.doc),
+            SpaceKey::Name,
+        )
     }
 
     /// The mark of the space: its initials on its colour, absent until a writer set both
     /// (`MURMURE-767`, `MURMURE-770`). A word no build wrote reads as no mark.
     pub fn mark(&self) -> Option<SpaceMark> {
-        let map = crate::logic::schema::space(&self.doc);
+        let map = crate::logic::document::schema::space(&self.doc);
         let initials = schema::string(&map, SpaceKey::Initials)
             .and_then(|text| Validated::<ambre_bus::SpaceInitials>::parse(text).ok())?;
         let colour = schema::string(&map, SpaceKey::Colour)
@@ -266,7 +271,7 @@ impl SpaceState {
     ) -> Result<Payload<DeltaBytes>, MurmureError> {
         self.writable()?;
         let entry = Fields::<CategoryKey>::new(
-            crate::logic::schema::root_map(&self.doc, Root::Categories)
+            crate::logic::document::schema::root_map(&self.doc, Root::Categories)
                 .ensure_mergeable_map(&category_id.to_string())?,
         );
         entry.insert(CategoryKey::Name, name.as_str())?;
@@ -295,7 +300,7 @@ impl SpaceState {
         }
         self.writable()?;
         let entry = Fields::<EntryKey>::new(
-            crate::logic::schema::root_map(&self.doc, Root::Catalogue)
+            crate::logic::document::schema::root_map(&self.doc, Root::Catalogue)
                 .ensure_mergeable_map(&channel_id.to_string())?,
         );
         match channel.name() {
@@ -325,7 +330,7 @@ impl SpaceState {
         &mut self,
         channel_id: Id<Channel>,
     ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
-        let catalogue = crate::logic::schema::root_map(&self.doc, Root::Catalogue);
+        let catalogue = crate::logic::document::schema::root_map(&self.doc, Root::Catalogue);
         let key = channel_id.to_string();
         if catalogue.get(&key).is_none() {
             return Ok(None);
@@ -377,7 +382,7 @@ impl SpaceState {
     /// The catalogue entry of `channel_id`, or `None` when the catalogue
     /// does not list it.
     fn listed(&self, channel_id: Id<Channel>) -> Option<Fields<EntryKey>> {
-        crate::logic::schema::root_map(&self.doc, Root::Catalogue)
+        crate::logic::document::schema::root_map(&self.doc, Root::Catalogue)
             .get(&channel_id.to_string())
             .and_then(schema::fields_of)
     }
@@ -385,7 +390,7 @@ impl SpaceState {
     /// The categories, by position then identifier.
     pub fn categories(&self) -> Vec<CategoryView> {
         let mut found = Vec::new();
-        let categories = crate::logic::schema::root_map(&self.doc, Root::Categories);
+        let categories = crate::logic::document::schema::root_map(&self.doc, Root::Categories);
         categories.for_each(|key, value| {
             let (Ok(id), Some(entry)) = (
                 Id::<Category>::parse_str(key),
@@ -407,23 +412,25 @@ impl SpaceState {
     /// build wrote is skipped rather than refused.
     pub fn catalogue(&self) -> Vec<CatalogueEntry> {
         let mut found = Vec::new();
-        crate::logic::schema::root_map(&self.doc, Root::Catalogue).for_each(|key, value| {
-            let (Ok(channel_id), Some(entry)) = (
-                Id::<Channel>::parse_str(key),
-                schema::fields_of::<EntryKey>(value),
-            ) else {
-                return;
-            };
-            found.push(CatalogueEntry {
-                channel_id,
-                name: schema::name(&entry, EntryKey::Name).unwrap_or_default(),
-                topic: schema::string(&entry, EntryKey::Topic)
-                    .and_then(|text| Validated::<ChannelTopic>::parse(text).ok()),
-                category: schema::string(&entry, EntryKey::Category)
-                    .and_then(|s| Id::<Category>::parse_str(&s).ok()),
-                position: position_of(&entry, EntryKey::Position),
-            });
-        });
+        crate::logic::document::schema::root_map(&self.doc, Root::Catalogue).for_each(
+            |key, value| {
+                let (Ok(channel_id), Some(entry)) = (
+                    Id::<Channel>::parse_str(key),
+                    schema::fields_of::<EntryKey>(value),
+                ) else {
+                    return;
+                };
+                found.push(CatalogueEntry {
+                    channel_id,
+                    name: schema::name(&entry, EntryKey::Name).unwrap_or_default(),
+                    topic: schema::string(&entry, EntryKey::Topic)
+                        .and_then(|text| Validated::<ChannelTopic>::parse(text).ok()),
+                    category: schema::string(&entry, EntryKey::Category)
+                        .and_then(|s| Id::<Category>::parse_str(&s).ok()),
+                    position: position_of(&entry, EntryKey::Position),
+                });
+            },
+        );
         ambre_core::order::sort_by_key_then_id(&mut found, |c| (c.position, c.channel_id));
         found
     }
@@ -481,7 +488,7 @@ fn write_created(
     created: &Created,
 ) -> Result<(), MurmureError> {
     schema::write_space_header(doc, space_id, created.now)?;
-    let space = crate::logic::schema::space(doc);
+    let space = crate::logic::document::schema::space(doc);
     if !ambre_core::name_is_empty(&created.name) {
         space.insert(SpaceKey::Name, created.name.as_str())?;
     }

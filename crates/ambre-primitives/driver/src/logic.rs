@@ -125,7 +125,7 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the printed pages and their link areas, which the view's print path builds for the PDF export",
     ),
     (
-        "crates/ambre-trame/src/dimensions.rs",
+        "crates/ambre-trame/src/logic/document/dimensions.rs",
         "ambre_trame::render::sizes",
         "the default body size the screen draws a cell with, which sets the height of a row never resized",
     ),

@@ -8,7 +8,7 @@ use ambre_pptx::opc::{Package, PartName};
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ElementStyle, ShapeKind};
+use crate::logic::document::values::{ElementKind, ElementStyle, ShapeKind};
 use crate::logic::state::ToileState;
 use crate::message::{StrokePoint, TextDelta, ToileConstruct};
 
@@ -208,11 +208,11 @@ fn a_board_opens_back_from_its_file() {
     let right = rect(&mut st, 400.0);
     st.handle_command(ToileCommand::CreateConnector {
         from: left,
-        from_anch: crate::logic::model::Anchor::Right,
+        from_anch: crate::logic::document::values::Anchor::Right,
         to: right,
-        to_anch: crate::logic::model::Anchor::Left,
-        path_type: crate::logic::model::PathType::Straight,
-        arrows: crate::logic::model::EndCaps {
+        to_anch: crate::logic::document::values::Anchor::Left,
+        path_type: crate::logic::document::values::PathType::Straight,
+        arrows: crate::logic::document::values::EndCaps {
             start: crate::message::Cap::Plain,
             end: crate::message::Cap::Arrow,
         },

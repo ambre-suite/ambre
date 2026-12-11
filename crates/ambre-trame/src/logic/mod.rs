@@ -13,7 +13,7 @@
 // (`crate::TOTAL_ROWS` / `crate::TOTAL_COLS`).
 // ============================================================================
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::Validated;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet};
@@ -22,18 +22,18 @@ use ambre_core::{Bounded, Doc, Px};
 
 use loro::{ExportMode, LoroDoc, LoroValue};
 
-use crate::formula::parser::{parse_formula, resolve_refs};
-use crate::formula::text::{DisplayForm, SourceForm, StoredForm};
-use crate::formula::types::CellValue;
-use crate::formula::types::Expr;
-use crate::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
+use crate::logic::document::{Line, SheetIndex, Uid, parse_cell_key};
+use crate::logic::formula::parser::{parse_formula, resolve_refs};
+use crate::logic::formula::text::{DisplayForm, SourceForm, StoredForm};
+use crate::logic::formula::types::CellValue;
+use crate::logic::formula::types::Expr;
+use crate::logic::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
 use crate::message::{
     BorderPreset, CellBorder, CellFormat, CellStyle, CellValueKind, ClipboardCell,
     ClipboardPayload, Decimals, FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey,
     SheetTab, SortKey, StylePatch, TabStrip,
 };
 pub(crate) use crate::message::{HeaderRow, SortOrder};
-use crate::model::{Line, SheetIndex, Uid, parse_cell_key};
 use crate::{DefinedName, DisplayCell, TrameCommand, TrameEvent};
 use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 use ambre_core::{Slant, Weight};
@@ -47,6 +47,8 @@ mod clipboard;
 mod commands;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
+/// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
+pub mod document;
 /// The cell of the open edit session, held by identity.
 mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).
@@ -58,10 +60,14 @@ mod find;
 /// Trame's half of the fixture loader surface (`ambre-spec-fixtures.md`).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
+pub mod formula;
 /// The resolution context the formula engine reads.
 mod formula_ctx;
 /// The frozen pane a sheet stores.
 mod frozen;
+/// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
+pub mod hash;
 /// The free helpers the `impl` slices share.
 mod helpers;
 /// Trame's side of the one undo history (`TRAME-288`).
@@ -94,8 +100,6 @@ mod remote;
 mod repaint;
 /// The workbook scaffolding every peer writes on open.
 mod scaffold;
-/// The container names, the style layout and the persisted schema version.
-pub mod schema;
 /// The sheet lifecycle: create, rename, reorder, delete and activate.
 mod sheets;
 /// The sort of a range or a sheet.
@@ -110,6 +114,9 @@ mod styles;
 mod sweep;
 /// The delta flush, the remote apply and the snapshot import and export.
 mod sync;
+/// The test double of the Sync thread, which relays CRDT deltas between peers.
+#[cfg(test)]
+pub mod test_support;
 /// The Excel import.
 mod xlsx;
 /// The Excel export.
@@ -162,21 +169,13 @@ mod parked_tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod remote_tests;
 
-/// The schema shape belt (`SCHEMA-018`).
-#[cfg(test)]
-mod schema_shape;
-
-/// The schema reading belt (`SCHEMA-017`).
-#[cfg(test)]
-mod schema_reading;
-
 use cells::Unmaterialized;
+pub(crate) use document::schema::*;
 use formula_ctx::TrameCtx;
 pub(crate) use helpers::*;
 pub use outcome::TrameOutcome;
 pub(crate) use packing::*;
 pub use print::PrintPace;
 use scaffold::{scaffold_identity, write_scaffold};
-pub(crate) use schema::*;
 pub use state::TrameState;
 use state::{TrackedSelection, WriteRefusal};

@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-077` | `CONC` | Two users deleting the last two sheets at once MUST still leave one. | this spec section 6 | `ambre_trame::logic::tests::group11::two_peers_deleting_the_last_two_sheets_keep_one` -- both read the default sheet, and the merge writes nothing | none | verified |
 | `TRAME-235` | `OBS` | A stored name `TRAME-234` refuses MUST be shown and resolved as `Sheet` followed by its tab's position. | this spec section 5 | `ambre_trame::logic::tests::group3::a_stored_name_the_rule_refuses_reads_as_its_fallback` -- the tab, a formula naming it, and a stored name claiming first | none | verified |
 | `TRAME-241` | `INV` | Reading a stored name `TRAME-234` refuses MUST leave it in the document until a rename replaces it. | this spec section 5 | `ambre_trame::logic::tests::group3::a_stored_name_the_rule_refuses_reads_as_its_fallback` -- the document after the read, and after the rename | none | verified |
-| `TRAME-236` | `INV` | A formula's sheet qualifier MUST resolve whatever its case. | this spec section 5 | `ambre_trame::logic::tests::group3::a_qualifier_resolves_whatever_its_case`; `ambre_trame::formula::render::tests::an_apostrophe_in_a_name_round_trips` -- a name with an inner apostrophe | none | verified |
+| `TRAME-236` | `INV` | A formula's sheet qualifier MUST resolve whatever its case. | this spec section 5 | `ambre_trame::logic::tests::group3::a_qualifier_resolves_whatever_its_case`; `ambre_trame::logic::formula::render::tests::an_apostrophe_in_a_name_round_trips` -- a name with an inner apostrophe | none | verified |
 
 ### 1.2 Add a sheet
 

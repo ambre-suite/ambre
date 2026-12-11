@@ -10,8 +10,8 @@
 //! the outcome carries no CRDT update.
 
 use crate::logic::command::{ToileEvent, ToileOutcome};
+use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 use crate::logic::interop::{ExportElement, SvgExport, export_svg, showcase_page};
-use crate::logic::model::{ElementKind, NodeId, ShapeKind};
 use crate::message::{ToileConstruct, ToileReport};
 use ambre_bus::interop::{
     Direction, ExportedFile, FileFormat, InteropAnswer, Occurrences, Outcome,

@@ -3,10 +3,10 @@ use ambre_core::{Count, Elements, Rgba, Validated};
 use kurbo::{Point, Size};
 
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
+use crate::logic::document::values::{ElementKind, ElementStyle, ShapeKind};
 use crate::logic::interop::{
     ContentHash, ImportBatch, ImportElement, ImportGroup, ImportGroupRank, ImportRef, MediaBlob,
 };
-use crate::logic::model::{ElementKind, ElementStyle, ShapeKind};
 use crate::logic::state::ToileState;
 
 use super::{MediaEntries, PendingImports};
@@ -323,7 +323,7 @@ fn an_import_lands_on_the_drop_point() {
         .layer_order()
         .iter()
         .find_map(|n| match n {
-            crate::logic::model::NodeId::Element(e) => Some(e.clone()),
+            crate::logic::document::values::NodeId::Element(e) => Some(e.clone()),
             _ => None,
         })
         .expect("the import created one element");
@@ -358,7 +358,9 @@ fn an_import_leaves_the_board_it_lands_on_alone() {
     let mut st = ToileState::new();
     let held = st
         .handle_command(ToileCommand::CreateElement {
-            kind: crate::logic::model::ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+            kind: crate::logic::document::values::ElementKind::Shape(
+                crate::logic::document::values::ShapeKind::Rect,
+            ),
             at: Point::new(5.0, 5.0),
             size: kurbo::Size::new(40.0, 40.0),
             content: crate::logic::command::InitContent::None,

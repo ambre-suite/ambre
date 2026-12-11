@@ -14,7 +14,7 @@ fn host_converter() -> ambre_convert::Converter {
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::message::{ToileConstruct, ToileExport};
 use ambre_bus::interop::{InteropAnswer, InteropRequest, Outcome};
 
@@ -71,7 +71,7 @@ fn the_board_exports_as_an_svg_document() {
 /// report, and the two shapes it joins still leave.
 #[test]
 fn a_connector_is_named_in_the_report() {
-    use crate::logic::model::{Anchor, EndCaps, PathType};
+    use crate::logic::document::values::{Anchor, EndCaps, PathType};
 
     let mut st = ToileState::new();
     let ids: Vec<_> = [0.0, 100.0]

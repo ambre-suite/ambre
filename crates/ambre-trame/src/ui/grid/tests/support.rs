@@ -1,7 +1,7 @@
 //! The helpers the grid test groups share: a pointer, a view pixel, a cell put
 //! in the cache, and a seeded merge.
 
-use crate::test_support::span;
+use crate::logic::test_support::span;
 use crate::ui::grid::{CellData, TrameUiState};
 use crate::{CellPos, Col, Row};
 use crate::{DisplayCell, TrameEvent};

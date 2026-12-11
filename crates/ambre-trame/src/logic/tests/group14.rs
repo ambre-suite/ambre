@@ -4,8 +4,8 @@
 // binds to, and the `#REF!` a delete freezes.
 
 use super::*;
+use crate::logic::document::{CellKey, Element};
 use crate::logic::{SheetContainer, SheetRoot};
-use crate::model::{CellKey, Element};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Len;
 use loro::LoroValue;
@@ -364,7 +364,7 @@ fn a_uid_pushed_twice_reads_as_one_line_at_its_smallest_element() {
 #[cfg(not(target_arch = "wasm32"))]
 mod no_uid_comes_back {
     use super::*;
-    use crate::hash::HashSet;
+    use crate::logic::hash::HashSet;
     use proptest::prelude::*;
 
     #[derive(Debug, Clone)]
@@ -778,8 +778,8 @@ mod races {
 #[cfg(not(target_arch = "wasm32"))]
 mod four_peers {
     use super::*;
-    use crate::formula::parser::parse_formula;
-    use crate::formula::types::{Expr, StoredAxis};
+    use crate::logic::formula::parser::parse_formula;
+    use crate::logic::formula::types::{Expr, StoredAxis};
     use proptest::prelude::*;
 
     /// The row element a single stored reference `=A{n}` binds to, if any.

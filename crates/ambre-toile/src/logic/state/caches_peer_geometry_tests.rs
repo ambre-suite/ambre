@@ -2,7 +2,7 @@ use kurbo::{Point, Rect, Size};
 use loro::ExportMode;
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use ambre_core::id::{Element, Id};
 
 use super::super::ToileState;

@@ -463,7 +463,7 @@ hold its two gaps.
 - **Where:** `crates/ambre-murmure/src/logic/channel.rs:1781-1789` (`apply_signed`, the `meta`
   branch); `crates/ambre-murmure/src/logic/opening.rs:168-186`;
   `crates/ambre-murmure/src/logic/delta.rs:1107-1112` (`binary_by`), `:953-976`
-  (`import_kept`); `crates/ambre-murmure/src/logic/schema.rs:654-682` (`admit_with`);
+  (`import_kept`); `crates/ambre-murmure/src/logic/document/schema.rs:654-682` (`admit_with`);
   `crates/ambre-murmure/src/logic/channel.rs:2125-2150` (`live_segments`);
   `crates/ambre-murmure/src/logic/channel/amending.rs:592-605`;
   `crates/ambre-murmure/src/logic/channel/folding.rs:397-431` (`settle_folds`);
@@ -835,7 +835,7 @@ parser guard left. They are no second report of the same paths.
 
 ### W435 -- high -- A brace in a quoted sheet name switches off the bound guard of the formula parser
 
-- **Where:** `crates/ambre-trame/src/formula/parser/mod.rs:570-602` (`within_bounds`),
+- **Where:** `crates/ambre-trame/src/logic/formula/parser/mod.rs:570-602` (`within_bounds`),
   `:236-255` (`sheet_name`), `:351-386` (`atom_inner`), `:610-615` (`parse_formula`);
   `crates/ambre-trame/src/logic/sheets.rs:119-124` (`reseed_engine` feeds every stored cell).
 - **Rule:** `TRAME-013` (no text typed into a cell MUST make the engine panic), which reads
@@ -862,8 +862,8 @@ parser guard left. They are no second report of the same paths.
 
 ### W436 -- high -- `REPLACE`, and `SUBSTITUTE` with an instance, build a text with no bound
 
-- **Where:** `crates/ambre-trame/src/formula/functions/builtins_c.rs:565-584` (`replace_fn`);
-  `crates/ambre-trame/src/formula/functions/builtins_b.rs:67-86` (`substitute`, the arm with
+- **Where:** `crates/ambre-trame/src/logic/formula/functions/builtins_c.rs:565-584` (`replace_fn`);
+  `crates/ambre-trame/src/logic/formula/functions/builtins_b.rs:67-86` (`substitute`, the arm with
   an instance). The bounded arm stands at `builtins_b.rs:52-66`.
 - **Rule:** `TRAME-313` (a text a formula yields MUST hold at most the text bound, with no
   allocation past it), which reads `verified`. Its test names `REPT`, `&`, `CONCAT`,
@@ -886,7 +886,7 @@ parser guard left. They are no second report of the same paths.
 
 ### W437 -- medium -- The settle walk holds a quadratic stack of frames on formulas that each sum the cells below
 
-- **Where:** `crates/ambre-trame/src/formula/vm.rs:200-235` (`settle`), `:242-252`
+- **Where:** `crates/ambre-trame/src/logic/formula/vm.rs:200-235` (`settle`), `:242-252`
   (`reads_of`), `:265-291` (`range_reads`, which debits no budget).
 - **Rule:** `TRAME-314` holds for the call stack. The walk moved the chain to the heap, and
   no row bounds the heap. `TRAME-210` (one budget of range cells per pass) does not apply on
@@ -910,8 +910,8 @@ parser guard left. They are no second report of the same paths.
 
 ### W438 -- medium -- A reseed costs the cells fed times the range dependencies registered
 
-- **Where:** `crates/ambre-trame/src/formula/dag.rs:200-205` (`clear_range_deps`), `:270-286`
-  (`collect_dirty_from`); `crates/ambre-trame/src/formula/engine.rs:79-94`;
+- **Where:** `crates/ambre-trame/src/logic/formula/dag.rs:200-205` (`clear_range_deps`), `:270-286`
+  (`collect_dirty_from`); `crates/ambre-trame/src/logic/formula/engine.rs:79-94`;
   `crates/ambre-trame/src/logic/sheets.rs:102-124`.
 - **Rule:** no row found. A code comment names the linear scan as a first version.
 - **Path:**
@@ -942,7 +942,7 @@ parser guard left. They are no second report of the same paths.
 
 ### W440 -- info -- `REPLACE` adds two counts a peer chooses, unchecked
 
-- **Where:** `crates/ambre-trame/src/formula/functions/builtins_c.rs:570-579`.
+- **Where:** `crates/ambre-trame/src/logic/formula/functions/builtins_c.rs:570-579`.
 - **Fact:** a count of `1E300` saturates at the largest `usize`, and `start + count` then
   overflows. A release build wraps and answers a wrong text. A build with overflow checks
   panics on the Logic thread. `W306` reported the same class in the file readers.
@@ -970,7 +970,7 @@ One reader read this scope, in part. The author of this addendum read again the 
 W442 and W443, and fetched `kurbo` 0.13.1, the version `Cargo.lock` pins, for W441.
 
 **Files read whole:** `ambre-toile/src/logic/state/codec.rs`, `derive.rs`, `caches.rs`,
-`presence.rs`; `logic/schema.rs`, `logic/stroke.rs`; `logic/interop/limits.rs`, `showcase.rs`.
+`presence.rs`; `logic/document/schema.rs`, `logic/stroke.rs`; `logic/interop/limits.rs`, `showcase.rs`.
 
 **Read in part:** `logic/state/mod.rs` (1 to 1400), `comments.rs` (1 to 461), `reactions.rs`
 (1 to 140), `clipboard.rs` (150 to 334), `export.rs` (1 to 330, 1190 to 1300);
@@ -1071,7 +1071,7 @@ gate, and W443 is a way around that gate.
 
 ### W444 -- low -- Any editor rewrites the schema version register, and each local restore is then refused
 
-- **Where:** `crates/ambre-toile/src/logic/schema.rs:63-83`, `:132-147`;
+- **Where:** `crates/ambre-toile/src/logic/document/schema.rs:63-83`, `:132-147`;
   `crates/ambre-toile/src/logic/state/mod.rs:828-882` (the relay path reads no version),
   `:996-1010` (the local path does); `crates/ambre-logic/src/data.rs:915-941`.
 - **Rule:** `SCHEMA-006` (every read of a full state MUST compare the version) does not hold
@@ -1117,7 +1117,7 @@ gate, and W443 is a way around that gate.
 ### W447 -- info -- A paste takes any count of elements, and a peer text reaches a client log
 
 - **Where:** `crates/ambre-toile/src/logic/state/clipboard.rs:164-167`;
-  `crates/ambre-toile/src/logic/schema.rs:76-78`.
+  `crates/ambre-toile/src/logic/document/schema.rs:76-78`.
 - **Fact:** a paste mints one element per entry of the payload, and the import limit of
   10 000 elements does not apply. W412 holds the path. Apart from that, an unreadable version
   register is formatted into an error that the client console logs. The text is a peer's, and
@@ -1466,7 +1466,7 @@ to 1322), `surface.rs` (350 to 392, 470 to 700); `ambre-app/src/platform.rs` (52
 
 ### W460 -- info -- A few client log lines print a text a peer wrote
 
-- **Where:** `crates/ambre-trame/src/model/axis.rs:1810-1817` (a key of the hiding register);
+- **Where:** `crates/ambre-trame/src/logic/document/axis.rs:1810-1817` (a key of the hiding register);
   `crates/ambre-prose/src/logic/text.rs:385-388`, `logic/marks.rs:125` (a mark key);
   `crates/ambre-bus/src/app/murmure.rs:166-168` (`Emoji` derives `Debug` over its text);
   `crates/ambre-bus/src/rest.rs:155-157` (`DraftKey`).

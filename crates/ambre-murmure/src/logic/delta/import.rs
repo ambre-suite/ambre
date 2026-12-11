@@ -5,9 +5,9 @@ use super::{
     Founding, Held, ThreadField, author_in, check, check_amendments, held_elsewhere, names_thread,
     peer_unclaimed, registered, thread_field, thread_in,
 };
+use crate::logic::document::schema::{self, Root};
 use crate::logic::error::MurmureError;
 use crate::logic::reaction;
-use crate::logic::schema::{self, Root};
 use crate::{Refusal, Signer};
 use ambre_core::crdt::CrdtName;
 use ambre_core::id::{Document, Id, Message};
@@ -55,7 +55,7 @@ pub(crate) fn import_kept(
     for payload in kept {
         match payload {
             Kept::Bytes(bytes) => {
-                crate::logic::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
+                crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
             }
             Kept::Signed { payload, signer } => {
                 if !peer_unclaimed(doc, *signer) {
@@ -65,7 +65,7 @@ pub(crate) fn import_kept(
                     );
                     continue;
                 }
-                crate::logic::schema::import_bytes(doc, payload.into(), document_id)?;
+                crate::logic::document::schema::import_bytes(doc, payload.into(), document_id)?;
             }
         }
     }
@@ -180,7 +180,7 @@ pub(crate) fn import_arrivals(
     for arrival in arrivals {
         match arrival {
             Arrival::Bytes(bytes) => {
-                crate::logic::schema::import_bytes(doc, bytes.borrowed(), document_id)?
+                crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?
             }
             Arrival::Signed { update, signer } => {
                 let verdict = verdict(doc, rules, &update, signer);

@@ -57,7 +57,7 @@ use super::{
     Limits,
 };
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
-use crate::logic::model::{ElementKind, ElementStyle, ShapeKind};
+use crate::logic::document::values::{ElementKind, ElementStyle, ShapeKind};
 
 /// Map the drawing the images module read to an atomic [`ImportBatch`].
 /// Returns `Err` (and no commands) on an exceeded safety limit, or a drawing

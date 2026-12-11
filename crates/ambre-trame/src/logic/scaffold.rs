@@ -1,7 +1,7 @@
 //! The workbook scaffolding every peer writes on open, and the identity it is
 //! written under (`TRAME-231`).
 
-use super::schema::*;
+use super::document::schema::*;
 use super::*;
 use crate::message::SheetName;
 use loro::{ExportMode, LoroDoc};
@@ -16,7 +16,7 @@ pub(super) fn write_scaffold(doc: &LoroDoc) {
     // The schema version is workbook scaffolding too, and it is written in
     // the same commit so a workbook is never persisted without it
     // (`SCHEMA-004`).
-    schema::stamp(doc);
+    document::schema::stamp(doc);
 }
 
 /// The identity the scaffolding is written under: a hash of the scaffolding

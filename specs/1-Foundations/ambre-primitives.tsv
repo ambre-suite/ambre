@@ -1597,17 +1597,17 @@ ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | removed() | ret |
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | said() | ret | Option<String>	free-text	the words a screen reader says of a draft
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query.words | field | Vec<String>	newtype-inner	the folded words of a search, the own representation of a Query
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches(text) | param | &str	free-text	text, label or user content
@@ -2557,153 +2557,153 @@ ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | 
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | col_label() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/relay.rs | crate::chrome::relay | TrameRelay.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/status.rs | crate::chrome::status | fmt_num() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/columns.rs | crate::columns | alpha_to_col(s) | param | &str	generic	the column letters of an A1 reference, the input of their parse into a column position
-ambre-trame | src/columns.rs | crate::columns | col_to_alpha() | ret | String	generic	the codec of a column position: its letters, which an A1 reference spells and alpha_to_col reads back
-ambre-trame | src/columns.rs | crate::columns | row_label() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/cache.rs | crate::formula::cache | BytecodeCache.compiles | field | u64	local	private: the formulas compiled since construction, which only its own impl writes and only a test reads
-ambre-trame | src/formula/cache.rs | crate::formula::cache | BytecodeCache::compiled_from() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/cache.rs | crate::formula::cache | BytecodeCache::is_empty() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/cache.rs | crate::formula::cache | BytecodeCache::has_parked() | ret | bool	generic	predicate
-ambre-trame | src/formula/cache.rs | crate::formula::cache | Compiled::lines_back() | ret | bool	generic	predicate
-ambre-trame | src/formula/engine.rs | crate::formula::engine | FormulaEngine::evaluated_text() | ret | Option<String>	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/engine.rs | crate::formula::engine | FormulaEngine::is_formula_cell() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | first_num() | ret | Option<f64>	math	a term inside a formula: the first formula number of the first argument of a call
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | flatten_numeric() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of the arguments, flattened from ranges
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | flatten_numeric_inner(out) | param | &mut Vec<f64>	math	a term inside a formula: the accumulator of the flattened formula numbers
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | flatten_total() | ret | Result<Vec<f64>,CellValue>	math	a term inside a formula: the flattened formula numbers, or the first error value
-ambre-trame | src/formula/functions/builtins_a.rs | crate::formula::functions::builtins_a | is_truthy() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | group_thousands() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | group_thousands(s) | param | &str	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | keys_ascending() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | log_checked(f) | param | fn(f64)->f64	math	a term inside a formula: the std f64 logarithm a LOG function applies to a formula number
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | numbers_at() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of a range argument at the matched places
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | sum_at() | ret | f64	math	a term inside a formula: the sum of the formula numbers at the matched indices
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | unary_math(f) | param | fn(f64)->f64	math	a term inside a formula: the std f64 function a one-argument formula function applies
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | values_equal_ci() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | Annuity.periods | field | f64	math	a term inside a formula: the period number of an annuity, a formula number the call passed, which may be fractional
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | Annuity.rate | field | f64	math	a term inside a formula: the rate per period of an annuity, a formula number the call passed
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | Annuity::factor() | ret | f64	math	a term inside a formula: the annuity factor PMT, PV, FV and RATE read, a formula number
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | PayTiming::growth() | ret | f64	math	a term inside a formula: the factor one payment grows by before it counts, a formula number
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | PayTiming::growth(rate) | param | f64	math	a term inside a formula: the rate per period of the annuity, a formula number
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | opt_num() | ret | f64	math	a term inside a formula: an optional numeric argument of a call, or its default formula number
-ambre-trame | src/formula/functions/builtins_c.rs | crate::formula::functions::builtins_c | opt_num(default) | param | f64	math	a term inside a formula: the formula number an absent argument reads as
-ambre-trame | src/formula/functions/shared.rs | crate::formula::functions::shared | Criterion::Num.1 | field | f64	math	a term inside a formula: the formula number a criterion compares against
-ambre-trame | src/formula/functions/shared.rs | crate::formula::functions::shared | Criterion::Text.1 | field | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/functions/shared.rs | crate::formula::functions::shared | Criterion::matches() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/identity.rs | crate::formula::identity | gone() | ret | bool	generic	predicate
-ambre-trame | src/formula/identity.rs | crate::formula::identity | reanchor(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	generic	predicate over typed qualifiers, the caller's filter
-ambre-trame | src/formula/identity.rs | crate::formula::identity | reanchor_node(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	local	private predicate: whether a reference names the edited sheet; the only closure in the call
-ambre-trame | src/formula/identity.rs | crate::formula::identity | reanchor_on(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	local	private predicate: whether a reference names the edited sheet; the only closure in the call
-ambre-trame | src/formula/identity.rs | crate::formula::identity | same_reference() | ret | bool	generic	predicate
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | add_sub() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | add_sub(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | atom() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | atom(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | atom_inner() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | atom_inner(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | cell_or_range() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | cell_or_range(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | cell_ref() | ret | nom::IResult<&str,CellRef>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | cell_ref(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | col_letters() | ret | nom::IResult<&str,&str>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | col_letters(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | comparison() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | comparison(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | concat_expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | concat_expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | endpoint() | ret | nom::IResult<&str,StoredCell>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | endpoint(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | error_literal() | ret | nom::IResult<&str,FormulaError>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | error_literal(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | function_call() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | function_call(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | identifier() | ret | nom::IResult<&str,&str>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | identifier(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | line_uid() | ret | nom::IResult<&str,Uid>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | line_uid(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | mul_div() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | mul_div(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | name_ref() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | name_ref(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | number() | ret | nom::IResult<&str,f64>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | number(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | parse_bool() | ret | nom::IResult<&str,bool>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | parse_bool(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/entry.rs | crate::formula::parser::entry | parse_formula(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | pow_expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | pow_expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | range() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | range(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | row_number() | ret | nom::IResult<&str,Pos<Row>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | row_number(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_id_token(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_name(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_qualified() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_qualified(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_qualifier() | ret | nom::IResult<&str,SheetQualifier>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_qualifier(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | stored_cell() | ret | nom::IResult<&str,StoredCell>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | stored_cell(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | string_literal() | ret | nom::IResult<&str,String>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | string_literal(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | unary() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/grammar.rs | crate::formula::parser::grammar | unary(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | whole_cols() | ret | nom::IResult<&str,AxisSpan>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | whole_cols(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | whole_rows() | ret | nom::IResult<&str,AxisSpan>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | whole_rows(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/entry.rs | crate::formula::parser::entry | within_bounds(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/parser/literals.rs | crate::formula::parser::literals | ws() | ret | impl Parser<&'a str,Output=O,Error=nom::error::Error<&'a str>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | binop_symbol() | ret | &'static str	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | emit() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | emit(min_prec) | param | u8	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | needs_quoting() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/render.rs | crate::formula::render | precedence() | ret | u8	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render() | ret | String	generic	renderer: an expression as formula text, whose form the caller names
-ambre-trame | src/formula/render.rs | crate::formula::render | render_cell() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_literal() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_node() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_qualifier() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_range() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_span() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_stored() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/render.rs | crate::formula::render | render_uid() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
-ambre-trame | src/formula/text.rs | crate::formula::text | LiteralText.0 | field | ambre_core::Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
-ambre-trame | src/formula/text.rs | crate::formula::text | LiteralText::as_str() | ret | &str	newtype-inner	the text of the literal, for the value or the output that holds it
-ambre-trame | src/formula/text.rs | crate::formula::text | LiteralText::new(text) | param | String	newtype-inner	the text of a literal a user typed
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_cmp(a) | param | &str	generic	one of the two texts compared with their case ignored, the order of the two free
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_cmp(b) | param | &str	generic	the other text compared with its case ignored, the order of the two free
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_char() | ret | impl Iterator<Item=char>	generic	the folded form of one char of a text a comparison ignoring case folds
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_char(ch) | param | char	generic	one char of a text a comparison ignoring case folds: a query, a cell's text or a SEARCH argument
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_char_simple() | ret | char	generic	the one char a char folds to, or the char itself when its fold is several
-ambre-trame | src/formula/text.rs | crate::formula::text | fold_char_simple(ch) | param | char	generic	one char of a SEARCH argument, folded to one so positions stay aligned
-ambre-trame | src/formula/text.rs | crate::formula::text | BoundedText.text | field | String	free-text	the text a formula builds: cell content, with no rule but the bound its builder holds
-ambre-trame | src/formula/text.rs | crate::formula::text | BoundedText::push(piece) | param | &str	free-text	a piece of the text a formula builds: the display text of a cell or a literal
-ambre-trame | src/formula/types.rs | crate::formula::types | CellValue::Boolean.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/formula/types.rs | crate::formula::types | CellValue::Number.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/formula/types.rs | crate::formula::types | CellValue::Text.0 | field | String	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/formula/types.rs | crate::formula::types | CellValue::as_number() | ret | Result<f64,FormulaError>	math	a term inside a formula: the cell value read as a formula number
-ambre-trame | src/formula/types.rs | crate::formula::types | CellValue::to_display() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/formula/types.rs | crate::formula::types | Op::PushBool.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/formula/types.rs | crate::formula::types | Op::PushNum.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/formula/types/positional.rs | crate::formula::types::positional | RangeDep::contains() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/types/anchored.rs | crate::formula::types::anchored | RangeId::contains() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/types.rs | crate::formula::types | finite_number() | ret | Option<f64>	math	a term inside a formula: the finite number a cell's text spells, inside the formula engine
-ambre-trame | src/formula/types.rs | crate::formula::types | finite_number(text) | param | &str	generic	a cell text, the input of its parse into a finite number
+ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | alpha_to_col(s) | param | &str	generic	the column letters of an A1 reference, the input of their parse into a column position
+ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | col_to_alpha() | ret | String	generic	the codec of a column position: its letters, which an A1 reference spells and alpha_to_col reads back
+ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | row_label() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache.compiles | field | u64	local	private: the formulas compiled since construction, which only its own impl writes and only a test reads
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::compiled_from() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::is_empty() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::has_parked() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | Compiled::lines_back() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::evaluated_text() | ret | Option<String>	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::is_formula_cell() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | first_num() | ret | Option<f64>	math	a term inside a formula: the first formula number of the first argument of a call
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of the arguments, flattened from ranges
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric_inner(out) | param | &mut Vec<f64>	math	a term inside a formula: the accumulator of the flattened formula numbers
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_total() | ret | Result<Vec<f64>,CellValue>	math	a term inside a formula: the flattened formula numbers, or the first error value
+ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | is_truthy() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | group_thousands() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | group_thousands(s) | param | &str	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | keys_ascending() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | log_checked(f) | param | fn(f64)->f64	math	a term inside a formula: the std f64 logarithm a LOG function applies to a formula number
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | numbers_at() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of a range argument at the matched places
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | sum_at() | ret | f64	math	a term inside a formula: the sum of the formula numbers at the matched indices
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | unary_math(f) | param | fn(f64)->f64	math	a term inside a formula: the std f64 function a one-argument formula function applies
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | values_equal_ci() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | Annuity.periods | field | f64	math	a term inside a formula: the period number of an annuity, a formula number the call passed, which may be fractional
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | Annuity.rate | field | f64	math	a term inside a formula: the rate per period of an annuity, a formula number the call passed
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | Annuity::factor() | ret | f64	math	a term inside a formula: the annuity factor PMT, PV, FV and RATE read, a formula number
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | PayTiming::growth() | ret | f64	math	a term inside a formula: the factor one payment grows by before it counts, a formula number
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | PayTiming::growth(rate) | param | f64	math	a term inside a formula: the rate per period of the annuity, a formula number
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | opt_num() | ret | f64	math	a term inside a formula: an optional numeric argument of a call, or its default formula number
+ambre-trame | src/logic/formula/functions/builtins_c.rs | crate::logic::formula::functions::builtins_c | opt_num(default) | param | f64	math	a term inside a formula: the formula number an absent argument reads as
+ambre-trame | src/logic/formula/functions/shared.rs | crate::logic::formula::functions::shared | Criterion::Num.1 | field | f64	math	a term inside a formula: the formula number a criterion compares against
+ambre-trame | src/logic/formula/functions/shared.rs | crate::logic::formula::functions::shared | Criterion::Text.1 | field | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/functions/shared.rs | crate::logic::formula::functions::shared | Criterion::matches() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | gone() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | reanchor(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	generic	predicate over typed qualifiers, the caller's filter
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | reanchor_node(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	local	private predicate: whether a reference names the edited sheet; the only closure in the call
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | reanchor_on(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	local	private predicate: whether a reference names the edited sheet; the only closure in the call
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | same_reference() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | add_sub() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | add_sub(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | atom() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | atom(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | atom_inner() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | atom_inner(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | cell_or_range() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | cell_or_range(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | cell_ref() | ret | nom::IResult<&str,CellRef>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | cell_ref(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | col_letters() | ret | nom::IResult<&str,&str>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | col_letters(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | comparison() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | comparison(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | concat_expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | concat_expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | endpoint() | ret | nom::IResult<&str,StoredCell>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | endpoint(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | error_literal() | ret | nom::IResult<&str,FormulaError>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | error_literal(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | function_call() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | function_call(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | identifier() | ret | nom::IResult<&str,&str>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | identifier(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_uid() | ret | nom::IResult<&str,Uid>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_uid(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | mul_div() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | mul_div(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | name_ref() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | name_ref(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | number() | ret | nom::IResult<&str,f64>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | number(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | parse_bool() | ret | nom::IResult<&str,bool>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | parse_bool(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | parse_formula(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | pow_expr() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | pow_expr(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | range() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | range(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | row_number() | ret | nom::IResult<&str,Pos<Row>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | row_number(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_id_token(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_name(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_qualified() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_qualified(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_qualifier() | ret | nom::IResult<&str,SheetQualifier>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_qualifier(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | stored_cell() | ret | nom::IResult<&str,StoredCell>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | stored_cell(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | string_literal() | ret | nom::IResult<&str,String>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | string_literal(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | unary() | ret | nom::IResult<&str,Expr>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/grammar.rs | crate::logic::formula::parser::grammar | unary(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | whole_cols() | ret | nom::IResult<&str,AxisSpan>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | whole_cols(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | whole_rows() | ret | nom::IResult<&str,AxisSpan>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | whole_rows(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | within_bounds(input) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/literals.rs | crate::logic::formula::parser::literals | ws() | ret | impl Parser<&'a str,Output=O,Error=nom::error::Error<&'a str>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | binop_symbol() | ret | &'static str	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | emit() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | emit(min_prec) | param | u8	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | needs_quoting() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | precedence() | ret | u8	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render() | ret | String	generic	renderer: an expression as formula text, whose form the caller names
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_cell() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_literal() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_node() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_qualifier() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_range() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_span() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_stored() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_uid() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | LiteralText.0 | field | ambre_core::Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | LiteralText::as_str() | ret | &str	newtype-inner	the text of the literal, for the value or the output that holds it
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | LiteralText::new(text) | param | String	newtype-inner	the text of a literal a user typed
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_cmp(a) | param | &str	generic	one of the two texts compared with their case ignored, the order of the two free
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_cmp(b) | param | &str	generic	the other text compared with its case ignored, the order of the two free
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_char() | ret | impl Iterator<Item=char>	generic	the folded form of one char of a text a comparison ignoring case folds
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_char(ch) | param | char	generic	one char of a text a comparison ignoring case folds: a query, a cell's text or a SEARCH argument
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_char_simple() | ret | char	generic	the one char a char folds to, or the char itself when its fold is several
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_char_simple(ch) | param | char	generic	one char of a SEARCH argument, folded to one so positions stay aligned
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | BoundedText.text | field | String	free-text	the text a formula builds: cell content, with no rule but the bound its builder holds
+ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | BoundedText::push(piece) | param | &str	free-text	a piece of the text a formula builds: the display text of a cell or a literal
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Boolean.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Number.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Text.0 | field | String	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::as_number() | ret | Result<f64,FormulaError>	math	a term inside a formula: the cell value read as a formula number
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::to_display() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | Op::PushBool.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | Op::PushNum.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/positional.rs | crate::logic::formula::types::positional | RangeDep::contains() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::contains() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | finite_number() | ret | Option<f64>	math	a term inside a formula: the finite number a cell's text spells, inside the formula engine
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | finite_number(text) | param | &str	generic	a cell text, the input of its parse into a finite number
 ambre-trame | src/logic/packing.rs | crate::logic::packing | promote_general(shown) | param | Option<&str>	generic	a cell's computed text when it computes to a number, handed on to shown_decimals
 ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_decimals(text) | param | &str	generic	a cell's computed text, the input of the count of the places it shows, as finite_number reads it
-ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal(x) | param | f64	math	a term inside a formula: one of the two formula numbers compared, the order of the two free
-ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
-ambre-trame | src/formula/vm.rs | crate::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
-ambre-trame | src/formula/vm.rs | crate::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(x) | param | f64	math	a term inside a formula: one of the two formula numbers compared, the order of the two free
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
+ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
+ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
 ambre-crdt | src/history.rs | crate::history | Chunk::is_empty() | ret | bool	generic	predicate
 ambre-crdt | src/history/record.rs | crate::history::record | Mirror::nests() | ret | bool	generic	predicate
 ambre-crdt | src/history/list.rs | crate::history::list | SeqList::is_deleted() | ret | bool	generic	predicate
@@ -2767,8 +2767,8 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | split_s
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | split_sections(pattern) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number(value) | param | f64	math	a term inside a formula: the formula number formatted to the cell format
-ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer.0 | field | String	newtype-inner	the per-sheet root name SheetContainer types
-ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer::as_str() | ret | &str	newtype-inner	the per-sheet root name SheetContainer holds, which the Loro call that opens the root reads
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer.0 | field | String	newtype-inner	the per-sheet root name SheetContainer types
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::as_str() | ret | &str	newtype-inner	the per-sheet root name SheetContainer holds, which the Loro call that opens the root reads
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::canonical_name_reference(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | TrameState::hold_default_sheet() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::name_target(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
@@ -2782,41 +2782,41 @@ ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::format_di
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::format_display(text) | param | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/sync.rs | crate::logic::sync | TrameState::adopt_session() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/sync.rs | crate::logic::sync | TrameState::merge_payload() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | line_element() | ret | nom::IResult<&str,Element>	generic	the nom parser of a line reference: the rest of the input it hands back, and the element it read
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | line_element(input) | param | &str	generic	the stored formula text a nom parser reads
-ambre-trame | src/formula/render.rs | crate::formula::render | render_element() | ret | String	generic	the stored text of a line reference: the codec of a struct of two fields
-ambre-trame | src/logic/schema.rs | crate::logic::schema | line_elements_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/model/axis.rs | crate::model::axis | <Col as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the column root in the generation record: the codec of a closed set
-ambre-trame | src/model/axis.rs | crate::model::axis | <Col as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the column axis: hash input, a codec of a closed set
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | <LineGeneration as VersionKind>::Repr | assoc | u32	newtype-inner	the number a generation of a line holds
-ambre-trame | src/model/axis.rs | crate::model::axis | <Row as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the row root in the generation record: the codec of a closed set
-ambre-trame | src/model/axis.rs | crate::model::axis | <Row as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the row axis: hash input, a codec of a closed set
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | Before::key() | ret | String	generic	the key half of a generation key: the codec of an enum that carries data
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | DERIVATION_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::place(key) | param | &str	generic	the key a cell map stores, read back into its element pair: the codec of a struct of two fields
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | generation_key() | ret | String	generic	the key a generation record stores: the codec of a line before and a generation
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | parse_generation_key(key) | param | &str	generic	the key a generation record stores, read back into a line before and a generation
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | GENERATION_DIGITS | const | usize	generic	the width of the generation half of a generation key: the codec of a line before and a generation
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | line_of_generation_key() | ret | Option<&str>	generic	the line half of a generation key, cut at its fixed width: the codec of a line before and a generation
-ambre-trame | src/model/axis/generation.rs | crate::model::axis::generation | line_of_generation_key(key) | param | &str	generic	the key a generation record stores, read for its line half alone: the codec of a line before and a generation
-ambre-trame | src/model/axis/view.rs | crate::model::axis::view | AxisView<L>::is_empty() | ret | bool	generic	predicate
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | Element::is_minted() | ret | bool	generic	predicate
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | Element::parse(value) | param | &str	generic	the value a line element stores, read back into a uid and an element id from its canonical spelling alone: the codec of a struct of two fields
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | Element::spell() | ret | String	generic	the value a line element stores for a uid and an element id: the codec of a struct of two fields
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | Element::push_spelling(out) | param | &mut String	generic	the buffer the value a line element stores is spelled into: the codec of a struct of two fields
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::contains_col() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::contains_row() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey.0 | field | String	newtype-inner	the stored cell key CellKey types
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey::as_str() | ret | &str	newtype-inner	the stored cell key CellKey holds, which the Loro call into the map reads
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | Uid::parse(s) | param | &str	generic	the key part a list element or a cell key stores, read back into a uid from its canonical spelling alone: the codec of a struct of two fields
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | Uid::parse_hex(s) | param | &str	generic	the compact uid a stored formula writes, read back into a uid: the codec of a struct of two fields
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | Uid::to_key_part() | ret | String	generic	the key part a list element stores for a uid: the codec of a struct of two fields
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | KEY_PART_LEN | const | usize	generic	the length of the key part a list element stores for a uid: the codec of a struct of two fields
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | Uid::push_key_part(out) | param | &mut String	generic	the buffer the key part of a uid is spelled into: the codec of a struct of two fields
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | parse_cell_key(key) | param | &str	foreign-api	a stored cell key as Loro reports it
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey::read(key) | param | &str	newtype-inner	the stored cell key Loro reports, read into the CellKey that types it
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey::of_read(key) | param | &str	newtype-inner	the stored cell key Loro reports, already parsed, kept as the CellKey that types it
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::holds_hidden() | ret | bool	generic	predicate: whether a line holds a hidden element, a fact that selects no mode
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_element() | ret | nom::IResult<&str,Element>	generic	the nom parser of a line reference: the rest of the input it hands back, and the element it read
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_element(input) | param | &str	generic	the stored formula text a nom parser reads
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_element() | ret | String	generic	the stored text of a line reference: the codec of a struct of two fields
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | line_elements_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Col as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the column root in the generation record: the codec of a closed set
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Col as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the column axis: hash input, a codec of a closed set
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | <LineGeneration as VersionKind>::Repr | assoc | u32	newtype-inner	the number a generation of a line holds
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Row as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the row root in the generation record: the codec of a closed set
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Row as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the row axis: hash input, a codec of a closed set
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | Before::key() | ret | String	generic	the key half of a generation key: the codec of an enum that carries data
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | DERIVATION_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::place(key) | param | &str	generic	the key a cell map stores, read back into its element pair: the codec of a struct of two fields
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | generation_key() | ret | String	generic	the key a generation record stores: the codec of a line before and a generation
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | parse_generation_key(key) | param | &str	generic	the key a generation record stores, read back into a line before and a generation
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | GENERATION_DIGITS | const | usize	generic	the width of the generation half of a generation key: the codec of a line before and a generation
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | line_of_generation_key() | ret | Option<&str>	generic	the line half of a generation key, cut at its fixed width: the codec of a line before and a generation
+ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | line_of_generation_key(key) | param | &str	generic	the key a generation record stores, read for its line half alone: the codec of a line before and a generation
+ambre-trame | src/logic/document/axis/view.rs | crate::logic::document::axis::view | AxisView<L>::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | Element::is_minted() | ret | bool	generic	predicate
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | Element::parse(value) | param | &str	generic	the value a line element stores, read back into a uid and an element id from its canonical spelling alone: the codec of a struct of two fields
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | Element::spell() | ret | String	generic	the value a line element stores for a uid and an element id: the codec of a struct of two fields
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | Element::push_spelling(out) | param | &mut String	generic	the buffer the value a line element stores is spelled into: the codec of a struct of two fields
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::contains_col() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::contains_row() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey.0 | field | String	newtype-inner	the stored cell key CellKey types
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey::as_str() | ret | &str	newtype-inner	the stored cell key CellKey holds, which the Loro call into the map reads
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | Uid::parse(s) | param | &str	generic	the key part a list element or a cell key stores, read back into a uid from its canonical spelling alone: the codec of a struct of two fields
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | Uid::parse_hex(s) | param | &str	generic	the compact uid a stored formula writes, read back into a uid: the codec of a struct of two fields
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | Uid::to_key_part() | ret | String	generic	the key part a list element stores for a uid: the codec of a struct of two fields
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | KEY_PART_LEN | const | usize	generic	the length of the key part a list element stores for a uid: the codec of a struct of two fields
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | Uid::push_key_part(out) | param | &mut String	generic	the buffer the key part of a uid is spelled into: the codec of a struct of two fields
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | parse_cell_key(key) | param | &str	foreign-api	a stored cell key as Loro reports it
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey::read(key) | param | &str	newtype-inner	the stored cell key Loro reports, read into the CellKey that types it
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey::of_read(key) | param | &str	newtype-inner	the stored cell key Loro reports, already parsed, kept as the CellKey that types it
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::holds_hidden() | ret | bool	generic	predicate: whether a line holds a hidden element, a fact that selects no mode
 ambre-trame | src/logic/line_cells.rs | crate::logic::line_cells | KeyChange.key | field | &'a str	foreign-api	a stored cell key as Loro reports it in a map diff, before the parse
 ambre-trame | src/render/content.rs | crate::render::content | CellContent.text | field | &'a str	free-text	free text: user content, label, message or display string
 ambre-trame | src/render/content.rs | crate::render::content | CellContent<'a>::plain(text) | param | &'a str	free-text	free text: user content, label, message or display string
@@ -2920,7 +2920,7 @@ ambre-prose | src/logic/document/error.rs | crate::logic::document::error | Refu
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter.0 | field | u8	newtype-inner	the byte of a validated CSV separator
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter::byte() | ret | u8	newtype-inner	hands the byte to the csv crate's reader and writer builders
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter::new(byte) | param | u8	newtype-inner	the fallible constructor that checks the byte
-ambre-trame | src/formula/functions/builtins_b.rs | crate::formula::functions::builtins_b | date_part(pick) | param | fn(DateParts)->i64	math	a term inside a formula: the date part YEAR, MONTH or DAY picks, the formula number before its float
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | date_part(pick) | param | fn(DateParts)->i64	math	a term inside a formula: the date part YEAR, MONTH or DAY picks, the formula number before its float
 ambre-trame | src/logic/find.rs | crate::logic::find | FoldedNeedle.text | field | String	free-text	the search text the user typed, folded by the case it is compared under
 ambre-trame | src/logic/find.rs | crate::logic::find | Replacement.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-trame | src/logic/find.rs | crate::logic::find | Replacement::new(text) | param | String	newtype-inner	newtype inner, accessor or constructor
@@ -2928,10 +2928,10 @@ ambre-trame | src/logic/find.rs | crate::logic::find | Replacement::as_str() | r
 ambre-trame | src/ui/view/browser.rs | crate::ui::view::browser | GridCursor::css() | ret | &'static str	newtype-inner	the enum's own CSS cursor word, the value the DOM style takes
 ambre-trame | src/ui/view/formula_bar.rs | crate::ui::view::formula_bar | FormulaBar::sync(seed) | param | &str	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditMode::typed(first) | param | &str	free-text	the text a person types to open a cell editor, read only for its first character
-ambre-trame | src/columns.rs | crate::columns | ColumnParseError::Invalid.0 | field | String	generic	the column text it could not read, echoed in the message
-ambre-trame | src/columns.rs | crate::columns | ColumnParseError::Overflow.0 | field | String	generic	the column text past the last column, echoed in the message
-ambre-trame | src/formula/types.rs | crate::formula::types | ParseError::Near.0 | field | String	generic	the formula text where parsing stopped, echoed in the message
-ambre-trame | src/formula/types.rs | crate::formula::types | ParseError::TrailingInput.0 | field | String	generic	the formula text left unread, echoed in the message
+ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | ColumnParseError::Invalid.0 | field | String	generic	the column text it could not read, echoed in the message
+ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | ColumnParseError::Overflow.0 | field | String	generic	the column text past the last column, echoed in the message
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | ParseError::Near.0 | field | String	generic	the formula text where parsing stopped, echoed in the message
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | ParseError::TrailingInput.0 | field | String	generic	the formula text left unread, echoed in the message
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::FORBIDDEN | const | [char;7]	generic	the characters the SheetName parser refuses, which it reads one by one
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::as_str() | ret | &str	newtype-inner	enum/newtype own accessor or constructor
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::free_variant(taken) | param | impl Fn(&SheetNameKey)->bool	generic	predicate over typed keys
@@ -2949,7 +2949,7 @@ ambre-convert | src/delimiter.rs | crate::delimiter | <DelimiterByte as Refuses>
 ambre-bus | src/app/find.rs | crate::app::find | FindText.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-bus | src/app/find.rs | crate::app::find | FindText::new(text) | param | String	newtype-inner	the text the constructor validates
 ambre-bus | src/app/find.rs | crate::app::find | FindText::as_str() | ret | &str	newtype-inner	the find text the newtype wraps
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_name() | ret | nom::IResult<&str,SheetName>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_name() | ret | nom::IResult<&str,SheetName>	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-crypto | src/hash.rs | crate::hash | DEV_SEED_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the hasher
 ambre-crypto | src/hash.rs | crate::hash | length_prefixed() | ret | [u8;HASH_LEN]	generic	private hashing construction; chain_hash and dev_seed wrap the result, file_digest returns it
 ambre-crypto | src/hash.rs | crate::hash | Head.0 | field | &'a[u8]	newtype-inner	the length-bounded input of length_prefixed, typed apart from Tail so a swap does not compile
@@ -3364,7 +3364,7 @@ ambre-logic | src/persistence/schema.rs | crate::persistence::schema | <IdbShape
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | <MonthDay as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | <MonthDay as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | <MonthDay as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/formula/parser/references.rs | crate::formula::parser::references | sheet_id_token() | ret | nom::IResult<&str,Id<Sheet>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_id_token() | ret | nom::IResult<&str,Id<Sheet>>	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-core | src/bounded.rs | crate::bounded | Bounded<K>::saturating_from(wide) | param | i64	newtype-inner	an integer named from anywhere, such as a request, brought into the bounds
 ambre-core | src/call.rs | crate::call | <Ratchets as CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds
 ambre-core | src/call.rs | crate::call | Seq<KeyGeneration>::fits_a_key_identifier() | ret | bool	generic	predicate result
@@ -3453,8 +3453,8 @@ ambre-core | src/media.rs | crate::media | <Octets as CountKind>::Repr | assoc |
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::admit() | ret | Result<String,Refused<CommitHash>>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
-ambre-trame | src/formula/types.rs | crate::formula::types | <FunctionName as Rule>::admit() | ret | Result<String,NotAFunctionName>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-trame | src/formula/types.rs | crate::formula::types | <FunctionName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | <FunctionName as Rule>::admit() | ret | Result<String,NotAFunctionName>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | <FunctionName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/message/block.rs | crate::message::block | stored_code_lang() | ret | &str	generic	the stored spelling of an optional tag, empty for plain, read back through the CodeLang rule
 ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whether a text has the shape of RFC 5646, the check of the LangTag rule
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
@@ -3475,11 +3475,11 @@ ambre-logic | src/app.rs | crate::app | <AppCommand as Mutation>::is_mutating() 
 ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
-ambre-trame | src/formula/cache.rs | crate::formula::cache | BytecodeCache::has_cyclic() | ret | bool	generic	predicate
-ambre-trame | src/formula/engine.rs | crate::formula::engine | FormulaEngine::has_cyclic() | ret | bool	generic	predicate
-ambre-trame | src/formula/engine.rs | crate::formula::engine | FormulaEngine::knows() | ret | bool	generic	predicate
-ambre-trame | src/formula/identity.rs | crate::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
-ambre-trame | src/formula/identity.rs | crate::formula::identity | follows_on() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::has_cyclic() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::has_cyclic() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::knows() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | follows_on() | ret | bool	generic	predicate
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.engine_skipped | field | bool	local	whether the last reseed left a stored cell out of the engine; only the impl of TrameState writes it, and it never leaves the Logic thread
 ambre-trame | src/logic/structural.rs | crate::logic::structural | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
 ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
@@ -3488,7 +3488,7 @@ ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::r
 ambre-trame | src/logic/remote.rs | crate::logic::remote | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo
 ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
-ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
 ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
 ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
@@ -3517,9 +3517,9 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockH
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/logic/schema.rs | crate::logic::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-toile | src/logic/schema.rs | crate::logic::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-toile | src/logic/schema.rs | crate::logic::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
@@ -3615,17 +3615,17 @@ ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(pe
 ambre-murmure | src/ui/list.rs | crate::ui::list | MessageList::show_call() | ret | bool	generic	state flag/predicate: whether a message of the list changed
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words(name) | param | &impl Fn(Id<User>)->String	free-text	text, label or user content: the display name of a member
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_field() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_literal() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | claim() | ret | Result<(),String>	free-text	the refusal a reviewer reads beside the key
@@ -3807,11 +3807,11 @@ ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ElementKey
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ElementKey as message::clipboard::ClipKey>::parse_key(word) | param | &str	newtype-inner	the parse of the clipboard key from its word, the key's own spelling, written by clip_key!
 ambre-toile | src/message/style.rs | crate::message::style | StyleLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-toile | src/message/style.rs | crate::message::style | StyleLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-trame | src/formula/types/anchored.rs | crate::formula::types::anchored | CellId::binds_in() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/formula/types/anchored.rs | crate::formula::types::anchored | CellId::reads_a_virtual_axis() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <FilterKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <SheetRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | CellId::binds_in() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | CellId::reads_a_virtual_axis() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FilterKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <SheetRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-sfu | src/congestion.rs | crate::congestion | LOSS_CONFIDENCE | const | f64	math	a scalar multiplier: the factor of the standard error of the loss reading
 ambre-sfu | src/congestion.rs | crate::congestion | LOSS_GROWTH | const | f64	math	a scalar multiplier: growth factor per second of the loss bound
 ambre-sfu | src/congestion.rs | crate::congestion | LOSS_HIGH | const | f64	math	a scalar multiplier: ratio of lost packets above which the loss bound falls
@@ -4371,8 +4371,8 @@ ambre-sync | src/call_client.rs | crate::call_client | CallClient::is_seated() |
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey.text | field | String	newtype-inner	the key text CallKey wraps, call:{id}:{slot}
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-logic | src/data.rs | crate::data | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
-ambre-trame | src/formula/functions/dispatch.rs | crate::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
-ambre-trame | src/logic/schema.rs | crate::logic::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/formula/functions/dispatch.rs | crate::logic::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
 ambre-prose | src/logic/sliced.rs | crate::logic::sliced | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
 ambre-toile | src/logic/interop/pdf_export.rs | crate::logic::interop::pdf_export | DeckRecording::is_recorded() | ret | bool	generic	a predicate: whether every page of a deck export is recorded
@@ -4689,20 +4689,20 @@ ambre-prose-form | src/run.rs | crate::run | IrRun::carries_look() | ret | bool	
 ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	generic	predicate: whether the session behind a PeerID runs, a fact that selects no mode
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result
-ambre-trame | src/logic/schema.rs | crate::logic::schema | hidden_lines_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_lines_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::drop_filter_of() | ret | bool	generic	did-it-change return: whether the active filter went with a removed or hidden column
 ambre-trame | src/logic/sweep.rs | crate::logic::sweep | TrameState::sweeping() | ret | bool	generic	predicate: whether a sweep runs
-ambre-trame | src/model/axis.rs | crate::model::axis | Axes<'a>::hides_any() | ret | bool	generic	predicate: whether a hiding register of either axis remains
-ambre-trame | src/model/axis.rs | crate::model::axis | Axes<'a>::sweep(runs) | param | &dyn Fn(ambre_core::PeerId)->bool	generic	a predicate the caller passes: whether the session behind a PeerID runs
-ambre-trame | src/model/axis/view.rs | crate::model::axis::view | AxisView<L>::is_concealed() | ret | bool	generic	predicate: whether a hiding register names an element
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | HidingKey::parse(key) | param | &str	generic	the key a hiding register is stored under, read back into an axis, a session and an element: the codec of a struct of three fields
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | HidingKey::spell() | ret | String	generic	the key a hiding register is stored under: the codec of a struct of three fields
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::conceals() | ret | bool	generic	predicate: whether a hiding register holds the cell of a key
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::conceals(key) | param | &str	generic	the key a cell map stores, read back into its element pair: the codec of a struct of two fields
-ambre-trame | src/model/axis/index.rs | crate::model::axis::index | SheetIndex::hides_uid() | ret | bool	generic	predicate: whether a hiding register names an element of a line
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | parse_register(value) | param | &[u8]	generic	the bytes a hiding register stores, read back into the elements it hides: the codec of a list of elements
-ambre-trame | src/model/axis/element.rs | crate::model::axis::element | spell_register() | ret | Vec<u8>	generic	the bytes a hiding register stores for the elements it hides: the codec of a list of elements
-ambre-trame | src/model/sheet_index.rs | crate::model::sheet_index | CellKey::is_concealed_in() | ret | bool	generic	predicate: whether a hiding register holds the cell of the key
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | Axes<'a>::hides_any() | ret | bool	generic	predicate: whether a hiding register of either axis remains
+ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | Axes<'a>::sweep(runs) | param | &dyn Fn(ambre_core::PeerId)->bool	generic	a predicate the caller passes: whether the session behind a PeerID runs
+ambre-trame | src/logic/document/axis/view.rs | crate::logic::document::axis::view | AxisView<L>::is_concealed() | ret | bool	generic	predicate: whether a hiding register names an element
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | HidingKey::parse(key) | param | &str	generic	the key a hiding register is stored under, read back into an axis, a session and an element: the codec of a struct of three fields
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | HidingKey::spell() | ret | String	generic	the key a hiding register is stored under: the codec of a struct of three fields
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::conceals() | ret | bool	generic	predicate: whether a hiding register holds the cell of a key
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::conceals(key) | param | &str	generic	the key a cell map stores, read back into its element pair: the codec of a struct of two fields
+ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::hides_uid() | ret | bool	generic	predicate: whether a hiding register names an element of a line
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | parse_register(value) | param | &[u8]	generic	the bytes a hiding register stores, read back into the elements it hides: the codec of a list of elements
+ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | spell_register() | ret | Vec<u8>	generic	the bytes a hiding register stores for the elements it hides: the codec of a list of elements
+ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey::is_concealed_in() | ret | bool	generic	predicate: whether a hiding register holds the cell of the key
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | BASE64 | const | &[u8;64]	foreign-api	the base64 alphabet of RFC 4648, which a data: address spells
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | base64() | ret | String	foreign-api	the base64 text of a data: address, which the HTML writer puts in an img src
 ambre-prose | src/logic/pictures.rs | crate::logic::pictures | admits() | ret | bool	generic	predicate
@@ -4792,8 +4792,8 @@ ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | S
 ambre-sync | src/membership_log.rs | crate::membership_log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log.rs | crate::membership_log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/schema.rs | crate::logic::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PageOrientation::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its orientation key
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PaperSize::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its paper key
 ambre-pptx | src/pml.rs | crate::pml | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
@@ -4914,13 +4914,13 @@ ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit()
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling.rs | crate::logic::spelling | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
 ambre-prose | src/logic/roots.rs | crate::logic::roots | Roots::holds() | ret | bool	generic	predicate result
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <FrozenKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/schema.rs | crate::logic::schema | <DefaultsKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/schema.rs | crate::logic::schema | frozen_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FrozenKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <DefaultsKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | frozen_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | FrozenPane::is_none() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/schema.rs | crate::logic::schema | clip_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/schema.rs | crate::logic::schema | middle_base_v9() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/schema.rs | crate::logic::schema | grouping_v10() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | clip_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | middle_base_v9() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | grouping_v10() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_col() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_row() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::in_frozen_band() | ret | bool	generic	predicate or did-it-change return
@@ -4935,8 +4935,8 @@ ambre-xlsx | src/write.rs | crate::write | sheet_view_xml(out) | param | &mut St
 ambre-core | src/envelope.rs | crate::envelope | <SnapshotDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<SnapshotDigest>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<ObjectChecksum>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
-ambre-murmure | src/logic/schema.rs | crate::logic::schema | blank() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
+ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | blank() | ret | bool	generic	predicate result
 ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http/transport.rs | crate::http::transport | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
@@ -5203,9 +5203,9 @@ ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.key | field | [Atomic
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.named | field | &'a dyn Fn(Id<Document>)->bool	generic	a predicate the caller passes: whether a root of the document names a thread, or the amendments record it
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | fresh_allowed(named) | param | &dyn Fn(Id<Document>)->bool	generic	the predicate of Held.named, passed on: whether the document names the thread a fresh receipt proves
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-sync | src/sharing/segments.rs | crate::sharing::segments | fresh_needed() | ret | bool	generic	predicate answer: whether no receipt a root holds counts under the pinned link key, selects no mode
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
@@ -5220,7 +5220,7 @@ ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | avata
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | MurmureRelay::shown_space_is_empty() | ret | Memo<bool>	generic	predicate result, a memo of whether the space shown holds no channel
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | colour_label() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | head_name() | ret | String	free-text	the name of a space a person reads in the switcher, or the words of a space with none
-ambre-murmure | src/logic/schema/admission.rs | crate::logic::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | HELD_FIELD | const | &str	generic	the field name of the fragment of a join that lists the spaces held, which join_fragment writes and held_in reads back
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.initials | field | Option<String>	free-text	the initials a person types, which parse into Validated<SpaceInitials> only at the create
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.link | field | String	free-text	the invite link a person pastes, read into a PinField by read_link

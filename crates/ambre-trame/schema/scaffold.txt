@@ -5,7 +5,7 @@
 # scaffolding's bytes, so every build of one version must write the same one: a
 # delta that waits on a scaffolding change its reader never wrote never applies.
 #
-# Read by `logic::schema_shape`, which fails when a build's scaffolding leaves
+# Read by `logic::document::schema_shape`, which fails when a build's scaffolding leaves
 # the section frozen for its version. A scaffolding that moves needs a raised
 # `SCHEMA_VERSION` and a new section below, never an edit to the section above.
 

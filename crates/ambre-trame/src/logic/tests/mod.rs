@@ -2,16 +2,16 @@
 // Unit tests for `TrameState` (moved verbatim out of logic.rs).
 
 use super::{TrameOutcome, TrameState, col_to_alpha, default_sheet};
+use crate::logic::document::Uid;
 use crate::message::TrameConstruct;
 use crate::message::{FilterKind, FilterOp};
-use crate::model::Uid;
 use crate::{CellPos, Col, Row};
 use crate::{HeaderRow, SortKey, SortOrder, TrameCommand, TrameEvent};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropFailure, Outcome};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 
-use crate::test_support::{at, span};
+use crate::logic::test_support::{at, span};
 
 // The suite is split into groups. The shared helpers and imports reach each
 // group through `use super::*`.

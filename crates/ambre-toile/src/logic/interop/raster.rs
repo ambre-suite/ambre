@@ -18,7 +18,7 @@ use kurbo::{Point, Size};
 
 use super::{ImportBatch, ImportError, Limits, MediaBlob};
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 
 /// Largest edge (px) of the placeholder thumbnail stored inline in the media
 /// entry. Small enough to paint instantly, large enough to preview. The images

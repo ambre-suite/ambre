@@ -124,8 +124,8 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         TrameEvent::MergeRejected { at } => {
             toasts.warning(ambre_commands::trf!(
                 "Merge rejected: cell {}{} is not empty", "Fusion refus\u{e9}e\u{a0}: la cellule {}{} n'est pas vide",
-                crate::columns::col_to_alpha(at.col),
-                crate::columns::row_label(at.row)
+                crate::logic::document::columns::col_to_alpha(at.col),
+                crate::logic::document::columns::row_label(at.row)
             ));
         }
         TrameEvent::ValidationError { message, .. } => {

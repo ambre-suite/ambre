@@ -516,8 +516,8 @@ Blind pass of 2026-11-17:
 
 | Finding | Status | Evidence |
 | :-- | :-- | :-- |
-| `P33` | fixed | `ambre-trame/src/formula/functions/builtins_b.rs:104`, `vm.rs:429`; `TRAME-313` |
-| `P34` | fixed | `ambre-trame/src/formula/vm.rs:173`; `TRAME-314` |
+| `P33` | fixed | `ambre-trame/src/logic/formula/functions/builtins_b.rs:104`, `vm.rs:429`; `TRAME-313` |
+| `P34` | fixed | `ambre-trame/src/logic/formula/vm.rs:173`; `TRAME-314` |
 | `P35` | fixed | `ambre-trame/src/logic/merges.rs:254`-`:262`; `TRAME-315` |
 | `P36` | fixed | `ambre-prose/src/logic/layout/pass.rs:685`, `logic/tables.rs:147`; `PROSE-140` |
 | `P37` | fixed | `ambre-toile/src/logic/interop/raster.rs:221`-`:229`; `TOILE-307` |

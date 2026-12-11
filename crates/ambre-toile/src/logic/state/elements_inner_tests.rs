@@ -10,7 +10,7 @@ use crate::logic::align::AlignOp;
 use crate::logic::command::{
     DisplayGeom, DisplayNode, ElementCreation, InitContent, ToileCommand, ToileEvent,
 };
-use crate::logic::model::{ElementKind, ElementStyle, NodeId, ShapeKind};
+use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind};
 use crate::logic::state::ToileState;
 use ambre_bus::Token;
 use ambre_core::id::{Element, Id, User};

@@ -12,8 +12,8 @@ use kurbo::Rect;
 use loro::{LoroMap, LoroMovableList, LoroValue};
 
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
+use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::index::ElementBounds;
-use crate::logic::model::{ElementKind, NodeId};
 use crate::message::Elements;
 
 use super::ToileState;
