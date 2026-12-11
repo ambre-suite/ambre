@@ -416,7 +416,7 @@ fn the_cache_follows_the_mark_and_never_overrules_it() {
         text: "Oh, ".to_owned(),
     });
     let moved = Span {
-        block: crate::events::tree_id(block),
+        block: crate::logic::outcome::tree_id(block),
         start: Pos::<DocChar>::new(10),
         end: Pos::<DocChar>::new(15),
     };

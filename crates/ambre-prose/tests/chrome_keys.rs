@@ -58,7 +58,7 @@ fn the_zoom_menu_of_the_page_offers_the_zoom_to_the_selection() {
     let shown = |row: usize| foot.get(row).map(|r| r.availability.get_untracked());
     assert_eq!(shown(0), Some(Availability::Enabled));
     assert_eq!(shown(1), Some(Availability::Disabled), "no selection");
-    let block = ambre_prose::events::block_id(loro::TreeID::new(1, 0));
+    let block = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
     signals
         .selection
         .set(Some(ambre_prose::ui::panel::PickedSelection {

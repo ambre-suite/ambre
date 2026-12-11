@@ -104,7 +104,7 @@ impl ProseUiState {
             return None;
         }
         let cursor = self.cursor.as_ref()?;
-        self.flow_index(&crate::events::tree_id(cursor.block_id))
+        self.flow_index(&crate::logic::outcome::tree_id(cursor.block_id))
     }
 
     /// The words of the selected text, counted as the word count counts
@@ -114,14 +114,14 @@ impl ProseUiState {
     #[must_use]
     pub fn selected_words(&self) -> Option<Count<Words>> {
         let ((first, from), (last, to)) = self.selection()?;
-        let start = self.flow_index(&crate::events::tree_id(first))?;
-        let end = self.flow_index(&crate::events::tree_id(last))?;
+        let start = self.flow_index(&crate::logic::outcome::tree_id(first))?;
+        let end = self.flow_index(&crate::logic::outcome::tree_id(last))?;
         let words = start
             .through(end)
             .into_iter()
             .filter_map(|at| self.shaped.block(at))
             .map(|layout| {
-                let block = crate::events::block_id(layout.block_id);
+                let block = crate::logic::outcome::block_id(layout.block_id);
                 let text = self.shown_text(block).unwrap_or_default();
                 let skip = if block == first { from.to_usize() } else { 0 };
                 let chars = text.chars().skip(skip);

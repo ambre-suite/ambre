@@ -4,11 +4,11 @@
 //! Driven through the engine: a note is written by its command, and the
 //! layout read back is the one the view is handed.
 
-use crate::events::tree_id;
 use crate::layout::measure::BlockLine;
 use crate::layout::pass::PageLayout;
 use crate::layout::reflow::shipped_paginator;
 use crate::logic::ProseState;
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, ProseCommand};
 use crate::note;
@@ -263,7 +263,12 @@ fn text_typed_anywhere_lays_out_what_a_full_recomputation_would() {
     let call = add(&mut state, ids[1], Pos::<DocChar>::new(2), "a note");
     let _ = state.paginate(&[]);
     let body = note::block(state.document(), state.roots(), &call).expect("a note block");
-    let typed_in = [ids[0], ids[1], crate::events::block_id(body), ids[2]];
+    let typed_in = [
+        ids[0],
+        ids[1],
+        crate::logic::outcome::block_id(body),
+        ids[2],
+    ];
     for block in typed_in {
         state.handle_command(ProseCommand::InsertText {
             block_id: block,

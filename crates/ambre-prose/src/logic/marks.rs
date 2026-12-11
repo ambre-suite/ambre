@@ -17,7 +17,7 @@ use loro::TreeID;
 use loro::LoroValue;
 
 use crate::doc;
-use crate::events::{ProseOutcome, tree_id};
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::mark::{self, MarkRoot};
 use crate::message::SelectionValues;
 use crate::message::{ActiveMarks, BlockId, BlockType, ProseEvent, ProseRefusal, TriState};
@@ -356,7 +356,7 @@ impl ProseState {
             .iter()
             .filter_map(|id| {
                 let len = Len::<DocChar>::of(self.body_of(id)?.len_unicode()).as_end();
-                let block = crate::events::block_id(*id);
+                let block = crate::logic::outcome::block_id(*id);
                 let start = if block == head.0 {
                     head.1
                 } else {

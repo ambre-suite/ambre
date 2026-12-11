@@ -599,7 +599,7 @@ proptest! {
 fn visible_positions(state: &ProseState, block: BlockId) -> Vec<u32> {
     crate::suggest::runs(
         &state.doc,
-        &crate::events::tree_id(block),
+        &crate::logic::outcome::tree_id(block),
         Pos::<DocChar>::ZERO,
         Pos::<DocChar>::MAX,
     )

@@ -22,7 +22,7 @@ fn ordered(ui: &ProseUiState, cursor: &CursorPosition) -> Option<(Spot, Spot)> {
     let focus = (cursor.block_id, cursor.offset);
     let key = |(block, offset): Spot| {
         (
-            ui.flow_index(&crate::events::tree_id(block))
+            ui.flow_index(&crate::logic::outcome::tree_id(block))
                 .unwrap_or(Pos::<crate::layout::run::Flow>::MAX),
             offset,
         )

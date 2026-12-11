@@ -1,11 +1,11 @@
 use super::build::{Op, Parent, build};
 use super::*;
 use crate::doc::{self, StoredLevel};
-use crate::events::{ProseOutcome, tree_id};
 use crate::interop::{
     IrBlock, IrRun, IrTableCell, IrTableRow, Merging, OwnStyle, ProseIr, Warnings,
 };
 use crate::logic::ProseState;
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::text::MarkedRun;
 use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionKind};
 use crate::message::{
@@ -158,7 +158,7 @@ fn a_styled_cell_is_reported_on_export() {
         .find(|id| doc::block_type_of(&tree, id) == Some(BlockType::TableCell))
         .expect("the sample holds a table");
     state.handle_command(ProseCommand::SetCellStyle {
-        cell_id: crate::events::block_id(cell),
+        cell_id: crate::logic::outcome::block_id(cell),
         bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),
         valign: None,
         border: None,

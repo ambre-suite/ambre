@@ -3,10 +3,10 @@
 //! (`features/ambre-spec-prose-pagination.md`).
 
 use super::state::{Faces, LayoutBasis, ProseState, Remeasure, Stamp, WINDOW_MARGIN};
-use crate::events::{ProseOutcome, tree_id};
 use crate::layout::pass::PageLayout;
 use crate::layout::reflow::{Paginator, Sheet};
 use crate::layout::run::ShapedLayout;
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{Page, ProseEvent};
 use ambre_core::Count;
 use ambre_core::index::Pos;

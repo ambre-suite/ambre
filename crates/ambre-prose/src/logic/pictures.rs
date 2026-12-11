@@ -17,7 +17,7 @@ use loro::{LoroValue, TreeID};
 
 use super::ProseState;
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
     AspectLock, BlockType, DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest,
     ProseCommand, ProseError, ProseRefusal, RefusedAction,

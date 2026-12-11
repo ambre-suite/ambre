@@ -1,8 +1,8 @@
 use super::*;
-use crate::events::block_id;
 use crate::layout::pass::PageLayout;
 use crate::layout::run::{RunChar, ShapedLayout};
 use crate::logic::ProseState;
+use crate::logic::outcome::block_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, Page, ProseCommand, TocEntry};
 use crate::ui::state::ProseUiState;
@@ -146,7 +146,7 @@ fn revealing_a_block_not_carried_asks_for_it_then_shows_it() {
         .full_layout()
         .and_then(|p| p.blocks.last().map(|b| (b.block_id, b.page_start)))
         .expect("a block");
-    let block = crate::events::block_id(far.0);
+    let block = crate::logic::outcome::block_id(far.0);
     assert!(!ui.shaped.carries(&far.0));
     ui.reveal_block(block);
     assert_eq!(
@@ -244,7 +244,7 @@ fn a_layout_is_taken_by_its_pointer() {
     );
     let last = *state.root_blocks().last().expect("a block");
     assert_eq!(
-        ui.flow_index(&crate::events::tree_id(last)),
+        ui.flow_index(&crate::logic::outcome::tree_id(last)),
         Some(Pos::<crate::layout::run::Flow>::new(3))
     );
     assert_eq!(
@@ -438,7 +438,7 @@ fn a_block_not_edited_hands_the_view_the_run_it_was_measured_into() {
     });
     // No caller names the block: the document reports what it was written.
     let second = state.shaped_layout();
-    let edited = crate::events::tree_id(edited);
+    let edited = crate::logic::outcome::tree_id(edited);
     for (id, run) in &first.blocks {
         let same = second.blocks.get(id) == Some(run);
         assert_eq!(same, *id != edited, "block {id:?}");
@@ -480,7 +480,7 @@ fn an_edit_from_another_peer_reshapes_the_block_it_wrote() {
     let before = bob.shaped_layout();
     type_one(&mut alice, &mut bob, Pos::<DocChar>::new(3));
     let after = bob.shaped_layout();
-    let edited = crate::events::tree_id(edited);
+    let edited = crate::logic::outcome::tree_id(edited);
     let old = before.blocks[&edited].data().len();
     assert_eq!(
         after.blocks[&edited].data().len(),

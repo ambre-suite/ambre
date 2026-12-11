@@ -16,7 +16,7 @@ use loro::{LoroList, LoroMap, LoroText, TreeID, UpdateOptions};
 
 use crate::comment::{self, ReplySlot, Span};
 use crate::doc;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::{ProseEvent, ProseRefusal};
 
 use super::ProseState;

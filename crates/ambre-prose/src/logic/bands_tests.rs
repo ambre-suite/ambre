@@ -65,7 +65,7 @@ pub(crate) fn with_header() -> (ProseState, BlockId) {
 }
 
 fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
-    let text = doc::get_block_text(state.document(), &crate::events::tree_id(*id));
+    let text = doc::get_block_text(state.document(), &crate::logic::outcome::tree_id(*id));
     let mut found = Vec::new();
     for span in text.to_delta() {
         if let loro::TextDelta::Insert {
@@ -154,7 +154,7 @@ fn the_configuration_names_the_block_and_holds_no_text() {
     });
     let meta = doc::meta(state.document()).map().get_deep_value();
     let dump = format!("{meta:?}");
-    assert!(dump.contains(&crate::events::tree_id(header).to_string()));
+    assert!(dump.contains(&crate::logic::outcome::tree_id(header).to_string()));
     assert!(dump.contains("enabled") && dump.contains(doc::BandKey::Block.as_str()));
     assert!(!dump.contains("Secret title"));
     let bands = doc::read_bands(state.document(), state.roots());
@@ -461,7 +461,7 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
     send(&stamp, &mut bob);
-    let header = crate::events::tree_id(alice.bands().header.expect("the header"));
+    let header = crate::logic::outcome::tree_id(alice.bands().header.expect("the header"));
     let seen_by_alice = crate::band::resolve(
         alice.document(),
         alice.roots(),
@@ -491,7 +491,7 @@ fn the_date_is_drawn_in_the_document_language() {
     state.handle_command(ProseCommand::StampModified {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
-    let header = crate::events::tree_id(header);
+    let header = crate::logic::outcome::tree_id(header);
     // A new document carries no language, so the date takes the neutral
     // form rather than a fixed language (`LOCALE-013`).
     let seeded = crate::band::resolve(
@@ -545,7 +545,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
     state.handle_command(ProseCommand::StampModified {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
-    let header = crate::events::tree_id(header);
+    let header = crate::logic::outcome::tree_id(header);
     let before = crate::doc::read_bands(state.document(), state.roots());
     let out = state.handle_command(ProseCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").unwrap(),
@@ -593,7 +593,7 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
             pos,
         });
     }
-    let header = crate::events::tree_id(header);
+    let header = crate::logic::outcome::tree_id(header);
     let drawn: Vec<String> = (0..3)
         .map(|page| {
             crate::band::resolve(

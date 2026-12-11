@@ -17,7 +17,7 @@ use ambre_core::index::Pos;
 use loro::TreeID;
 
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
     Align, BandSet, BandState, BlockType, FirstPage, HeaderField, HfTarget, ProseEvent,
     ProseRefusal,

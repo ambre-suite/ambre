@@ -240,7 +240,7 @@ fn a_zoom_to_the_selection_fits_its_lines_and_keeps_it() {
         .blocks
         .iter()
         .filter(|block| !ui.shaped.blocks[&block.block_id].data().is_empty())
-        .map(|block| crate::events::block_id(block.block_id))
+        .map(|block| crate::logic::outcome::block_id(block.block_id))
         .collect();
     for (first, last) in [(3, 3), (5, 6), (2, 12)] {
         let (Some(&from), Some(&to)) = (blocks.get(first), blocks.get(last)) else {

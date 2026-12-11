@@ -40,6 +40,8 @@ mod lists;
 mod marks;
 /// The footnote commands.
 pub(crate) mod notes;
+/// The outcome of one command, and the renames between a block id and a CRDT id.
+pub mod outcome;
 /// The picture commands and the answers of the media flow.
 mod pictures;
 /// The presence sample of the cursor, outbound and inbound.

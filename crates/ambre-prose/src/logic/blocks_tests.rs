@@ -307,7 +307,7 @@ fn a_deleted_block_keeps_its_node_and_names_the_session_that_hid_it() {
     state.handle_command(ProseCommand::DeleteBlock { block_id: second });
 
     let tree = crate::doc::blocks(state.document());
-    let id = crate::events::tree_id(second);
+    let id = crate::logic::outcome::tree_id(second);
     assert!(tree.contains(id), "the node stays in the tree");
     assert_eq!(tree.is_node_deleted(&id).ok(), Some(false));
     let marker = tree
@@ -327,14 +327,20 @@ fn a_hidden_table_hides_every_block_under_it() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
     let cell = cell_at(&state, table, 1, 1);
     let paragraph = first_block_of(&state, cell);
-    let table_id = crate::events::block_id(table);
+    let table_id = crate::logic::outcome::block_id(table);
     state.handle_command(ProseCommand::DeleteBlock { block_id: table_id });
 
     assert!(!state.root_blocks().contains(&table_id));
     for id in [table, cell, paragraph] {
-        assert_eq!(state.block_type_of(&crate::events::block_id(id)), None);
+        assert_eq!(
+            state.block_type_of(&crate::logic::outcome::block_id(id)),
+            None
+        );
     }
-    assert_eq!(state.text_of(&crate::events::block_id(paragraph)), None);
+    assert_eq!(
+        state.text_of(&crate::logic::outcome::block_id(paragraph)),
+        None
+    );
 }
 
 #[test]

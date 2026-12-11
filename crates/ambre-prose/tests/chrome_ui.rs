@@ -439,7 +439,7 @@ async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
 
     let signals = ProseSignals::new();
     signals.canvas_origin.set(origin());
-    let block_id = ambre_prose::events::block_id(loro::TreeID::new(1, 0));
+    let block_id = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
     let range = Span::<DocChar>::new(Pos::<DocChar>::new(2), Pos::<DocChar>::new(9));
     let open = |suggestions| SpellingPopover {
         block_id,

@@ -120,7 +120,7 @@ fn laid_width(state: &mut ProseState, block: crate::message::BlockId) -> f32 {
         .expect("a shaped layout");
     let run = shaped
         .blocks
-        .get(&crate::events::tree_id(block))
+        .get(&crate::logic::outcome::tree_id(block))
         .expect("the run");
     (run.data().full_width()).get()
 }
@@ -236,7 +236,7 @@ fn an_empty_range_is_refused() {
 }
 
 /// Whether an outcome is the refusal rather than a change.
-fn refused(outcome: &crate::events::ProseOutcome) -> bool {
+fn refused(outcome: &crate::logic::outcome::ProseOutcome) -> bool {
     matches!(outcome.display.as_slice(), [ProseEvent::Error(_)])
 }
 
@@ -247,14 +247,14 @@ pub(crate) fn anchor(
     block: &crate::message::BlockId,
     range: std::ops::Range<usize>,
 ) {
-    let text = crate::doc::get_block_text(&state.doc, &crate::events::tree_id(*block));
+    let text = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(*block));
     text.mark(range, "cm", "a-comment-id")
         .expect("the anchor lands");
     state.doc.commit();
 }
 
 /// The reason an outcome was refused for, when it was.
-fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::message::ProseRefusal> {
+fn refusal(outcome: &crate::logic::outcome::ProseOutcome) -> Option<crate::message::ProseRefusal> {
     outcome.display.iter().find_map(|event| match event {
         ProseEvent::Error(error) => Some(error.reason.clone()),
         _ => None,

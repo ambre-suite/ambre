@@ -3,13 +3,13 @@
 
 use super::build::cell_styled;
 use crate::doc::{self, StoredLevel};
-use crate::events::ProseOutcome;
 use crate::interop::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
     IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
     ProseIr, Referencing,
 };
 use crate::logic::ProseState;
+use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::{MarkedRun, body_span, marked_runs};
 use crate::mark::MarkRoot;
@@ -371,7 +371,7 @@ impl ProseState {
                 children: self.walk_children(tree, Some(id), maps),
             },
             BlockType::CodeBlock => IrBlock::CodeBlock {
-                lang: self.code_lang_of(&crate::events::block_id(id)),
+                lang: self.code_lang_of(&crate::logic::outcome::block_id(id)),
                 text: self.body_of(&id).map(|b| b.to_string()).unwrap_or_default(),
             },
             BlockType::Table => {

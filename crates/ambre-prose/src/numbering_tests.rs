@@ -20,7 +20,7 @@ fn heading(state: &mut ProseState, level: u8) -> BlockId {
 /// (`PROSE-FEAT-094`).
 fn store_raw_level(state: &ProseState, id: &BlockId, level: i64) {
     let tree = doc::blocks(state.document());
-    let node = doc::node_of(&tree, &crate::events::tree_id(*id)).expect("a live block");
+    let node = doc::node_of(&tree, &crate::logic::outcome::tree_id(*id)).expect("a live block");
     let attrs = doc::attrs_at(&node).expect("the attribute map");
     attrs
         .insert(doc::AttrKey::Level, level)
@@ -31,7 +31,7 @@ fn store_raw_level(state: &ProseState, id: &BlockId, level: i64) {
 /// Everything the document stores on one block.
 fn stored(state: &ProseState, id: &BlockId) -> loro::LoroValue {
     let tree = doc::blocks(state.document());
-    doc::node_of(&tree, &crate::events::tree_id(*id))
+    doc::node_of(&tree, &crate::logic::outcome::tree_id(*id))
         .expect("a live block")
         .map()
         .get_deep_value()
@@ -131,7 +131,7 @@ fn numbering_leaves_the_document_untouched() {
     let _ = numbers(&state);
     let _ = compute_heading_number(
         &doc::blocks(state.document()),
-        &crate::events::tree_id(state.root_blocks()[1]),
+        &crate::logic::outcome::tree_id(state.root_blocks()[1]),
     );
     assert_eq!(state.document().get_deep_value(), before);
 }
@@ -158,7 +158,7 @@ fn a_block_that_is_no_heading_has_no_number() {
     heading(&mut state, 1);
     let tree = doc::blocks(state.document());
     assert!(
-        compute_heading_number(&tree, &crate::events::tree_id(paragraph)).is_none(),
+        compute_heading_number(&tree, &crate::logic::outcome::tree_id(paragraph)).is_none(),
         "a paragraph carries no heading number"
     );
 }
@@ -189,8 +189,11 @@ fn paragraph(state: &mut ProseState) -> BlockId {
 
 /// The ordinal of one block.
 fn ordinal(state: &ProseState, id: &BlockId) -> Option<u32> {
-    compute_ordinal(&doc::blocks(state.document()), &crate::events::tree_id(*id))
-        .map(Ordinal::<ListItem>::get)
+    compute_ordinal(
+        &doc::blocks(state.document()),
+        &crate::logic::outcome::tree_id(*id),
+    )
+    .map(Ordinal::<ListItem>::get)
 }
 
 /// The decimal style, which most of these tests number with.
@@ -241,11 +244,11 @@ fn a_nested_run_is_numbered_and_measured_on_its_own_level() {
 
     let tree = doc::blocks(state.document());
     assert_eq!(
-        list_depth(&tree, &crate::events::tree_id(first)),
+        list_depth(&tree, &crate::logic::outcome::tree_id(first)),
         Count::<ListDepth>::ZERO
     );
     assert_eq!(
-        list_depth(&tree, &crate::events::tree_id(second)),
+        list_depth(&tree, &crate::logic::outcome::tree_id(second)),
         Count::<ListDepth>::new(1)
     );
     // The nested item opens a run of its own under its new parent.

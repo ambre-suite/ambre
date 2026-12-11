@@ -10,7 +10,7 @@ use ambre_core::index::Pos;
 use loro::{LoroMap, LoroText, TreeID, UpdateOptions};
 
 use crate::doc;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::mark::MarkRoot;
 use crate::message::{BlockType, ProseEvent, ProseRefusal};
 use crate::note;

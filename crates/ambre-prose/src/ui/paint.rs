@@ -13,9 +13,9 @@ use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
-use crate::events::block_id;
 use crate::layout::measure::{EffectiveStyle, shape_draft};
 use crate::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
+use crate::logic::outcome::block_id;
 use crate::message::BlockId;
 use crate::ui::cache::RunKey;
 use crate::ui::hit::{Fragment, cell_frame};
@@ -179,9 +179,9 @@ pub(super) fn covered(
     if first == last {
         return (first == block && from < to).then_some(Span::<RunChar>::new(from, to.min(len)));
     }
-    let here = ui.flow_index(&crate::events::tree_id(block))?;
-    let first_index = ui.flow_index(&crate::events::tree_id(first))?;
-    let last_index = ui.flow_index(&crate::events::tree_id(last))?;
+    let here = ui.flow_index(&crate::logic::outcome::tree_id(block))?;
+    let first_index = ui.flow_index(&crate::logic::outcome::tree_id(first))?;
+    let last_index = ui.flow_index(&crate::logic::outcome::tree_id(last))?;
     if here < first_index || here > last_index {
         return None;
     }
@@ -654,7 +654,7 @@ impl ProseUiState {
             remote_carets,
         });
         BlockPaint {
-            key: RunKey::Block(crate::events::tree_id(id)),
+            key: RunKey::Block(crate::logic::outcome::tree_id(id)),
             run,
             placed,
             insertion,

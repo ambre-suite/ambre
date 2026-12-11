@@ -11,8 +11,8 @@ use loro::{LoroDoc, LoroValue, TextDelta};
 
 use crate::comment::text_blocks;
 use crate::doc;
-use crate::events::block_id;
 use crate::logic::Roots;
+use crate::logic::outcome::block_id;
 use crate::mark::MarkRoot;
 use crate::message::LinkSpan;
 use ambre_core::crdt::CrdtName as _;

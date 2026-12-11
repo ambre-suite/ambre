@@ -7,7 +7,7 @@ use loro::LoroValue;
 use super::ProseState;
 use crate::count::compute_word_count;
 use crate::doc;
-use crate::events::tree_id;
+use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, BlockInit, BlockType, ProseCommand, ProseEvent, TableOfContents};
 use crate::ui::state::{ProseUiState, RECOUNT_DELAY};
 use ambre_core::{Instant, PageLoad};

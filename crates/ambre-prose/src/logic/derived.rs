@@ -12,7 +12,7 @@ use loro::{LoroValue, TreeID};
 
 use crate::count;
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, HeadingLevel, ProseEvent, TableOfContents, TocNumbering};
 use crate::toc;
 
@@ -122,7 +122,12 @@ impl ProseState {
             .as_ref()
             .map(|paginator| paginator.layout().blocks.as_slice())
             .unwrap_or_default();
-        toc::one(&self.doc, &self.roots, blocks, &crate::events::tree_id(*id))
+        toc::one(
+            &self.doc,
+            &self.roots,
+            blocks,
+            &crate::logic::outcome::tree_id(*id),
+        )
     }
 
     /// Recount the four text counts and answer the five figures

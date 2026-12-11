@@ -4,7 +4,7 @@
 
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
-use crate::events::{ProseOutcome, tree_id};
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::mark;
 use crate::message::ProseImport;
 use crate::message::{ProseCommand, ProseEvent, ProseRefusal};

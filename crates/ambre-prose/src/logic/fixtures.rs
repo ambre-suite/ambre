@@ -24,7 +24,7 @@ use ambre_core::{
 use loro::{LoroTree, LoroValue, TextDelta, TreeID};
 
 use crate::doc;
-use crate::events::{block_id, tree_id};
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockInit, HeaderField, HfTarget, ProseCommand, ProseEvent, ProseRefusal};
 
 use super::ProseState;

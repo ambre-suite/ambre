@@ -5,7 +5,7 @@
 use super::state::ProseState;
 use super::{catchup, history};
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use ambre_core::HistoryStep;
 use loro::{ExportMode, TreeID};

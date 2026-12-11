@@ -27,7 +27,7 @@ use ambre_core::Count;
 use super::ProseState;
 use super::interop::{ImportAnnotations, ImportOp, ImportWriter, Walk};
 use super::print::PrintJob;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::ProseEvent;
 use crate::message::{ConversionReport, ExportFormat};
 

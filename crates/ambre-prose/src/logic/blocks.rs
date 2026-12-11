@@ -12,7 +12,7 @@ use crate::message::CodeLang;
 
 use crate::doc;
 use crate::doc::StoredLevel;
-use crate::events::{ProseOutcome, tree_id};
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{BlockId, BlockInit, BlockType, HeadingLevel, ParagraphStyle, StyleId};
 
 use super::ProseState;
@@ -223,7 +223,7 @@ impl ProseState {
         }
         let id = doc::create_block(&self.doc, parent, block_type)?;
         self.doc.commit();
-        Some(crate::events::block_id(id))
+        Some(crate::logic::outcome::block_id(id))
     }
 
     /// Delete one block, and the subtree under it.
@@ -486,7 +486,7 @@ impl ProseState {
         doc::write_paragraph_style(&target_node, &doc::read_paragraph_style(&tree, source))?;
         // The attributes the split must carry. Without them the second half
         // of a heading has no level, and that of a code block no language.
-        let level = self.heading_level_of(&crate::events::block_id(*source));
+        let level = self.heading_level_of(&crate::logic::outcome::block_id(*source));
         let lang = self.stored_lang(source);
         if level.is_some() || lang.is_some() {
             let attrs = doc::attrs_at(&target_node)
@@ -505,7 +505,7 @@ impl ProseState {
     #[must_use]
     pub fn parent_of(&self, id: &BlockId) -> Option<BlockId> {
         match doc::blocks(&self.doc).parent(tree_id(*id)) {
-            Some(TreeParentId::Node(parent)) => Some(crate::events::block_id(parent)),
+            Some(TreeParentId::Node(parent)) => Some(crate::logic::outcome::block_id(parent)),
             _ => None,
         }
     }
@@ -516,7 +516,7 @@ impl ProseState {
     pub fn child_blocks(&self, parent: &BlockId) -> Vec<BlockId> {
         doc::children_of(&doc::blocks(&self.doc), Some(tree_id(*parent)))
             .into_iter()
-            .map(crate::events::block_id)
+            .map(crate::logic::outcome::block_id)
             .collect()
     }
 

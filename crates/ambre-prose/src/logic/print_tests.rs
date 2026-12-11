@@ -1,5 +1,5 @@
 use super::*;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::ProseEvent;
 use crate::message::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
 use crate::message::{ExportFormat, TocNumbering};
@@ -65,7 +65,7 @@ fn paragraphs(state: &mut ProseState, count: usize) -> Vec<(BlockId, String)> {
 
 /// The page the layout starts `block` on.
 fn page_of(state: &mut ProseState, block: BlockId) -> Pos<Page> {
-    let id = crate::events::tree_id(block);
+    let id = crate::logic::outcome::tree_id(block);
     state
         .paginate(&[])
         .blocks

@@ -132,7 +132,7 @@ impl Rig {
         let ui = &self.ui;
         let layout = &ui.shaped.layout;
         let index = ui
-            .flow_index(&crate::events::tree_id(block))
+            .flow_index(&crate::logic::outcome::tree_id(block))
             .expect("the block is laid out");
         let placed = &layout.blocks[index.to_usize()];
         let run = ui.shaped.blocks[&placed.block_id].data();
@@ -486,8 +486,10 @@ fn deleting_a_table_drops_the_draft_in_its_cell() {
     });
     rig.lay();
     let table = the_table(&rig.logic);
-    let cell =
-        crate::events::block_id(first_block_of(&rig.logic, cell_at(&rig.logic, table, 0, 0)));
+    let cell = crate::logic::outcome::block_id(first_block_of(
+        &rig.logic,
+        cell_at(&rig.logic, table, 0, 0),
+    ));
     let mut other = a_collaborator(&rig);
     rig.ui.set_caret((cell, Pos::<DocChar>::ZERO));
     rig.type_text("!");
@@ -496,7 +498,7 @@ fn deleting_a_table_drops_the_draft_in_its_cell() {
         &mut rig,
         &mut other,
         ProseCommand::DeleteBlock {
-            block_id: crate::events::block_id(table),
+            block_id: crate::logic::outcome::block_id(table),
         },
     );
     assert!(rig.ui.draft.is_empty());
@@ -610,7 +612,7 @@ fn a_block_without_text_resolves_to_the_edge_on_the_pointers_side() {
     assert!(rig.ui.run_of(rule).is_none(), "a rule carries no run");
     let index = rig
         .ui
-        .flow_index(&crate::events::tree_id(rule))
+        .flow_index(&crate::logic::outcome::tree_id(rule))
         .expect("laid out");
     let placed = rig.ui.shaped.layout.blocks[index.to_usize()].clone();
     let layout = rig.ui.shaped.layout.clone();
@@ -1402,7 +1404,7 @@ fn band_point(rig: &Rig, block: BlockId, offset: u32, page: u32) -> (f32, f32) {
     let slot = ui
         .band_slots(page)
         .into_iter()
-        .find(|slot| slot.block == crate::events::tree_id(block))
+        .find(|slot| slot.block == crate::logic::outcome::tree_id(block))
         .expect("the band is drawn");
     let run = ui.shaped.blocks[&slot.block].data();
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
@@ -1496,7 +1498,7 @@ fn noted() -> (Rig, BlockId, BlockId) {
         .ui
         .note_slots(Pos::<crate::message::Page>::new(0))
         .first()
-        .map(|slot| crate::events::block_id(slot.block))
+        .map(|slot| crate::logic::outcome::block_id(slot.block))
         .expect("the note is drawn on the first page");
     (rig, body, note)
 }
@@ -1508,7 +1510,7 @@ fn note_point(rig: &Rig, block: BlockId, offset: u32) -> (f32, f32) {
     let slot = ui
         .note_slots(Pos::<crate::message::Page>::new(0))
         .into_iter()
-        .find(|slot| slot.block == crate::events::tree_id(block))
+        .find(|slot| slot.block == crate::logic::outcome::tree_id(block))
         .expect("the note is drawn");
     let run = ui.shaped.blocks[&slot.block].data();
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
@@ -3062,7 +3064,7 @@ fn a_press_on_a_failed_picture_asks_for_it_again() {
     let ui = &rig.ui;
     let layout = &ui.shaped.layout;
     let index = ui
-        .flow_index(&crate::events::tree_id(picture))
+        .flow_index(&crate::logic::outcome::tree_id(picture))
         .expect("the picture is laid out");
     let block = ui.shaped.block(index).expect("in the window");
     let top = ui.column.page_top_y(block.page_start) + layout.body_top() + block.y_in_page;

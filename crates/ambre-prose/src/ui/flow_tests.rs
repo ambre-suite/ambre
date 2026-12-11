@@ -124,7 +124,7 @@ fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
     let index = layout
         .blocks
         .iter()
-        .position(|block| block.block_id == crate::events::tree_id(calling))
+        .position(|block| block.block_id == crate::logic::outcome::tree_id(calling))
         .expect("the calling block");
     let block = &layout.blocks[index];
     let note = block.notes.first().expect("the flow carries the note");
@@ -164,7 +164,7 @@ fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
     let hit = ui
         .hit_test(Point::new(Px::<View>::new(x), Px::<View>::new(y.get())))
         .expect("a hit");
-    assert_eq!(hit.0, crate::events::block_id(note.block_id));
+    assert_eq!(hit.0, crate::logic::outcome::block_id(note.block_id));
 }
 
 /// Whether a draw op lays `colour`.
@@ -299,7 +299,7 @@ fn a_line_cut_by_a_slice_edge_resolves_from_either_side() {
     let above = ui.hit_test(at(-1.5)).expect("a hit above the edge");
     let below = ui.hit_test(at(1.5)).expect("a hit below the edge");
     assert_eq!(above, below);
-    assert_eq!(above.0, crate::events::block_id(block.block_id));
+    assert_eq!(above.0, crate::logic::outcome::block_id(block.block_id));
 }
 
 /// `PROSE-UI-363`: while a flow is shown, an edit lays out the flow

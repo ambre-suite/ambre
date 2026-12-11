@@ -19,7 +19,7 @@ use crate::doc::{self, AnnotKey, Fields, ReplyKey};
 use crate::logic::Roots;
 use ambre_core::ThreadState;
 
-use crate::events::block_id;
+use crate::logic::outcome::block_id;
 use crate::mark::MarkRoot;
 use crate::message::MarkKey;
 use crate::message::{AnchorState, CommentReply, CommentThread};

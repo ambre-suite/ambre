@@ -58,7 +58,7 @@ fn item(state: &mut ProseState, style: ListStyle) -> BlockId {
 }
 
 /// Whether an outcome is the refusal rather than a change.
-fn refused(outcome: &crate::events::ProseOutcome) -> bool {
+fn refused(outcome: &crate::logic::outcome::ProseOutcome) -> bool {
     matches!(outcome.display.as_slice(), [ProseEvent::Error(_)])
 }
 

@@ -13,8 +13,8 @@ use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind,
 
 use super::{init, len_of, marked};
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
 use crate::logic::ProseState;
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::logic::tables::{Grid, next_stamp};
 use crate::logic::text::{marked_runs, write_runs};
 use crate::message::DocChar;

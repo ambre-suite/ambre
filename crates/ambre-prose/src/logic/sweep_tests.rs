@@ -1,5 +1,5 @@
 use super::*;
-use crate::events::tree_id;
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand};
 use ambre_core::FixedBytes;

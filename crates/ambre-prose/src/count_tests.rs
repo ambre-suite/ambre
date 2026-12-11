@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::block_id;
 use crate::logic::ProseState;
+use crate::logic::outcome::block_id;
 use crate::message::DocChar;
 use crate::message::{BlockInit, ProseCommand};
 use ambre_core::index::{Len, Pos};

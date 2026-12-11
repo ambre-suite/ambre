@@ -14,7 +14,7 @@ fn a_shaping_key_prints_its_held_text_by_length_alone() {
 fn a_slash_menu_prints_its_query_by_length_alone() {
     let menu = crate::ui::slash::SlashMenu {
         origin: (
-            crate::events::block_id(loro::TreeID::new(1, 0)),
+            crate::logic::outcome::block_id(loro::TreeID::new(1, 0)),
             Pos::<super::DocChar>::ZERO,
         ),
         query: "headi".into(),

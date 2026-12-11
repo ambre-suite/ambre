@@ -1,5 +1,5 @@
 use super::*;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::DocChar;
 use crate::message::{
     BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
@@ -436,7 +436,7 @@ fn a_stored_traversal_reads_as_no_address() {
         .image_for_test("../documents/X")
         .expect("an image block");
     let record = state
-        .image_record(&crate::events::tree_id(image))
+        .image_record(&crate::logic::outcome::tree_id(image))
         .expect("an image record");
     assert_eq!(record.address, None);
 }

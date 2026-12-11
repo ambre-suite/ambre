@@ -11,8 +11,8 @@ use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Color, DocumentWalk};
 
 use super::{PagePalette, PageView, PageWalk};
-use crate::events::{block_id, tree_id};
 use crate::logic::ProseState;
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor};
 use crate::ui::cache::{Builds, RunCache, RunKey};
 use crate::ui::state::ProseUiState;
@@ -452,7 +452,7 @@ fn a_page_carries_its_bands_and_its_footnotes_below_a_separator() {
     assert_eq!(sheets(&surface), 1);
     let pal = palette();
     for key in [header, footer] {
-        let tree = crate::events::tree_id(key);
+        let tree = crate::logic::outcome::tree_id(key);
         let run = &ui.shaped.blocks[&tree];
         assert!(ui.runs.holds(RunKey::Block(tree), run), "a band was drawn");
     }
@@ -1543,7 +1543,7 @@ fn a_thread_the_logic_thread_sends_is_painted_over_its_range_and_no_other() {
         threads: vec![thread(id, 4, 9)],
     });
     let surface = paint(&mut ui);
-    let data = ui.shaped.blocks[&crate::events::tree_id(id)].data();
+    let data = ui.shaped.blocks[&crate::logic::outcome::tree_id(id)].data();
     let (start, end) = (
         data.caret_box(Pos::<RunChar>::new(4)).x0,
         data.caret_box(Pos::<RunChar>::new(9)).x0,

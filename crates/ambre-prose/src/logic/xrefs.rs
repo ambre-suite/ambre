@@ -11,7 +11,7 @@ use loro::TreeID;
 use crate::message::DocChar;
 
 use crate::doc;
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{CrossRefKind, ProseEvent, ProseRefusal};
 use crate::xref;
 

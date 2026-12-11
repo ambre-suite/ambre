@@ -4,7 +4,7 @@ use ambre_core::index::Pos;
 use ambre_core::{Doc, Point, Px, View};
 use ambre_draw::HitTest;
 
-use crate::events::block_id;
+use crate::logic::outcome::block_id;
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::laid_out;
 

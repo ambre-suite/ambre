@@ -11,8 +11,8 @@ use std::collections::HashMap;
 use ambre_core::id::{Comment, Id, Suggestion};
 use ambre_core::{Commands, Doc, Point, Px, StaticKey, View};
 
-use crate::events::tree_id;
 use crate::layout::run::RunChar;
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind};
 use crate::ui::answered_span;

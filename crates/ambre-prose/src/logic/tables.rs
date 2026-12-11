@@ -18,7 +18,7 @@ use ambre_core::{Pt, Rgb, StepDirection};
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID, TreeParentId};
 
 use crate::doc::{self, Region};
-use crate::events::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, CellBorder, ProseEvent, ProseRefusal, TableValue, VAlign};
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 

@@ -60,7 +60,7 @@ fn start_import(
     state: &mut ProseState,
     format: ImportFormat,
     bytes: Vec<u8>,
-) -> crate::events::ProseOutcome {
+) -> crate::logic::outcome::ProseOutcome {
     state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(ProseImport {
         format,
         data: Payload::new(bytes),
@@ -114,7 +114,7 @@ fn pictures_of(state: &ProseState) -> Vec<crate::picture::ImageRecord> {
     state
         .root_blocks()
         .into_iter()
-        .filter_map(|id| state.image_record(&crate::events::tree_id(id)))
+        .filter_map(|id| state.image_record(&crate::logic::outcome::tree_id(id)))
         .collect()
 }
 

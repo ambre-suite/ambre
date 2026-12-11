@@ -19,9 +19,9 @@
 
 use super::roots::Roots;
 use super::{catchup, conversion, find, ids, pictures, sliced, spelling, suggestions, touched};
-use crate::events::{ProseOutcome, block_id};
 use crate::layout::reflow::Paginator;
 use crate::layout::run::LayoutVersion;
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{Page, ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use crate::{doc, mark, schema};
 use ambre_core::Count;

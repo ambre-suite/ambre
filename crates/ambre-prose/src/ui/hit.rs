@@ -10,9 +10,9 @@ use ambre_core::{Doc, Point, Px, View};
 use ambre_draw::HitTest;
 use loro::TreeID;
 
-use crate::events::{block_id, tree_id};
 use crate::layout::place::{BlockLayout, NOTE_SEPARATOR};
 use crate::layout::run::{CellShape, RunChar, TableShape};
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, Page};
 use crate::message::{DocChar, VAlign};
 use crate::ui::column::DocPos;

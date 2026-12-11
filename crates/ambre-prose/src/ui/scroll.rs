@@ -3,8 +3,8 @@
 
 use super::column;
 use super::highlight::{Highlight, HighlightKind, answered_span};
-use crate::events::tree_id;
 use crate::layout::run::ShapedLayout;
+use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, Page, TocEntry};
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::state::ProseUiState;

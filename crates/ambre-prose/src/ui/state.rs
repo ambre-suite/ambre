@@ -691,7 +691,7 @@ impl ProseUiState {
     /// The confirmed position nearest a deleted block. It is the end of the
     /// text block before it, else the start of the one after it.
     fn nearest_confirmed(&self, gone: BlockId) -> Option<CursorPosition> {
-        let index = self.flow_index(&crate::events::tree_id(gone))?;
+        let index = self.flow_index(&crate::logic::outcome::tree_id(gone))?;
         let text = |(_, block): (
             Pos<crate::layout::run::Flow>,
             &crate::layout::place::BlockLayout,
@@ -699,7 +699,7 @@ impl ProseUiState {
             self.shaped.blocks.get(&block.block_id).map(|run| {
                 let len = run.data().len();
                 (
-                    crate::events::block_id(block.block_id),
+                    crate::logic::outcome::block_id(block.block_id),
                     len.as_end().as_axis::<DocChar>(),
                 )
             })

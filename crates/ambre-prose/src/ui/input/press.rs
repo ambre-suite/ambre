@@ -155,7 +155,7 @@ impl ProseUiState {
             .shaped
             .window_blocks()
             .find(|(_, block)| self.shaped.blocks.contains_key(&block.block_id))
-            .map(|(_, block)| crate::events::block_id(block.block_id));
+            .map(|(_, block)| crate::logic::outcome::block_id(block.block_id));
         if let Some(block) = first {
             self.awaiting_block = BlockWait::Idle;
             self.set_caret((block, Pos::<DocChar>::ZERO));

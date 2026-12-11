@@ -466,7 +466,7 @@ fn ordinals(state: &ProseState) -> Vec<Option<u32>> {
         .root_blocks()
         .into_iter()
         .map(|id| {
-            crate::numbering::compute_ordinal(&tree, &crate::events::tree_id(id))
+            crate::numbering::compute_ordinal(&tree, &crate::logic::outcome::tree_id(id))
                 .map(ambre_core::Ordinal::<crate::numbering::ListItem>::get)
         })
         .collect()
@@ -619,7 +619,7 @@ fn merge_cells(
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     state
         .handle_command(ProseCommand::MergeTableCells {
-            table_id: crate::events::block_id(table),
+            table_id: crate::logic::outcome::block_id(table),
             start: crate::logic::tables::tests::pos(start),
             end: crate::logic::tables::tests::pos(end),
         })
@@ -655,8 +655,8 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::events::block_id(table),
-            after_row: Some(crate::events::block_id(first_row)),
+            table_id: crate::logic::outcome::block_id(table),
+            after_row: Some(crate::logic::outcome::block_id(first_row)),
         })
         .update
         .expect("a delta");
@@ -674,7 +674,7 @@ fn a_column_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::events::block_id(table),
+            table_id: crate::logic::outcome::block_id(table),
             at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
@@ -697,8 +697,8 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::events::block_id(table),
-            after_row: Some(crate::events::block_id(first_row)),
+            table_id: crate::logic::outcome::block_id(table),
+            after_row: Some(crate::logic::outcome::block_id(first_row)),
         })
         .update
         .expect("a delta");
@@ -719,7 +719,7 @@ fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
     bob.apply_remote(&merged);
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::events::block_id(table),
+            table_id: crate::logic::outcome::block_id(table),
             at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
@@ -765,7 +765,7 @@ fn a_merge_over_text_typed_at_once_masks_it_and_reports_it() {
         ));
         let reported = events.iter().any(|event| {
             matches!(event, ProseEvent::MergeConflictDetected { cell_id }
-                if *cell_id == crate::events::block_id(covered))
+                if *cell_id == crate::logic::outcome::block_id(covered))
         });
         assert!(reported, "{events:?}");
     }
@@ -788,7 +788,7 @@ fn unmerging_brings_a_masked_text_back_verbatim() {
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     let anchor = cell_at(&alice, table, 0, 0);
     alice.handle_command(ProseCommand::UnmergeTableCell {
-        cell_id: crate::events::block_id(anchor),
+        cell_id: crate::logic::outcome::block_id(anchor),
     });
     assert!(alice.merged_rects(&table).is_empty());
     assert_eq!(texts(&alice, table)[0][1], "Kept, verbatim.");

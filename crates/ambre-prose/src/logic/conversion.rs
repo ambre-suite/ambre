@@ -32,8 +32,8 @@ use ambre_bus::interop::{Direction, ExportedFile, InteropAnswer};
 
 use super::ProseState;
 use super::clipboard;
-use crate::events::ProseOutcome;
 use crate::interop::ProseIr;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::{ConversionReport, InteropError, ProseCommand, ProseImport};
 
 /// What a module read for the command in flight.

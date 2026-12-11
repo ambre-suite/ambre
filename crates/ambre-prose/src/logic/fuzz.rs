@@ -11,8 +11,8 @@ use ambre_bus::interop::{Direction, FileFormat, InteropAnswer};
 use ambre_core::{Count, Octets, Payload};
 
 use super::ProseState;
-use crate::events::ProseOutcome;
 use crate::interop::{IrBlock, ProseIr};
+use crate::logic::outcome::ProseOutcome;
 use crate::message::ConversionReport;
 use crate::message::ProseEvent;
 use ambre_prose_form::FormBytes;

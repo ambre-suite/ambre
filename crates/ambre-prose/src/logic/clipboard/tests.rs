@@ -1,8 +1,8 @@
 use super::payload::{MAGIC, Payload};
 use crate::doc;
-use crate::events::{ProseOutcome, block_id, tree_id};
 use crate::link::HREF_MAX;
 use crate::logic::ProseState;
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::text::marked_runs;
 use crate::message::{BlockId, BlockInit, ProseCommand, ProseEvent};
 use crate::message::{
@@ -429,7 +429,7 @@ fn the_html_half_alone_pastes_what_the_rich_half_does() {
 fn a_peer_mark_value_reaches_the_html_half_only_when_safe() {
     let (mut state, _) = document();
     let block = append(&mut state, BlockInit::Paragraph, "link ink mark size");
-    let body = crate::doc::get_block_text(&state.doc, &crate::events::tree_id(block));
+    let body = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
     let long = format!(
         "https://example.org/{}",
         "a".repeat(HREF_MAX.saturating_len().to_usize())
@@ -463,7 +463,7 @@ fn a_peer_mark_value_reaches_the_html_half_only_when_safe() {
 fn a_peer_mark_value_is_written_canonical() {
     let (mut state, _) = document();
     let block = append(&mut state, BlockInit::Paragraph, "link ink");
-    let body = crate::doc::get_block_text(&state.doc, &crate::events::tree_id(block));
+    let body = crate::doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(block));
     for (range, key, value) in [
         (0..4, "a", "HTTPS://example.org/"),
         (5..8, "fg", "#FF0000"),

@@ -9,7 +9,7 @@
 use loro::{TreeID, TreeParentId};
 
 use crate::doc;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::{BlockType, ListStyle};
 
 use super::ProseState;
@@ -36,7 +36,10 @@ impl ProseState {
     /// The marker a live list item carries, for a test and for the view.
     #[must_use]
     pub fn list_style_of(&self, id: &crate::message::BlockId) -> Option<ListStyle> {
-        doc::list_style_of(&doc::blocks(&self.doc), &crate::events::tree_id(*id))
+        doc::list_style_of(
+            &doc::blocks(&self.doc),
+            &crate::logic::outcome::tree_id(*id),
+        )
     }
 
     /// Write the three marker keys of one style, and remove the ones that

@@ -42,11 +42,11 @@ use super::schema_shape::{
     ANY, ANY_BODY, declared_keys, declared_mark_roots, document_of_every_key, section_of,
 };
 use crate::doc;
-use crate::events::block_id;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::EffectiveStyle;
 use crate::layout::pass::{cell_style, column_widths};
 use crate::logic::ProseState;
+use crate::logic::outcome::block_id;
 use crate::mark::Script;
 use crate::message::ParagraphStyle;
 use crate::schema::SCHEMA_VERSION;
@@ -540,7 +540,7 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         .into_iter()
         .find(|t| t.comment_id.uuid() == id)
     {
-        let anchor = thread.anchor_block.map(crate::events::tree_id);
+        let anchor = thread.anchor_block.map(crate::logic::outcome::tree_id);
         return Some(match field {
             doc::AnnotKey::Kind => "a comment thread".to_owned(),
             doc::AnnotKey::AnchorBlock => format!("on {}", block_name(reader, &anchor?)),
@@ -590,7 +590,7 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             let span = suggestion.spans.first()?;
             format!(
                 "first span on {}",
-                block_name(reader, &crate::events::tree_id(span.block_id))
+                block_name(reader, &crate::logic::outcome::tree_id(span.block_id))
             )
         }
         _ => return None,
@@ -670,11 +670,12 @@ fn mark_reading(
     } else if mark == crate::mark::MarkRoot::CrossRef.as_str() {
         let resolved = crate::xref::resolve_all(&reader.doc, &reader.roots, reader.full_layout());
         match resolved.into_iter().find(|r| {
-            crate::events::tree_id(r.block_id) == *block && r.offset == Pos::<DocChar>::new(at)
+            crate::logic::outcome::tree_id(r.block_id) == *block
+                && r.offset == Pos::<DocChar>::new(at)
         }) {
             Some(found) => format!(
                 "refers to {} showing {:?}",
-                block_name(reader, &crate::events::tree_id(found.target)),
+                block_name(reader, &crate::logic::outcome::tree_id(found.target)),
                 found.shown
             ),
             None => "refers to nothing".to_owned(),

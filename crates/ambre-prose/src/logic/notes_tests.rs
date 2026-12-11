@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::ProseOutcome;
-use crate::events::block_id;
+use crate::logic::outcome::ProseOutcome;
+use crate::logic::outcome::block_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, FootnoteCall, FootnoteEntry, ProseCommand};
 use ambre_core::index::Span;
@@ -78,7 +78,7 @@ fn numbers(state: &ProseState) -> Vec<(String, Option<u32>)> {
 fn deleting_a_note_deletes_a_call_spelled_another_way() {
     let (mut state, ids) = document(ambre_core::PeerId::new(1), &["Hello world"]);
     let id = add(&mut state, ids[0], Pos::<DocChar>::new(5), "A note.");
-    let body = doc::get_block_text(state.document(), &crate::events::tree_id(ids[0]));
+    let body = doc::get_block_text(state.document(), &crate::logic::outcome::tree_id(ids[0]));
     let upper = id.to_hyphenated().to_uppercase();
     body.insert(0, "\u{fffc}").expect("the carrier lands");
     body.mark(0..1, MarkRoot::Footnote.as_str(), upper)

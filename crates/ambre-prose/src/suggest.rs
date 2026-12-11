@@ -14,8 +14,8 @@ use ambre_core::index::{Pos, Span};
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
 use crate::doc;
-use crate::events::block_id;
 use crate::logic::Roots;
+use crate::logic::outcome::block_id;
 use crate::mark::MarkRoot;
 use crate::message::MarkKey;
 use crate::message::{Suggestion, SuggestionKind, SuggestionSpan};

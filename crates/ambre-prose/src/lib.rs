@@ -27,8 +27,6 @@ pub mod comment;
 pub mod count;
 /// The persisted containers, their keys, and the reads the engine takes.
 pub mod doc;
-/// The outcome of one command, and the renames between a block id and a CRDT id.
-pub mod events;
 /// Import and export through the intermediate form.
 pub mod interop;
 /// Pagination: the page box, family resolution, and the measure and place passes.
@@ -65,6 +63,6 @@ pub mod ui;
 /// The stored record of a cross reference and the value it shows.
 pub mod xref;
 
-pub use events::ProseOutcome;
 pub use logic::ProseState;
+pub use logic::outcome::ProseOutcome;
 pub use message::{ProseCommand, ProseEvent};

@@ -71,7 +71,7 @@ fn the_round_trip_loses_nothing() {
     let block = state.root_blocks()[0];
     assert_eq!(restored.root_blocks(), vec![block]);
     assert_eq!(restored.text_of(&block), state.text_of(&block));
-    let id = crate::events::tree_id(block);
+    let id = crate::logic::outcome::tree_id(block);
     assert_eq!(
         crate::doc::get_block_text(&restored.doc, &id).to_delta(),
         crate::doc::get_block_text(&state.doc, &id).to_delta(),

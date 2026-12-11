@@ -207,6 +207,6 @@ impl ProseState {
         let attrs = doc::attrs_at(&node)?;
         attrs.insert(doc::AttrKey::ContentHash, stored).ok()?;
         self.doc.commit();
-        Some(crate::events::block_id(id))
+        Some(crate::logic::outcome::block_id(id))
     }
 }

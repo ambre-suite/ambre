@@ -1,5 +1,5 @@
-use crate::events::ProseOutcome;
 use crate::logic::ProseState;
+use crate::logic::outcome::ProseOutcome;
 use crate::mark::MarkRoot;
 use crate::message::{
     Align, BlockId, BlockType, ListStyle, ParagraphStyle, ProseCommand, ProseEvent,
@@ -572,7 +572,7 @@ fn the_heading_font_reaches_every_heading_and_no_body_run() {
         crate::layout::measure::EffectiveStyle::resolve(
             &state.defaults(),
             &crate::doc::blocks(state.document()),
-            &crate::events::tree_id(*block),
+            &crate::logic::outcome::tree_id(*block),
             ambre_core::Weight::Regular,
         )
         .font_family
@@ -857,7 +857,7 @@ fn a_quote_is_laid_out_italic_and_set_in() {
         crate::layout::measure::EffectiveStyle::resolve(
             &defaults,
             &tree,
-            &crate::events::tree_id(block),
+            &crate::logic::outcome::tree_id(block),
             ambre_core::Weight::Regular,
         )
     };

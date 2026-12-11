@@ -29,8 +29,8 @@ use ambre_core::schema::{migration_peer, step_fingerprint};
 use loro::{ExportMode, LoroDoc, LoroValue, TreeID};
 
 use crate::doc;
-use crate::events::tree_id;
 use crate::logic::ProseState;
+use crate::logic::outcome::tree_id;
 use crate::message::HeadingLevel;
 use crate::message::{
     Align, BlockInit, CellBorder, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
@@ -357,7 +357,7 @@ fn last_child(state: &ProseState) -> Option<crate::message::BlockId> {
     tree.children(None)?
         .last()
         .copied()
-        .map(crate::events::block_id)
+        .map(crate::logic::outcome::block_id)
 }
 
 /// A picture block at the end of the document, with every key an image
@@ -469,7 +469,7 @@ pub(super) fn document_of_every_key() -> ProseState {
         // (`PROSE-FEAT-298`). The scenario still has to reach every root, so
         // it lays those marks on the body directly.
         if crate::mark::is_owned_anchor(&key) {
-            let body = doc::get_block_text(&state.doc, &crate::events::tree_id(root));
+            let body = doc::get_block_text(&state.doc, &crate::logic::outcome::tree_id(root));
             let value = mark_value_for(key.as_str());
             let text = value.as_ref().map_or("", crate::mark::MarkValue::as_str);
             if body.mark(0..3, key.as_str(), text).is_err() {
@@ -609,7 +609,7 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         end: crate::logic::tables::tests::pos((0, 1)),
     });
     let last = crate::logic::tables::tests::cell_at(state, tree_id(table), 1, 1);
-    let cell = crate::events::block_id(last);
+    let cell = crate::logic::outcome::block_id(last);
     state.handle_command(ProseCommand::SetCellStyle {
         cell_id: cell,
         bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),

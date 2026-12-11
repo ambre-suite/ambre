@@ -11,7 +11,7 @@ use loro::TreeID;
 use loro::TreeParentId;
 
 use crate::doc;
-use crate::events::{ProseOutcome, tree_id};
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::mark::{self, MarkRoot};
 use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
 use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};

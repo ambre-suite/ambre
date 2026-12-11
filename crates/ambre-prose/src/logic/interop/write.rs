@@ -7,9 +7,9 @@
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
 use crate::comment;
 use crate::doc;
-use crate::events::ProseOutcome;
 use crate::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::ProseState;
+use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::ProseEvent;

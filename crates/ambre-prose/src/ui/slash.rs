@@ -6,8 +6,8 @@
 //! path (`PROSE-UI-059`). The menu remembers where the slash sits and what
 //! was typed after it, and writes none of that (`PROSE-UI-087`).
 
-use crate::events::tree_id;
 use crate::layout::run::Affinity;
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand};
 use crate::ui::caret::Spot;

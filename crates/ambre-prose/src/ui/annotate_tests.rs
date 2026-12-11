@@ -10,7 +10,7 @@ fn px(value: f32) -> Px<View> {
     Px::<View>::new(value)
 }
 
-use crate::events::block_id;
+use crate::logic::outcome::block_id;
 use crate::message::{
     BlockId, CommentThread, ProseEvent, Suggestion, SuggestionKind, SuggestionSpan,
 };
@@ -55,7 +55,7 @@ fn suggestion(block: BlockId, kind: SuggestionKind, start: u32, end: u32) -> Sug
 /// The middle of the characters `start..end` of `block`, on the canvas.
 fn middle(ui: &ProseUiState, block: BlockId, start: u32, end: u32) -> Point<Px<View>> {
     let index = ui
-        .flow_index(&crate::events::tree_id(block))
+        .flow_index(&crate::logic::outcome::tree_id(block))
         .expect("laid out");
     let layout = &ui.shaped.layout.blocks[index.to_usize()];
     let run = ui.shaped.blocks[&layout.block_id].data();

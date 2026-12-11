@@ -157,7 +157,7 @@ impl ProseState {
                 let headings = toc
                     .entries
                     .iter()
-                    .map(|entry| crate::events::tree_id(entry.block_id))
+                    .map(|entry| crate::logic::outcome::tree_id(entry.block_id))
                     .collect();
                 Some((block.block_id, headings))
             })
@@ -232,7 +232,7 @@ impl ProseState {
                 continue;
             }
             sources
-                .entry(crate::events::tree_id(link.block_id))
+                .entry(crate::logic::outcome::tree_id(link.block_id))
                 .or_default()
                 .push(LinkSource {
                     span: crate::ui::answered_span(link.start, link.end),

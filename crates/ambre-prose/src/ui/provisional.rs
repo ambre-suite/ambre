@@ -15,9 +15,9 @@ use ambre_core::index::{IdxVec, Len, Pos, Span};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::events::tree_id;
 use crate::layout::measure::{MarkedSpan, reshape_paragraph, shape_paragraph};
 use crate::layout::run::LayoutVersion;
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, Page};
 use crate::ui::input::ProseInput;
@@ -177,7 +177,7 @@ impl ProseUiState {
     /// The run drawn for a block that has one: the provisional one while it
     /// is fresh, the laid one otherwise.
     pub(crate) fn drawn_of(&self, id: loro::TreeID) -> Option<&ShapedRun> {
-        self.provisional_run(crate::events::block_id(id))
+        self.provisional_run(crate::logic::outcome::block_id(id))
             .or_else(|| self.shaped.blocks.get(&id))
     }
 
@@ -211,7 +211,11 @@ impl ProseUiState {
             let mut shift = Px::<Doc>::ZERO;
             for (block, top, run) in &mut cell.blocks {
                 *top += shift;
-                if let Some(new) = self.provisional.runs.get(&crate::events::block_id(*block)) {
+                if let Some(new) = self
+                    .provisional
+                    .runs
+                    .get(&crate::logic::outcome::block_id(*block))
+                {
                     shift += new.data().height() - run.data().height();
                     *run = new.clone();
                 }
@@ -399,7 +403,7 @@ impl ProseUiState {
                 });
                 continue;
             }
-            let id = crate::events::block_id(block.block_id);
+            let id = crate::logic::outcome::block_id(block.block_id);
             let laid = self.shaped.blocks.get(&block.block_id);
             let provisional = self.provisional.runs.get(&id).filter(|_| drawn);
             let run = provisional.or(laid).cloned();

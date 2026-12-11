@@ -11,7 +11,7 @@ use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroMap, TreeID};
 
 use crate::doc;
-use crate::events::ProseOutcome;
+use crate::logic::outcome::ProseOutcome;
 use crate::message::{EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind};
 use crate::suggest;
 

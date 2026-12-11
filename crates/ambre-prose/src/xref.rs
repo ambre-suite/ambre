@@ -11,9 +11,9 @@ use loro::{LoroDoc, TreeID};
 use serde::{Deserialize, Serialize};
 
 use crate::doc;
-use crate::events::block_id;
 use crate::layout::pass::PageLayout;
 use crate::logic::Roots;
+use crate::logic::outcome::block_id;
 use crate::message::{CrossRefKind, ResolvedCrossRef};
 use crate::numbering;
 
