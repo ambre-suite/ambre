@@ -599,7 +599,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W402 — medium — a finalize lease reads its horizon from the ephemeral store alone
 
-- **Where:** `ambre-server/src/db/channels.rs:656-673` (`take_finalize_lease` stores what `lock` answers); `ambre-server/src/redis_ops.rs:1357-1380` (`lock_segment`: `tonumber(GET seq) or 0`), `:1385-1402` (`lock_segment_now`, the same); `ambre-server/src/routes/channels.rs:378-383` (`lock_retired_segments` → `record_lock`). `take_fold_lease` at `db/channels.rs:939-941` takes the larger of the store's number and `max(updates.seq)`; the finalize path does not.
+- **Where:** `ambre-server/src/db/channels.rs:656-673` (`take_finalize_lease` stores what `lock` answers); `ambre-server/src/redis_ops/documents.rs:1357-1380` (`lock_segment`: `tonumber(GET seq) or 0`), `:1385-1402` (`lock_segment_now`, the same); `ambre-server/src/routes/channels/handlers.rs:378-383` (`lock_retired_segments` → `record_lock`). `take_fold_lease` at `db/channels.rs:939-941` takes the larger of the store's number and `max(updates.seq)`; the finalize path does not.
 - **Rule broken:** `SRV-114` (the register records the lock and its horizon for good), `SRV-116` and `SRV-117` (the final snapshot covers the horizon exactly).
 - **Path:**
   1. A segment holds deltas 1 to N and is closing.
@@ -621,7 +621,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W404 — low — two more sites put an object key in an error text logged at warn level (the shape of `P41`)
 
-- **Where:** `ambre-server/src/hot_tail.rs:126` (`"batch put {key}: {e}"`), logged at `:139` and `:156` at the warn level.
+- **Where:** `ambre-server/src/hot_tail/batch.rs:126` (`"batch put {key}: {e}"`), logged at `:139` and `:156` at the warn level.
 - **Rule broken:** `ZK-030`. The key holds the document identifier, and the gate reads types, so a text hides it.
 - **Path:** the object store refuses a batch put during a tail move; the warn line prints the document id.
 - **Why reported:** `P41` lists `s3.rs:405`, `:477`, `media.rs:218` and `error.rs:197`. A fix at those four sites leaves this one.

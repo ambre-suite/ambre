@@ -268,8 +268,8 @@ class CodePaths(unittest.TestCase):
         """Both halves are kept: the name resolves, and the range is refused on
         its own. Cutting one loses the other."""
         self.assertEqual(
-            [("crates/ambre-server/src/s3.rs", True)],
-            cited("`crates/ambre-server/src/s3.rs:66-72`"),
+            [("crates/ambre-server/src/s3/store.rs", True)],
+            cited("`crates/ambre-server/src/s3/store.rs:66-72`"),
         )
 
     def test_the_prose_after_a_range_is_cut_too(self):

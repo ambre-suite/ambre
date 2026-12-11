@@ -2048,7 +2048,7 @@ ambre-server | src/error.rs | crate::error | FaultText::redacted(text) | param |
 ambre-server | src/error.rs | crate::error | ErrorBody.message | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | ErrorBody::json(message) | param | impl Into<String>	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | Resource::as_str() | ret | &'static str	free-text	the words a refusal message names the resource by
-ambre-server | src/hot_tail.rs | crate::hot_tail | past_watermark() | ret | bool	generic	predicate result
+ambre-server | src/hot_tail/batch.rs | crate::hot_tail::batch | past_watermark() | ret | bool	generic	predicate result
 ambre-server | src/main.rs | crate | build_cors(allowed) | param | &str	generic	the configured list of allowed origins, before parse_cors_origins reads it into header values
 ambre-server | src/main.rs | crate | parse_cors_origins(allowed) | param | &str	generic	the configured list of allowed origins, the input of its parse into header values
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | Peer::forwarded(entry) | param | &str	generic	one X-Forwarded-For entry before its parse: an address, or a socket address whose port is dropped
@@ -2063,21 +2063,21 @@ ambre-server | src/payload.rs | crate::payload | StoredPayload.0 | field | Vec<u
 ambre-server | src/payload.rs | crate::payload | StoredPayload::expose_bytes() | ret | &[u8]	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/payload.rs | crate::payload | StoredPayload::len() | ret | usize	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/payload.rs | crate::payload | StoredPayload::new(bytes) | param | Vec<u8>	newtype-inner	newtype inner, accessor or constructor
-ambre-server | src/redis_ops.rs | crate::redis_ops | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken.0 | field | String	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
-ambre-server | src/redis_ops.rs | crate::redis_ops | REHYDRATE_CLOCK_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | ROTATION_OWED | const | &str	generic	refusal word shared with the Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | SEGMENT_LOCKED | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | REHYDRATE_CLOCK_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | ROTATION_OWED | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | SEGMENT_LOCKED | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | StoreVersion.major | field | u16	generic	version component, compared as a pair
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | StoreVersion.minor | field | u16	generic	version component, compared as a pair
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | check_store_version(info) | param | &str	generic	parses a store reply text
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | primary_servers(nodes) | param | &str	generic	parses a store reply text, the CLUSTER NODES reply
-ambre-server | src/redis_ops.rs | crate::redis_ops | claim_snapshot_ask() | ret | Result<bool,AppError>	generic	predicate result
-ambre-server | src/redis_ops.rs | crate::redis_ops | clock_refusal(error) | param | &str	generic	parses a store error text
-ambre-server | src/redis_ops.rs | crate::redis_ops | clock_state_is_cold() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | claim_snapshot_ask() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | clock_refusal(error) | param | &str	generic	parses a store error text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | clock_state_is_cold() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_presence_update::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_session_close() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_session_close::LUA | const | &str	foreign-api	Lua script text sent to Redis
@@ -2089,12 +2089,12 @@ ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | mark_d
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | mirror_rotation_owed::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | parse_store_version(info) | param | &str	generic	parses a store reply text
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | purge_document_state::LUA | const | &str	foreign-api	Lua script text sent to Redis
-ambre-server | src/redis_ops.rs | crate::redis_ops | refresh_claim() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | refresh_claim() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | release_flush_lock::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | seal_folded() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | seal_folded::LUA | const | &str	foreign-api	Lua script text sent to Redis
-ambre-server | src/redis_ops.rs | crate::redis_ops | store_refusal(error) | param | &str	generic	parses a store error text
-ambre-server | src/redis_ops.rs | crate::redis_ops | store_refusal(what) | param | &str	free-text	context label
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | store_refusal(error) | param | &str	generic	parses a store error text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | store_refusal(what) | param | &str	free-text	context label
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | try_acquire_flush_lock() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | ACQUIRE_LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_callback(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
@@ -2108,10 +2108,10 @@ ambre-server | src/routes/share.rs | crate::routes::share | space_admin_of_publi
 ambre-server | src/s3/flusher.rs | crate::s3::flusher | <S3Sink<'_> as DrainSink>::store() | ret | Result<(),String>	free-text	retryable error text, as the private DrainSink::store declares it
 ambre-server | src/s3/flusher.rs | crate::s3::flusher | DrainSink::store() | ret | impl Future<Output=Result<(),String>>+Send	free-text	retryable error text of a private trait
 ambre-server | src/supervise.rs | crate::supervise | contained(task) | param | &'static str	free-text	task label for logs
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | ClockFences::holds() | ret | bool	generic	predicate result
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | ClockFences::holds() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/access.rs | crate::ws::handler::access | membership_still_valid() | ret | bool	generic	predicate result
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | refuse(detail) | param | &str	free-text	refusal detail
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | refuse_delta(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse_delta(detail) | param | &str	free-text	refusal detail
 ambre-server | src/ws/handler/state.rs | crate::ws::handler::state | WsConnectionState::watches_channel() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(field) | param | &[u8]	generic	generic codec/parser/bytes API
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic codec/parser/bytes API
@@ -3399,10 +3399,10 @@ ambre-server | src/redis_keys.rs | crate::redis_keys | <SnapshotAsked as Slot>::
 ambre-server | src/redis_keys.rs | crate::redis_keys | <DocKey<S> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-server | src/redis_keys.rs | crate::redis_keys | DocKey.text | field | String	newtype-inner	the key text DocKey wraps, doc:{id}:{slot}
 ambre-server | src/redis_keys.rs | crate::redis_keys | DocKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
-ambre-server | src/s3.rs | crate::s3 | <StoreText<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-server | src/s3.rs | crate::s3 | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
-ambre-server | src/s3.rs | crate::s3 | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
-ambre-server | src/s3.rs | crate::s3 | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
+ambre-server | src/s3/store.rs | crate::s3::store | <StoreText<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
 ambre-server | src/state.rs | crate::state | limit_from_env(value) | param | u64	generic	the 64-bit value an environment variable parses to, refused past 32 bits
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevelCode as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes
@@ -4937,7 +4937,7 @@ ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
 ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
 ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | blank() | ret | bool	generic	predicate result
-ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
+ambre-server | src/s3/store.rs | crate::s3::store | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http/transport.rs | crate::http::transport | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::struct_variant(_fields) | param | &'static[&'static str]	trait	serde VariantAccess signature: the field names a map read does not take, so the wrapper drops them

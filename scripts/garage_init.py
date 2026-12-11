@@ -7,7 +7,7 @@ Four steps, each skipped when it is already done, so a second run changes nothin
 2. the dev key, which the relay, the test helpers and the belt default to;
 3. the bucket, with that key allowed to read, write and own it;
 4. the CORS rule the browser needs: it puts and fetches through presigned links itself
-   (`crates/ambre-server/src/s3.rs`), and Garage allows no origin until a rule says so.
+   (`crates/ambre-server/src/s3/store.rs`), and Garage allows no origin until a rule says so.
 
 Steps 1 to 3 go through the admin API of Garage over HTTP, so the script needs no
 `docker exec` and runs the same from the host, from CI and from the dev container

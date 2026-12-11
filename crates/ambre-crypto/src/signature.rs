@@ -10,7 +10,7 @@
 //! (in the message's public data) is the verification key.
 //!
 //! NOTE: `ambre-server` re-implements this exact framing in
-//! `ws/handler/message.rs::verify_update_signature` (it must not link
+//! `ws/handler/signature.rs::verify_update_signature` (it must not link
 //! `ambre-crypto`); the two layouts MUST stay byte-identical.
 
 use ambre_core::{

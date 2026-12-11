@@ -58,21 +58,21 @@ const SINKS: &[(&str, &[&str])] = &[
     (
         "refresh_key",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/token.rs",
         ],
     ),
     (
         "oidc_state_key",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/token.rs",
         ],
     ),
     (
         "present_stored",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/oidc.rs",
         ],
     ),

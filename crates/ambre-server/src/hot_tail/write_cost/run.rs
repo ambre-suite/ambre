@@ -1,60 +1,4 @@
-//! The load run of the delta index: what one delta costs the database.
-//!
-//! The run drives the relay's own write path of a delta, in three steps:
-//!
-//! 1. the insert of its index row, `db::insert_inline_update`;
-//! 2. the move of the tail into a batch object, `hot_tail::move_to_batch`;
-//! 3. the compaction pass that deletes the covered rows, `compact_once`.
-//!
-//! A fourth bucket records the snapshot each document receives every
-//! `SNAPSHOT_THRESHOLD` deltas, since the delete waits on it. A delta past the
-//! inline size takes `db::insert_update`. No SQL of the relay is copied here,
-//! and the compaction runs every `LOAD_COMPACT_EVERY` seconds, not each
-//! `compaction::PASS_PERIOD`.
-//!
-//! The run reads the cluster's write-ahead log (WAL) through `pg_walinspect`.
-//! It tags each record with the step whose window holds it, and each block
-//! reference with its relation. It also reads the block writes of
-//! `pg_stat_io` over one checkpoint cycle that the run opens and closes.
-//!
-//! Two runs share the driver. The by-hand run, `write_cost_per_delta`, paces
-//! deltas against the wall clock for minutes. A shared runner gives no stable
-//! disk, so no CI job holds it. It prints the figures the budget register
-//! quotes (`ambre-spec-budgets.md section 3`), and fails on none of them. Run
-//! it alone on the cluster, services up:
-//!
-//! ```text
-//! cargo test -p ambre-server --release --features db -- --ignored --nocapture write_cost_per_delta
-//! ```
-//!
-//! `LOAD_DOCS`, `LOAD_RATE` (deltas a second), `LOAD_SECONDS`, `LOAD_COMPACT_EVERY`
-//! (seconds of the compressed compaction period), `LOAD_BUCKET` (seconds of one
-//! report row) and `LOAD_SEED` change the run.
-//!
-//! The short run, `write_cost_short_run`, writes the same statements on any
-//! machine and counts WAL bytes, which no disk changes. It prints one summary
-//! line, and `just write-cost` holds that line under the ceiling of the budget
-//! row (`scripts/write_cost.py`).
-
-use std::collections::BTreeMap;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-
-use ambre_core::id::{Document, Id, Snapshot};
-use ambre_core::{Count, FixedBytes, PublicKey};
-use futures_util::StreamExt;
-
-use super::{INLINE_CAP, INLINE_DELTA_MAX_SIZE, move_to_batch, past_watermark};
-use crate::db::{self, InlineInsert};
-use crate::payload::StoredPayload;
-use crate::state::AppState;
-use crate::test_helpers::{
-    S3Stub, create_test_document, create_test_user, offline_s3, test_app_state, with_s3,
-};
-
-/// The read of the write-ahead log a run wrote, charged step by step.
-mod wal_report;
-use wal_report::{mark_foreign, report_wal};
+use super::*;
 
 fn setting(name: &str, fallback: u64) -> u64 {
     std::env::var(name)
@@ -69,7 +13,7 @@ const AUTHORS: usize = 3;
 
 /// One step of a delta's life in the index, as the report names it.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-enum Step {
+pub(super) enum Step {
     Insert,
     Move,
     Delete,
@@ -77,7 +21,7 @@ enum Step {
 }
 
 impl Step {
-    fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Step::Insert => "insert",
             Step::Move => "move",
@@ -135,11 +79,11 @@ struct Doc {
 }
 
 /// One window of the run: a step, and the WAL positions around it.
-struct Mark {
-    step: Step,
-    start: String,
-    end: String,
-    bucket: u64,
+pub(super) struct Mark {
+    pub(super) step: Step,
+    pub(super) start: String,
+    pub(super) end: String,
+    pub(super) bucket: u64,
 }
 
 async fn wal_position(state: &AppState) -> String {
@@ -355,10 +299,10 @@ struct Shape {
 }
 
 /// The WAL of one step over the measured cycle.
-struct StepCost {
-    step: String,
-    bytes: i64,
-    fpi: i64,
+pub(super) struct StepCost {
+    pub(super) step: String,
+    pub(super) bytes: i64,
+    pub(super) fpi: i64,
 }
 
 /// What a run measured.
@@ -403,14 +347,14 @@ impl Outcome {
 }
 
 /// The bucket of the records outside every window.
-const BETWEEN: &str = "between";
+pub(super) const BETWEEN: &str = "between";
 
 /// The bucket of the records another process wrote while a window was open.
 /// The run reads the WAL of the whole cluster, and autovacuum still visits
 /// the catalogs of every database. An analyze inside a window would charge
 /// 7 B to 50 B per delta to a step. That WAL was the gap between CI and a
 /// local run (`ambre-spec-budgets.md section 3`).
-const FOREIGN: &str = "foreign";
+pub(super) const FOREIGN: &str = "foreign";
 
 /// The prefix of the summary line, which `scripts/write_cost.py` matches.
 const SUMMARY_PREFIX: &str = "WRITE_COST ";

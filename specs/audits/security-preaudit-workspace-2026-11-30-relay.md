@@ -82,7 +82,7 @@ networks of its host (`W602`).
 
 - **Where:** `deploy/compose/Caddyfile:43`-`:47` (`handle_path /s3/*`), `:55`-`:62` (the headers
   import sits in the last `handle` alone); `deploy/chart/ambre/templates/web.yaml`, the same two
-  blocks when `garage.enabled`; `crates/ambre-server/src/s3.rs:353`-`:378` (a presigned put signs the
+  blocks when `garage.enabled`; `crates/ambre-server/src/s3/store.rs:353`-`:378` (a presigned put signs the
   length and an optional checksum, never a content type). No download link sets a response content
   type or disposition (grep of `s3.rs`).
 - **Rule:** no row. `deploy/README.md` states the choice, "under the origin of the page", and
@@ -161,7 +161,7 @@ networks of its host (`W602`).
 ### W604 -- medium -- The relay keeps the first erasure of a thread name and drops a later one in silence
 
 - **Where:** `crates/ambre-server/src/db/channels.rs:1667`-`:1676` (`ON CONFLICT DO NOTHING` under
-  the key `(channel_id, thread_id)`); `crates/ambre-server/src/routes/channels.rs:869`-`:871` (the
+  the key `(channel_id, thread_id)`); `crates/ambre-server/src/routes/channels/handlers.rs:869`-`:871` (the
   route answers the thread as erased either way); `crates/ambre-sync/src/erasure.rs:235`-`:252`
   (an erasure counts under a present owner alone), `:339`-`:349` (a posted erasure is taken as
   cleared, and the listing is not read again); `crates/ambre-sync/src/membership_log.rs:1221`.
@@ -249,7 +249,7 @@ networks of its host (`W602`).
 
 - **Where:** `crates/ambre-server/src/routes/sync.rs:458`-`:494` (`snapshot_upload_url` refuses an
   identifier a row already holds, and nothing else), `:338`-`:343` (under `StoreVerifies` the row
-  keeps the key of the link); `crates/ambre-server/src/s3.rs:353`-`:378`.
+  keeps the key of the link); `crates/ambre-server/src/s3/store.rs:353`-`:378`.
 - **Rule:** `SRV-313`, audit `N44` and `P40`.
 - **Path:** the attacker is one editor, Mallory, on a store that verifies digests.
   1. Mallory asks an upload identifier X.
@@ -349,7 +349,7 @@ networks of its host (`W602`).
 ### W614 -- low -- A sign-in state names no provider, and its take is two commands
 
 - **Where:** `crates/ambre-server/src/routes/auth.rs:246`-`:256`;
-  `crates/ambre-server/src/redis_ops.rs`, `oidc_state_set` and `oidc_state_take` (`HGETALL`, then
+  `crates/ambre-server/src/redis_ops/tokens.rs`, `oidc_state_set` and `oidc_state_take` (`HGETALL`, then
   `DEL`).
 - **Rule:** no row.
 - **Path:** a state opened with one provider is taken by the callback path of another. The relay
@@ -390,7 +390,7 @@ networks of its host (`W602`).
 
 ### W618 -- low -- A failed index write repeats the object put
 
-- **Where:** `crates/ambre-server/src/ws/handler/message.rs:497`-`:506` around `:645`-`:649`.
+- **Where:** `crates/ambre-server/src/ws/handler/message/handlers.rs:497`-`:506` around `:645`-`:649`.
 - **Rule:** `SRV-336`.
 - **Path:** the put succeeds, the row write fails, and the retry loop puts again, up to four times.
 - **Impact:** robustness alone, with no attacker.
@@ -581,7 +581,7 @@ First pass and passes A to D of 2026-11-19. The roadmap ticks each one; this tab
 | `W401` | fixed | `ambre-murmure/src/logic/delta.rs:383`-`:385`, `:502`-`:505` |
 | `W402` | fixed | `ambre-server/src/db/channels.rs:462`, `:712`; the store script was not read |
 | `W403` | fixed | `ambre-app/src/signin.rs:94`-`:105` |
-| `W404` | fixed | `ambre-server/src/hot_tail.rs:128` |
+| `W404` | fixed | `ambre-server/src/hot_tail/batch.rs:128` |
 | `W405` | fixed | `ambre-server/src/db/members.rs:819`-`:826` |
 | `W406` | fixed | `ambre-server/src/supervise.rs:50`-`:61` |
 | `W407` | fixed | `ambre-server/src/oidc.rs:290`-`:300` |
@@ -935,7 +935,7 @@ Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.
 #### W640 -- low -- A departure from a space leaves a private channel with members and no owner
 
 - **Where:** `crates/ambre-server/src/db/channels.rs:1391`-`:1411` (the member row of each private
-  channel is dropped with no owner check); `crates/ambre-server/src/routes/channels.rs:1012`-`:1026`
+  channel is dropped with no owner check); `crates/ambre-server/src/routes/channels/handlers.rs:1012`-`:1026`
   (an owner of the space stands in for a public channel alone).
 - **Rule:** `SRV-136`, `SRV-174`.
 - **Path:** the sole owner of a private channel leaves its space, or is removed from it. The
@@ -946,7 +946,7 @@ Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.
 
 #### W641 -- low -- A direct message asks no consent, and a departure leaves a second channel for one member set
 
-- **Where:** `crates/ambre-server/src/routes/channels.rs:904`-`:984` (a member needs only to
+- **Where:** `crates/ambre-server/src/routes/channels/handlers.rs:904`-`:984` (a member needs only to
   exist); `crates/ambre-server/src/db/channels.rs:1552`-`:1564` (the lookup takes the lowest
   channel identifier, which the caller chose), `:200`-`:222` (the listing has no bound).
 - **Rule:** `SRV-175`, `SRV-176`.
@@ -973,7 +973,7 @@ Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.
 
 #### W643 -- low -- A move of the inline tail holds a database connection across a store put with no deadline
 
-- **Where:** `crates/ambre-server/src/hot_tail.rs:98`-`:131` (the transaction opens, the batch is
+- **Where:** `crates/ambre-server/src/hot_tail/batch.rs:98`-`:131` (the transaction opens, the batch is
   put, then the rows are pointed at it); `crates/ambre-server/src/main.rs:106` (20 connections).
 - **Rule:** no row. `SRV-336` gives the put of one delta a deadline, and the batch put has none.
 - **Path:** the object store stalls. Each document whose tail passes its watermark holds one
