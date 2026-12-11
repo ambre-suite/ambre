@@ -1,18 +1,3 @@
-//! Secret key types and master-seed derivation.
-//!
-//! [`MasterSeed`] is the single root secret derived from the user's passphrase
-//! at login. It deterministically yields the Ed25519 signing key and the X25519
-//! exchange key via domain-separated BLAKE2b. [`DocumentKey`] is the symmetric
-//! per-document key used for AEAD and the HMAC commitment tag.
-//!
-//! [`FileKey`] is the symmetric key of one passphrase-sealed `.ambre` file,
-//! derived from the passphrase the user typed and the file's own salt. It is a
-//! type of its own, so that no local file takes the document key the server
-//! rotates.
-//!
-//! Each one holds an [`ambre_core::Secret`]: its bytes sit on the heap, are
-//! wiped when the last owner drops them, and never print.
-
 use std::sync::Arc;
 
 use ambre_core::{
@@ -26,8 +11,6 @@ use x25519_dalek::StaticSecret;
 use crate::aead;
 use crate::error::CryptoError;
 use crate::random;
-
-mod recovery;
 
 /// Domain-separation tag for the Ed25519 signing key derivation.
 const SIGN_DOMAIN: &[u8] = b"ambre-sign-v1";
@@ -92,7 +75,7 @@ pub(crate) fn split_anchored(
 /// (recovery-word equivalent), so silent duplication of copies to zeroize is
 /// disallowed. It is moved, never copied.
 #[derive(Debug)]
-pub struct MasterSeed(Secret<[u8; 32]>);
+pub struct MasterSeed(pub(super) Secret<[u8; 32]>);
 
 impl MasterSeed {
     /// Generates a fresh master seed from the platform CSPRNG (account setup).

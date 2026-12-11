@@ -1246,7 +1246,8 @@ fn a_step_of_the_current_epoch_keeps_the_deadline_a_late_key_set() {
 /// 87 of the 316 vectors of that group, under the 64 KiB cap of a fixture. The cut takes, for
 /// each flag in turn, the shortest vector left, until the next would pass the cap. Every flag
 /// of the group is there, the RFC 8439 vector and 16 forged tags included.
-const WYCHEPROOF: &str = include_str!("../tests/fixtures/wycheproof/chacha20_poly1305_test.json");
+const WYCHEPROOF: &str =
+    include_str!("../../tests/fixtures/wycheproof/chacha20_poly1305_test.json");
 
 /// The bytes of one hex field of a vector.
 fn hex_field(test: &serde_json::Value, field: &str) -> Vec<u8> {

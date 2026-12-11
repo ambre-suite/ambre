@@ -567,7 +567,7 @@ the record and its key (`SRV-324`). What that seal holds against, and what it do
 | a person at an unlocked device, or under the browser profile of the user | no: a reload signs in with no passphrase. A sign-out erases the record, and nothing else ends that access |
 | a relay that keeps a copy of the record | none exists: the record never leaves the device, and the relay sees a renewal like any other |
 
-**Code.** `crates/ambre-crypto/src/keys.rs` for the hierarchy, `crates/ambre-crypto/src/aead.rs`
+**Code.** `crates/ambre-crypto/src/keys/hierarchy.rs` for the hierarchy, `crates/ambre-crypto/src/aead.rs`
 and `commitment.rs` for the seal, `deny.toml` for the capability bans.
 
 ---

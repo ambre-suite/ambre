@@ -360,7 +360,7 @@ worker.
 
 **The chunk format, byte by byte.** One layout serves every track, and a field a track does not use
 is empty. The Call crypto review Story (`ambre-roadmap.md` E5) reads it, with
-`crates/ambre-crypto/src/call.rs`.
+`crates/ambre-crypto/src/call/chunk.rs`.
 
 | Bytes | Field | Rule |
 |---|---|---|
@@ -1084,7 +1084,7 @@ starve a probe of padding that the SFU sends.
 | File | Holds |
 |---|---|
 | `crates/ambre-core/src/call.rs` | the track, the sender index, the generation, the counter, the key identifier, the two pseudonyms of the SFU and the size of a sealed audio chunk |
-| `crates/ambre-crypto/src/call.rs` | the chunk format and the sender key; its modules under `call/` hold the receiver, the handoff, the signed join and the wrap |
+| `crates/ambre-crypto/src/call/chunk.rs` | the chunk format and the sender key; its sibling modules under `call/` hold the receiver, the handoff, the signed join and the wrap |
 | `crates/ambre-sync/src/call.rs` | the keys of one participant: the admission, the wraps and the switch |
 | `crates/ambre-sync/src/call_client.rs` | the client of a call: each frame of the two sockets, and the steps it answers |
 | `crates/ambre-sync/src/call_link.rs` | the transport of a call in the Sync worker: the two sockets, the log, the switch timer and the port |

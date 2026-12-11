@@ -8,7 +8,7 @@ in memory has no row. The rules are `ambre-spec-interop.md section 1.4`, and
 
 One file is a cut of its upstream file, never an edit of it: the Wycheproof vectors keep 87
 vectors of the upstream group, unchanged, under the cap of a fixture. The rustdoc of
-`WYCHEPROOF` in `crates/ambre-crypto/src/call_tests.rs` states which.
+`WYCHEPROOF` in `crates/ambre-crypto/src/call/chunk_tests.rs` states which.
 
 | Path in Ambre | Upstream repository | Upstream commit | Upstream path | Licence | Copyright |
 |---|---|---|---|---|---|

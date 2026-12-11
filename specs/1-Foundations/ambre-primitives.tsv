@@ -1234,22 +1234,22 @@ ambre-crypto | src/hash.rs | crate::hash | HASH_LEN | const | usize	generic	gene
 ambre-crypto | src/hash.rs | crate::hash | SNAPSHOT_DIGEST_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | prefix() | ret | [u8;N]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | prefix(digest) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | EXCH_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | FILE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | FileKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | KEY_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | SEED_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | SEED_V1_LEN | const | usize	generic	crate-internal length of the versioned sealed-seed layout, which open_from_storage matches a length against; Encoded<WrappedMasterKey>::LENGTHS holds the same two lengths for other crates
-ambre-crypto | src/keys.rs | crate::keys | SeedVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a sealed seed
-ambre-crypto | src/keys.rs | crate::keys | SeedVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a sealed seed a fieldless enum reads its version from
-ambre-crypto | src/keys.rs | crate::keys | MasterSeed::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | SIGN_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | STORE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | StoreKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | derive32(domain) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | derive32(seed) | param | &[u8;32]	foreign-api	the seed bytes the Blake2b512 hasher absorbs; each caller passes a typed seed's bytes
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | EXCH_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FILE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FileKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | KEY_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SEED_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SEED_V1_LEN | const | usize	generic	crate-internal length of the versioned sealed-seed layout, which open_from_storage matches a length against; Encoded<WrappedMasterKey>::LENGTHS holds the same two lengths for other crates
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SeedVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a sealed seed
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SeedVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a sealed seed a fieldless enum reads its version from
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | MasterSeed::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SIGN_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | StoreKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32(domain) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32(seed) | param | &[u8;32]	foreign-api	the seed bytes the Blake2b512 hasher absorbs; each caller passes a typed seed's bytes
 ambre-crypto | src/passphrase.rs | crate::passphrase | USER_KEY_LEN | const | usize	generic	generic byte/text API or codec
 ambre-crypto | src/passphrase.rs | crate::passphrase | argon2id(salt) | param | &[u8]	generic	private Argon2id kernel over the bytes of either salt type; derive_user_key and FileKey::from_passphrase name the type
 ambre-crypto | src/peer.rs | crate::peer | ENTRY_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
@@ -1262,27 +1262,27 @@ ambre-crypto | src/signature.rs | crate::signature | message() | ret | Vec<u8>	g
 ambre-crypto | src/signature.rs | crate::signature | push_framed(field) | param | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/signature.rs | crate::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic byte/text API or codec
 ambre-crypto | src/call/join.rs | crate::call::join | <JoinTranscript as Transcript>::covered_bytes() | ret | &[u8]	newtype-inner	the bytes one join signature covers, through the door the signer and the verifier take
-ambre-crypto | src/call.rs | crate::call | <Openers as ambre_core::CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds
-ambre-crypto | src/call.rs | crate::call | AUDIO_BODY_LEN | const | usize	generic	module-private length of the padded body of a sealed audio chunk, a fixed field of the chunk format; other crates read AUDIO_CHUNK_SIZE
-ambre-crypto | src/call.rs | crate::call | AUDIO_CLEAR_CAP | const | usize	generic	module-private length of the largest clear audio chunk the fixed body holds; other crates read AUDIO_CHUNK_SIZE
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | <Openers as ambre_core::CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | AUDIO_BODY_LEN | const | usize	generic	module-private length of the padded body of a sealed audio chunk, a fixed field of the chunk format; other crates read AUDIO_CHUNK_SIZE
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | AUDIO_CLEAR_CAP | const | usize	generic	module-private length of the largest clear audio chunk the fixed body holds; other crates read AUDIO_CHUNK_SIZE
 ambre-core | src/call.rs | crate::call | CHUNK_CONFIG_BYTE | const | u8	generic	the config byte of the RFC 9605 header, a constant of the chunk format the seal writes and the SFU reads
-ambre-crypto | src/call.rs | crate::call | ChunkKey.0 | field | Secret<([u8;32],[u8;SALT_LEN])>	newtype-inner	newtype field: the key and the salt RFC 9605 derives for one key identifier, wiped on drop
-ambre-crypto | src/call.rs | crate::call | ChunkKey::nonce() | ret | chacha20poly1305::Nonce	foreign-api	the nonce type the in-place encrypt and decrypt of ChaCha20Poly1305 take, built for that one call
-ambre-crypto | src/call.rs | crate::call | HEADER_LEN | const | usize	generic	module-private length of the fixed header of a chunk, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | JOIN_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the signed transcript of a join
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ChunkKey.0 | field | Secret<([u8;32],[u8;SALT_LEN])>	newtype-inner	newtype field: the key and the salt RFC 9605 derives for one key identifier, wiped on drop
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ChunkKey::nonce() | ret | chacha20poly1305::Nonce	foreign-api	the nonce type the in-place encrypt and decrypt of ChaCha20Poly1305 take, built for that one call
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | HEADER_LEN | const | usize	generic	module-private length of the fixed header of a chunk, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | JOIN_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the signed transcript of a join
 ambre-crypto | src/call/join.rs | crate::call::join | JoinTranscript.0 | field | Vec<u8>	newtype-inner	the bytes one join signature covers
-ambre-crypto | src/call.rs | crate::call | RATCHET_LABEL | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF
-ambre-crypto | src/call.rs | crate::call | ReplayWindow.seen | field | u128	local	the bitmap of the counters a window saw below its highest; only the impl of ReplayWindow, a private struct, reads or writes it
-ambre-crypto | src/call.rs | crate::call | ReplayWindow::admits() | ret | bool	generic	predicate result
-ambre-crypto | src/call.rs | crate::call | SALT_LEN | const | usize	generic	module-private length of the [u8;N] salt and nonce of ChaCha20-Poly1305, for the layout this module derives itself
-ambre-crypto | src/call.rs | crate::call | SUITE | const | u16	generic	the cipher suite number RFC 9605 feeds the key schedule, a constant of the chunk format
-ambre-crypto | src/call.rs | crate::call | SenderKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/call.rs | crate::call | SenderKey::bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/call.rs | crate::call | TAG_LEN | const | usize	generic	module-private length of the Poly1305 tag, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | WRAP_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF and to the AEAD of a wrap
-ambre-crypto | src/call.rs | crate::call | expand_32() | ret | Secret<[u8;32]>	generic	HKDF output in a Secret; each caller wraps it in its typed key
-ambre-crypto | src/call.rs | crate::call | expand_32(ikm) | param | &[u8]	foreign-api	the input key bytes Hkdf::new takes; each caller passes a typed key's bytes
-ambre-crypto | src/call.rs | crate::call | expand_32(info) | param | &[u8]	generic	generic byte API of HKDF: the label each caller builds
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | RATCHET_LABEL | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ReplayWindow.seen | field | u128	local	the bitmap of the counters a window saw below its highest; only the impl of ReplayWindow, a private struct, reads or writes it
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ReplayWindow::admits() | ret | bool	generic	predicate result
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SALT_LEN | const | usize	generic	module-private length of the [u8;N] salt and nonce of ChaCha20-Poly1305, for the layout this module derives itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SUITE | const | u16	generic	the cipher suite number RFC 9605 feeds the key schedule, a constant of the chunk format
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SenderKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SenderKey::bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | TAG_LEN | const | usize	generic	module-private length of the Poly1305 tag, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF and to the AEAD of a wrap
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32() | ret | Secret<[u8;32]>	generic	HKDF output in a Secret; each caller wraps it in its typed key
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32(ikm) | param | &[u8]	foreign-api	the input key bytes Hkdf::new takes; each caller passes a typed key's bytes
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32(info) | param | &[u8]	generic	generic byte API of HKDF: the label each caller builds
 ambre-draw | src/consumed.rs | crate::consumed | Consumed::is_yes() | ret | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-draw | src/consumed.rs | crate::consumed | Consumed::yes_if(taken) | param | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-draw | src/face.rs | crate::face | FaceRegistry::holds() | ret | bool	generic	predicate result: whether a handle is the copy the registry holds
@@ -3028,15 +3028,15 @@ ambre-crypto | src/ecdh.rs | crate::ecdh | SharedSecret.0 | field | Secret<[u8;3
 ambre-crypto | src/ecdh.rs | crate::ecdh | WRAP_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a key wrap
 ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a key wrap a fieldless enum reads its version from
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | FileKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | MasterSeed.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | StoreKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | derive32() | ret | Secret<[u8;32]>	generic	BLAKE2b output in a Secret; each caller wraps it in its typed key
-ambre-crypto | src/keys.rs | crate::keys | key_of() | ret | Option<Secret<[u8;32]>>	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | key_of(bytes) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | split_anchored(plain) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FileKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | MasterSeed.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | StoreKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32() | ret | Secret<[u8;32]>	generic	BLAKE2b output in a Secret; each caller wraps it in its typed key
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | key_of() | ret | Option<Secret<[u8;32]>>	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | key_of(bytes) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | split_anchored(plain) | param | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | PHRASE_WORDS | const | usize	local	module-private count of the words of a recovery phrase, which bounds one loop and is compared with the word count of the phrase read back
 ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | WORD_BITS | const | usize	local	module-private shift width of the BIP39 codec: the bits one word carries, as the list holds 2^11 words
 ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | WORD_LIST | const | &str	generic	the BIP39 English word list, the table of the codec between seed bits and words; a data file that recovery_words and from_recovery_words alone read
@@ -4336,8 +4336,8 @@ ambre-opc | src/package/odf.rs | crate::package::odf | OdfType::as_str() | ret |
 ambre-opc | src/package/odf.rs | crate::package::odf | OdfType::picture(media_type) | param | &'static str	newtype-inner	the media type a picture part's manifest entry spells, which the type wraps as it is
 ambre-opc | src/package/odf.rs | crate::package::odf | manifest_root_type() | ret | Result<Option<String>,OpcError>	generic	the media type the manifest gives the package root, as the file spells it, compared once with the type a codec reads
 ambre-opc | src/package/odf.rs | crate::package::odf | open(bytes) | param | &[u8]	foreign-api	the file bytes the zip crate opens as an archive
-ambre-crypto | src/call.rs | crate::call | SIGNED_JOIN_LEN | const | usize	generic	module-private length of a signed join on the wire, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | WRAP_LEN | const | usize	generic	module-private length of a wrap on the wire, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SIGNED_JOIN_LEN | const | usize	generic	module-private length of a signed join on the wire, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_LEN | const | usize	generic	module-private length of a wrap on the wire, for the layout this module writes and reads itself
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -4606,12 +4606,12 @@ ambre-core | src/call.rs | crate::call | PictureKind::from_word(word) | param | 
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HANDOFF_LEN | const | usize	generic	module-private length of a handoff on the port, a fixed layout this module writes and reads itself
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HandoffKind::from_byte(byte) | param | u8	newtype-inner	the kind byte of a handoff, the spelling of a fieldless enum this module writes and reads back
 ambre-crypto | src/call/receive.rs | crate::call::receive | ReceiveKeys::is_empty() | ret | bool	generic	predicate
-ambre-crypto | src/call.rs | crate::call | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::names_any() | ret | bool	generic	predicate result
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::read(bytes) | param | &[u8]	newtype-inner	the opened plaintext of a wrap the departures are parsed from
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::write(out) | param | &mut Vec<u8>	generic	the opaque plaintext buffer of a wrap, sealed whole after the write
-ambre-crypto | src/call.rs | crate::call | WRAP_PLAIN_LEN | const | usize	generic	wrap byte-layout constant
-ambre-crypto | src/call.rs | crate::call | DEPARTURES_LEN | const | usize	generic	wrap byte-layout constant
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_PLAIN_LEN | const | usize	generic	wrap byte-layout constant
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURES_LEN | const | usize	generic	wrap byte-layout constant
 ambre-app | src/console_trace.rs | crate::console_trace | <ConsoleTrace as Subscriber>::enabled() | ret | bool	trait	signature fixed by foreign trait
 ambre-app | src/console_trace.rs | crate::console_trace | ConsoleLine.level_style | field | &'static str	foreign-api	a CSS declaration the browser console applies to the first segment of the line
 ambre-app | src/console_trace.rs | crate::console_trace | ConsoleLine.text | field | String	foreign-api	the console line with its %c directives, as console.log takes it

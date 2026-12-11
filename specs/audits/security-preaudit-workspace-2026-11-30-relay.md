@@ -561,7 +561,7 @@ First pass and passes A to D of 2026-11-19. The roadmap ticks each one; this tab
 | `W100` | fixed | by the tests at `ambre-crypto/src/strength.rs:715`-`:721`; the estimator was not traced by hand |
 | `W101` | fixed | `ambre-protocol/src/snapshot_confirm.rs:56`-`:85`; `ambre-sync/src/snapshot_trust.rs:54`-`:75` |
 | `W102` | not verified | the fix lives in `ambre-logic` (`AUTHOR-032`), the other auditor's scope |
-| `W103` | fixed | `ambre-crypto/src/keys.rs:178`-`:211` |
+| `W103` | fixed | `ambre-crypto/src/keys/hierarchy.rs:178`-`:211` |
 | `W104` | fixed | `ambre-crypto/src/strength.rs:205`-`:211` |
 | `W200` | partly | fixed for a document open at the ask; open for one that is not (`W600`) |
 | `W201` | partly | fixed with a footing; without one the listing walks from the served anchor (`W612`) |
