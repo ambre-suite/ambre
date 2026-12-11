@@ -192,9 +192,12 @@ impl LocalStore {
 
     /// A session of `user` holds the key: the page's document comes back
     /// from its copy, if the store holds one. Before it, the copy cannot
-    /// open. A pin the session proves from now on is that user's.
+    /// open. A pin the session proves from now on is that user's, and the
+    /// home counts only the copies that user sealed (`CHROME-529`).
     pub(crate) fn signed_in(&self, user: Id<User>) {
         self.inner.user.set(Some(user));
+        self.inner.ledger.borrow_mut().signed_in(user);
+        self.publish_copies();
         self.restore_boot();
     }
 
@@ -656,6 +659,7 @@ mod tests {
             RwSignal::new(HashSet::new()),
         )
         .await;
+        local.signed_in(Id::<User>::mint());
         // The answers reach the vault as the switchboard hands them.
         let vault = local.inner.vault.clone();
         let copies = local.inner.copies;
@@ -758,5 +762,64 @@ mod tests {
             "the home reads a copy that left"
         );
         drop(vault_tx);
+    }
+
+    /// Open the store as a page boots, sign `user` in, and land one sealed
+    /// copy of `doc` when one is given. Returns the documents the home
+    /// counts as held.
+    async fn a_page_of(user: Id<User>, doc: Option<Id<Document>>) -> HashSet<Id<Document>> {
+        let store = PersistenceStore::open().await.unwrap().unwrap();
+        let (logic_tx, _logic_rx) =
+            conduit::local(ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>());
+        let (vault_tx, vault_rx) =
+            conduit::local(ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>());
+        let copies = RwSignal::new(HashSet::new());
+        let local = LocalStore::open(
+            store,
+            crate::outbox::ShellOutbox::new(logic_tx),
+            Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
+            None,
+            copies,
+        )
+        .await;
+        local.signed_in(user);
+        if let Some(doc) = doc {
+            local.apply(
+                doc,
+                PersistWrite::Snapshot(Payload::<ambre_core::SnapshotBytes>::new(
+                    b"a copy".to_vec(),
+                )),
+            );
+            let (seal, _) = request(&vault_rx).await;
+            local.inner.vault.answer(
+                Some(seal),
+                RestEvent::LocalRowSealed {
+                    sealed: Payload::<SealedRowBytes>::new(b"sealed copy".to_vec()),
+                },
+            );
+        }
+        // The ledger rows reach the browser before the next page reads them.
+        sleep(50).await;
+        drop(vault_tx);
+        copies.with_untracked(Clone::clone)
+    }
+
+    /// `CHROME-529`: a browser two accounts sign in to in turn keeps the
+    /// copies of both. Each page counts as held only the copy its account
+    /// sealed, after a reload too, since the other's cannot open.
+    #[wasm_bindgen_test]
+    async fn the_home_counts_only_the_copies_of_the_account_signed_in() {
+        let (first, second) = (Id::<User>::mint(), Id::<User>::mint());
+        let (mine, theirs) = (Id::<Document>::mint(), Id::<Document>::mint());
+        assert_eq!(a_page_of(first, Some(mine)).await, [mine].into());
+        let held = a_page_of(second, Some(theirs)).await;
+        assert_eq!(held, [theirs].into(), "the copy of the first account");
+        assert_eq!(a_page_of(first, None).await, [mine].into());
+        assert_eq!(a_page_of(second, None).await, [theirs].into());
+        let store = PersistenceStore::open().await.unwrap().unwrap();
+        assert!(
+            store.load_snapshot(mine).await.unwrap().is_some(),
+            "the store keeps the copy of the account signed out"
+        );
     }
 }
