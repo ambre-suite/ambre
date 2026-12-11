@@ -1036,12 +1036,12 @@ assumes them away.
 | File | Holds |
 |---|---|
 | `src/lib.rs` | the connection settings of a participant |
-| `src/forward.rs` | the forwarding core, without I/O |
-| `src/layer.rs` | the layer choice |
-| `src/congestion.rs` | the congestion control of each receiver: the loss bound, the acknowledged rate and the probe |
+| `src/forward/` | the forwarding core, without I/O |
+| `src/layer/choice.rs` | the layer choice |
+| `src/congestion/control.rs` | the congestion control of each receiver: the loss bound, the acknowledged rate and the probe |
 | `src/congestion/delay.rs` | its delay bound, ported from str0m under the MIT license, with its notice |
-| `src/rewrite.rs` | the header fields of a slot across a switch of layer or of sender |
-| `src/serve.rs` | the UDP socket and the signalling WebSocket, which admits a participant |
+| `src/rewrite/fields.rs` | the header fields of a slot across a switch of layer or of sender |
+| `src/serve/process.rs` | the UDP socket and the signalling WebSocket, which admits a participant |
 | `src/admit.rs` | the verification of an admission |
 | `src/metrics.rs` | the metrics, their closed labels and their listener |
 | `src/turn.rs` | the TURN servers and the credential of a participant |

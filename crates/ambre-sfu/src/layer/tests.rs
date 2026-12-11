@@ -9,7 +9,7 @@ use str0m::media::Rid;
 use super::{Candidate, Layer, Meter, Offered, SILENCE, VIDEOS_PER_RECEIVER, choose};
 
 fn layer(rid: &str) -> Layer {
-    Layer(Some(Rid::from(rid)))
+    Layer::new(Some(Rid::from(rid)))
 }
 
 /// A track of three layers at 150, 500 and 1500 kbit/s, which the receiver gets at `current`.

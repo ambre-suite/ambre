@@ -1,19 +1,4 @@
-//! The header fields of one slot of a receiver, across switches of layer and of sender.
-//!
-//! Each layer of a simulcast track, and each sender, numbers its packets and its pictures on its
-//! own. The receiver sees one track per slot. So the SFU shifts the fields of each new feed to
-//! continue where the last one stopped (`CALL-040`, `CALL-048`). It reads the VP8 payload
-//! descriptor alone, which the seal of a chunk leaves in clear. str0m copies the rest of the
-//! payload unchanged (`CALL-032`).
-
-use std::fmt;
-use std::marker::PhantomData;
-use std::num::Wrapping;
-use std::ops::{Add, Sub};
-use std::time::Instant;
-
-use str0m::media::Frequency;
-use str0m::rtp::{RtpPacket, SeqNo, Vp8Descriptor, Vp8Patch};
+use super::*;
 
 /// The marker of one field of the RTP header or of the VP8 payload descriptor.
 ///
@@ -173,7 +158,7 @@ const PICTURE_ID_MASK: u16 = 0x7fff;
 
 impl Mark<PictureId> {
     /// The picture id cut to the 15 bits the receiver reads.
-    fn within_15_bits(self) -> Self {
+    pub(super) fn within_15_bits(self) -> Self {
         Self::new(self.0 & PICTURE_ID_MASK)
     }
 }
@@ -312,6 +297,3 @@ impl Rewrite {
         Some(Rewritten { seq, time, patch })
     }
 }
-
-#[cfg(test)]
-mod tests;

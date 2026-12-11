@@ -13,7 +13,7 @@ the test certificate and its scripts, `CHANGELOG.md`, `README.tpl`,
 ## Why
 
 The SFU runs a congestion control of its own per receiver
-(`crates/ambre-sfu/src/congestion.rs`). str0m keeps the transport-wide feedback
+(`crates/ambre-sfu/src/congestion/control.rs`). str0m keeps the transport-wide feedback
 and its estimate to itself, so the copy opens two doors: it hands the feedback
 out, and it takes an estimate in. The simulation of the SFU also needs str0m to
 pick among its streams in a fixed order, and to map its instants to one wall
