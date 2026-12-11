@@ -134,7 +134,7 @@ travels towards the downstream worker and an `Event` always flows back.
 | UI to Logic | `LogicCommand` | `logic.rs` | 22 |
 | Logic to UI | `UiEvent` | `ui.rs` | 26 |
 | Logic to Sync | `SyncCommand` | `command.rs` | 39 |
-| Sync to Logic | `LogicEvent` | `event.rs` | 55 |
+| Sync to Logic | `LogicEvent` | `event/logic_event.rs` | 55 |
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
 
 ```rust

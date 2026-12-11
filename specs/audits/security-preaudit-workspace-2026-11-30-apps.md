@@ -1532,7 +1532,7 @@ This list is the scope of the pass, less the sections above. Each item carries n
   render names and search results; `logic/members.rs`, `error.rs`, `session.rs`,
   `message/mod.rs`; `logic/runtime/segments.rs` past line 345, `threads.rs` before line 205,
   `direct.rs`, `erasing.rs`; the unread ranges of `logic/channel.rs` and `channel/amending.rs`.
-- **Bus and threads:** the bodies of `ui.rs`, `logic.rs`, `event.rs` and `command.rs` of
+- **Bus and threads:** the bodies of `ui.rs`, `logic.rs`, `event/` and `command.rs` of
   `ambre-bus`, and its other files; `locale.rs`, `settings.rs` and `cover.rs` of
   `ambre-client-core`; every file of `ambre-chrome` but `passphrase.rs` and one range of
   `dialog.rs`; the bodies of `ambre-commands`. In `ambre-logic`: `fixtures.rs`, `bin/`, the

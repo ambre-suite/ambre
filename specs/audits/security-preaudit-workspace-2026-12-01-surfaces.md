@@ -424,8 +424,8 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 
 ## Step 5: the bus and the handlers behind the role gate
 
-**Read:** `ambre-bus/src/ui.rs`, `logic.rs`, `event.rs`, `command.rs` (by search for decodes,
-indexes, casts and unbounded lists, then `event.rs` 770 to 806); the account of the role gate in
+**Read:** `ambre-bus/src/ui.rs`, `logic.rs`, `event/`, `command.rs` (by search for decodes,
+indexes, casts and unbounded lists, then `event/` 770 to 806); the account of the role gate in
 scope 6 of the applications addendum.
 
 No finding. The bodies of the four files are type definitions. The commands that the gate lets
@@ -437,7 +437,7 @@ itself is `W432`.
 
 - **Bus bodies:** no `unwrap`, `expect`, index or narrowing cast was found outside the tests.
 - **Kept log row:** `KeptLog::from_row` refuses a row with bytes past the value
-  (`event.rs:799-805`).
+  (`event/kept_log.rs`).
 
 ## Step 6: residency, the canvas and the drawing surface
 
