@@ -1084,11 +1084,12 @@ starve a probe of padding that the SFU sends.
 | File | Holds |
 |---|---|
 | `crates/ambre-core/src/call.rs` | the track, the sender index, the generation, the counter, the key identifier, the two pseudonyms of the SFU and the size of a sealed audio chunk |
-| `crates/ambre-crypto/src/call.rs` | the chunk format, the sender key, the receiver, the signed join and the wrap |
+| `crates/ambre-crypto/src/call.rs` | the chunk format and the sender key; its modules under `call/` hold the receiver, the handoff, the signed join and the wrap |
 | `crates/ambre-sync/src/call.rs` | the keys of one participant: the admission, the wraps and the switch |
 | `crates/ambre-sync/src/call_client.rs` | the client of a call: each frame of the two sockets, and the steps it answers |
 | `crates/ambre-sync/src/call_link.rs` | the transport of a call in the Sync worker: the two sockets, the log, the switch timer and the port |
-| `crates/ambre-call/src/lib.rs` | the call worker: the sealer of the session, the keys of the others, the seal, the open and the erase |
+| `crates/ambre-call/src/state.rs` | the call worker: the sealer of the session, the keys of the others, the seal, the open and the erase |
+| `crates/ambre-call/src/slot.rs` | the watch of the sender of each receive slot |
 | `crates/ambre-call/src/worker.rs` | its entry in the browser: the port of the Sync worker and the frames of each transform |
 | `crates/ambre-app/src/call.rs` | the client of the UI thread: the microphone, the camera, the peer connection, the transforms and the two ends of the port |
 
@@ -1096,7 +1097,7 @@ starve a probe of padding that the SFU sends.
 call socket, the admission and the messages of the socket of the SFU.
 `crates/ambre-server/src/ws/handler/call.rs` serves the call socket,
 `crates/ambre-server/src/routes/calls.rs` the roster, and
-`crates/ambre-server/src/redis_ops.rs` keeps the state of a call.
+`crates/ambre-server/src/redis_ops/calls.rs` keeps the state of a call.
 
 ---
 

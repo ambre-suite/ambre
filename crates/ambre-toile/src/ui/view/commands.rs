@@ -1,0 +1,206 @@
+//! The commands of the context menu and the keyboard, applied to the board.
+
+use super::*;
+
+impl ToileView {
+    /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Paste` and `Select all`
+    /// are UI-only intents serviced here (the same-session clipboard / local
+    /// selection). Every other id is resolved against the selection by
+    /// `menu::resolve_menu_command` and emitted. The shell reaches it through
+    /// `drain_menu_cmd` on wasm; the host tests call it directly.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn apply_menu_command(&mut self, id: StaticKey<Commands>) {
+        use super::menu_bar as mb;
+
+        // Top menu bar / zoom control ids (`toile-menus`). Undo / redo and the
+        // presentation entry point resolve to a direct board command via the
+        // host-tested `menu_bar_edit`. The zoom actions below are local-transform
+        // intents that never reach Logic (only the resulting `SetViewport` cull
+        // request does).
+        if let Some(cmd) = mb::menu_bar_edit(id) {
+            self.send_edit(cmd);
+            return;
+        }
+        match id {
+            // The View menu's comments entry (`toile-comments` section 4): open
+            // the panel on the whole board. UI-only, like the zoom actions.
+            mb::COMMENTS => {
+                self.show_comments_panel();
+                return;
+            }
+            // The Present menu's deck entry (`toile-presentation` section 4):
+            // open the ordering panel. UI-only, like the comments entry.
+            mb::DECK => {
+                self.show_deck_panel();
+                return;
+            }
+            mb::ZOOM_IN => {
+                self.cam.step_zoom(ambre_core::ZoomStep::In);
+                self.needs_full = true;
+                self.queue_viewport();
+                return;
+            }
+            mb::ZOOM_OUT => {
+                self.cam.step_zoom(ambre_core::ZoomStep::Out);
+                self.needs_full = true;
+                self.queue_viewport();
+                return;
+            }
+            mb::ZOOM_RESET => {
+                self.cam.step_zoom(ambre_core::ZoomStep::Reset);
+                self.needs_full = true;
+                self.queue_viewport();
+                return;
+            }
+            mb::ZOOM_FIT => {
+                // Fit the whole board: ask Logic for the union of every element's
+                // bounds (empty ids = whole-board extent) and frame it on reply.
+                self.pending_fit = true;
+                self.send_edit(ToileCommand::RequestSelectionStats {
+                    ids: Vec::new(),
+                    kind: StatsRequestKind::Fit,
+                });
+                return;
+            }
+            mb::ZOOM_TO_SELECTION => {
+                if self.selection.is_empty() {
+                    self.notices
+                        .publish(ambre_commands::shown(&NOTHING_TO_ZOOM));
+                } else {
+                    self.pending_fit = true;
+                    self.send_edit(ToileCommand::RequestSelectionStats {
+                        ids: self.selection.clone(),
+                        kind: StatsRequestKind::Fit,
+                    });
+                }
+                return;
+            }
+            // Wheel navigation preference (`toile-viewport`): pure view-local
+            // state, no viewport change and no Logic round-trip. A forced mode
+            // overrides auto-detect.
+            mb::POINTER_AUTO => {
+                self.pointer_mode = PointerMode::Auto;
+                return;
+            }
+            mb::POINTER_MOUSE => {
+                self.pointer_mode = PointerMode::Mouse;
+                return;
+            }
+            mb::POINTER_TRACKPAD => {
+                self.pointer_mode = PointerMode::Trackpad;
+                return;
+            }
+            // The grid of this user, view state alone (`CHROME-149`). A
+            // hidden grid also holds back the snap.
+            mb::GRID => {
+                self.grid = self.grid.toggled();
+                self.machine.set_grid(self.grid);
+                self.needs_full = true;
+                return;
+            }
+            // The snap of this user, view state alone (`CHROME-149`,
+            // `TOILE-UI-434`). The board keeps its own snap.
+            mb::SNAP => {
+                self.user_snap = self.user_snap.toggled();
+                self.machine.set_user_snap(self.user_snap);
+                return;
+            }
+            _ => {}
+        }
+
+        // Clearing a link needs the selection, which a menu id does not carry,
+        // so the view attaches it here (`toile-links`). Setting one goes to the
+        // shell, which owns the chooser.
+        if id == mb::LINK_CLEAR {
+            if let [target] = self.selection.as_slice() {
+                self.send_edit(ToileCommand::SetLink {
+                    id: target.clone(),
+                    link: None,
+                });
+                self.needs_full = true;
+            }
+            return;
+        }
+        if id == super::menu::SELECT_ALL {
+            self.select_all();
+            return;
+        }
+        if id == super::menu::EDIT_TEXT {
+            if !self.edit_text() {
+                self.notices.publish(ambre_commands::shown(&NO_TEXT_HERE));
+            }
+            return;
+        }
+        if id == super::menu::PASTE {
+            // Menu paste uses the in-memory same-session blob; a cross-tab paste
+            // still rides the native Ctrl+V `paste` DOM event
+            // (`toile-viewport`).
+            if let Some(blob) = self.last_clip.clone() {
+                self.paste_clipboard(blob, PasteSource::Own);
+            }
+            return;
+        }
+        // A removal the selection's membership cannot honour says so, rather
+        // than send a command Logic would answer with nothing (`TOILE-UI-153`).
+        if id == super::menu::REMOVE_FROM_FRAME
+            && !self
+                .selection
+                .iter()
+                .any(|s| self.selection_framed.contains(s))
+        {
+            self.notices.publish(ambre_commands::shown(&NO_FRAME_HOLDS));
+            return;
+        }
+        // With an arrow selected the element selection is empty, so the ordinary
+        // resolution would answer nothing. An arrow has a table of its own
+        // (`toile-connectors`).
+        let cmds = match self.arrow.as_ref() {
+            Some(c) if self.selection.is_empty() => arrow::arrow_command_for(id, c),
+            _ => match super::menu::resolve_menu_command(
+                id,
+                &self.selection,
+                self.group_scope.as_ref(),
+                &self.selection_data,
+                &self.display,
+            ) {
+                Some(cmds) => cmds,
+                // An id the resolver does not know is refused, never treated as
+                // a view-only intent (`TOILE-UI-152`).
+                None => {
+                    tracing::warn!("Toile: unknown menu command id {id:?}");
+                    return;
+                }
+            },
+        };
+        if id == super::menu::ADD_TO_FRAME && cmds.is_empty() {
+            self.notices
+                .publish(ambre_commands::shown(&NO_FRAME_CONTAINS));
+            return;
+        }
+        // A refused command ends the sequence: a cut whose copy went nowhere
+        // deletes nothing (`UI-THREAD-045`).
+        let mut sent_all = true;
+        for cmd in cmds {
+            if !self.send_edit(cmd) {
+                sent_all = false;
+                break;
+            }
+        }
+        // The entry does what its `Del` chord does, so the deleted ids leave
+        // the selection here too (`TOILE-UI-052`).
+        if id == super::menu::DELETE && sent_all && self.arrow.is_none() {
+            self.selection.clear();
+        }
+        self.needs_full = true;
+    }
+
+    /// Select every displayed element (local, never synced). Shared by `Ctrl+A`
+    /// and the context-menu "Select all" entry (`toile-selection`).
+    pub(super) fn select_all(&mut self) {
+        // The whole board, not the culled viewport (`TOILE-UI-033`): Logic
+        // answers the ids, and the answer selects them.
+        if self.send_edit(ToileCommand::RequestBoardIds) {
+            self.select_all_pending = true;
+        }
+    }
+}

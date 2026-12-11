@@ -11,6 +11,10 @@ use ambre_bus::{Instant, PageLoad};
 use ambre_chrome::commands::ModifierFold;
 use ambre_core::Flag as _;
 
+/// How often a hidden page relays, in milliseconds (`CANVAS-075`). The
+/// browser spaces a hidden page's timers to a second at least.
+const HIDDEN_RELAY_PERIOD: TimeSpan<Ms> = TimeSpan::<Ms>::new(1000);
+
 /// Run the UI thread: build the application view and drive it through a
 /// [`FrameHost`] on the requestAnimationFrame loop. DOM input and resize events
 /// are forwarded to it.

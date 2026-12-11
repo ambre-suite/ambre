@@ -167,8 +167,8 @@ That is a document that exists on this client alone, or an open with no connecti
 
 **Code.**
 
-* `crates/ambre-sync/src/updates.rs` -- the ingest, the quarantine, the bounds and the release;
-* `crates/ambre-sync/src/websocket.rs` -- the demultiplexing, the replay batch and the ready signal;
+* `crates/ambre-sync/src/updates/inbound.rs` -- the ingest, the quarantine, the bounds and the release;
+* `crates/ambre-sync/src/websocket/inbound.rs` -- the demultiplexing, the replay batch and the ready signal;
 * `crates/ambre-logic/src/replay.rs` -- the replay imported in slices;
 * `crates/ambre-core/src/id.rs` -- the genesis parent.
 

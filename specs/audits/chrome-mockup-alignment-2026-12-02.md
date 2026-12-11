@@ -160,7 +160,7 @@ lists them.
 
 | # | Application | Before, first rows | After, first rows | Rule |
 | :--- | :--- | :--- | :--- | :--- |
-| 89 | Prose | Cut, Copy, Paste, Back to home, Import, Export, Print | Bold, Italic, Underline, Link, Import, Export, Insert a picture, Insert a table, Comment, Cut, Copy, Paste | `CHROME-008`; `crates/ambre-prose/src/commands.rs` |
+| 89 | Prose | Cut, Copy, Paste, Back to home, Import, Export, Print | Bold, Italic, Underline, Link, Import, Export, Insert a picture, Insert a table, Comment, Cut, Copy, Paste | `CHROME-008`; `crates/ambre-prose/src/commands/table.rs` |
 | 90 | Trame | the same list | Bold, Italic, Merge cells, Sort A to Z, Sort Z to A, Filter the column, Copy, Cut, Paste, Import, Export, Page format, Page margins, Zoom to selection, Insert a function | `CHROME-008`; `crates/ambre-trame/src/ui/commands.rs` |
 | 91 | Toile | the same list | Cut, Copy, Paste, Duplicate, Group, Lock, Zoom in, Zoom out, Zoom to 100%, Zoom to selection, Show gridlines, Import, Link, Export, Rectangle, Comment | `CHROME-008`; `crates/ambre-toile/src/ui/commands.rs` |
 

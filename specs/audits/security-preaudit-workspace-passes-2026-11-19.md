@@ -418,7 +418,7 @@ Read in part: `ambre-xlsx/src/styles.rs` (lines 330 to 424), `engine/prose/html_
 
 #### W300 (medium): a tracked deletion that names itself recurses without bound
 
-- **Where:** `crates/ambre-odt/src/read.rs:913` (`removed`), reached from `:761` (`inlines`) and `:478` (`blocks_into`).
+- **Where:** `crates/ambre-odt/src/read/inlines.rs` (`removed`), reached from `inlines` and from `blocks_into` in `crates/ambre-odt/src/read/blocks.rs`.
 - **Rule broken:** `PROSE-IO-092` (a hostile OpenDocument text MUST fail as a typed error); `INTEROP-002`.
 - **Path:**
   1. `content.xml` declares `<text:changed-region text:id="x"><text:deletion><office:change-info/><text:p><text:change text:change-id="x"/></text:p></text:deletion></text:changed-region>`.
@@ -432,7 +432,7 @@ Read in part: `ambre-xlsx/src/styles.rs` (lines 330 to 424), `engine/prose/html_
 
 #### W301 (medium): one deleted region is copied once per reference to it
 
-- **Where:** `crates/ambre-odt/src/read.rs:928` (`change.removed.clone()`), `:481`, `:763`.
+- **Where:** `crates/ambre-odt/src/read/inlines.rs` (`change.removed.clone()` in `removed`, and in `inlines`), `crates/ambre-odt/src/read/blocks.rs` (`blocks_into`).
 - **Rule broken:** `PROSE-IO-092` ("before it holds the memory it asks for"); the client memory row of `ambre-spec-budgets.md section 6`.
 - **Path:**
   1. One `text:deletion` holds a paragraph of 1 MiB of text.
@@ -443,7 +443,7 @@ Read in part: `ambre-xlsx/src/styles.rs` (lines 330 to 424), `engine/prose/html_
 
 #### W302 (medium): the repeat bound of an ODT table holds per attribute, not per table
 
-- **Where:** `crates/ambre-odt/src/read.rs:1177` to `:1185` (rows), `:1217` to `:1265` (cells), `:33` (`MAX_REPEAT`), `:722` to `:729` (`text:s`).
+- **Where:** `crates/ambre-odt/src/read/frames.rs` (rows in `table_parts`, cells in `row`), `crates/ambre-odt/src/read/parts.rs` (`MAX_REPEAT`), `crates/ambre-odt/src/read/inlines.rs` (`text:s` in `inlines`).
 - **Rule broken:** `PROSE-IO-092`; the client memory row of `ambre-spec-budgets.md section 6`.
 - **Path:**
   1. `<table:table-row table:number-rows-repeated="1024">` holds `<table:table-cell table:number-columns-repeated="1024">`.

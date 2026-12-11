@@ -117,13 +117,18 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-prose/src/logic/print.rs",
-        "ambre_prose::view",
+        "ambre_prose::view::highlight",
         "the span a link answers, which the print export turns into a link area of the PDF",
     ),
     (
         "crates/ambre-prose/src/logic/print.rs",
         "ambre_prose::view::print",
         "the printed pages and their link areas, which the view's print path builds for the PDF export",
+    ),
+    (
+        "crates/ambre-trame/src/dimensions.rs",
+        "ambre_trame::render::sizes",
+        "the default body size the screen draws a cell with, which sets the height of a row never resized",
     ),
     (
         "crates/ambre-trame/src/logic/print.rs",
@@ -152,7 +157,7 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-trame/src/logic/print.rs",
-        "ambre_trame::ui::grid",
+        "ambre_trame::ui::grid::cell",
         "the cell data the viewport packer builds, which the export packs once per page",
     ),
 ];
@@ -165,6 +170,18 @@ pub const UI_OUTSIDE_VIEW: &[(&str, &str)] = &[
     (
         "crates/ambre-prose/src/input.rs",
         "what a key, a press or typed text does to the view: the host calls it on the UI thread",
+    ),
+    (
+        "crates/ambre-prose/src/input/clipboard.rs",
+        "what a copy, a cut, a paste or a drop does to the view: the host calls it on the UI thread",
+    ),
+    (
+        "crates/ambre-prose/src/input/menu.rs",
+        "what a key does in the slash menu of the view: the host calls it on the UI thread",
+    ),
+    (
+        "crates/ambre-prose/src/input/press.rs",
+        "what a press does to the view: the host calls it on the UI thread",
     ),
     (
         "crates/ambre-prose/src/probe.rs",

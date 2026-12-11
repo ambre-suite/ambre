@@ -160,8 +160,9 @@ the test of `TRAME-286` alone, as the reference model.
 
 * `crates/ambre-trame/src/logic/commands.rs` -- `undo_state_event`, and the seal of the step at
   the head of the dispatcher;
-* `crates/ambre-crdt/src/history.rs` -- the mirror, the step each commit records, its replay,
-  and the history, one type for the suite (`ambre-spec-undo.md section 3`);
+* `crates/ambre-crdt/src/history.rs` -- the step each commit records, its replay, and the
+  history, one type for the suite (`ambre-spec-undo.md section 3`); `history/record.rs` -- the
+  mirror;
 * `crates/ambre-trame/src/logic/history.rs` -- the seal of a step per command, and the tail an
   undo runs on what the step wrote;
 * `chrome/commands.rs` -- the two command identifiers, the three chords, the enabled state.

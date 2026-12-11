@@ -164,8 +164,9 @@ one intent and adds nothing. Each application's belt replays an operation corpus
 wrapper and through the bare core, comparing after every step. A shim wired to the wrong intent
 therefore fails (`CANVAS-037`).
 
-**Code:** `crates/ambre-canvas/src/editor.rs` holds the core, the intents and the pinned style.
-The wrappers are `crates/ambre-trame/src/ui/grid` with its rendering in
+**Code:** `crates/ambre-canvas/src/editor/state.rs` holds the core, and
+`crates/ambre-canvas/src/editor/kinds.rs` the intents and the pinned style. The wrappers are
+`crates/ambre-trame/src/ui/grid` with its rendering in
 `crates/ambre-trame/src/ui/renderer/edit.rs`, and `crates/ambre-toile/src/ui/edit.rs`. The parity
 belts are `crates/ambre-trame/src/ui/grid/tests/editor_parity.rs` and
 `crates/ambre-toile/src/ui/view_tests.rs`.

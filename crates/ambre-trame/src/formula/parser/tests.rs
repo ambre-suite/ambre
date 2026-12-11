@@ -3,6 +3,8 @@
 
 use super::*;
 use crate::formula::ACTIVE_SHEET;
+use crate::formula::types::{BinOpKind, Expr};
+use crate::formula::{CellRef, CellValue, FormulaError, ParseError, SheetQualifier};
 use crate::{Col, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;

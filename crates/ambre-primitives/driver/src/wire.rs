@@ -33,7 +33,6 @@ const APP_MESSAGES: &[&str] = &[
 fn wire_file(f: &str) -> bool {
     f.starts_with("crates/ambre-server/src/routes/")
         || f.starts_with("crates/ambre-server/src/db/")
-        || f == "crates/ambre-server/src/db.rs"
         || f == "crates/ambre-sync/src/http.rs"
         || f == "crates/ambre-server/src/error.rs"
 }

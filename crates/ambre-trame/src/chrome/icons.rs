@@ -174,3 +174,9 @@ ambre_chrome::stroke_glyph!(
     pub(crate) SORT_DESCENDING,
     r#"<path d="M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3" />"#
 );
+
+/// The glyph a command of the sheet declares, resolved to its asset.
+#[must_use]
+pub fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
+    of(command)
+}

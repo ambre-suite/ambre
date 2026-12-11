@@ -192,6 +192,21 @@ class CrateBoundaries(unittest.TestCase):
             write(root, "crates/ambre-prose/src/input_tests.rs", "fn t(v: &mut V) { v.scroll_y += 5.0; }\n")
             self.assertEqual(self.run_checks(root), [])
 
+    def test_a_sibling_test_file_declared_through_a_path_is_test_code(self):
+        import tempfile
+
+        engine = 'fn s() -> &str { "Untitled" }\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = scratch(tmp)
+            landing = '#[cfg(test)]\n#[path = "landing_tests.rs"]\nmod tests;\n'
+            write(root, "crates/ambre-app/src/landing.rs", landing)
+            write(root, "crates/ambre-app/src/landing_tests.rs", engine)
+            write(root, "crates/ambre-app/src/doc_list.rs", '#[path = "doc_list_rows.rs"]\nmod rows;\n')
+            write(root, "crates/ambre-app/src/doc_list_rows.rs", engine)
+            errors = [e for e in self.run_checks(root) if "composed outside" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("doc_list_rows.rs", errors[0])
+
     def test_a_name_composed_outside_its_type_is_refused(self):
         for line in ('let t = format!("Untitled - {label}");\n', 'let n = name.unwrap_or("Untitled");\n'):
             errors = self.breach("crates/ambre-app/src/landing.rs", line)

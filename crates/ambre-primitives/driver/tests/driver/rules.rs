@@ -226,12 +226,12 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
     let ws = draw("kinetic");
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod view;\n\
+        "pub mod view { pub mod scroll; }\n\
          pub fn fade() -> ambre_draw::Fade { ambre_draw::Fade }\n\
          pub fn drag() -> ambre_draw::Step { ambre_draw::Step::dragged(1.0, 0.0) }\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view/mod.rs",
+        "crates/ambre-prose/src/view/scroll.rs",
         "pub struct ScrollStep(pub f64);\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\
@@ -246,8 +246,8 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
         &[
             "crates/ambre-prose/src/lib.rs:2: a kinetic model outside `kinetic.rs`: `Decay`",
             "crates/ambre-prose/src/lib.rs:3: a drag step built away",
-            "crates/ambre-prose/src/view/mod.rs: the scroll setter `scroll_by` takes no model step",
-            "crates/ambre-prose/src/view/mod.rs:5: an offset moved by a distance outside its setter",
+            "crates/ambre-prose/src/view/scroll.rs: the scroll setter `scroll_by` takes no model step",
+            "crates/ambre-prose/src/view/scroll.rs:5: an offset moved by a distance outside its setter",
         ],
     );
 }
@@ -257,9 +257,12 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
 #[test]
 fn a_setter_that_takes_the_model_step_under_a_rename_moves_its_offset() {
     let ws = draw("setter");
-    ws.file("crates/ambre-prose/src/lib.rs", "pub mod view;\n");
     ws.file(
-        "crates/ambre-prose/src/view/mod.rs",
+        "crates/ambre-prose/src/lib.rs",
+        "pub mod view { pub mod scroll; }\n",
+    );
+    ws.file(
+        "crates/ambre-prose/src/view/scroll.rs",
         "use ambre_draw::Step as Move;\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\
@@ -279,6 +282,10 @@ fn a_drawing_primitive_that_takes_screen_state_under_an_alias_is_refused() {
     let ws = Workspace::new("primitive");
     ws.file(
         "crates/ambre-draw/src/lib.rs",
+        "mod surface;\npub use surface::DrawSurface;\n",
+    );
+    ws.file(
+        "crates/ambre-draw/src/surface.rs",
         "pub struct Rect;\n\
          pub struct ViewState;\n\
          mod screen { pub type Rect = super::ViewState; }\n\
@@ -293,8 +300,8 @@ fn a_drawing_primitive_that_takes_screen_state_under_an_alias_is_refused() {
     assert_refused(
         &refused(&draw),
         &[
-            "crates/ambre-draw/src/lib.rs:6: `fill_view` takes `rect: ViewState`",
-            "crates/ambre-draw/src/lib.rs:7: `scaled` takes `density: f64`",
+            "crates/ambre-draw/src/surface.rs:6: `fill_view` takes `rect: surface::ViewState`",
+            "crates/ambre-draw/src/surface.rs:7: `scaled` takes `density: f64`",
         ],
     );
 }
@@ -315,7 +322,8 @@ fn a_walk_that_reaches_screen_state_through_a_listed_re_export_is_refused() {
         "crates/ambre-trame/src/lib.rs",
         "pub mod render;\n\
          pub mod ui { pub struct Camera; pub struct GridUiState; }\n\
-         pub const TOTAL_ROWS: u32 = 1;\n",
+         pub mod dimensions { pub const TOTAL_ROWS: u32 = 1; }\n\
+         pub use dimensions::TOTAL_ROWS;\n",
     );
     ws.file(
         "crates/ambre-trame/src/render/mod.rs",

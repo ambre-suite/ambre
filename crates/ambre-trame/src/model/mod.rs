@@ -11,8 +11,11 @@
 // lists, and it alone builds a `SheetIndex` (`TRAME-275`).
 // ============================================================================
 
+/// The line order of every sheet, and the only reader and writer of its lists.
 mod axis;
+/// The `Line` trait that reads rows and columns the same way.
 mod line;
+/// The uid of a line, the key of a cell, and the parse of both.
 mod sheet_index;
 
 #[cfg(test)]

@@ -7,6 +7,9 @@
 //! - `murmure`, Murmure's channel types of the service plane, which the Sync
 //!   worker reads, with the `Emoji` Toile shares.
 
+/// A search and its matches, shared by Prose, Trame and Toile.
 pub mod find;
+/// Grid coordinates Trame's sheet and Prose's tables share.
 pub mod grid;
+/// Murmure's channel types of the service plane.
 pub mod murmure;
