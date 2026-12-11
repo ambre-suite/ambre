@@ -5,10 +5,10 @@
 //! one undo takes the file back (`PROSE-IO-051`).
 
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
-use crate::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::comment;
+use crate::logic::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;

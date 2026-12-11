@@ -272,9 +272,10 @@ fn an_edit_lands_the_import_first_and_undo_removes_it_whole() {
 fn a_large_export_walks_one_slice_at_a_time() {
     let mut state = imported(200);
     let converter = host_converter();
-    let whole = crate::interop::markdown::write(&state.walk(), MarkdownFlavor::Gfm, &converter)
-        .map(|(file, _)| String::from_utf8_lossy(file.as_bytes()).into_owned())
-        .expect("the whole walk writes");
+    let whole =
+        crate::logic::interop::markdown::write(&state.walk(), MarkdownFlavor::Gfm, &converter)
+            .map(|(file, _)| String::from_utf8_lossy(file.as_bytes()).into_owned())
+            .expect("the whole walk writes");
     let vv = state.doc.oplog_vv();
     let first = state.convert_in_place(export(), Ok(&converter));
     let started = progress_of(&first).expect("the first slice reports");

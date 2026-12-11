@@ -2,14 +2,14 @@
 //! writer (`PROSE-IO-046`).
 
 use super::build::cell_styled;
-use crate::interop::{
+use crate::logic::ProseState;
+use crate::logic::document::mark::MarkRoot;
+use crate::logic::document::{self, StoredLevel};
+use crate::logic::interop::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
     IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
     ProseIr, Referencing,
 };
-use crate::logic::ProseState;
-use crate::logic::document::mark::MarkRoot;
-use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::{MarkedRun, body_span, marked_runs};

@@ -62,7 +62,7 @@ impl Axis for Distinct {
 /// An import whose pictures are being stored. Nothing is written until
 /// every upload answered, so the file lands whole (`PROSE-IO-011`).
 pub(super) struct Uploading {
-    ir: Box<crate::interop::ProseIr>,
+    ir: Box<crate::logic::interop::ProseIr>,
     report: crate::message::ConversionReport,
     now: ambre_core::Instant<ambre_core::Authored>,
     /// The distinct picture each upload stores, by its request.
@@ -90,7 +90,7 @@ pub(super) struct Fetching {
 /// A conversion whose media answered while another conversion ran.
 pub(super) enum Queued {
     Import {
-        ir: Box<crate::interop::ProseIr>,
+        ir: Box<crate::logic::interop::ProseIr>,
         report: crate::message::ConversionReport,
         now: ambre_core::Instant<ambre_core::Authored>,
     },
@@ -117,8 +117,8 @@ fn admits(
 
 /// Each picture of `ir` that carries bytes, in a walk of the blocks in
 /// document order, the nested ones included.
-fn images_of(ir: &mut crate::interop::ProseIr) -> Vec<&mut ambre_prose_form::IrImage> {
-    use crate::interop::IrBlock;
+fn images_of(ir: &mut crate::logic::interop::ProseIr) -> Vec<&mut ambre_prose_form::IrImage> {
+    use crate::logic::interop::IrBlock;
     fn walk<'a>(blocks: &'a mut [IrBlock], out: &mut Vec<&'a mut ambre_prose_form::IrImage>) {
         for block in blocks {
             match block {
@@ -473,7 +473,7 @@ impl ProseState {
     /// lands now. An import already waiting is dropped for this one.
     pub(super) fn upload_pictures(
         &mut self,
-        mut ir: crate::interop::ProseIr,
+        mut ir: crate::logic::interop::ProseIr,
         report: crate::message::ConversionReport,
         now: ambre_core::Instant<ambre_core::Authored>,
     ) -> ProseOutcome {

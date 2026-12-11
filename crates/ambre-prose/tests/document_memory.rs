@@ -12,8 +12,8 @@
 use std::alloc::System;
 
 use ambre_bus::interop::{InteropAnswer, InteropRequest};
-use ambre_prose::interop::markdown::MAX_SIZE;
 use ambre_prose::logic::ProseState;
+use ambre_prose::logic::interop::markdown::MAX_SIZE;
 use ambre_prose::message::ProseEvent;
 use ambre_prose::message::{ImportFormat, ProseCommand, ProseImport, TimeZone};
 use cap::Cap;

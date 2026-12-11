@@ -4,12 +4,12 @@
 //! reads no document and writes none (`PROSE-IO-055`).
 
 use super::walk::image_align;
-use crate::interop::{
+use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
+use crate::logic::interop::{
     IrBlock, IrChange, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrThread, OwnStyle, ProseIr,
     Warnings,
 };
-use crate::logic::document;
-use crate::logic::document::mark::MarkRoot;
 use crate::logic::text::MarkedRun;
 use crate::message::SuggestionKind;
 use crate::message::{BlockInit, BlockType, DroppedElement, LiftedBlock, ListStyle, OrderedStyle};

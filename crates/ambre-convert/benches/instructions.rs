@@ -323,7 +323,7 @@ fn ambre_deadline_markup(converter: &Converter, conversion: &Conversion) -> Conv
 }
 
 /// The largest file a Prose Markdown or HTML import reads: 3.5 MiB
-/// (`ambre_prose::interop::markdown::MAX_SIZE`).
+/// (`ambre_prose::logic::interop::markdown::MAX_SIZE`).
 const MARKUP_BOUND: usize = 7 * 512 * 1024;
 
 /// A text of `bytes` bytes at most, `paragraph` over and over: a novel as

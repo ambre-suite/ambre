@@ -81,7 +81,7 @@ budget, held by fuzzing" of the consolidated report.
 
 ### W462 -- medium -- The export walk of Prose recurses once per nested list item or cell
 
-- **Where:** `crates/ambre-prose/src/logic/interop/walk.rs:325-338` (`walk_children`), `:340`
+- **Where:** `crates/ambre-prose/src/logic/interop/apply/walk.rs:325-338` (`walk_children`), `:340`
   (`walk_block`), `:367-371` (a list item walks its children), `:376-393` (a cell walks its
   blocks); `crates/ambre-convert/src/engine/prose/md_write.rs:72-77` (`Indent::under`),
   `:167-230` (`item`, recursive).

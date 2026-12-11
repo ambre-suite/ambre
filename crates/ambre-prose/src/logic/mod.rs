@@ -34,8 +34,8 @@ pub mod fuzz;
 mod history;
 /// The source of the ids the engine mints.
 mod ids;
-/// The halves of a conversion that see the document.
-mod interop;
+/// Import and export through the intermediate form, and the halves that see the document.
+pub mod interop;
 /// Pagination: the page box, family resolution, and the measure and place passes.
 pub mod layout;
 /// The list-item gestures: the marker and the two nesting directions.

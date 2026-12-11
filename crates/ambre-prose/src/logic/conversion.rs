@@ -24,15 +24,15 @@ use ambre_convert::{Conversion, ConvertError, Converted, Converter, FileWork};
 use ambre_core::{ConverterFamily, Seq, StopCause};
 use ambre_prose_form::clip::ClipItem;
 
-use crate::interop::word::TextPackage;
-use crate::interop::{html, markdown, word};
+use crate::logic::interop::word::TextPackage;
+use crate::logic::interop::{html, markdown, word};
 use crate::message::ProseEvent;
 use crate::message::{ExportFormat, ImportFormat, ReviewExport};
 use ambre_bus::interop::{Direction, ExportedFile, InteropAnswer};
 
 use super::ProseState;
 use super::clipboard;
-use crate::interop::ProseIr;
+use crate::logic::interop::ProseIr;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{ConversionReport, InteropError, ProseCommand, ProseImport};
 
@@ -319,7 +319,7 @@ impl ProseState {
                 let written = match answer {
                     Ok(Converted::File(data)) => Ok((filename, data, report)),
                     Ok(_) => Err(InteropError::Stopped(StopCause::ConverterAnswered)),
-                    Err(e) => Err(crate::interop::stopped(&e)),
+                    Err(e) => Err(crate::logic::interop::stopped(&e)),
                 };
                 Self::exported(&format, written)
             }

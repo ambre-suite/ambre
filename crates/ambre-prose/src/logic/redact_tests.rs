@@ -37,12 +37,15 @@ fn an_input_prints_its_text_by_length_alone() {
 
 #[test]
 fn a_run_of_the_form_prints_its_text_by_length_alone() {
-    assert!(hides(&crate::interop::IrRun::plain("imported"), "imported"));
+    assert!(hides(
+        &crate::logic::interop::IrRun::plain("imported"),
+        "imported"
+    ));
 }
 
 #[test]
 fn a_block_of_the_form_prints_its_text_by_length_alone() {
-    use crate::interop::IrBlock;
+    use crate::logic::interop::IrBlock;
     let code = IrBlock::CodeBlock {
         lang: ambre_core::Validated::<crate::message::CodeLang>::parse("privatelang").ok(),
         text: "let secret = 1;".into(),
@@ -61,9 +64,9 @@ fn a_block_of_the_form_prints_its_text_by_length_alone() {
 
 #[test]
 fn the_meta_of_the_form_prints_its_title_by_length_alone() {
-    let meta = crate::interop::IrMeta {
+    let meta = crate::logic::interop::IrMeta {
         title: Some("Quarterly plan".into()),
-        ..crate::interop::IrMeta::default()
+        ..crate::logic::interop::IrMeta::default()
     };
     assert!(hides(&meta, "Quarterly plan"));
 }

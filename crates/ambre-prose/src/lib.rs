@@ -19,8 +19,6 @@
 /// The DOM chrome beside the page, in wasm-only Leptos the host tests never build.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
-/// Import and export through the intermediate form.
-pub mod interop;
 /// The engine: the command entry point, the remote and snapshot paths, presence.
 pub mod logic;
 /// The IPC message types: the command and event families and their values.
