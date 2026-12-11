@@ -173,8 +173,7 @@ first-page variants beside them, before any page is placed. A band is capped at 
 page height. Both are `features/ambre-spec-prose-pagination.md`, `PROSE-016`.
 
 **Code:** `crates/ambre-prose/src/logic/bands.rs` holds the commands,
-`crates/ambre-prose/src/logic/document/band.rs` resolves the fields, and
-`crates/ambre-prose/src/logic/document/bands.rs` reads the configuration.
+`crates/ambre-prose/src/logic/document/band.rs` reads the configuration and resolves the fields.
 
 ---
 

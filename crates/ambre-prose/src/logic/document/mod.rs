@@ -8,10 +8,8 @@
 
 /// The anchors in a body: a footnote call and a cross reference.
 mod anchors;
-/// The text a header or a footer shows on one page, its fields resolved.
+/// The header and footer configuration, and the text a band shows on one page.
 pub mod band;
-/// The header and footer configuration.
-mod bands;
 /// The comment threads as the view lists them.
 pub mod comment;
 /// The containers a read or a write opens, and the body key of a block.
@@ -38,10 +36,8 @@ pub mod picture;
 pub(crate) mod rebase;
 /// The persisted version register and the migration registry.
 pub mod schema;
-/// The cascade that resolves the final look of one run of text.
+/// The built-in and paragraph styles, and the cascade that resolves the look of a run.
 pub mod style;
-/// The built-in styles and the paragraph style, one key per property.
-mod styles;
 /// The pending suggestions, read off their marks and entries.
 pub mod suggest;
 /// The column widths and the merged regions of a table.
@@ -61,8 +57,8 @@ pub use ambre_prose_form::StoredLevel;
 
 pub use anchors::CARRIER;
 pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
-pub use bands::{Band, Bands, read_bands};
-pub(crate) use bands::{BandAlign, is_aside, is_band, is_note};
+pub use band::{Band, Bands, read_bands};
+pub(crate) use band::{BandAlign, is_aside, is_band, is_note};
 #[cfg(any(test, feature = "fixtures"))]
 pub(crate) use containers::root_map_read;
 pub use containers::{BodyKey, get_block_text, parse_body_key};
@@ -83,8 +79,8 @@ pub use page::{DocDefaults, DocFonts, Orientation, PageFormat, read_defaults, re
 pub(crate) use page::{
     read_orientation, write_default_font, write_heading_font, write_whole_page_format,
 };
-pub use styles::{BuiltInStyle, QUOTE_INDENT, is_built_in_style, read_paragraph_style};
-pub(crate) use styles::{changed_paragraph_style, write_paragraph_style};
+pub use style::{BuiltInStyle, QUOTE_INDENT, is_built_in_style, read_paragraph_style};
+pub(crate) use style::{changed_paragraph_style, write_paragraph_style};
 pub use table::DEFAULT_COLUMN_WIDTH;
 #[cfg(test)]
 pub(crate) use table::merged_read;

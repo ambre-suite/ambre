@@ -1704,7 +1704,7 @@ ambre-prose | src/logic/document/count.rs | crate::logic::document::count | add_
 ambre-prose | src/logic/document/anchors.rs | crate::logic::document::anchors | anchors(parse) | param | impl Fn(&str)->Option<V>	generic	the parse of an anchor mark's stored value into the id or record its root names; a value it refuses names nothing
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BODY_SEPARATOR | const | char	generic	the separator of a body root name, which BodyKey::of writes and parse_body_key reads back
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BODY_TAG | const | &str	generic	the tag a body root name starts with, which BodyKey::of writes and parse_body_key reads back
-ambre-prose | src/logic/document/bands.rs | crate::logic::document::bands | Bands::holds() | ret | bool	generic	whether a block is the text of one of the four bands
+ambre-prose | src/logic/document/band.rs | crate::logic::document::band | Bands::holds() | ret | bool	generic	whether a block is the text of one of the four bands
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey.0 | field | String	newtype-inner	the body root name BodyKey types
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey::as_str() | ret | &str	newtype-inner	the body root name BodyKey types, for the Loro call that opens it
 ambre-prose | src/logic/document/anchors.rs | crate::logic::document::anchors | CARRIER | const | char	generic	the object-replacement character an anchor occupies in a body; the readers match it back
@@ -1712,11 +1712,11 @@ ambre-prose | src/logic/document/page.rs | crate::logic::document::page | Orient
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | Orientation::as_str() | ret | &'static str	newtype-inner	the enum's own word, which the page map stores under its orientation key
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | carries_hiding() | ret | bool	generic	whether the block itself carries the hiding marker
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | is_ancestor_of() | ret | bool	generic	whether a block sits on another's parent chain, which refuses a move into a cycle
-ambre-prose | src/logic/document/bands.rs | crate::logic::document::bands | is_aside() | ret | bool	generic	whether a block stands outside the body flow, as a band or a note
-ambre-prose | src/logic/document/bands.rs | crate::logic::document::bands | is_band() | ret | bool	generic	whether a block holds a band rather than body text
-ambre-prose | src/logic/document/styles.rs | crate::logic::document::styles | is_built_in_style() | ret | bool	generic	whether a style id is one of the names every build compiles in
+ambre-prose | src/logic/document/band.rs | crate::logic::document::band | is_aside() | ret | bool	generic	whether a block stands outside the body flow, as a band or a note
+ambre-prose | src/logic/document/band.rs | crate::logic::document::band | is_band() | ret | bool	generic	whether a block holds a band rather than body text
+ambre-prose | src/logic/document/style.rs | crate::logic::document::style | is_built_in_style() | ret | bool	generic	whether a style id is one of the names every build compiles in
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | is_hidden() | ret | bool	generic	whether a block or one on its parent chain carries the hiding marker
-ambre-prose | src/logic/document/bands.rs | crate::logic::document::bands | is_note() | ret | bool	generic	whether a block holds a footnote's text rather than body text
+ambre-prose | src/logic/document/band.rs | crate::logic::document::band | is_note() | ret | bool	generic	whether a block holds a footnote's text rather than body text
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | nesting_allows() | ret | bool	generic	whether the nesting table lets a block type sit under a parent
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | parse_body_key(key) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-prose | src/logic/document/values.rs | crate::logic::document::values | read_bool() | ret | Option<bool>	generic	a boolean register as the store holds it, None when absent or not a bool; a caller reads Some(true) as on, or wraps the value in its flag
@@ -2915,7 +2915,7 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacing
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | LostReply::notice() | ret | &'static str	free-text	the sentence a toast shows the user for a lost reply
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Comment.text | field | String	free-text	the first reply of a comment the user typed in the field of the format bar; Debug prints its length alone
 ambre-prose | src/logic/fixtures.rs | crate::logic::fixtures | FixtureError::Missing.0 | field | &'static str	free-text	a diagnostic sentence naming the part a fixture build could not find
-ambre-prose | src/logic/document/styles.rs | crate::logic::document::styles | BuiltInStyle::name() | ret | &'static str	generic	the codec of an enum that carries data: the style name the tree stores and the lookup matches back
+ambre-prose | src/logic/document/style.rs | crate::logic::document::style | BuiltInStyle::name() | ret | &'static str	generic	the codec of an enum that carries data: the style name the tree stores and the lookup matches back
 ambre-prose | src/logic/document/error.rs | crate::logic::document::error | RefusalCause::sentence() | ret | &'static str	free-text	log and refusal sentence of the cause
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter.0 | field | u8	newtype-inner	the byte of a validated CSV separator
 ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter::byte() | ret | u8	newtype-inner	hands the byte to the csv crate's reader and writer builders
@@ -3771,7 +3771,7 @@ ambre-primitives | src/unwraps.rs | crate::unwraps | parse_allowlist(text) | par
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <AnnotKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <AnnotKind as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <AttrKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-prose | src/logic/document/bands.rs | crate::logic::document::bands | <BandAlign as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/band.rs | crate::logic::document::band | <BandAlign as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <BandKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <DefaultsKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <LineHeightKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling

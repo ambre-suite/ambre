@@ -1,7 +1,7 @@
 //! The block tree: the reads of one block, and the order and the nesting of
 //! the blocks. It also builds a fresh document and each new block.
 
-use super::bands::is_aside;
+use super::band::is_aside;
 use super::containers::{
     BodyKey, annots, blocks, get_block_text, map_at, map_read, meta, root_map,
 };
