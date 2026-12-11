@@ -232,7 +232,7 @@ cell resolves to are `features/ambre-spec-prose-pagination.md section 2`. This d
 structure; that one owns the page.
 
 **Code:** `crates/ambre-prose/src/logic/tables.rs` holds the commands and the validation pass;
-`crates/ambre-prose/src/doc.rs` holds the readers of the two table attributes.
+`crates/ambre-prose/src/doc/table.rs` holds the readers of the two table attributes.
 
 ---
 

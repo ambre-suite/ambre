@@ -182,8 +182,8 @@ to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
 | Table of contents | `InsertToc`, three levels, unnumbered, after the origin block |
 
 **Code:** `crates/ambre-prose/src/view/slash.rs` holds the items, the filter and the state.
-`crates/ambre-prose/src/input.rs` holds the keys and the text the menu watches. `ProseSlashMenu`
-in `crates/ambre-prose/src/chrome/mod.rs` is the element.
+`crates/ambre-prose/src/input/menu.rs` holds the keys and the text the menu watches.
+`ProseSlashMenu` in `crates/ambre-prose/src/chrome/slash.rs` is the element.
 
 ---
 

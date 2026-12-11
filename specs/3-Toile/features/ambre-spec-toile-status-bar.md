@@ -101,7 +101,7 @@ pub struct SelStats {
 
 **Code:**
 
-* `crates/ambre-toile/src/logic/state/mod.rs` -- the walk and the union;
+* `crates/ambre-toile/src/logic/state/dispatch.rs` -- the walk and the union;
 * `ui/status.rs` -- the display shape and the two captions;
 * `ui/view.rs` -- the per-frame comparison and the request;
 * `chrome/status.rs` -- the band itself, over the shared toolkit.

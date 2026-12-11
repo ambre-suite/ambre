@@ -1495,7 +1495,7 @@ fn wrap_with_count(alice: &CallExchangeKey, bob: &CallExchangeKey, count: u8) ->
     }
     plain.extend_from_slice(&0u64.to_be_bytes());
     let shared =
-        crate::ecdh::shared_secret(&alice.0, &bob.public()).unwrap_or_else(|e| panic!("{e}"));
+        crate::ecdh::shared_secret(alice.secret(), &bob.public()).unwrap_or_else(|e| panic!("{e}"));
     let kek = wrap_key(&shared, binding(1, 2), &alice.public(), &bob.public());
     let (nonce, ciphertext) = crate::aead::seal(&plain, &ambre_core::Aad::of(WRAP_DOMAIN), &kek)
         .unwrap_or_else(|e| panic!("{e}"));

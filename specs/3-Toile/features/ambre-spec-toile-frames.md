@@ -152,8 +152,8 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 
 **Code:**
 
-* `crates/ambre-toile/src/logic/state/groups.rs` -- the membership handler, the clamp, and the tree
-  helpers both frames and groups share;
+* `crates/ambre-toile/src/logic/state/frames.rs` -- the membership handler and the clamp;
+* `logic/state/groups.rs` -- the tree helpers both frames and groups share;
 * `logic/state/elements.rs` -- the birth seed of the two containers;
 * `logic/state/derive.rs` -- the frame's paint node, and the snapshot the presentation pass takes of
   its declared children.

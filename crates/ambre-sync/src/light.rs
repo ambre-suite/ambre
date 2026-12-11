@@ -259,7 +259,7 @@ impl SyncState {
             return;
         };
         if unsent_here
-            || doc.creating
+            || doc.creating == LazyCreate::InFlight
             || !doc.pending_updates.is_empty()
             || !doc.rekey.settled()
             || !doc.head_watch.settled()
@@ -883,7 +883,7 @@ mod tests {
             },
             |state, document_id| {
                 if let Some(doc) = state.documents.get_mut(&document_id) {
-                    doc.creating = true;
+                    doc.creating = LazyCreate::InFlight;
                 }
             },
             |state, document_id| {

@@ -26,13 +26,18 @@
 //! holds that each function below hands the text to one such call and to
 //! nothing else (`ARCH-047`).
 
+/// The secrets of the OIDC exchange.
 pub mod oidc;
+/// The token a scrape of the metrics presents.
 pub mod scrape;
+/// The hex text of the access-token signing seed.
 pub mod seed;
+/// The session tokens and the sign-in state.
 pub mod token;
 
 pub use oidc::{OidcSecret, OidcSecretSinks};
 pub use seed::SeedText;
 
+/// The tests of the secrets module.
 #[cfg(test)]
 mod tests;

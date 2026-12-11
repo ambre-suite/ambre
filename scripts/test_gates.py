@@ -46,6 +46,7 @@ import link_key  # noqa: E402
 import freeze_provenance  # noqa: E402
 import instructions  # noqa: E402
 import locale_table  # noqa: E402
+import module_layout  # noqa: E402
 import prose  # noqa: E402
 import schema_freeze  # noqa: E402
 import service_pins  # noqa: E402
@@ -93,6 +94,7 @@ SCRIPTS = {
     "instructions": GATE,
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
+    "module_layout": GATE,
     "prose": GATE,
     "schema_freeze": GATE,
     "selfhost_wait": TOOL,
@@ -233,6 +235,13 @@ class GatesFailWithNoFlag(unittest.TestCase):
                 "packages": [{"id": "ambre-ghost", "name": "ambre-ghost", "dependencies": []}],
                 "workspace_members": ["ambre-ghost"],
             }),
+        ])
+
+    def test_module_layout(self) -> None:
+        self.fails("module_layout", [
+            mock.patch.object(module_layout, "HELD", {"ambre-ghost"}),
+            mock.patch.object(module_layout, "breaches",
+                              lambda: {"ambre-ghost": ["src/lib.rs:1: an item"]}),
         ])
 
     def test_converter_boundary(self) -> None:

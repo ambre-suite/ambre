@@ -15,6 +15,11 @@ use crate::model::{
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::xml::{self, Element};
 
+/// The number format codes: the built-in ids, read and written.
+mod number_format;
+use number_format::{builtin_code, builtin_id};
+pub(crate) use number_format::{code_of, is_calendar_date, number_format_of};
+
 /// The font a workbook names first, which every cell without a font of its
 /// own draws with. Trame reads it as its own default.
 #[derive(Debug, Clone, PartialEq)]
@@ -198,138 +203,6 @@ fn apply_tint(color: Rgb, tint: f64) -> Rgb {
         u8::try_from((v.clamp(0.0, 1.0) * 255.0).round() as u32).unwrap_or(u8::MAX)
     };
     Rgb::from_channels(channel(h + 1.0 / 3.0), channel(h), channel(h - 1.0 / 3.0))
-}
-
-/// The number format codes Excel implies for the built-in ids
-/// (ECMA-376 part 1, 18.8.30). An id missing here is locale-specific.
-fn builtin_code(id: u32) -> Option<&'static str> {
-    Some(match id {
-        0 => "General",
-        1 => "0",
-        2 => "0.00",
-        3 => "#,##0",
-        4 => "#,##0.00",
-        9 => "0%",
-        10 => "0.00%",
-        11 => "0.00E+00",
-        12 => "# ?/?",
-        13 => "# ??/??",
-        14 => "mm-dd-yy",
-        15 => "d-mmm-yy",
-        16 => "d-mmm",
-        17 => "mmm-yy",
-        18 => "h:mm AM/PM",
-        19 => "h:mm:ss AM/PM",
-        20 => "h:mm",
-        21 => "h:mm:ss",
-        22 => "m/d/yy h:mm",
-        37 => "#,##0 ;(#,##0)",
-        38 => "#,##0 ;[Red](#,##0)",
-        39 => "#,##0.00;(#,##0.00)",
-        40 => "#,##0.00;[Red](#,##0.00)",
-        45 => "mm:ss",
-        46 => "[h]:mm:ss",
-        47 => "mmss.0",
-        48 => "##0.0E+0",
-        49 => "@",
-        _ => return None,
-    })
-}
-
-/// The number format a code reads as: a family where the code is one of a
-/// family's own, a pattern otherwise.
-pub(crate) fn number_format_of(code: &str) -> NumberFormat {
-    let decimals_after = |prefix: &str, suffix: &str| -> Option<Bounded<Decimals>> {
-        let rest = code.strip_prefix(prefix)?.strip_suffix(suffix)?;
-        if rest.is_empty() {
-            return Bounded::new(0);
-        }
-        let zeros = rest.strip_prefix('.')?;
-        if zeros.is_empty() || !zeros.bytes().all(|b| b == b'0') {
-            return None;
-        }
-        Bounded::new(u8::try_from(zeros.len()).ok()?)
-    };
-    match code {
-        "General" | "general" => return NumberFormat::General,
-        "@" => return NumberFormat::Text,
-        "# ?/?" | "# ??/??" => return NumberFormat::Fraction,
-        "mm-dd-yy" | "yyyy-mm-dd" | "yyyy\\-mm\\-dd" => return NumberFormat::Date,
-        "h:mm:ss" | "hh:mm:ss" => return NumberFormat::Time,
-        _ => {}
-    }
-    // The `#,##0` family groups the whole part.
-    for (whole, grouping) in [("0", Grouping::Ungrouped), ("#,##0", Grouping::Grouped)] {
-        if let Some(d) = decimals_after(whole, "%") {
-            return NumberFormat::Percent(d, grouping);
-        }
-        if let Some(d) = decimals_after(whole, "") {
-            return NumberFormat::Number(d, grouping);
-        }
-    }
-    if let Some(d) = decimals_after("0", "E+00") {
-        return NumberFormat::Scientific(d);
-    }
-    Validated::<FormatCode>::parse(code.to_owned())
-        .map_or(NumberFormat::General, NumberFormat::Custom)
-}
-
-/// The code a number format writes as, and whether the code only
-/// approximates the family.
-pub(crate) fn code_of(format: &NumberFormat) -> (String, Outcome) {
-    let zeros = |d: Bounded<Decimals>| -> String {
-        if d.get() == 0 {
-            String::new()
-        } else {
-            format!(".{}", "0".repeat(usize::from(d.get())))
-        }
-    };
-    // The whole part: grouped by the reader's mark, which the code spells
-    // as a comma whatever the locale.
-    let whole = |g: Grouping| match g {
-        Grouping::Ungrouped => "0",
-        Grouping::Grouped => "#,##0",
-    };
-    match format {
-        NumberFormat::General => ("General".to_owned(), Outcome::Carried),
-        NumberFormat::Number(d, g) => (format!("{}{}", whole(*g), zeros(*d)), Outcome::Carried),
-        // Trame draws the currency of the reader's locale; the file names
-        // the generic currency sign, which Excel draws in its own locale.
-        NumberFormat::Currency(d, g) => (
-            format!("{}{} [$\u{a4}]", whole(*g), zeros(*d)),
-            Outcome::Approximated,
-        ),
-        NumberFormat::Percent(d, g) => (format!("{}{}%", whole(*g), zeros(*d)), Outcome::Carried),
-        NumberFormat::Scientific(d) => (format!("0{}E+00", zeros(*d)), Outcome::Carried),
-        NumberFormat::Fraction => ("# ?/?".to_owned(), Outcome::Carried),
-        NumberFormat::Date => ("yyyy-mm-dd".to_owned(), Outcome::Carried),
-        NumberFormat::Time => ("hh:mm:ss".to_owned(), Outcome::Carried),
-        NumberFormat::Text => ("@".to_owned(), Outcome::Carried),
-        NumberFormat::Custom(code) => (code.as_str().to_owned(), Outcome::Carried),
-    }
-}
-
-/// Whether a number format shows its value as a calendar date. A 1904
-/// workbook moves the serial of such a cell to the 1900 date system. A time
-/// of day and an elapsed time read the same in both systems, and stay.
-pub(crate) fn is_calendar_date(format: &NumberFormat) -> bool {
-    match format {
-        NumberFormat::Date => true,
-        NumberFormat::Custom(code) => {
-            let mut in_quote = false;
-            let mut in_bracket = false;
-            code.as_str().chars().any(|c| {
-                match c {
-                    '"' => in_quote = !in_quote,
-                    '[' => in_bracket = true,
-                    ']' => in_bracket = false,
-                    _ => {}
-                }
-                !in_quote && !in_bracket && matches!(c.to_ascii_lowercase(), 'd' | 'y')
-            })
-        }
-        _ => false,
-    }
 }
 
 /// The styles a workbook's cell formats resolve to, by cell format index, and
@@ -726,11 +599,6 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
     out
 }
 
-/// The built-in id of a code, when one implies it.
-fn builtin_id(code: &str) -> Option<u32> {
-    (0..=49).find(|&id| builtin_code(id) == Some(code))
-}
-
 fn font_xml(style: &CellStyle, default: &DefaultFont) -> String {
     let mut out = String::from("<font>");
     if style.weight == Weight::Bold {
@@ -825,122 +693,7 @@ fn alignment_xml(style: &CellStyle) -> String {
     out
 }
 
+/// The tests of the styles part.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A cell format of each wrapping reads back as that wrapping, and only
-    /// a clip writes the extension.
-    #[test]
-    fn a_clip_survives_a_write_and_a_read() {
-        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
-            let style = CellStyle {
-                wrap,
-                ..CellStyle::default()
-            };
-            let mut report = Report::default();
-            let part = write(&[CellStyle::default(), style.clone()], &mut report);
-            assert_eq!(
-                report
-                    .count(XlsxConstruct::Clip, Outcome::Approximated)
-                    .get(),
-                u32::from(wrap == Wrapping::Clip),
-                "{wrap:?}: the report names a clip alone"
-            );
-            assert_eq!(
-                part.contains("<ambre:clip/>"),
-                wrap == Wrapping::Clip,
-                "{wrap:?}: {part}"
-            );
-            let root = crate::xml::parse_tree(part.as_bytes()).expect("the part parses");
-            let xf = root
-                .child("cellXfs")
-                .and_then(|x| x.children("xf").nth(1))
-                .expect("the second cell format");
-            let mut back = CellStyle::default();
-            read_alignment(xf.child("alignment"), &mut back, &mut report);
-            read_clip(xf, &mut back);
-            assert_eq!(back.wrap, wrap, "{part}");
-        }
-    }
-
-    #[test]
-    fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {
-        let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
-        let (plain, grouped) = (Grouping::Ungrouped, Grouping::Grouped);
-        assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2), plain));
-        assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0), plain));
-        assert_eq!(
-            number_format_of("0.000E+00"),
-            NumberFormat::Scientific(d(3))
-        );
-        assert_eq!(number_format_of("@"), NumberFormat::Text);
-        assert!(matches!(
-            number_format_of("#,##0.00 \"kg\""),
-            NumberFormat::Custom(_)
-        ));
-        for format in [
-            NumberFormat::Number(d(3), plain),
-            NumberFormat::Percent(d(1), plain),
-            NumberFormat::Number(d(2), grouped),
-            NumberFormat::Scientific(d(2)),
-            NumberFormat::Date,
-            NumberFormat::Time,
-            NumberFormat::Text,
-            NumberFormat::Fraction,
-            NumberFormat::General,
-        ] {
-            assert_eq!(number_format_of(&code_of(&format).0), format);
-        }
-    }
-
-    /// The `#,##0` family reads as a grouped family, and a
-    /// grouped family writes back the code it was read from.
-    #[test]
-    fn the_grouped_family_round_trips_its_code() {
-        let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
-        let grouped = Grouping::Grouped;
-        for (code, format) in [
-            ("#,##0", NumberFormat::Number(d(0), grouped)),
-            ("#,##0.00", NumberFormat::Number(d(2), grouped)),
-            ("#,##0%", NumberFormat::Percent(d(0), grouped)),
-            ("#,##0.0%", NumberFormat::Percent(d(1), grouped)),
-        ] {
-            assert_eq!(number_format_of(code), format, "{code}");
-            assert_eq!(code_of(&format).0, code);
-        }
-        // The built-in ids 3 and 4 are the same codes.
-        assert_eq!(builtin_code(3), Some("#,##0"));
-        assert_eq!(builtin_code(4), Some("#,##0.00"));
-        let plain_currency = NumberFormat::Currency(d(2), Grouping::Ungrouped);
-        assert_eq!(code_of(&plain_currency).0, "0.00 [$\u{a4}]");
-    }
-
-    #[test]
-    fn a_date_pattern_is_a_calendar_date_and_a_duration_is_not() {
-        let custom = |c: &str| {
-            NumberFormat::Custom(
-                Validated::<FormatCode>::parse(c.to_owned()).unwrap_or_else(|_| panic!("{c}")),
-            )
-        };
-        assert!(is_calendar_date(&custom("d-mmm-yy")));
-        assert!(!is_calendar_date(&custom("0.00 \"days\"")));
-        assert!(!is_calendar_date(&custom("[Red]0.00")));
-        assert!(!is_calendar_date(&custom("[h]:mm:ss")));
-        assert!(!is_calendar_date(&NumberFormat::Time));
-    }
-
-    #[test]
-    fn a_tint_lightens_or_darkens_the_colour() {
-        let blue = Rgb::from_bits(0x4472C4);
-        assert_eq!(apply_tint(blue, 0.0), blue);
-        let lighter = apply_tint(blue, 0.8).channels();
-        let darker = apply_tint(blue, -0.5).channels();
-        assert!(lighter.iter().zip(blue.channels()).all(|(l, b)| *l >= b));
-        assert!(darker.iter().zip(blue.channels()).all(|(d, b)| *d <= b));
-        assert_eq!(
-            apply_tint(Rgb::from_bits(0x000000), 1.0),
-            Rgb::from_bits(0xFFFFFF)
-        );
-    }
-}
+#[path = "styles_tests.rs"]
+mod tests;

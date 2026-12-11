@@ -18,7 +18,7 @@ const KEPT: &[(&str, &str, &str)] = &[
     (
         "signal-state",
         "zoom ambre_chrome::status::ZoomFactor",
-        "crates/ambre-app/src/lib.rs:203",
+        "crates/ambre-app/src/wiring.rs:203",
     ),
     (
         "view-state",

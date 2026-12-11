@@ -1,0 +1,117 @@
+use super::*;
+use ambre_core::index::Delta;
+
+/// The debug form of an entry and of the list names no member: it
+/// prints a length and a count.
+#[test]
+fn an_offer_debugs_its_name_length_alone() {
+    let name =
+        ambre_core::Validated::<ambre_core::DisplayName>::parse("Secretary").expect("a name");
+    let members = [(Id::<User>::mint(), name)];
+    let found = offers("sec", &members, None);
+    let shown = format!("{found:?}");
+    assert!(!shown.contains("Secretary"), "{shown}");
+    assert!(shown.contains("name: ByteCount(9)"), "{shown}");
+    let list = MentionList {
+        entries: found.iter().map(Offer::written).collect(),
+        chosen: Pos::<MentionEntry>::ZERO,
+        at: Point::default(),
+        region: Region::Channel,
+    };
+    let shown = format!("{list:?}");
+    assert!(!shown.contains("Secretary"), "{shown}");
+    assert!(shown.contains("entries: OfferCount(1)"), "{shown}");
+}
+
+/// An `@` opens a query only where it starts a word, and the query runs
+/// to the caret until a space ends it (`MURMURE-551`).
+#[test]
+fn an_at_that_starts_a_word_opens_a_query_up_to_the_caret() {
+    assert_eq!(
+        query_at("@", Pos::<Byte>::new(1)),
+        Some((Pos::<Byte>::new(0), ""))
+    );
+    assert_eq!(
+        query_at("hi @bo", Pos::<Byte>::new(6)),
+        Some((Pos::<Byte>::new(3), "bo"))
+    );
+    assert_eq!(
+        query_at("hi @bo", Pos::<Byte>::new(5)),
+        Some((Pos::<Byte>::new(3), "b"))
+    );
+    assert_eq!(
+        query_at("é\n@x", Pos::<Byte>::from_usize("é\n@x".len())),
+        Some((Pos::<Byte>::new(3), "x"))
+    );
+    assert_eq!(
+        query_at("mail@bo", Pos::<Byte>::new(7)),
+        None,
+        "inside a word"
+    );
+    assert_eq!(
+        query_at("@bo b", Pos::<Byte>::new(5)),
+        None,
+        "a space ended it"
+    );
+    assert_eq!(query_at("hi", Pos::<Byte>::new(2)), None);
+    assert_eq!(
+        query_at("é", Pos::<Byte>::new(1)),
+        None,
+        "off a char boundary"
+    );
+}
+
+/// `@channel` leads while the query can still spell it. Members follow
+/// by name, matched on the start of any word, and never the writer.
+#[test]
+fn the_channel_leads_and_members_follow_by_name() {
+    let (alice, bob, carol) = (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let members = vec![
+        (
+            carol,
+            ambre_core::Validated::<ambre_core::DisplayName>::parse("carol Chen").unwrap(),
+        ),
+        (
+            bob,
+            ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
+        ),
+        (
+            alice,
+            ambre_core::Validated::<ambre_core::DisplayName>::parse("Alice").unwrap(),
+        ),
+    ];
+    let names = |query, me| -> Vec<String> {
+        offers(query, &members, me)
+            .into_iter()
+            .map(|o| o.written())
+            .collect()
+    };
+    assert_eq!(names("", Some(alice)), ["@channel", "@Bob", "@carol Chen"]);
+    assert_eq!(names("C", None), ["@channel", "@carol Chen"]);
+    assert_eq!(names("ch", None), ["@channel", "@carol Chen"]);
+    assert_eq!(names("cha", None), ["@channel"]);
+    assert_eq!(names("b", None), ["@Bob"]);
+    assert_eq!(names("zed", None), Vec::<String>::new());
+    assert_eq!(offers("", &members, None)[0].target, MentionTarget::Channel);
+}
+
+/// The arrows go round the list, and a list that shrank keeps the
+/// choice on its last entry.
+#[test]
+fn the_choice_goes_round_the_list_and_stays_on_it() {
+    let three = Len::<MentionEntry>::new(3);
+    let (first, last) = (Pos::<MentionEntry>::ZERO, Pos::<MentionEntry>::new(2));
+    let (down, up) = (Delta::new(1), Delta::new(-1));
+    assert_eq!(
+        first.wrapped(down, three),
+        Some(Pos::<MentionEntry>::new(1))
+    );
+    assert_eq!(last.wrapped(down, three), Some(first));
+    assert_eq!(first.wrapped(up, three), Some(last));
+    assert_eq!(last.wrapped(up, three), Some(Pos::<MentionEntry>::new(1)));
+    assert_eq!(Pos::<MentionEntry>::new(5).within(three), last);
+    assert_eq!(
+        Pos::<MentionEntry>::new(1).within(three),
+        Pos::<MentionEntry>::new(1)
+    );
+}

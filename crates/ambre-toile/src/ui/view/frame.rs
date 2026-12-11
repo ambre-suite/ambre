@@ -1,0 +1,433 @@
+//! The inherent driver methods `AppView` dispatches in `ambre-app`: the
+//! frame update, the repaint plan, the paint passes, the resize and the input.
+
+use super::*;
+
+impl ToileView {
+    pub fn update(&mut self) {
+        // Offer the held edits to the queue first: the Logic thread drained
+        // while the frame was out. The board stays busy for as long as one
+        // command waits (`BUS-011`, `BUS-016`).
+        self.flush_outbox();
+        loop {
+            match self.from_logic.try_recv() {
+                Ok(UiEvent::Viewport { event, .. }) => self.dispatch(event),
+                Ok(UiEvent::FatalError { cause }) => {
+                    self.signal_fatal(ambre_commands::failure::fatal(cause))
+                }
+                // Other UiEvent variants (session, CRUD, connection) are not yet
+                // consumed by the Toile view; ignore them for now.
+                Ok(_) => {}
+                Err(ambre_bus::conduit::TryRecvError::Empty) => break,
+                Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
+                    self.signal_fatal(ambre_commands::tr!(
+                        "Logic thread disconnected",
+                        "Fil logique d\u{e9}connect\u{e9}"
+                    ));
+                    break;
+                }
+            }
+        }
+
+        // Apply any context-menu command the shell forwarded this frame
+        // (`toile-menus`).
+        self.drain_menu_cmd();
+
+        // Apply any style edit the inspector emitted this frame
+        // (`toile-styles`).
+        self.drain_restyle();
+        self.drain_place();
+        self.trade_board();
+
+        // Apply any quick-colour pick the floating bar emitted
+        // (`toile-styles`).
+        self.drain_quick_style();
+
+        // Apply the comment panel's / composer's intent this frame
+        // (`toile-comments`).
+        self.drain_comment_intent();
+        self.drain_dropped_file();
+        self.drain_placed_embed();
+        self.drain_set_link();
+        self.drain_deck_intent();
+
+        // Apply the tool the DOM palette / keyboard selected this frame
+        // (`toile-tools`).
+        self.apply_active_tool();
+
+        // Publish the live zoom % to the DOM zoom control / status bar
+        // (`toile-menus`).
+        self.publish_zoom();
+
+        // Republish the floating selection toolbar, transform-synced
+        // (`toile-styles`).
+        self.publish_float_bar();
+
+        // A freshly-created Sticky / Text element: open its editor once its
+        // geometry has landed, keeping the deferred open until it does
+        // (`TOILE-UI-195`). A culled-but-created element is not dropped.
+        if let Some(id) = self.edit_pending_open.clone()
+            && self.find_element(&id).is_some()
+        {
+            self.edit_pending_open = None;
+            self.open_editor(id);
+        }
+
+        // First frame: request the initial culled viewport for the boot camera.
+        if !self.initial_viewport_sent {
+            self.initial_viewport_sent = true;
+            self.needs_full = true;
+            self.pending_viewport = Some(self.cam.to_bus_viewport());
+        }
+
+        // Flush the coalesced viewport request (at most one per frame). A full
+        // queue takes none, and the request goes back into the slot. The next
+        // frame offers it again: dropped outright, it leaves the board painting
+        // the previous culled set until the camera moves (`TOILE-UI-275`,
+        // `BUS-024`).
+        if let Some(vp) = self.pending_viewport.take()
+            && !self.send_lossy(ToileCommand::SetViewport(vp))
+        {
+            self.pending_viewport = Some(vp);
+        }
+        if std::mem::take(&mut self.media_retry) {
+            self.request_missing_media();
+        }
+
+        // Pick up a theme switch from the chrome toggle.
+        let theme = self.theme_ctl.get();
+        if theme != self.theme {
+            self.theme = theme;
+            self.needs_full = true;
+        }
+    }
+
+    /// # Panics
+    ///
+    /// When the in-flight presentation transition vanishes between the guard
+    /// that finds it and the step that advances it. Both run on this thread,
+    /// with nothing in between.
+    pub fn plan_repaint(
+        &mut self,
+        now: Instant<PageLoad>,
+        hud_tick: ambre_canvas::HudTick,
+    ) -> RepaintPlan {
+        // Stash the frame clock for paint-time use (inline-edit caret blink,
+        // `toile-text-editing`).
+        self.frame_now = now;
+        self.sync_pipe_typing();
+        // Open / close the nested documents behind the visible `doc_embed`s
+        // (`toile-embeds`). Driven here rather than in `update` because
+        // this is the one per-frame hook carrying the frame clock the close
+        // debounce needs.
+        self.drive_embed_lifecycle(now);
+
+        // Advance an in-flight presentation transition
+        // (`toile-presentation`): glide the camera and
+        // rebuild the Smart Animate overrides from the frame clock, until it
+        // completes. Each active frame is a full repaint (the camera and content
+        // both change) and re-culls so elements entering the fitted frame are
+        // painted. The cull asks for both ends of the glide at once. An element
+        // only the previous slide holds therefore stays in the set, and fades
+        // out whole (`TOILE-UI-085`).
+        if let Some(transition) = self.transition.as_mut() {
+            let covering = transition.covering_viewport(&self.cam);
+            let frame = transition.advance(now);
+            self.cam = frame.cam;
+            self.anim_overrides = frame
+                .overrides
+                .into_iter()
+                .map(|a| (a.id.clone(), a))
+                .collect();
+            self.needs_full = true;
+            if frame.phase == super::present::TransitionPhase::Done {
+                self.transition = None;
+                self.anim_overrides.clear();
+                self.queue_viewport();
+            } else {
+                self.pending_viewport = Some(covering);
+                self.viewport_changed = true;
+            }
+        }
+
+        // A flick or a glide keeps the board moving (`KINETIC-004`), and a
+        // gesture held at an edge pans it (`TOILE-UI-380`).
+        if super::kinetic::coast(&mut self.cam, &mut self.kinetic, now) {
+            self.queue_viewport();
+        }
+        self.step_edge_pan(now);
+
+        // Keep the status-bar aggregates (`toile-status-bar`) in step with the
+        // selection. On a change, ask Logic for the fresh count/bounds. The reply
+        // is mirrored into the band's signal by the shell; this view ignores it
+        // unless a Fit / find-focus is pending. Cheap -- fires only when the
+        // selection differs.
+        if self.selection != self.last_stats_sel {
+            self.last_stats_sel = self.selection.clone();
+            if self.selection.is_empty() {
+                // Empty selection: clear the band, then ask for the count of
+                // the board, which the band shows instead (`TOILE-UI-107`,
+                // `TOILE-UI-109`). An empty-ids request means "whole board".
+                self.clear_sel_stats();
+                self.ask_board_count();
+                self.board_count_stale = false;
+                self.selection_data.clear();
+                self.selection_framed.clear();
+                self.announce_selection();
+                self.reread_frames();
+            } else {
+                self.send_edit(ToileCommand::RequestSelectionStats {
+                    ids: self.selection.clone(),
+                    kind: StatsRequestKind::Band,
+                });
+                // Fetch the whole selection's display data, off-screen included
+                // (`TOILE-UI-070`, `TOILE-UI-134`). The menu scope, the style
+                // surfaces and the inline editor read this, not the culled set.
+                self.send_edit(ToileCommand::RequestSelectionData {
+                    ids: self.selection.clone(),
+                });
+                self.announce_next_data = true;
+            }
+            self.selection_stale = false;
+        } else if std::mem::take(&mut self.board_count_stale) && self.selection.is_empty() {
+            // The board changed while nothing is selected: its count may have
+            // moved (`TOILE-UI-435`).
+            self.ask_board_count();
+        } else if std::mem::take(&mut self.selection_stale) && !self.selection.is_empty() {
+            // The same selection after a board change: fetch its data again.
+            // The menu and the panels then read the lock, the box and the
+            // frame it has now (`TOILE-UI-384`).
+            self.send_edit(ToileCommand::RequestSelectionData {
+                ids: self.selection.clone(),
+            });
+        }
+
+        // Broadcast this peer's gesture (`TOILE-UI-073`). Once per frame, so a
+        // pointer stream that outruns the display costs one sample. Also on a
+        // heartbeat while nothing changes, which is what keeps this client in
+        // the others' live set and advances the Logic thread's only clock.
+        self.broadcast_presence(now);
+
+        let any_dirty = self.needs_full
+            || self.overlay_dirty
+            || self.viewport_changed
+            || self.data_dirty
+            || self.machine.is_active()
+            || self.edit_dirty
+            || self.editor.is_some()
+            || hud_tick == ambre_canvas::HudTick::Due;
+
+        // Phase 0 has no blit-scroll optimization: any content change is a full
+        // repaint. The board is transformed on the GPU for pan/zoom, so this is
+        // cheap for the common idle/gesture case where nothing repaints at all.
+        let content = if self.needs_full || self.data_dirty || self.viewport_changed {
+            ContentRepaint::Full
+        } else {
+            ContentRepaint::Reuse
+        };
+        let overlay = if any_dirty {
+            LayerRepaint::Redraw
+        } else {
+            LayerRepaint::Reuse
+        };
+
+        self.needs_full = false;
+        self.overlay_dirty = false;
+        self.viewport_changed = false;
+        self.data_dirty = false;
+        self.edit_dirty = false;
+
+        RepaintPlan {
+            content,
+            content_strip: None,
+            overlay,
+            backdrop: self.theme.palette().ground,
+        }
+    }
+
+    pub fn paint_content<S: ambre_draw::DrawSurface>(
+        &mut self,
+        surface: &mut S,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+        _strip: Option<Rect>,
+    ) {
+        // A manual gesture preview and a slide transition are mutually
+        // exclusive (`toile-tools`); prefer the gesture override while one is
+        // in flight.
+        let anim = if self.gesture_overrides.is_empty() {
+            &self.anim_overrides
+        } else {
+            &self.gesture_overrides
+        };
+        let scene = Scene {
+            grid: self.grid,
+            viewport: &self.display,
+            palette: self.theme.palette(),
+            images: &self.images,
+            anim,
+        };
+        let walk = BoardWalk {
+            font_cx,
+            text_cache,
+        };
+        let editing = self.editor.as_ref().map(|e| e.target());
+        render::paint_content(surface, &self.cam, scene, walk, editing, self.present);
+    }
+
+    pub fn paint_overlay<S: ambre_draw::DrawSurface>(
+        &mut self,
+        surface: &mut S,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+        stats: &FrameStats,
+    ) {
+        render::paint_overlay(
+            surface,
+            &self.display,
+            &self.cam,
+            self.theme.palette(),
+            Marks {
+                selection: &self.selection,
+                preview: self.preview.as_ref(),
+                find_hits: &self.find_hits,
+                find_focus: self.find_focus.as_ref(),
+                gesture: &self.gesture_overrides,
+                arrow: self.arrow.as_ref(),
+            },
+            self.present,
+        );
+
+        // Remote presence overlay (`toile-presence`): cursors, selection
+        // ghosts, live strokes and laser trails, above content, in each peer's
+        // cross-app colour. A presentation shows the slide alone, so the peers'
+        // pointers stay off it (`TOILE-UI-083`).
+        if !self.present.is_presenting() && !self.presence.is_empty() {
+            self.presence.paint(
+                surface,
+                &self.display,
+                &self.cam,
+                font_cx,
+                text_cache,
+                self.frame_now,
+            );
+        }
+
+        // Reaction badges (`toile-reactions`): a chip row under each
+        // element carrying a count. Always visible (edit + present), above content
+        // and presence.
+        reactions::paint_reactions(
+            surface,
+            &self.display,
+            &self.cam,
+            font_cx,
+            text_cache,
+            self.theme.palette(),
+        );
+
+        // Comment pins (`toile-comments`): painted last of the board overlays,
+        // so no content and no other overlay hides one (`TOILE-UI-306`). They
+        // paint in screen space, so a pin keeps one size through the zoom
+        // (`TOILE-UI-022`).
+        comments::paint_pins(
+            surface,
+            &self.display,
+            &self.cam.world_to_screen(),
+            font_cx,
+            text_cache,
+            self.theme.palette(),
+        );
+
+        // Inline text editor: flush queued intents, draw caret/selection/glyphs,
+        // and perform a deferred commit + close (`toile-text-editing`). Drawn
+        // above content.
+        self.drive_editor(surface, font_cx);
+
+        self.perf_pub.publish(PerfSnapshot {
+            fps: stats.fps,
+            frame: stats.frame,
+            drain: stats.drain,
+            draw: stats.draw,
+            gpu: stats.gpu,
+            ..Default::default()
+        });
+    }
+
+    /// The canvas now lays out at `size` logical pixels (`CANVAS-044`).
+    pub fn resize(&mut self, size: ambre_core::Size<ambre_core::Px<ambre_core::CanvasCss>>) {
+        self.cam.set_size(ambre_draw::Size::new(
+            f64::from(size.width.get()),
+            f64::from(size.height.get()),
+        ));
+        self.needs_full = true;
+        self.queue_viewport();
+    }
+
+    pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
+        // Clear the child route first, so a stale value never survives an event
+        // the board consumes early, such as an open inline editor below.
+        // `FrameHost` reads `child_route()` after every `handle_input`.
+        self.child_route = None;
+        // The outbox holds an edit the Logic thread has not taken, so the board
+        // stops accepting input until the queue drains (`BUS-016`). Consuming
+        // the event is what makes the refusal visible: a gesture that fell
+        // through to the browser would scroll the page under a frozen board.
+        if self.is_busy() {
+            return Consumed::Yes;
+        }
+        // The chrome arms a tool and runs a palette command at once, and the
+        // board reads both at its next frame. An input that comes first must
+        // still see them, so the board reads them now (`TOILE-UI-394`,
+        // `TOILE-UI-395`).
+        self.apply_active_tool();
+        self.drain_menu_cmd();
+        // A presentation shows the slide and nothing to edit (`TOILE-UI-083`).
+        // It answers before the editor and the embed, which it closed on entry.
+        if self.present.is_presenting() {
+            return self.present_input(ev);
+        }
+        // While an inline editor is open it gets first refusal on input
+        // (`toile-tools`). `Some(consumed)` settles the event; `None` falls
+        // through to the board handlers below (chords, wheel pan/zoom keep working
+        // mid-edit).
+        if self.editor.is_some()
+            && let Some(consumed) = self.edit_input(ev)
+        {
+            return consumed;
+        }
+        // Nested-document capture (`toile-embeds`, "Input focus"): while an embed
+        // holds focus, input aimed at it belongs to the child, not the board. We
+        // record the route and consume the event without running any board
+        // handler. `FrameHost` reads `child_route()` and forwards the remapped
+        // event into the child's own view. The focusing click itself is NOT
+        // captured (focus is still on the board at that point) and `Escape` never
+        // is.
+        if let Some(focused) = self.embed_focus.current().cloned()
+            && self.route_to_child(ev, &focused)
+        {
+            if let InputEvent::PointerDown { at, .. }
+            | InputEvent::PointerUp { at, .. }
+            | InputEvent::PointerMove { at }
+            | InputEvent::DoubleClick { at } = ev
+            {
+                self.last_pointer = on_screen(*at);
+            }
+            self.child_route = self.focused_child();
+            return Consumed::Yes;
+        }
+        match ev {
+            InputEvent::Wheel { delta, mods } => self.handle_wheel(*delta, *mods),
+            InputEvent::PointerDown { at, button, mods } => {
+                self.handle_pointer_down(on_screen(*at), *button, *mods)
+            }
+            InputEvent::PointerMove { at } => self.handle_pointer_move(on_screen(*at)),
+            InputEvent::PointerUp { at, .. } => self.handle_pointer_up(on_screen(*at)),
+            InputEvent::Key { key, mods } => self.handle_key(*key, *mods),
+            InputEvent::KeyUp { key } => self.handle_key_up(*key),
+            InputEvent::DoubleClick { at } => self.handle_double_click(on_screen(*at)),
+            InputEvent::Text { .. }
+            | InputEvent::CompositionUpdate { .. }
+            | InputEvent::CompositionEnd { .. } => Consumed::No,
+        }
+    }
+}

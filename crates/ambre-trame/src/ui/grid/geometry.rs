@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::formula::text::CellText;
+use crate::{COL_WIDTH, ROW_HEIGHT};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, Surface, View};
 

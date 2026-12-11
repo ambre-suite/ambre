@@ -269,9 +269,9 @@ Word and Writer do the same; `research/ambre-prose-choices-study.md` section 6 c
 inside a heading keeps two headings, and a quote or a list item carries its type (`PROSE-038`).
 The owner ruled the style of that paragraph on 2026-12-10.
 
-**Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands, and
-`crates/ambre-prose/src/ui.rs` the draft and the one send path. `crates/ambre-prose/src/input.rs`
-turns a key or typed text into a command.
+**Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
+`crates/ambre-prose/src/view/draft.rs` the draft, and `crates/ambre-prose/src/ui.rs` the one send
+path. `crates/ambre-prose/src/input.rs` turns a key or typed text into a command.
 
 ---
 

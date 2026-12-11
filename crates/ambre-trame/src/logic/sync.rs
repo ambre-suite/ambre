@@ -272,7 +272,7 @@ impl TrameState {
     ///
     /// The engine is carried by what the batch wrote (`TRAME-282`), or
     /// reseeded when the carried path cannot follow it
-    /// ([`carries`](Self::carries)).
+    /// (`carries`).
     pub fn apply_remote_batch(
         &mut self,
         payloads: &[ambre_core::Payload<ambre_core::DeltaBytes>],

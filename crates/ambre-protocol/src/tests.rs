@@ -405,7 +405,7 @@ fn only_a_newer_wire_version_calls_for_an_update() {
 
 /// The digest of one frame per message variant, frozen under the version
 /// byte it was taken at (`ambre-spec-broadcast.md`, `SRV-166`).
-const FROZEN_LAYOUT: (u8, &str) = (5, "19272405ee1116959338ed0dcf9f28cb");
+const FROZEN_LAYOUT: (u8, &str) = (6, "fbe9f96898beef3223b12972623586be");
 
 fn sample_update(fill: u8) -> Update {
     Update {

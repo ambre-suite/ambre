@@ -81,8 +81,8 @@ budget, held by fuzzing" of the consolidated report.
 
 ### W462 -- medium -- The export walk of Prose recurses once per nested list item or cell
 
-- **Where:** `crates/ambre-prose/src/logic/interop.rs:788-801` (`walk_children`), `:803`
-  (`walk_block`), `:830-834` (a list item walks its children), `:839-856` (a cell walks its
+- **Where:** `crates/ambre-prose/src/logic/interop/walk.rs:325-338` (`walk_children`), `:340`
+  (`walk_block`), `:367-371` (a list item walks its children), `:376-393` (a cell walks its
   blocks); `crates/ambre-convert/src/engine/prose/md_write.rs:72-77` (`Indent::under`),
   `:167-230` (`item`, recursive).
 - **Rule:** `PROSE-140` (`INV`, `verified`): "A walk of the block tree MUST hold a bounded depth of
@@ -178,7 +178,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
   nothing. An honest member exports the workbook to XLSX and opens the file in a desktop
   spreadsheet, which runs the formula once editing is enabled.
 - **Not read:** the formula checks of `ambre-xlsx`, beyond its length cap
-  (`crates/ambre-xlsx/src/formula.rs:43`).
+  (`crates/ambre-xlsx/src/formula/text.rs:22`).
 - **Impact:** the desktop spreadsheet of the victim sends the cells of the sheet to an address of
   the attacker, behind the prompts of that program. `W439` is the CSV form of the same class.
 - **Fix:** keep the verbatim marker only on cells that the import wrote, for example in a register

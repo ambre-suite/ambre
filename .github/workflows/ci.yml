@@ -159,6 +159,9 @@ jobs:
       # string, and the code rules still to move to the driver. It also holds
       # the vendored naga to the published crate plus its one patch.
       - run: just crate-boundaries
+      # Each `lib.rs` and `mod.rs` a table of contents, and a line budget per
+      # production file (`ARCH-135`).
+      - run: just module-layout
       # No format converter in either instance: the converter module holds
       # them, fetched on the first conversion (`ARCH-078`).
       - run: just converter-boundary
