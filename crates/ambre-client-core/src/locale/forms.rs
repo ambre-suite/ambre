@@ -1,20 +1,4 @@
-//! The document locale, the reader convention, and the forms a locale writes
-//! numbers and dates in (`ambre-spec-locale.md`).
-//!
-//! A document carries one language tag, or none. A reader carries their own
-//! tag and one convention of three. Every consumer resolves its locale
-//! through [`resolve`]. It takes the request and the register alone, so no
-//! resolution can read the machine (`LOCALE-012`).
-//!
-//! The forms are a table generated from CLDR, in [`table`]. A language the
-//! table lacks formats in the neutral forms, as a document with no tag does
-//! (`LOCALE-013`). No fixed language stands in for it.
-
-use ambre_core::bounded::{Bounded, Bounds, Refusal};
-use ambre_core::calendar::{Month, Year};
-use ambre_core::lang::{LangTag, NotALangTag, primary_subtag};
-use ambre_core::span::{Instant, SheetDay};
-use ambre_core::validated::Validated;
+use super::*;
 
 /// The locale a document or a reader names: one well-formed tag, or none.
 ///
@@ -166,8 +150,6 @@ impl ReaderLocale {
     }
 }
 
-mod table;
-
 /// The order of the three parts of a numeric date.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DateOrder {
@@ -195,9 +177,9 @@ impl Bounds for MonthDay {
 #[derive(Debug, PartialEq, Eq)]
 pub struct CalendarNames {
     /// January first.
-    months: [&'static str; 12],
+    pub(super) months: [&'static str; 12],
     /// Saturday first: a sheet day serial modulo seven indexes it.
-    days: [&'static str; 7],
+    pub(super) days: [&'static str; 7],
 }
 
 impl CalendarNames {
@@ -221,7 +203,7 @@ impl CalendarNames {
 
 /// Whether a numeric date pads its day and month on two digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Padding {
+pub(super) enum Padding {
     /// `9/29/2026`.
     Bare,
     /// `29/09/2026`.
@@ -232,15 +214,15 @@ enum Padding {
 /// even where CLDR's short pattern cuts it to two digits: a cut year loses its
 /// century.
 #[derive(Debug, PartialEq, Eq)]
-struct ShortDate {
-    order: DateOrder,
-    mark: char,
-    padding: Padding,
+pub(super) struct ShortDate {
+    pub(super) order: DateOrder,
+    pub(super) mark: char,
+    pub(super) padding: Padding,
 }
 
 /// One part of a date in words, as CLDR's long pattern spells it.
 #[derive(Debug, PartialEq, Eq)]
-enum LongPart {
+pub(super) enum LongPart {
     /// The day of the month, unpadded.
     Day,
     /// The full name of the month.
@@ -254,34 +236,34 @@ enum LongPart {
 /// The text before and after the digits of an amount. A `\u{a4}` in either
 /// stands for the currency symbol.
 #[derive(Debug, PartialEq, Eq)]
-struct Affix {
-    prefix: &'static str,
-    suffix: &'static str,
+pub(super) struct Affix {
+    pub(super) prefix: &'static str,
+    pub(super) suffix: &'static str,
 }
 
 /// Where a currency symbol and a minus sign sit beside an amount.
 #[derive(Debug, PartialEq, Eq)]
-struct CurrencyForm {
-    positive: Affix,
-    negative: Affix,
+pub(super) struct CurrencyForm {
+    pub(super) positive: Affix,
+    pub(super) negative: Affix,
 }
 
 /// What CLDR says one locale writes numbers and dates in. The records live
 /// in the generated [`table`] alone.
 #[derive(Debug, PartialEq, Eq)]
-struct LocaleData {
+pub(super) struct LocaleData {
     /// The tag, lowercased: a language, or a language and a region.
-    tag: &'static str,
+    pub(super) tag: &'static str,
     /// The mark between the whole and the fraction.
-    decimal: char,
+    pub(super) decimal: char,
     /// The mark between groups of three digits.
-    group: char,
+    pub(super) group: char,
     /// Whether a whole of four digits groups (CLDR's minimum grouping).
-    four_digits: Grouping,
-    currency: CurrencyForm,
-    short: ShortDate,
-    long: &'static [LongPart],
-    names: CalendarNames,
+    pub(super) four_digits: Grouping,
+    pub(super) currency: CurrencyForm,
+    pub(super) short: ShortDate,
+    pub(super) long: &'static [LongPart],
+    pub(super) names: CalendarNames,
 }
 
 /// The CLDR currency placeholder.
@@ -542,10 +524,6 @@ fn is_group_mark(data: &LocaleData, c: char) -> bool {
     }
 }
 
-/// Whether a number groups the digits of its whole part. The type is
-/// `ambre-core`'s, so a stored cell style and an office codec name it too.
-pub use ambre_core::mode::Grouping;
-
 /// Whether a typed numeric date could read as another one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DateAmbiguity {
@@ -674,298 +652,4 @@ fn region_subtag(tag: &Validated<LangTag>) -> Option<String> {
                 || (subtag.len() == 3 && subtag.bytes().all(|b| b.is_ascii_digit()))
         })
         .map(str::to_ascii_lowercase)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn locale(text: &str) -> DocumentLocale {
-        DocumentLocale::parse(text).unwrap()
-    }
-
-    fn day(d: u8) -> Bounded<MonthDay> {
-        Bounded::new(d).unwrap()
-    }
-
-    fn month(m: i64) -> Bounded<Month> {
-        Bounded::<Month>::numbered(m).unwrap()
-    }
-
-    /// `LOCALE-002`, `LOCALE-010`: a well-formed tag parses as written, and
-    /// any other text is refused, the empty one included.
-    #[test]
-    fn a_locale_is_a_well_formed_tag_or_refused() {
-        assert_eq!(locale("fr-CA").as_str(), Some("fr-CA"));
-        for text in ["", "fr_FR", "french!", "-", "en--us"] {
-            assert_eq!(DocumentLocale::parse(text), Err(LocaleError), "{text:?}");
-        }
-        assert_eq!(
-            DocumentLocale::from_register(Some("fr_FR")),
-            DocumentLocale::NONE
-        );
-        assert_eq!(DocumentLocale::from_register(None), DocumentLocale::NONE);
-        assert_eq!(DocumentLocale::from_register(Some("de")), locale("de"));
-    }
-
-    /// A region CLDR prints on Letter takes Letter, and any
-    /// other tag, a bare language or no language takes A4.
-    #[test]
-    fn a_letter_region_prints_on_letter_and_any_other_on_a4() {
-        for tag in ["en-US", "fr-CA", "es-MX", "en-PH"] {
-            assert!(locale(tag).uses_letter_paper(), "{tag}");
-        }
-        for tag in ["en", "en-GB", "fr-FR", "de", "zh-Hant-TW", "es-419"] {
-            assert!(!locale(tag).uses_letter_paper(), "{tag}");
-        }
-        assert!(!DocumentLocale::NONE.uses_letter_paper());
-    }
-
-    /// `LOCALE-011`, `LOCALE-013`: the request wins, then the document, then
-    /// none, carried as none.
-    #[test]
-    fn resolution_takes_the_request_then_the_document_then_none() {
-        let (fr, en) = (locale("fr"), locale("en"));
-        assert_eq!(resolve(Some(&en), &fr), en);
-        assert_eq!(resolve(None, &fr), fr);
-        assert_eq!(resolve(Some(&DocumentLocale::NONE), &fr), fr);
-        assert_eq!(resolve(None, &DocumentLocale::NONE), DocumentLocale::NONE);
-        assert!(resolve(None, &DocumentLocale::NONE).forms().is_neutral());
-    }
-
-    /// `LOCALE-015`, `LOCALE-016`: three conventions, and a reader who picked
-    /// none sees the document's locale and types in their own.
-    #[test]
-    fn each_convention_picks_the_locale_of_each_half() {
-        let (doc, own) = (locale("en"), locale("fr"));
-        let reader = |convention| ReaderLocale {
-            own: own.clone(),
-            convention,
-        };
-        let halves = |convention| {
-            let r = reader(convention);
-            (r.shown(&doc).clone(), r.typed(&doc).clone())
-        };
-        assert_eq!(
-            halves(NumberConvention::Document),
-            (doc.clone(), doc.clone())
-        );
-        assert_eq!(
-            halves(NumberConvention::TypeMine),
-            (doc.clone(), own.clone())
-        );
-        assert_eq!(
-            halves(NumberConvention::AllMine),
-            (own.clone(), own.clone())
-        );
-        assert_eq!(
-            ReaderLocale::default().convention,
-            NumberConvention::TypeMine
-        );
-        assert_eq!(
-            halves(ReaderLocale::default().convention),
-            halves(NumberConvention::TypeMine)
-        );
-    }
-
-    /// `LOCALE-021`: only a reader shown another locale than the document's
-    /// is told so.
-    #[test]
-    fn a_reader_shown_another_locale_is_told() {
-        let doc = locale("en");
-        let reader = |own: &str, convention| ReaderLocale {
-            own: locale(own),
-            convention,
-        };
-        assert!(reader("fr", NumberConvention::AllMine).shows_another(&doc));
-        assert!(!reader("en", NumberConvention::AllMine).shows_another(&doc));
-        assert!(!reader("fr", NumberConvention::TypeMine).shows_another(&doc));
-        assert!(!reader("fr", NumberConvention::Document).shows_another(&doc));
-    }
-
-    #[test]
-    fn each_locale_writes_its_own_separators() {
-        let shown = |tag: &str| {
-            locale(tag)
-                .forms()
-                .localize("-1234567.5", Grouping::Grouped)
-        };
-        assert_eq!(shown("en"), "-1,234,567.5");
-        assert_eq!(shown("fr"), "-1\u{202f}234\u{202f}567,5");
-        assert_eq!(shown("de"), "-1.234.567,5");
-        assert_eq!(shown("de-CH"), "-1'234'567.5");
-        // Spanish groups no whole of four digits (CLDR's minimum grouping).
-        assert_eq!(
-            locale("es").forms().localize("1234.5", Grouping::Grouped),
-            "1234,5"
-        );
-        assert_eq!(
-            locale("es").forms().localize("12345.5", Grouping::Grouped),
-            "12.345,5"
-        );
-        // A region the table lacks takes its language's forms.
-        assert_eq!(shown("fr-BE"), shown("fr"));
-        assert_eq!(shown("sw"), "-1234567.5");
-        assert_eq!(
-            DocumentLocale::NONE
-                .forms()
-                .localize("-1234567.5", Grouping::Grouped),
-            "-1234567.5"
-        );
-        assert_eq!(
-            locale("fr").forms().localize("3.5", Grouping::Ungrouped),
-            "3,5"
-        );
-        assert_eq!(
-            locale("fr").forms().localize("1.5e10", Grouping::Grouped),
-            "1,5e10"
-        );
-        assert_eq!(
-            locale("fr").forms().localize("#DIV/0!", Grouping::Grouped),
-            "#DIV/0!"
-        );
-    }
-
-    /// `LOCALE-014`: a number typed in a locale's forms becomes
-    /// the canonical text, and a text that is no number there stays none.
-    #[test]
-    fn a_typed_number_reads_back_canonical() {
-        let fr = locale("fr").forms();
-        assert_eq!(fr.canonical("3,5").as_deref(), Some("3.5"));
-        assert_eq!(fr.canonical("1 234,5").as_deref(), Some("1234.5"));
-        assert_eq!(fr.canonical("-1\u{202f}234").as_deref(), Some("-1234"));
-        assert_eq!(fr.canonical("3.5").as_deref(), Some("3.5"));
-        assert_eq!(fr.canonical("12 34"), None);
-        let en = locale("en").forms();
-        assert_eq!(en.canonical("1,234.5").as_deref(), Some("1234.5"));
-        assert_eq!(en.canonical("3,5"), None);
-        let de = locale("de").forms();
-        assert_eq!(de.canonical("1.234,5").as_deref(), Some("1234.5"));
-        assert_eq!(de.canonical("2,5e3").as_deref(), Some("2.5e3"));
-        assert_eq!(de.canonical("abc"), None);
-        let swiss = locale("de-CH").forms();
-        assert_eq!(swiss.canonical("1'234.5").as_deref(), Some("1234.5"));
-        assert_eq!(swiss.canonical("1\u{2019}234.5").as_deref(), Some("1234.5"));
-        assert_eq!(NumberForms::NEUTRAL.canonical("3,5"), None);
-        assert_eq!(
-            NumberForms::NEUTRAL.canonical(" 42 ").as_deref(),
-            Some("42")
-        );
-    }
-
-    #[test]
-    fn a_localized_number_reads_back_as_the_canonical_one() {
-        for tag in [
-            "en", "en-GB", "fr", "fr-CA", "fr-CH", "de", "de-AT", "de-CH", "es", "it", "it-CH",
-            "pt", "nl",
-        ] {
-            let forms = locale(tag).forms();
-            for canonical in ["0", "3.5", "-1234567.25", "1000", "12.0001"] {
-                for grouping in [Grouping::Grouped, Grouping::Ungrouped] {
-                    let shown = forms.localize(canonical, grouping);
-                    assert_eq!(
-                        forms.canonical(&shown).as_deref(),
-                        Some(canonical),
-                        "{tag} {shown:?}"
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn a_currency_sits_where_its_locale_puts_it() {
-        let money = |tag: &str, amount: &str| {
-            let forms = locale(tag).forms();
-            forms.currency(&forms.localize(amount, Grouping::Grouped), "\u{20ac}")
-        };
-        assert_eq!(money("fr", "1234.50"), "1\u{202f}234,50\u{a0}\u{20ac}");
-        assert_eq!(money("en", "-1234.50"), "-\u{20ac}1,234.50");
-        assert_eq!(money("nl", "1234.50"), "\u{20ac}\u{a0}1.234,50");
-        assert_eq!(money("nl", "-1234.50"), "\u{20ac}\u{a0}-1.234,50");
-        assert_eq!(money("de-CH", "-1234.50"), "\u{20ac}-1'234.50");
-        assert_eq!(money("pt", "1234.50"), "\u{20ac}\u{a0}1.234,50");
-        assert_eq!(
-            NumberForms::NEUTRAL.currency("1234.50", "\u{20ac}"),
-            "1234.50 \u{20ac}"
-        );
-    }
-
-    #[test]
-    fn each_locale_orders_a_date() {
-        let date = |tag: &str| {
-            locale(tag)
-                .forms()
-                .numeric_date(Year::new(2026), month(9), day(5))
-        };
-        assert_eq!(date("en"), "9/5/2026");
-        assert_eq!(date("en-GB"), "05/09/2026");
-        assert_eq!(date("fr"), "05/09/2026");
-        assert_eq!(date("de"), "05.09.2026");
-        assert_eq!(date("fr-CA"), "2026-09-05");
-        assert_eq!(date("fr-CH"), "05.09.2026");
-        assert_eq!(date("es"), "5/9/2026");
-        assert_eq!(date("nl"), "05-09-2026");
-        assert_eq!(date("sw"), "2026-09-05");
-        let long = |tag: &str| {
-            locale(tag)
-                .forms()
-                .long_date(Year::new(2026), month(3), day(4))
-        };
-        assert_eq!(long("en"), "March 4, 2026");
-        assert_eq!(long("fr"), "4 mars 2026");
-        assert_eq!(long("de"), "4. M\u{e4}rz 2026");
-        assert_eq!(long("es"), "4 de marzo de 2026");
-        assert_eq!(long("pt"), "4 de mar\u{e7}o de 2026");
-        assert_eq!(long("sw"), "2026-03-04");
-    }
-
-    /// `LOCALE-022`: a typed date whose day and month could swap says so.
-    #[test]
-    fn a_typed_date_whose_parts_could_swap_is_flagged() {
-        let fr = locale("fr").forms();
-        let swappable = fr.typed_date("03/04/2026").unwrap();
-        assert_eq!(swappable.month, month(4));
-        assert_eq!(swappable.day, day(3));
-        assert_eq!(swappable.ambiguity, DateAmbiguity::Swappable);
-        assert_eq!(
-            fr.typed_date("13/04/2026").unwrap().ambiguity,
-            DateAmbiguity::Plain
-        );
-        let en = locale("en").forms();
-        assert_eq!(en.typed_date("3/4/2026").unwrap().month, month(3));
-        assert_eq!(en.typed_date("13/4/2026"), None);
-        assert_eq!(
-            NumberForms::NEUTRAL
-                .typed_date("2026-03-04")
-                .unwrap()
-                .ambiguity,
-            DateAmbiguity::Plain
-        );
-        assert_eq!(fr.typed_date("3,5"), None);
-        // A cut year, a mixed mark and a decimal number are no date.
-        assert_eq!(fr.typed_date("03/04/26"), None);
-        assert_eq!(fr.typed_date("03/04.2026"), None);
-        assert_eq!(locale("de").forms().typed_date("1.5"), None);
-    }
-
-    #[test]
-    fn names_follow_the_language() {
-        let names = locale("fr").forms().names().unwrap();
-        assert_eq!(names.month(month(8)), "ao\u{fb}t");
-        assert_eq!(names.weekday(Instant::<SheetDay>::new(1)), "dimanche");
-        assert!(NumberForms::NEUTRAL.names().is_none());
-    }
-
-    /// The register travels as its bare tag, and a malformed one is refused
-    /// at the decode.
-    #[test]
-    fn the_locale_travels_as_its_tag() {
-        assert_eq!(serde_json::to_string(&locale("fr")).unwrap(), "\"fr\"");
-        assert_eq!(
-            serde_json::to_string(&DocumentLocale::NONE).unwrap(),
-            "null"
-        );
-        assert!(serde_json::from_str::<DocumentLocale>("\"fr_FR\"").is_err());
-    }
 }

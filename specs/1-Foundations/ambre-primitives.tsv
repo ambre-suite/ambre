@@ -140,64 +140,64 @@ ambre-client-core | src/export_file.rs | crate::export_file | is_deceptive_chara
 ambre-client-core | src/export_file.rs | crate::export_file | clean_stem() | ret | String	free-text	the user title the name is cleaned from
 ambre-client-core | src/export_file.rs | crate::export_file | clean_stem(text) | param | &str	free-text	the user title the name is cleaned from
 ambre-client-core | src/export_file.rs | crate::export_file | ExportFilename.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-client-core | src/locale.rs | crate::locale | Affix.prefix | field | &'static str	local	the text CLDR writes before the digits of an amount, read by currency() alone
-ambre-client-core | src/locale.rs | crate::locale | Affix.suffix | field | &'static str	local	the text CLDR writes after the digits of an amount, read by currency() alone
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames.days | field | [&'static str;7]	free-text	the day names of one language, as CLDR spells them for a reader
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames.months | field | [&'static str;12]	free-text	the month names of one language, as CLDR spells them for a reader
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames::month() | ret | &'static str	free-text	a month name a reader reads, as CLDR spells it
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames::weekday() | ret | &'static str	free-text	a day name a reader reads, as CLDR spells it
-ambre-client-core | src/locale.rs | crate::locale | Digits.exponent | field | &'a str	local	the exponent of one number text as written, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.fraction | field | Option<&'a str>	local	the fraction digits of one number text, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.sign | field | &'a str	local	the sign of one number text as written, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.whole | field | String	local	the whole digits of one number text, group marks dropped, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits<'_>::join() | ret | String	local	the canonical number text the parts spell, read by canonical() and in_forms()
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::as_str() | ret | Option<&str>	newtype-inner	the tag as written, the representation the meta register stores
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::from_register(text) | param | Option<&str>	newtype-inner	the text the meta register holds, parsed into Self at once; malformed reads as none
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::is_none() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::parse(text) | param | &str	newtype-inner	the text a picker or a register spells, parsed into Self at once
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.decimal | field | char	local	CLDR's decimal mark of one locale, read through NumberForms alone
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.group | field | char	local	CLDR's group mark of one locale, read through NumberForms alone
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.tag | field | &'static str	local	the lowercased tag a record answers to, compared by NumberForms::of alone
-ambre-client-core | src/locale.rs | crate::locale | LongPart::Text.0 | field | &'static str	newtype-inner	the literal text of a CLDR long date pattern, written as it stands
-ambre-client-core | src/locale.rs | crate::locale | NO_BREAK_SPACES | const | [char;2]	generic	the two no-break spaces a CLDR group mark may be, which a typed space stands for
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::canonical() | ret | Option<String>	free-text	the canonical number text a cell stores, or none for a text that is no number
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::canonical(typed) | param | &str	free-text	what a reader typed in a cell
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency() | ret | String	free-text	an amount as a reader reads it, with its symbol
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency(amount) | param | &str	free-text	an amount already in the locale's marks, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency(symbol) | param | &str	free-text	the currency symbol a format prints
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::in_forms() | ret | Option<String>	local	the canonical number text, read by canonical() alone
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::in_forms(typed) | param | &str	local	what a reader typed, already trimmed by canonical(), its one caller
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::is_neutral() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::localize() | ret | String	free-text	a number as a reader reads it, in the locale's marks
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::localize(canonical) | param | &str	free-text	the text a cell shows before its marks; a word passes through unchanged
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::long_date() | ret | String	free-text	a date in words, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::numeric_date() | ret | String	free-text	a date in digits, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
-ambre-client-core | src/locale.rs | crate::locale | Parts.exponent | field | &'a str	local	the exponent of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts.fraction | field | Option<&'a str>	local	the fraction of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts.sign | field | &'a str	local	the sign of one number text as written
-ambre-client-core | src/locale.rs | crate::locale | Parts.whole | field | &'a str	local	the whole part of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts<'a>::of(decimal) | param | char	local	the decimal mark the text is cut at: the point, or the locale's
-ambre-client-core | src/locale.rs | crate::locale | Parts<'a>::of(text) | param | &'a str	local	the number text cut into its parts
-ambre-client-core | src/locale.rs | crate::locale | ReaderLocale::shows_another() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | SYMBOL | const | &str	generic	the CLDR currency placeholder an affix carries, replaced by the format's symbol
-ambre-client-core | src/locale.rs | crate::locale | ShortDate.mark | field | char	local	CLDR's mark between the parts of a numeric date, read by numeric_date() alone
-ambre-client-core | src/locale.rs | crate::locale | TYPOGRAPHIC_APOSTROPHE | const | char	generic	the apostrophe a reader may type where CLDR groups with the ASCII one
-ambre-client-core | src/locale.rs | crate::locale | group_digits() | ret | String	local	the digits with their group marks, read by localize() alone
-ambre-client-core | src/locale.rs | crate::locale | group_digits(digits) | param | &str	local	the whole digits of one canonical number
-ambre-client-core | src/locale.rs | crate::locale | group_digits(mark) | param | char	local	the group mark of the locale
-ambre-client-core | src/locale.rs | crate::locale | is_group_mark() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | is_group_mark(c) | param | char	local	one character a reader typed
-ambre-client-core | src/locale.rs | crate::locale | region_subtag() | ret | Option<String>	local	the lowercased region of a tag, compared with a record by NumberForms::of alone
-ambre-client-core | src/locale.rs | crate::locale | split_canonical(text) | param | &str	local	a number text, cut and checked here
-ambre-client-core | src/locale.rs | crate::locale | ungroup() | ret | Option<String>	local	the whole digits with the group marks dropped, read by in_forms() alone
-ambre-client-core | src/locale.rs | crate::locale | ungroup(whole) | param | &str	local	the whole part of a typed number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Affix.prefix | field | &'static str	local	the text CLDR writes before the digits of an amount, read by currency() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Affix.suffix | field | &'static str	local	the text CLDR writes after the digits of an amount, read by currency() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames.days | field | [&'static str;7]	free-text	the day names of one language, as CLDR spells them for a reader
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames.months | field | [&'static str;12]	free-text	the month names of one language, as CLDR spells them for a reader
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames::month() | ret | &'static str	free-text	a month name a reader reads, as CLDR spells it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames::weekday() | ret | &'static str	free-text	a day name a reader reads, as CLDR spells it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.exponent | field | &'a str	local	the exponent of one number text as written, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.fraction | field | Option<&'a str>	local	the fraction digits of one number text, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.sign | field | &'a str	local	the sign of one number text as written, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.whole | field | String	local	the whole digits of one number text, group marks dropped, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits<'_>::join() | ret | String	local	the canonical number text the parts spell, read by canonical() and in_forms()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::as_str() | ret | Option<&str>	newtype-inner	the tag as written, the representation the meta register stores
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::from_register(text) | param | Option<&str>	newtype-inner	the text the meta register holds, parsed into Self at once; malformed reads as none
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::is_none() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::parse(text) | param | &str	newtype-inner	the text a picker or a register spells, parsed into Self at once
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.decimal | field | char	local	CLDR's decimal mark of one locale, read through NumberForms alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.group | field | char	local	CLDR's group mark of one locale, read through NumberForms alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.tag | field | &'static str	local	the lowercased tag a record answers to, compared by NumberForms::of alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LongPart::Text.0 | field | &'static str	newtype-inner	the literal text of a CLDR long date pattern, written as it stands
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NO_BREAK_SPACES | const | [char;2]	generic	the two no-break spaces a CLDR group mark may be, which a typed space stands for
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::canonical() | ret | Option<String>	free-text	the canonical number text a cell stores, or none for a text that is no number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::canonical(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency() | ret | String	free-text	an amount as a reader reads it, with its symbol
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency(amount) | param | &str	free-text	an amount already in the locale's marks, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency(symbol) | param | &str	free-text	the currency symbol a format prints
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::in_forms() | ret | Option<String>	local	the canonical number text, read by canonical() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::in_forms(typed) | param | &str	local	what a reader typed, already trimmed by canonical(), its one caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::is_neutral() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::localize() | ret | String	free-text	a number as a reader reads it, in the locale's marks
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::localize(canonical) | param | &str	free-text	the text a cell shows before its marks; a word passes through unchanged
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::long_date() | ret | String	free-text	a date in words, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::numeric_date() | ret | String	free-text	a date in digits, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.exponent | field | &'a str	local	the exponent of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.fraction | field | Option<&'a str>	local	the fraction of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.sign | field | &'a str	local	the sign of one number text as written
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.whole | field | &'a str	local	the whole part of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts<'a>::of(decimal) | param | char	local	the decimal mark the text is cut at: the point, or the locale's
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts<'a>::of(text) | param | &'a str	local	the number text cut into its parts
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ReaderLocale::shows_another() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | SYMBOL | const | &str	generic	the CLDR currency placeholder an affix carries, replaced by the format's symbol
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ShortDate.mark | field | char	local	CLDR's mark between the parts of a numeric date, read by numeric_date() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | TYPOGRAPHIC_APOSTROPHE | const | char	generic	the apostrophe a reader may type where CLDR groups with the ASCII one
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits() | ret | String	local	the digits with their group marks, read by localize() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits(digits) | param | &str	local	the whole digits of one canonical number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits(mark) | param | char	local	the group mark of the locale
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | is_group_mark() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | is_group_mark(c) | param | char	local	one character a reader typed
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | region_subtag() | ret | Option<String>	local	the lowercased region of a tag, compared with a record by NumberForms::of alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | split_canonical(text) | param | &str	local	a number text, cut and checked here
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ungroup() | ret | Option<String>	local	the whole digits with the group marks dropped, read by in_forms() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ungroup(whole) | param | &str	local	the whole part of a typed number
 ambre-docx | src/error.rs | crate::error | DocxError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
-ambre-client-core | src/locale.rs | crate::locale | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
