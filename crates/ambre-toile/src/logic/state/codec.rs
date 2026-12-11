@@ -17,7 +17,7 @@ use crate::logic::connector::Connector;
 use crate::logic::interop::Limits;
 use ambre_core::id::{self, Element, Id};
 
-use crate::logic::model::{
+use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind, StrokePoint, UnitFraction,
 };
 

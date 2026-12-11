@@ -13,8 +13,8 @@ use kurbo::Point;
 
 use super::import_deck;
 use crate::logic::command::{InitContent, ToileCommand};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::interop::{ImportError, ImportRef, Limits};
-use crate::logic::model::{ElementKind, ShapeKind};
 use crate::message::ToileConstruct;
 
 fn pt(value: f32) -> PrintLength<Pt> {

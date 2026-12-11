@@ -2,8 +2,8 @@
 //! decline, and the calls still live.
 use super::read_messages;
 use super::records::{call_message, summary_of};
+use crate::logic::document::schema::{self, MessageKey, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, MessageKey, Root};
 use crate::message::{MessageAt, MessageView, MurmureEvent};
 use crate::{ChannelState, Sent};
 use ambre_bus::{ActivitySummary, Authored, Instant};
@@ -32,8 +32,9 @@ impl ChannelState {
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
         let id = Id::<Message>::mint();
-        let message = crate::logic::schema::Fields::new(
-            crate::logic::schema::root_list(doc, Root::Messages).push_container(LoroMap::new())?,
+        let message = crate::logic::document::schema::Fields::new(
+            crate::logic::document::schema::root_list(doc, Root::Messages)
+                .push_container(LoroMap::new())?,
         );
         message.insert(MessageKey::Id, id.to_string())?;
         message.insert(MessageKey::Author, author.to_string())?;

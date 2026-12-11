@@ -1,7 +1,7 @@
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::message::{ToileConstruct, ToileExport};
 use ambre_bus::interop::{InteropAnswer, InteropRequest, Outcome};
 use ambre_core::crdt::CrdtName as _;

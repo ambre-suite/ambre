@@ -163,7 +163,7 @@ asks its own previews and call rosters anew (`MURMURE-639`). A late answer finds
 does nothing (`MURMURE-640`).
 
 **Code.** `crates/ambre-murmure/src/logic/channel.rs`, `crates/ambre-murmure/src/logic/delta.rs`,
-`crates/ambre-murmure/src/logic/schema.rs`,
+`crates/ambre-murmure/src/logic/document/schema.rs`,
 `crates/ambre-murmure/src/logic/opening.rs`, `crates/ambre-bus/src/app/murmure.rs`,
 `crates/ambre-murmure/src/logic/runtime/channels.rs`.
 

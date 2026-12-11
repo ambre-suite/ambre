@@ -1,5 +1,5 @@
 use super::*;
-use crate::logic::model::ElementStyle;
+use crate::logic::document::values::ElementStyle;
 use crate::message::FontSizeChoice;
 use ambre_core::{Px, StoredBoard};
 

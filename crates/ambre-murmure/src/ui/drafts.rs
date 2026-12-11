@@ -22,7 +22,7 @@ use ambre_core::id::{Channel, Id, Message, User};
 use ambre_core::{Char, Opaque, OpaqueKind, OpaqueLength, SealedAtRest, Seq, SeqKind};
 use serde::{Deserialize, Serialize};
 
-use crate::logic::schema::Mark;
+use crate::logic::document::schema::Mark;
 use crate::ui::composer::DraftOf;
 
 /// What the shelf asks the local store to do.
@@ -287,7 +287,7 @@ mod mark_name {
     use ambre_core::crdt::CrdtName;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    use crate::logic::schema::Mark;
+    use crate::logic::document::schema::Mark;
 
     pub(super) fn serialize<S: Serializer>(mark: &Option<Mark>, out: S) -> Result<S::Ok, S::Error> {
         out.serialize_str(mark.map_or("", Mark::as_str))

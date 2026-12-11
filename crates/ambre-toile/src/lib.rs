@@ -24,10 +24,10 @@ pub use logic::command::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, End, InitContent,
     SelectionStats, ToileCommand, ToileError, ToileEvent, ToileOutcome, ToileRequest, ZTarget,
 };
-pub use logic::index::{ElementBounds, SpatialIndex, Viewport};
-pub use logic::interop::docfile::{export_ambre_plaintext, import_ambre_plaintext};
-pub use logic::model::{
+pub use logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, NodeId, PathType, Shadow, ShapeKind,
     StrokePoint,
 };
+pub use logic::index::{ElementBounds, SpatialIndex, Viewport};
+pub use logic::interop::docfile::{export_ambre_plaintext, import_ambre_plaintext};
 pub use logic::state::ToileState;

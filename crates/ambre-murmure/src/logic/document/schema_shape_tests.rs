@@ -41,17 +41,17 @@ use ambre_core::schema::{migration_peer, step_fingerprint};
 use ambre_core::{FixedBytes, Payload, PeerEntryBytes};
 use loro::{Container, ExportMode, LoroDoc, LoroValue, TextDelta, ValueOrContainer};
 
-use crate::logic::schema::{DocumentKind, MIGRATIONS, SCHEMA_VERSION};
+use crate::logic::document::schema::{DocumentKind, MIGRATIONS, SCHEMA_VERSION};
 use crate::{ChangeTarget, ChannelState, ChannelType, Listing, SpaceState, ThreadTarget};
 
 /// The frozen shapes, one section per `SCHEMA_VERSION`.
-const FROZEN: &str = include_str!("../../schema/shapes.txt");
+const FROZEN: &str = include_str!("../../../schema/shapes.txt");
 
 /// The frozen scaffolding identities, one section per `SCHEMA_VERSION`.
-const SCAFFOLD: &str = include_str!("../../schema/scaffold.txt");
+const SCAFFOLD: &str = include_str!("../../../schema/scaffold.txt");
 
 /// What each migration step writes, one section per `SCHEMA_VERSION`.
-const STEPS: &str = include_str!("../../schema/migrations.txt");
+const STEPS: &str = include_str!("../../../schema/migrations.txt");
 
 /// The call of the call message of the scenario.
 pub(crate) const SCENARIO_CALL: Id<ambre_core::id::Call> =
@@ -358,10 +358,16 @@ fn reply_in_thread(state: &mut ChannelState, segment: Id<Segment>, root: Id<Mess
 /// is read from the stored list, so a belt that breaks its body finds it.
 pub(crate) fn scenario_root(state: &ChannelState) -> Option<Id<Message>> {
     let doc = state.doc(amended(state).0.document_id())?;
-    let message = crate::logic::schema::root_list(doc, crate::logic::schema::Root::Messages)
-        .get(0)
-        .and_then(crate::logic::schema::fields_of)?;
-    let id = crate::logic::schema::string(&message, crate::logic::schema::MessageKey::Id)?;
+    let message = crate::logic::document::schema::root_list(
+        doc,
+        crate::logic::document::schema::Root::Messages,
+    )
+    .get(0)
+    .and_then(crate::logic::document::schema::fields_of)?;
+    let id = crate::logic::document::schema::string(
+        &message,
+        crate::logic::document::schema::MessageKey::Id,
+    )?;
     Id::<Message>::parse_str(&id).ok()
 }
 
@@ -570,7 +576,7 @@ pub(crate) fn section_of(
 /// mark, read from the `ALL` of its set. A name declared without a variant
 /// cannot exist, so no name escapes the belts.
 pub(crate) fn declared_keys() -> Vec<String> {
-    use crate::logic::schema::{
+    use crate::logic::document::schema::{
         AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, EntryKey, HeaderKey, Mark,
         MessageKey, Root, SegmentKey, SpaceKey,
     };
@@ -681,10 +687,10 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
     match from.get() {
         // A version 1 segment: one root, its thread and its one receipt.
         1 => {
-            use crate::logic::schema::{MessageKey, Root};
+            use crate::logic::document::schema::{MessageKey, Root};
             let doc = LoroDoc::new();
             doc.set_peer_id(SEGMENT_PEER).expect("a peer");
-            crate::logic::schema::write_header(
+            crate::logic::document::schema::write_header(
                 &doc,
                 DocumentKind::Segment,
                 Id::<ambre_core::id::Channel>::from_bytes([0x0c; 16]),
@@ -694,8 +700,8 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 1_i64)
                 .expect("version 1");
-            let root = crate::logic::schema::Fields::<MessageKey>::new(
-                crate::logic::schema::root_list(&doc, Root::Messages)
+            let root = crate::logic::document::schema::Fields::<MessageKey>::new(
+                crate::logic::document::schema::root_list(&doc, Root::Messages)
                     .push_container(loro::LoroMap::new())
                     .expect("a root"),
             );
@@ -815,14 +821,16 @@ fn a_body_stored_as_a_string_moves_the_shape() {
     let state = channel_of_every_key();
     let before = render(&shape_of(&state));
     let doc = state.doc(amended(&state).0.document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, crate::logic::schema::Root::Messages)
-        .get(0)
-        .and_then(crate::logic::schema::fields_of)
-    else {
+    let Some(message) = crate::logic::document::schema::root_list(
+        doc,
+        crate::logic::document::schema::Root::Messages,
+    )
+    .get(0)
+    .and_then(crate::logic::document::schema::fields_of) else {
         panic!("a message is a map container");
     };
     message
-        .insert(crate::logic::schema::MessageKey::Content, "flat")
+        .insert(crate::logic::document::schema::MessageKey::Content, "flat")
         .expect("overwrite");
     doc.commit();
     assert_ne!(render(&shape_of(&state)), before);

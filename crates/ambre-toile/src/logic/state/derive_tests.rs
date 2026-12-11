@@ -6,7 +6,7 @@ use crate::logic::command::{
 use loro::LoroValue;
 
 use crate::logic::command::DisplayGeom;
-use crate::logic::model::{ElementKind, ElementStyle, NodeId, ShapeKind, StrokePoint};
+use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind, StrokePoint};
 use crate::logic::state::names::ElementKey;
 use crate::logic::state::{BoardKey, ToileState};
 use ambre_core::id::{Element, Id};

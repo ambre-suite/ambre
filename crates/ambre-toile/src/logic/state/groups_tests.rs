@@ -2,7 +2,7 @@ use ambre_core::crdt::CrdtName as _;
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
-use crate::logic::model::{ElementKind, NodeId, ShapeKind};
+use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 use ambre_core::id::{Element, Id};
 
 use super::super::{Root, ToileState};

@@ -20,7 +20,7 @@ use ambre_core::id::{Element, Frame, Id};
 use super::ToileState;
 use super::codec::has_type;
 use super::names::ElementKey;
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 
 impl ToileState {
     /// Set (or clear, with `None`) a frame's auto-layout spec. A single LWW

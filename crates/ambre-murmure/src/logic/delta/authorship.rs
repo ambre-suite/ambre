@@ -2,8 +2,8 @@
 //! signer (`ambre-spec-op-authorship.md`). The reads of the peer registry and
 //! of the thread fields those rules rest on sit here too.
 
+use crate::logic::document::schema::{self, AmendmentKey, DeletedBy, Fields, MessageKey, Root};
 use crate::logic::reaction;
-use crate::logic::schema::{self, AmendmentKey, DeletedBy, Fields, MessageKey, Root};
 use crate::{Refusal, Signer};
 use ambre_core::authorship::PeerEntry;
 use ambre_core::crdt::CrdtName;

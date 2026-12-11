@@ -18,10 +18,10 @@ use loro::{
 
 use super::{ChannelState, Created, Held, Sent};
 use crate::logic::delta::{self, Arrival, Rules, Signer};
-use crate::logic::error::MurmureError;
-use crate::logic::schema::{
+use crate::logic::document::schema::{
     self, AmendmentKey, DeletedBy, DocumentKind, Fields, HeaderKey, Mark, Root, SegmentKey,
 };
+use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
 use crate::logic::session::Session;
 use crate::logic::{mention, style};
@@ -298,8 +298,11 @@ impl ChannelState {
             document_id,
             |doc| delta::import_arrivals(doc, pending.arrivals, document_id, rules),
         )?;
-        let named = schema::string(&crate::logic::schema::header(&doc), HeaderKey::Segment)
-            .and_then(|s| Id::<Segment>::parse_str(&s).ok());
+        let named = schema::string(
+            &crate::logic::document::schema::header(&doc),
+            HeaderKey::Segment,
+        )
+        .and_then(|s| Id::<Segment>::parse_str(&s).ok());
         if named != Some(segment) {
             return Err(MurmureError::ForeignSegment(document_id));
         }
@@ -420,7 +423,7 @@ impl ChannelState {
             .ok_or(MurmureError::NoAmendments(segment))?;
         let amendments = held.id;
         let (doc, session) = held.session()?;
-        let root = crate::logic::schema::root_map(doc, Root::Amendments);
+        let root = crate::logic::document::schema::root_map(doc, Root::Amendments);
         let key = message.to_string();
         let entry = Fields::<AmendmentKey>::new(match root.get(&key) {
             Some(ValueOrContainer::Container(Container::Map(entry))) => entry,
@@ -485,7 +488,7 @@ pub(super) fn entry_content(entry: &Fields<AmendmentKey>) -> Option<LoroText> {
 /// and marks it edited. A message deleted in its segment stays deleted.
 pub(super) fn overlay(amendments: &LoroDoc, messages: &mut [MessageView], channel: Id<Channel>) {
     overlay_named_threads(amendments, messages);
-    let root = crate::logic::schema::root_map(amendments, Root::Amendments);
+    let root = crate::logic::document::schema::root_map(amendments, Root::Amendments);
     if root.is_empty() {
         return;
     }
@@ -495,7 +498,7 @@ pub(super) fn overlay(amendments: &LoroDoc, messages: &mut [MessageView], channe
     {
         let Some(entry) = root
             .get(&view.id.to_string())
-            .and_then(crate::logic::schema::fields_of)
+            .and_then(crate::logic::document::schema::fields_of)
         else {
             continue;
         };
@@ -517,7 +520,7 @@ pub(super) fn overlay(amendments: &LoroDoc, messages: &mut [MessageView], channe
 /// Read each thread `amendments` records over the root that names none, a
 /// deleted one included (`MURMURE-484`). Its count waits for the thread.
 fn overlay_named_threads(amendments: &LoroDoc, messages: &mut [MessageView]) {
-    let threads = crate::logic::schema::root_map(amendments, Root::Threads);
+    let threads = crate::logic::document::schema::root_map(amendments, Root::Threads);
     if threads.is_empty() {
         return;
     }
@@ -534,7 +537,7 @@ fn overlay_named_threads(amendments: &LoroDoc, messages: &mut [MessageView]) {
 
 /// The thread `amendments` records for `root`, `None` when it records none.
 pub(super) fn recorded_thread(amendments: &LoroDoc, root: Id<Message>) -> Option<Id<Document>> {
-    let threads = crate::logic::schema::root_map(amendments, Root::Threads);
+    let threads = crate::logic::document::schema::root_map(amendments, Root::Threads);
     Id::<Document>::parse_str(&schema::string_value(threads.get(&root.to_string()))?).ok()
 }
 
@@ -561,7 +564,7 @@ pub(super) fn recorded_threads(amendments: &LoroDoc) -> Vec<(Id<Message>, Id<Doc
 /// (`MURMURE-734`), then each fresh receipt its `thread_receipts` root holds
 /// (`MURMURE-739`).
 pub(crate) fn recorded_receipts(amendments: &LoroDoc) -> Vec<ambre_bus::LinkReceipt> {
-    let receipts = crate::logic::schema::root_map(amendments, Root::Receipts);
+    let receipts = crate::logic::document::schema::root_map(amendments, Root::Receipts);
     recorded_threads(amendments)
         .into_iter()
         .filter_map(|(root, thread)| {
@@ -570,14 +573,14 @@ pub(crate) fn recorded_receipts(amendments: &LoroDoc) -> Vec<ambre_bus::LinkRece
                 ambre_core::FixedBytes::<ambre_core::Signature>::from_hex(&signature).ok()?;
             Some(ambre_bus::LinkReceipt { thread, signature })
         })
-        .chain(crate::logic::schema::fresh_receipts(amendments))
+        .chain(crate::logic::document::schema::fresh_receipts(amendments))
         .collect()
 }
 
 /// The first entry of `meta.segments` that lists `segment`.
 pub(super) fn segment_entry(meta: &LoroDoc, segment: Id<Segment>) -> Option<Fields<SegmentKey>> {
     let wanted = segment.to_string();
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     (0..list.len()).find_map(|index| {
         let entry = list.get(index).and_then(schema::fields_of::<SegmentKey>)?;
         (schema::string(&entry, SegmentKey::Document).as_deref() == Some(wanted.as_str()))
@@ -612,10 +615,10 @@ pub(crate) fn folded_amendments(meta: &LoroDoc, segment: Id<Segment>) -> Option<
 /// out (`SYNC-320`). An entry with no readable segment still names its
 /// amendments, so a malformed entry hides nothing.
 pub(super) fn named_documents(meta: &LoroDoc) -> Vec<Id<Document>> {
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut named: Vec<Id<Document>> = Vec::new();
     list.for_each(|item| {
-        let Some(entry) = crate::logic::schema::fields_of::<SegmentKey>(item) else {
+        let Some(entry) = crate::logic::document::schema::fields_of::<SegmentKey>(item) else {
             return;
         };
         let segment = schema::string(&entry, SegmentKey::Document)
@@ -634,10 +637,10 @@ pub(super) fn named_documents(meta: &LoroDoc) -> Vec<Id<Document>> {
 /// (`SYNC-321`). An entry with no readable segment is left out: no member
 /// places a root of it, so no member opens a thread its amendments record.
 pub(super) fn swept_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, Option<Id<Document>>)> {
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut entries: Vec<(Id<Segment>, Option<Id<Document>>)> = Vec::new();
     list.for_each(|item| {
-        let Some(entry) = crate::logic::schema::fields_of::<SegmentKey>(item) else {
+        let Some(entry) = crate::logic::document::schema::fields_of::<SegmentKey>(item) else {
             return;
         };
         let Some(segment) = schema::string(&entry, SegmentKey::Document)
@@ -655,10 +658,10 @@ pub(super) fn swept_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, Option<Id<Docum
 /// Every segment `meta` names an amendments document for, with that
 /// document, in list order.
 fn amendments_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, Id<Document>)> {
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut entries: Vec<(Id<Segment>, Id<Document>)> = Vec::new();
     list.for_each(|item| {
-        let Some(entry) = crate::logic::schema::fields_of(item) else {
+        let Some(entry) = crate::logic::document::schema::fields_of(item) else {
             return;
         };
         let segment = schema::string(&entry, SegmentKey::Document)

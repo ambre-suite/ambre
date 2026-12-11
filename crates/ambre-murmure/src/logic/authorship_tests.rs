@@ -15,7 +15,7 @@ use ambre_core::id::{Channel, Document, Id, User};
 use ambre_core::{DeltaBytes, FixedBytes, Payload, PeerEntryBytes, Relay, Seq};
 use loro::{Container, ExportMode, LoroDoc, LoroMap, LoroValue, ValueOrContainer, VersionVector};
 
-use crate::logic::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::{
     ChannelState, ChannelType, JSON_SCHEMA_VERSION, JsonUpdate, MurmureError, Opening,
     OpeningChannel, Refusal, Signer,
@@ -91,12 +91,12 @@ impl Member {
     }
 
     /// The first message of the active segment, to write into it.
-    fn first_message(&self) -> crate::logic::schema::Fields<MessageKey> {
+    fn first_message(&self) -> crate::logic::document::schema::Fields<MessageKey> {
         let Some(message) = self
             .doc()
             .get_list(Root::Messages.as_str())
             .get(0)
-            .and_then(crate::logic::schema::fields_of)
+            .and_then(crate::logic::document::schema::fields_of)
         else {
             panic!("a message is a map container");
         };
@@ -282,7 +282,7 @@ fn a_message_carries_the_author_who_signed_it_and_no_other() {
 
     // A message with no author names nobody, so it is no signer's either.
     let before = alice.doc().oplog_vv();
-    let bare = crate::logic::schema::Fields::<MessageKey>::new(
+    let bare = crate::logic::document::schema::Fields::<MessageKey>::new(
         alice
             .doc()
             .get_list(Root::Messages.as_str())
@@ -882,7 +882,7 @@ fn a_message_identifier_another_message_holds_is_refused() {
         .doc()
         .get_list(Root::Messages.as_str())
         .get(1)
-        .and_then(crate::logic::schema::fields_of::<MessageKey>)
+        .and_then(crate::logic::document::schema::fields_of::<MessageKey>)
     else {
         panic!("bob's message is a map");
     };
@@ -903,7 +903,7 @@ fn a_message_identifier_another_message_holds_is_refused() {
     let twice = bob.doc().oplog_vv();
     let fresh = ambre_core::id::Id::<ambre_core::id::Message>::mint().to_string();
     for _ in 0..2 {
-        let map = crate::logic::schema::Fields::<MessageKey>::new(
+        let map = crate::logic::document::schema::Fields::<MessageKey>::new(
             bob.doc()
                 .get_list(Root::Messages.as_str())
                 .push_container(LoroMap::new())
@@ -940,16 +940,16 @@ fn a_write_to_the_header_or_another_root_of_a_segment_is_refused() {
     let was = alice.everything();
     let forgeries: [&dyn Fn(&LoroDoc); 4] = [
         &|doc: &LoroDoc| {
-            crate::logic::schema::header(doc)
+            crate::logic::document::schema::header(doc)
                 .insert(
-                    crate::logic::schema::HeaderKey::Channel,
+                    crate::logic::document::schema::HeaderKey::Channel,
                     Id::<Channel>::mint().to_string(),
                 )
                 .expect("forge");
         },
         &|doc: &LoroDoc| {
-            crate::logic::schema::header(doc)
-                .delete(crate::logic::schema::HeaderKey::Kind)
+            crate::logic::document::schema::header(doc)
+                .delete(crate::logic::document::schema::HeaderKey::Kind)
                 .expect("forge");
         },
         &|doc: &LoroDoc| {

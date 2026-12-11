@@ -17,7 +17,7 @@ use crate::logic::command::{
 use crate::logic::connector::outline_meets;
 use ambre_core::id::{Connector, Document, Element, Id};
 
-use crate::logic::model::{
+use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, ShapeKind, StrokePoint, UnitFraction,
 };
 use crate::logic::stroke::smooth_stroke;
@@ -114,20 +114,20 @@ impl ToileState {
         let mut listed: HashSet<&Id<Element>> = HashSet::default();
         for node in &self.layers {
             match node {
-                crate::logic::model::NodeId::Element(id) if visible.contains(id) => {
+                crate::logic::document::values::NodeId::Element(id) if visible.contains(id) => {
                     listed.insert(id);
                     if let Some(de) = self.display_element(id) {
                         nodes.push(DisplayNode::Element(de));
                     }
                 }
-                crate::logic::model::NodeId::Connector(id) => {
+                crate::logic::document::values::NodeId::Connector(id) => {
                     if let Some(path) = meets(id)
                         && let Some(dc) = self.display_connector(id, path)
                     {
                         nodes.push(DisplayNode::Connector(dc));
                     }
                 }
-                crate::logic::model::NodeId::Element(_) => {} // culled
+                crate::logic::document::values::NodeId::Element(_) => {} // culled
             }
         }
         // An element the document holds but the order omits still paints, last,

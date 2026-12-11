@@ -15,8 +15,8 @@ use loro::LoroDoc;
 
 use crate::logic::channel::{ChannelState, live_segments};
 use crate::logic::delta::{self, Arrival, Kept, Refusal, Signer};
+use crate::logic::document::schema::{self, DocumentKind};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind};
 use crate::logic::sequence::{Order, Sequence};
 
 /// Where an opening channel stands after a document of it is ready.

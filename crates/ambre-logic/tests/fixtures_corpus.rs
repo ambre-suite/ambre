@@ -30,7 +30,7 @@ use ambre_logic::fixtures::{
 };
 use ambre_toile::ToileState;
 use ambre_toile::logic::command::{InitContent, ToileCommand};
-use ambre_toile::logic::model::{ElementKind, ShapeKind};
+use ambre_toile::logic::document::values::{ElementKind, ShapeKind};
 use ambre_trame::TrameState;
 use ambre_trame::message::TrameCommand;
 use kurbo::{Point, Size};
