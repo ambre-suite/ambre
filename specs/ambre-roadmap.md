@@ -184,7 +184,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | :--- | :--- | :--- |
 | `[ ]` The home counts only the copies of the signed-in account | MVP | the home reads which documents this device holds from the local store (`CHROME-529`), and a browser two accounts sign in to in turn keeps the copies of both. A copy sealed for the other account cannot open, yet its row could read as held while the link is down. Done when the home counts as held only a copy sealed for the account signed in, a wasm test lands copies for two accounts and shows only the signed-in one as held, and `CHROME-529` cites it |
 | `[ ]` The wasm tests of the app hold no order between them | MVP | the async wasm tests of `ambre-app` share one page, and a test that rewrites the address can run while another mounts its router: `ambre_app::shell::app_root` saw the way home keep `/prose/<id>` on three CI runs, then passed with no change. Done when the cause is proved, each test that moves the address restores it before it yields, the tests that read it no longer depend on their order, and a CI run of the wasm tier repeated ten times stays green |
-| `[ ]` A tap on a reference or a contents entry offers to go to its target | MVP | on a touch screen no modifier exists, so a tap on a cross reference or on a contents entry places the caret and follows nothing. The owner ruled on 2026-12-10 that the tap also shows a chip with a Go action. Done when `PROSE-UI-364` and `PROSE-UI-365` are `verified` |
 
 ### Murmure
 

@@ -121,6 +121,13 @@ pub enum ProseInput {
         mods: Flags<ModifierKeys>,
         now: Instant<PageLoad>,
     },
+    /// A finger tap. A touch screen has no modifier, so the tap places the
+    /// caret as a plain press does. On a cross reference or a contents entry
+    /// it also shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
+    Tap {
+        at: Point<Px<View>>,
+        now: Instant<PageLoad>,
+    },
     Drag {
         at: Point<Px<View>>,
     },
@@ -166,6 +173,11 @@ impl std::fmt::Debug for ProseInput {
                 .debug_struct("Press")
                 .field("at", at)
                 .field("mods", mods)
+                .field("now", now)
+                .finish(),
+            Self::Tap { at, now } => f
+                .debug_struct("Tap")
+                .field("at", at)
                 .field("now", now)
                 .finish(),
             Self::Drag { at } => f.debug_struct("Drag").field("at", at).finish(),
@@ -442,8 +454,19 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         // A press or a key stops the motion a flick left (`PROSE-UI-218`).
-        if matches!(input, ProseInput::Press { .. } | ProseInput::Key { .. }) {
+        if matches!(
+            input,
+            ProseInput::Press { .. } | ProseInput::Tap { .. } | ProseInput::Key { .. }
+        ) {
             self.stop_fling();
+        }
+        // The Go chip lasts until the next input that is not the end of its
+        // own tap (`PROSE-UI-364`, `PROSE-UI-365`).
+        if !matches!(
+            input,
+            ProseInput::Release | ProseInput::Drag { .. } | ProseInput::Copy(_)
+        ) {
+            self.go_to = None;
         }
         // A key or typed text leaves the picture: its handles go
         // (`PROSE-UI-241`).
@@ -521,6 +544,17 @@ impl ProseUiState {
                         }
                     }
                 }
+            }
+            ProseInput::Tap { at, now } => {
+                self.slash = None;
+                let consumed = self.press(
+                    *at,
+                    SelectionMode::from_mods(ModifierKeys::NONE),
+                    *now,
+                    send,
+                );
+                self.tap_go_chip(*at);
+                consumed
             }
             ProseInput::Drag { at } if self.drag_handle(*at).is_yes() => Consumed::Yes,
             ProseInput::Release if self.release_handle(send).is_yes() => Consumed::Yes,

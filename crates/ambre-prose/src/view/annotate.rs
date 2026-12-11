@@ -64,6 +64,22 @@ pub struct SpellingPopover {
     pub suggestions: Offered,
 }
 
+/// The chip a tap on a cross reference or a contents entry shows. Its one
+/// action, Go, follows the target as a press with the platform's modifier
+/// does (`PROSE-UI-364`, `PROSE-UI-365`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GoChip {
+    /// The piece of the reference or of the entry the tap landed on.
+    pub rect: ScreenRect,
+}
+
+/// The Go chip on screen and the target its action follows.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct GoTo {
+    target: InternalTarget,
+    chip: GoChip,
+}
+
 /// Where a comment thread's anchor starts, for the panel to line it up with.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThreadAnchor {
@@ -116,6 +132,9 @@ pub enum AnnotationIntent {
         block_id: BlockId,
         range: Span<DocChar>,
     },
+    /// Follow the target of the Go chip a tap showed (`PROSE-UI-364`,
+    /// `PROSE-UI-365`).
+    Go,
     /// Turn suggestion mode on when it is off, and off when it is on
     /// (`PROSE-UI-274`). The view knows the mode, so the chrome names none.
     ToggleSuggesting,
@@ -164,6 +183,7 @@ impl std::fmt::Debug for AnnotationIntent {
                 .field("block_id", block_id)
                 .field("range", range)
                 .finish(),
+            Self::Go => f.write_str("Go"),
             Self::ToggleSuggesting => f.write_str("ToggleSuggesting"),
             Self::Comment { text } => f
                 .debug_struct("Comment")
@@ -476,6 +496,63 @@ impl ProseUiState {
             .map(|r| InternalTarget::Reference(block, r.offset))
     }
 
+    /// A tap at a canvas point: on a cross reference or a contents entry it
+    /// shows the Go chip there. Anywhere else it shows none (`PROSE-UI-364`,
+    /// `PROSE-UI-365`).
+    pub(crate) fn tap_go_chip(&mut self, at: Point<Px<View>>) {
+        self.go_to = self.internal_target_at(at).map(|target| {
+            // A tap on the edge of a reference lands beside its glyph: the
+            // chip then sits at the tap.
+            let rect = self.target_rect(&target, at).unwrap_or(ScreenRect {
+                x0: at.x,
+                y0: at.y,
+                x1: at.x,
+                y1: at.y,
+            });
+            GoTo {
+                target,
+                chip: GoChip { rect },
+            }
+        });
+    }
+
+    /// The Go chip a tap showed, for the chrome to draw, until its action,
+    /// another input or a scroll closes it.
+    #[must_use]
+    pub fn go_chip(&self) -> Option<GoChip> {
+        self.go_to.as_ref().map(|go| go.chip)
+    }
+
+    /// The piece of a reference or of a contents entry drawn under a canvas
+    /// point, if the point is on it.
+    fn target_rect(&self, target: &InternalTarget, at: Point<Px<View>>) -> Option<ScreenRect> {
+        let page = self.page_under(at)?;
+        match target {
+            InternalTarget::Reference(block, pos) => {
+                let next = *pos + ambre_core::index::Len::<DocChar>::new(1);
+                self.span_under(*block, answered_span(*pos, next), page, at)
+            }
+            InternalTarget::Entry(entry) => {
+                let (block, toc) = self
+                    .tocs
+                    .iter()
+                    .find(|(_, toc)| toc.entries.contains(entry))?;
+                // The block draws its entries one to a line, in order: the
+                // entry is the line of its index.
+                let index = toc.entries.iter().position(|e| e == entry)?;
+                let lines = crate::toc::lines(toc);
+                let mut starts = lines.split('\n').scan(0, |start, line| {
+                    let len = line.chars().count();
+                    let span = *start..*start + len;
+                    *start += len + 1;
+                    Some(span)
+                });
+                let line = starts.nth(index)?;
+                self.span_under(*block, Span::<RunChar>::from_usize_range(line), page, at)
+            }
+        }
+    }
+
     /// Track the pointer: the suggestion under it becomes the hovered one.
     /// Answers whether that changed.
     pub fn hover(&mut self, at: Point<Px<View>>) -> bool {
@@ -602,6 +679,18 @@ impl ProseUiState {
                 self.spelling = None;
                 ProseCommand::IgnoreSpelling { block_id, range }
             }
+            // Following writes nothing: a reference asks the Logic thread
+            // where its target is, and an entry moves the view alone
+            // (`PROSE-UI-086`, `PROSE-UI-083`).
+            AnnotationIntent::Go => match self.go_to.take()?.target {
+                InternalTarget::Reference(block_id, pos) => {
+                    ProseCommand::FollowCrossRef { block_id, pos }
+                }
+                InternalTarget::Entry(entry) => {
+                    self.follow_toc_entry(&entry);
+                    return None;
+                }
+            },
             // The mode the Logic thread last reported decides the toggle.
             // Two presses before its answer ask for one mode twice, so the
             // mode never flips back unseen.

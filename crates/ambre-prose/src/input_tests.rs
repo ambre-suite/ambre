@@ -1268,17 +1268,7 @@ fn a_press_with_the_modifier_hands_the_target_over_and_moves_nothing() {
 /// and asks for nothing, as a plain press on a link does.
 #[test]
 fn a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret() {
-    let mut rig = Rig::new(&["see it here", "the target"]);
-    let (block, target) = (rig.blocks()[0], rig.blocks()[1]);
-    rig.outbox.push(ProseCommand::InsertCrossRef {
-        block_id: block,
-        pos: Pos::<DocChar>::new(4),
-        target_block_id: target,
-        kind: crate::events::CrossRefKind::CustomText("Figure".to_owned()),
-    });
-    rig.deliver();
-    rig.lay();
-    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    let (mut rig, block) = referenced();
     // The reference is one character of the run: the press lands on it.
     let at = rig.point_of(block, 4);
     let sent = rig.sent.len();
@@ -1305,6 +1295,43 @@ fn a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_care
 /// moves no view.
 #[test]
 fn a_press_with_the_modifier_follows_a_contents_entry() {
+    let (mut rig, toc) = contents();
+    let scroll = rig.ui.viewport.scroll_y;
+    let at = rig.point_of(toc, 2);
+    assert!(press_follow(&mut rig, at, false));
+    assert_eq!(
+        rig.ui.viewport.scroll_y, scroll,
+        "a plain press moves no view"
+    );
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, true));
+    assert!(
+        rig.ui.viewport.scroll_y > scroll,
+        "the heading comes to the top"
+    );
+    assert_eq!(rig.sent.len(), sent, "following sends nothing");
+}
+
+/// A paragraph with a cross reference at offset 4, its target the second
+/// paragraph, resolved and laid out.
+fn referenced() -> (Rig, BlockId) {
+    let mut rig = Rig::new(&["see it here", "the target"]);
+    let (block, target) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.outbox.push(ProseCommand::InsertCrossRef {
+        block_id: block,
+        pos: Pos::<DocChar>::new(4),
+        target_block_id: target,
+        kind: crate::events::CrossRefKind::CustomText("Figure".to_owned()),
+    });
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    (rig, block)
+}
+
+/// A table of contents at the top whose one entry reads a heading far below,
+/// laid out. Answers the block of the table.
+fn contents() -> (Rig, BlockId) {
     let body = words(400);
     let mut rig = Rig::new(&["", body.as_str()]);
     let (first, middle) = (rig.blocks()[0], rig.blocks()[1]);
@@ -1332,20 +1359,83 @@ fn a_press_with_the_modifier_follows_a_contents_entry() {
     rig.deliver();
     rig.lay();
     let (toc, _) = rig.ui.tocs.first().cloned().expect("a table of contents");
+    (rig, toc)
+}
+
+fn tap(rig: &mut Rig, (x, y): (f32, f32)) -> bool {
+    rig.input(ProseInput::Tap {
+        at: view_at(x, y),
+        now: Instant::<PageLoad>::new(0.0),
+    })
+}
+
+fn go(rig: &mut Rig) -> Option<ProseCommand> {
+    rig.ui
+        .take_intent(crate::view::annotate::AnnotationIntent::Go, Instant::new(0))
+}
+
+/// `PROSE-UI-364`: a tap on a cross reference places the caret, follows
+/// nothing, and shows the Go chip under the reference. Go asks for its
+/// target and closes the chip. A tap off every reference shows no chip.
+#[test]
+fn a_tap_on_a_reference_places_the_caret_and_its_go_chip_follows() {
+    let (mut rig, block) = referenced();
+    let sent = rig.sent.len();
+    let at = rig.point_of(block, 4);
+    assert!(tap(&mut rig, at));
+    assert_eq!(rig.caret().block_id, block, "the tap places the caret");
+    assert!(
+        !rig.sent[sent..]
+            .iter()
+            .any(|c| matches!(c, ProseCommand::FollowCrossRef { .. })),
+        "the tap follows nothing"
+    );
+    let chip = rig.ui.go_chip().expect("the chip shows");
+    assert!(
+        chip.rect.y0 <= view_at(at.0, at.1).y && view_at(at.0, at.1).y <= chip.rect.y1,
+        "the chip sits on the line of the reference"
+    );
+    assert_eq!(
+        go(&mut rig),
+        Some(ProseCommand::FollowCrossRef {
+            block_id: block,
+            pos: Pos::<DocChar>::new(4),
+        })
+    );
+    assert_eq!(rig.ui.go_chip(), None, "Go closes the chip");
+    assert_eq!(go(&mut rig), None, "with no chip, Go follows nothing");
+
+    assert!(tap(&mut rig, at));
+    assert!(rig.ui.go_chip().is_some());
+    let off = rig.point_of(block, 9);
+    assert!(tap(&mut rig, off));
+    assert_eq!(rig.ui.go_chip(), None, "a tap off the reference shows none");
+}
+
+/// `PROSE-UI-365`: a tap on a contents entry places the caret, moves no
+/// view, and shows the Go chip. Go brings the heading to the top, sends
+/// nothing and closes the chip. A key closes the chip too.
+#[test]
+fn a_tap_on_a_contents_entry_places_the_caret_and_its_go_chip_follows() {
+    let (mut rig, toc) = contents();
     let scroll = rig.ui.viewport.scroll_y;
     let at = rig.point_of(toc, 2);
-    assert!(press_follow(&mut rig, at, false));
-    assert_eq!(
-        rig.ui.viewport.scroll_y, scroll,
-        "a plain press moves no view"
-    );
+    assert!(tap(&mut rig, at));
+    assert_eq!(rig.caret().block_id, toc, "the tap places the caret");
+    assert_eq!(rig.ui.viewport.scroll_y, scroll, "the tap moves no view");
+    assert!(rig.ui.go_chip().is_some(), "the chip shows");
+    assert!(rig.key(ProseKey::Right, false, false));
+    assert_eq!(rig.ui.go_chip(), None, "a key closes the chip");
+
+    assert!(tap(&mut rig, at));
     let sent = rig.sent.len();
-    assert!(press_follow(&mut rig, at, true));
+    assert_eq!(go(&mut rig), None, "following an entry sends nothing");
     assert!(
         rig.ui.viewport.scroll_y > scroll,
         "the heading comes to the top"
     );
-    assert_eq!(rig.sent.len(), sent, "following sends nothing");
+    assert_eq!(rig.sent.len(), sent);
+    assert_eq!(rig.ui.go_chip(), None, "Go closes the chip");
 }
 
 /// `PROSE-UI-186`: a peer's `javascript:` target never reaches the host, and
