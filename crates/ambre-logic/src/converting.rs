@@ -631,78 +631,13 @@ impl LogicState {
     }
 }
 
+/// The unit tests of this module.
 #[cfg(test)]
-mod tests {
-    use super::*;
+#[path = "converting_tests.rs"]
+mod tests;
 
-    /// `ARCH-125`: the decision. An instance past the bound is renewed, one
-    /// at the bound keeps its memory, and the host, which reports no
-    /// footprint, never renews.
-    #[test]
-    fn a_logic_instance_past_the_bound_is_renewed_and_the_host_never_is() {
-        assert!(!renews(None));
-        assert!(!renews(Some(LOGIC_RESET_FOOTPRINT)));
-        assert!(renews(Some(LOGIC_RESET_FOOTPRINT.plus(Count::new(1)))));
-    }
-
-    /// `ARCH-125`: on the host the pass renews nothing, and every loaded
-    /// module stays ready for the next conversion.
-    #[test]
-    fn a_pass_on_the_host_keeps_every_loaded_module() {
-        let mut converters = Converters::default();
-        for family in [ConverterFamily::Markup, ConverterFamily::Pdf] {
-            let module = ambre_core::Payload::new(Vec::new());
-            let converter = Converter::load(family, &module).expect("the host links the engine");
-            converters
-                .slots
-                .insert(family, ConverterSlot::Ready { converter, module });
-        }
-        converters.give_back();
-        assert!(converters.ready(ConverterFamily::Markup).is_some());
-        assert!(converters.ready(ConverterFamily::Pdf).is_some());
-    }
-}
-
+/// The unit tests of this module.
 #[cfg(test)]
 #[cfg(target_arch = "wasm32")]
-mod wasm_tests {
-    use wasm_bindgen_test::wasm_bindgen_test;
-
-    use super::*;
-    use crate::converter_thread::wasm_tests::GROWS;
-
-    wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
-
-    /// `ARCH-125`: a Logic-thread instance that grew past the bound in a
-    /// conversion comes back at its first span after the pass, and still
-    /// converts. An instance under the bound keeps its memory.
-    #[wasm_bindgen_test]
-    fn a_logic_instance_grown_past_the_bound_comes_back_at_its_first_span() {
-        let module = ambre_core::Payload::new(GROWS.to_vec());
-        let converter =
-            Converter::load(ConverterFamily::Tables, &module).expect("the module loads");
-        let mut converters = Converters::default();
-        converters.slots.insert(
-            ConverterFamily::Tables,
-            ConverterSlot::Ready { converter, module },
-        );
-        let page = Count::<ambre_core::Octets>::new(64 * 1024);
-        converters.give_back();
-        assert_eq!(converters.footprint(ConverterFamily::Tables), Some(page));
-        let csv = ambre_convert::Conversion::WriteCsv {
-            records: Vec::new(),
-            delimiter: ambre_convert::CsvDelimiter::COMMA,
-        };
-        for _ in 0..2 {
-            let converter = converters
-                .ready(ConverterFamily::Tables)
-                .expect("the module stays loaded");
-            // The module answers no bytes, so the conversion is malformed:
-            // what counts is that its `run` grew the memory.
-            let _ = converter.convert(&csv);
-            assert!(renews(converter.footprint()), "the run grew the memory");
-            converters.give_back();
-            assert_eq!(converters.footprint(ConverterFamily::Tables), Some(page));
-        }
-    }
-}
+#[path = "converting_wasm_tests.rs"]
+mod wasm_tests;

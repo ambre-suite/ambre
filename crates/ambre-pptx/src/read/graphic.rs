@@ -5,11 +5,11 @@
 
 use ambre_core::{PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight};
 
+use super::frame::{Flip, Frame, Transform};
+use super::package::{DEFAULT_INSET, length, target};
+use super::state::{Context, Reader, SlideOut};
+use super::values::{name_of, paragraphs};
 use super::xml::{Element, Ns};
-use super::{
-    Context, DEFAULT_INSET, Flip, Frame, Reader, SlideOut, Transform, length, name_of, paragraphs,
-    target,
-};
 use crate::PptxError;
 use crate::model::{Geometry, Item, Line, Shape, TextAlign, TextAnchor, TextBody};
 

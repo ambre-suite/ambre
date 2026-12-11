@@ -17,7 +17,7 @@ use crate::host::DocSwitcher;
 use crate::kept::{KeptInviters, KeptPins, OpenPin};
 use crate::outbox::ShellOutbox;
 use crate::route::{self, Route};
-use crate::{ChromeStatus, Slot};
+use crate::{ChromeStatus, Hydration, Slot};
 
 /// The route binding: what a route change drives, and the route last bound.
 pub(crate) struct RouteBinding {
@@ -135,7 +135,11 @@ impl RouteBinding {
                 // the landing route. The switchboard clears `hydrating` on the
                 // matching `DocumentReady`.
                 self.chrome_status.update(|s| {
-                    s.hydrating = cur_doc.is_some();
+                    s.hydrating = if cur_doc.is_some() {
+                        Hydration::Hydrating
+                    } else {
+                        Hydration::Idle
+                    };
                     if cur_doc.is_none() {
                         s.connected = ambre_core::LinkState::Disconnected;
                     }

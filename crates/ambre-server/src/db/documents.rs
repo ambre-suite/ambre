@@ -247,7 +247,7 @@ pub async fn begin_deletion(
     sweep_due: Instant<UnixSec>,
 ) -> Result<Vec<super::DeletedChannel>, AppError> {
     let mut tx = pool.begin().await?;
-    let channels = super::channels::delete_space_channels_in(
+    let channels = super::channel_membership::delete_space_channels_in(
         &mut tx,
         Id::<Space>::from_document(*document_id),
         sweep_due,

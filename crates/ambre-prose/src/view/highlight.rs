@@ -1,0 +1,33 @@
+//! The inline highlights a block paint carries, and the span the Logic thread
+//! answered on the laid run of its block.
+
+use crate::layout::run::RunChar;
+use crate::message::DocChar;
+use ambre_core::index::{Pos, Span};
+
+/// What an inline highlight marks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HighlightKind {
+    Comment,
+    Insertion,
+    Deletion,
+    Find,
+    /// A word the dictionary does not know: a wavy underline, no fill.
+    Misspelled,
+}
+
+/// One inline highlight, on the laid run of its block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Highlight {
+    pub kind: HighlightKind,
+    pub span: Span<RunChar>,
+}
+
+/// The span `start..end` the Logic thread answered, on the laid run of its
+/// block. It answers the comments, suggestions, links, find matches and
+/// peers' positions. Those lists and the layout in force count the text it
+/// holds, so [`Pos::as_axis`] carries each end over. The local draft
+/// is not in either.
+pub(crate) const fn answered_span(start: Pos<DocChar>, end: Pos<DocChar>) -> Span<RunChar> {
+    Span::<RunChar>::new(start.as_axis::<RunChar>(), end.as_axis::<RunChar>())
+}

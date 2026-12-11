@@ -425,21 +425,29 @@ fn facts(facts: &[(&str, &str, &str)]) -> Records {
 
 /// The facts of a launcher wired as the rules ask.
 const WIRED: &[(&str, &str, &str)] = &[
-    ("logic-start", "-", "crates/ambre-app/src/lib.rs:780"),
-    ("frame-relay", "drains", "crates/ambre-app/src/lib.rs:1510"),
-    ("panic-hook", "latched", "crates/ambre-app/src/lib.rs:475"),
+    ("logic-start", "-", "crates/ambre-app/src/launcher.rs:780"),
+    (
+        "frame-relay",
+        "drains",
+        "crates/ambre-app/src/launcher.rs:1510",
+    ),
+    (
+        "panic-hook",
+        "latched",
+        "crates/ambre-app/src/launcher.rs:475",
+    ),
     (
         "worker-error",
         "latched",
         "crates/ambre-app/src/platform.rs:371",
     ),
-    ("ui-queue", "-", "crates/ambre-app/src/lib.rs:507"),
-    ("outbox-move", "-", "crates/ambre-app/src/lib.rs:512"),
-    ("outbox-flush", "-", "crates/ambre-app/src/lib.rs:1056"),
+    ("ui-queue", "-", "crates/ambre-app/src/launcher.rs:507"),
+    ("outbox-move", "-", "crates/ambre-app/src/launcher.rs:512"),
+    ("outbox-flush", "-", "crates/ambre-app/src/launcher.rs:1056"),
     (
         "outbox-take_refusal",
         "-",
-        "crates/ambre-app/src/lib.rs:1271",
+        "crates/ambre-app/src/launcher.rs:1271",
     ),
 ];
 

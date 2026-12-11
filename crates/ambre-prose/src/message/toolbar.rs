@@ -1,0 +1,121 @@
+//! The values the toolbar shows and sets for a selection: the mark actions,
+//! the tri-state of a mark, and the paragraph kinds
+//! (`features/ambre-spec-prose-toolbar.md`).
+
+use super::HeadingLevel;
+use super::block::ListStyle;
+use super::paragraph::{Align, LineHeight};
+use ambre_core::{PrintLength, Pt};
+
+/// What a format command does to one presence mark over a selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkAction {
+    Remove,
+    Apply,
+}
+
+/// One formatting control's state over a selection
+/// (`features/ambre-spec-prose-toolbar.md section 3`).
+///
+/// Three states, not two: a selection formatted in part is neither on nor
+/// off (`PROSE-UI-096`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TriState {
+    #[default]
+    Off,
+    On,
+    Mixed,
+}
+
+/// One default font of the document, and the family it takes
+/// (`PROSE-UI-261`, `PROSE-UI-266`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DefaultFont {
+    /// The font of every block no mark and no block type sets.
+    Body(ambre_core::FontFamily),
+    /// The font of every heading. `None` makes the headings follow the
+    /// body font again.
+    Heading(Option<ambre_core::FontFamily>),
+}
+
+/// What a paragraph is, as the paragraph style control names it
+/// (`features/ambre-spec-prose-toolbar.md section 3`).
+///
+/// A quote is a paragraph under the built-in `quote` style, never a block
+/// type of its own (`ambre-spec-prose-schema.md section 5`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParagraphKind {
+    /// A plain paragraph, under no named style.
+    Body,
+    /// A heading of one level.
+    Heading(HeadingLevel),
+    /// A paragraph under the built-in `quote` style.
+    Quote,
+    /// A list item of one marker.
+    List(ListStyle),
+}
+
+/// Which way an indent control moves the blocks of a selection
+/// (`PROSE-UI-267`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IndentStep {
+    /// One level out, or one step to the left.
+    Out,
+    /// One level in, or one step to the right.
+    In,
+}
+
+/// The value of each property over a selection, as the context panel reads
+/// it (`CHROME-210`). A property the selection holds two values of reads
+/// mixed. An absent mark reads as `None`: the block or the document decides.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectionValues {
+    pub font_family: ambre_commands::Reading<Option<ambre_core::FontFamily>>,
+    pub font_size: ambre_commands::Reading<Option<ambre_core::FontSize>>,
+    pub color: ambre_commands::Reading<Option<ambre_core::Rgba>>,
+    pub highlight: ambre_commands::Reading<Option<ambre_core::Rgba>>,
+    pub align: ambre_commands::Reading<Align>,
+    /// `None` is the document default.
+    pub line_height: ambre_commands::Reading<Option<LineHeight>>,
+    pub indent_left: ambre_commands::Reading<PrintLength<Pt>>,
+    pub indent_first: ambre_commands::Reading<PrintLength<Pt>>,
+    /// `None` for a block the paragraph style control does not name: a code
+    /// block, a table cell's own structure.
+    pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
+}
+
+impl Default for SelectionValues {
+    /// What an empty selection of a fresh paragraph reads.
+    fn default() -> Self {
+        use ambre_commands::Reading::Uniform;
+        Self {
+            font_family: Uniform(None),
+            font_size: Uniform(None),
+            color: Uniform(None),
+            highlight: Uniform(None),
+            align: Uniform(Align::Left),
+            line_height: Uniform(None),
+            indent_left: Uniform(PrintLength::<Pt>::ZERO),
+            indent_first: Uniform(PrintLength::<Pt>::ZERO),
+            kind: Uniform(Some(ParagraphKind::Body)),
+        }
+    }
+}
+
+/// The marks a selection carries, one state per control of the format bar
+/// (`PROSE-UI-054`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ActiveMarks {
+    pub bold: TriState,
+    pub italic: TriState,
+    pub underline: TriState,
+    pub strikethrough: TriState,
+    pub code: TriState,
+    pub superscript: TriState,
+    pub subscript: TriState,
+    /// The address, when the whole selection carries one link and the same
+    /// one.
+    pub link: Option<ambre_core::LinkUrl>,
+    /// The value of each property the context panel edits.
+    pub values: SelectionValues,
+}

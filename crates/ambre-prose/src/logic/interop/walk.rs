@@ -1,0 +1,427 @@
+//! The walk: the document read into the intermediate form, once for every
+//! writer (`PROSE-IO-046`).
+
+use super::build::cell_styled;
+use crate::doc::{self, StoredLevel};
+use crate::events::{AnchorState, ProseEvent, ProseOutcome, SuggestionKind};
+use crate::interop::{
+    Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
+    IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
+    ProseIr, Referencing,
+};
+use crate::logic::ProseState;
+use crate::logic::tables::Grid;
+use crate::logic::text::{MarkedRun, body_span, marked_runs};
+use crate::mark::MarkRoot;
+use crate::message::{
+    BlockType, ExportFormat, FootnoteCall, HeadingLevel, InteropError, ListStyle, OrderedStyle,
+};
+use crate::{comment, suggest};
+use ambre_bus::interop::{Direction, InteropAnswer, Steps};
+use ambre_core::Flag as _;
+use ambre_core::id::{Comment, Footnote, Id, Suggestion};
+use ambre_core::index::Pos;
+use ambre_core::{Count, Ordinal};
+use loro::{LoroValue, TreeID};
+use std::collections::HashMap;
+
+/// The document's alignment for the form's.
+pub(in crate::logic) const fn image_align(
+    align: ambre_prose_form::IrImageAlign,
+) -> crate::message::ImageAlign {
+    match align {
+        ambre_prose_form::IrImageAlign::Block => crate::message::ImageAlign::Block,
+        ambre_prose_form::IrImageAlign::Left => crate::message::ImageAlign::Left,
+        ambre_prose_form::IrImageAlign::Right => crate::message::ImageAlign::Right,
+        ambre_prose_form::IrImageAlign::Center => crate::message::ImageAlign::Center,
+    }
+}
+
+/// A picture of the document as the form holds it, with the bytes the
+/// export fetched. One the media flow did not answer goes out without, and
+/// the writer puts a placeholder in its place (`PROSE-IO-008`).
+fn ir_image(record: &crate::picture::ImageRecord, maps: &WalkMaps) -> ambre_prose_form::IrImage {
+    let pt = |px: ambre_core::Px<ambre_core::Doc>| {
+        ambre_core::PrintLength::<ambre_core::Pt>::new(px.get() * 72.0 / 96.0)
+    };
+    let bytes = record
+        .address
+        .as_ref()
+        .and_then(|address| maps.pictures.get(address))
+        .and_then(|data| {
+            Some(ambre_prose_form::IrImageBytes {
+                format: crate::picture::file_format(data)?,
+                data: data.clone().into_role(),
+            })
+        });
+    ambre_prose_form::IrImage {
+        alt: record.alt.clone(),
+        caption: record.caption.clone(),
+        align: match record.align {
+            crate::message::ImageAlign::Block => ambre_prose_form::IrImageAlign::Block,
+            crate::message::ImageAlign::Left => ambre_prose_form::IrImageAlign::Left,
+            crate::message::ImageAlign::Right => ambre_prose_form::IrImageAlign::Right,
+            crate::message::ImageAlign::Center => ambre_prose_form::IrImageAlign::Center,
+        },
+        width: pt(record.size.width),
+        height: pt(record.size.height),
+        address: record.address.clone(),
+        bytes,
+    }
+}
+
+fn ir_list_style(style: ListStyle) -> IrListStyle {
+    match style {
+        ListStyle::Bullet => IrListStyle::Bullet,
+        ListStyle::Todo(done) => IrListStyle::Todo(done),
+        ListStyle::Ordered(ordered) => IrListStyle::Ordered(match ordered {
+            OrderedStyle::Decimal => IrOrderedStyle::Decimal,
+            OrderedStyle::LowerAlpha => IrOrderedStyle::LowerAlpha,
+            OrderedStyle::UpperAlpha => IrOrderedStyle::UpperAlpha,
+            OrderedStyle::LowerRoman => IrOrderedStyle::LowerRoman,
+            OrderedStyle::UpperRoman => IrOrderedStyle::UpperRoman,
+        }),
+    }
+}
+
+/// What the walk reads beside a run: the ordinal of each footnote, and the
+/// place of each thread and each suggestion in the form.
+#[derive(Default)]
+pub(in crate::logic) struct WalkMaps {
+    /// The bytes of each picture the export asked the media flow for, by
+    /// address (`PROSE-IO-007`).
+    pub(in crate::logic) pictures: HashMap<
+        ambre_core::Validated<ambre_core::ContentHash>,
+        ambre_core::Payload<ambre_core::MediaBytes>,
+    >,
+    notes: HashMap<Id<Footnote>, Ordinal<FootnoteCall>>,
+    threads: HashMap<Id<Comment>, Pos<IrThread>>,
+    suggestions: HashMap<Id<Suggestion>, Pos<IrChange>>,
+}
+
+/// A walk of the document into the form, between two slices of an export
+/// (`PROSE-IO-048`). Nothing writes the document while it runs
+/// (`PROSE-IO-100`), so the top-level blocks read at its start stay the ones
+/// it walks.
+pub(in crate::logic) struct Walk {
+    /// The form so far: every block walked, and all but the blocks.
+    pub(in crate::logic) ir: ProseIr,
+    pub(in crate::logic) maps: WalkMaps,
+    /// The top-level blocks left to walk, in document order.
+    roots: std::vec::IntoIter<TreeID>,
+    /// How many top-level blocks the walk read.
+    walked: Count<Steps>,
+}
+
+impl Walk {
+    /// How many top-level blocks the walk read.
+    pub(in crate::logic) const fn walked(&self) -> Count<Steps> {
+        self.walked
+    }
+
+    /// How many top-level blocks the walk reads in all.
+    pub(in crate::logic) fn total(&self) -> Count<Steps> {
+        self.walked.plus(Count::<Steps>::of(self.roots.len()))
+    }
+}
+
+/// Read the stored value of the look mark `root` into `look`. Answers
+/// whether it read.
+fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
+    let LoroValue::String(raw) = value else {
+        return false;
+    };
+    let raw = raw.as_str();
+    match root {
+        MarkRoot::Ink => look.color = crate::mark::parse_color(raw).ok(),
+        MarkRoot::Highlight => look.background = crate::mark::parse_color(raw).ok(),
+        MarkRoot::FontSize => look.font_size = crate::mark::read_font_size(raw),
+        MarkRoot::FontFamily => look.font_family = Some(ambre_core::FontFamily::from_label(raw)),
+        _ => return false,
+    }
+    match root {
+        MarkRoot::Ink => look.color.is_some(),
+        MarkRoot::Highlight => look.background.is_some(),
+        MarkRoot::FontSize => look.font_size.is_some(),
+        _ => true,
+    }
+}
+
+/// A run of the document as the form holds it.
+fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
+    let mut out = IrRun::plain(run.text);
+    for (key, value) in run.marks {
+        if let Some((kind, id)) = suggest::of_key(key.as_str()) {
+            let at = maps.suggestions.get(&id).copied();
+            match kind {
+                SuggestionKind::Insertion => out.insertion = out.insertion.or(at),
+                SuggestionKind::Deletion => out.deletion = out.deletion.or(at),
+            }
+            continue;
+        }
+        let on = !matches!(value, LoroValue::Null | LoroValue::Bool(false));
+        if !on {
+            continue;
+        }
+        match key.root() {
+            "b" => out.bold = ambre_core::Weight::Bold,
+            "i" => out.italic = ambre_core::Slant::Italic,
+            "u" => out.underline = ambre_core::Underline::Underlined,
+            "s" => out.strikethrough = ambre_core::Strikethrough::Struck,
+            "sup" => out.superscript = crate::mark::Superscript::Raised,
+            "sub" => out.subscript = crate::mark::Subscript::Lowered,
+            "c" => out.code = crate::mark::InlineCode::Code,
+            "a" => {
+                if let LoroValue::String(url) = value {
+                    out.link = Some(ambre_core::LinkUrl::new(url.to_string()));
+                }
+            }
+            "fg" | "bg" | "fs" | "ff" => {
+                // A value the walk cannot read is a look the form flags
+                // and carries no value of (`PROSE-IO-087`).
+                if !MarkRoot::of(&key).is_some_and(|root| read_look(&mut out.look, root, &value)) {
+                    out.styled = OwnStyle::Styled;
+                }
+            }
+            "cm" => {
+                if let LoroValue::String(id) = value
+                    && let Ok(id) = Id::<Comment>::parse_str(&id)
+                    && let Some(at) = maps.threads.get(&id)
+                    && !out.comments.contains(at)
+                {
+                    out.comments.push(*at);
+                }
+            }
+            "ref" => out.cross_ref = Referencing::Reference,
+            "fn" => {
+                if let LoroValue::String(id) = value
+                    && let Ok(id) = Id::<Footnote>::parse_str(&id)
+                {
+                    out.footnote_ref = maps.notes.get(&id).copied();
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+impl ProseState {
+    /// The document as the intermediate form, the one walk every writer
+    /// reads (`PROSE-IO-046`). It writes nothing (`PROSE-IO-017`). An export
+    /// runs the same walk one slice per pass, through [`Self::walk_start`]
+    /// and [`Self::walk_roots`] (`PROSE-IO-048`).
+    #[cfg(test)]
+    pub(crate) fn walk(&self) -> ProseIr {
+        let mut walk = self.walk_start();
+        let left = walk.total().minus(walk.walked());
+        self.walk_roots(&mut walk, left);
+        walk.ir
+    }
+
+    /// Start the walk: the annotations, the footnotes and the meta, then the
+    /// top-level blocks left to walk.
+    pub(in crate::logic) fn walk_start(&self) -> Walk {
+        let tree = doc::blocks(&self.doc);
+        let (comments, suggestions, mut maps) = self.walk_annotations();
+        maps.notes = crate::note::ordinals(&self.doc, &self.roots)
+            .into_iter()
+            .collect();
+        let bands = doc::read_bands(&self.doc, &self.roots);
+        let mut footnotes = Vec::new();
+        for (id, ordinal) in crate::note::ordinals(&self.doc, &self.roots) {
+            if let Some(body) = crate::note::body(&self.doc, &self.roots, &id) {
+                let runs = marked_runs(&body, body_span(&body))
+                    .into_iter()
+                    .map(|run| ir_run(run, &maps))
+                    .collect();
+                footnotes.push(IrFootnote { ordinal, runs });
+            }
+        }
+        let title = doc::read_title(&self.doc, &self.roots);
+        let roots = doc::roots(&tree);
+        Walk {
+            ir: ProseIr {
+                meta: IrMeta {
+                    title: (!title.is_empty()).then_some(title),
+                    paged: Paging::Paged,
+                    bands: Banding::from_bool(
+                        bands.header_enabled.is_on() || bands.footer_enabled.is_on(),
+                    ),
+                },
+                blocks: Vec::with_capacity(roots.len()),
+                footnotes,
+                comments,
+                suggestions,
+            },
+            maps,
+            roots: roots.into_iter(),
+            walked: Count::ZERO,
+        }
+    }
+
+    /// Walk at most `room` top-level blocks of `walk`, each with what it
+    /// nests. Answers how many it walked.
+    pub(in crate::logic) fn walk_roots(&self, walk: &mut Walk, room: Count<Steps>) -> Count<Steps> {
+        let tree = doc::blocks(&self.doc);
+        let Walk {
+            ir,
+            maps,
+            roots,
+            walked,
+        } = walk;
+        let ids: Vec<TreeID> = roots.by_ref().take(room.get() as usize).collect();
+        ir.blocks.extend(
+            ids.iter()
+                .filter_map(|id| self.walk_block(&tree, *id, maps)),
+        );
+        let taken = Count::<Steps>::of(ids.len());
+        *walked = walked.plus(taken);
+        taken
+    }
+
+    /// The threads a mark still anchors, and the pending suggestions, as the
+    /// form lists them, and the place of each by its id. An orphaned thread
+    /// anchors on no text, so no format could place it.
+    fn walk_annotations(&self) -> (Vec<IrComment>, Vec<IrSuggestion>, WalkMaps) {
+        let mut maps = WalkMaps::default();
+        let comments = comment::threads(&self.doc, &self.roots)
+            .into_iter()
+            .filter(|thread| thread.orphaned == AnchorState::Anchored)
+            .enumerate()
+            .map(|(at, thread)| {
+                maps.threads
+                    .insert(thread.comment_id, Pos::<IrThread>::from_usize(at));
+                IrComment {
+                    resolved: thread.resolved,
+                    replies: thread
+                        .replies
+                        .into_iter()
+                        .map(|reply| IrReply {
+                            author: reply.author,
+                            created_at: Some(reply.created_at),
+                            text: reply.text,
+                        })
+                        .collect(),
+                }
+            })
+            .collect();
+        let suggestions = suggest::pending(&self.doc, &self.roots)
+            .into_iter()
+            .enumerate()
+            .map(|(at, suggestion)| {
+                maps.suggestions
+                    .insert(suggestion.suggestion_id, Pos::<IrChange>::from_usize(at));
+                IrSuggestion {
+                    kind: suggestion.kind,
+                    author: suggestion.author,
+                    date: None,
+                }
+            })
+            .collect();
+        (comments, suggestions, maps)
+    }
+
+    fn walk_children(
+        &self,
+        tree: &loro::LoroTree,
+        parent: Option<TreeID>,
+        maps: &WalkMaps,
+    ) -> Vec<IrBlock> {
+        let ids = match parent {
+            None => doc::roots(tree),
+            Some(parent) => doc::children_of(tree, Some(parent)),
+        };
+        ids.into_iter()
+            .filter_map(|id| self.walk_block(tree, id, maps))
+            .collect()
+    }
+
+    fn walk_block(&self, tree: &loro::LoroTree, id: TreeID, maps: &WalkMaps) -> Option<IrBlock> {
+        let runs = || -> Vec<IrRun> {
+            self.body_of(&id)
+                .map(|body| {
+                    marked_runs(&body, body_span(&body))
+                        .into_iter()
+                        .map(|run| ir_run(run, maps))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Some(match doc::block_type_of(tree, &id)? {
+            BlockType::Paragraph => IrBlock::Paragraph {
+                styled: OwnStyle::from_bool(
+                    !doc::read_paragraph_style(tree, &id).is_empty()
+                        || doc::style_of(tree, &id).is_some_and(|style| {
+                            doc::BuiltInStyle::of(&style) != Some(doc::BuiltInStyle::Body)
+                        }),
+                ),
+                runs: runs(),
+            },
+            // The stored level, unclamped (`PROSE-FEAT-091`).
+            BlockType::Heading => IrBlock::Heading {
+                level: doc::heading_level_of(tree, &id)
+                    .unwrap_or(StoredLevel::of(HeadingLevel::H1)),
+                runs: runs(),
+            },
+            BlockType::ListItem => IrBlock::ListItem {
+                style: ir_list_style(doc::list_style_of(tree, &id).unwrap_or(ListStyle::Bullet)),
+                runs: runs(),
+                children: self.walk_children(tree, Some(id), maps),
+            },
+            BlockType::CodeBlock => IrBlock::CodeBlock {
+                lang: self.code_lang_of(&crate::events::block_id(id)),
+                text: self.body_of(&id).map(|b| b.to_string()).unwrap_or_default(),
+            },
+            BlockType::Table => {
+                let grid = Grid::read(tree, &id)?;
+                IrBlock::Table {
+                    merged: Merging::from_bool(!doc::regions(tree, &id).is_empty()),
+                    rows: grid
+                        .cells
+                        .iter()
+                        .map(|cells| IrTableRow {
+                            cells: cells
+                                .iter()
+                                .map(|cell| IrTableCell {
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    blocks: self.walk_children(tree, Some(*cell), maps),
+                                })
+                                .collect(),
+                        })
+                        .collect(),
+                }
+            }
+            BlockType::TableRow | BlockType::TableCell => return None,
+            BlockType::Image => IrBlock::Image(Box::new(ir_image(
+                &crate::picture::read_image(tree, &id)?,
+                maps,
+            ))),
+            BlockType::PageBreak => IrBlock::PageBreak,
+            BlockType::HRule => IrBlock::HRule,
+            BlockType::Toc => IrBlock::Toc,
+        })
+    }
+
+    /// An export that reaches the view command path. Each format a module
+    /// writes runs in [`Self::handle_conversion`] once the Logic dispatcher
+    /// loaded its module, so one that arrives here had none.
+    pub(in crate::logic) fn export_document(&self, format: ExportFormat) -> ProseOutcome {
+        match format {
+            // The native file is the Logic dispatcher's (`PROSE-IO-028`).
+            ExportFormat::Ambre => {
+                Self::err_write(doc::WriteError::Refused(doc::RefusalCause::FileByLogic))
+            }
+            ExportFormat::Markdown(_)
+            | ExportFormat::Html(_)
+            | ExportFormat::Word(_)
+            | ExportFormat::OpenDocument(_)
+            | ExportFormat::Pdf(_) => {
+                ProseOutcome::display_only(vec![ProseEvent::Interop(InteropAnswer::failed(
+                    Direction::Export,
+                    InteropError::Stopped(ambre_core::StopCause::ConverterUnavailable),
+                ))])
+            }
+        }
+    }
+}

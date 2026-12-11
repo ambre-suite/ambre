@@ -136,7 +136,7 @@ one value in the `murmure` section of the settings (`MURMURE-723`). Until the se
 exists, a fold lasts the page. The head names itself and carries its expanded state
 (`MURMURE-725`).
 
-**Code.** the fold is `crates/ambre-murmure/src/ui/sidebar.rs`. The rest is not built.
+**Code.** the fold is `crates/ambre-murmure/src/ui/sidebar/folds.rs`. The rest is not built.
 
 ---
 

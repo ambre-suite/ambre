@@ -770,7 +770,7 @@ sync, under its own key (`MURMURE-709`).
 | File | Holds |
 |---|---|
 | `crates/ambre-murmure/src/logic/call.rs` | the call of a message, its end and who is in it |
-| `crates/ambre-murmure/src/logic/delta.rs` | the check of an end under the key of its writer |
+| `crates/ambre-murmure/src/logic/delta/authorship.rs` | the check of an end under the key of its writer |
 | `crates/ambre-murmure/src/logic/runtime/calls.rs` | the start, the end and the asks of a channel |
 | `crates/ambre-sync/src/call_roster.rs` | the ask of the relay and the check of each signed join |
 | `crates/ambre-server/src/routes/calls.rs` | the answer of the relay to an ask |
@@ -783,7 +783,7 @@ sync, under its own key (`MURMURE-709`).
 | `crates/ambre-app/src/call_volumes.rs` | the volume of each element, the graph of the gain and the meter of the page |
 | `crates/ambre-murmure/src/ui/call_ring.rs` | the steps of a ring, on the page of the member and on the page of the caller |
 | `crates/ambre-app/src/call_ring.rs` | the ring of the page: its alert, its tone, its timer, and the join, the decline or the hang-up a step asks for |
-| `crates/ambre-murmure/src/ui/call_videos.rs` | the band, the grid and the tiles of the video region, the screen included, and who speaks |
+| `crates/ambre-murmure/src/ui/call_videos.rs`, `crates/ambre-murmure/src/ui/call_videos/placing.rs` | the band, the grid and the tiles of the video region, the screen included, and who speaks |
 | `crates/ambre-murmure/src/ui/call_float.rs` | when the bubble and the pill show, the corner of the bubble, its clock, its cover and the choice of its mini video |
 | `crates/ambre-app/src/call_stage.rs` | what the page shows of its call: the participants, the video of each, the level of each audio slot, and the mini video of the bubble |
 | `crates/ambre-canvas/src/video.rs` | the detached video element of each slot, which the render runtime copies |

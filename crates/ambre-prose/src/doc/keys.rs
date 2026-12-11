@@ -1,0 +1,267 @@
+//! The container names and the keys of every register
+//! (`ambre-spec-prose-schema.md section 3`).
+
+use super::Fields;
+use super::values::read_string;
+use ambre_core::crdt::CrdtName;
+
+ambre_core::crdt_names! {
+    /// The root containers a Prose document opens by name. A body is a root as
+    /// well, and [`BodyKey`] names it, since its name carries a tree id.
+    pub(crate) enum Root: ContainerName {
+        /// The document register: the schema version, the title, the stamps,
+        /// the language, the page sub-map and the band registers.
+        Meta = ambre_core::crdt::FoundationRoot::Meta.as_str(),
+        /// The block hierarchy.
+        Blocks = "blocks",
+        /// The user's own paragraph styles. The nine built-in names are
+        /// compiled in and never stored (`PROSE-093`).
+        Styles = "styles",
+        /// The comments, the suggestions and the footnotes, one entry each,
+        /// keyed by the annotation's id.
+        Annots = "annots",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of the `meta` register.
+    pub(crate) enum MetaKey: FieldKey {
+        Title = "title",
+        /// The document locale, a BCP 47 tag: the key Trame and Toile share.
+        Locale = "locale",
+        Pageless = "pageless",
+        /// The page sub-map, keyed by [`PageKey`].
+        Page = "page",
+        /// The typographic defaults sub-map, keyed by [`DefaultsKey`].
+        Defaults = "defaults",
+        /// The four band registers, each keyed by [`BandKey`].
+        Header = "header",
+        Footer = "footer",
+        HeaderFirst = "header_first",
+        FooterFirst = "footer_first",
+        /// The one setting that turns both first-page bands on
+        /// (`PROSE-FEAT-063`).
+        DifferentFirstPage = "different_first_page",
+        /// The last-modified stamp, Unix milliseconds by the clock of the peer
+        /// that wrote last (`PROSE-FEAT-066`).
+        UpdatedAt = "updated_at",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of the page sub-map, every length in millimetres.
+    pub(crate) enum PageKey: FieldKey {
+        Orientation = "orientation",
+        WidthMm = "width_mm",
+        HeightMm = "height_mm",
+        MarginTopMm = "margin_top_mm",
+        MarginBottomMm = "margin_bottom_mm",
+        MarginLeftMm = "margin_left_mm",
+        MarginRightMm = "margin_right_mm",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of the typographic defaults sub-map.
+    pub(crate) enum DefaultsKey: FieldKey {
+        FontFamily = "font_family",
+        FontSizePt = "font_size_pt",
+        /// A multiple of the font size.
+        LineHeight = "line_height",
+        /// The font of every heading. Absent means the headings follow the
+        /// body font, the version 1 rule (`PROSE-UI-266`).
+        HeadingFontFamily = "heading_font_family",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of one band register.
+    pub(crate) enum BandKey: FieldKey {
+        /// Whether a side is shown, in the header and footer registers alone.
+        Enabled = "enabled",
+        /// The band block's `TreeID`, as the string Loro prints it.
+        Block = "block_id",
+        /// The band's alignment, by name.
+        Align = "align",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of a block's node map.
+    pub(crate) enum NodeKey: FieldKey {
+        /// The block type discriminant.
+        Type = "t",
+        /// The style id: a key in `styles`, or one of the nine built-in names.
+        Style = "s",
+        /// The type-specific attribute map, keyed by [`AttrKey`].
+        Attrs = "a",
+        /// The scaffolding marker. `true` on a root paragraph a peer grew
+        /// because the tree held none, and on no other block (`PROSE-094`).
+        ///
+        /// Loro refuses to raise a tombstone, so a tree that empties cannot
+        /// re-grow the block it lost. Each peer grows one of its own, and the
+        /// merge keeps one. The marker tells a grown block from one the user
+        /// asked for, so every peer drops the surplus alike.
+        Regrown = "rg",
+        /// The hiding marker, holding the Loro peer id of the session that
+        /// deleted the block, in decimal (`PROSE-122`). A user's deletion
+        /// writes it rather than removing the node (`PROSE-118`). An undo
+        /// removes the key, and the block comes back under its own `TreeID`
+        /// with its body (`PROSE-120`).
+        Hidden = "gn",
+        /// The band marker, `true` on a block that holds a header or a
+        /// footer. Such a block is a root of the block tree kept out of the
+        /// body flow (`PROSE-006`).
+        Band = "hb",
+        /// The note marker, `true` on a block that holds a footnote's text.
+        /// Such a block is a root of the block tree kept out of the body
+        /// flow, and the note's entry names it (`PROSE-FEAT-305`).
+        Note = "nb",
+        /// The nine paragraph-style keys, flat in the node map, one key per
+        /// property (`PROSE-030`).
+        Align = "align",
+        IndentFirst = "indent_first",
+        IndentLeft = "indent_left",
+        IndentRight = "indent_right",
+        SpaceBefore = "space_before",
+        SpaceAfter = "space_after",
+        /// The line height sub-map, keyed by [`LineHeightKey`].
+        LineHeight = "line_height",
+        KeepTogether = "keep_together",
+        KeepWithNext = "keep_with_next",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The two keys of the `line_height` sub-map.
+    pub(crate) enum LineHeightKey: FieldKey {
+        Mode = "mode",
+        Value = "value",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of a block's attribute map. Each applies to some block types
+    /// alone.
+    pub(crate) enum AttrKey: FieldKey {
+        /// The heading level attribute, `1..=6`.
+        Level = "level",
+        /// The code block's language. An empty value reads as plain.
+        Lang = "lang",
+        /// A list item's marker kind: 0 bullet, 1 ordered, 2 checkbox.
+        Marker = "ls",
+        /// How an ordered item's ordinal is spelled, on an ordered item alone.
+        Spelling = "lo",
+        /// Whether a checkbox item is ticked, on a checkbox item alone.
+        Ticked = "tc",
+        /// A table's column widths in points: a movable list, one entry per
+        /// column (`PROSE-FEAT-044`). A list container rather than a value,
+        /// so a column inserted and a column resized at the same moment both
+        /// survive the merge.
+        ColWidths = "col_widths",
+        /// A table's merged regions: a map from the anchor cell's id to a
+        /// region record keyed by [`RegionKey`] (`PROSE-009`). A map
+        /// container, so two regions written at once are two keys rather than
+        /// one value overwritten.
+        Merged = "merged",
+        /// A cell's background, as `"#rrggbb"`.
+        CellBg = "bg",
+        /// The four border widths of a cell, in points.
+        EdgeTop = "bt",
+        EdgeBottom = "bb",
+        EdgeLeft = "bl",
+        EdgeRight = "br",
+        /// The border colour of a cell, as `"#rrggbb"`.
+        EdgeColor = "bc",
+        /// A cell's padding, in points.
+        Padding = "pad",
+        /// A cell's vertical alignment: 0 top, 1 middle, 2 bottom.
+        VAlign = "va",
+        /// The deepest heading level a table of contents lists, one to six.
+        MaxLevel = "max_level",
+        /// Whether a table of contents numbers its entries.
+        Numbered = "numbered",
+        /// An image's display width, in page pixels at zoom one: never the
+        /// native width of the file.
+        ImageWidth = "w",
+        /// An image's display height, as its width.
+        ImageHeight = "h",
+        /// An image's caption.
+        ImageCaption = "caption",
+        /// An image's alternative text.
+        ImageAlt = "alt",
+        /// An image's alignment, the byte of `ImageAlign`.
+        ImageAlign = "align",
+        /// The address the media flow gave an image's bytes.
+        ContentHash = "content_hash",
+    }
+}
+
+/// The attributes the schema declares and the schema scenario does not write.
+/// The images Story writes every image attribute, so none is left.
+#[cfg(test)]
+pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 0] = [];
+
+ambre_core::crdt_names! {
+    /// The keys of a merged region's record.
+    pub(crate) enum RegionKey: FieldKey {
+        /// The bottom-right cell's id.
+        Extent = "e",
+        /// The Lamport time the region was written at, which is what "the
+        /// later of two regions" reads (`PROSE-FEAT-254`).
+        Stamp = "n",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of an annotation entry. A comment, a suggestion and a
+    /// footnote each write a part of the set.
+    pub(crate) enum AnnotKey: FieldKey {
+        /// An annotation's kind, in one field of one type (`PROSE-031`).
+        Kind = "kind",
+        /// The block of a footnote's text, as the string Loro prints a
+        /// `TreeID`.
+        NoteBlock = "block_id",
+        /// The cached anchor of a comment: the block, and the span in its
+        /// offsets.
+        AnchorBlock = "anchor_block",
+        AnchorStart = "anchor_start",
+        AnchorEnd = "anchor_end",
+        /// Whether a comment thread is closed.
+        Resolved = "resolved",
+        /// A comment's list of replies, the opening one first, each keyed by
+        /// [`ReplyKey`].
+        Replies = "replies",
+        /// A suggestion's author, by display name and by id.
+        Author = "author",
+        User = "user_id",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The kinds an annotation entry declares under [`AnnotKey::Kind`], in one
+    /// field of one type (`PROSE-031`).
+    pub(crate) enum AnnotKind {
+        Comment = "comment",
+        Footnote = "footnote",
+        Suggestion = "suggestion",
+    }
+}
+
+/// The kind `entry` declares, or `None` for a word this build does not know.
+#[must_use]
+pub(crate) fn kind_of(entry: &Fields<AnnotKey>) -> Option<AnnotKind> {
+    AnnotKind::parse(&read_string(entry, AnnotKey::Kind)?)
+}
+
+ambre_core::crdt_names! {
+    /// The keys of one reply of a comment.
+    pub(crate) enum ReplyKey: FieldKey {
+        Id = "id",
+        Author = "author",
+        User = "user_id",
+        Created = "created_at",
+        /// The reply's body, a text container.
+        Text = "text",
+    }
+}

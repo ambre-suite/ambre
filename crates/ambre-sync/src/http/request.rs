@@ -1,0 +1,434 @@
+//! Each helper sends one request through a transport, checks the answer
+//! and reads its body. A helper under the session renews the pair and
+//! replays the request once when the relay refuses the access token.
+
+use super::*;
+
+/// The error a refused answer reads as, or `Ok` for a success. The relay's
+/// code is read from the body only on the statuses that may carry one.
+pub(super) fn expect_ok(request: &Outgoing, resp: &Incoming) -> Result<(), HttpError> {
+    if resp.status.is_success() {
+        return Ok(());
+    }
+    let code = if matches!(resp.status.get(), 403 | 409) {
+        crate::json::read_whole::<RefusalBody>(serde_json::Deserializer::from_slice(
+            resp.body.as_bytes(),
+        ))
+        .ok()
+        .map(|body| body.error)
+    } else {
+        None
+    };
+    Err(HttpError::refused(
+        request.method,
+        &request.url,
+        resp.status,
+        code,
+    ))
+}
+
+/// The JSON body of a successful answer, as `serde_json::from_slice` reads
+/// it: one value, then nothing but white space.
+///
+/// Only `R::deserialize` is generic. The status check, the end of the body
+/// and the error mapping link once (`ambre-spec-budgets.md` section 5).
+fn read_json<R: serde::de::DeserializeOwned>(
+    request: &Outgoing,
+    resp: &Incoming,
+) -> Result<R, HttpError> {
+    expect_ok(request, resp)?;
+    let mut json = serde_json::Deserializer::from_slice(resp.body.as_bytes());
+    match crate::json::read::<R>(&mut json) {
+        Ok(value) => end_json(request, &mut json).map(|()| value),
+        Err(e) => Err(unreadable(request, &e)),
+    }
+}
+
+/// The end of a JSON body: anything but white space after the value refuses
+/// the answer, as `serde_json::from_slice` does.
+fn end_json(
+    request: &Outgoing,
+    json: &mut serde_json::Deserializer<serde_json::de::SliceRead<'_>>,
+) -> Result<(), HttpError> {
+    json.end().map_err(|e| unreadable(request, &e))
+}
+
+/// The error of a successful answer whose JSON body did not decode.
+fn unreadable(request: &Outgoing, e: &serde_json::Error) -> HttpError {
+    HttpError::Unreadable {
+        method: request.method,
+        url: request.url.shown(),
+        // A word of a closed set this build does not know means the relay is
+        // newer (`SYNC-152`).
+        cause: if e.is_data() && e.to_string().starts_with("unknown variant `") {
+            UnreadableCause::UnknownWord
+        } else {
+            UnreadableCause::Malformed
+        },
+        reason: e.to_string(),
+    }
+}
+
+/// Sends `request` once. A request that got no answer reads as its method
+/// and its URL, then the transport's reason.
+pub(super) async fn exchange(
+    transport: &impl Transport,
+    request: &Outgoing,
+) -> Result<Incoming, HttpError> {
+    use futures_util::future::{Either, select};
+
+    // The deadline is raced here, not left to the transport alone, so a
+    // request that never answers is abandoned on every transport (`SYNC-071`).
+    let send = std::pin::pin!(transport.send(request));
+    let deadline = std::pin::pin!(transport.elapse(request.timeout));
+    let answer = match select(send, deadline).await {
+        Either::Left((answer, _)) => answer,
+        Either::Right(((), _)) => Err(TransportError::Deadline(request.timeout)),
+    };
+    // Every transport answers under the ceiling: a body past it is no
+    // answer, whatever transport read it (`SYNC-277`).
+    let answer = answer.and_then(|incoming| {
+        BodyMeter::new(request.ceiling)
+            .take(incoming.body.len())
+            .map(|()| incoming)
+    });
+    answer.map_err(|reason| HttpError::NoAnswer {
+        method: request.method,
+        url: request.url.shown(),
+        reason,
+    })
+}
+
+/// Sends `request` under the session's access token. A 401 renews the pair
+/// and replays the request once, with the new token (`SYNC-062`). The
+/// answer to that replay is the caller's, whatever it is.
+async fn exchange_auth(
+    transport: &impl Transport,
+    auth: &AuthContext,
+    request: &mut Outgoing,
+) -> Result<Incoming, HttpError> {
+    let sent = auth.access_token()?;
+    request.bearer = Some(sent.clone());
+    let resp = exchange(transport, request).await?;
+    if resp.status != HttpStatus::new(401) {
+        return Ok(resp);
+    }
+    auth.renew_via(transport, &sent).await?;
+    request.bearer = Some(auth.access_token()?);
+    exchange(transport, request).await
+}
+
+/// An authenticated GET of JSON, reading `404 Not Found` as `Ok(None)`.
+pub(crate) async fn get_json_opt_via<T: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    auth: &AuthContext,
+) -> Result<Option<T>, HttpError> {
+    let mut request = Outgoing::new(Method::Get, url.into());
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    if resp.status == HttpStatus::new(404) {
+        return Ok(None);
+    }
+    read_json(&request, &resp).map(Some)
+}
+
+/// An authenticated GET of JSON.
+pub(crate) async fn get_json_auth_via<T: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    auth: &AuthContext,
+) -> Result<T, HttpError> {
+    let mut request = Outgoing::new(Method::Get, url.into());
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    read_json(&request, &resp)
+}
+
+/// A GET of JSON under the access token `access` alone, with no renewal on a
+/// refusal. The caller minted the pair a moment before, and orders its own
+/// retries (`SRV-329`).
+#[cfg_attr(
+    all(not(target_arch = "wasm32"), not(test)),
+    expect(dead_code, reason = "only the worker resumes a kept session")
+)]
+pub(crate) async fn get_json_bearer_via<T: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    access: &Credential<AccessToken>,
+) -> Result<T, HttpError> {
+    let mut request = Outgoing::new(Method::Get, url.into());
+    request.bearer = Some(access.clone());
+    let resp = exchange(transport, &request).await?;
+    read_json(&request, &resp)
+}
+
+/// A POST of JSON that carries no credential, answered with JSON.
+pub(crate) async fn post_json_via<T: Serialize, R: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    body: &T,
+) -> Result<R, HttpError> {
+    let request = Outgoing::json(Method::Post, url.into(), body)?;
+    let resp = exchange(transport, &request).await?;
+    read_json(&request, &resp)
+}
+
+/// An authenticated POST of JSON, answered with JSON.
+pub(crate) async fn post_json_auth_via<T: Serialize, R: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    body: &T,
+    auth: &AuthContext,
+) -> Result<R, HttpError> {
+    let mut request = Outgoing::json(Method::Post, url.into(), body)?;
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    read_json(&request, &resp)
+}
+
+/// An authenticated request carrying `body` as JSON, to a route that answers
+/// with no body.
+pub(crate) async fn send_json_auth_via<T: Serialize>(
+    transport: &impl Transport,
+    method: Method,
+    url: &Url<Route>,
+    body: &T,
+    auth: &AuthContext,
+) -> Result<(), HttpError> {
+    let mut request = Outgoing::json(method, url.into(), body)?;
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    expect_ok(&request, &resp)
+}
+
+/// An authenticated request carrying `body` as JSON, answered with JSON.
+pub(crate) async fn send_json_auth_read_via<T: Serialize, R: serde::de::DeserializeOwned>(
+    transport: &impl Transport,
+    method: Method,
+    url: &Url<Route>,
+    body: &T,
+    auth: &AuthContext,
+) -> Result<R, HttpError> {
+    let mut request = Outgoing::json(method, url.into(), body)?;
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    read_json(&request, &resp)
+}
+
+/// HTTP GET to JSON, treating `404 Not Found` as `Ok(None)`.
+pub(crate) async fn get_json_opt_auth<T: serde::de::DeserializeOwned>(
+    url: &Url<Route>,
+    auth: AuthContext,
+) -> Result<Option<T>, HttpError> {
+    get_json_opt_via(&Fetch, url, &auth).await
+}
+
+/// HTTP GET to JSON deserialized response.
+pub(crate) async fn get_json<T: serde::de::DeserializeOwned>(
+    url: &Url<Route>,
+) -> Result<T, HttpError> {
+    let request = Outgoing::new(Method::Get, url.into());
+    let resp = exchange(&Fetch, &request).await?;
+    read_json(&request, &resp)
+}
+
+pub(crate) async fn get_json_auth<T: serde::de::DeserializeOwned>(
+    url: &Url<Route>,
+    auth: AuthContext,
+) -> Result<T, HttpError> {
+    get_json_auth_via(&Fetch, url, &auth).await
+}
+
+pub(crate) async fn post_json<T: Serialize, R: serde::de::DeserializeOwned>(
+    url: &Url<Route>,
+    body: &T,
+) -> Result<R, HttpError> {
+    post_json_via(&Fetch, url, body).await
+}
+
+pub(crate) async fn post_json_auth<T: Serialize, R: serde::de::DeserializeOwned>(
+    url: &Url<Route>,
+    body: &T,
+    auth: AuthContext,
+) -> Result<R, HttpError> {
+    post_json_auth_via(&Fetch, url, body, &auth).await
+}
+
+/// The sealed blob of one snapshot of `document_id`: a presigned URL from the
+/// relay, then the object itself. `None` when either step fails.
+pub(crate) async fn download_snapshot(
+    url_scheme: crate::http::UrlScheme,
+    api_base: &crate::http::Url<crate::http::RelayHost>,
+    document_id: Id<Document>,
+    snapshot_id: Id<Snapshot>,
+    auth: AuthContext,
+) -> Option<Payload<crate::pipeline::FetchedBlob>> {
+    let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
+        .route(format!("/documents/{document_id}/snapshot/download-url"));
+    let body = SnapshotDownloadUrlRequest { snapshot_id };
+    let resp = post_json_auth::<_, SnapshotDownloadUrlResponse>(&url, &body, auth)
+        .await
+        .ok()?;
+    fetch_bytes(&resp.download_url).await.ok()
+}
+
+pub(crate) async fn delete_auth(url: &Url<Route>, auth: AuthContext) -> Result<(), HttpError> {
+    let mut request = Outgoing::new(Method::Delete, url.into());
+    let resp = exchange_auth(&Fetch, &auth, &mut request).await?;
+    expect_ok(&request, &resp)
+}
+
+/// Sends an authenticated `DELETE` and answers the status the relay gave. Only
+/// a request that reached no answer is an error.
+pub(crate) async fn delete_status_auth(
+    url: &Url<Route>,
+    auth: AuthContext,
+) -> Result<HttpStatus, HttpError> {
+    let mut request = Outgoing::new(Method::Delete, url.into());
+    exchange_auth(&Fetch, &auth, &mut request)
+        .await
+        .map(|resp| resp.status)
+}
+
+/// PUTs a sealed blob to a presigned object-storage URL. It takes what the seal
+/// built and nothing else, so no plaintext reaches object storage (`SYNC-049`,
+/// `ZK-001`).
+pub(crate) async fn put_sealed(
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    blob: &crate::pipeline::SealedBlob,
+) -> Result<(), HttpError> {
+    put_sealed_via(&Fetch, url, blob).await
+}
+
+/// A sealed blob to a presigned object-storage link, with no credential: the
+/// link is its own.
+pub(crate) async fn put_sealed_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    blob: &crate::pipeline::SealedBlob,
+) -> Result<(), HttpError> {
+    let request = Outgoing {
+        body: Some((ContentType::Octets, blob.to_body())),
+        ..Outgoing::new(Method::Put, url.into())
+    };
+    let resp = exchange(transport, &request).await?;
+    expect_ok(&request, &resp)
+}
+
+/// A sealed blob to a presigned link that signs its SHA-256 digest: the
+/// request carries the digest the link names, as the store requires
+/// (`SRV-313`).
+pub(crate) async fn put_checked_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    blob: &crate::pipeline::SealedBlob,
+) -> Result<(), HttpError> {
+    let request = Outgoing {
+        body: Some((ContentType::Octets, blob.to_body())),
+        checksum: Some(blob.checksum()),
+        ..Outgoing::new(Method::Put, url.into())
+    };
+    let resp = exchange(transport, &request).await?;
+    expect_ok(&request, &resp)
+}
+
+pub(crate) async fn patch_json_auth<T: Serialize>(
+    url: &Url<Route>,
+    body: &T,
+    auth: AuthContext,
+) -> Result<(), HttpError> {
+    send_json_auth_via(&Fetch, Method::Patch, url, body, &auth).await
+}
+
+/// HTTP DELETE carrying a JSON body: a departure sends the entry it signs
+/// (`SYNC-132`).
+pub(crate) async fn delete_json_auth<T: Serialize>(
+    url: &Url<Route>,
+    body: &T,
+    auth: AuthContext,
+) -> Result<(), HttpError> {
+    send_json_auth_via(&Fetch, Method::Delete, url, body, &auth).await
+}
+
+/// HTTP PUT of a JSON body, expecting a success with no body to read.
+pub(crate) async fn put_json_auth<T: Serialize>(
+    url: &Url<Route>,
+    body: &T,
+    auth: AuthContext,
+) -> Result<(), HttpError> {
+    send_json_auth_via(&Fetch, Method::Put, url, body, &auth).await
+}
+
+/// HTTP POST of a JSON body, expecting a success with no body to read.
+pub(crate) async fn post_json_auth_ok<T: Serialize>(
+    url: &Url<Route>,
+    body: &T,
+    auth: AuthContext,
+) -> Result<(), HttpError> {
+    send_json_auth_via(&Fetch, Method::Post, url, body, &auth).await
+}
+
+/// Downloads an object from the store under a presigned link: a snapshot or
+/// a media blob. The body stops at the ceiling of an object (`SYNC-277`).
+pub(crate) async fn fetch_bytes(
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+) -> Result<Payload<crate::pipeline::FetchedBlob>, HttpError> {
+    fetch_bytes_via(&Fetch, url).await
+}
+
+/// The download of [`fetch_bytes`] over `transport`, so a host test holds
+/// the ceiling of an object.
+pub(super) async fn fetch_bytes_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+) -> Result<Payload<crate::pipeline::FetchedBlob>, HttpError> {
+    let request = Outgoing {
+        ceiling: OBJECT_CEILING,
+        ..Outgoing::new(Method::Get, url.into())
+    };
+    let resp = exchange(transport, &request).await?;
+    expect_ok(&request, &resp)?;
+    Ok(resp.body.into_role())
+}
+
+/// The form a link takes in a request: its postcard bytes, in base64.
+pub(crate) fn encode_link(
+    link: &ambre_protocol::KeyLink,
+) -> Result<
+    ambre_core::Encoded<ambre_core::EncodedKeyLink>,
+    ambre_protocol::error::SerializationError,
+> {
+    link.encode()
+}
+
+/// The links a response carries. One that does not decode is dropped: the
+/// walk then stops before it, and the keys past it stay out of reach.
+pub(crate) fn decode_links(resp: KeyLinksResponse) -> Vec<ambre_protocol::KeyLink> {
+    resp.links
+        .iter()
+        .filter_map(|text| ambre_protocol::KeyLink::decode(text).ok())
+        .collect()
+}
+
+/// The links of `document_id`, with the failure of the request kept. A check
+/// that needs the links tells a relay out of reach apart from a link it lacks
+/// (`SYNC-200`).
+pub(crate) async fn try_fetch_key_links(
+    url_scheme: crate::http::UrlScheme,
+    api_base: &crate::http::Url<crate::http::RelayHost>,
+    document_id: Id<Document>,
+    auth: AuthContext,
+) -> Result<Vec<ambre_protocol::KeyLink>, HttpError> {
+    try_fetch_key_links_via(&Fetch, url_scheme, api_base, document_id, &auth).await
+}
+
+/// [`try_fetch_key_links`] over `transport`, which a host test scripts.
+pub(crate) async fn try_fetch_key_links_via(
+    transport: &impl Transport,
+    url_scheme: crate::http::UrlScheme,
+    api_base: &crate::http::Url<crate::http::RelayHost>,
+    document_id: Id<Document>,
+    auth: &AuthContext,
+) -> Result<Vec<ambre_protocol::KeyLink>, HttpError> {
+    let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
+        .route(format!("/documents/{document_id}/key-links"));
+    get_json_auth_via::<KeyLinksResponse>(transport, &url, auth)
+        .await
+        .map(decode_links)
+}

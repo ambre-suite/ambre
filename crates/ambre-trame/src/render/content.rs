@@ -24,9 +24,10 @@ pub struct CellContent<'a> {
     pub underline: Underline,
     /// Strikethrough run drawn through the glyphs.
     pub strikethrough: Strikethrough,
-    /// Horizontal alignment ([`HAlign::Auto`] resolves numbers right, text left).
+    /// Horizontal alignment ([`HAlign::Auto`](crate::message::HAlign::Auto) resolves numbers right,
+    /// text left).
     pub h_align: crate::message::HAlign,
-    /// What the computed value is: what [`HAlign::Auto`] resolves on.
+    /// What the computed value is: what [`HAlign::Auto`](crate::message::HAlign::Auto) resolves on.
     pub numeric: CellValueKind,
     /// Vertical alignment within the cell (or the span rect for a merge master).
     pub v_align: crate::message::VAlign,

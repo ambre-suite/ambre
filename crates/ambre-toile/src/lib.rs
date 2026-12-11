@@ -9,14 +9,14 @@
 //! lives here, while the UI renderer, presentation mode and interop paths
 //! arrive in later crates / slices (Epic `E4`).
 
+/// The Logic-thread engine: the board state, its commands and its converters.
 pub mod logic;
+/// The typed data plane of a board, both directions between the threads.
 pub mod message;
+/// The UI-thread board: camera, tools, hit tests and the paint walk.
 pub mod ui;
 
-/// Toile-specific chrome (the Find panel and, later, the tool palette / context
-/// menu / status bar), built on the `ambre-chrome` toolkit. Wasm-only (leptos
-/// CSR + DOM), like `ambre-trame::chrome` -- scoped to wasm32 so host logic /
-/// render tests never build it.
+/// The wasm-only Toile chrome, built on the `ambre-chrome` toolkit.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
 

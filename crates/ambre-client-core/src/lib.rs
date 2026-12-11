@@ -1,32 +1,25 @@
 //! The core types that the client alone uses, apart from `ambre-core`, which
 //! the relay, the wire and the SFU link too (`ARCH-117`).
 //!
-//! - [`cover`]: what the floating surfaces of the shell cover of the canvas,
-//!   which a fit keeps clear of (`ambre-spec-shell.md` section 2)
-//! - [`docfile`]: the `.ambre` container in its two lineages -- plaintext and
-//!   passphrase-sealed -- shared by every application
-//!   (`ambre-spec-docfile.md`)
-//! - [`export_file`]: the name and the bytes of a file an import reads or an
-//!   export writes
-//! - [`locale`]: the document locale, the reader locale and the forms each one
-//!   formats numbers and dates in (`ambre-spec-locale.md`)
-//!
 //! The markers of the container that `ambre-core` itself names stay there:
 //! the version space, the salt role and the digest role
 //! (`ambre_core::container`).
 
 #![forbid(unsafe_code)]
 
+/// What the floating surfaces of the shell cover of the canvas, which a fit keeps clear of.
 pub mod cover;
+/// The `.ambre` container in its plaintext and passphrase-sealed lineages.
 pub mod docfile;
 /// The name and the bytes of a file an import reads or an export writes.
 pub mod export_file;
 /// Why a sign-in, an open or a worker failed, as typed values.
 pub mod failure;
-/// The interop vocabulary every application shares: the formats, the outcomes,
-/// the reports and the answers of an import or an export.
+/// The interop vocabulary of an import or an export that every application shares.
 pub mod interop;
+/// The codec of the fragment of an invite link.
 pub mod invite_link;
+/// The document locale, the reader locale and the forms each one formats.
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;

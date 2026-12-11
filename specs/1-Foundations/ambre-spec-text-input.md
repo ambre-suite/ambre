@@ -127,7 +127,7 @@ constructed in a mode that does not steal focus from the host document.
 **Code:** `crates/ambre-canvas/src/text_input.rs` creates and places the element.
 `crates/ambre-app/src/host/pipe.rs` attaches the six listeners and reads the composition flag. Its
 wasm tests raise their events. The placement callers are `crates/ambre-trame/src/ui/view/frame.rs`,
-`crates/ambre-toile/src/ui/view.rs` and `crates/ambre-app/src/host/prose.rs`, and the style is
+`crates/ambre-toile/src/ui/view/editor.rs` and `crates/ambre-app/src/host/prose.rs`, and the style is
 `crates/ambre-app/styles.css`.
 
 ---

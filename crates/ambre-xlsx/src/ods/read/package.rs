@@ -1,0 +1,148 @@
+//! The entry of the reader: the package, its named parts and the frozen panes
+//! of its settings.
+
+use ambre_client_core::FileBytes;
+use ambre_core::index::Len;
+use ambre_core::{Count, Payload, Validated};
+
+use crate::cellref::{Col, LAST_COL, LAST_ROW, Row};
+use crate::model::{FrozenPane, SheetName, Workbook};
+use crate::ods::read::content::{ContentError, read_content};
+use crate::ods::{Node, tree};
+use crate::opc::odf::{self, OdfPackage, OdfType};
+use crate::opc::{OpcError, PartName};
+use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::xml::XmlError;
+use crate::{Imported, MAX_CELLS, XlsxError};
+
+/// Read the spreadsheet `bytes` hold.
+pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
+    let mut package = odf::open(bytes.as_bytes(), OdfType::SPREADSHEET).map_err(|e| match e {
+        OpcError::CompoundFile => XlsxError::CompoundFile,
+        OpcError::OtherDocument => XlsxError::NotAWorkbook,
+        e => XlsxError::Package(e),
+    })?;
+    let mut report = Report::default();
+    let styles_root = match named_part(&mut package, "styles.xml")? {
+        Some((name, data)) => Some(tree(data.as_bytes()).map_err(|e| malformed(&name, e))?),
+        None => None,
+    };
+    let panes = match named_part(&mut package, "settings.xml")? {
+        Some((name, data)) => {
+            let settings = tree(data.as_bytes()).map_err(|e| malformed(&name, e))?;
+            frozen_panes(&settings)
+        }
+        None => Vec::new(),
+    };
+    let scripted = package
+        .part_names()
+        .iter()
+        .any(|n| n.as_str().starts_with("Basic/") || n.as_str().starts_with("Scripts/"));
+    if scripted {
+        report.record(XlsxConstruct::Macro, Outcome::Dropped);
+    }
+    let (name, content) = named_part(&mut package, "content.xml")?.ok_or_else(|| {
+        PartName::new("content.xml").map_or(XlsxError::NotAWorkbook, XlsxError::MissingPart)
+    })?;
+    let sheets = read_content(content.as_bytes(), styles_root.as_ref(), &mut report).map_err(
+        |e| match e {
+            ContentError::Xml(e) => malformed(&name, e),
+            ContentError::TooManyCells => XlsxError::TooManyCells(MAX_CELLS),
+            ContentError::TooManySheets => XlsxError::TooManySheets(crate::MAX_SHEETS),
+            ContentError::TooMuchText => XlsxError::TooMuchText(crate::MAX_TEXT_BYTES),
+        },
+    )?;
+    let (mut sheets, styles) = sheets;
+    if sheets.is_empty() {
+        return Err(XlsxError::NoSheet);
+    }
+    for sheet in &mut sheets {
+        if let Some((_, pane)) = panes.iter().find(|(name, _)| *name == sheet.name) {
+            sheet.frozen = *pane;
+            report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
+        }
+    }
+    report.record_count(
+        XlsxConstruct::Sheet,
+        Outcome::Carried,
+        Count::of(sheets.len()),
+    );
+    report.record_count(
+        XlsxConstruct::Cell,
+        Outcome::Carried,
+        Count::of(sheets.iter().map(|s| s.cells.len()).sum()),
+    );
+    report.record_count(
+        XlsxConstruct::Style,
+        Outcome::Carried,
+        Count::of(styles.len().saturating_sub(1)),
+    );
+    Ok(Imported {
+        workbook: Workbook { sheets, styles },
+        report,
+    })
+}
+
+fn malformed(part: &PartName, e: XmlError) -> XlsxError {
+    XlsxError::Malformed(part.clone(), e)
+}
+
+/// The part `name` and its bytes, or `None` when the package lacks it.
+fn named_part(
+    package: &mut OdfPackage<'_>,
+    name: &str,
+) -> Result<Option<(PartName, Payload<crate::opc::PartBytes>)>, XlsxError> {
+    let Some(part) = PartName::new(name) else {
+        return Ok(None);
+    };
+    Ok(package
+        .part(&part)
+        .map_err(XlsxError::Package)?
+        .map(|data| (part, data)))
+}
+
+/// The frozen pane of each table the view settings name, by table name.
+/// A split mode of 2 freezes its axis at the split position: the horizontal
+/// split counts columns, the vertical split rows. A pane that freezes
+/// nothing is left out.
+fn frozen_panes(settings: &Node) -> Vec<(Validated<SheetName>, FrozenPane)> {
+    let mut panes = Vec::new();
+    for node in settings.walk() {
+        if node.name() != "config-item-map-named" || node.attr("name") != Some("Tables") {
+            continue;
+        }
+        for table in node.children() {
+            let Some(name) = table
+                .attr("name")
+                .and_then(|n| Validated::<SheetName>::parse(n.to_owned()).ok())
+            else {
+                continue;
+            };
+            let item = |key: &str| {
+                table
+                    .children()
+                    .iter()
+                    .find(|item| item.attr("name") == Some(key))
+                    .and_then(|item| item.text().trim().parse::<u32>().ok())
+            };
+            // A split position counts whole lines only in mode 2, the frozen
+            // mode. Mode 1 is a split at a pixel offset, which Trame drops.
+            let frozen = |mode: &str, position: &str| {
+                (item(mode) == Some(2))
+                    .then(|| item(position))
+                    .flatten()
+                    .unwrap_or(0)
+            };
+            let pane = FrozenPane {
+                rows: Len::<Row>::new(frozen("VerticalSplitMode", "VerticalSplitPosition"))
+                    .min(Len::through(LAST_ROW).saturating_sub(Len::ONE)),
+                cols: Len::<Col>::new(frozen("HorizontalSplitMode", "HorizontalSplitPosition"))
+                    .min(Len::through(LAST_COL).saturating_sub(Len::ONE)),
+            };
+            if !pane.is_none() {
+                panes.push((name, pane));
+            }
+        }
+    }
+    panes
+}

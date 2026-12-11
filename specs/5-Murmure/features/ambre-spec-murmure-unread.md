@@ -136,13 +136,13 @@ truncated frame never imports.
 | the cursor table | `crates/ambre-server/migrations/20261024000000_initial_schema.sql`, table `read_cursors` |
 | the cursor queries | `crates/ambre-server/src/db/read_cursors.rs` |
 | the cursor, activity and mark read routes | `crates/ambre-server/src/routes/read_cursors.rs` |
-| the requests and the last number delivered | `crates/ambre-sync/src/channels.rs` |
+| the requests and the last number delivered | `crates/ambre-sync/src/channels/read.rs` |
 | the cursor moves owed, sent once a period | `crates/ambre-sync/src/cursors.rs` |
-| the number of each delivery | `crates/ambre-sync/src/updates.rs`, `crates/ambre-sync/src/websocket.rs` |
+| the number of each delivery | `crates/ambre-sync/src/updates/inbound.rs`, `crates/ambre-sync/src/websocket/inbound.rs` |
 | the number per message, the snapshot frame | `crates/ambre-murmure/src/logic/sequence.rs` |
-| the count, the first unread message and the segments after one | `crates/ambre-murmure/src/logic/channel.rs` |
-| the cursors, the count per channel, mark read and mark unread | `crates/ambre-murmure/src/logic/runtime/channels.rs` |
-| the mark read of a latest message drawn | `crates/ambre-murmure/src/ui/list.rs`, `crates/ambre-murmure/src/ui/view.rs` |
+| the count, the first unread message and the segments after one | `crates/ambre-murmure/src/logic/channel/reading.rs` |
+| the cursors, the count per channel, mark read and mark unread | `crates/ambre-murmure/src/logic/runtime/channels.rs`, `crates/ambre-murmure/src/logic/runtime/channels/command.rs`, `crates/ambre-murmure/src/logic/runtime/channels/reading.rs` |
+| the mark read of a latest message drawn | `crates/ambre-murmure/src/ui/list.rs`, `crates/ambre-murmure/src/ui/view/focus.rs` |
 
 **Mark read.** A live segment still grows. Its cursor moves to the last number the Sync worker
 delivered, so a message sequenced and not yet shown stays unread. A final segment no longer changes,
