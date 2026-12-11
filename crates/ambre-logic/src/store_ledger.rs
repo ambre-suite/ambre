@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use ambre_core::Seq;
-use ambre_core::id::{Document, Id};
+use ambre_core::id::{Document, Id, User};
 use ambre_core::residency::{Delivery, Held, Mutability, Residency, ViewTick};
 use ambre_core::{Count, Octets};
 
@@ -34,6 +34,15 @@ impl Cost {
     fn total(self) -> Count<Octets> {
         self.snapshot.plus(self.deltas)
     }
+}
+
+/// Whether a sealed write starts a copy or adds to the rows already there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Start {
+    /// No row of the copy precedes the write.
+    Fresh,
+    /// The write lands after rows of the copy.
+    Appended,
 }
 
 /// Which try of one write the quota refused.
@@ -70,11 +79,19 @@ pub struct Meta {
     viewed: Seq<ViewTick>,
     immutable: Mutability,
     unsent: Delivery,
+    /// The account whose session sealed the copy. `None` for a copy no
+    /// session named, which no account counts as held (`CHROME-529`).
+    owner: Option<Id<User>>,
 }
 
 impl Meta {
-    /// The length of an encoded row: three little-endian `u64` and a flag byte.
-    pub const LEN: usize = 25;
+    /// The length of an encoded row: three little-endian `u64`, a flag
+    /// byte and the owner's 16 bytes.
+    pub const LEN: usize = 41;
+
+    /// The length of a row written before the owner was kept. It reads back
+    /// with no owner, so its copy stays counted against the budget.
+    const UNOWNED_LEN: usize = 25;
 
     /// The row the store keeps.
     #[must_use]
@@ -88,9 +105,14 @@ impl Meta {
         for (chunk, field) in row.as_chunks_mut::<8>().0.iter_mut().zip(fields) {
             *chunk = field.to_le_bytes();
         }
-        if let Some(flags) = row.get_mut(24) {
+        let (head, owner) = row.split_at_mut(Self::UNOWNED_LEN);
+        if let Some(flags) = head.last_mut() {
             *flags = u8::from(self.immutable == Mutability::Immutable)
-                | (u8::from(self.unsent == Delivery::Unsent) << 1);
+                | (u8::from(self.unsent == Delivery::Unsent) << 1)
+                | (u8::from(self.owner.is_some()) << 2);
+        }
+        if let Some(user) = self.owner {
+            owner.copy_from_slice(user.as_bytes());
         }
         row
     }
@@ -109,7 +131,11 @@ impl Meta {
     /// Read a row back. `None` for a row of another length.
     #[must_use]
     pub fn decode(row: &[u8]) -> Option<Self> {
-        let row: &[u8; Self::LEN] = row.try_into().ok()?;
+        let (row, owner) = match row.len() {
+            Self::LEN => row.split_at(Self::UNOWNED_LEN),
+            Self::UNOWNED_LEN => (row, [].as_slice()),
+            _ => return None,
+        };
         let (fields, flags) = row.split_at(24);
         let mut words = fields
             .as_chunks::<8>()
@@ -135,6 +161,9 @@ impl Meta {
             } else {
                 Delivery::Unsent
             },
+            owner: (flags & 4 != 0)
+                .then(|| owner.try_into().ok().map(Id::from_bytes))
+                .flatten(),
         })
     }
 }
@@ -165,6 +194,12 @@ ambre_core::define_flag! {
 pub struct StoreLedger {
     residency: Residency<Id<Document>>,
     costs: HashMap<Id<Document>, Cost>,
+    /// The account whose session sealed each copy. A browser two accounts
+    /// sign in to in turn keeps the copies of both, under one budget.
+    owners: HashMap<Id<Document>, Id<User>>,
+    /// The account of the session that seals the writes from now on.
+    /// `None` before a session.
+    sealer: Option<Id<User>>,
     budget: Count<Octets>,
 }
 
@@ -181,6 +216,8 @@ impl StoreLedger {
         Self {
             residency: Residency::new(),
             costs: HashMap::new(),
+            owners: HashMap::new(),
+            sealer: None,
             budget,
         }
     }
@@ -199,10 +236,17 @@ impl StoreLedger {
                     deltas: Count::<Octets>::new(0),
                 };
                 self.charge(id, cost, Delivery::Unsent);
+                self.seal(id, Start::Fresh);
             }
             SealedWrite::Delta(bytes) => {
+                let start = if cost.total().is_zero() {
+                    Start::Fresh
+                } else {
+                    Start::Appended
+                };
                 cost.deltas = cost.deltas.plus(bytes.len());
                 self.charge(id, cost, Delivery::Unsent);
+                self.seal(id, start);
             }
             SealedWrite::Session { .. } => self.charge(id, cost, Delivery::Unsent),
             SealedWrite::Shown => {
@@ -240,6 +284,28 @@ impl StoreLedger {
         if unsent == Delivery::Unsent {
             self.residency.set_unsent(id, Delivery::Unsent);
         }
+    }
+
+    /// Record who owns `id` once rows sealed by the session's account land.
+    /// A snapshot starts the copy, so its sealer owns the whole. A delta on
+    /// rows another account sealed leaves a copy that opens for neither.
+    fn seal(&mut self, id: Id<Document>, start: Start) {
+        let owner = match start {
+            Start::Fresh => self.sealer,
+            Start::Appended => self
+                .sealer
+                .filter(|user| self.owners.get(&id) == Some(user)),
+        };
+        match owner {
+            Some(user) => self.owners.insert(id, user),
+            None => self.owners.remove(&id),
+        };
+    }
+
+    /// Name the account whose session seals the writes from now on. Only
+    /// the copies it sealed count as its own (`CHROME-529`).
+    pub fn signed_in(&mut self, user: Id<User>) {
+        self.sealer = Some(user);
     }
 
     /// Decide what a write of `need` bytes on `id`, refused for the quota,
@@ -286,6 +352,7 @@ impl StoreLedger {
     pub fn forget(&mut self, id: Id<Document>) {
         self.residency.release(id);
         self.costs.remove(&id);
+        self.owners.remove(&id);
     }
 
     /// Whether the document carries a change the relay has not acknowledged.
@@ -302,13 +369,18 @@ impl StoreLedger {
         self.residency.bytes()
     }
 
-    /// The documents whose copy holds bytes in the store: a snapshot, or
-    /// deltas. A document only shown, with nothing written, holds no copy
-    /// (`CHROME-529`).
+    /// The documents whose copy holds bytes in the store, sealed for the
+    /// account signed in: a snapshot, or deltas. A document only shown, with
+    /// nothing written, holds no copy. A copy another account sealed cannot
+    /// open in this session, so it holds none either (`CHROME-529`).
     pub fn copies(&self) -> impl Iterator<Item = Id<Document>> + '_ {
         self.costs
             .iter()
-            .filter(|(_, cost)| !cost.total().is_zero())
+            .filter(|(id, cost)| {
+                !cost.total().is_zero()
+                    && self.sealer.is_some()
+                    && self.owners.get(id) == self.sealer.as_ref()
+            })
             .map(|(id, _)| *id)
     }
 
@@ -321,6 +393,7 @@ impl StoreLedger {
             viewed: held.viewed(),
             immutable: held.immutable,
             unsent: held.unsent,
+            owner: self.owners.get(&id).copied(),
         })
     }
 
@@ -331,6 +404,9 @@ impl StoreLedger {
         held.immutable = meta.immutable;
         held.unsent = meta.unsent;
         self.costs.insert(id, meta.cost);
+        if let Some(owner) = meta.owner {
+            self.owners.insert(id, owner);
+        }
         self.residency.restore(id, held, meta.viewed);
     }
 }
@@ -358,11 +434,16 @@ mod tests {
         .collect()
     }
 
+    fn user(n: u8) -> Id<User> {
+        Id::from_bytes([n; 16])
+    }
+
     /// `CHROME-529`: a copy is a document with bytes in the store. A shown
     /// document with nothing written holds none, and an erased copy leaves.
     #[test]
     fn a_copy_is_a_document_with_bytes_in_the_store() {
         let mut ledger = StoreLedger::default();
+        ledger.signed_in(user(1));
         ledger.observe(doc(1), &SealedWrite::Shown);
         settled(&mut ledger, doc(2), 10);
         ledger.restore(doc(3), ledger.meta(doc(2)).expect("a row"));
@@ -371,6 +452,50 @@ mod tests {
 
         ledger.observe(doc(2), &SealedWrite::Erase);
         assert_eq!(ledger.copies().collect::<Vec<_>>(), [doc(3)]);
+    }
+
+    /// `CHROME-529`: a copy counts for the account whose session sealed it.
+    /// A delta on rows another account sealed leaves a copy for neither,
+    /// and the owner survives a reload. A row with no owner counts for none.
+    #[test]
+    fn a_copy_counts_for_the_account_that_sealed_it() {
+        let snapshot = SealedWrite::Snapshot(Payload::<SealedRowBytes>::new(vec![0; 10]));
+        let delta = SealedWrite::Delta(Payload::<SealedRowBytes>::new(vec![0; 4]));
+        let mut ledger = StoreLedger::default();
+        assert!(ledger.observe(doc(9), &snapshot).evict.is_empty());
+        ledger.signed_in(user(1));
+        ledger.observe(doc(1), &snapshot);
+        ledger.observe(doc(1), &delta);
+        ledger.observe(doc(2), &snapshot);
+        ledger.observe(doc(4), &delta);
+        let held: std::collections::HashSet<Id<Document>> = ledger.copies().collect();
+        assert_eq!(
+            held,
+            [doc(1), doc(2), doc(4)].into(),
+            "no session sealed doc(9)"
+        );
+
+        ledger.signed_in(user(2));
+        assert_eq!(ledger.copies().count(), 0, "user 1 sealed every copy");
+        ledger.observe(doc(3), &snapshot);
+        ledger.observe(doc(2), &delta);
+        assert_eq!(ledger.copies().collect::<Vec<_>>(), [doc(3)]);
+
+        let mut reloaded = StoreLedger::default();
+        for id in [doc(1), doc(2), doc(3), doc(9)] {
+            let row = ledger.meta(id).expect("a row").encode();
+            reloaded.restore(id, Meta::decode(&row).expect("the row decodes"));
+        }
+        reloaded.signed_in(user(1));
+        assert_eq!(reloaded.copies().collect::<Vec<_>>(), [doc(1)]);
+        reloaded.signed_in(user(2));
+        assert_eq!(reloaded.copies().collect::<Vec<_>>(), [doc(3)]);
+
+        let unowned = ledger.meta(doc(3)).expect("a row").encode();
+        let unowned = unowned.get(..25).expect("the head");
+        let legacy = Meta::decode(unowned).expect("a row without an owner");
+        assert_eq!(legacy.owner, None);
+        assert_eq!(legacy.cost, ledger.meta(doc(3)).expect("a row").cost);
     }
 
     /// `RESID-002`: past its budget, the store names the copies to delete
