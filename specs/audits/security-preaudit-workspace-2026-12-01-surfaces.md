@@ -137,7 +137,7 @@ budget, held by fuzzing" of the consolidated report.
 **Read:** `ambre-trame/src/logic/clipboard.rs` (25 to 199), `interop.rs` (307 to 330, 445 to
 585), `xlsx.rs` (33 to 90, 985 to 1068), `print.rs` (150 to 195, 400 to 470), `cells.rs` (20 to 95,
 205 to 230); `model/axis.rs` (226 to 420), `model/sheet_index.rs` (by search), `model/line.rs`
-(whole); `ambre-core/src/index.rs` (551 to 600).
+(whole); `ambre-core/src/index/ops.rs`.
 
 Trame has no paste of HTML. A paste reads the private payload (`W412`) or the plain text (`W414`).
 The CSV export that a desktop spreadsheet runs is `W439`.
@@ -188,7 +188,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
 
 - **Text paste:** each field becomes a cell; the count of cells grows with the bytes
   (`clipboard.rs:80-112`). `materialize` refuses a cell past 10 000 lines beyond the high-water mark
-  (`cells.rs:205-215`). `Pos` plus `Len` saturates (`ambre-core/src/index.rs:551-557`).
+  (`cells.rs:205-215`). `Pos` plus `Len` saturates (`ambre-core/src/index/ops.rs`).
 - **CSV file name:** the sheet name is cleaned and bounded (`interop.rs:504-511`).
 - **Hiding registers:** a register that does not parse is refused whole (`axis.rs:238-244`); a
   duplicate line identifier is shown once (`axis.rs:333-357`).

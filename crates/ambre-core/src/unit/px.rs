@@ -1,43 +1,8 @@
-//! Lengths and angles, one type per unit and per pixel space.
-//!
-//! A layout measures a page in points and millimetres, lays it out in
-//! document pixels, and draws it in pixels of the zoomed view. A bare float
-//! lets a value of one reach a place that expects another. Each such slip
-//! draws at the wrong size, and the compiler sees none of them. One type per
-//! unit keeps them apart:
-//!
-//! | Type | Unit | Example |
-//! | :--- | :--- | :--- |
-//! | [`Px`] | a pixel of the space its parameter names (`crate::space`) | a column width, a pointer, a board padding |
-//! | [`PrintLength`] | a point or a millimetre, as its parameter names | an indent, a page size |
-//! | [`Radians`] | an angle | a rotated element |
-//! | [`ViewSpeed`] | view pixels per millisecond | a flick, a glide |
-//!
-//! A board world unit is a pixel space, so a board length is `Px<Board>`,
-//! and the `f32` an element stores is `Px<StoredBoard>`.
-//!
-//! No type converts into another through `From`. Each conversion is a named
-//! method, or a [`Scale`] between two pixel spaces. [`Px::zoomed`] takes the
-//! zoom, and [`PrintLength::to_doc_px`] applies the fixed ratio of the two
-//! units. The density is the drawing surface's concern, so `ambre-canvas`
-//! reads and keeps it (`CANVAS-031`).
+//! A length in one pixel space, the arithmetic its space allows, and its
+//! crossings to the other spaces. The speed of a move on the view lives here
+//! too, since a length and a speed each build the other.
 
-use std::marker::PhantomData;
-use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
-
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-use crate::font::PX_PER_PT;
-use crate::scale::Scale;
-use crate::space::{
-    Board, CanvasCss, Css, Doc, Float, Rescale, Scalar, ScalesTo, Space, StoredBoard, Surface, View,
-};
-use crate::span::{FracMs, TimeSpan};
-
-/// Print lengths: [`PrintLength`] over [`Pt`] and [`Mm`].
-mod print;
-
-pub use print::{Mm, PrintLength, PrintUnit, Pt};
+use super::*;
 
 /// CSS pixels per millimetre: a CSS pixel is 1/96 inch, an inch is 25.4 mm.
 pub const PX_PER_MM: f32 = 96.0 / 25.4;
@@ -316,140 +281,6 @@ impl<S: Space> std::iter::Sum for Px<S> {
     }
 }
 
-/// An angle in radians, clockwise on a screen whose y axis points down.
-///
-/// No other unit of angle lives in the workspace: a writer whose format takes
-/// degrees reads [`Radians::to_degrees`]. The serde form is the bare `f64`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, PartialOrd, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct Radians(f64);
-
-impl Radians {
-    /// The angle of zero.
-    pub const ZERO: Self = Self(0.0);
-
-    /// The angle of `value` radians.
-    #[must_use]
-    pub const fn new(value: f64) -> Self {
-        Self(value)
-    }
-
-    /// The number of radians, for a foreign API that takes the float.
-    #[must_use]
-    pub const fn get(self) -> f64 {
-        self.0
-    }
-
-    /// The angle in degrees, for a writer whose format takes degrees.
-    #[must_use]
-    pub fn to_degrees(self) -> f64 {
-        self.0.to_degrees()
-    }
-
-    /// Whether the angle is a finite number.
-    #[must_use]
-    pub fn is_finite(self) -> bool {
-        self.0.is_finite()
-    }
-}
-
-impl Add for Radians {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Self(self.0 + other.0)
-    }
-}
-
-impl Sub for Radians {
-    type Output = Self;
-    fn sub(self, other: Self) -> Self {
-        Self(self.0 - other.0)
-    }
-}
-
-impl Neg for Radians {
-    type Output = Self;
-    fn neg(self) -> Self {
-        Self(-self.0)
-    }
-}
-
-/// The angle scaled by a bare number.
-impl Mul<f64> for Radians {
-    type Output = Self;
-    fn mul(self, factor: f64) -> Self {
-        Self(self.0 * factor)
-    }
-}
-
-/// A speed along one axis of the zoomed view, in view pixels per
-/// millisecond: what a flick or a glide moves at.
-///
-/// [`Px::per`] writes one from a move and a span, and [`ViewSpeed::over`]
-/// turns it back into a move. The serde form is the bare `f32`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, PartialOrd, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct ViewSpeed(f32);
-
-impl ViewSpeed {
-    /// The speed of zero.
-    pub const ZERO: Self = Self(0.0);
-
-    /// The speed of `value` view pixels per millisecond.
-    #[must_use]
-    pub const fn new(value: f32) -> Self {
-        Self(value)
-    }
-
-    /// The number of view pixels per millisecond, for a foreign API that
-    /// takes the float.
-    #[must_use]
-    pub const fn get(self) -> f32 {
-        self.0
-    }
-
-    /// The speed without its sign.
-    #[must_use]
-    pub fn abs(self) -> Self {
-        Self(self.0.abs())
-    }
-
-    /// The length a move at this speed covers over `span`.
-    #[must_use]
-    pub fn over(self, span: TimeSpan<FracMs>) -> Px<View> {
-        Px::new(self.0 * span.get() as f32)
-    }
-}
-
-impl Add for ViewSpeed {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Self(self.0 + other.0)
-    }
-}
-
-impl Sub for ViewSpeed {
-    type Output = Self;
-    fn sub(self, other: Self) -> Self {
-        Self(self.0 - other.0)
-    }
-}
-
-impl Neg for ViewSpeed {
-    type Output = Self;
-    fn neg(self) -> Self {
-        Self(-self.0)
-    }
-}
-
-/// The speed scaled by a bare number: a decay, a blend weight.
-impl Mul<f32> for ViewSpeed {
-    type Output = Self;
-    fn mul(self, factor: f32) -> Self {
-        Self(self.0 * factor)
-    }
-}
-
 impl Px<StoredBoard> {
     /// The coordinate in the `f64` a board is measured in. Every `f32` has an
     /// exact `f64`, so nothing is lost.
@@ -578,148 +409,86 @@ impl Px<Surface> {
     }
 }
 
-/// A point of one pixel space, over the length type `P` of that space, as
-/// `Point<Px<View>>`.
-///
-/// Two points of one space subtract into the [`Vector`] between them, and a
-/// point moves by a vector. Two points never add: the sum names no place.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Point<P> {
-    pub x: P,
-    pub y: P,
-}
-
-impl<P> Point<P> {
-    /// The point at `x`, `y`.
-    #[must_use]
-    pub const fn new(x: P, y: P) -> Self {
-        Self { x, y }
-    }
-}
-
-/// A displacement in one space: a wheel delta, a drag, a scroll step. It
-/// holds the length type of its space, or a speed, as `Vector<ViewSpeed>`.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Vector<P> {
-    pub dx: P,
-    pub dy: P,
-}
-
-impl<P> Vector<P> {
-    /// The displacement of `dx` across and `dy` down.
-    #[must_use]
-    pub const fn new(dx: P, dy: P) -> Self {
-        Self { dx, dy }
-    }
-}
-
-/// A size of one length space: a width and a height, kept apart by name so
-/// the two never swap. A size of whole pixels keeps its space as a type, as
-/// `Size<Px<Image>>` does. The size of an image then never reaches a place
-/// that sizes a buffer or a box.
-///
-/// Its serde form is the two edges, width first. An edge of `Px` is the bare
-/// number, so a size of whole pixels writes the bytes two `u32` fields wrote.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Size<P> {
-    pub width: P,
-    pub height: P,
-}
-
-impl<P> Size<P> {
-    /// The size of `width` across and `height` down.
-    #[must_use]
-    pub const fn new(width: P, height: P) -> Self {
-        Self { width, height }
-    }
-}
-
-/// The vector from `other` to `self`.
-impl<P: Sub<Output = P>> Sub for Point<P> {
-    type Output = Vector<P>;
-    fn sub(self, other: Self) -> Vector<P> {
-        Vector::new(self.x - other.x, self.y - other.y)
-    }
-}
-
-/// The point moved by `by`.
-impl<P: Add<Output = P>> Add<Vector<P>> for Point<P> {
-    type Output = Self;
-    fn add(self, by: Vector<P>) -> Self {
-        Point::new(self.x + by.dx, self.y + by.dy)
-    }
-}
-
-/// The point moved back by `by`.
-impl<P: Sub<Output = P>> Sub<Vector<P>> for Point<P> {
-    type Output = Self;
-    fn sub(self, by: Vector<P>) -> Self {
-        Point::new(self.x - by.dx, self.y - by.dy)
-    }
-}
-
-/// The two displacements one after the other.
-impl<P: Add<Output = P>> Add for Vector<P> {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Vector::new(self.dx + other.dx, self.dy + other.dy)
-    }
-}
-
-/// A velocity on the zoomed view, in view pixels per millisecond on each
-/// axis: what a flick leaves.
-impl Vector<ViewSpeed> {
-    /// The speed along the direction of travel.
-    #[must_use]
-    pub fn magnitude(self) -> ViewSpeed {
-        ViewSpeed(self.dx.0.hypot(self.dy.0))
-    }
-
-    /// The velocity scaled by a bare number: a decay, a blend weight.
-    #[must_use]
-    pub fn scaled(self, factor: f32) -> Self {
-        Vector::new(self.dx * factor, self.dy * factor)
-    }
-}
-
 impl Vector<Px<View>> {
     /// The length of the displacement.
     #[must_use]
     pub fn length(self) -> Px<View> {
         Px::new(self.dx.0.hypot(self.dy.0))
     }
+}
 
-    /// The velocity of this displacement made over `span`.
+/// A speed along one axis of the zoomed view, in view pixels per
+/// millisecond: what a flick or a glide moves at.
+///
+/// [`Px::per`] writes one from a move and a span, and [`ViewSpeed::over`]
+/// turns it back into a move. The serde form is the bare `f32`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ViewSpeed(f32);
+
+impl ViewSpeed {
+    /// The speed of zero.
+    pub const ZERO: Self = Self(0.0);
+
+    /// The speed of `value` view pixels per millisecond.
     #[must_use]
-    pub fn per(self, span: TimeSpan<FracMs>) -> Vector<ViewSpeed> {
-        Vector::new(self.dx.per(span), self.dy.per(span))
+    pub const fn new(value: f32) -> Self {
+        Self(value)
+    }
+
+    /// The number of view pixels per millisecond, for a foreign API that
+    /// takes the float.
+    #[must_use]
+    pub const fn get(self) -> f32 {
+        self.0
+    }
+
+    /// The speed without its sign.
+    #[must_use]
+    pub fn abs(self) -> Self {
+        Self(self.0.abs())
+    }
+
+    /// The length a move at this speed covers over `span`.
+    #[must_use]
+    pub fn over(self, span: TimeSpan<FracMs>) -> Px<View> {
+        Px::new(self.0 * span.get() as f32)
     }
 }
 
-impl Point<Px<View>> {
-    /// The point on the page, for a canvas whose corner sits at
-    /// `canvas_origin`.
-    #[must_use]
-    pub fn on_page(self, canvas_origin: Point<Px<Css>>) -> Point<Px<Css>> {
-        Point::new(
-            self.x.on_page(canvas_origin.x),
-            self.y.on_page(canvas_origin.y),
-        )
+impl Add for ViewSpeed {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        Self(self.0 + other.0)
     }
 }
 
-impl Point<Px<Css>> {
-    /// The point on a canvas whose corner sits at `canvas_origin`.
-    #[must_use]
-    pub fn in_canvas(self, canvas_origin: Point<Px<Css>>) -> Point<Px<View>> {
-        Point::new(
-            self.x.in_canvas(canvas_origin.x),
-            self.y.in_canvas(canvas_origin.y),
-        )
+impl Sub for ViewSpeed {
+    type Output = Self;
+    fn sub(self, other: Self) -> Self {
+        Self(self.0 - other.0)
     }
 }
 
-/// The unit tests of this module.
-#[cfg(test)]
-#[path = "unit_tests.rs"]
-mod tests;
+impl Neg for ViewSpeed {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self(-self.0)
+    }
+}
+
+/// The speed scaled by a bare number: a decay, a blend weight.
+impl Mul<f32> for ViewSpeed {
+    type Output = Self;
+    fn mul(self, factor: f32) -> Self {
+        Self(self.0 * factor)
+    }
+}
+
+impl Vector<ViewSpeed> {
+    /// The speed along the direction of travel.
+    #[must_use]
+    pub fn magnitude(self) -> ViewSpeed {
+        ViewSpeed(self.dx.0.hypot(self.dy.0))
+    }
+}
