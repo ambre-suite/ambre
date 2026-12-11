@@ -14,10 +14,10 @@ use std::collections::HashMap;
 
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 
-use crate::layout::place::BlockLayout;
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::numbering;
+use crate::logic::layout::place::BlockLayout;
 use crate::logic::outcome::block_id;
 use crate::message::{BlockType, Page, TableOfContents, TocEntry};
 

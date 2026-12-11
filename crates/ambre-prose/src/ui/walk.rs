@@ -15,7 +15,7 @@ use ambre_draw::{
     Affine, Brush, Color, DocumentWalk, DrawSurface, LayoutText, Point, PositionedLayoutItem, Rect,
 };
 
-use crate::layout::run::{CellStyle, ParleyRunData, RunLine, ShapedRun};
+use crate::logic::layout::run::{CellStyle, ParleyRunData, RunLine, ShapedRun};
 use crate::ui::cache::{RunCache, RunKey};
 use crate::ui::{Highlight, HighlightKind};
 

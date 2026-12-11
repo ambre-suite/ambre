@@ -1,4 +1,4 @@
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use ambre_core::index::Pos;
 use ambre_core::{Doc, Point, Px, View};

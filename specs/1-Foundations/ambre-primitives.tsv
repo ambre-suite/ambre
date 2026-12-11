@@ -1776,50 +1776,50 @@ ambre-prose-form | src/ir.rs | crate::ir | IrBlock::CodeBlock.text | field | Str
 ambre-prose-form | src/ir.rs | crate::ir | IrMeta.title | field | Option<String>	free-text	the document title in the exchange form; Debug prints its length alone
 ambre-prose-form | src/run.rs | crate::run | IrRun.text | field | String	free-text	the text of one run in the exchange form; Debug prints its length alone
 ambre-prose-form | src/run.rs | crate::run | IrRun::plain(text) | param | impl Into<String>	free-text	the text of a run with no mark
-ambre-prose | src/layout/fonts.rs | crate::layout::fonts | coverage_grew() | ret | bool	generic	whether a face now covers a script a past layout was missing, which makes it stale
-ambre-prose | src/layout/fonts.rs | crate::layout::fonts | missing_scripts(text) | param | &str	free-text	a block's text, scanned for the scripts no loaded face covers
-ambre-prose | src/layout/geometry.rs | crate::layout::geometry | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio of the content height, read only as the factor of Px<Doc> * f32; a ratio is no length
-ambre-prose | src/layout/marked.rs | crate::layout::marked | MarkedSpan::is_marked() | ret | bool	generic	predicate result: whether a span carries a mark the shaper reads
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::coverage_grew() | ret | bool	generic	whether a face arrived for a script a past run was missing, which makes it stale
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::measure(text) | param | &str	free-text	a block's text, shaped for its heights alone
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::measure_run(text) | param | &str	free-text	a block's text, shaped once into the run the view draws
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::measure_with_lines((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, shaped once for its run and its lines
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::shape(text) | param | &str	free-text	a block's text, shaped to a width
-ambre-prose | src/layout/measure.rs | crate::layout::measure | Measurer::shape_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, shaped in a window around an edit
-ambre-prose | src/layout/measure.rs | crate::layout::measure | REACH | const | usize	local	the place, among the lines after an edit, of the line a window may meet, read by one get
-ambre-prose | src/layout/measure.rs | crate::layout::measure | ShapeFn | alias | dyn FnMut(&str,&[MarkedSpan],&EffectiveStyle)->Layout<ParleyBrush>+'a	free-text	what shapes a stretch of a block's text with its marked spans, which parley takes as a str
-ambre-prose | src/layout/measure.rs | crate::layout::measure | WINDOW_SHARE | const | usize	math	a scalar multiplier: the divisor of the text after an edit, whose quotient bounds the span a window may take
-ambre-prose | src/layout/measure.rs | crate::layout::measure | build((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder
-ambre-prose | src/layout/marked.rs | crate::layout::marked | marked_text() | ret | (String,Vec<MarkedSpan>)	free-text	the block's user text, read whole for layout; the spans beside it are typed ByteOffset, so no bare offset is left
-ambre-prose | src/layout/measure.rs | crate::layout::measure | reshape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text after an edit, with its marked spans
-ambre-prose | src/layout/measure.rs | crate::layout::measure | reshape_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text after an edit, with its marked spans, shaped from the line before it
-ambre-prose | src/layout/measure.rs | crate::layout::measure | reshape_window(shape) | param | &mut ShapeFn<'_>	free-text	the shaper of a stretch of a paragraph's text; the text it takes is document content
-ambre-prose | src/layout/measure.rs | crate::layout::measure | right_to_left() | ret | bool	generic	whether a character belongs to a right-to-left script, so its paragraph is never shaped in part
-ambre-prose | src/layout/measure.rs | crate::layout::measure | right_to_left(c) | param | char	free-text	one character of a paragraph's text, tested for its script's direction
-ambre-prose | src/layout/measure.rs | crate::layout::measure | shape_draft((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the text the user typed ahead of the layout, with its marked spans
-ambre-prose | src/layout/measure.rs | crate::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
-ambre-prose | src/layout/band_heights.rs | crate::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-prose | src/layout/pass.rs | crate::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
-ambre-prose | src/layout/note_plan.rs | crate::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
-ambre-prose | src/layout/table.rs | crate::layout::table | number_at() | ret | Option<f32>	generic	a number attribute as the store holds it, narrowed; each caller types what it reads
-ambre-prose | src/layout/table.rs | crate::layout::table | string_at() | ret | Option<String>	generic	a string attribute as the store holds it; each caller parses what it reads
-ambre-prose | src/layout/note_plan.rs | crate::layout::note_plan | NoteKey.text | field | String	free-text	a note's body text, document content that Debug prints the length of alone
-ambre-prose | src/layout/place.rs | crate::layout::place | <MeasuredBlock as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-prose | src/layout/place.rs | crate::layout::place | BlockLayout::is_split() | ret | bool	generic	predicate result: whether the block carries a split point
-ambre-prose | src/layout/place.rs | crate::layout::place | BlockLayout::shows_on() | ret | bool	generic	predicate result: whether the block shows on a page
-ambre-prose | src/layout/place.rs | crate::layout::place | Cursor::at_page_top() | ret | bool	generic	whether the placement cursor stands at the top of its page
-ambre-prose | src/layout/place.rs | crate::layout::place | MeasuredBlock::splittable() | ret | bool	generic	whether a block may be cut across pages at all
-ambre-prose | src/layout/place.rs | crate::layout::place | moves_to_keep_with_successor() | ret | bool	generic	whether a block kept with its successor moves to the next page
-ambre-prose | src/layout/run.rs | crate::layout::run | <ShapedRun as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-prose | src/layout/run.rs | crate::layout::run | ParleyRunData.text | field | String	free-text	the text the glyphs were shaped from, whose graphemes the caret walks; Debug prints its length alone
-ambre-prose | src/layout/run.rs | crate::layout::run | ParleyRunData::is_empty() | ret | bool	generic	whether the shaped run holds no text
-ambre-prose | src/layout/run_shaping.rs | crate::layout::run_shaping | ParleyRunData::new(text) | param | &str	free-text	the text a layout was shaped from
-ambre-prose | src/layout/run.rs | crate::layout::run | ParleyRunData::text() | ret | &str	free-text	the text the glyphs were shaped from, whose graphemes the caret walks
-ambre-prose | src/layout/run_shaping.rs | crate::layout::run_shaping | ParleyRunData::with_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text after an edit with its marked spans, the window shaped from it
-ambre-prose | src/layout/shaped.rs | crate::layout::shaped | ShapedLayout::carries() | ret | bool	generic	whether the shaped window carries a block
-ambre-prose | src/layout/run.rs | crate::layout::run | ShapedRun::marked(text) | param | &str	free-text	the text a layout was shaped from, with its bold and italic spans
-ambre-prose | src/layout/run.rs | crate::layout::run | ShapedRun::new(text) | param | &str	free-text	the text a layout was shaped from
-ambre-prose | src/layout/run.rs | crate::layout::run | ShapedRun::styled(text) | param | &str	free-text	the text a layout was shaped from, in a recorded style
+ambre-prose | src/logic/layout/fonts.rs | crate::logic::layout::fonts | coverage_grew() | ret | bool	generic	whether a face now covers a script a past layout was missing, which makes it stale
+ambre-prose | src/logic/layout/fonts.rs | crate::logic::layout::fonts | missing_scripts(text) | param | &str	free-text	a block's text, scanned for the scripts no loaded face covers
+ambre-prose | src/logic/layout/geometry.rs | crate::logic::layout::geometry | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio of the content height, read only as the factor of Px<Doc> * f32; a ratio is no length
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | MarkedSpan::is_marked() | ret | bool	generic	predicate result: whether a span carries a mark the shaper reads
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::coverage_grew() | ret | bool	generic	whether a face arrived for a script a past run was missing, which makes it stale
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::measure(text) | param | &str	free-text	a block's text, shaped for its heights alone
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::measure_run(text) | param | &str	free-text	a block's text, shaped once into the run the view draws
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::measure_with_lines((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, shaped once for its run and its lines
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::shape(text) | param | &str	free-text	a block's text, shaped to a width
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::shape_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, shaped in a window around an edit
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | REACH | const | usize	local	the place, among the lines after an edit, of the line a window may meet, read by one get
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | ShapeFn | alias | dyn FnMut(&str,&[MarkedSpan],&EffectiveStyle)->Layout<ParleyBrush>+'a	free-text	what shapes a stretch of a block's text with its marked spans, which parley takes as a str
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | WINDOW_SHARE | const | usize	math	a scalar multiplier: the divisor of the text after an edit, whose quotient bounds the span a window may take
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | build((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | marked_text() | ret | (String,Vec<MarkedSpan>)	free-text	the block's user text, read whole for layout; the spans beside it are typed ByteOffset, so no bare offset is left
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | reshape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text after an edit, with its marked spans
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | reshape_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text after an edit, with its marked spans, shaped from the line before it
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | reshape_window(shape) | param | &mut ShapeFn<'_>	free-text	the shaper of a stretch of a paragraph's text; the text it takes is document content
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | right_to_left() | ret | bool	generic	whether a character belongs to a right-to-left script, so its paragraph is never shaped in part
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | right_to_left(c) | param | char	free-text	one character of a paragraph's text, tested for its script's direction
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_draft((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the text the user typed ahead of the layout, with its marked spans
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
+ambre-prose | src/logic/layout/band_heights.rs | crate::logic::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
+ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
+ambre-prose | src/logic/layout/table.rs | crate::logic::layout::table | number_at() | ret | Option<f32>	generic	a number attribute as the store holds it, narrowed; each caller types what it reads
+ambre-prose | src/logic/layout/table.rs | crate::logic::layout::table | string_at() | ret | Option<String>	generic	a string attribute as the store holds it; each caller parses what it reads
+ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NoteKey.text | field | String	free-text	a note's body text, document content that Debug prints the length of alone
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | <MeasuredBlock as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | BlockLayout::is_split() | ret | bool	generic	predicate result: whether the block carries a split point
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | BlockLayout::shows_on() | ret | bool	generic	predicate result: whether the block shows on a page
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | Cursor::at_page_top() | ret | bool	generic	whether the placement cursor stands at the top of its page
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::splittable() | ret | bool	generic	whether a block may be cut across pages at all
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | moves_to_keep_with_successor() | ret | bool	generic	whether a block kept with its successor moves to the next page
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | <ShapedRun as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData.text | field | String	free-text	the text the glyphs were shaped from, whose graphemes the caret walks; Debug prints its length alone
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::is_empty() | ret | bool	generic	whether the shaped run holds no text
+ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shaping | ParleyRunData::new(text) | param | &str	free-text	the text a layout was shaped from
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::text() | ret | &str	free-text	the text the glyphs were shaped from, whose graphemes the caret walks
+ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shaping | ParleyRunData::with_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text after an edit with its marked spans, the window shaped from it
+ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::carries() | ret | bool	generic	whether the shaped window carries a block
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::marked(text) | param | &str	free-text	the text a layout was shaped from, with its bold and italic spans
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::new(text) | param | &str	free-text	the text a layout was shaped from
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::styled(text) | param | &str	free-text	the text a layout was shaped from, in a recorded style
 ambre-prose-form | src/link.rs | crate::link | OpenableScheme::as_str() | ret | &'static str	newtype-inner	the scheme word of a link the host may open, as a URL spells it
 ambre-prose-form | src/link.rs | crate::link | OpenableScheme::parse(word) | param | &str	newtype-inner	a link's scheme word, case folded; any word outside the closed set opens nothing
 ambre-prose-form | src/link.rs | crate::link | openable() | ret | bool	generic	whether a link's target may be handed to the host to open
@@ -3000,7 +3000,7 @@ ambre-core | src/mode.rs | crate::mode | ThreadState::is_resolved() | ret | bool
 ambre-core | src/mode.rs | crate::mode | ThreadState::resolved_if(resolved) | param | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Refuses>::Raw | assoc | String	generic	the refused value the error echoes
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench::unknown_commit | UNKNOWN | const | &str	generic	the manifest's wire word for a build with no commit id, which the serde codec writes and matches back
-ambre-prose | src/layout/place.rs | crate::layout::place | place_tail_until(stop) | param | impl Fn(Pos<Block>,&Cursor)->bool	generic	the stop predicate over a block and the cursor
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | place_tail_until(stop) | param | impl Fn(Pos<Block>,&Cursor)->bool	generic	the stop predicate over a block and the cursor
 ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself

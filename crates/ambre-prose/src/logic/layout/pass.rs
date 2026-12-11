@@ -14,12 +14,12 @@ pub(crate) use super::note_plan::NotePlan;
 #[cfg(test)]
 pub(crate) use super::table::{cell_style, column_widths};
 use super::table::{table_calls, table_metrics};
-use crate::layout::geometry::PageBox;
-use crate::layout::measure::{EffectiveStyle, Measurer};
-use crate::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
-use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
 use crate::logic::document::{self, Live};
+use crate::logic::layout::geometry::PageBox;
+use crate::logic::layout::measure::{EffectiveStyle, Measurer};
+use crate::logic::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
+use crate::logic::layout::run::ShapedRun;
 use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, Page};
 use ambre_core::Ordinal;
 use ambre_core::index::{Len, Pos, Span};
@@ -385,7 +385,7 @@ pub(crate) struct Keep<'a> {
     /// The height of the body of a page.
     pub body_height: Px<Doc>,
     /// Every block of the layout before, by its place in the flow.
-    pub order: &'a HashMap<TreeID, Pos<crate::layout::run::Flow>>,
+    pub order: &'a HashMap<TreeID, Pos<crate::logic::layout::run::Flow>>,
     /// The blocks of the layout before. A block it placed far from the pages
     /// held most likely lands far from them again.
     pub before: &'a [BlockLayout],
@@ -559,7 +559,7 @@ fn measure_one(
         }
         _ => {
             let (text, marks) =
-                crate::layout::measure::marked_text(&document::get_block_text(document, id));
+                crate::logic::layout::measure::marked_text(&document::get_block_text(document, id));
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
             let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
@@ -610,7 +610,7 @@ fn picture_shape(
     id: &TreeID,
     style: &EffectiveStyle,
     text_width: Px<Doc>,
-) -> crate::layout::run::PictureShape {
+) -> crate::logic::layout::run::PictureShape {
     let record = crate::logic::document::picture::read_image(tree, id);
     let (address, alt, caption, stored, align) = match record {
         Some(record) => (
@@ -638,7 +638,7 @@ fn picture_shape(
     let shaped = |measurer: &mut Measurer, text: &str, width: Px<Doc>| {
         (!text.is_empty() && width > Px::ZERO).then(|| measurer.measure_run(text, style, width).1)
     };
-    crate::layout::run::PictureShape {
+    crate::logic::layout::run::PictureShape {
         address,
         x,
         width: laid.width,

@@ -1,4 +1,4 @@
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
 use ambre_core::index::{Len, Pos, Span};
@@ -51,7 +51,7 @@ fn paint(ui: &mut ProseUiState) -> RecordingSurface {
 #[test]
 fn a_glyph_run_is_drawn_at_its_baseline_inside_its_clip() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     append(&mut state, BlockInit::Paragraph, "Hello world");
     let mut ui = view_of(&mut state);
     let surface = paint(&mut ui);
@@ -87,7 +87,7 @@ fn a_page_written_to_pdf_reads_back_as_its_text() {
     use ambre_draw::list::{ListRecorder, PrintDocument, PrintPage, RecorderTables};
     let compact = |t: &str| t.split_whitespace().collect::<String>();
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let words = "The quick brown fox jumps over the lazy dog, then over another one. ";
     let text = format!("{} office cafe\u{301}", words.repeat(4));
     let block = append(&mut state, BlockInit::Paragraph, &text);
@@ -132,7 +132,7 @@ fn a_page_written_to_pdf_reads_back_as_its_text() {
 fn a_finished_pdf_is_handed_to_the_browser_and_nothing_else() {
     use ambre_bus::interop::{Direction, ExportedFile, FileFormat, InteropAnswer};
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let block = append(&mut state, BlockInit::Paragraph, "a page to print");
     let mut ui = view_of(&mut state);
     ui.cursor = Some(CursorPosition {
@@ -422,7 +422,7 @@ fn every_colour_comes_from_the_palette_or_a_peer() {
 #[test]
 fn a_page_carries_its_bands_and_its_footnotes_below_a_separator() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let body = append(&mut state, BlockInit::Paragraph, "Body text with a note.");
     state.handle_command(ProseCommand::SetHeaderEnabled {
         shown: crate::message::BandState::On,
@@ -528,7 +528,7 @@ fn highlights_are_walked_on_the_blocks_drawn_and_no_other() {
 fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
     use crate::logic::tables::tests::{cell_at, document_with_table, type_in};
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let outcome = state.handle_command(ProseCommand::MergeTableCells {
         table_id: block_id(table),
         start: crate::logic::tables::tests::pos((0, 0)),
@@ -584,7 +584,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
 fn styled_table() -> (ProseState, loro::TreeID, loro::TreeID) {
     use crate::logic::tables::tests::{cell_at, document_with_table, type_in};
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let first = cell_at(&state, table, 0, 0);
     let second = cell_at(&state, table, 0, 1);
     type_in(&mut state, first, "a");
@@ -722,8 +722,8 @@ fn the_padding_insets_the_text_and_the_alignment_places_it() {
 /// Shape the paragraphs the draft changes, as the host does each frame.
 fn shape(ui: &mut ProseUiState) {
     let mut font_cx = parley::FontContext::new();
-    for bytes in crate::layout::fonts::shipped_faces() {
-        crate::layout::fonts::register_faces(&mut font_cx, &bytes);
+    for bytes in crate::logic::layout::fonts::shipped_faces() {
+        crate::logic::layout::fonts::register_faces(&mut font_cx, &bytes);
     }
     let mut layout_cx = parley::LayoutContext::new();
     ui.shape_draft(&mut font_cx, &mut layout_cx);
@@ -801,7 +801,7 @@ fn a_draft_is_drawn_before_the_document_answers() {
 #[test]
 fn a_draft_in_a_header_is_drawn_before_the_document_answers() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     append(&mut state, BlockInit::Paragraph, "Body");
     state.handle_command(ProseCommand::SetHeaderEnabled {
         shown: crate::message::BandState::On,
@@ -826,7 +826,7 @@ fn a_draft_in_a_header_is_drawn_before_the_document_answers() {
 fn a_draft_in_a_cell_is_drawn_before_the_document_answers() {
     use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of};
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let cell = cell_at(&state, table, 0, 0);
     let block = block_id(first_block_of(&state, cell));
     let mut ui = view_of(&mut state);
@@ -854,7 +854,7 @@ fn a_draft_in_a_cell_is_drawn_before_the_document_answers() {
     );
     shape(&mut ui);
     let run = ui.provisional_run(block).expect("the cell is shaped again");
-    let first = &laid.cells[Pos::<crate::layout::run::ShapeCell>::ZERO];
+    let first = &laid.cells[Pos::<crate::logic::layout::run::ShapeCell>::ZERO];
     let text_width = first.width - first.style.padding * 2.0;
     assert!(
         run.data().line_count().get() > 1,
@@ -1231,11 +1231,11 @@ fn a_long_draft_wraps_as_the_paragraph_will() {
     assert!(drawn.data().line_count().get() > 1, "the draft wraps");
     assert_eq!(drawn.data().text(), laid.text());
     assert_eq!(drawn.data().line_tops(), laid.line_tops());
-    let starts = |run: &crate::layout::run::ParleyRunData| {
+    let starts = |run: &crate::logic::layout::run::ParleyRunData| {
         (0..run.line_count().get())
             .map(|line| {
                 run.at_line(
-                    Pos::<crate::layout::run::RunLine>::new(line),
+                    Pos::<crate::logic::layout::run::RunLine>::new(line),
                     Px::<Doc>::new(0.0),
                 )
                 .0
@@ -1437,7 +1437,7 @@ fn cell_point(ui: &ProseUiState, block: BlockId, at: u32) -> (f32, f32) {
 fn a_press_in_a_cell_lands_in_its_text() {
     use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let (left, right) = (cell_at(&state, table, 0, 0), cell_at(&state, table, 0, 1));
     type_in(&mut state, right, "abcdef");
     let (left, right) = (
@@ -1476,7 +1476,7 @@ fn a_press_in_a_cell_lands_in_its_text() {
 fn a_press_in_a_stale_cell_draft_lands_where_it_was_drawn() {
     use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let cell = cell_at(&state, table, 0, 0);
     type_in(&mut state, cell, "abcdef");
     let cell = block_id(first_block_of(&state, cell));
@@ -1735,7 +1735,7 @@ fn picture_view(
     size: (f32, f32),
 ) -> (ProseUiState, ambre_core::Validated<ambre_core::ContentHash>) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let first = state.root_blocks()[0];
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("a".repeat(64)).expect("a hash");

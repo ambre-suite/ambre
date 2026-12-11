@@ -27,9 +27,9 @@ use crate::message::DocChar;
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::{LogicCommand, LossyOutcome, Outbox, SendOutcome};
 
-use crate::layout::run::LayoutVersion;
-use crate::layout::run::{ShapedLayout, ShapedRun};
 use crate::logic::document::rebase;
+use crate::logic::layout::run::LayoutVersion;
+use crate::logic::layout::run::{ShapedLayout, ShapedRun};
 use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
     LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
@@ -192,7 +192,7 @@ pub struct ProseUiState {
     pub cursor: Option<CursorPosition>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
-    pub caret_affinity: crate::layout::run::Affinity,
+    pub caret_affinity: crate::logic::layout::run::Affinity,
     /// Where the last paint drew the local caret, in canvas pixels. The host
     /// places the input pipe there (`CHROME-007`).
     pub caret_drawn: Option<ambre_draw::Rect>,
@@ -597,7 +597,7 @@ impl ProseUiState {
             offset,
             anchor: None,
         });
-        self.caret_affinity = crate::layout::run::Affinity::Downstream;
+        self.caret_affinity = crate::logic::layout::run::Affinity::Downstream;
         self.x_goal = None;
     }
 
@@ -681,7 +681,7 @@ impl ProseUiState {
                         .iter()
                         .find_map(|block| self.nearest_confirmed(*block))
                 });
-                self.caret_affinity = crate::layout::run::Affinity::Downstream;
+                self.caret_affinity = crate::logic::layout::run::Affinity::Downstream;
                 self.x_goal = None;
                 self.dragging = None;
             }
@@ -693,8 +693,8 @@ impl ProseUiState {
     fn nearest_confirmed(&self, gone: BlockId) -> Option<CursorPosition> {
         let index = self.flow_index(&crate::logic::outcome::tree_id(gone))?;
         let text = |(_, block): (
-            Pos<crate::layout::run::Flow>,
-            &crate::layout::place::BlockLayout,
+            Pos<crate::logic::layout::run::Flow>,
+            &crate::logic::layout::place::BlockLayout,
         )| {
             self.shaped.blocks.get(&block.block_id).map(|run| {
                 let len = run.data().len();

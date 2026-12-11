@@ -3,8 +3,8 @@
 //! picture (`features/ambre-spec-prose-page-rendering.md section 2`).
 
 use super::run::{CellBlock, CellStyle, Flow, RunChar, ShapeCell, ShapedRun};
-use crate::layout::pass::PageLayout;
-use crate::layout::place::BlockLayout;
+use crate::logic::layout::pass::PageLayout;
+use crate::logic::layout::place::BlockLayout;
 use crate::message::Page;
 use ambre_bus::app::grid::Row;
 use ambre_core::id::{Footnote, Id};

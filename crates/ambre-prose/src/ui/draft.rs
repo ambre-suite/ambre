@@ -2,8 +2,8 @@
 //! yet. It holds the text typed and the text deleted, apart from the document
 //! (`PROSE-UI-135`, `PROSE-UI-201`).
 
-use crate::layout::run::RunChar;
 use crate::logic::document::rebase;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::{BlockId, TextEdit};
 use ambre_core::index::{Delta, Len, Pos, Span};
@@ -230,8 +230,8 @@ impl DraftBuffer {
         &self,
         block: BlockId,
         laid: &str,
-        marks: &[crate::layout::measure::MarkedSpan],
-    ) -> Vec<crate::layout::measure::MarkedSpan> {
+        marks: &[crate::logic::layout::measure::MarkedSpan],
+    ) -> Vec<crate::logic::layout::measure::MarkedSpan> {
         let mut text = laid.to_owned();
         let mut marks = marks.to_vec();
         for edit in self.of(block) {

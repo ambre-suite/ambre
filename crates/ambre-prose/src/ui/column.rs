@@ -10,7 +10,7 @@ use ambre_core::index::{Len, Pos, Span};
 
 use ambre_core::{Doc, Point, Px, View};
 
-use crate::layout::pass::PageLayout;
+use crate::logic::layout::pass::PageLayout;
 
 /// The gap between two pages, in document pixels.
 pub const GUTTER: Px<Doc> = Px::<Doc>::new(24.0);

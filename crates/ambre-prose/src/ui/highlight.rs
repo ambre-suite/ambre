@@ -1,7 +1,7 @@
 //! The inline highlights a block paint carries, and the span the Logic thread
 //! answered on the laid run of its block.
 
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use ambre_core::index::{Pos, Span};
 

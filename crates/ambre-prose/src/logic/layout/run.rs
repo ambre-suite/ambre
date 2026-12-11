@@ -10,7 +10,7 @@ pub use super::shaped::{
     CellShape, LayoutVersion, PictureShape, ShapedLayout, TableShape, TextEnds,
 };
 pub use super::shaped::{Window, WindowPage, order_of, text_ends};
-use crate::layout::measure::{BlockLine, EffectiveStyle, MarkedSpan};
+use crate::logic::layout::measure::{BlockLine, EffectiveStyle, MarkedSpan};
 use crate::message::DocChar;
 use ambre_core::Rgba;
 use ambre_core::index::{Axis, Delta, IdxVec, Len, MapsTo, MeasuresAs, Pos, Span};

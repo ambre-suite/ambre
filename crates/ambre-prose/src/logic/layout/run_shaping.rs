@@ -5,7 +5,7 @@
 use super::run::{
     LineAt, LocalByte, LocalLine, ParleyRunData, Resume, RunChar, RunLine, RunSegment, Segment,
 };
-use crate::layout::measure::{EffectiveStyle, MarkedSpan};
+use crate::logic::layout::measure::{EffectiveStyle, MarkedSpan};
 use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_core::{Byte, Doc, Px};
 use ambre_draw::{Layout, ParleyBrush};

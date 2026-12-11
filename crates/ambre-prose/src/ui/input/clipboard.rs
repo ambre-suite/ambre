@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-clipboard.md`).
 
 use super::ProseInput;
-use crate::layout::run::Affinity;
+use crate::logic::layout::run::Affinity;
 use crate::message::{CursorPosition, ProseCommand};
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_bus::PasteSource;

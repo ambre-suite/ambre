@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn a_stored_mark_value_prints_its_length_alone() {
     let value = Opaque::<StoredMarkValues>::new("https://private.example/page");
-    assert!(crate::redact::tests::hides(
+    assert!(crate::logic::redact::tests::hides(
         &value,
         "https://private.example/page"
     ));

@@ -11,8 +11,8 @@ use ambre_core::index::Span;
 use ambre_core::{Commands, Count, StaticKey};
 use ambre_core::{Doc, Point, Px, View};
 
-use crate::layout::run::RunChar;
 use crate::logic::document::mark::MarkRoot;
+use crate::logic::layout::run::RunChar;
 use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
@@ -99,7 +99,9 @@ impl ProseUiState {
     /// of the context panel names (`PROSE-UI-319`). `None` over a selection,
     /// and with nothing in focus (`PROSE-UI-327`).
     #[must_use]
-    pub fn caret_paragraph(&self) -> Option<ambre_core::index::Pos<crate::layout::run::Flow>> {
+    pub fn caret_paragraph(
+        &self,
+    ) -> Option<ambre_core::index::Pos<crate::logic::layout::run::Flow>> {
         if self.selection().is_some() {
             return None;
         }
@@ -351,7 +353,7 @@ impl ProseUiState {
             Some(part) => (part.x0 as f32, part.x1 as f32, part.y0 as f32),
             // The selection starts at the end of its block: the caret's box.
             None => {
-                let caret = run.caret_box_at(from, crate::layout::run::Affinity::Downstream);
+                let caret = run.caret_box_at(from, crate::logic::layout::run::Affinity::Downstream);
                 (caret.x0 as f32, caret.x0 as f32, caret.y0 as f32)
             }
         };

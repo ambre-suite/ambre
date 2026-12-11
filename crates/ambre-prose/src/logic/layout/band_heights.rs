@@ -2,11 +2,11 @@
 //! (`features/ambre-spec-prose-headers-footers.md`).
 
 use super::pass::{PageLayout, measure_band};
-use crate::layout::geometry::PageBox;
-use crate::layout::measure::Measurer;
-use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
 use crate::logic::document;
+use crate::logic::layout::geometry::PageBox;
+use crate::logic::layout::measure::Measurer;
+use crate::logic::layout::run::ShapedRun;
 use ambre_core::{Doc, Px};
 use loro::{LoroDoc, TreeID};
 
@@ -87,8 +87,8 @@ impl BandHeights {
 
     /// Write the heights, capped, and the settings into a layout.
     pub(crate) fn stamp(&self, layout: &mut PageLayout) {
-        let cap =
-            (layout.content_height * crate::layout::geometry::BAND_SHARE).max(Px::<Doc>::ZERO);
+        let cap = (layout.content_height * crate::logic::layout::geometry::BAND_SHARE)
+            .max(Px::<Doc>::ZERO);
         layout.header_height = self.header_height.min(cap);
         layout.header_first_height = self.header_first_height.min(cap);
         layout.footer_height = self.footer_height.min(cap);

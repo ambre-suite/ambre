@@ -3,9 +3,9 @@
 //! (`features/ambre-spec-prose-pagination.md`).
 
 use super::state::{Faces, LayoutBasis, ProseState, Remeasure, Stamp, WINDOW_MARGIN};
-use crate::layout::pass::PageLayout;
-use crate::layout::reflow::{Paginator, Sheet};
-use crate::layout::run::ShapedLayout;
+use crate::logic::layout::pass::PageLayout;
+use crate::logic::layout::reflow::{Paginator, Sheet};
+use crate::logic::layout::run::ShapedLayout;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{Page, ProseEvent};
 use ambre_core::Count;
@@ -269,24 +269,26 @@ impl ProseState {
 
     /// The whole layout the paginator holds, beyond the window handed over.
     #[cfg(test)]
-    pub(crate) fn full_layout(&self) -> Option<&crate::layout::pass::PageLayout> {
+    pub(crate) fn full_layout(&self) -> Option<&crate::logic::layout::pass::PageLayout> {
         self.paginator.as_ref().map(Paginator::layout)
     }
 
     /// How many blocks hold their run in the paginator now (`PROSE-136`).
     #[cfg(test)]
-    pub(crate) fn runs_held(&self) -> ambre_core::Count<crate::layout::measure::ShapedRuns> {
+    pub(crate) fn runs_held(&self) -> ambre_core::Count<crate::logic::layout::measure::ShapedRuns> {
         self.paginator.as_ref().map_or(
-            ambre_core::Count::<crate::layout::measure::ShapedRuns>::ZERO,
+            ambre_core::Count::<crate::logic::layout::measure::ShapedRuns>::ZERO,
             Paginator::runs_held,
         )
     }
 
     /// How many runs the paginator has shaped, over its life.
     #[cfg(test)]
-    pub(crate) fn shaped_count(&self) -> ambre_core::Count<crate::layout::measure::ShapedRuns> {
+    pub(crate) fn shaped_count(
+        &self,
+    ) -> ambre_core::Count<crate::logic::layout::measure::ShapedRuns> {
         self.paginator.as_ref().map_or(
-            ambre_core::Count::<crate::layout::measure::ShapedRuns>::ZERO,
+            ambre_core::Count::<crate::logic::layout::measure::ShapedRuns>::ZERO,
             Paginator::shaped,
         )
     }

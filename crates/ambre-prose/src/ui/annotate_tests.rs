@@ -1,5 +1,5 @@
 use super::{AnnotationIntent, Offered, review_intent};
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::ProseCommand;
 use ambre_core::id::{self, Comment, Id, User};

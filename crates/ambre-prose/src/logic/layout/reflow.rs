@@ -12,15 +12,17 @@
 //! gave. Then [`Paginator::settle_toc`] is the bounded pass that brings the two
 //! into step, off the keystroke path (`PROSE-019`, `PROSE-084`).
 
-use crate::layout::geometry::PageBox;
-use crate::layout::measure::{Block, Measurer, ShapedRuns};
-use crate::layout::pass::{self, PageLayout};
-use crate::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
-use crate::layout::run::LayoutVersion;
-use crate::layout::run::{Flow, RunChar, ShapedLayout, ShapedRun, TextEnds, Window, text_ends};
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::toc;
+use crate::logic::layout::geometry::PageBox;
+use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
+use crate::logic::layout::pass::{self, PageLayout};
+use crate::logic::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
+use crate::logic::layout::run::LayoutVersion;
+use crate::logic::layout::run::{
+    Flow, RunChar, ShapedLayout, ShapedRun, TextEnds, Window, text_ends,
+};
 use crate::message::{BlockType, Page};
 use ambre_core::Ordinal;
 use ambre_core::id::{Footnote, Id};
@@ -182,8 +184,8 @@ impl Paginator {
             Sheet::Paged => place::place(measured, body_height),
             Sheet::Flow(_) => place::flow(
                 measured,
-                crate::layout::geometry::FLOW_SLICE,
-                crate::layout::geometry::FLOW_PAD_TOP,
+                crate::logic::layout::geometry::FLOW_SLICE,
+                crate::logic::layout::geometry::FLOW_PAD_TOP,
             ),
         }
     }
@@ -792,7 +794,7 @@ fn first_dirty_page(before: &[BlockLayout], after: &[BlockLayout]) -> Pos<Page> 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn shipped_paginator() -> Paginator {
     let mut paginator = Paginator::new();
-    for bytes in crate::layout::fonts::shipped_faces() {
+    for bytes in crate::logic::layout::fonts::shipped_faces() {
         paginator.register_faces(&bytes);
     }
     paginator

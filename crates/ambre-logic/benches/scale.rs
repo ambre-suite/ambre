@@ -280,7 +280,7 @@ fn bench_remote_delta(c: &mut Criterion) {
 /// layout is read at (`ambre-spec-budgets.md section 2`). A native figure;
 /// the browser's is slower, and the row counts that apart.
 fn bench_prose_paragraph_shape(c: &mut Criterion) {
-    use ambre_prose::layout::{fonts, measure};
+    use ambre_prose::logic::layout::{fonts, measure};
     const FACES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
     let mut font_cx = parley::FontContext::new();
     for face in ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"] {

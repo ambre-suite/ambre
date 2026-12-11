@@ -112,7 +112,7 @@ pub struct ProseSignals {
     /// The block of a caret with no selection, in the flow, which the head of
     /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
     /// nothing in focus (`PROSE-UI-327`).
-    pub caret: RwSignal<Option<ambre_core::index::Pos<crate::layout::run::Flow>>>,
+    pub caret: RwSignal<Option<ambre_core::index::Pos<crate::logic::layout::run::Flow>>>,
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,

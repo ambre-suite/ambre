@@ -511,7 +511,7 @@ fn the_body_font_is_written_and_reaches_every_run() {
         panic!("the change is laid out");
     };
     let shaped = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout");
     assert_eq!(
         shaped.layout.fonts.body, body,
@@ -569,7 +569,7 @@ fn the_heading_font_reaches_every_heading_and_no_body_run() {
     );
     // The shaper sets the heading in the font, and the body in its own.
     let shaped = |state: &ProseState, block: &BlockId| {
-        crate::layout::measure::EffectiveStyle::resolve(
+        crate::logic::layout::measure::EffectiveStyle::resolve(
             &state.defaults(),
             &crate::logic::document::blocks(state.document()),
             &crate::logic::outcome::tree_id(*block),
@@ -594,7 +594,7 @@ fn the_heading_font_reaches_every_heading_and_no_body_run() {
         panic!("the change is laid out");
     };
     let shaped = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout");
     assert_eq!(
         shaped.layout.fonts.heading,
@@ -854,7 +854,7 @@ fn a_quote_is_laid_out_italic_and_set_in() {
     let defaults = state.defaults();
     let tree = crate::logic::document::blocks(&state.doc);
     let laid = |block: BlockId| {
-        crate::layout::measure::EffectiveStyle::resolve(
+        crate::logic::layout::measure::EffectiveStyle::resolve(
             &defaults,
             &tree,
             &crate::logic::outcome::tree_id(block),

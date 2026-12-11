@@ -15,7 +15,7 @@ use ambre_core::id::{Footnote, Id};
 use ambre_core::{Doc, Px, Seq, SeqKind};
 use loro::TreeID;
 
-use crate::layout::run::{ParleyRunData, RunLine, ShapedRun};
+use crate::logic::layout::run::{ParleyRunData, RunLine, ShapedRun};
 
 /// How many runs hold drawing state, or may.
 pub enum CachedRuns {}

@@ -13,8 +13,8 @@ use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
-use crate::layout::measure::{EffectiveStyle, shape_draft};
-use crate::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
+use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
+use crate::logic::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
 use crate::logic::outcome::block_id;
 use crate::message::BlockId;
 use crate::ui::cache::RunKey;
@@ -122,7 +122,7 @@ fn place(content: ContentBox, run: &ShapedRun, piece: Fragment) -> Placed {
 /// (`PROSE-014`).
 fn picture_paint(
     content: ContentBox,
-    picture: &crate::layout::run::PictureShape,
+    picture: &crate::logic::layout::run::PictureShape,
     piece: Fragment,
 ) -> PicturePaint {
     let left = content.left.get() + f64::from(picture.x.get());
@@ -243,7 +243,7 @@ impl ProseUiState {
                 )
             });
         // Typed after a marked span, the text lands in it (`PROSE-UI-208`).
-        let marks = [crate::layout::measure::MarkedSpan {
+        let marks = [crate::logic::layout::measure::MarkedSpan {
             start: Pos::<Byte>::ZERO,
             end: Len::<Byte>::of(text.len()).as_end(),
             ..run.map(|run| run.marks_before(at)).unwrap_or_default()
@@ -669,7 +669,7 @@ const MARGIN_GAP: Px<Surface> = Px::<Surface>::new(3.0);
 
 /// The content box of a sheet, from its top-left corner: what the four
 /// margins leave.
-fn margin_box(layout: &crate::layout::pass::PageLayout) -> Rect {
+fn margin_box(layout: &crate::logic::layout::pass::PageLayout) -> Rect {
     let x0 = f64::from(layout.margin_left.get());
     let y0 = f64::from(layout.margin_top.get());
     Rect::new(

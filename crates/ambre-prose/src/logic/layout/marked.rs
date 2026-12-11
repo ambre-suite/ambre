@@ -1,8 +1,8 @@
 //! The inline marks of a block's text, read as byte ranges the shaper
 //! styles (`features/ambre-spec-prose-inline-styles.md section 3`).
 
-use crate::layout::fonts;
 use crate::logic::document::mark::{self, MarkRoot};
+use crate::logic::layout::fonts;
 use ambre_core::Flag as _;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;

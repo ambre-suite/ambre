@@ -36,6 +36,8 @@ mod history;
 mod ids;
 /// The halves of a conversion that see the document.
 mod interop;
+/// Pagination: the page box, family resolution, and the measure and place passes.
+pub mod layout;
 /// The list-item gestures: the marker and the two nesting directions.
 mod lists;
 /// The write path of the inline mark registry.
@@ -50,6 +52,9 @@ mod pictures;
 mod presence;
 /// The walk of the PDF export over the pages.
 mod print;
+/// The test oracle of the `Debug` form of document content.
+#[cfg(test)]
+pub(crate) mod redact;
 /// The root containers a document holds, known without opening them.
 mod roots;
 /// The commands that write one value over every block a selection covers.

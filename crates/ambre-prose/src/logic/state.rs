@@ -19,8 +19,8 @@
 
 use super::roots::Roots;
 use super::{catchup, conversion, find, ids, pictures, sliced, spelling, suggestions, touched};
-use crate::layout::reflow::Paginator;
-use crate::layout::run::LayoutVersion;
+use crate::logic::layout::reflow::Paginator;
+use crate::logic::layout::run::LayoutVersion;
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{Page, ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use crate::{logic::document, logic::document::mark, logic::document::schema};
@@ -198,7 +198,7 @@ pub struct ProseState {
     /// The layouts handed over that the view may still hold. This thread
     /// frees each one once the view has let go of it, so the view never
     /// pays for freeing a whole layout (`PROSE-UI-205`).
-    pub(super) in_view: Vec<std::sync::Arc<crate::layout::run::ShapedLayout>>,
+    pub(super) in_view: Vec<std::sync::Arc<crate::logic::layout::run::ShapedLayout>>,
     /// Where the ids of notes, threads, replies and suggestions come from:
     /// fresh on a live document, a sequence on a pinned one (`FIXTURE-002`).
     pub(super) ids: ids::IdSource,

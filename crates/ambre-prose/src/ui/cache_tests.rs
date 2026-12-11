@@ -32,7 +32,7 @@ fn the_run_painted_least_recently_is_the_one_dropped() {
 fn a_run_shaped_again_is_built_again() {
     let (_, first) = laid_out(1, 5);
     let (_, second) = laid_out(1, 5);
-    let key_of = |shaped: &crate::layout::run::ShapedLayout| {
+    let key_of = |shaped: &crate::logic::layout::run::ShapedLayout| {
         let block = shaped.layout.blocks.last().expect("a block");
         (block.block_id, shaped.blocks[&block.block_id].clone())
     };

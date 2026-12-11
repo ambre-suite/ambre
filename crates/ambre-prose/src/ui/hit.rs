@@ -10,8 +10,8 @@ use ambre_core::{Doc, Point, Px, View};
 use ambre_draw::HitTest;
 use loro::TreeID;
 
-use crate::layout::place::{BlockLayout, NOTE_SEPARATOR};
-use crate::layout::run::{CellShape, RunChar, TableShape};
+use crate::logic::layout::place::{BlockLayout, NOTE_SEPARATOR};
+use crate::logic::layout::run::{CellShape, RunChar, TableShape};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, Page};
 use crate::message::{DocChar, VAlign};
@@ -220,7 +220,7 @@ impl ProseUiState {
                 .flat_map(|block| flow_slots(page, layout.page_height, block))
                 .collect();
         }
-        let mut notes: Vec<&crate::layout::place::FootnoteLayout> = calling
+        let mut notes: Vec<&crate::logic::layout::place::FootnoteLayout> = calling
             .flat_map(|block| block.notes.iter())
             .filter(|note| note.page == page)
             .collect();
@@ -322,7 +322,7 @@ impl ProseUiState {
 
     /// The indices of the blocks a page shows, in flow order. Read from the
     /// index built when the layout was taken, never by walking every block.
-    pub(crate) fn blocks_on(&self, page: Pos<Page>) -> &[Pos<crate::layout::run::Flow>] {
+    pub(crate) fn blocks_on(&self, page: Pos<Page>) -> &[Pos<crate::logic::layout::run::Flow>] {
         self.shaped.blocks_on(page)
     }
 

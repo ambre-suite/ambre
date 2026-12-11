@@ -1,4 +1,4 @@
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::{BlockId, FindMatch, ProseCommand, ProseEvent, TextEdit, WordCount};
 use ambre_bus::interop::InteropAnswer;

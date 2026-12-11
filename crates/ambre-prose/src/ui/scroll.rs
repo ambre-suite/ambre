@@ -3,7 +3,7 @@
 
 use super::column;
 use super::highlight::{Highlight, HighlightKind, answered_span};
-use crate::layout::run::ShapedLayout;
+use crate::logic::layout::run::ShapedLayout;
 use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, Page, TocEntry};
 use crate::message::{DocChar, ProseCommand};
@@ -160,13 +160,16 @@ impl ProseUiState {
     pub(super) fn block_layout(
         &self,
         block: BlockId,
-    ) -> Option<&crate::layout::place::BlockLayout> {
+    ) -> Option<&crate::logic::layout::place::BlockLayout> {
         let index = self.shaped.index_of(&tree_id(block))?;
         self.shaped.block(index)
     }
 
     /// The position of a block in the flow of the layout in force.
-    pub(crate) fn flow_index(&self, block: &TreeID) -> Option<Pos<crate::layout::run::Flow>> {
+    pub(crate) fn flow_index(
+        &self,
+        block: &TreeID,
+    ) -> Option<Pos<crate::logic::layout::run::Flow>> {
         self.shaped.index_of(block)
     }
 

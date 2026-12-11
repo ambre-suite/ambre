@@ -163,7 +163,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     (
         "ambre-prose",
-        "crate::layout::run",
+        "crate::logic::layout::run",
         "the shaped runs the page lays out",
     ),
     (

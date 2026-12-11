@@ -1,5 +1,5 @@
 use super::*;
-use crate::layout::pass::PageLayout;
+use crate::logic::layout::pass::PageLayout;
 use crate::message::Page;
 use crate::ui::column::PageColumn;
 use ambre_core::index::{Len, Pos};

@@ -17,7 +17,7 @@ use ambre_core::{Count, Px, Surface};
 use ambre_draw::{Color, DocumentWalk, DrawSurface, Rect};
 use loro::TreeID;
 
-use crate::layout::run::{RunChar, ShapedLayout, ShapedRun};
+use crate::logic::layout::run::{RunChar, ShapedLayout, ShapedRun};
 use crate::message::{Page, ProseEvent};
 use crate::ui::cache::{RunCache, RunKey};
 use crate::ui::column::PageColumn;

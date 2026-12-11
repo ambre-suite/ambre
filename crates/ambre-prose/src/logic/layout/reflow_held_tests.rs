@@ -2,8 +2,8 @@
 //! `PROSE-138`).
 
 use super::{HELD_MARGIN, Paginator, shipped_paginator};
-use crate::layout::measure::ShapedRuns;
-use crate::layout::run::{RunChar, ShapedRun};
+use crate::logic::layout::measure::ShapedRuns;
+use crate::logic::layout::run::{RunChar, ShapedRun};
 use crate::message::{BlockType, Page};
 use ambre_core::Count;
 use ambre_core::index::{Pos, Span};

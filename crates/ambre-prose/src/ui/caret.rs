@@ -15,7 +15,7 @@ use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::{BlockId, CursorPosition};
 
-use crate::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
+use crate::logic::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
 use crate::ui::hit::HitOffset;
 use crate::ui::state::ProseUiState;
 use ambre_core::{Instant, PageLoad};
@@ -91,8 +91,8 @@ impl ProseUiState {
         let after = direction == StepDirection::Forward;
         let index = self.flow_index(&tree_id(block))?;
         let is_text = |(at, b): &(
-            Pos<crate::layout::run::Flow>,
-            &crate::layout::place::BlockLayout,
+            Pos<crate::logic::layout::run::Flow>,
+            &crate::logic::layout::place::BlockLayout,
         )| {
             (if after { *at > index } else { *at < index })
                 && self.shaped.blocks.contains_key(&b.block_id)

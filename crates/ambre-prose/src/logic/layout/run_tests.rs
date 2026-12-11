@@ -1,6 +1,6 @@
-use crate::layout::measure::{EffectiveStyle, shipped_measurer};
-use crate::layout::run::RunChar;
 use crate::logic::document;
+use crate::logic::layout::measure::{EffectiveStyle, shipped_measurer};
+use crate::logic::layout::run::RunChar;
 use crate::message::ParagraphStyle;
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px};

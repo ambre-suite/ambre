@@ -119,7 +119,7 @@ fn laid_width(state: &mut ProseState, block: crate::message::BlockId) -> f32 {
         panic!("the edit is laid out");
     };
     let shaped = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout");
     let run = shaped
         .blocks
@@ -133,7 +133,7 @@ fn laid_width(state: &mut ProseState, block: crate::message::BlockId) -> f32 {
 #[test]
 fn a_bold_or_italic_mark_reaches_the_glyphs() {
     let (mut state, block) = document_with_text("mmmm mmmm");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for key in ["b", "i"] {
         state.handle_command(ProseCommand::ApplyMark {
@@ -159,7 +159,7 @@ fn a_bold_or_italic_mark_reaches_the_glyphs() {
 #[test]
 fn a_size_or_font_mark_reaches_the_glyphs() {
     let (mut state, block) = document_with_text("mmmm mmmm");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for (key, value) in [("fs", "24"), ("ff", "Serif"), ("ff", "Monospace")] {
         state.handle_command(ProseCommand::ApplyMark {

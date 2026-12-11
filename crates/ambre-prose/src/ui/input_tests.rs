@@ -2,7 +2,7 @@
 //! Logic thread's answers fed back (`features/ambre-spec-prose-text-editing.md`,
 //! `features/ambre-spec-prose-selection.md`).
 
-use crate::layout::run::{Affinity, RunChar};
+use crate::logic::layout::run::{Affinity, RunChar};
 use crate::message::DocChar;
 use ambre_bus::PasteSource;
 use ambre_commands::{ClipboardWrite, ModifierFold, ModifierKeys};
@@ -34,7 +34,7 @@ impl Rig {
     fn new(paragraphs: &[&str]) -> Self {
         let mut logic =
             ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-        logic.load_faces(&crate::layout::fonts::shipped_faces());
+        logic.load_faces(&crate::logic::layout::fonts::shipped_faces());
         for text in paragraphs {
             append(&mut logic, BlockInit::Paragraph, text);
         }
@@ -259,8 +259,8 @@ fn a_deletion_leaves_the_text_typed_before_it_drawn() {
     rig.key(ProseKey::Backspace, false, false);
     assert_eq!(rig.ui.shown_text(block).as_deref(), Some("elloabc"));
     let mut font_cx = parley::FontContext::new();
-    for bytes in crate::layout::fonts::shipped_faces() {
-        crate::layout::fonts::register_faces(&mut font_cx, &bytes);
+    for bytes in crate::logic::layout::fonts::shipped_faces() {
+        crate::logic::layout::fonts::register_faces(&mut font_cx, &bytes);
     }
     let mut layout_cx = parley::LayoutContext::new();
     rig.ui.shape_draft(&mut font_cx, &mut layout_cx);
@@ -744,13 +744,13 @@ fn a_press_on_a_document_with_no_block_asks_for_one() {
     use std::sync::Arc;
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
-    let empty = crate::layout::run::ShapedLayout::new(
+    let empty = crate::logic::layout::run::ShapedLayout::new(
         ambre_core::Seq::nth(1),
-        Arc::new(crate::layout::pass::PageLayout {
+        Arc::new(crate::logic::layout::pass::PageLayout {
             page_width: Px::<Doc>::new(800.0),
             page_height: Px::<Doc>::new(1000.0),
             page_count: Len::<crate::message::Page>::ONE,
-            ..crate::layout::pass::PageLayout::default()
+            ..crate::logic::layout::pass::PageLayout::default()
         }),
         HashMap::new(),
         HashMap::new(),
@@ -785,7 +785,7 @@ fn a_press_on_a_document_with_no_block_asks_for_one() {
     // The view invented no block: there is no caret until one is laid out.
     assert!(ui.cursor.is_none());
     let mut logic = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    logic.load_faces(&crate::layout::fonts::shipped_faces());
+    logic.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let mut shaped = logic.shaped_layout();
     shaped.version = ambre_core::Seq::nth(2);
     ui.apply_layout(shaped);
@@ -939,7 +939,7 @@ fn home_and_end_honour_the_wrapped_line() {
         let run = rig.ui.run_of(block).expect("a run");
         assert!(run.line_count().get() > 2);
         run.at_line(
-            Pos::<crate::layout::run::RunLine>::new(1),
+            Pos::<crate::logic::layout::run::RunLine>::new(1),
             Px::<Doc>::new(5.0),
         )
         .0
@@ -959,7 +959,7 @@ fn home_and_end_honour_the_wrapped_line() {
     let run = rig.ui.run_of(block).expect("a run");
     assert_eq!(
         run.line_of(end, Affinity::Upstream),
-        Pos::<crate::layout::run::RunLine>::new(1)
+        Pos::<crate::logic::layout::run::RunLine>::new(1)
     );
     rig.key(ProseKey::Home, false, false);
     let start = rig.caret().offset.as_axis::<RunChar>();
@@ -967,7 +967,7 @@ fn home_and_end_honour_the_wrapped_line() {
     let run = rig.ui.run_of(block).expect("a run");
     assert_eq!(
         run.line_of(start, Affinity::Downstream),
-        Pos::<crate::layout::run::RunLine>::new(1)
+        Pos::<crate::logic::layout::run::RunLine>::new(1)
     );
 }
 

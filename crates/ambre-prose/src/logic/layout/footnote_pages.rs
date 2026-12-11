@@ -4,11 +4,11 @@
 //! Driven through the engine: a note is written by its command, and the
 //! layout read back is the one the view is handed.
 
-use crate::layout::measure::BlockLine;
-use crate::layout::pass::PageLayout;
-use crate::layout::reflow::shipped_paginator;
 use crate::logic::ProseState;
 use crate::logic::document::note;
+use crate::logic::layout::measure::BlockLine;
+use crate::logic::layout::pass::PageLayout;
+use crate::logic::layout::reflow::shipped_paginator;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, ProseCommand};
@@ -25,7 +25,7 @@ fn long_text() -> String {
 /// A document of `texts`, one paragraph each, measured on the shipped faces.
 fn document(texts: &[String]) -> (ProseState, Vec<BlockId>) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let mut ids = state.root_blocks();
     for _ in 1..texts.len() {
         state.handle_command(ProseCommand::InsertBlock {
@@ -101,7 +101,7 @@ fn nothing_runs_into_the_notes(layout: &PageLayout) {
         if foot <= Px::<Doc>::ZERO {
             continue;
         }
-        let foot = foot + crate::layout::place::NOTE_SEPARATOR;
+        let foot = foot + crate::logic::layout::place::NOTE_SEPARATOR;
         for entry in layout.blocks_on_page(page) {
             let bottom = if entry.page_start == page {
                 entry.y_in_page + entry.height

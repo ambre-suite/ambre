@@ -20,8 +20,8 @@ fn a_copied_run_prints_its_text_by_length_alone() {
         text: "copied".into(),
         marks: vec![(MarkKey::from("ff"), ClipValue::Text("Family".into()))],
     };
-    assert!(crate::redact::tests::hides(&run, "copied"));
-    assert!(crate::redact::tests::hides(&run, "Family"));
+    assert!(crate::logic::redact::tests::hides(&run, "copied"));
+    assert!(crate::logic::redact::tests::hides(&run, "Family"));
 }
 
 fn copied(

@@ -3,10 +3,10 @@
 
 use super::note_plan::NotePlan;
 use super::pass::{Place, Walk, walk};
-use crate::layout::measure::{BlockLine, Measurer, TextMetrics};
-use crate::layout::place::{MeasuredBlock, NoteCall};
-use crate::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
 use crate::logic::document;
+use crate::logic::layout::measure::{BlockLine, Measurer, TextMetrics};
+use crate::logic::layout::place::{MeasuredBlock, NoteCall};
+use crate::logic::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
 use crate::logic::tables::{Grid, surviving_regions};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};

@@ -247,7 +247,7 @@ fn the_layout_is_derived_and_the_document_is_left_alone() {
 #[test]
 fn a_snapshot_import_lays_the_document_out_again() {
     let mut source = ProseState::new().expect("a document is built");
-    source.load_faces(&crate::layout::fonts::shipped_faces());
+    source.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let block = source.root_blocks()[0];
     source.handle_command(ProseCommand::InsertText {
         block_id: block,
@@ -256,7 +256,7 @@ fn a_snapshot_import_lays_the_document_out_again() {
     });
     let snapshot = source.export_snapshot();
     let mut target = ProseState::new().expect("a document is built");
-    target.load_faces(&crate::layout::fonts::shipped_faces());
+    target.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let empty = target.paginate(&[]).page_count;
     target
         .import_snapshot(&snapshot)

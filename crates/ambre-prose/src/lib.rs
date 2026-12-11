@@ -21,15 +21,10 @@
 pub mod chrome;
 /// Import and export through the intermediate form.
 pub mod interop;
-/// Pagination: the page box, family resolution, and the measure and place passes.
-pub mod layout;
 /// The engine: the command entry point, the remote and snapshot paths, presence.
 pub mod logic;
 /// The IPC message types: the command and event families and their values.
 pub mod message;
-/// The test oracle of the `Debug` form of document content.
-#[cfg(test)]
-pub(crate) mod redact;
 /// The UI thread: the view state, the input handlers, the commands and the canvas.
 pub mod ui;
 

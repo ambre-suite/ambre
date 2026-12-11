@@ -10,7 +10,7 @@ fn a_note_key_prints_its_text_by_length_alone() {
         text: "private note".into(),
         marks: Vec::new(),
     };
-    assert!(crate::redact::tests::hides(&key, "private note"));
+    assert!(crate::logic::redact::tests::hides(&key, "private note"));
 }
 
 /// A document with one block per type the caller names, all at the root.
@@ -44,7 +44,7 @@ fn the_walk_visits_the_tree_depth_first() {
     let Some(second) = document::create_block(&document, None, BlockType::Paragraph) else {
         return;
     };
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
     let mut expected = vec![first];
@@ -57,7 +57,7 @@ fn the_walk_visits_the_tree_depth_first() {
 #[test]
 fn a_page_break_costs_nothing_and_a_rule_costs_one_pixel() {
     let (document, _) = document_of(&[BlockType::PageBreak, BlockType::HRule]);
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
     assert_eq!(measured.len(), 2);
@@ -68,7 +68,7 @@ fn a_page_break_costs_nothing_and_a_rule_costs_one_pixel() {
 #[test]
 fn an_image_that_declares_no_size_is_measured_on_what_it_carries() {
     let (document, _) = document_of(&[BlockType::Image]);
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
     assert_eq!(measured.len(), 1);
@@ -97,7 +97,7 @@ fn a_table_is_one_block_and_each_of_its_rows_is_a_break() {
         };
         write_text(&document, &paragraph, "a cell of one short line");
     }
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
     // The rows and the cells are inside the table's own height, so the
@@ -121,7 +121,7 @@ fn measuring_the_document_writes_nothing_to_it() {
     // (`PROSE-028`), and the reader of `meta` takes the root it holds.
     crate::logic::document::schema::stamp(&document);
     let before = format!("{:?}", document.get_deep_value());
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let _ = lay_out(&mut measurer, &document, &roots);
     // `PROSE-079`: laying out reads, and reading never mints a container.
@@ -132,7 +132,7 @@ fn measuring_the_document_writes_nothing_to_it() {
 fn an_empty_document_lays_out_on_one_blank_page() {
     let document = LoroDoc::new();
     let before = format!("{:?}", document.get_deep_value());
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let layout = lay_out(&mut measurer, &document, &roots);
     // A document with no register at all is the case a reader that mints
@@ -159,7 +159,7 @@ fn a_manual_break_puts_what_follows_it_on_the_next_page() {
     for id in [&ids[0], &ids[2]] {
         write_text(&document, id, "a paragraph of one line");
     }
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let layout = lay_out(&mut measurer, &document, &roots);
     assert_eq!(layout.page_count, Len::<crate::message::Page>::new(2));
@@ -182,7 +182,7 @@ fn a_document_taller_than_a_page_takes_more_than_one() {
     for id in &ids {
         write_text(&document, id, "a paragraph that takes a line of its own");
     }
-    let mut measurer = crate::layout::measure::shipped_measurer();
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
     let layout = lay_out(&mut measurer, &document, &roots);
     assert!(layout.page_count.get() > 1);
@@ -218,7 +218,7 @@ fn a_chain_of_ten_thousand_nested_blocks_measures_on_a_small_stack() {
                 write_text(&document, id, "a");
             }
         }
-        let mut measurer = crate::layout::measure::shipped_measurer();
+        let mut measurer = crate::logic::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);
         let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
         let count = crate::logic::document::count::compute_word_count(&document, &roots);
@@ -243,7 +243,7 @@ fn tables_nested_in_cells_measure_on_a_small_stack() {
             parent =
                 row.and_then(|r| document::create_block(&document, Some(r), BlockType::TableCell));
         }
-        let mut measurer = crate::layout::measure::shipped_measurer();
+        let mut measurer = crate::logic::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);
         measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0)).len()
     });

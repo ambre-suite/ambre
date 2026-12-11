@@ -1273,7 +1273,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 ### W452 -- medium -- A merged region over a ragged table lists rows times columns
 
 - **Where:** `crates/ambre-prose/src/logic/tables.rs:39-53` (`Grid::read`), `:95-99`
-  (`rect_of`), `:783-810` (`validate_tables`); `crates/ambre-prose/src/layout/pass.rs:933-937`
+  (`rect_of`), `:783-810` (`validate_tables`); `crates/ambre-prose/src/logic/layout/pass.rs:933-937`
   (`table_metrics`, the `covered` set); `crates/ambre-bus/src/app/grid.rs:68-73`.
 - **Rule:** no row found that bounds the read of a table. `PROSE-FEAT-044` (one cell per
   column) is held by the commands alone. This is the shape of `P35`, in Prose.
@@ -1364,7 +1364,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 - **Where:** `crates/ambre-prose/src/logic/mod.rs:1517-1533` (`gone`, a `contains` on a vector
   per node); `crates/ambre-prose/src/logic/document/comment.rs:231-238` (`threads`);
   `crates/ambre-prose/src/logic/tables.rs:112-126`, `:56-63`;
-  `crates/ambre-prose/src/layout/place.rs:592-601` with `layout/measure.rs:301-311`.
+  `crates/ambre-prose/src/logic/layout/place.rs:592-601` with `layout/measure.rs:301-311`.
 - **Rule:** no row found. `PROSE-017` covers termination alone.
 - **Path:** a hidden subtree of n nodes costs n squared at the import. The comment walk and the
   region walk test membership in a vector. A stored page height under the margins puts one

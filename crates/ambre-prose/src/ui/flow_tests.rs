@@ -137,7 +137,7 @@ fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
         .into_iter()
         .find(|slot| slot.footnote_id == note.footnote_id)
         .expect("the slice shows the note");
-    let separator = crate::layout::place::NOTE_SEPARATOR;
+    let separator = crate::logic::layout::place::NOTE_SEPARATOR;
     let note_top = column(note.page, slot.top);
     assert!(
         (note_top - (text_bottom + separator)).abs() < Px::<Doc>::new(0.01),

@@ -14,9 +14,9 @@ use parley::{
 
 pub use super::effective::EffectiveStyle;
 pub use super::marked::{MarkedSpan, marked_text};
-use crate::layout::fonts;
-use crate::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
 use crate::logic::document;
+use crate::logic::layout::fonts;
+use crate::logic::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
 use crate::message::{Align, DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
 use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, Weight, char_to_byte};

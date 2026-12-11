@@ -5,8 +5,8 @@
 //! (`PROSE-078`). A constraint it cannot meet is resolved by moving forward,
 //! and the constraint order of section 2 decides which one gives way.
 
-use crate::layout::measure::{Block, BlockLine, TextMetrics};
-use crate::layout::run::{RunChar, ShapedRun, TableShape};
+use crate::logic::layout::measure::{Block, BlockLine, TextMetrics};
+use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
 use crate::message::{BlockType, FootnoteCall, KeepTogether, KeepWithNext, Page};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Len, Pos, Span};
@@ -84,7 +84,7 @@ pub struct MeasuredBlock {
     pub table: Option<Arc<TableShape>>,
     /// The box and the texts of a picture, for the view to draw. `None` for
     /// any other block.
-    pub picture: Option<Arc<crate::layout::run::PictureShape>>,
+    pub picture: Option<Arc<crate::logic::layout::run::PictureShape>>,
 }
 
 /// Two measurements are equal when placement would treat them alike. The run

@@ -1,10 +1,10 @@
 //! The footnotes each page carries: the plan placement reads before it lays
 //! the body (`features/ambre-spec-prose-footnotes.md`).
 
-use crate::layout::measure::{BlockLine, EffectiveStyle, Measurer};
-use crate::layout::place::NoteCall;
-use crate::layout::run::ShapedRun;
 use crate::logic::Roots;
+use crate::logic::layout::measure::{BlockLine, EffectiveStyle, Measurer};
+use crate::logic::layout::place::NoteCall;
+use crate::logic::layout::run::ShapedRun;
 use crate::message::{DocChar, FootnoteCall, ParagraphStyle};
 use crate::{logic::document, logic::document::note};
 use ambre_core::id::{Footnote, Id};
@@ -25,7 +25,7 @@ pub(crate) struct NoteKey {
     pub(super) id: Id<Footnote>,
     pub(super) ordinal: Ordinal<FootnoteCall>,
     pub(super) text: String,
-    pub(super) marks: Vec<crate::layout::measure::MarkedSpan>,
+    pub(super) marks: Vec<crate::logic::layout::measure::MarkedSpan>,
 }
 
 impl std::fmt::Debug for NoteKey {
@@ -81,7 +81,7 @@ impl NotePlan {
             .into_iter()
             .map(|(id, ordinal)| {
                 let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::layout::measure::marked_text(&body))
+                    .map(|body| crate::logic::layout::measure::marked_text(&body))
                     .unwrap_or_default();
                 NoteKey {
                     id,

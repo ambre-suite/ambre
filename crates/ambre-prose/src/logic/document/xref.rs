@@ -10,10 +10,10 @@
 use loro::{LoroDoc, TreeID};
 use serde::{Deserialize, Serialize};
 
-use crate::layout::pass::PageLayout;
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::numbering;
+use crate::logic::layout::pass::PageLayout;
 use crate::logic::outcome::block_id;
 use crate::message::{CrossRefKind, ResolvedCrossRef};
 

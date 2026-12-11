@@ -1,7 +1,7 @@
 use super::*;
-use crate::layout::pass::PageLayout;
-use crate::layout::run::{RunChar, ShapedLayout};
 use crate::logic::ProseState;
+use crate::logic::layout::pass::PageLayout;
+use crate::logic::layout::run::{RunChar, ShapedLayout};
 use crate::logic::outcome::block_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, Page, ProseCommand, TocEntry};
@@ -50,7 +50,7 @@ pub(crate) fn append(state: &mut ProseState, init: BlockInit, text: &str) -> Blo
 /// on the faces the application ships.
 pub(crate) fn laid_out(paragraphs: usize, words: usize) -> (ProseState, ShapedLayout) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let text = vec!["word"; words].join(" ");
     for _ in 0..paragraphs {
         append(&mut state, BlockInit::Paragraph, &text);
@@ -191,7 +191,7 @@ fn each_step_of_a_search_brings_its_match_into_view() {
             .flow_span(
                 hit.block_id,
                 hit.range.start,
-                crate::layout::run::Affinity::Downstream,
+                crate::logic::layout::run::Affinity::Downstream,
             )
             .expect("the match is laid out");
         let scroll = ui.viewport.scroll_y;
@@ -245,7 +245,7 @@ fn a_layout_is_taken_by_its_pointer() {
     let last = *state.root_blocks().last().expect("a block");
     assert_eq!(
         ui.flow_index(&crate::logic::outcome::tree_id(last)),
-        Some(Pos::<crate::layout::run::Flow>::new(3))
+        Some(Pos::<crate::logic::layout::run::Flow>::new(3))
     );
     assert_eq!(
         ui.blocks_on(Pos::<crate::message::Page>::new(0)).len(),
@@ -449,7 +449,7 @@ fn a_block_not_edited_hands_the_view_the_run_it_was_measured_into() {
 fn an_edit_from_another_peer_reshapes_the_block_it_wrote() {
     let (mut alice, _) = laid_out(4, 30);
     let mut bob = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
-    bob.load_faces(&crate::layout::fonts::shipped_faces());
+    bob.load_faces(&crate::logic::layout::fonts::shipped_faces());
     bob.import_snapshot(&alice.export_snapshot())
         .expect("the seed imports");
     let edited = *alice.root_blocks().last().expect("a block");

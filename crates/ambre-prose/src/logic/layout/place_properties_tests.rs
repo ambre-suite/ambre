@@ -154,7 +154,7 @@ proptest! {
             Some(head) => head.to_vec(),
             None => return Ok(()),
         };
-        place_tail(&blocks, Pos::<crate::layout::measure::Block>::from_usize(from), &mut cursor, &mut placed);
+        place_tail(&blocks, Pos::<crate::logic::layout::measure::Block>::from_usize(from), &mut cursor, &mut placed);
         prop_assert_eq!(placed, full.blocks);
         prop_assert_eq!(Len::<Page>::through(cursor.page), full.page_count);
     }

@@ -88,7 +88,7 @@ fn a_press_in_the_page_focuses_the_pipe() {
 /// there. The event is consumed, so the browser does not zoom the tab.
 #[wasm_bindgen_test]
 fn a_ctrl_wheel_zooms_the_page_about_the_pointer() {
-    use ambre_prose::layout::pass::PageLayout;
+    use ambre_prose::logic::layout::pass::PageLayout;
     use ambre_prose::ui::column::{DocPos, PageColumn};
     let document = web_sys::window()
         .and_then(|w| w.document())

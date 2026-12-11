@@ -152,7 +152,8 @@ impl PageColumn {
     /// A canvas point as a position in the document.
     pub fn screen_to_doc(&self, viewport: &Viewport, at: Point<Px<View>>) -> DocPos;
     /// A point of a page as a canvas point, the inverse (`PROSE-UI-023`).
-    pub fn doc_to_screen(&self, viewport: &Viewport, page: Pos<Page>, x_in_page: Px<Doc>, y_in_page: Px<Doc>) -> Point<Px<View>>;
+pub fn doc_to_screen(&self, viewport: &Viewport, page: Pos<Page>, x_in_page: Px<Doc>, y_in_page:
+Px<Doc>) -> Point<Px<View>>;
 }
 
 pub enum DocPos {
@@ -211,7 +212,7 @@ has to reveal, and a relayout that shortened the document. A relayout is the cas
 Deleting the last twenty pages leaves an offset past the end of a column that no longer has one.
 
 **Code:** `crates/ambre-prose/src/ui/column.rs` holds the column and the viewport;
-`view/mod.rs` the scroll, the resize and the layout that rebuilds the column. `view/zoom.rs` holds
+`ui/mod.rs` the scroll, the resize and the layout that rebuilds the column. `ui/zoom.rs` holds
 the ladder, the clamp and the step.
 
 ---

@@ -13,7 +13,7 @@ use ambre_core::Payload;
 /// A document on the faces the application ships.
 fn state() -> ProseState {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     state
 }
 

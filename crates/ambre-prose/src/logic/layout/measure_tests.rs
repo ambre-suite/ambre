@@ -1,5 +1,5 @@
 use super::*;
-use crate::layout::run::RunChar;
+use crate::logic::layout::run::RunChar;
 use ambre_core::{PrintLength, Pt};
 use parley::BoundingBox;
 
@@ -35,7 +35,7 @@ struct Picture {
 fn picture(run: &ShapedRun) -> Picture {
     let data = run.data();
     let starts = (0..data.line_count().get())
-        .filter_map(|line| data.line_start(Pos::<crate::layout::run::RunLine>::new(line)))
+        .filter_map(|line| data.line_start(Pos::<crate::logic::layout::run::RunLine>::new(line)))
         .map(Pos::<Byte>::to_usize)
         .collect();
     let baselines = data
@@ -47,9 +47,9 @@ fn picture(run: &ShapedRun) -> Picture {
             let caret = data.caret_box_at(
                 Pos::<RunChar>::new(offset),
                 if offset % 2 == 0 {
-                    crate::layout::run::Affinity::Upstream
+                    crate::logic::layout::run::Affinity::Upstream
                 } else {
-                    crate::layout::run::Affinity::Downstream
+                    crate::logic::layout::run::Affinity::Downstream
                 },
             );
             let back = data.offset_at(ambre_core::Point::new(

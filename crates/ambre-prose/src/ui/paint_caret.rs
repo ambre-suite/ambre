@@ -4,7 +4,7 @@
 
 use super::paint::{CARET_WIDTH, LocalCaret, ScreenBlock, covered};
 use super::walk::PagePalette;
-use crate::layout::run::{ParleyRunData, RunChar, RunLine, ShapedRun};
+use crate::logic::layout::run::{ParleyRunData, RunChar, RunLine, ShapedRun};
 use crate::message::{BlockId, CursorPosition};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
@@ -23,7 +23,7 @@ fn ordered(ui: &ProseUiState, cursor: &CursorPosition) -> Option<(Spot, Spot)> {
     let key = |(block, offset): Spot| {
         (
             ui.flow_index(&crate::logic::outcome::tree_id(block))
-                .unwrap_or(Pos::<crate::layout::run::Flow>::MAX),
+                .unwrap_or(Pos::<crate::logic::layout::run::Flow>::MAX),
             offset,
         )
     };

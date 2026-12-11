@@ -11,7 +11,7 @@ fn a_marked_run_prints_its_text_by_length_alone() {
         text: "body".into(),
         marks: Vec::new(),
     };
-    assert!(crate::redact::tests::hides(&run, "body"));
+    assert!(crate::logic::redact::tests::hides(&run, "body"));
 }
 
 /// A document of three root paragraphs holding `texts`.

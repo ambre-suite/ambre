@@ -25,7 +25,7 @@ fn a_page_write_sets_the_whole_format_and_one_undo_takes_it_back() {
         panic!("the page is laid out again");
     };
     let laid = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout")
         .layout
         .format;
@@ -653,7 +653,7 @@ fn an_alignment_applies_on_every_page_its_band_is_drawn_on() {
 #[test]
 fn a_shown_band_is_measured_before_the_body_is_placed() {
     let mut state = ProseState::new().expect("a fresh document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let bare = state.paginate(&[]).clone();
     assert_eq!(bare.header_height, Px::<Doc>::new(0.0));
     state.handle_command(ProseCommand::SetHeaderEnabled {
@@ -673,14 +673,14 @@ fn a_shown_band_is_measured_before_the_body_is_placed() {
 #[test]
 fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
     let (mut state, header) = with_header();
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     state.handle_command(ProseCommand::InsertText {
         block_id: header,
         pos: Pos::<DocChar>::ZERO,
         text: "a very long header line ".repeat(400),
     });
     let layout = state.paginate(&[]).clone();
-    let cap = layout.content_height * crate::layout::geometry::BAND_SHARE;
+    let cap = layout.content_height * crate::logic::layout::geometry::BAND_SHARE;
     assert!((layout.header_height - cap).abs() < Px::<Doc>::new(0.01));
     assert!(layout.body_height() >= layout.content_height * 0.5);
     assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));

@@ -41,14 +41,14 @@ use loro::{LoroValue, TreeID, TreeParentId};
 use super::schema_shape::{
     ANY, ANY_BODY, declared_keys, declared_mark_roots, document_of_every_key, section_of,
 };
-use crate::layout::geometry::PageBox;
-use crate::layout::measure::EffectiveStyle;
-use crate::layout::pass::{cell_style, column_widths};
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::mark::Script;
 use crate::logic::document::schema::SCHEMA_VERSION;
 use crate::logic::document::style::ResolvedStyle;
+use crate::logic::layout::geometry::PageBox;
+use crate::logic::layout::measure::EffectiveStyle;
+use crate::logic::layout::pass::{cell_style, column_widths};
 use crate::logic::outcome::block_id;
 use crate::message::ParagraphStyle;
 use ambre_core::Flag as _;
@@ -473,7 +473,7 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
     let tree = document::blocks(&reader.doc);
     let cell = || cell_style(&tree, id);
     let picture = || crate::logic::document::picture::read_image(&tree, id);
-    let edge = |pick: fn(&crate::layout::run::CellBorderPx) -> f32| {
+    let edge = |pick: fn(&crate::logic::layout::run::CellBorderPx) -> f32| {
         cell().border.map_or(0.0, |border| pick(&border))
     };
     Some(match document::AttrKey::parse(stored.key(2)?)? {

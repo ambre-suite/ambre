@@ -15,8 +15,8 @@ use ambre_core::index::{IdxVec, Len, Pos, Span};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::layout::measure::{MarkedSpan, reshape_paragraph, shape_paragraph};
-use crate::layout::run::LayoutVersion;
+use crate::logic::layout::measure::{MarkedSpan, reshape_paragraph, shape_paragraph};
+use crate::logic::layout::run::LayoutVersion;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{BlockId, Page};
@@ -25,7 +25,7 @@ use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, char_len, char_to_byte};
 use ambre_core::{Doc, Px};
 
-use crate::layout::run::{RunChar, ShapedRun, TableShape};
+use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
 use crate::ui::hit::{Fragment, fragment};
 use crate::ui::state::ProseUiState;
 use ambre_core::Flag as _;
@@ -90,12 +90,12 @@ pub(crate) struct Ghost {
 /// One block a page shows, where the view draws it.
 #[derive(Clone, Debug)]
 pub(crate) struct Piece {
-    pub index: Pos<crate::layout::run::Flow>,
+    pub index: Pos<crate::logic::layout::run::Flow>,
     pub fragment: Fragment,
     pub run: Option<ShapedRun>,
     pub table: Option<Arc<TableShape>>,
     /// The box and the texts of a picture.
-    pub picture: Option<Arc<crate::layout::run::PictureShape>>,
+    pub picture: Option<Arc<crate::logic::layout::run::PictureShape>>,
     /// Whether `run` is provisional, or `table` holds the provisional runs of
     /// its cell blocks: their offsets are then the document's.
     pub provisional: PieceRuns,

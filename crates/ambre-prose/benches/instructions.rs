@@ -18,10 +18,10 @@ use std::hint::black_box;
 
 use ambre_core::{Doc, Px};
 use ambre_draw::ParleyBrush;
-use ambre_prose::layout::fonts::register_faces;
-use ambre_prose::layout::measure::{EffectiveStyle, Measurer, reshape_paragraph};
-use ambre_prose::layout::run::{ParleyRunData, RunLine, ShapedRun};
 use ambre_prose::logic::document::DocDefaults;
+use ambre_prose::logic::layout::fonts::register_faces;
+use ambre_prose::logic::layout::measure::{EffectiveStyle, Measurer, reshape_paragraph};
+use ambre_prose::logic::layout::run::{ParleyRunData, RunLine, ShapedRun};
 use ambre_prose::message::ParagraphStyle;
 use parley::{FontContext, LayoutContext};
 
@@ -126,7 +126,8 @@ fn paragraph_shape() {
                 &style,
                 Px::<Doc>::new(COLUMN_PX),
             );
-            if run.data().segment_count() == Len::<ambre_prose::layout::run::RunSegment>::ONE {
+            if run.data().segment_count() == Len::<ambre_prose::logic::layout::run::RunSegment>::ONE
+            {
                 found = Some((laid, typed));
                 break 'search;
             }

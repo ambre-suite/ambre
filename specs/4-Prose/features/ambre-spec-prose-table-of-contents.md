@@ -144,7 +144,7 @@ There is no command that edits an entry, because there is no entry to edit: an e
 changing the heading it reads.
 
 **Code:** `crates/ambre-prose/src/logic/document/toc.rs` holds the build; `logic/derived.rs` holds
-the commands; `layout/reflow.rs` holds the settling; `ui/mod.rs` follows an entry.
+the commands; `logic/layout/reflow.rs` holds the settling; `ui/mod.rs` follows an entry.
 
 ---
 

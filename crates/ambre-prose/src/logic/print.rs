@@ -32,8 +32,8 @@ use ambre_draw::{Affine, DrawSurface, Rect};
 use loro::TreeID;
 
 use super::ProseState;
-use crate::layout::run::{RunChar, ShapedRun};
 use crate::logic::document;
+use crate::logic::layout::run::{RunChar, ShapedRun};
 use crate::message::Page;
 use crate::message::{BlockType, ConversionReport, DocChar, PdfExport, ProseConstruct};
 use crate::ui::print::{LinkArea, LinkSource, LinkTo, PrintedBlock, link_areas};

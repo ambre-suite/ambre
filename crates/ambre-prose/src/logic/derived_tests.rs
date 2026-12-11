@@ -15,7 +15,7 @@ use ambre_core::{Instant, PageLoad};
 /// A document laid out on the shipped faces, holding nothing yet.
 fn fresh() -> ProseState {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     state
 }
 
@@ -226,7 +226,7 @@ fn two_converged_peers_list_the_same_entries() {
     heading(&mut alice, 3, "Three");
     let seed = alice.export_snapshot();
     let mut bob = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
-    bob.load_faces(&crate::layout::fonts::shipped_faces());
+    bob.load_faces(&crate::logic::layout::fonts::shipped_faces());
     bob.import_snapshot(&seed).expect("the seed imports");
     let from_bob = bob
         .handle_command(ProseCommand::UpdateTocConfig {
