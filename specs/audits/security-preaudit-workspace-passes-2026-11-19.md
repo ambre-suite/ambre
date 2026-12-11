@@ -672,7 +672,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 - **Applications:** all of `ambre-trame`, `ambre-toile`, `ambre-prose`, `ambre-canvas` and `ambre-draw`. Only search hits were looked at.
 - **Murmure:** everything outside the files listed above — the runtime, threading, closing, finalizing, confirming, mentions, search, watchers, the UI, and `check_fold`.
 - **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core` (searches only); `ambre-logic` outside the three ranges listed, including `dispatch.rs`, `persistence.rs`, `store_ledger.rs`, `converter_thread.rs`, `spaces.rs` and `channels.rs`. The role gate was confirmed to exist (`data.rs:270`), not audited command by command.
-- **`ambre-crdt`:** `history.rs` and its submodules, `session.rs`.
+- **`ambre-crdt`:** `history/` and its submodules, `session.rs`.
 - **Relay:** `redis_ops.rs` 330-700 (first pass), 1140-1282 and past 1980; `routes/channels.rs` outside 255-750 (listing, create, direct message, delete, join); `db/channels.rs` outside 340-1160; `secrets/tests.rs`; `hot_tail/write_cost.rs`.
 - **Specs:** `ambre-spec-architecture.md` not read; `ambre-spec-message-bus.md` by its contract rows only; `ambre-spec-zero-knowledge.md` lines 438-526 not read.
 - **Clipboard, local store, what stays on disk after a sign-out:** not audited.

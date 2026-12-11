@@ -2704,7 +2704,7 @@ ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly
 ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
-ambre-crdt | src/history.rs | crate::history | Chunk::is_empty() | ret | bool	generic	predicate
+ambre-crdt | src/history/chunk.rs | crate::history::chunk | Chunk::is_empty() | ret | bool	generic	predicate
 ambre-crdt | src/history/record.rs | crate::history::record | Mirror::nests() | ret | bool	generic	predicate
 ambre-crdt | src/history/list.rs | crate::history::list | SeqList::is_deleted() | ret | bool	generic	predicate
 ambre-crdt | src/history/shot.rs | crate::history::shot | Held::is() | ret | bool	generic	predicate

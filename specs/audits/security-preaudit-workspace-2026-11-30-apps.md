@@ -135,7 +135,7 @@ One reader read this scope, and the author of this addendum read the code of W40
 low findings stand on the read of that one reader.
 
 **Files read whole:** `ambre-crdt/src/session.rs`, `history/shot.rs`, `history/list.rs`,
-`history/tree.rs`, `history/text.rs`, `history/ident.rs`; `history.rs` lines 1 to 1256, which is
+`history/tree.rs`, `history/text.rs`, `history/ident.rs`; `history/` lines 1 to 1256, which is
 all but its test module.
 
 **Read in part:** `history/rich.rs` (160 to 260, 296 to 412), `ledger.rs` (25 to 122), `lib.rs`
@@ -143,8 +143,8 @@ by signature; `ambre-spec-undo.md` and `ambre-spec-op-authorship.md` by their co
 
 ### W409 -- medium -- The mirror of the undo history copies by recursion each container a peer removes
 
-- **Where:** `crates/ambre-crdt/src/history.rs:948-960` (`Mirror::take`, the map arm, which runs
-  whether a journal records or not), `:542-545` (the subscription takes every event, an import
+- **Where:** `crates/ambre-crdt/src/history/record.rs` (`Mirror::take`, the map arm, which runs
+  whether a journal records or not), `history/undo_history.rs` (the subscription takes every event, an import
   included); `crates/ambre-crdt/src/history/shot.rs:69-89` (`Shot::from_mirror`), `:94-124`
   (`Shot::from_doc`), `:157-195` (`attach`).
 - **Rule:** no row found. `ambre-spec-undo.md` states no depth bound. `MURMURE-683` holds the same
@@ -188,7 +188,7 @@ by signature; `ambre-spec-undo.md` and `ambre-spec-op-authorship.md` by their co
 
 ### W411 -- low -- The undo of a creation removes what peers wrote inside, and its redo writes it back under the undoer
 
-- **Where:** `crates/ambre-crdt/src/history.rs:1142-1159` (`MapWrite::write`);
+- **Where:** `crates/ambre-crdt/src/history/map_write.rs` (`MapWrite::write`);
   `crates/ambre-crdt/src/history/shot.rs:157-195` (`attach`).
 - **Rule:** `UNDO-007` (an undo MUST NOT revert the operation of a remote peer). Section 3 of
   `ambre-spec-undo.md` states that a container comes back by value.
