@@ -13,7 +13,7 @@
 // (`crate::TOTAL_ROWS` / `crate::TOTAL_COLS`).
 // ============================================================================
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::Validated;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet};
@@ -66,6 +66,8 @@ pub mod formula;
 mod formula_ctx;
 /// The frozen pane a sheet stores.
 mod frozen;
+/// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
+pub mod hash;
 /// The free helpers the `impl` slices share.
 mod helpers;
 /// Trame's side of the one undo history (`TRAME-288`).
@@ -112,6 +114,9 @@ mod styles;
 mod sweep;
 /// The delta flush, the remote apply and the snapshot import and export.
 mod sync;
+/// The test double of the Sync thread, which relays CRDT deltas between peers.
+#[cfg(test)]
+pub mod test_support;
 /// The Excel import.
 mod xlsx;
 /// The Excel export.

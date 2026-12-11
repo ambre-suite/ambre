@@ -402,7 +402,7 @@ pub(super) fn workbook_of_every_key() -> TrameState {
         ),
     });
     state.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("N"),
+        name: crate::logic::test_support::name("N"),
         reference: "A1".to_owned(),
     });
     state.handle_command(TrameCommand::ApplyFilter {
@@ -414,7 +414,7 @@ pub(super) fn workbook_of_every_key() -> TrameState {
         },
     });
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     // No command hides a sheet: an Excel import does (`TRAME-IO-015`). The
     // scenario writes the flag as the import writes it.

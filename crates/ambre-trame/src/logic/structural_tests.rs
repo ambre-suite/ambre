@@ -23,7 +23,7 @@
 // function, and no function that hides an error, such as `COUNT` or `IFERROR`.
 // ============================================================================
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 
 use ambre_core::index::{Len, Pos};
 use loro::LoroValue;
@@ -216,10 +216,10 @@ pub(super) fn seeded(path: StructuralPath) -> TrameState {
     st.structural_path = path;
     let first = st.active_sheet.clone();
     st.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let second = st
-        .sheet_name_to_id(&crate::test_support::sheet("Sheet2"))
+        .sheet_name_to_id(&crate::logic::test_support::sheet("Sheet2"))
         .expect("the sheet was just created");
     st.handle_command(TrameCommand::ActivateSheet { sheet_id: second });
     for (row, text) in ["=Sheet1!A2*2", "=SUM(Sheet1!A1:B3)", "=Sheet1!B9+1", "4"]
@@ -230,7 +230,7 @@ pub(super) fn seeded(path: StructuralPath) -> TrameState {
     }
     st.handle_command(TrameCommand::ActivateSheet { sheet_id: first });
     st.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("TOTAL"),
+        name: crate::logic::test_support::name("TOTAL"),
         reference: "B1:B3".to_owned(),
     });
     let mut cells = Vec::new();

@@ -10,7 +10,7 @@
 // through the carried structural step. Whatever the note cannot place falls
 // back to the full reseed (`ambre-spec-trame-engine.md section 3.F`).
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ambre_core::crdt::FoundationRoot;

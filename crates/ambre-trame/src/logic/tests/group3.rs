@@ -340,7 +340,7 @@ fn merge_follows_structural_insert() {
 /// production controller drives the Sync thread through.
 #[test]
 fn edit_emits_send_update_through_sink() {
-    use crate::test_support::MockSyncHandle;
+    use crate::logic::test_support::MockSyncHandle;
     use ambre_bus::SyncCommand;
     use ambre_core::id::{Document, Id};
 
@@ -370,7 +370,7 @@ fn edit_emits_send_update_through_sink() {
 /// snapshots.
 #[test]
 fn two_peers_converge_via_mock_sync() {
-    use crate::test_support::MockSyncHandle;
+    use crate::logic::test_support::MockSyncHandle;
     use ambre_core::id::{Document, Id};
 
     let doc = Id::<Document>::mint();
@@ -450,7 +450,7 @@ fn cross_sheet_reference_converges_across_peers_on_rename() {
 
     // A builds the workbook: Sheet2!A1 = 5, Sheet1!B1 = Sheet2!A1 * 2.
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&a);
     a.handle_command(TrameCommand::ActivateSheet {
@@ -488,7 +488,7 @@ fn cross_sheet_reference_converges_across_peers_on_rename() {
     // dep.
     b.handle_command(TrameCommand::RenameSheet {
         sheet_id: s2.clone(),
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     a.import_snapshot(&b.export_snapshot())
         .expect("the snapshot imports");
@@ -508,18 +508,18 @@ fn cross_sheet_reference_converges_across_peers_on_rename() {
 fn a_spent_sheet_counter_refuses_the_next_sheet_and_overwrites_nothing() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("First"),
+        name: crate::logic::test_support::sheet("First"),
     });
     let first = state.all_sheet_ids();
     assert!(first.iter().any(|id| id.as_str().ends_with("_00000000")));
     state.sheet_counter = Some(ambre_core::IdCounter::new(u32::MAX));
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Last"),
+        name: crate::logic::test_support::sheet("Last"),
     });
     assert_eq!(state.sheet_counter, None);
     let tabs = |state: &mut TrameState| {
         let out = state.handle_command(TrameCommand::CreateSheet {
-            name: crate::test_support::sheet("Late"),
+            name: crate::logic::test_support::sheet("Late"),
         });
         let refused = out.display.iter().any(|e| {
             matches!(
@@ -557,7 +557,7 @@ fn a_spent_sheet_counter_refuses_the_next_sheet_and_overwrites_nothing() {
 fn create_sheet_lists_and_isolates() {
     let mut state = TrameState::new();
     let evts = state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let TrameEvent::SheetList { sheets, active, .. } = &evts.display[0] else {
         panic!("expected SheetList")
@@ -568,7 +568,7 @@ fn create_sheet_lists_and_isolates() {
         sheets[0],
         SheetTab {
             id: Id::<Sheet>::from_text("s0".to_owned()),
-            name: crate::test_support::sheet("Sheet1")
+            name: crate::logic::test_support::sheet("Sheet1")
         },
         "default tab first"
     );
@@ -629,7 +629,7 @@ fn first_scroll_viewport_hydrates_sheet_list_once() {
         sheets,
         &vec![SheetTab {
             id: Id::<Sheet>::from_text("s0".to_owned()),
-            name: crate::test_support::sheet("Sheet1")
+            name: crate::logic::test_support::sheet("Sheet1")
         }]
     );
 
@@ -650,7 +650,7 @@ fn first_scroll_viewport_hydrates_sheet_list_once() {
 fn cross_sheet_formula_evaluates_end_to_end() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&state);
 
@@ -688,7 +688,7 @@ fn masked_cell_excluded_across_sheets_regardless_of_active_tab() {
     // reader `Sheet1!B1 = =Sheet2!A2`. Both peers inherit identical ids.
     let mut base = TrameState::new();
     base.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&base);
     base.handle_command(TrameCommand::ActivateSheet {
@@ -786,7 +786,7 @@ fn masked_cell_excluded_across_sheets_regardless_of_active_tab() {
 fn rename_sheet_keeps_id_and_cells() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let s1 = second_sheet_id(&state);
     state.handle_command(TrameCommand::ActivateSheet {
@@ -800,7 +800,7 @@ fn rename_sheet_keeps_id_and_cells() {
 
     let evts = state.handle_command(TrameCommand::RenameSheet {
         sheet_id: s1.clone(),
-        name: crate::test_support::sheet("Renamed"),
+        name: crate::logic::test_support::sheet("Renamed"),
     });
     let TrameEvent::SheetList { sheets, .. } = &evts.display[0] else {
         panic!()
@@ -819,7 +819,7 @@ fn rename_sheet_keeps_id_and_cells() {
 fn move_sheet_reorders_tabs() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("B"),
+        name: crate::logic::test_support::sheet("B"),
     });
     let b = second_sheet_id(&state);
     // Order is [s0, B]; move B to the front.
@@ -851,7 +851,7 @@ fn delete_last_sheet_rejected() {
 fn delete_active_sheet_falls_back() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("B"),
+        name: crate::logic::test_support::sheet("B"),
     });
     let b = second_sheet_id(&state);
     state.handle_command(TrameCommand::ActivateSheet {
@@ -973,7 +973,7 @@ fn created_sheet_never_repeats_a_name() {
     let mut state = TrameState::new();
     for name in ["Sheet2", "Sheet3"] {
         state.handle_command(TrameCommand::CreateSheet {
-            name: crate::test_support::sheet(name),
+            name: crate::logic::test_support::sheet(name),
         });
     }
     let first_added = second_sheet_id(&state);
@@ -981,7 +981,7 @@ fn created_sheet_never_repeats_a_name() {
         sheet_id: first_added,
     });
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet3"),
+        name: crate::logic::test_support::sheet("Sheet3"),
     });
     assert_eq!(tab_names(&state), vec!["Sheet1", "Sheet3", "Sheet3 (2)"]);
 }
@@ -991,12 +991,12 @@ fn created_sheet_never_repeats_a_name() {
 fn rename_to_a_taken_name_is_refused() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let data = second_sheet_id(&state);
     let evts = state.handle_command(TrameCommand::RenameSheet {
         sheet_id: data.clone(),
-        name: crate::test_support::sheet("Sheet1"),
+        name: crate::logic::test_support::sheet("Sheet1"),
     });
     assert!(matches!(&evts.display[..], [TrameEvent::Error { .. }]));
     assert!(evts.update.is_none());
@@ -1009,7 +1009,7 @@ fn rename_to_a_taken_name_is_refused() {
 fn concurrent_duplicate_names_read_apart() {
     let mut a = TrameState::new();
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     let mut b = TrameState::new();
     b.import_snapshot(&a.export_snapshot())
@@ -1017,11 +1017,11 @@ fn concurrent_duplicate_names_read_apart() {
     let two = second_sheet_id(&a);
     a.handle_command(TrameCommand::RenameSheet {
         sheet_id: two.clone(),
-        name: crate::test_support::sheet("Budget"),
+        name: crate::logic::test_support::sheet("Budget"),
     });
     b.handle_command(TrameCommand::RenameSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        name: crate::test_support::sheet("Budget"),
+        name: crate::logic::test_support::sheet("Budget"),
     });
     let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
     a.import_snapshot(&sb).expect("the snapshot imports");
@@ -1040,7 +1040,7 @@ fn created_sheet_never_repeats_a_name_whatever_its_case() {
     let mut state = TrameState::new();
     for name in ["Data", "DATA"] {
         state.handle_command(TrameCommand::CreateSheet {
-            name: crate::test_support::sheet(name),
+            name: crate::logic::test_support::sheet(name),
         });
     }
     assert_eq!(tab_names(&state), vec!["Sheet1", "Data", "DATA (2)"]);
@@ -1052,12 +1052,12 @@ fn created_sheet_never_repeats_a_name_whatever_its_case() {
 fn rename_to_a_name_taken_in_another_case_is_refused() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let data = second_sheet_id(&state);
     let evts = state.handle_command(TrameCommand::RenameSheet {
         sheet_id: data.clone(),
-        name: crate::test_support::sheet("sheet1"),
+        name: crate::logic::test_support::sheet("sheet1"),
     });
     assert!(matches!(&evts.display[..], [TrameEvent::Error { .. }]));
     assert!(evts.update.is_none());
@@ -1065,7 +1065,7 @@ fn rename_to_a_name_taken_in_another_case_is_refused() {
 
     let evts = state.handle_command(TrameCommand::RenameSheet {
         sheet_id: data.clone(),
-        name: crate::test_support::sheet("DATA"),
+        name: crate::logic::test_support::sheet("DATA"),
     });
     assert!(
         evts.update.is_some(),
@@ -1080,7 +1080,7 @@ fn rename_to_a_name_taken_in_another_case_is_refused() {
 fn concurrent_names_differing_in_case_read_apart() {
     let mut a = TrameState::new();
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     let mut b = TrameState::new();
     b.import_snapshot(&a.export_snapshot())
@@ -1088,11 +1088,11 @@ fn concurrent_names_differing_in_case_read_apart() {
     let two = second_sheet_id(&a);
     a.handle_command(TrameCommand::RenameSheet {
         sheet_id: two,
-        name: crate::test_support::sheet("Budget"),
+        name: crate::logic::test_support::sheet("Budget"),
     });
     b.handle_command(TrameCommand::RenameSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        name: crate::test_support::sheet("BUDGET"),
+        name: crate::logic::test_support::sheet("BUDGET"),
     });
     let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
     a.import_snapshot(&sb).expect("the snapshot imports");
@@ -1111,7 +1111,7 @@ fn concurrent_names_differing_in_case_read_apart() {
 fn a_stored_name_the_rule_refuses_reads_as_its_fallback() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let s1 = second_sheet_id(&state);
     let stored = "Q1:Q2 [draft] of the year two thousand";
@@ -1159,7 +1159,7 @@ fn a_stored_name_the_rule_refuses_reads_as_its_fallback() {
 
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: s1.clone(),
-        name: crate::test_support::sheet("Q1 draft"),
+        name: crate::logic::test_support::sheet("Q1 draft"),
     });
     assert_eq!(held(&state), "Q1 draft", "a rename stores the fix");
     assert_eq!(tab_names(&state), vec!["Sheet2", "Q1 draft"]);
@@ -1172,7 +1172,7 @@ fn a_stored_name_the_rule_refuses_reads_as_its_fallback() {
 fn a_qualifier_resolves_whatever_its_case() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let evts = state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(0),
@@ -1196,7 +1196,7 @@ fn deleted_sheet_leaves_no_data() {
     use loro::LoroValue;
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Gone"),
+        name: crate::logic::test_support::sheet("Gone"),
     });
     let gone = second_sheet_id(&state);
     state.handle_command(TrameCommand::ActivateSheet {
@@ -1289,7 +1289,7 @@ fn formula_naming_a_missing_sheet_is_refused() {
     assert_eq!(read_raw(&mut state, 0, 0), "", "nothing was stored");
     // The same formula lands once the sheet exists, stored by its id.
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Nowhere"),
+        name: crate::logic::test_support::sheet("Nowhere"),
     });
     let evts = state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(0),
@@ -1338,7 +1338,7 @@ fn a_new_sheet_leaves_a_cross_sheet_formula_on_its_sheet() {
         text: "5".to_owned(),
     });
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&a);
     a.handle_command(TrameCommand::ActivateSheet { sheet_id: s2 });
@@ -1356,7 +1356,7 @@ fn a_new_sheet_leaves_a_cross_sheet_formula_on_its_sheet() {
     assert_eq!(read_cell(&mut a, 0, 0), "5");
 
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet3"),
+        name: crate::logic::test_support::sheet("Sheet3"),
     });
     // A recompute of A1 reads Sheet1!A1 again, through the compiled index.
     a.handle_command(TrameCommand::SetCellText {

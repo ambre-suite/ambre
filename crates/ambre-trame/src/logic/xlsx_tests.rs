@@ -476,7 +476,7 @@ fn a_reference_leaves_at_its_current_position() {
 fn a_broken_reference_leaves_as_the_error_excel_reads() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Gone"),
+        name: crate::logic::test_support::sheet("Gone"),
     });
     let gone = state
         .sheet_order_ids()
@@ -503,7 +503,7 @@ fn a_broken_reference_leaves_as_the_error_excel_reads() {
 fn a_cross_sheet_reference_carries_the_display_name() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Other"),
+        name: crate::logic::test_support::sheet("Other"),
     });
     let other = state
         .sheet_order_ids()
@@ -516,7 +516,7 @@ fn a_cross_sheet_reference_carries_the_display_name() {
     set(&mut state, 0, 0, "=Other!A1+1");
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: other,
-        name: crate::test_support::sheet("Q3 Sales"),
+        name: crate::logic::test_support::sheet("Q3 Sales"),
     });
     let (back, _) = export(&mut state);
     assert_eq!(

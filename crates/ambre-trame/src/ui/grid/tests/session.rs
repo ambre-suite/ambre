@@ -6,7 +6,7 @@
 use super::{CellEditor, at};
 
 use crate::TrameCommand;
-use crate::test_support::session;
+use crate::logic::test_support::session;
 
 fn editor(n: u64) -> CellEditor {
     CellEditor::new(at(3, 1), session(n), String::new())

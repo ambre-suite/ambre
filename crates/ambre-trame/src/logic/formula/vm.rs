@@ -11,7 +11,7 @@
 //! range reads `Empty`. The lookup is normalized to the bound `(row_uid,
 //! col_uid)` form so it matches the keys fed by the host.
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::index::{Len, Pos};
 
 use ambre_bus::{Col, Row};

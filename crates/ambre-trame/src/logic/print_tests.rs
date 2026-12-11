@@ -823,7 +823,7 @@ fn an_export_prints_on_the_setup_a_peer_stored() {
     );
     // A second sheet stores nothing of its own.
     bob.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     let two = bob
         .sheet_order_ids()

@@ -10,7 +10,7 @@
 // send to the Logic thread whenever the visible range changes.
 // ============================================================================
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::{Doc, Px, Surface};
 
 use crate::logic::formula::text::DisplayForm;

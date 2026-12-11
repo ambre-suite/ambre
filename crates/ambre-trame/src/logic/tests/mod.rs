@@ -11,7 +11,7 @@ use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropFailure,
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 
-use crate::test_support::{at, span};
+use crate::logic::test_support::{at, span};
 
 // The suite is split into groups. The shared helpers and imports reach each
 // group through `use super::*`.

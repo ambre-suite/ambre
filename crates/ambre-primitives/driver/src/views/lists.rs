@@ -189,7 +189,7 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-trame",
-        "crate::hash",
+        "crate::logic::hash",
         "the hash table type, which holds no state of its own",
     ),
     (

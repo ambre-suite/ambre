@@ -25,8 +25,8 @@
 //    AVERAGE = SUM/COUNT / MIN<=x<=MAX / COUNT invariants.
 // ============================================================================
 
-use crate::hash::HashMap;
 use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::hash::HashMap;
 use ambre_core::index::{Len, Pos};
 
 use proptest::prelude::*;

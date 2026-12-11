@@ -2,11 +2,11 @@
 //! modules see the order of the lines (`TRAME-270`).
 
 use super::change::{AxisPlan, Count, Touch};
-use crate::hash::{HashMap, HashSet};
 use crate::logic::document::sheet_index::{LineRead, Uid};
 use crate::logic::document::{
     AxisChange, Element, ElementId, HiddenEdit, HidingKey, Kept, Register, Slot, SlotEdit,
 };
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::index::{Axis, IdxVec, Len, Pos};
 use loro::{LoroMovableList, LoroValue};
 

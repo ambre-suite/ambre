@@ -17,7 +17,7 @@ use ambre_draw::FontContext;
 use ambre_draw::testing::{DrawOp, FixedClock, RecordingSurface};
 
 use super::super::grid::CellData;
-use crate::test_support::{at, rect, span};
+use crate::logic::test_support::{at, rect, span};
 use crate::{Col, Row};
 
 /// A view state large enough to expose several rows/cols, with the given

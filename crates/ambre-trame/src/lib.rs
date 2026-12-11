@@ -16,8 +16,6 @@
 //! The UI half is consumed by `ambre-app` and the logic half by `ambre-logic`;
 //! both link into the single WASM binary.
 
-/// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
-pub mod hash;
 /// The per-document model the Logic thread drives, and its command handlers.
 pub mod logic;
 /// The typed messages between the UI and the Logic thread, and their value types.
@@ -30,10 +28,6 @@ pub mod ui;
 /// The chrome of Trame on the `ambre-chrome` toolkit, built for the browser alone.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
-
-/// The test double of the Sync thread, which relays CRDT deltas between peers.
-#[cfg(test)]
-pub mod test_support;
 
 pub use crate::message::{
     BorderEdit, BorderPreset, BorderStyle, Borders, CellBorder, CellFormat, CellStyle,

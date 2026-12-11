@@ -30,7 +30,7 @@
 //! A string names a container anywhere, so `scripts/crate_boundaries.py`
 //! refuses an axis container name outside this file.
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 
 use ambre_bus::{Col, Row};
 use ambre_core::Version;

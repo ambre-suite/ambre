@@ -12,7 +12,7 @@
 //! position beyond it stays a [`AxisId::Virtual`] grid coordinate
 //! (`trame-formula-engine`).
 
-use crate::hash::HashMap;
+use crate::logic::hash::HashMap;
 use ambre_core::index::Len;
 use ambre_core::index::Pos;
 

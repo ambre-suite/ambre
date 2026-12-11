@@ -5,9 +5,9 @@
 use super::document::schema::*;
 use super::*;
 use crate::DefinedName;
-use crate::hash::{HashMap, HashSet};
 use crate::logic::document::{SheetIndex, Uid};
 use crate::logic::formula::{EngineSheet, FormulaEngine, NameTarget};
+use crate::logic::hash::{HashMap, HashSet};
 use crate::message::{CellStyle, SelectionKind, SheetName, SheetNameKey};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::Validated;

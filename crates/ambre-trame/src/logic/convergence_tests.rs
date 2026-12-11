@@ -288,11 +288,11 @@ impl Op {
                     .collect(),
             },
             Op::DefineName { reference } => TrameCommand::DefineName {
-                name: crate::test_support::name("TOTAL"),
+                name: crate::logic::test_support::name("TOTAL"),
                 reference: reference.to_owned(),
             },
             Op::DeleteName => TrameCommand::DeleteName {
-                name: crate::test_support::name("TOTAL"),
+                name: crate::logic::test_support::name("TOTAL"),
             },
         }
     }
@@ -878,10 +878,10 @@ fn tab_order(state: &TrameState) -> Vec<String> {
 fn concurrent_tab_moves_converge_on_one_order() {
     let mut a = TrameState::new();
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Two"),
+        name: crate::logic::test_support::sheet("Two"),
     });
     a.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Three"),
+        name: crate::logic::test_support::sheet("Three"),
     });
     let base = a.export_snapshot();
     let mut b = TrameState::new();

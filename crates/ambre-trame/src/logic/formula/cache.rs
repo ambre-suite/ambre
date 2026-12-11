@@ -5,8 +5,8 @@
 //! evaluation pass. Recompilation resolves positional references against the
 //! current per-sheet indices (so `=A1` binds to the row/column `Uid`).
 
-use crate::hash::{HashMap, HashSet};
 use crate::logic::formula::text::CellText;
+use crate::logic::hash::{HashMap, HashSet};
 
 use super::compile::compile;
 use super::dag::DependencyGraph;

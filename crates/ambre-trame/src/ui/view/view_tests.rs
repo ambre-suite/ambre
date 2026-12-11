@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use super::*;
-use crate::test_support::{at, rect, span};
+use crate::logic::test_support::{at, rect, span};
 use ambre_bus::conduit::Receiver;
 use ambre_core::{Instant, PageLoad};
 use ambre_draw::testing::RecordingSurface;
@@ -229,7 +229,7 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
     rig.frame();
     let commits: Vec<(i64, i64, String)> = {
         let sent = rig.sent();
-        let mut opened = crate::hash::HashMap::default();
+        let mut opened = crate::logic::hash::HashMap::default();
         sent.iter()
             .filter_map(|c| match c {
                 TrameCommand::BeginCellEdit { session, row, col } => {

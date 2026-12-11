@@ -3,9 +3,9 @@
 //! `Uid`s without a live `LoroDoc`. Rows use peer 1, columns peer 2; the counter
 //! is the grid position, so `row_id(p)`/`col_id(p)` are stable and distinct.
 
-use crate::hash::HashMap;
 use crate::logic::document::{SheetIndex, Uid};
 use crate::logic::formula::EngineSheet;
+use crate::logic::hash::HashMap;
 use ambre_core::index::Pos;
 
 /// A `SheetIndex` with `rows` materialized rows and `cols` materialized columns.

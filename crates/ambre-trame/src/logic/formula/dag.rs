@@ -14,7 +14,7 @@
 //! would explode memory. Two-level resolution avoids this: ranges are stored
 //! separately and checked for containment at dirty-collection time.
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::index::Pos;
 
 use petgraph::Direction;

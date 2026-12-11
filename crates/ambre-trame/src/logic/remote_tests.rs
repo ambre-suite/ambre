@@ -25,7 +25,7 @@
 // each formula a cycle refused.
 // ============================================================================
 
-use crate::hash::HashMap;
+use crate::logic::hash::HashMap;
 use std::collections::VecDeque;
 
 use ambre_core::index::{Len, Pos};
@@ -163,7 +163,7 @@ fn step() -> impl Strategy<Value = Step> {
 
 /// The id of the sheet named `name` on `st`.
 fn sheet(st: &TrameState, name: &str) -> ambre_core::id::Id<ambre_core::id::Sheet> {
-    st.sheet_name_to_id(&crate::test_support::sheet(name))
+    st.sheet_name_to_id(&crate::logic::test_support::sheet(name))
         .expect("the seed holds both sheets")
 }
 
@@ -226,7 +226,7 @@ fn commands(st: &mut TrameState, edit: &Edit) -> Vec<TrameCommand> {
             col: Pos::<Col>::new(col),
         }],
         Edit::Rename { reference } => vec![TrameCommand::DefineName {
-            name: crate::test_support::name("TOTAL"),
+            name: crate::logic::test_support::name("TOTAL"),
             reference: reference.to_owned(),
         }],
         Edit::Undo => vec![TrameCommand::Undo],
@@ -538,7 +538,7 @@ fn a_remote_sheet_rename_reseeds_the_engine() {
     let delta = author
         .handle_command(TrameCommand::RenameSheet {
             sheet_id: first,
-            name: crate::test_support::sheet("Data"),
+            name: crate::logic::test_support::sheet("Data"),
         })
         .update
         .expect("a rename sends a delta");

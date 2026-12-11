@@ -1,4 +1,4 @@
-// ambre-trame/src/test_support.rs
+// ambre-trame/src/logic/test_support.rs
 // ============================================================================
 // MockSyncHandle -- a test double for the Sync thread.
 //

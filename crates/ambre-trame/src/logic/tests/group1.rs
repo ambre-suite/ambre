@@ -365,7 +365,7 @@ fn named_range_defines_resolves_and_deletes() {
     }
     // Define TOTAL = A1:A3, then C1 = SUM(TOTAL).
     state.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("TOTAL"),
+        name: crate::logic::test_support::name("TOTAL"),
         reference: "A1:A3".to_owned(),
     });
     state.handle_command(TrameCommand::SetCellText {
@@ -413,13 +413,13 @@ fn named_range_defines_resolves_and_deletes() {
     // Deleting the name stops it resolving: its consumer shows an error where
     // the total stood, never the stale 15 nor its own source (`TRAME-065`).
     restored.handle_command(TrameCommand::DeleteName {
-        name: crate::test_support::name("TOTAL"),
+        name: crate::logic::test_support::name("TOTAL"),
     });
     assert_eq!(read_c1(&mut restored, 4), "#NAME?");
 
     // Defining it again brings the total back.
     restored.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("TOTAL"),
+        name: crate::logic::test_support::name("TOTAL"),
         reference: "A1:A3".to_owned(),
     });
     assert_eq!(read_c1(&mut restored, 5), "15");
@@ -451,7 +451,7 @@ fn read_cell_v(state: &mut TrameState, row: u32, col: u32, version: u64) -> Stri
 fn unqualified_name_resolves_the_same_for_every_reader() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Other"),
+        name: crate::logic::test_support::sheet("Other"),
     });
     let other = second_sheet_id(&state);
     // Sheet1!A1:A2 holds 1 and 2; Other!A1:A2 holds 10 and 20.
@@ -469,7 +469,7 @@ fn unqualified_name_resolves_the_same_for_every_reader() {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
     state.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("TOTAL"),
+        name: crate::logic::test_support::name("TOTAL"),
         reference: "A1:A2".to_owned(),
     });
     state.handle_command(TrameCommand::SetCellText {
@@ -496,7 +496,7 @@ fn unqualified_name_resolves_the_same_for_every_reader() {
 fn name_on_another_sheet_survives_its_rename() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     let data = second_sheet_id(&state);
     state.handle_command(TrameCommand::ActivateSheet {
@@ -511,7 +511,7 @@ fn name_on_another_sheet_survives_its_rename() {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
     state.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("RATE"),
+        name: crate::logic::test_support::name("RATE"),
         reference: "Data!A1".to_owned(),
     });
     state.handle_command(TrameCommand::SetCellText {
@@ -522,7 +522,7 @@ fn name_on_another_sheet_survives_its_rename() {
     assert_eq!(read_a1(&mut state, 1), "14");
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: data,
-        name: crate::test_support::sheet("Inputs"),
+        name: crate::logic::test_support::sheet("Inputs"),
     });
     assert_eq!(
         read_a1(&mut state, 2),
@@ -538,7 +538,7 @@ fn definition_that_is_not_a_reference_is_refused() {
     let mut state = TrameState::new();
     for reference in ["A1+1", "SUM(A1:A3)", "Nowhere!A1", "not a ref", ""] {
         let evts = state.handle_command(TrameCommand::DefineName {
-            name: crate::test_support::name("TOTAL"),
+            name: crate::logic::test_support::name("TOTAL"),
             reference: reference.to_owned(),
         });
         assert!(
@@ -563,7 +563,7 @@ fn name_a_formula_cannot_read_is_refused() {
     let mut state = TrameState::new();
     for name in ["A1", "TRUE"] {
         let evts = state.handle_command(TrameCommand::DefineName {
-            name: crate::test_support::name(name),
+            name: crate::logic::test_support::name(name),
             reference: "B1:B3".to_owned(),
         });
         assert!(
@@ -573,7 +573,7 @@ fn name_a_formula_cannot_read_is_refused() {
         assert!(evts.update.is_none(), "{name:?} writes nothing");
     }
     let evts = state.handle_command(TrameCommand::DefineName {
-        name: crate::test_support::name("_TOTAL_2"),
+        name: crate::logic::test_support::name("_TOTAL_2"),
         reference: "B1:B3".to_owned(),
     });
     assert!(evts.update.is_some(), "a readable name is stored");
@@ -737,7 +737,7 @@ fn multi_sheet_isolation_and_name_lookup() {
 fn cross_sheet_reference_survives_rename_and_breaks_on_delete() {
     let mut state = TrameState::new();
     state.handle_command(TrameCommand::CreateSheet {
-        name: crate::test_support::sheet("Sheet2"),
+        name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&state);
 
@@ -779,7 +779,7 @@ fn cross_sheet_reference_survives_rename_and_breaks_on_delete() {
     // Rename the target: the reference keeps computing and the bar follows.
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: s2.clone(),
-        name: crate::test_support::sheet("Data"),
+        name: crate::logic::test_support::sheet("Data"),
     });
     assert_eq!(
         read_cell(&mut state, 0, 1),

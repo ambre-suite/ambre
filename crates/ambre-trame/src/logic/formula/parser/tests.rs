@@ -549,7 +549,7 @@ fn the_worst_admitted_formula_fits_a_small_stack() {
             1 << 20
         })
         .spawn(move || {
-            let mut indices = crate::hash::HashMap::default();
+            let mut indices = crate::logic::hash::HashMap::default();
             indices.insert(S0, crate::logic::formula::test_index::index_with(4, 4));
             for formula in &worst {
                 let ast = parse_formula(formula).expect("admitted");
