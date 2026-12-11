@@ -120,7 +120,7 @@ fn read_back(run: &ShapedRun) -> String {
     });
     let mut tables = RecorderTables::default();
     let mut recorder = ListRecorder::new(&mut document, &mut tables);
-    crate::view::walk::draw_shape(
+    crate::ui::walk::draw_shape(
         &mut recorder,
         run,
         ambre_draw::Point::new(10.0, 10.0),

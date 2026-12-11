@@ -192,7 +192,7 @@ async fn the_prose_text_bar_shows_on_a_phone_alone() {
 /// the bar with its controls.
 #[wasm_bindgen_test]
 async fn a_phone_format_bar_shows_its_field_alone() {
-    use ambre_prose::view::toolbar::{BarPrompt, ToolbarState};
+    use ambre_prose::ui::toolbar::{BarPrompt, ToolbarState};
     for width in [370, 800] {
         let (frame, inner) = styled_frame(width);
         let signals = ambre_prose::chrome::ProseSignals::new();
@@ -236,7 +236,7 @@ async fn a_phone_format_bar_shows_its_field_alone() {
 #[wasm_bindgen_test]
 async fn a_phone_page_shows_no_ruler() {
     use ambre_core::{PrintLength, Pt, Px, View};
-    use ambre_prose::view::ruler::{RulerHandles, RulerShown, RulerState};
+    use ambre_prose::ui::ruler::{RulerHandles, RulerShown, RulerState};
     for (width, shown) in [(370, false), (800, true)] {
         let (frame, inner) = styled_frame(width);
         let signals = ambre_prose::chrome::ProseSignals::new();

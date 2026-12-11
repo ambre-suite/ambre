@@ -1,7 +1,7 @@
 use crate::events::{CursorPosition, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
-use crate::ui::ProseUiState;
+use crate::ui::state::ProseUiState;
 use ambre_core::index::{Pos, Span};
 
 fn placed(display: &[ProseEvent]) -> Option<(crate::events::BlockId, Pos<DocChar>)> {

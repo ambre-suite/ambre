@@ -307,7 +307,7 @@ contradicts the resolution.
 
 | Row | Verdict | Evidence |
 | :--- | :--- | :--- |
-| The context panel, bar and menu | partly done | Every row its done clause names reads `verified` except `CHROME-168`, `CHROME-212` and `CHROME-213`, which read `unimplemented`. The shots agree: on a phone the panel sheet covers the content and replaces no keyboard, and the Prose bar is no bar over the keyboard. Trame's docked toolbar has left. `ACTION_COMMANDS` still lists the comment (`crates/ambre-prose/src/view/panel.rs:202`); the mockup draws Comment in the Actions section, so keeping it matches the mockup |
+| The context panel, bar and menu | partly done | Every row its done clause names reads `verified` except `CHROME-168`, `CHROME-212` and `CHROME-213`, which read `unimplemented`. The shots agree: on a phone the panel sheet covers the content and replaces no keyboard, and the Prose bar is no bar over the keyboard. Trame's docked toolbar has left. `ACTION_COMMANDS` still lists the comment (`crates/ambre-prose/src/ui/panel.rs:202`); the mockup draws Comment in the Actions section, so keeping it matches the mockup |
 | Panel states with and without a selection | done; ticked on this branch | `CHROME-246` to `CHROME-253` and `TRAME-FEAT-027` read `verified`. The shots show the Trame sections change with the shape of the selection, a range bar over B2:D5, and the Toile position, frames section and swatches. The content still differs from the mockup; section 10 proposes stories for that |
 | A font the panel names reaches the text | not started | No row states the map, the load or the layout after the load. No face of the map (Gelasio, Carlito, Caladea, Liberation) is in the tree. The Prose panel names `Inter` while the canvas draws its sans |
 
@@ -337,7 +337,7 @@ regions and under its application otherwise.
 | The context panel frame of the chrome mockup | 3.7 | `crates/ambre-chrome/src/context_panel.rs` |
 | The creation bar of the chrome mockup | 3.8 | `crates/ambre-chrome/src/creation.rs`, the modes of Trame and Toile |
 | The phone sheets of the chrome mockup | 3.9 | `shell/panel.rs`, the phone rules of `styles.css` |
-| The Prose page, bar and panel of the chrome mockup | 4, desktop | `crates/ambre-prose/src/view/panel.rs`, the bar and the page of Prose |
+| The Prose page, bar and panel of the chrome mockup | 4, desktop | `crates/ambre-prose/src/ui/panel.rs`, the bar and the page of Prose |
 | The Prose phone text bar of the chrome mockup | 4, phone | the phone view of Prose |
 | The Trame formula bar, grid, bar and panel of the chrome mockup | 5 | `crates/ambre-trame`: the formula bar, the grid metrics, the range bar, the panel |
 | The Toile board, bar and panel of the chrome mockup | 6 | `crates/ambre-toile`: the panel, the selection bar, the open zoom |

@@ -31,12 +31,12 @@ paginated document adds is the layout it must not compute twice.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-033` | `POST` | A user MUST be able to export the document as a PDF. | this spec section 4 | `ambre_prose::commands::tests::the_save_entry_is_declared_once` -- the entry is declared once, in the File group; `ambre_belt::prose::tests::a_pdf_export_reaches_the_download_directory` -- browser tier: the File menu's entry lands a PDF in the download directory | none | verified |
+| `PROSE-IO-033` | `POST` | A user MUST be able to export the document as a PDF. | this spec section 4 | `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the entry is declared once, in the File group; `ambre_belt::prose::tests::a_pdf_export_reaches_the_download_directory` -- browser tier: the File menu's entry lands a PDF in the download directory | none | verified |
 | `PROSE-IO-037` | `POST` | An export MUST write the pages the engine already laid out, never laying the document out again. | this spec section 3 | structural -- `ambre_prose::layout::reflow::Paginator::print_reshape` shapes the dropped runs of a page and `Paginator::print_window` cuts the layout in force, and neither calls a placement; `ambre_prose::logic::print::tests::an_export_lays_nothing_out_again_and_leaves_the_view_alone` -- the placement of every block reads the same after the export | none | verified |
 | `PROSE-IO-038` | `POST` | An export MUST write the document as it stood when the export began; an edit made while it runs MUST NOT reach the file in part. | this spec section 3 | `ambre_prose::logic::print::tests::an_edit_during_an_export_does_not_reach_the_file` -- a text typed after the first slice lands in the document and is absent from the file, which holds every paragraph of the document as it stood | none | verified |
 | `PROSE-IO-039` | `FRAME` | An export MUST NOT change what the screen shows: not the page the reader is on, not the layout, and not the selection. | derived | structural -- the export prints from a `ProseUiState` of its own, so the view's selection and page are out of its reach; `ambre_prose::logic::print::tests::an_export_lays_nothing_out_again_and_leaves_the_view_alone` -- the Logic thread has no new layout to hand the view after the export, and holds the same runs | none | verified |
 | `PROSE-IO-104` | `POST` | A PDF export taken one slice per pass MUST write the file that the same export taken whole writes. | this spec section 3; `PDF-011`; `PROSE-IO-100` | `ambre_prose::logic::print::tests::an_export_in_slices_writes_the_file_a_whole_export_writes` -- the same bytes taken in slices, taken whole, and landed whole one slice into a page far from the view | none | verified |
-| `PROSE-IO-130` | `POST` | The options dialog of the PDF export MUST offer the language of the file: the language of the document first, then English and French. | this spec section 4; `PROSE-IO-032`; `CHROME-303` | `ambre_prose::commands::tests::the_pdf_options_offer_the_language_and_send_it` -- the three choices in order, the first sends a request that names no language, and English and French each reach the request | none | verified |
+| `PROSE-IO-130` | `POST` | The options dialog of the PDF export MUST offer the language of the file: the language of the document first, then English and French. | this spec section 4; `PROSE-IO-032`; `CHROME-303` | `ambre_prose::ui::commands::tests::the_pdf_options_offer_the_language_and_send_it` -- the three choices in order, the first sends a request that names no language, and English and French each reach the request | none | verified |
 
 * **Budget.** the PDF export of a hundred pages, without and with pictures, one row of
   `ambre-spec-budgets.md section 1`, measured by no bench. One slice of the walk is the row
@@ -137,7 +137,7 @@ The resolution is `ambre_client_core::locale::resolve`, which every consumer of 
 
 * `crates/ambre-prose/src/logic/print.rs` -- the export's walk over the pages, its links and its
   metadata;
-* `crates/ambre-prose/src/view/print.rs` -- one page drawn by the screen's resolve and walk, and the
+* `crates/ambre-prose/src/ui/print.rs` -- one page drawn by the screen's resolve and walk, and the
   area each link covers;
 * `crates/ambre-prose/src/layout/reflow.rs` -- `Paginator::print_dropped` and `print_reshape`, the
   runs a page lacks and their shaping, and `Paginator::print_window`, the cut of the layout in force

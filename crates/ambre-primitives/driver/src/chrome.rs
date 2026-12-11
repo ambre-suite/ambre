@@ -51,8 +51,7 @@ const CONTENT_VIEWS: &[&str] = &[
     "crates/ambre-trame/src/ui/",
     "crates/ambre-trame/src/render/",
     "crates/ambre-toile/src/ui/",
-    "crates/ambre-prose/src/ui.rs",
-    "crates/ambre-prose/src/view/",
+    "crates/ambre-prose/src/ui/",
 ];
 
 /// The browser names that read the size of the window or of the screen

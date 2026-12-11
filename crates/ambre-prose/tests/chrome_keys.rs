@@ -7,7 +7,7 @@
 
 use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
 use ambre_prose::chrome::ProseHandler;
-use ambre_prose::commands::FIT_WINDOW;
+use ambre_prose::ui::commands::FIT_WINDOW;
 use leptos::prelude::*;
 use wasm_bindgen_test::*;
 
@@ -19,7 +19,7 @@ fn handler() -> ProseHandler {
         format: RwSignal::new(None),
         at_caret: RwSignal::new(None),
         intent: RwSignal::new(None),
-        page_setup: RwSignal::new(ambre_prose::view::panel::PageSetup::Closed),
+        page_setup: RwSignal::new(ambre_prose::ui::panel::PageSetup::Closed),
         now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
         zone: || ambre_prose::message::TimeZone::UTC,
     }
@@ -50,7 +50,7 @@ fn the_fit_chord_reaches_the_view() {
 #[wasm_bindgen_test]
 fn the_zoom_menu_of_the_page_offers_the_zoom_to_the_selection() {
     use ambre_core::Availability;
-    use ambre_prose::commands::ZOOM_TO_SELECTION;
+    use ambre_prose::ui::commands::ZOOM_TO_SELECTION;
     let signals = ambre_prose::chrome::ProseSignals::new();
     let foot = ambre_prose::chrome::zoom_foot(signals);
     let ids: Vec<_> = foot.iter().map(|row| row.command.id).collect();
@@ -61,7 +61,7 @@ fn the_zoom_menu_of_the_page_offers_the_zoom_to_the_selection() {
     let block = ambre_prose::events::block_id(loro::TreeID::new(1, 0));
     signals
         .selection
-        .set(Some(ambre_prose::view::panel::PickedSelection {
+        .set(Some(ambre_prose::ui::panel::PickedSelection {
             anchor: (block, ambre_core::index::Pos::new(0)),
             focus: (block, ambre_core::index::Pos::new(4)),
         }));
@@ -77,7 +77,7 @@ fn the_zoom_menu_of_the_page_offers_the_zoom_to_the_selection() {
 fn each_export_row_with_an_ellipsis_asks_its_options_first() {
     use ambre_chrome::ShellAction;
     let h = handler();
-    for row in ambre_prose::commands::FILE_MENU.exports {
+    for row in ambre_prose::ui::commands::FILE_MENU.exports {
         let asks = matches!(
             h.on_command(row.command).as_slice(),
             [ShellAction::AskOptions(_)]
@@ -91,7 +91,7 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
 /// key is taken from the field, so it types no K.
 #[wasm_bindgen_test]
 fn the_second_step_of_link_reaches_the_view_from_a_field() {
-    use ambre_prose::commands::LINK;
+    use ambre_prose::ui::commands::LINK;
     for target in [KeyTarget::Canvas, KeyTarget::TextField] {
         let h = handler();
         let route = h.on_key(LINK, target);

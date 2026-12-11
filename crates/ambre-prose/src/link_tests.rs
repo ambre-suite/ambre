@@ -1,7 +1,7 @@
 use crate::events::{BlockInit, LinkSpan, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
-use crate::view::tests::append;
+use crate::ui::tests::append;
 use ambre_core::index::{Pos, Span};
 
 fn mark(

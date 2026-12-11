@@ -18,13 +18,13 @@ use ambre_commands::{ClipboardWrite, PasteForm};
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
-use crate::commands::{
+use crate::ui::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
+use crate::ui::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
     EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
     IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
     SAVE_FILE, UNDO, formats_selection, mark_key, paragraph_align,
 };
-use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 
 /// The signal Prose's chords act through. `Copy`, so the handler is too.
 #[derive(Clone, Copy)]
@@ -38,7 +38,7 @@ pub struct ProseHandler {
     /// drains as the popover's own (`PROSE-UI-273`).
     pub intent: RwSignal<Option<AnnotationIntent>>,
     /// Whether Page setup... shows the page in the panel (`PROSE-UI-323`).
-    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
+    pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -91,9 +91,9 @@ impl CommandHandler for ProseHandler {
         // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
             || id == FIT_WINDOW
-            || id == crate::commands::ZOOM_TO_SELECTION
-            || crate::view::slash::inserted(id).is_some()
-            || crate::view::toolbar::BarPrompt::of(id).is_some()
+            || id == crate::ui::commands::ZOOM_TO_SELECTION
+            || crate::ui::slash::inserted(id).is_some()
+            || crate::ui::toolbar::BarPrompt::of(id).is_some()
         {
             self.format.set(Some(id));
             return Vec::new();
@@ -101,8 +101,8 @@ impl CommandHandler for ProseHandler {
         // Page setup... shows the page in the panel, opened first, and moves
         // no caret, writes nothing and opens no dialog (`PROSE-UI-323`,
         // `PROSE-UI-326`).
-        if id == crate::commands::PAGE_SETUP {
-            self.page_setup.set(crate::view::panel::PageSetup::Shown);
+        if id == crate::ui::commands::PAGE_SETUP {
+            self.page_setup.set(crate::ui::panel::PageSetup::Shown);
             ambre_chrome::show_panel();
             return Vec::new();
         }
@@ -171,7 +171,7 @@ impl CommandHandler for ProseHandler {
             }
             // The row asks the language of the file first (`CHROME-303`,
             // `PROSE-IO-130`).
-            EXPORT_PDF => ShellAction::AskOptions(crate::commands::pdf_options()),
+            EXPORT_PDF => ShellAction::AskOptions(crate::ui::commands::pdf_options()),
             IMPORT_HTML => pick(
                 ImportFormat::Html,
                 FileAccept::Html,
@@ -219,7 +219,7 @@ impl CommandHandler for ProseHandler {
         // The second step of Link lands where the control leaves its id.
         // It lands there from a field too, so the palette field the first
         // step focused types no K (`CHROME-575`).
-        if id == crate::commands::LINK {
+        if id == crate::ui::commands::LINK {
             self.format.set(Some(id));
             return KeyRoute::Run(Vec::new());
         }

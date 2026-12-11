@@ -9,7 +9,7 @@ use crate::message::{ProseCommand, ProseError, ProseEvent, ProseRefusal, Refused
 use ambre_bus::{Embed, UiEvent};
 use ambre_chrome::Toasts;
 
-use crate::view::annotate::LostReply;
+use crate::ui::annotate::LostReply;
 
 /// Surface what a conversion lost, and a file that produced nothing, as a
 /// toast (`PROSE-IO-053`). A reply refused for its thread is told too

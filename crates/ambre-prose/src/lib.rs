@@ -21,8 +21,6 @@ pub mod band;
 /// The DOM chrome beside the page, in wasm-only Leptos the host tests never build.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
-/// The command registry: one command per affordance of the shell.
-pub mod commands;
 /// The comment threads as the view lists them.
 pub mod comment;
 /// The four text counts of the word count.
@@ -31,8 +29,6 @@ pub mod count;
 pub mod doc;
 /// The IPC contract, re-exported from `message`, plus the outcome of one command.
 pub mod events;
-/// The key, press and typed-text handlers of the view.
-pub mod input;
 /// Import and export through the intermediate form.
 pub mod interop;
 /// Pagination: the page box, family resolution, and the measure and place passes.
@@ -51,8 +47,6 @@ pub mod note;
 pub mod numbering;
 /// The pure rules of a picture: bounds, size, decode and cache.
 pub mod picture;
-/// The keystroke latency probes: echo, confirmation and draw.
-pub mod probe;
 /// The rewrite of two concurrent edits of one text.
 pub(crate) mod rebase;
 /// The test oracle of the `Debug` form of document content.
@@ -66,17 +60,10 @@ pub mod style;
 pub mod suggest;
 /// The entries of a table of contents, read off the headings and a layout.
 pub mod toc;
-/// The UI thread state and its send path, with no document data.
+/// The UI thread: the view state, the input handlers, the commands and the canvas.
 pub mod ui;
-/// The pages on the canvas and the state the view keeps to paint them.
-pub mod view;
 /// The stored record of a cross reference and the value it shows.
 pub mod xref;
 
 pub use events::{ProseCommand, ProseEvent, ProseOutcome};
 pub use logic::ProseState;
-
-/// The input handler tests, driven through the view state.
-#[cfg(test)]
-#[cfg(not(target_arch = "wasm32"))]
-mod input_tests;

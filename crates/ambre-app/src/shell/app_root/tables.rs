@@ -9,7 +9,7 @@ use super::*;
 pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::Command] {
     match kind {
         DocType::Toile => ambre_toile::ui::commands::COMMANDS,
-        DocType::Prose => ambre_prose::commands::COMMANDS,
+        DocType::Prose => ambre_prose::ui::commands::COMMANDS,
         DocType::Trame => trame_chrome::COMMANDS,
         DocType::Murmure => ambre_murmure::ui::commands::COMMANDS,
         // No page shows the settings document, so no table serves it.
@@ -45,7 +45,7 @@ pub(crate) fn palette_shell(kind: DocType) -> &'static [ambre_chrome::ShellRow] 
 pub(crate) fn file_menu(kind: DocType) -> Option<&'static ambre_chrome::commands::FileMenu> {
     match kind {
         DocType::Toile => Some(&toile_chrome::FILE_MENU),
-        DocType::Prose => Some(&ambre_prose::commands::FILE_MENU),
+        DocType::Prose => Some(&ambre_prose::ui::commands::FILE_MENU),
         DocType::Trame => Some(&trame_chrome::FILE_MENU),
         DocType::Murmure | DocType::Settings => None,
     }

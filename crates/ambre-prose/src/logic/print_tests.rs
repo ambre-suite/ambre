@@ -2,7 +2,7 @@ use super::*;
 use crate::events::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
 use crate::events::{ProseEvent, ProseOutcome};
 use crate::message::{ExportFormat, TocNumbering};
-use crate::view::tests::append;
+use crate::ui::tests::append;
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::interop::InteropRequest;
 use ambre_client_core::FileBytes;

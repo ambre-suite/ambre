@@ -6,7 +6,7 @@
 
 use ambre_chrome::{MenuEntry, MenuNote};
 
-use crate::commands::{COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS};
+use crate::ui::commands::{COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS};
 
 /// Whether the page holds a selection the menu acts on, which picks the
 /// rows and the note of the menu (`CHROME-355`).

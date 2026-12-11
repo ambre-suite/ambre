@@ -99,7 +99,7 @@ fn a_range_covers_one_box_per_line_it_crosses() {
 
 #[test]
 fn a_shaped_layout_moves_to_another_thread_and_draws_there() {
-    let (_, shaped) = crate::view::tests::laid_out(3, 10);
+    let (_, shaped) = crate::ui::tests::laid_out(3, 10);
     let lines = std::thread::spawn(move || {
         shaped
             .blocks

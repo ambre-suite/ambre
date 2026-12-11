@@ -58,8 +58,7 @@ UI_THREAD = (
     "crates/ambre-trame/src/chrome",
     "crates/ambre-toile/src/ui",
     "crates/ambre-toile/src/chrome",
-    "crates/ambre-prose/src/ui.rs",
-    "crates/ambre-prose/src/view",
+    "crates/ambre-prose/src/ui",
     "crates/ambre-prose/src/chrome",
 )
 # A two-state ARIA attribute written so that its false state vanishes, a

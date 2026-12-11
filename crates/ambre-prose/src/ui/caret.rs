@@ -1,0 +1,684 @@
+//! The caret and the selection: where they go, and what a press or a drag
+//! makes of them (`features/ambre-spec-prose-selection.md section 2`).
+//!
+//! Everything here reads the runs of the layout in force and writes view
+//! state alone. Nothing shapes a block, and nothing is sent: a selection never
+//! enters the document (`PROSE-UI-010`).
+
+use ambre_commands::SelectionMode;
+use ambre_core::StepDirection;
+use ambre_core::index::{Len, Pos};
+use ambre_core::{Doc, Point, Px, View};
+use ambre_draw::kinetic::EdgeSpeed;
+
+use crate::events::{BlockId, CursorPosition, block_id, tree_id};
+use crate::message::DocChar;
+
+use crate::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
+use crate::ui::hit::HitOffset;
+use crate::ui::state::ProseUiState;
+use ambre_core::{Instant, PageLoad};
+
+/// A walk of the caret with the keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    Left,
+    Right,
+    WordLeft,
+    WordRight,
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    LineStart,
+    LineEnd,
+    DocStart,
+    DocEnd,
+}
+
+/// How far one horizontal step of the caret goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StepUnit {
+    Grapheme,
+    Word,
+}
+
+/// What a double or a triple press selects around the place it lands on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SelectUnit {
+    Word,
+    Paragraph,
+}
+
+/// A place in the text: a block and a code-point offset.
+///
+/// Written out at its uses, the type fails `clippy::type_complexity`.
+pub(crate) type Spot = (BlockId, Pos<DocChar>);
+
+impl ProseUiState {
+    /// The run the view draws a text block with. The provisional one serves
+    /// while it reads what the view shows, the laid one otherwise, a cell's
+    /// included.
+    pub(crate) fn run_of(&self, block: BlockId) -> Option<&ParleyRunData> {
+        self.provisional_run(block)
+            .or_else(|| self.shaped.blocks.get(&tree_id(block)))
+            .or_else(|| self.cell_run(block).map(|(run, _)| run))
+            .map(|run| run.data())
+    }
+
+    /// The text a block shows, the draft laid over the layout in force.
+    pub(crate) fn shown_text(&self, block: BlockId) -> Option<String> {
+        if let Some(run) = self.provisional_run(block) {
+            return Some(run.data().text().to_owned());
+        }
+        let laid = self.shaped.blocks.get(&tree_id(block))?.data();
+        Some(self.draft.text_of(block, laid.text()))
+    }
+
+    /// The first and the last text block of the document, the last with its
+    /// length in the layout in force. They hold whether or not the layout in
+    /// force carries them (`PROSE-UI-167`).
+    pub(crate) fn text_ends(&self) -> Option<(BlockId, BlockId, Len<RunChar>)> {
+        let ends = self.shaped.ends()?;
+        let last = block_id(ends.last);
+        let len = self.run_of(last).map_or(ends.last_len, ParleyRunData::len);
+        Some((block_id(ends.first), last, len))
+    }
+
+    /// The text block before `block` in the flow, or after it.
+    pub(crate) fn neighbour(&self, block: BlockId, direction: StepDirection) -> Option<BlockId> {
+        let after = direction == StepDirection::Forward;
+        let index = self.flow_index(&tree_id(block))?;
+        let is_text = |(at, b): &(
+            Pos<crate::layout::run::Flow>,
+            &crate::layout::place::BlockLayout,
+        )| {
+            (if after { *at > index } else { *at < index })
+                && self.shaped.blocks.contains_key(&b.block_id)
+        };
+        let found = if after {
+            self.shaped.window_blocks().find(is_text)
+        } else {
+            self.shaped.window_blocks().rev().find(is_text)
+        };
+        found.map(|(_, b)| block_id(b.block_id))
+    }
+
+    /// How many code points a block holds, the draft typed into it counted.
+    pub(crate) fn block_len(&self, block: BlockId) -> Len<DocChar> {
+        if let Some(run) = self.provisional_run(block) {
+            return run.data().len().as_axis::<DocChar>();
+        }
+        let laid = self
+            .run_of(block)
+            .map_or(Len::<RunChar>::ZERO, ParleyRunData::len);
+        let end = laid.as_end().as_axis::<DocChar>() + self.draft.delta(block);
+        end.len_from(Pos::<DocChar>::ZERO)
+    }
+
+    /// A document offset, as the run [`Self::run_of`] gives counts it. A laid
+    /// run lacks the draft, so the draft is taken out; a provisional one
+    /// holds it.
+    pub(crate) fn to_laid(&self, block: BlockId, offset: Pos<DocChar>) -> Pos<RunChar> {
+        if self.provisional_run(block).is_some() {
+            return offset.as_axis::<RunChar>();
+        }
+        self.draft.to_laid(block, offset)
+    }
+
+    /// An offset of the run [`Self::run_of`] gives, as the document counts it.
+    pub(crate) fn to_doc(&self, block: BlockId, laid: Pos<RunChar>) -> Pos<DocChar> {
+        if self.provisional_run(block).is_some() {
+            return laid.as_axis::<DocChar>();
+        }
+        self.draft.to_doc(block, laid)
+    }
+
+    /// The two ends of the selection in flow order, or `None` for a caret
+    /// alone or an empty range (`PROSE-UI-151`).
+    #[must_use]
+    pub fn selection(&self) -> Option<(Spot, Spot)> {
+        let cursor = self.cursor.as_ref()?;
+        let anchor = cursor.anchor?;
+        let focus = (cursor.block_id, cursor.offset);
+        if anchor == focus {
+            return None;
+        }
+        let rank = |spot: Spot| (self.flow_index(&tree_id(spot.0)), spot.1);
+        if rank(anchor) <= rank(focus) {
+            Some((anchor, focus))
+        } else {
+            Some((focus, anchor))
+        }
+    }
+
+    /// Move the caret, or grow the selection to it when `mode` extends it
+    /// (`features/ambre-spec-prose-selection.md section 2`).
+    ///
+    /// A vertical move keeps the column the run of them started from
+    /// (`PROSE-UI-034`); any other move ends the run.
+    pub fn move_cursor(&mut self, direction: Direction, mode: SelectionMode) {
+        let Some(cursor) = self.cursor else {
+            return;
+        };
+        let block = cursor.block_id;
+        let laid = self.to_laid(block, cursor.offset);
+        let affinity = self.caret_affinity;
+        let vertical = matches!(
+            direction,
+            Direction::Up | Direction::Down | Direction::PageUp | Direction::PageDown
+        );
+        let Some(run) = self.run_of(block) else {
+            return;
+        };
+        let x_goal = if vertical {
+            let caret = run.caret_box_at(laid, affinity);
+            Some(
+                self.x_goal
+                    .unwrap_or(run.indent() + Px::<Doc>::new(caret.x0 as f32)),
+            )
+        } else {
+            None
+        };
+        let next = match direction {
+            Direction::Left => self.step(block, laid, StepDirection::Backward, StepUnit::Grapheme),
+            Direction::Right => self.step(block, laid, StepDirection::Forward, StepUnit::Grapheme),
+            Direction::WordLeft => self.step(block, laid, StepDirection::Backward, StepUnit::Word),
+            Direction::WordRight => self.step(block, laid, StepDirection::Forward, StepUnit::Word),
+            Direction::Up => self.line_step(block, laid, affinity, StepDirection::Backward, x_goal),
+            Direction::Down => {
+                self.line_step(block, laid, affinity, StepDirection::Forward, x_goal)
+            }
+            Direction::PageUp | Direction::PageDown => {
+                let down = if direction == Direction::PageDown {
+                    StepDirection::Forward
+                } else {
+                    StepDirection::Backward
+                };
+                let caret = run.caret_box_at(laid, affinity);
+                let line = Px::<Doc>::new(((caret.y1 - caret.y0) as f32).max(1.0));
+                let lines = (self.viewport.visible_height() / line).floor().max(1.0) as usize;
+                let mut here = (block, laid, affinity);
+                for _ in 0..lines {
+                    let moved = self.line_step(here.0, here.1, here.2, down, x_goal);
+                    if moved == here {
+                        break;
+                    }
+                    here = moved;
+                }
+                here
+            }
+            Direction::LineStart | Direction::LineEnd => {
+                let edge = if direction == Direction::LineEnd {
+                    LineEdge::End
+                } else {
+                    LineEdge::Start
+                };
+                let (offset, up) = run.line_edge(laid, affinity, edge);
+                (block, offset, up)
+            }
+            Direction::DocStart => match self.text_ends() {
+                Some((first, ..)) => (first, Pos::<RunChar>::ZERO, Affinity::Downstream),
+                None => (block, laid, affinity),
+            },
+            Direction::DocEnd => match self.text_ends() {
+                Some((_, last, len)) => (last, len.as_end(), Affinity::Downstream),
+                None => (block, laid, affinity),
+            },
+        };
+        // A move that lands on the end of a run lands past any text drafted
+        // there (`PROSE-UI-233`). A forward step and a move to a start stop
+        // before it.
+        let to_end = match direction {
+            Direction::DocEnd => self.text_ends().is_some(),
+            Direction::Right
+            | Direction::WordRight
+            | Direction::LineStart
+            | Direction::DocStart => false,
+            _ => self
+                .run_of(next.0)
+                .is_some_and(|run| next.1 == run.len().as_end()),
+        };
+        let offset = if to_end {
+            self.block_len(next.0).as_end()
+        } else {
+            self.to_doc(next.0, next.1)
+        };
+        // A document end may sit on a page the layout does not carry.
+        if !self.shaped.carries(&tree_id(next.0)) {
+            self.awaited_reveal = Some(next.0);
+        }
+        self.apply_caret((next.0, offset), next.2, x_goal, mode);
+    }
+
+    /// One grapheme or one word along the text, into the next block at an
+    /// edge. Offsets count the layout in force.
+    fn step(
+        &self,
+        block: BlockId,
+        laid: Pos<RunChar>,
+        direction: StepDirection,
+        unit: StepUnit,
+    ) -> (BlockId, Pos<RunChar>, Affinity) {
+        let Some(run) = self.run_of(block) else {
+            return (block, laid, Affinity::Downstream);
+        };
+        let inside = match (direction, unit) {
+            (StepDirection::Backward, StepUnit::Grapheme) => run.grapheme_before(laid),
+            (StepDirection::Forward, StepUnit::Grapheme) => run.grapheme_after(laid),
+            (StepDirection::Backward, StepUnit::Word) => run.word_before(laid),
+            (StepDirection::Forward, StepUnit::Word) => run.word_after(laid),
+        };
+        if let Some(offset) = inside {
+            return (block, offset, Affinity::Downstream);
+        }
+        match (self.neighbour(block, direction), direction) {
+            (Some(next), StepDirection::Forward) => {
+                (next, Pos::<RunChar>::ZERO, Affinity::Downstream)
+            }
+            (Some(next), StepDirection::Backward) => (
+                next,
+                self.run_of(next)
+                    .map_or(Len::<RunChar>::ZERO, ParleyRunData::len)
+                    .as_end(),
+                Affinity::Downstream,
+            ),
+            (None, _) => (block, laid, Affinity::Downstream),
+        }
+    }
+
+    /// One wrapped line up or down, at the column `x_goal` holds, into the
+    /// next block past the first line or the last. At the ends of the
+    /// document it goes to the start or the end.
+    fn line_step(
+        &self,
+        block: BlockId,
+        laid: Pos<RunChar>,
+        affinity: Affinity,
+        direction: StepDirection,
+        x_goal: Option<Px<Doc>>,
+    ) -> (BlockId, Pos<RunChar>, Affinity) {
+        let Some(run) = self.run_of(block) else {
+            return (block, laid, affinity);
+        };
+        let down = direction == StepDirection::Forward;
+        let x = x_goal.unwrap_or(Px::<Doc>::ZERO);
+        let line = run.line_of(laid, affinity);
+        let inside = if down {
+            (line.next() < run.line_count().as_end()).then_some(line.next())
+        } else {
+            line.prev()
+        };
+        if let Some(target) = inside {
+            let (offset, up) = run.at_line(target, x - run.indent());
+            return (block, offset, up);
+        }
+        match self.neighbour(block, direction) {
+            Some(next) => {
+                let Some(next_run) = self.run_of(next) else {
+                    return (block, laid, affinity);
+                };
+                let target = if down {
+                    Pos::<RunLine>::ZERO
+                } else {
+                    next_run
+                        .line_count()
+                        .as_end()
+                        .prev()
+                        .unwrap_or(Pos::<RunLine>::ZERO)
+                };
+                let (offset, up) = next_run.at_line(target, x - next_run.indent());
+                (next, offset, up)
+            }
+            None if down => (block, run.len().as_end(), Affinity::Downstream),
+            None => (block, Pos::<RunChar>::ZERO, Affinity::Downstream),
+        }
+    }
+
+    /// The common tail of every move: place the caret, keep or clear the
+    /// column, extend or collapse the selection, then reveal the caret.
+    ///
+    /// A move without extension collapses the selection (`PROSE-UI-036`), and
+    /// one with it keeps the anchor where it is (`PROSE-UI-160`). Every move
+    /// ends here, so none can leave the caret off screen (`PROSE-UI-035`).
+    fn apply_caret(
+        &mut self,
+        next: Spot,
+        affinity: Affinity,
+        x_goal: Option<Px<Doc>>,
+        mode: SelectionMode,
+    ) {
+        let anchor = match (&self.cursor, mode) {
+            (Some(cursor), SelectionMode::Extend) => {
+                Some(cursor.anchor.unwrap_or((cursor.block_id, cursor.offset)))
+            }
+            _ => None,
+        };
+        self.cursor = Some(CursorPosition {
+            block_id: next.0,
+            offset: next.1,
+            anchor: anchor.filter(|spot| *spot != next),
+        });
+        self.caret_affinity = affinity;
+        self.x_goal = x_goal;
+        self.reveal_caret();
+    }
+
+    /// After a local insertion, advance the caret past it and reveal it. The
+    /// column is dropped: an edit ends a run of vertical moves.
+    pub(crate) fn advance_cursor(&mut self, n: Len<DocChar>) {
+        let Some(cursor) = &mut self.cursor else {
+            return;
+        };
+        cursor.offset += n;
+        cursor.anchor = None;
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+        self.reveal_caret();
+    }
+
+    /// Put the caret at a place the view decided, with no selection.
+    pub(crate) fn set_caret(&mut self, spot: Spot) {
+        self.cursor = Some(CursorPosition {
+            block_id: spot.0,
+            offset: spot.1,
+            anchor: None,
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+
+    /// Where the caret is drawn, from the top of the column: its top and its
+    /// bottom, in document pixels.
+    pub(crate) fn caret_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
+        let cursor = self.cursor.as_ref()?;
+        if self.flow_index(&tree_id(cursor.block_id)).is_none() {
+            let laid = self.to_laid(cursor.block_id, cursor.offset);
+            return self.band_caret_span(cursor.block_id, laid);
+        }
+        self.flow_span(cursor.block_id, cursor.offset, self.caret_affinity)
+    }
+
+    /// The span of the column the selection covers, from the top of its
+    /// first line to the bottom of its last (`CHROME-278`). `None` with no
+    /// selection, or when the layout in force carries neither end.
+    pub(crate) fn selection_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
+        let (start, end) = self.selection()?;
+        let span = |(block, offset): Spot, affinity: Affinity| {
+            if self.flow_index(&tree_id(block)).is_none() {
+                return self.band_caret_span(block, self.to_laid(block, offset));
+            }
+            self.flow_span(block, offset, affinity)
+        };
+        let top = span(start, Affinity::Downstream).map(|(top, _)| top);
+        let bottom = span(end, Affinity::Upstream).map(|(_, bottom)| bottom);
+        match (top, bottom) {
+            (Some(top), Some(bottom)) => Some((top, bottom.max(top))),
+            // An end the layout does not carry lies past the column the
+            // layout holds, so the span runs to that edge.
+            (Some(top), None) => Some((top, self.column.total_height)),
+            (None, Some(bottom)) => Some((Px::<Doc>::ZERO, bottom)),
+            (None, None) => None,
+        }
+    }
+
+    /// Where a caret at a document offset of a body block would be drawn,
+    /// from the top of the column. `None` for a block the layout in force
+    /// does not carry in its flow.
+    pub(crate) fn flow_span(
+        &self,
+        block_id: BlockId,
+        offset: Pos<DocChar>,
+        affinity: Affinity,
+    ) -> Option<(Px<Doc>, Px<Doc>)> {
+        let laid = self.to_laid(block_id, offset);
+        let index = self.flow_index(&tree_id(block_id))?;
+        let block = self.shaped.block(index)?;
+        let run = self.run_of(block_id)?;
+        let caret = run.caret_box_at(laid, affinity);
+        let (y0, y1) = (
+            Px::<Doc>::new(caret.y0 as f32),
+            Px::<Doc>::new(caret.y1 as f32),
+        );
+        let body_top = self.shaped.layout.body_top();
+        let last = block.last_page();
+        for page in block.page_span() {
+            let (pieces, _) = self.pieces(page);
+            let Some(piece) = pieces
+                .iter()
+                .find(|piece| piece.index == index)
+                .map(|piece| piece.fragment)
+            else {
+                continue;
+            };
+            if page == last || y0 < piece.run_top + piece.height {
+                let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
+                return Some((base + y0, base + y1));
+            }
+        }
+        None
+    }
+
+    /// Where the caret is drawn in a band, on the page it was placed on, or
+    /// in a note, on the page that carries it.
+    fn band_caret_span(&self, block: BlockId, laid: Pos<RunChar>) -> Option<(Px<Doc>, Px<Doc>)> {
+        let id = tree_id(block);
+        let (page, top) = match self.note_page(block) {
+            Some(page) => {
+                let slot = self
+                    .note_slots(page)
+                    .into_iter()
+                    .find(|slot| slot.block == id)?;
+                (page, slot.top)
+            }
+            None => {
+                let page = self.band_page?;
+                let slot = self
+                    .band_slots(page)
+                    .into_iter()
+                    .find(|slot| slot.block == id)?;
+                (page, slot.top)
+            }
+        };
+        let caret = self.run_of(block)?.caret_box_at(laid, self.caret_affinity);
+        let base = self.column.page_top_y(page) + top;
+        Some((
+            base + Px::<Doc>::new(caret.y0 as f32),
+            base + Px::<Doc>::new(caret.y1 as f32),
+        ))
+    }
+
+    /// Whether a selection may run from `anchor` to `focus`: a header or a
+    /// footer holds its own text, and no selection crosses its edge.
+    pub(crate) fn joins(&self, anchor: Spot, focus: Spot) -> bool {
+        anchor.0 == focus.0 || !(self.is_band(anchor.0) || self.is_band(focus.0))
+    }
+
+    /// Scroll the least that brings the caret back into the window
+    /// (`PROSE-UI-158`). A caret already in it moves nothing.
+    pub(crate) fn reveal_caret(&mut self) {
+        if let Some(span) = self.caret_span() {
+            self.reveal_span(span);
+        }
+    }
+
+    /// Bring the current match of the search into the window (`FIND-004`).
+    /// A match already in it moves nothing. A match in a block the layout in
+    /// force does not carry is asked for, and shown once a layout carries it.
+    pub(crate) fn reveal_current_match(&mut self) {
+        let Some(hit) = self
+            .find_current
+            .and_then(|at| self.find_matches.get(at.to_index()?))
+            .copied()
+        else {
+            return;
+        };
+        match self.flow_span(hit.block_id, hit.range.start, Affinity::Downstream) {
+            Some(span) => self.reveal_span(span),
+            None => self.reveal_block(hit.block_id),
+        }
+    }
+
+    /// Scroll the least that brings a span of the column into the window.
+    fn reveal_span(&mut self, (top, bottom): (Px<Doc>, Px<Doc>)) {
+        let visible = self.viewport.visible_height();
+        let scroll = self.viewport.scroll_y;
+        let wanted = if top < scroll {
+            top
+        } else if bottom > scroll + visible {
+            bottom - visible
+        } else {
+            return;
+        };
+        self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, wanted);
+    }
+
+    /// Select the whole document: the anchor at the start of the first block,
+    /// the moving end at the end of the last (`PROSE-UI-167`). The window
+    /// stays where it is (`PROSE-UI-168`).
+    pub fn select_all(&mut self) {
+        let Some((first, last, _)) = self.text_ends() else {
+            return;
+        };
+        // The end lies past any text drafted at the laid end.
+        let end = self.block_len(last).as_end();
+        self.cursor = Some(CursorPosition {
+            block_id: last,
+            offset: end,
+            anchor: Some((first, Pos::<DocChar>::ZERO)).filter(|anchor| *anchor != (last, end)),
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+
+    /// Escape: keep the selection, dismiss the format bar over it and cancel
+    /// a drag in flight (`PROSE-UI-164`, `PROSE-UI-165`). A writer who
+    /// presses Escape to leave a menu loses nothing. The caret and the window
+    /// stay where they are (`PROSE-UI-166`).
+    pub fn escape(&mut self) {
+        self.bar_dismissed = self.selection();
+        self.dragging = None;
+        self.drag_pointer = None;
+    }
+
+    /// The place under a canvas point, in document offsets.
+    ///
+    /// A point on a block without text resolves to the edge on the pointer's
+    /// side (`PROSE-UI-032`). That is the end of the text before it, or the
+    /// start of the text after it.
+    pub(crate) fn place_at(&self, at: Point<Px<View>>) -> Option<Spot> {
+        let (block, offset) = self.hit(at)?;
+        if matches!(offset, HitOffset::Drawn(_)) || self.run_of(block).is_some() {
+            return Some((block, self.doc_of_hit(block, offset)));
+        }
+        let x_in_page =
+            Px::<Doc>::new((at.x - self.column.left(&self.viewport)).get() / self.viewport.scale());
+        let middle = self.shaped.layout.margin_left + self.shaped.layout.content_width / 2.0;
+        let (side, other) = if x_in_page >= middle {
+            (StepDirection::Forward, StepDirection::Backward)
+        } else {
+            (StepDirection::Backward, StepDirection::Forward)
+        };
+        let edge = |next: BlockId, side: StepDirection| match side {
+            StepDirection::Forward => (next, Pos::<DocChar>::ZERO),
+            StepDirection::Backward => (next, self.block_len(next).as_end()),
+        };
+        self.neighbour(block, side)
+            .map(|next| edge(next, side))
+            .or_else(|| self.neighbour(block, other).map(|next| edge(next, other)))
+    }
+
+    /// The press of a drag: capture its anchor where it landed
+    /// (`PROSE-UI-037`).
+    pub(crate) fn start_drag(&mut self, anchor: Spot) {
+        self.dragging = Some(anchor);
+        self.drag_pointer = None;
+        self.autoscroll.stop();
+    }
+
+    /// The release of a drag: nothing stays armed (`PROSE-UI-163`). Answers
+    /// whether a drag was in flight.
+    pub(crate) fn end_drag(&mut self) -> bool {
+        self.drag_pointer = None;
+        self.autoscroll.stop();
+        self.dragging.take().is_some()
+    }
+
+    /// Extend a drag to the point under the pointer. The anchor is the one
+    /// the press captured (`PROSE-UI-161`), and the window does not scroll
+    /// (`PROSE-UI-162`). A pointer near an edge arms the autoscroll.
+    pub fn update_drag(&mut self, at: Point<Px<View>>) {
+        let Some(anchor) = self.dragging else {
+            return;
+        };
+        self.drag_pointer = Some(at);
+        // A pointer off the text resolves on the edge line of the canvas.
+        let bottom = (self.viewport.height - Px::<View>::new(1.0)).max(Px::<View>::ZERO);
+        let edge = Point::new(at.x, at.y.clamp(Px::<View>::ZERO, bottom));
+        let Some(focus) = self.place_at(at).or_else(|| self.place_at(edge)) else {
+            return;
+        };
+        if !self.joins(anchor, focus) {
+            return;
+        }
+        self.cursor = Some(CursorPosition {
+            block_id: focus.0,
+            offset: focus.1,
+            anchor: Some(anchor).filter(|anchor| *anchor != focus),
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+
+    /// The autoscroll speed the last pointer of a drag asks for, in screen
+    /// pixels per millisecond, down for a positive one. It is the shared
+    /// edge speed (`KINETIC-007`).
+    fn autoscroll_speed(&self) -> Option<EdgeSpeed> {
+        let at = self.drag_pointer.filter(|_| self.dragging.is_some())?;
+        Some(EdgeSpeed::at(at.y, self.viewport.height))
+    }
+
+    /// One autoscroll tick, once a frame (`PROSE-UI-038`). A drag held near
+    /// an edge scrolls, and then the last pointer is resolved again, so the
+    /// selection follows the text being revealed. Answers whether the view
+    /// moved. With no drag in flight nothing is armed (`PROSE-UI-163`).
+    pub fn tick_autoscroll(&mut self, now: Instant<PageLoad>) -> bool {
+        let speed = self.autoscroll_speed().map(|y| (EdgeSpeed::NONE, y));
+        let Some(step) = self.autoscroll.tick(speed, now) else {
+            return false;
+        };
+        let before = self.viewport.scroll_y;
+        self.scroll_by(step);
+        if let Some(at) = self.drag_pointer {
+            self.update_drag(at);
+        }
+        self.viewport.scroll_y != before
+    }
+
+    /// The word under a place, or the whole paragraph, as a selection
+    /// (`PROSE-UI-155`, `PROSE-UI-171`).
+    pub(crate) fn select_around(&mut self, spot: Spot, unit: SelectUnit) {
+        let Some(run) = self.run_of(spot.0) else {
+            return;
+        };
+        // The paragraph ends where the document's text does, past any text
+        // drafted at the laid end (`PROSE-UI-171`).
+        let (start, end) = match unit {
+            SelectUnit::Paragraph => (Pos::<DocChar>::ZERO, self.block_len(spot.0).as_end()),
+            SelectUnit::Word => {
+                let word = run.word_around(self.to_laid(spot.0, spot.1));
+                (
+                    self.to_doc(spot.0, word.start),
+                    self.to_doc(spot.0, word.end),
+                )
+            }
+        };
+        self.cursor = Some(CursorPosition {
+            block_id: spot.0,
+            offset: end,
+            anchor: (start != end).then_some((spot.0, start)),
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+}

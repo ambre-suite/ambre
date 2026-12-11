@@ -2,7 +2,7 @@
 // ============================================================================
 // The Prose view on the canvas (`features/ambre-spec-prose-page-rendering.md`).
 //
-// A thin host over `ambre_prose::ui::ProseUiState`. It drains the Logic->UI
+// A thin host over `ambre_prose::ui::state::ProseUiState`. It drains the Logic->UI
 // channel into that state, fills the page palette from the theme tokens, and
 // paints the pages. The layout arrives computed and shaped (`PROSE-UI-006`):
 // nothing here lays text out. The five figures go to the shared status bar
@@ -37,11 +37,11 @@ use ambre_core::{CanvasCss, Css, Point, Px, Size, View};
 use ambre_draw::{Consumed, DrawSurface, ParleyBrush, Rect};
 pub use ambre_prose::chrome::ProseSignals;
 use ambre_prose::events::BlockId;
-use ambre_prose::input::{ProseInput, ProseKey};
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
-use ambre_prose::probe::{Answer, Dispatch, KeyProbe, Measure, ProbeName};
-use ambre_prose::ui::{ProseUiState, send_edit, send_request, status_figures};
-use ambre_prose::view::paint::{Ground, PagePalette, ThemeInks};
+use ambre_prose::ui::input::{ProseInput, ProseKey};
+use ambre_prose::ui::paint::{Ground, PagePalette, ThemeInks};
+use ambre_prose::ui::probe::{Answer, Dispatch, KeyProbe, Measure, ProbeName};
+use ambre_prose::ui::state::{ProseUiState, send_edit, send_request, status_figures};
 
 /// The input of the view: keys, presses, typed text, the clipboard, a drop.
 mod input;
@@ -111,7 +111,7 @@ pub struct ProseView {
     announced: Option<BlockId>,
     fatal: bool,
     /// The five figures as the status bar slot shows them.
-    figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
+    figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     shown: Option<(WordCount, ambre_core::index::Pos<ambre_prose::events::Page>)>,
     /// The zoom chip of the status bar: the chip writes a factor, the view
     /// applies it and writes back what it shows (`CHROME-206`).
@@ -154,7 +154,7 @@ pub struct ProseWiring {
     /// The active theme.
     pub theme_ctl: ThemeControl,
     /// The status bar slot the view fills with its figures.
-    pub figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
+    pub figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     /// The zoom chip of the status bar slot.
     pub zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, View>>,
     /// The annotation signals the view shares with the shell.
@@ -228,7 +228,7 @@ impl ProseView {
                     UiEvent::Viewport { document_id, event }
                     | UiEvent::Presence { document_id, event },
                 ) if document_id == self.document_id => {
-                    let answer = if ambre_prose::probe::lays_out(&event) {
+                    let answer = if ambre_prose::ui::probe::lays_out(&event) {
                         Answer::Layout
                     } else {
                         Answer::Other
@@ -298,7 +298,7 @@ impl ProseView {
     /// alone, nothing is sent (`PROSE-UI-297`).
     fn sync_page_breaks(&mut self) {
         let asked = self.annotations.page_breaks.get_untracked();
-        if self.state.set_page_breaks(asked) == ambre_prose::view::zoom::ZoomChange::Moved {
+        if self.state.set_page_breaks(asked) == ambre_prose::ui::zoom::ZoomChange::Moved {
             self.dirty = true;
         }
     }
@@ -309,7 +309,7 @@ impl ProseView {
     fn sync_zoom(&mut self) {
         let asked = self.zoom.get_untracked();
         if asked != self.zoom_shown
-            && self.state.zoom_to(asked) == ambre_prose::view::zoom::ZoomChange::Moved
+            && self.state.zoom_to(asked) == ambre_prose::ui::zoom::ZoomChange::Moved
         {
             self.dirty = true;
         }
@@ -361,7 +361,7 @@ impl ProseView {
         // A row of the zoom menu: view state alone, no command
         // (`PROSE-UI-298`).
         if let Some(change) = self.state.view_command(id) {
-            if change == ambre_prose::view::zoom::ZoomChange::Moved {
+            if change == ambre_prose::ui::zoom::ZoomChange::Moved {
                 self.dirty = true;
             }
             return;
@@ -370,7 +370,7 @@ impl ProseView {
         // The link and the comment open a field of the bar, which writes
         // once the user confirms it. With no text selected, no bar shows
         // and the press opens nothing (`PROSE-UI-282`).
-        if ambre_prose::view::toolbar::BarPrompt::of(id).is_some() {
+        if ambre_prose::ui::toolbar::BarPrompt::of(id).is_some() {
             self.annotations.prompt.set(self.state.prompt(id));
             return;
         }

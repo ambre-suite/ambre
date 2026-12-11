@@ -1,13 +1,13 @@
 //! The signals the view publishes and the chrome reads, the link hover
 //! flag, and the history the undo and redo controls show.
 
-use crate::ui::ProseUiState;
-use crate::view::annotate::{
+use crate::ui::annotate::{
     AnnotationIntent, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
 };
-use crate::view::ruler::{RulerRelease, RulerShown, RulerState};
-use crate::view::slash::SlashMenuState;
-use crate::view::toolbar::ToolbarState;
+use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
+use crate::ui::slash::SlashMenuState;
+use crate::ui::state::ProseUiState;
+use crate::ui::toolbar::ToolbarState;
 use ambre_core::id::{Comment, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
@@ -68,7 +68,7 @@ pub struct ProseSignals {
     /// The slash menu, its anchor in CSS pixels (`PROSE-UI-090`).
     pub slash: RwSignal<SlashMenuState>,
     /// The menu item picked with the pointer, until the view drains it.
-    pub slash_pick: RwSignal<Option<Pos<crate::view::slash::SlashChoice>>>,
+    pub slash_pick: RwSignal<Option<Pos<crate::ui::slash::SlashChoice>>>,
     /// The ruler (`PROSE-UI-064`).
     pub ruler: RwSignal<RulerState>,
     /// Whether this user shows the ruler, which the status bar toggles and
@@ -77,7 +77,7 @@ pub struct ProseSignals {
     pub ruler_shown: RwSignal<RulerShown>,
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles; view state alone (`PROSE-UI-297`).
-    pub page_breaks: RwSignal<crate::view::column::PageBreaks>,
+    pub page_breaks: RwSignal<crate::ui::column::PageBreaks>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
     /// Whether the local history holds a step to undo, and one to redo, as
@@ -97,15 +97,15 @@ pub struct ProseSignals {
     /// A text, paragraph or default font write a control of the context
     /// panel asked for, until the view drains it into one command
     /// (`PROSE-UI-098`).
-    pub text_write: RwSignal<Option<crate::view::panel::TextWrite>>,
+    pub text_write: RwSignal<Option<crate::ui::panel::TextWrite>>,
     /// The selection the view holds, which a pick copies into its write
     /// (`PROSE-UI-281`). `None` with no text selected.
-    pub selection: RwSignal<Option<crate::view::panel::PickedSelection>>,
+    pub selection: RwSignal<Option<crate::ui::panel::PickedSelection>>,
     /// The two default fonts the layout was measured with, which the
     /// default styles section shows (`PROSE-UI-261`).
     pub fonts: RwSignal<Option<crate::doc::DocFonts>>,
     /// The field of the format bar a link or a comment press opened.
-    pub prompt: RwSignal<Option<crate::view::toolbar::BarPrompt>>,
+    pub prompt: RwSignal<Option<crate::ui::toolbar::BarPrompt>>,
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection.
     pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
@@ -115,7 +115,7 @@ pub struct ProseSignals {
     pub caret: RwSignal<Option<ambre_core::index::Pos<crate::layout::run::Flow>>>,
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
-    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
+    pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
     /// Whether the phone sheet of the context panel shows. A selection or a
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
@@ -156,7 +156,7 @@ impl ProseSignals {
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
             ruler_shown: RwSignal::new(RulerShown::default()),
-            page_breaks: RwSignal::new(crate::view::column::PageBreaks::Shown),
+            page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
@@ -168,7 +168,7 @@ impl ProseSignals {
             prompt: RwSignal::new(None),
             selection_words: RwSignal::new(None),
             caret: RwSignal::new(None),
-            page_setup: RwSignal::new(crate::view::panel::PageSetup::Closed),
+            page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
@@ -176,10 +176,10 @@ impl ProseSignals {
     /// Hand the view a write of `value` over the selection shown now. The
     /// write keeps that selection while it waits for the outbox
     /// (`PROSE-UI-281`).
-    pub fn pick_text_write(&self, value: crate::view::panel::TextValue) {
+    pub fn pick_text_write(&self, value: crate::ui::panel::TextValue) {
         let selection = self.selection.get_untracked();
         self.text_write
-            .set(Some(crate::view::panel::TextWrite { value, selection }));
+            .set(Some(crate::ui::panel::TextWrite { value, selection }));
     }
 
     /// The command of the text write the context panel asked for, taken
@@ -195,8 +195,8 @@ impl ProseSignals {
     /// Open the field of the format bar a command id names: the link or
     /// the comment. Answers the field opened, or `None` for any other id,
     /// which the view formats.
-    pub fn open_prompt(&self, id: StaticKey<Commands>) -> Option<crate::view::toolbar::BarPrompt> {
-        let prompt = crate::view::toolbar::BarPrompt::of(id)?;
+    pub fn open_prompt(&self, id: StaticKey<Commands>) -> Option<crate::ui::toolbar::BarPrompt> {
+        let prompt = crate::ui::toolbar::BarPrompt::of(id)?;
         self.prompt.set(Some(prompt));
         Some(prompt)
     }

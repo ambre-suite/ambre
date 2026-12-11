@@ -2,8 +2,8 @@
 //! the glyph each command of the page declares.
 
 use crate::events::TriState;
-use crate::view::annotate::AnnotationIntent;
-use crate::view::toolbar::state_of;
+use crate::ui::annotate::AnnotationIntent;
+use crate::ui::toolbar::state_of;
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -36,7 +36,7 @@ pub fn ProseFormatBar(
             return None;
         };
         let anchor = anchor.on_page(signals.canvas_origin.get());
-        let mut controls: Vec<FormatControl> = crate::commands::BAR_MARKS
+        let mut controls: Vec<FormatControl> = crate::ui::commands::BAR_MARKS
             .map(|(id, key)| {
                 let pressed = match bar.active.as_ref().map(|m| state_of(m, key)) {
                     Some(TriState::On) => Pressed::On,
@@ -49,7 +49,7 @@ pub fn ProseFormatBar(
         let linked = bar.active.as_ref().is_some_and(|m| m.link.is_some());
         controls.push(control(
             signals,
-            crate::commands::LINK,
+            crate::ui::commands::LINK,
             Pressed::from_bool(linked),
         ));
         // On a phone the stylesheet hides the controls of the bar, which
@@ -80,7 +80,7 @@ pub fn ProseFormatBar(
 /// draws it (`PROSE-UI-290`); the panel shows the style of
 /// the selection.
 fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
-    use crate::view::panel::{BAR_KINDS, KIND, TextValue};
+    use crate::ui::panel::{BAR_KINDS, KIND, TextValue};
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
@@ -107,8 +107,8 @@ fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
 /// (`PROSE-UI-290`): it opens the comment field under the bar.
 fn bar_comment(signals: ProseSignals) -> impl IntoView {
     let command = ambre_commands::find(
-        crate::commands::COMMANDS,
-        crate::commands::COMMENT_SELECTION,
+        crate::ui::commands::COMMANDS,
+        crate::ui::commands::COMMENT_SELECTION,
     );
     command.map(|command| {
         view! {
@@ -134,7 +134,7 @@ fn bar_prompt(
     draft: RwSignal<Option<String>>,
     link: Option<ambre_core::LinkUrl>,
 ) -> impl IntoView {
-    use crate::view::toolbar::BarPrompt;
+    use crate::ui::toolbar::BarPrompt;
     move || {
         let Some(prompt) = signals.prompt.get() else {
             draft.set(None);
@@ -166,7 +166,7 @@ fn bar_prompt(
             draft.set(None);
             signals.prompt.set(None);
             match prompt {
-                BarPrompt::Link => signals.pick_text_write(crate::view::panel::TextValue::Link(
+                BarPrompt::Link => signals.pick_text_write(crate::ui::panel::TextValue::Link(
                     Some(text)
                         .filter(|t| !t.trim().is_empty())
                         .map(ambre_core::LinkUrl::new),
@@ -207,11 +207,11 @@ fn bar_prompt(
 pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
     [
         (
-            crate::commands::FIT_WINDOW,
+            crate::ui::commands::FIT_WINDOW,
             Signal::stored(ambre_core::Availability::Enabled),
         ),
         (
-            crate::commands::ZOOM_TO_SELECTION,
+            crate::ui::commands::ZOOM_TO_SELECTION,
             Signal::derive(move || {
                 ambre_core::Availability::from_bool(signals.selection.with(Option::is_some))
             }),
@@ -219,9 +219,11 @@ pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
     ]
     .into_iter()
     .filter_map(|(id, availability)| {
-        ambre_commands::find(crate::commands::COMMANDS, id).map(|command| ambre_chrome::ZoomFoot {
-            command,
-            availability,
+        ambre_commands::find(crate::ui::commands::COMMANDS, id).map(|command| {
+            ambre_chrome::ZoomFoot {
+                command,
+                availability,
+            }
         })
     })
     .collect()
@@ -232,7 +234,7 @@ pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
 /// The launcher asks here, and names no command id of the page (`ARCH-018`).
 #[must_use]
 pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
-    crate::commands::INSERT_TEXT
+    crate::ui::commands::INSERT_TEXT
 }
 
 /// The glyph a command of the page declares, resolved to its asset.
@@ -275,10 +277,13 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
 /// (`PROSE-UI-321`). The tooltip names the command and its chord.
 #[component]
 pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
-    let command = ambre_commands::find(crate::commands::COMMANDS, crate::commands::SUGGEST_CHANGES);
+    let command = ambre_commands::find(
+        crate::ui::commands::COMMANDS,
+        crate::ui::commands::SUGGEST_CHANGES,
+    );
     let on_press = Callback::new(move |()| {
         if let Some(intent) =
-            crate::view::annotate::review_intent(crate::commands::SUGGEST_CHANGES, None)
+            crate::ui::annotate::review_intent(crate::ui::commands::SUGGEST_CHANGES, None)
         {
             signals.intent.set(Some(intent));
         }
@@ -314,7 +319,7 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
 /// (`CHROME-186`). An id the table does not describe shows an empty label.
 fn control(signals: ProseSignals, id: StaticKey<Commands>, pressed: Pressed) -> FormatControl {
     let on_press = Callback::new(move |()| signals.format.set(Some(id)));
-    match ambre_commands::find(crate::commands::COMMANDS, id) {
+    match ambre_commands::find(crate::ui::commands::COMMANDS, id) {
         Some(command) => FormatControl::of(command, icon_of(command), pressed, on_press),
         None => FormatControl {
             label: String::new(),

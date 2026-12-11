@@ -33,7 +33,7 @@ impl ProseView {
                     let (width, height) = self.size;
                     Point::new(width / 2.0, height / 2.0)
                 });
-                if self.state.zoom_about(asked, at) == ambre_prose::view::zoom::ZoomChange::Moved {
+                if self.state.zoom_about(asked, at) == ambre_prose::ui::zoom::ZoomChange::Moved {
                     self.state.hovered = None;
                     self.publish_hover();
                     self.publish_toolbar();
@@ -89,11 +89,11 @@ impl ProseView {
                 // (`PROSE-UI-325`).
                 if closes_page_setup(&input)
                     && self.annotations.page_setup.get_untracked()
-                        == ambre_prose::view::panel::PageSetup::Shown
+                        == ambre_prose::ui::panel::PageSetup::Shown
                 {
                     self.annotations
                         .page_setup
-                        .set(ambre_prose::view::panel::PageSetup::Closed);
+                        .set(ambre_prose::ui::panel::PageSetup::Closed);
                 }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);

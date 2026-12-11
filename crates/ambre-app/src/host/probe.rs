@@ -3,7 +3,7 @@
 // The keystroke latency probes on the browser's timeline
 // (`1-Foundations/ambre-spec-budgets.md` section 1).
 //
-// `ambre_prose::probe` decides what a measure is. This file stamps each one
+// `ambre_prose::ui::probe` decides what a measure is. This file stamps each one
 // with `performance.measure`, so the profiler shows it beside the frames. The
 // stamps are always on: one costs microseconds, and a slow session can then
 // be measured where it happens. With `?probes` in the URL, the samples are
@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use wasm_bindgen::{JsCast, JsValue};
 
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
-use ambre_prose::probe::{AnimationFrames, Measure, Percentiles, ProbeName, percentiles};
+use ambre_prose::ui::probe::{AnimationFrames, Measure, Percentiles, ProbeName, percentiles};
 
 /// How often the summary is printed.
 const SUMMARY_EVERY: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(5_000.0);

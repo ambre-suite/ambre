@@ -365,13 +365,13 @@ pub fn main() {
     let booted = route::booted_kind(&boot_route);
     let boot_is_murmure = booted == ambre_bus::DocType::Murmure;
     // The status bar slot the Prose view fills with its five figures.
-    let prose_figures = RwSignal::new(None::<ambre_prose::ui::StatusFigures>);
+    let prose_figures = RwSignal::new(None::<ambre_prose::ui::state::StatusFigures>);
     // The page zoom the Prose chip and the Prose view share. Defaults to 100%.
     let prose_zoom = RwSignal::new(Scale::<Doc, View>::ONE);
     let prose_signals = host::ProseSignals::new();
     match booted {
         ambre_bus::DocType::Toile => toile_chrome::bind_keys(&mut keymap),
-        ambre_bus::DocType::Prose => ambre_prose::commands::bind_keys(&mut keymap),
+        ambre_bus::DocType::Prose => ambre_prose::ui::commands::bind_keys(&mut keymap),
         ambre_bus::DocType::Murmure => ambre_murmure::ui::commands::bind_keys(&mut keymap),
         ambre_bus::DocType::Trame => trame_chrome::bind_keys(&mut keymap),
         // No route boots the settings document (`route::parse`).
@@ -805,7 +805,7 @@ pub fn main() {
         while let Ok(ev) = logic_to_ui_rx.try_recv() {
             if !relayed {
                 relayed = true;
-                host::mark(ambre_prose::probe::ProbeName::Relay);
+                host::mark(ambre_prose::ui::probe::ProbeName::Relay);
             }
             // Fan a nested child's stream out to its own view queues, and skip
             // every top-level chrome mirror below. A child's events must not

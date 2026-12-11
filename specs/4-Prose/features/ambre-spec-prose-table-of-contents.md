@@ -44,9 +44,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-082` | `POST` | A press on an entry with the platform's modifier MUST bring the heading it reads into view. | this spec section 4, the press that follows | `ambre_prose::input_tests::a_press_with_the_modifier_follows_a_contents_entry` -- the modifier scrolls, a plain press does not; `ambre_prose::view::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` -- the heading at the top | none | verified |
+| `PROSE-UI-082` | `POST` | A press on an entry with the platform's modifier MUST bring the heading it reads into view. | this spec section 4, the press that follows | `ambre_prose::ui::input_tests::a_press_with_the_modifier_follows_a_contents_entry` -- the modifier scrolls, a plain press does not; `ambre_prose::ui::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` -- the heading at the top | none | verified |
 | `PROSE-UI-365` | `POST` | On a touch screen, a tap on an entry MUST place the caret and show a chip whose Go action brings its heading into view. | this spec section 4, the press that follows | not built | unbuilt -- lands with the `A tap on a reference or a contents entry offers to go to its target` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-083` | `FRAME` | Following an entry MUST NOT write to the document: where this reader looks is not a change a peer receives. | derived | `ambre_prose::view::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` | none | verified |
+| `PROSE-UI-083` | `FRAME` | Following an entry MUST NOT write to the document: where this reader looks is not a change a peer receives. | derived | `ambre_prose::ui::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` | none | verified |
 
 * **Budget.** the table-of-contents build over fifty headings, one row of
   `ambre-spec-budgets.md section 1`. What the repeated build costs when the entries move the

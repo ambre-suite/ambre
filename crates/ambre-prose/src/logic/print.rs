@@ -36,8 +36,8 @@ use crate::doc;
 use crate::events::Page;
 use crate::layout::run::{RunChar, ShapedRun};
 use crate::message::{BlockType, ConversionReport, DocChar, PdfExport, ProseConstruct};
-use crate::ui::ProseUiState;
-use crate::view::print::{LinkArea, LinkSource, LinkTo, PrintedBlock, link_areas};
+use crate::ui::print::{LinkArea, LinkSource, LinkTo, PrintedBlock, link_areas};
+use crate::ui::state::ProseUiState;
 
 /// The characters one slice of a running PDF export shapes again, at most.
 /// The first block of a slice is shaped whole, whatever its length. The
@@ -235,7 +235,7 @@ impl ProseState {
                 .entry(crate::events::tree_id(link.block_id))
                 .or_default()
                 .push(LinkSource {
-                    span: crate::view::answered_span(link.start, link.end),
+                    span: crate::ui::answered_span(link.start, link.end),
                     to: LinkTo::Address(link.url),
                 });
         }
@@ -248,7 +248,7 @@ impl ProseState {
             let (target, _) = anchor.value;
             let carrier = anchor.offset + Len::<DocChar>::new(1);
             sources.entry(anchor.block).or_default().push(LinkSource {
-                span: crate::view::answered_span(anchor.offset, carrier),
+                span: crate::ui::answered_span(anchor.offset, carrier),
                 to: LinkTo::Block(target),
             });
         }

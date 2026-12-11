@@ -6,9 +6,9 @@
 
 use ambre_client_core::{SettingChange, SettingValue, SettingWord, UserSettings};
 use ambre_core::{Doc, Scale, StaticKey, StorageKeys, View};
-use ambre_prose::ui::StatusFigures;
-use ambre_prose::view::column::PageBreaks;
-use ambre_prose::view::ruler::RulerShown;
+use ambre_prose::ui::column::PageBreaks;
+use ambre_prose::ui::ruler::RulerShown;
+use ambre_prose::ui::state::StatusFigures;
 use leptos::prelude::*;
 
 /// The Prose content of the shared status bar slot: its label, the figures
@@ -64,7 +64,7 @@ pub(crate) fn ProseFigures(
         // page sets (`PROSE-UI-298`, `CHROME-278`).
         <ambre_chrome::ZoomChip
             zoom=zoom
-            range=ambre_prose::view::zoom::ZOOM_RANGE
+            range=ambre_prose::ui::zoom::ZOOM_RANGE
             title=ambre_chrome::commands::tr!("Page zoom", "Zoom de la page")
             app="Prose"
             foot=ambre_prose::chrome::zoom_foot(signals)

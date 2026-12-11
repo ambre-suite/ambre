@@ -99,5 +99,5 @@ Sections 2, 3, 4 and 6 left a question open, and the owner ruled each one.
 of today? Time box: one test of the view. Every label but Text holds a space, so a query of one
 space keeps eleven items open. A writer who types a slash and then a space means a slash, so the
 menu must close there. The rule keeps a space only after a non-empty query, and the spike found
-no other case. `ambre_prose::input_tests::a_space_stays_in_the_query_while_an_item_holds_it`
+no other case. `ambre_prose::ui::input_tests::a_space_stays_in_the_query_while_an_item_holds_it`
 holds the three cases: `/heading 1`, `/text ` and `/ `.

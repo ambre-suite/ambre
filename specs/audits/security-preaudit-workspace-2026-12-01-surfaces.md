@@ -126,7 +126,7 @@ budget, held by fuzzing" of the consolidated report.
   handler and a hidden element leave only their text. A pasted link passes the scheme list
   (`html_read.rs:1126-1131`).
 - **Imported links:** a Markdown or HTML import stores any target, and the click and the print
-  check the scheme before they open it (`ambre-prose/src/input.rs:487`, `logic/print.rs:231`).
+  check the scheme before they open it (`ambre-prose/src/ui/input.rs:487`, `logic/print.rs:231`).
 - **Markdown import:** list nesting is capped at 16 (`md_read.rs:34`); raw HTML and pictures are
   dropped and reported.
 - **Native file:** `docfile.rs` reads the header through `read_ambre_plaintext_as` and imports

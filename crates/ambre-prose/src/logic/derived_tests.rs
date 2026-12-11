@@ -10,7 +10,7 @@ use crate::doc;
 use crate::events::{
     BlockId, BlockInit, BlockType, ProseCommand, ProseEvent, TableOfContents, tree_id,
 };
-use crate::ui::{ProseUiState, RECOUNT_DELAY};
+use crate::ui::state::{ProseUiState, RECOUNT_DELAY};
 use ambre_core::{Instant, PageLoad};
 
 /// A document laid out on the shipped faces, holding nothing yet.

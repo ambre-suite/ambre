@@ -22,11 +22,11 @@ use super::ProseSignals;
 use crate::doc::{Orientation, PageFormat};
 use crate::events::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
-use crate::view::annotate::review_intent;
-use crate::view::panel::{
+use crate::ui::annotate::review_intent;
+use crate::ui::panel::{
     self, CaretSuggestion, PageSetup, PanelKind, Paper, TextSelected, TextValue,
 };
-use crate::view::toolbar::state_of;
+use crate::ui::toolbar::state_of;
 
 /// The value of every list and segmented control of the panel. One value
 /// type gives one instance of each generic control, which keeps Main
@@ -194,8 +194,8 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                                 labelled: Labelled| {
         ids.iter()
                 .filter_map(|&id| {
-                    let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
-                    let mark = crate::commands::mark_key(id);
+                    let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
+                    let mark = crate::ui::commands::mark_key(id);
                     let pressed = mark.map(|key| {
                         Signal::derive(move || {
                             match signals
@@ -493,7 +493,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         let buttons = panel::ACTION_COMMANDS
             .iter()
             .filter_map(|&id| {
-                let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
+                let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
                 Some(view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command /> })
             })
             .collect_view();
@@ -541,7 +541,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         let buttons = panel::SUGGESTION_COMMANDS
             .iter()
             .filter_map(|&id| {
-                let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
+                let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
                 Some(view! {
                     <ActionButton command=command icon_of=super::icon_of on_command=on_command face=ActionFace::Text />
                 })

@@ -1726,21 +1726,21 @@ ambre-prose | src/doc/values.rs | crate::doc::values | read_i64() | ret | Option
 ambre-prose | src/doc/values.rs | crate::doc::values | read_string() | ret | Option<String>	generic	a string register as the store holds it; each caller parses or keeps what it reads
 ambre-prose | src/doc/values.rs | crate::doc::values | read_title() | ret | String	free-text	the document title the user typed, empty when none was set
 ambre-prose | src/doc/page.rs | crate::doc::page | write_page_format() | ret | bool	generic	whether all three page keys were written; false on a contradicting orientation, a missing register, or a refused write, which keeps any key written before it
-ambre-prose | src/input.rs | crate::input | ProseInput::Compose.0 | field | String	free-text	the input method's text in progress, as the user types it; Debug prints its length alone
-ambre-prose | src/input.rs | crate::input | ProseInput::ComposeEnd.0 | field | String	free-text	the text the input method committed, as the user typed it; Debug prints its length alone
-ambre-prose | src/input.rs | crate::input | ProseInput::Drop.text | field | String	free-text	the text the user dropped on the page; Debug prints its length alone
-ambre-prose | src/input.rs | crate::input | ProseInput::Paste.html | field | Option<String>	free-text	the HTML half of the clipboard, as another application wrote it; Debug prints its length alone
-ambre-prose | src/input.rs | crate::input | ProseInput::Paste.text | field | String	free-text	the plain-text half of the clipboard; Debug prints its length alone
-ambre-prose | src/input.rs | crate::input | ProseInput::Text.0 | field | String	free-text	committed text, as the user typed, dictated or pasted it; Debug prints its length alone
-ambre-prose | src/input/clipboard.rs | crate::input::clipboard | ProseUiState::drop_text(text) | param | &str	free-text	the text the user dropped, which takes the paste path
-ambre-prose | src/input/clipboard.rs | crate::input::clipboard | ProseUiState::paste(html) | param | Option<&str>	free-text	the HTML half of the clipboard, sent on as a command unread
-ambre-prose | src/input/clipboard.rs | crate::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
-ambre-prose | src/input.rs | crate::input | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
-ambre-prose | src/input/menu.rs | crate::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
-ambre-prose | src/input.rs | crate::input | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
-ambre-prose | src/input.rs | crate::input | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
-ambre-prose | src/input.rs | crate::input | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
-ambre-prose | src/input.rs | crate::input | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Compose.0 | field | String	free-text	the input method's text in progress, as the user types it; Debug prints its length alone
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::ComposeEnd.0 | field | String	free-text	the text the input method committed, as the user typed it; Debug prints its length alone
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Drop.text | field | String	free-text	the text the user dropped on the page; Debug prints its length alone
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Paste.html | field | Option<String>	free-text	the HTML half of the clipboard, as another application wrote it; Debug prints its length alone
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Paste.text | field | String	free-text	the plain-text half of the clipboard; Debug prints its length alone
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Text.0 | field | String	free-text	committed text, as the user typed, dictated or pasted it; Debug prints its length alone
+ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::drop_text(text) | param | &str	free-text	the text the user dropped, which takes the paste path
+ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(html) | param | Option<&str>	free-text	the HTML half of the clipboard, sent on as a command unread
+ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
+ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
+ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
+ambre-prose | src/ui/input.rs | crate::ui::input | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
+ambre-prose | src/ui/input.rs | crate::ui::input | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Leaf::Code.text | field | String	free-text	the text of a fenced or indented code block in the imported Markdown
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.bold | field | u32	local	how many strong spans the private reader is inside, its name says which
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.image | field | u32	local	how many images the private reader is inside, its name says which
@@ -1923,57 +1923,57 @@ ambre-prose | src/mark.rs | crate::mark | is_owned_anchor() | ret | bool	generic
 ambre-prose | src/mark.rs | crate::mark | is_registered() | ret | bool	generic	whether a command may write a mark under this key
 ambre-prose | src/numbering.rs | crate::numbering | Counters.0 | field | [u32;LEVELS]	newtype-inner	newtype inner field
 ambre-prose | src/numbering.rs | crate::numbering | LEVELS | const | usize	local	the length of the constant array of heading levels, which sizes the private counters
-ambre-prose | src/probe.rs | crate::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn
+ambre-prose | src/ui/probe.rs | crate::ui::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn
 ambre-prose | src/style.rs | crate::style | heading_scale() | ret | f32	math	a scalar multiplier: the scale a heading level is drawn at, local to the cascade
 ambre-prose | src/suggest.rs | crate::suggest | of_key(key) | param | &str	foreign-api	a mark key as the Loro attribute map yields it, parsed with no copy
 ambre-prose | src/toc.rs | crate::toc | lines() | ret | String	free-text	the text a table of contents is measured on, one line per entry
-ambre-prose | src/view/draft.rs | crate::view::draft | Change::Insert.0 | field | String	free-text	the text a draft entry inserts, as the user typed it; Debug prints its length alone
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::is_empty() | ret | bool	generic	whether the draft holds no unconfirmed keystroke
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::marks_of(laid) | param | &str	free-text	a block's text as the layout in force holds it
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::push_str(text) | param | &str	free-text	text the user typed and sent, held until the Logic thread confirms it
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::text_of() | ret | String	free-text	the text a block shows, the draft laid over the layout's text
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::text_of(laid) | param | &str	free-text	a block's text as the layout in force holds it
-ambre-prose | src/view/draft.rs | crate::view::draft | DraftBuffer::touches() | ret | bool	generic	whether the draft changes a block
-ambre-prose | src/ui.rs | crate::ui | ProseUiState.compose_shape | field | Option<(String,ShapedRun)>	free-text	the text in composition as last shaped, and its run; Debug prints whether it is there alone
-ambre-prose | src/ui.rs | crate::ui | ProseUiState.composing | field | String	free-text	the input method's text in composition, as the user types it; Debug prints its length alone
-ambre-prose | src/ui.rs | crate::ui | SendResult::accepted() | ret | bool	generic	whether the command is on its way to the Logic thread
-ambre-prose | src/view/status.rs | crate::view::status | StatusFigures.characters | field | String	free-text	the status bar's labelled character count, as the user reads it
-ambre-prose | src/view/status.rs | crate::view::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
-ambre-prose | src/view/status.rs | crate::view::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
-ambre-prose | src/view/status.rs | crate::view::status | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
-ambre-prose | src/view/status.rs | crate::view::status | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
-ambre-prose | src/view/status.rs | crate::view::status | grouped(n) | param | u32	math	the bare value of one of three counts of different units, read only to print its digits
-ambre-prose | src/view/a11y.rs | crate::view::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it
-ambre-prose | src/view/a11y.rs | crate::view::a11y | TEXT_LIMIT | const | usize	local	the most characters of a block the private accessible label takes, read by one take
-ambre-prose | src/view/annotate.rs | crate::view::annotate | AnnotationIntent::Reply.text | field | String	free-text	the text of a reply the user typed in a thread's field; Debug prints its length alone
-ambre-prose | src/view/annotate.rs | crate::view::annotate | ProseUiState::hover() | ret | bool	generic	whether the hovered suggestion changed under the pointer
-ambre-prose | src/view/annotate.rs | crate::view::annotate | ProseUiState::lost_drafts(drafts) | param | &HashMap<Id<Comment>,String>	free-text	the reply the user is typing in each thread's field, keyed by its thread
-ambre-prose | src/view/annotate.rs | crate::view::annotate | ScreenRect::contains() | ret | bool	generic	whether a point falls inside a rectangle on screen
-ambre-prose | src/view/cache.rs | crate::view::cache | RunCache::holds() | ret | bool	generic	whether a key holds drawing state for this very run
-ambre-prose | src/view/cache.rs | crate::view::cache | RunCache::is_empty() | ret | bool	generic	whether no run holds drawing state
-ambre-prose | src/view/caret.rs | crate::view::caret | ProseUiState::end_drag() | ret | bool	generic	whether a drag was in flight when the pointer was released
-ambre-prose | src/view/caret.rs | crate::view::caret | ProseUiState::joins() | ret | bool	generic	whether a selection may run between two spots without crossing a band's edge
-ambre-prose | src/view/caret.rs | crate::view::caret | ProseUiState::shown_text() | ret | Option<String>	free-text	the text a block shows, the draft laid over the layout in force
-ambre-prose | src/view/caret.rs | crate::view::caret | ProseUiState::tick_autoscroll() | ret | bool	generic	whether an autoscroll tick moved the view
-ambre-prose | src/view/column.rs | crate::view::column | Viewport::scale() | ret | f32	math	a scalar multiplier: the zoom the column draws at, a multiplier held finite and above zero
-ambre-prose | src/view/column.rs | crate::view::column | PageColumn::on_sheet() | ret | bool	generic	predicate result: whether a canvas point lies on a sheet
-ambre-prose | src/view/fling.rs | crate::view::fling | ProseUiState::tick_fling() | ret | bool	generic	whether a tick of a flick moved the view
-ambre-prose | src/view/fling.rs | crate::view::fling | ProseUiState::touch_move() | ret | bool	generic	whether a finger's move scrolled the view past the tap slop
-ambre-prose | src/view/hit.rs | crate::view::hit | ProseUiState::is_band() | ret | bool	generic	whether a block is drawn apart from the flow: a header, a footer or a note
-ambre-prose | src/view/scroll.rs | crate::view::scroll | ProseUiState::apply_layout() | ret | bool	generic	whether the view took the layout; an older one is dropped
-ambre-prose | src/view/paint.rs | crate::view::paint | ProseUiState::reshape() | ret | Option<(String,ShapedRun)>	free-text	text the user typed ahead of the layout, with the run it was shaped into
-ambre-prose | src/view/paint.rs | crate::view::paint | ProseUiState::reshape(kept) | param | Option<(String,ShapedRun)>	free-text	the typed text a past frame shaped, with its run, kept while the text is the same
-ambre-prose | src/view/paint.rs | crate::view::paint | ProseUiState::reshape(wanted) | param | Option<(BlockId,Pos<RunChar>,String)>	free-text	text, label or user content
-ambre-prose | src/view/provisional.rs | crate::view::provisional | ProseUiState::held_text() | ret | String	free-text	the text the user typed behind a structural command, not yet sent
-ambre-prose | src/view/provisional.rs | crate::view::provisional | ProseUiState::provisional_drawn() | ret | bool	generic	whether the provisional runs were shaped over the layout in force
-ambre-prose | src/view/provisional.rs | crate::view::provisional | ProseUiState::provisional_fresh() | ret | bool	generic	whether the provisional runs read what the view shows now
-ambre-prose | src/view/provisional.rs | crate::view::provisional | Key.held | field | String	free-text	the text held behind a split, document content that Debug prints the length of alone
-ambre-prose | src/view/slash.rs | crate::view::slash | ProseUiState::opens_menu() | ret | bool	generic	whether a slash typed at a spot opens the menu
-ambre-prose | src/view/slash.rs | crate::view::slash | SlashMenu.query | field | String	free-text	what the user typed after the slash; Debug prints its length alone
-ambre-prose | src/view/slash.rs | crate::view::slash | SlashMenuState.query | field | String	free-text	what the user typed after the slash, as the menu shows it; Debug prints its length alone
-ambre-prose | src/view/slash.rs | crate::view::slash | SlashMenuState::visible() | ret | bool	generic	whether the slash menu is open, which it is while it has an anchor
-ambre-prose | src/view/slash.rs | crate::view::slash | filter(query) | param | &str	free-text	what the user typed after the slash, matched against each item's label
-ambre-prose | src/view/toolbar.rs | crate::view::toolbar | ToolbarState::visible() | ret | bool	generic	whether the floating toolbar is shown, which it is while it has an anchor
+ambre-prose | src/ui/draft.rs | crate::ui::draft | Change::Insert.0 | field | String	free-text	the text a draft entry inserts, as the user typed it; Debug prints its length alone
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::is_empty() | ret | bool	generic	whether the draft holds no unconfirmed keystroke
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::marks_of(laid) | param | &str	free-text	a block's text as the layout in force holds it
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::push_str(text) | param | &str	free-text	text the user typed and sent, held until the Logic thread confirms it
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::text_of() | ret | String	free-text	the text a block shows, the draft laid over the layout's text
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::text_of(laid) | param | &str	free-text	a block's text as the layout in force holds it
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::touches() | ret | bool	generic	whether the draft changes a block
+ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.compose_shape | field | Option<(String,ShapedRun)>	free-text	the text in composition as last shaped, and its run; Debug prints whether it is there alone
+ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.composing | field | String	free-text	the input method's text in composition, as the user types it; Debug prints its length alone
+ambre-prose | src/ui/state.rs | crate::ui::state | SendResult::accepted() | ret | bool	generic	whether the command is on its way to the Logic thread
+ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.characters | field | String	free-text	the status bar's labelled character count, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
+ambre-prose | src/ui/status.rs | crate::ui::status | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | grouped(n) | param | u32	math	the bare value of one of three counts of different units, read only to print its digits
+ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it
+ambre-prose | src/ui/a11y.rs | crate::ui::a11y | TEXT_LIMIT | const | usize	local	the most characters of a block the private accessible label takes, read by one take
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Reply.text | field | String	free-text	the text of a reply the user typed in a thread's field; Debug prints its length alone
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ProseUiState::hover() | ret | bool	generic	whether the hovered suggestion changed under the pointer
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ProseUiState::lost_drafts(drafts) | param | &HashMap<Id<Comment>,String>	free-text	the reply the user is typing in each thread's field, keyed by its thread
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ScreenRect::contains() | ret | bool	generic	whether a point falls inside a rectangle on screen
+ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::holds() | ret | bool	generic	whether a key holds drawing state for this very run
+ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::is_empty() | ret | bool	generic	whether no run holds drawing state
+ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::end_drag() | ret | bool	generic	whether a drag was in flight when the pointer was released
+ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::joins() | ret | bool	generic	whether a selection may run between two spots without crossing a band's edge
+ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::shown_text() | ret | Option<String>	free-text	the text a block shows, the draft laid over the layout in force
+ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::tick_autoscroll() | ret | bool	generic	whether an autoscroll tick moved the view
+ambre-prose | src/ui/column.rs | crate::ui::column | Viewport::scale() | ret | f32	math	a scalar multiplier: the zoom the column draws at, a multiplier held finite and above zero
+ambre-prose | src/ui/column.rs | crate::ui::column | PageColumn::on_sheet() | ret | bool	generic	predicate result: whether a canvas point lies on a sheet
+ambre-prose | src/ui/fling.rs | crate::ui::fling | ProseUiState::tick_fling() | ret | bool	generic	whether a tick of a flick moved the view
+ambre-prose | src/ui/fling.rs | crate::ui::fling | ProseUiState::touch_move() | ret | bool	generic	whether a finger's move scrolled the view past the tap slop
+ambre-prose | src/ui/hit.rs | crate::ui::hit | ProseUiState::is_band() | ret | bool	generic	whether a block is drawn apart from the flow: a header, a footer or a note
+ambre-prose | src/ui/scroll.rs | crate::ui::scroll | ProseUiState::apply_layout() | ret | bool	generic	whether the view took the layout; an older one is dropped
+ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape() | ret | Option<(String,ShapedRun)>	free-text	text the user typed ahead of the layout, with the run it was shaped into
+ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape(kept) | param | Option<(String,ShapedRun)>	free-text	the typed text a past frame shaped, with its run, kept while the text is the same
+ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape(wanted) | param | Option<(BlockId,Pos<RunChar>,String)>	free-text	text, label or user content
+ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::held_text() | ret | String	free-text	the text the user typed behind a structural command, not yet sent
+ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::provisional_drawn() | ret | bool	generic	whether the provisional runs were shaped over the layout in force
+ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::provisional_fresh() | ret | bool	generic	whether the provisional runs read what the view shows now
+ambre-prose | src/ui/provisional.rs | crate::ui::provisional | Key.held | field | String	free-text	the text held behind a split, document content that Debug prints the length of alone
+ambre-prose | src/ui/slash.rs | crate::ui::slash | ProseUiState::opens_menu() | ret | bool	generic	whether a slash typed at a spot opens the menu
+ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenu.query | field | String	free-text	what the user typed after the slash; Debug prints its length alone
+ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.query | field | String	free-text	what the user typed after the slash, as the menu shows it; Debug prints its length alone
+ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState::visible() | ret | bool	generic	whether the slash menu is open, which it is while it has an anchor
+ambre-prose | src/ui/slash.rs | crate::ui::slash | filter(query) | param | &str	free-text	what the user typed after the slash, matched against each item's label
+ambre-prose | src/ui/toolbar.rs | crate::ui::toolbar | ToolbarState::visible() | ret | bool	generic	whether the floating toolbar is shown, which it is while it has an anchor
 ambre-prose | src/xref.rs | crate::xref | decode(value) | param | &str	foreign-api	a cross-reference mark's value as the Loro attribute map yields it, a hex record decoded into its target and kind
 ambre-prose | src/xref.rs | crate::xref | resolve() | ret | Option<String>	free-text	the text a cross-reference shows: a page, a section number or a label
 ambre-protocol | src/key_link.rs | crate::key_link | MAX_SEALED_KEY_LEN | const | usize	generic	domain-separation tag or length constant
@@ -2895,7 +2895,7 @@ ambre-trame | src/ui/view/browser.rs | crate::ui::view::browser | formula_input_
 ambre-trame | src/ui/view/perf.rs | crate::ui::view::perf | PerfMark::name() | ret | &'static str	newtype-inner	the name the browser Performance panel knows the mark by
 ambre-trame | src/ui/view/perf.rs | crate::ui::view::perf | PerfMeasure::name() | ret | &'static str	newtype-inner	the name the browser Performance panel knows the measure by
 ambre-prose | src/band.rs | crate::band | field_of(key) | param | &str	foreign-api	the mark key a loro text delta reports; parsed into a HeaderField at once, the inverse of FieldMark
-ambre-prose | src/probe.rs | crate::probe | ProbeName::as_str() | ret | &'static str	newtype-inner	the enum's own word, the name performance.measure and performance.mark take, which the profiler shows
+ambre-prose | src/ui/probe.rs | crate::ui::probe | ProbeName::as_str() | ret | &'static str	newtype-inner	the enum's own word, the name performance.measure and performance.mark take, which the profiler shows
 ambre-core | src/unit.rs | crate::unit | PX_PER_MM | const | f32	math	a scalar multiplier: unit conversion factor, millimetres to pixels
 ambre-core | src/unit.rs | crate::unit | Radians::to_degrees() | ret | f64	newtype-inner	the angle unwrapped in degrees, for a writer whose format takes degrees
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineHeight::from_stored(value) | param | f32	generic	the stored number of the line height codec, a ratio or points by the mode beside it
@@ -2912,8 +2912,8 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | <LineSpacin
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple.0 | field | f32	newtype-inner	newtype inner, accessor or constructor
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple::get() | ret | f32	newtype-inner	newtype inner, accessor or constructor
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple::new(ratio) | param | f32	newtype-inner	newtype inner, accessor or constructor
-ambre-prose | src/view/annotate.rs | crate::view::annotate | LostReply::notice() | ret | &'static str	free-text	the sentence a toast shows the user for a lost reply
-ambre-prose | src/view/annotate.rs | crate::view::annotate | AnnotationIntent::Comment.text | field | String	free-text	the first reply of a comment the user typed in the field of the format bar; Debug prints its length alone
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | LostReply::notice() | ret | &'static str	free-text	the sentence a toast shows the user for a lost reply
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Comment.text | field | String	free-text	the first reply of a comment the user typed in the field of the format bar; Debug prints its length alone
 ambre-prose | src/logic/fixtures.rs | crate::logic::fixtures | FixtureError::Missing.0 | field | &'static str	free-text	a diagnostic sentence naming the part a fixture build could not find
 ambre-prose | src/doc/styles.rs | crate::doc::styles | BuiltInStyle::name() | ret | &'static str	generic	the codec of an enum that carries data: the style name the tree stores and the lookup matches back
 ambre-prose | src/doc/error.rs | crate::doc::error | RefusalCause::sentence() | ret | &'static str	free-text	log and refusal sentence of the cause
@@ -3001,7 +3001,7 @@ ambre-core | src/mode.rs | crate::mode | ThreadState::resolved_if(resolved) | pa
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Refuses>::Raw | assoc | String	generic	the refused value the error echoes
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench::unknown_commit | UNKNOWN | const | &str	generic	the manifest's wire word for a build with no commit id, which the serde codec writes and matches back
 ambre-prose | src/layout/place.rs | crate::layout::place | place_tail_until(stop) | param | impl Fn(Pos<Block>,&Cursor)->bool	generic	the stop predicate over a block and the cursor
-ambre-prose | src/view/slash.rs | crate::view::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
+ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself
 ambre-core | src/secret.rs | crate::secret | <Confidential<K> as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of a text role of Confidential wraps
@@ -5078,9 +5078,9 @@ ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a s
 ambre-toile | src/chrome/style.rs | crate::chrome::style | pressed(on) | param | bool	generic	the state a style field reads, computed by the caller, never a literal
 ambre-prose | src/doc/page.rs | crate::doc::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
-ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads
-ambre-prose | src/view/panel.rs | crate::view::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
-ambre-prose | src/view/panel.rs | crate::view::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads
+ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
+ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Centimetres as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Centimetres as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | SWATCHES | const | [(Option<Rgba>,&str,ambre_commands::TitleWords);4]	free-text	the CSS text and the name of each colour swatch a person reads and picks
@@ -5091,7 +5091,7 @@ ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Ru
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
-ambre-prose | src/commands/ids.rs | crate::commands::ids | formats_selection() | ret | bool	generic	predicate result
+ambre-prose | src/ui/commands/ids.rs | crate::ui::commands::ids | formats_selection() | ret | bool	generic	predicate result
 ambre-sync | src/census.rs | crate::census | Census::awaits() | ret | bool	generic	predicate result
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(none_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/kit.rs | crate::kit | <PrintLength<Mm> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -5129,8 +5129,8 @@ ambre-commands | src/locale.rs | crate::locale | TitleWords.en | field | &'stati
 ambre-commands | src/locale.rs | crate::locale | TitleWords.fr | field | &'static str	free-text	the French words of a display label, in a const table
 ambre-commands | src/locale.rs | crate::locale | shown() | ret | &'static str	free-text	the words of a display label in the interface language, which a view draws
 ambre-prose | src/count.rs | crate::count | words_in(text) | param | &str	free-text	the text a person wrote, counted in words
-ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
-ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-murmure | src/ui/call_videos/words.rs | crate::ui::call_videos::words | initials_of() | ret | String	free-text	the initials a tile or the mark of a space draws for a person to read

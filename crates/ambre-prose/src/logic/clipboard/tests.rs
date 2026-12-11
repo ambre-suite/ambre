@@ -9,7 +9,7 @@ use crate::logic::text::marked_runs;
 use crate::message::{
     BlockType, CodeLang, DocChar, HeadingLevel, ListStyle, MarkKey, OrderedStyle,
 };
-use crate::view::tests::append;
+use crate::ui::tests::append;
 use ambre_core::Validated;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_prose_form::clip::{ClipBlock, ClipKind, ClipRun, ClipValue, FAMILY_MAX};

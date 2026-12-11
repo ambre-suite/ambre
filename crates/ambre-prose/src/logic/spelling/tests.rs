@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::events::{BlockInit, ProseCommand};
-use crate::view::tests::append;
+use crate::ui::tests::append;
 
 /// A document whose locale is `locale`, holding one paragraph per text.
 fn document(locale: Option<&str>, texts: &[&str]) -> (ProseState, Vec<BlockId>) {

@@ -41,7 +41,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-085` | `POST` | A press on a reference with the platform's modifier MUST bring its target into view. | this spec section 4, the press that follows | `ambre_prose::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` -- the modifier asks for the target, a plain press asks for nothing; `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` -- the request reveals the target | none | verified |
+| `PROSE-UI-085` | `POST` | A press on a reference with the platform's modifier MUST bring its target into view. | this spec section 4, the press that follows | `ambre_prose::ui::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` -- the modifier asks for the target, a plain press asks for nothing; `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` -- the request reveals the target | none | verified |
 | `PROSE-UI-364` | `POST` | On a touch screen, a tap on a reference MUST place the caret and show a chip whose Go action brings its target into view. | this spec section 4, the press that follows | not built | unbuilt -- lands with the `A tap on a reference or a contents entry offers to go to its target` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-086` | `FRAME` | A click on a reference MUST NOT write to the document. | derived | `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` | none | verified |
 

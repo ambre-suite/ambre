@@ -1299,7 +1299,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 - **Where:** `crates/ambre-prose/src/doc/anchors.rs:45-86` (`anchors`, the clone at `:73-81`);
   `crates/ambre-prose/src/xref.rs:60-77` (`decode`), `:96-98`, `:118-135` (`resolve_all`);
   `crates/ambre-prose/src/logic/xrefs.rs:79-84`; `crates/ambre-prose/src/logic/derived.rs:150`;
-  `crates/ambre-prose/src/ui.rs:1041-1052` (the view asks for a count 500 ms after a change).
+  `crates/ambre-prose/src/ui/state.rs:1041-1052` (the view asks for a count 500 ms after a change).
 - **Rule:** `PROSE-FEAT-072` fixes the form of the record alone. No row bounds the label, nor
   the span a `ref` mark covers. The honest writer marks one carrier character.
 - **Path:**

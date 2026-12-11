@@ -2335,7 +2335,7 @@ async fn the_canvas_reads_the_desktop_width_as_the_stylesheet_does() {
 fn a_style_takes_the_chord_prose_binds_to_its_mark() {
     use ambre_chrome::commands::KeyBinding;
     use ambre_murmure::message::TextStyle;
-    use ambre_prose::commands::{BOLD, CODE, COMMANDS, ITALIC};
+    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, ITALIC};
 
     for (key, style) in ambre_murmure::ui::markers::MARK_CHORDS {
         let id = match style {
@@ -2361,7 +2361,7 @@ fn a_style_takes_the_chord_prose_binds_to_its_mark() {
 #[wasm_bindgen_test]
 fn the_format_bar_shows_the_prose_controls_of_the_murmure_marks() {
     use ambre_murmure::message::TextStyle;
-    use ambre_prose::commands::{BOLD, CODE, COMMANDS, FORMAT_BAR, ITALIC};
+    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, FORMAT_BAR, ITALIC};
 
     let prose: Vec<_> = FORMAT_BAR.iter().map(|(id, _)| *id).collect();
     let mut at = Vec::new();

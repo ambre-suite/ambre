@@ -1,7 +1,7 @@
 //! The ruler as the view published it, and the drag of its handles
 //! (`features/ambre-spec-prose-ruler.md section 4`).
 
-use crate::view::ruler::{RulerDrag, RulerHandle, RulerShown};
+use crate::ui::ruler::{RulerDrag, RulerHandle, RulerShown};
 use ambre_core::Flag as _;
 use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;

@@ -17,39 +17,39 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-004` | `INV` | The view MUST NOT mutate shared state: what was typed and not yet confirmed MUST live in a draft held apart from the document, and every mutation MUST leave as a command. | this spec section 3 | `ambre_prose::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run`; `::a_dropped_insertion_leaves_no_echo` | none | verified |
-| `PROSE-UI-134` | `OBS` | The text a draft holds MUST be drawn at its anchor before the document has answered. | this spec section 3 | `ambre_prose::view::paint::tests::a_draft_is_drawn_before_the_document_answers`; `::a_draft_in_a_header_is_drawn_before_the_document_answers` | none | verified |
-| `PROSE-UI-135` | `INV` | A draft MUST hold text typed and text deleted inside one block, and no structure: it MUST NOT be able to express a split or a mark. | this spec section 3 | `ambre_prose::input_tests::a_split_never_enters_the_draft` | none | verified |
-| `PROSE-UI-137` | `INV` | One primitive MUST delete the active selection, and a second one MUST NOT exist per editing path. | this spec section 3 | `ambre_prose::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
+| `PROSE-UI-004` | `INV` | The view MUST NOT mutate shared state: what was typed and not yet confirmed MUST live in a draft held apart from the document, and every mutation MUST leave as a command. | this spec section 3 | `ambre_prose::ui::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run`; `::a_dropped_insertion_leaves_no_echo` | none | verified |
+| `PROSE-UI-134` | `OBS` | The text a draft holds MUST be drawn at its anchor before the document has answered. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_is_drawn_before_the_document_answers`; `::a_draft_in_a_header_is_drawn_before_the_document_answers` | none | verified |
+| `PROSE-UI-135` | `INV` | A draft MUST hold text typed and text deleted inside one block, and no structure: it MUST NOT be able to express a split or a mark. | this spec section 3 | `ambre_prose::ui::input_tests::a_split_never_enters_the_draft` | none | verified |
+| `PROSE-UI-137` | `INV` | One primitive MUST delete the active selection, and a second one MUST NOT exist per editing path. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 | `PROSE-039` | `INV` | Joining two paragraphs MUST be expressed as the deletion below with an empty range; a second join operation MUST NOT exist. | this spec section 3 | exhaustive-match -- `ProseCommand` is closed and declares one deletion across blocks and no join variant; `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs` | none | verified |
-| `PROSE-124` | `INV` | A deletion MUST NOT split a grapheme cluster: a range that starts or ends inside one MUST take the whole cluster. | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_never_splits_a_grapheme`; `ambre_prose::input_tests::two_deletes_before_the_layout_never_split_a_grapheme` | none | verified |
-| `PROSE-UI-199` | `OBS` | The text after the caret MUST be drawn after the draft, and never under it, while the layout carrying the draft is on its way. | this spec section 3 | `ambre_prose::view::paint::tests::the_text_after_a_draft_moves_right_by_its_width` | none | verified |
-| `PROSE-UI-200` | `OBS` | The draft MUST be drawn in the style the document lays out the block it joins in. | this spec section 3 | `ambre_prose::view::paint::tests::a_draft_in_a_heading_is_drawn_as_the_heading` | none | verified |
-| `PROSE-UI-208` | `OBS` | A draft typed where a bold, italic, underline or strike-through mark applies MUST be drawn with that mark. | this spec section 3 | `ambre_prose::view::paint::tests::a_draft_after_a_bold_word_is_drawn_bold`; `ambre_prose::view::paint::tests::a_draft_after_an_underlined_word_is_drawn_underlined` | none | verified |
-| `PROSE-UI-201` | `OBS` | A draft longer than its line MUST wrap as the paragraph will, before the document answers. | this spec section 3 | `ambre_prose::view::paint::tests::a_long_draft_wraps_as_the_paragraph_will` | none | verified |
-| `PROSE-UI-202` | `OBS` | Deleted text MUST leave the screen before the document answers. | this spec section 3 | `ambre_prose::view::paint::tests::deleted_text_leaves_the_screen_before_the_answer` | none | verified |
-| `PROSE-UI-206` | `OBS` | A deletion MUST NOT take off the screen the text typed before it that no layout carries yet. | this spec section 3 | `ambre_prose::input_tests::a_deletion_leaves_the_text_typed_before_it_drawn` | none | verified |
-| `PROSE-UI-203` | `OBS` | The paragraph a split opens MUST be drawn, with the text typed into it, before the document answers. | this spec section 3 | `ambre_prose::view::paint::tests::the_paragraph_a_split_opens_is_drawn_before_the_answer` | none | verified |
-| `PROSE-UI-213` | `OBS` | Text typed into a table cell MUST be drawn in the cell before the document answers. | this spec section 3 | `ambre_prose::view::paint::tests::a_draft_in_a_cell_is_drawn_before_the_document_answers` | none | verified |
+| `PROSE-124` | `INV` | A deletion MUST NOT split a grapheme cluster: a range that starts or ends inside one MUST take the whole cluster. | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_never_splits_a_grapheme`; `ambre_prose::ui::input_tests::two_deletes_before_the_layout_never_split_a_grapheme` | none | verified |
+| `PROSE-UI-199` | `OBS` | The text after the caret MUST be drawn after the draft, and never under it, while the layout carrying the draft is on its way. | this spec section 3 | `ambre_prose::ui::paint::tests::the_text_after_a_draft_moves_right_by_its_width` | none | verified |
+| `PROSE-UI-200` | `OBS` | The draft MUST be drawn in the style the document lays out the block it joins in. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_in_a_heading_is_drawn_as_the_heading` | none | verified |
+| `PROSE-UI-208` | `OBS` | A draft typed where a bold, italic, underline or strike-through mark applies MUST be drawn with that mark. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_after_a_bold_word_is_drawn_bold`; `ambre_prose::ui::paint::tests::a_draft_after_an_underlined_word_is_drawn_underlined` | none | verified |
+| `PROSE-UI-201` | `OBS` | A draft longer than its line MUST wrap as the paragraph will, before the document answers. | this spec section 3 | `ambre_prose::ui::paint::tests::a_long_draft_wraps_as_the_paragraph_will` | none | verified |
+| `PROSE-UI-202` | `OBS` | Deleted text MUST leave the screen before the document answers. | this spec section 3 | `ambre_prose::ui::paint::tests::deleted_text_leaves_the_screen_before_the_answer` | none | verified |
+| `PROSE-UI-206` | `OBS` | A deletion MUST NOT take off the screen the text typed before it that no layout carries yet. | this spec section 3 | `ambre_prose::ui::input_tests::a_deletion_leaves_the_text_typed_before_it_drawn` | none | verified |
+| `PROSE-UI-203` | `OBS` | The paragraph a split opens MUST be drawn, with the text typed into it, before the document answers. | this spec section 3 | `ambre_prose::ui::paint::tests::the_paragraph_a_split_opens_is_drawn_before_the_answer` | none | verified |
+| `PROSE-UI-213` | `OBS` | Text typed into a table cell MUST be drawn in the cell before the document answers. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_in_a_cell_is_drawn_before_the_document_answers` | none | verified |
 | `PROSE-UI-215` | `INV` | Shaping a paragraph of up to 500 characters that an edit in flight changes MUST hold the text layout budget, whatever lines the edit moves. A longer one is shaped all the same, at its own cost. | this spec section 3; `ambre-spec-budgets.md section 2` | callgrind -- the `paragraph_shape` operation of `crates/ambre-prose/benches/instructions.rs`, under its ceiling in the CI `instructions` job | none | verified |
 
 ### 1.2 Type a run of text
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-136` | `POST` | The text MUST be appended to the draft at its anchor. | this spec section 3 | `ambre_prose::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run` | none | verified |
-| `PROSE-UI-176` | `POST` | One insertion command MUST leave carrying the same text at the same position. | this spec section 3 | `ambre_prose::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run` | none | verified |
-| `PROSE-UI-138` | `POST` | Each keystroke sent MUST be its own entry of the draft, kept when the caret moves to another block. | this spec section 3 | `ambre_prose::input_tests::each_keystroke_is_its_own_entry_of_the_draft` | none | verified |
-| `PROSE-UI-139` | `FRAME` | Typing MUST NOT change the structure of the document, the paragraph's settings, or the marks the run lands beside. | this spec section 3 | `ambre_prose::input_tests::typing_leaves_the_structure_the_settings_and_the_marks_alone` | none | verified |
-| `PROSE-UI-204` | `POST` | Text dropped into the page MUST be inserted at the drop point as one insertion, drawn from the draft first. | this spec section 4 | `ambre_prose::input_tests::dropped_text_is_one_insertion_at_the_drop_point` | none | verified |
+| `PROSE-UI-136` | `POST` | The text MUST be appended to the draft at its anchor. | this spec section 3 | `ambre_prose::ui::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run` | none | verified |
+| `PROSE-UI-176` | `POST` | One insertion command MUST leave carrying the same text at the same position. | this spec section 3 | `ambre_prose::ui::input_tests::typing_fills_the_draft_and_sends_one_insertion_per_run` | none | verified |
+| `PROSE-UI-138` | `POST` | Each keystroke sent MUST be its own entry of the draft, kept when the caret moves to another block. | this spec section 3 | `ambre_prose::ui::input_tests::each_keystroke_is_its_own_entry_of_the_draft` | none | verified |
+| `PROSE-UI-139` | `FRAME` | Typing MUST NOT change the structure of the document, the paragraph's settings, or the marks the run lands beside. | this spec section 3 | `ambre_prose::ui::input_tests::typing_leaves_the_structure_the_settings_and_the_marks_alone` | none | verified |
+| `PROSE-UI-204` | `POST` | Text dropped into the page MUST be inserted at the drop point as one insertion, drawn from the draft first. | this spec section 4 | `ambre_prose::ui::input_tests::dropped_text_is_one_insertion_at_the_drop_point` | none | verified |
 
 ### 1.3 Take the active selection
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-030` | `POST` | An edit that inserts or splits MUST delete the active selection first. | this spec section 3 | `ambre_prose::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
-| `PROSE-UI-177` | `POST` | After that deletion, the caret MUST collapse to the start of the range it deleted. | this spec section 3 | `ambre_prose::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
-| `PROSE-UI-140` | `FRAME` | Taking the selection MUST emit the deletion alone: the insertion or the split that follows MUST be the caller's, and MUST reach the document after it. | this spec section 3 | `ambre_prose::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
+| `PROSE-UI-030` | `POST` | An edit that inserts or splits MUST delete the active selection first. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
+| `PROSE-UI-177` | `POST` | After that deletion, the caret MUST collapse to the start of the range it deleted. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
+| `PROSE-UI-140` | `FRAME` | Taking the selection MUST emit the deletion alone: the insertion or the split that follows MUST be the caller's, and MUST reach the document after it. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 
 ### 1.4 Delete across a paragraph boundary
 
@@ -65,34 +65,34 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-038` | `POST` | Except at the end of a heading, the new paragraph MUST carry the source's type and paragraph style. | this spec section 3, the paragraph after a heading | `ambre_prose::logic::text::tests::the_new_paragraph_carries_the_sources_type_and_style` | none | verified |
 | `PROSE-148` | `POST` | A split at the end of a heading MUST open a body paragraph with the body style of a new document. | this spec section 3, the paragraph after a heading; `PROSE-UI-285`; `PROSE-UI-352` | `ambre_prose::logic::text::tests::enter_at_the_end_of_a_heading_opens_a_body_paragraph` -- a paragraph with no level, no centring, no indent and 9 points after | none | verified |
-| `PROSE-UI-141` | `POST` | The caret MUST be left at the start of the new paragraph. | this spec section 3 | `ambre_prose::ui::tests::a_split_leaves_the_caret_at_the_start_of_the_new_paragraph` | none | verified |
+| `PROSE-UI-141` | `POST` | The caret MUST be left at the start of the new paragraph. | this spec section 3 | `ambre_prose::ui::state::tests::a_split_leaves_the_caret_at_the_start_of_the_new_paragraph` | none | verified |
 | `PROSE-116` | `POST` | A mark covering the point the paragraph parts MUST cover, on each half, exactly the characters it covered before. | this spec section 3 | `ambre_prose::logic::text::tests::a_mark_across_the_cut_reaches_both_halves` | none | verified |
 | `PROSE-042` | `FRAME` | The split MUST NOT change the text the two paragraphs carry between them, marks included, or the identity of the source paragraph. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_leaves_the_text_the_two_paragraphs_carry_between_them`; `::a_split_carries_the_marks_of_the_text_it_moves`; `ambre_prose::logic::convergence_tests::a_split_and_a_concurrent_insertion_both_survive` | none | verified |
-| `PROSE-UI-214` | `POST` | A press in the paragraph a split opens MUST land in it once the document has named it, before a layout carries it. | this spec section 3 | `ambre_prose::view::paint::tests::a_press_in_the_paragraph_a_split_opens_lands_in_it` | none | verified |
-| `PROSE-UI-216` | `POST` | A press in a table cell MUST land in that cell's text, at the offset under the pointer, whether the run drawn there is laid or provisional. | this spec section 3 | `ambre_prose::view::paint::tests::a_press_in_a_cell_lands_in_its_text`; `::a_press_in_a_stale_cell_draft_lands_where_it_was_drawn` -- a draft replayed since the frame | none | verified |
+| `PROSE-UI-214` | `POST` | A press in the paragraph a split opens MUST land in it once the document has named it, before a layout carries it. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_the_paragraph_a_split_opens_lands_in_it` | none | verified |
+| `PROSE-UI-216` | `POST` | A press in a table cell MUST land in that cell's text, at the offset under the pointer, whether the run drawn there is laid or provisional. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_a_cell_lands_in_its_text`; `::a_press_in_a_stale_cell_draft_lands_where_it_was_drawn` -- a draft replayed since the frame | none | verified |
 
 ### 1.6 Compose with an input method
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-029` | `POST` | The composed text MUST reach the document once, when the composition ends, at the caret. | this spec section 3 | `ambre_prose::input_tests::a_composition_ends_in_one_insertion`; `::a_remote_insertion_during_a_composition_moves_its_landing` | none | verified |
-| `PROSE-UI-197` | `POST` | A composition opened over a selection MUST delete it before the preview shows, as `PROSE-UI-030` has typing do. | this spec section 3 | `ambre_prose::input_tests::a_composition_over_a_selection_deletes_it_first` | none | verified |
-| `PROSE-UI-142` | `FRAME` | While a composition is open the view MUST send no text to the document: a preview MUST reach the canvas and nothing else. | this spec section 3 | `ambre_prose::input_tests::a_composition_in_progress_sends_nothing`; `ambre_prose::view::paint::tests::a_composition_away_from_the_draft_is_drawn_at_once` | none | verified |
+| `PROSE-UI-029` | `POST` | The composed text MUST reach the document once, when the composition ends, at the caret. | this spec section 3 | `ambre_prose::ui::input_tests::a_composition_ends_in_one_insertion`; `::a_remote_insertion_during_a_composition_moves_its_landing` | none | verified |
+| `PROSE-UI-197` | `POST` | A composition opened over a selection MUST delete it before the preview shows, as `PROSE-UI-030` has typing do. | this spec section 3 | `ambre_prose::ui::input_tests::a_composition_over_a_selection_deletes_it_first` | none | verified |
+| `PROSE-UI-142` | `FRAME` | While a composition is open the view MUST send no text to the document: a preview MUST reach the canvas and nothing else. | this spec section 3 | `ambre_prose::ui::input_tests::a_composition_in_progress_sends_nothing`; `ambre_prose::ui::paint::tests::a_composition_away_from_the_draft_is_drawn_at_once` | none | verified |
 
 ### 1.7 Take in a document event
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-005` | `POST` | A confirmed run MUST leave the draft once the layout carrying it is in force: its text is then in the confirmed runs. | this spec section 3 | `ambre_prose::input_tests::a_confirmed_run_leaves_the_draft_once_it_is_laid_out` | none | verified |
-| `PROSE-UI-028` | `POST` | A remote change MUST shift the pending draft by what it applied at or before the draft position. | this spec section 3 | `ambre_prose::input_tests::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::logic::convergence_tests::a_change_tells_the_view_what_it_did_to_the_text` -- the runs the view shifts by | none | verified |
-| `PROSE-UI-143` | `POST` | The draft MUST be dropped only when the block it is anchored in, or a block holding it, is deleted. | this spec section 3 | `ambre_prose::input_tests::the_draft_is_dropped_only_with_its_block`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
-| `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
-| `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::rebase::tests::both_orders_land_on_one_text` | none | verified |
-| `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
-| `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::input_tests::held_text_is_never_dropped` | none | verified |
-| `PROSE-UI-184` | `FAIL` | An edit the document refuses or turns into something else MUST leave the view on the text the document holds, with no draft left for it. | this spec section 3 | `ambre_prose::input_tests::a_refused_insertion_leaves_the_view_on_the_documents_text`; `ambre_prose::logic::catchup::tests::a_drawing_the_document_did_not_follow_is_taken_back` | none | verified |
-| `PROSE-UI-185` | `POST` | A command that carries a range the view does not draw, a mark applied from the toolbar among them, MUST be moved through the changes the view had not seen when it sent it. | this spec section 3 | `ambre_prose::input_tests::a_mark_sent_before_a_remote_insertion_lands_on_its_text` | none | verified |
-| `PROSE-UI-027` | `FRAME` | An event carrying no change MUST leave the draft untouched: a download or a presence update MUST NOT erase what is being typed. | this spec section 3 | `ambre_prose::input_tests::the_draft_is_dropped_only_with_its_block` | none | verified |
+| `PROSE-UI-005` | `POST` | A confirmed run MUST leave the draft once the layout carrying it is in force: its text is then in the confirmed runs. | this spec section 3 | `ambre_prose::ui::input_tests::a_confirmed_run_leaves_the_draft_once_it_is_laid_out` | none | verified |
+| `PROSE-UI-028` | `POST` | A remote change MUST shift the pending draft by what it applied at or before the draft position. | this spec section 3 | `ambre_prose::ui::input_tests::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::logic::convergence_tests::a_change_tells_the_view_what_it_did_to_the_text` -- the runs the view shifts by | none | verified |
+| `PROSE-UI-143` | `POST` | The draft MUST be dropped only when the block it is anchored in, or a block holding it, is deleted. | this spec section 3 | `ambre_prose::ui::input_tests::the_draft_is_dropped_only_with_its_block`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
+| `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::ui::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
+| `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::rebase::tests::both_orders_land_on_one_text` | none | verified |
+| `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::ui::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
+| `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::ui::input_tests::held_text_is_never_dropped` | none | verified |
+| `PROSE-UI-184` | `FAIL` | An edit the document refuses or turns into something else MUST leave the view on the text the document holds, with no draft left for it. | this spec section 3 | `ambre_prose::ui::input_tests::a_refused_insertion_leaves_the_view_on_the_documents_text`; `ambre_prose::logic::catchup::tests::a_drawing_the_document_did_not_follow_is_taken_back` | none | verified |
+| `PROSE-UI-185` | `POST` | A command that carries a range the view does not draw, a mark applied from the toolbar among them, MUST be moved through the changes the view had not seen when it sent it. | this spec section 3 | `ambre_prose::ui::input_tests::a_mark_sent_before_a_remote_insertion_lands_on_its_text` | none | verified |
+| `PROSE-UI-027` | `FRAME` | An event carrying no change MUST leave the draft untouched: a download or a presence update MUST NOT erase what is being typed. | this spec section 3 | `ambre_prose::ui::input_tests::the_draft_is_dropped_only_with_its_block` | none | verified |
 
 * **Budget.** the keystroke to a local echo and the keystroke to a confirmed one, two rows of
   `ambre-spec-budgets.md section 1`.
@@ -270,8 +270,8 @@ inside a heading keeps two headings, and a quote or a list item carries its type
 The owner ruled the style of that paragraph on 2026-12-10.
 
 **Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
-`crates/ambre-prose/src/view/draft.rs` the draft, and `crates/ambre-prose/src/ui.rs` the one send
-path. `crates/ambre-prose/src/input.rs` turns a key or typed text into a command.
+`crates/ambre-prose/src/ui/draft.rs` the draft, and `crates/ambre-prose/src/ui/state.rs` the one send
+path. `crates/ambre-prose/src/ui/input.rs` turns a key or typed text into a command.
 
 ---
 
@@ -313,7 +313,7 @@ toolbar and the slash command.
   points, which is what the CRDT indexes (`PROSE-FEAT-006`,
   `features/ambre-spec-prose-engine.md section 3`). The shaped run joins glyphs to UTF-8 byte ranges
   (`features/ambre-spec-prose-page-rendering.md section 2`), and a caret advances by grapheme
-  cluster. `crates/ambre-prose/src/view/caret.rs` holds both conversions.
+  cluster. `crates/ambre-prose/src/ui/caret.rs` holds both conversions.
 * **A protected range is designed and unbuilt, and its limit is the design.** The deferred design
   marks a range with the peers allowed to write it and has the dispatcher refuse a mutation from
   anyone else. The mark key is in no registry (`ambre-spec-prose-schema.md section 3`), and the

@@ -24,10 +24,10 @@ use ambre_core::{Css, Point, PrintLength, Pt, Px, View};
 use ambre_prose::chrome::{self, ProseSignals};
 use ambre_prose::events::SuggestionKind;
 use ambre_prose::message::{ActiveMarks, TriState};
-use ambre_prose::view::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
-use ambre_prose::view::ruler::{RulerDrag, RulerHandle, RulerHandles, RulerState};
-use ambre_prose::view::slash::SlashMenuState;
-use ambre_prose::view::toolbar::ToolbarState;
+use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
+use ambre_prose::ui::ruler::{RulerDrag, RulerHandle, RulerHandles, RulerState};
+use ambre_prose::ui::slash::SlashMenuState;
+use ambre_prose::ui::toolbar::ToolbarState;
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -242,10 +242,10 @@ async fn a_control_press_hands_its_command_back_and_keeps_the_focus() {
     leptos::task::tick().await;
 
     let controls = all(&root, ".ambre-format-control");
-    let ids: Vec<_> = ambre_prose::commands::BAR_MARKS
+    let ids: Vec<_> = ambre_prose::ui::commands::BAR_MARKS
         .iter()
         .map(|(id, _)| *id)
-        .chain([ambre_prose::commands::LINK])
+        .chain([ambre_prose::ui::commands::LINK])
         .collect();
     assert_eq!(controls.len(), ids.len());
     for (control, id) in controls.iter().zip(ids) {
@@ -322,7 +322,7 @@ fn pointer(el: &web_sys::Element, kind: &str, x: f32) {
 /// nothing is written.
 #[wasm_bindgen_test]
 async fn a_hidden_ruler_leaves_the_page_bare() {
-    use ambre_prose::view::ruler::RulerShown;
+    use ambre_prose::ui::ruler::RulerShown;
     let signals = ProseSignals::new();
     assert_eq!(
         signals.ruler_shown.get_untracked(),
@@ -375,7 +375,7 @@ async fn a_ruler_drag_hands_back_one_release() {
     signals.ruler.set(ruler);
     signals
         .ruler_shown
-        .set(ambre_prose::view::ruler::RulerShown::Shown);
+        .set(ambre_prose::ui::ruler::RulerShown::Shown);
     let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
     leptos::task::tick().await;
 
@@ -435,7 +435,7 @@ async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
     use ambre_core::Validated;
     use ambre_core::index::Span;
     use ambre_prose::message::DocChar;
-    use ambre_prose::view::annotate::{Offered, SpellingPopover};
+    use ambre_prose::ui::annotate::{Offered, SpellingPopover};
 
     let signals = ProseSignals::new();
     signals.canvas_origin.set(origin());
@@ -508,8 +508,8 @@ async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
 /// open a field whose Enter hands its text to the view.
 #[wasm_bindgen_test]
 async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
-    use ambre_prose::view::panel::{PanelKind, TextValue};
-    use ambre_prose::view::toolbar::BarPrompt;
+    use ambre_prose::ui::panel::{PanelKind, TextValue};
+    use ambre_prose::ui::toolbar::BarPrompt;
     let signals = ProseSignals::new();
     signals.canvas_origin.set(origin());
     signals.toolbar.set(ToolbarState {
@@ -539,7 +539,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     for (found, entry) in shown.iter().zip(expected) {
         let named = match entry {
             ambre_chrome::commands::Reach::Command(id) => {
-                ambre_commands::find(ambre_prose::commands::COMMANDS, *id)
+                ambre_commands::find(ambre_prose::ui::commands::COMMANDS, *id)
                     .map(|c| c.title.pick(&ambre_commands::Locale::En).into_string())
                     .is_some_and(|label| *found == label)
             }
@@ -603,7 +603,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     field.dispatch_event(&event).unwrap();
     assert!(matches!(
         signals.intent.get_untracked(),
-        Some(ambre_prose::view::annotate::AnnotationIntent::Comment { text }) if text == "Why?"
+        Some(ambre_prose::ui::annotate::AnnotationIntent::Comment { text }) if text == "Why?"
     ));
     assert_eq!(signals.prompt.get_untracked(), None, "the field closes");
 
@@ -640,7 +640,7 @@ fn text_bar_names(root: &web_sys::Element) -> Vec<String> {
 
 /// The title of a command of the page, in English.
 fn title_of(id: ambre_core::StaticKey<ambre_core::Commands>) -> String {
-    ambre_commands::find(ambre_prose::commands::COMMANDS, id)
+    ambre_commands::find(ambre_prose::ui::commands::COMMANDS, id)
         .map(|c| c.title.pick(&ambre_commands::Locale::En).into_string())
         .unwrap()
 }
@@ -679,7 +679,7 @@ fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
 /// the marks and the link report the state of the whole selection.
 #[wasm_bindgen_test]
 async fn the_phone_text_bar_follows_the_mockup() {
-    use ambre_prose::commands::{BOLD, ITALIC, LINK, UNDERLINE};
+    use ambre_prose::ui::commands::{BOLD, ITALIC, LINK, UNDERLINE};
     let signals = ProseSignals::new();
     let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });
     leptos::task::tick().await;
@@ -733,8 +733,8 @@ async fn the_phone_text_bar_follows_the_mockup() {
 /// `PROSE-UI-342`: no press takes the focus from the text.
 #[wasm_bindgen_test]
 async fn a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard() {
-    use ambre_prose::commands::{BAR_MARKS, LINK};
-    use ambre_prose::view::panel::TextValue;
+    use ambre_prose::ui::commands::{BAR_MARKS, LINK};
+    use ambre_prose::ui::panel::TextValue;
     let signals = ProseSignals::new();
     signals.toolbar.set(a_selection(None));
     let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });

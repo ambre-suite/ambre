@@ -22,7 +22,7 @@ use leptos::wasm_bindgen::JsCast;
 
 use super::{ProseSignals, icon_of};
 use crate::events::{ListStyle, TriState};
-use crate::view::toolbar::state_of;
+use crate::ui::toolbar::state_of;
 
 /// The classes of an icon button of the bar that runs no command of the
 /// registry. They match the face of an [`ActionButton`] of one icon, so the
@@ -54,10 +54,10 @@ fn pressed_of(signals: ProseSignals, id: StaticKey<Commands>) -> Signal<Pressed>
             let Some(marks) = bar.active.as_ref() else {
                 return Pressed::Off;
             };
-            if id == crate::commands::LINK {
+            if id == crate::ui::commands::LINK {
                 return Pressed::from_bool(marks.link.is_some());
             }
-            let key = crate::commands::BAR_MARKS
+            let key = crate::ui::commands::BAR_MARKS
                 .iter()
                 .find(|(bar_id, _)| *bar_id == id)
                 .map(|(_, key)| *key);
@@ -84,11 +84,11 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
     let on_command = Callback::new(move |id: StaticKey<Commands>| signals.format.set(Some(id)));
     move || {
         shown().then(|| {
-            let marks = crate::commands::BAR_MARKS
+            let marks = crate::ui::commands::BAR_MARKS
                 .iter()
                 .map(|(id, _)| *id)
-                .chain([crate::commands::LINK])
-                .filter_map(|id| ambre_commands::find(crate::commands::COMMANDS, id))
+                .chain([crate::ui::commands::LINK])
+                .filter_map(|id| ambre_commands::find(crate::ui::commands::COMMANDS, id))
                 .map(|command| {
                     view! {
                         <ActionButton
@@ -102,7 +102,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                 })
                 .collect_view();
             let list = move |()| {
-                signals.pick_text_write(crate::view::panel::TextValue::Kind(
+                signals.pick_text_write(crate::ui::panel::TextValue::Kind(
                     crate::message::ParagraphKind::List(ListStyle::Bullet),
                 ));
             };
@@ -122,7 +122,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                     <ambre_chrome::IconButton
                         icon=icondata::LuList
                         label=ambre_commands::tr!("Bulleted list", "Liste \u{e0} puces")
-                        reach=Some(ambre_commands::Reach::Property(crate::view::panel::KIND))
+                        reach=Some(ambre_commands::Reach::Property(crate::ui::panel::KIND))
                         on_press=Callback::new(list)
                         class=ICON_CLASSES.as_str()
                     />

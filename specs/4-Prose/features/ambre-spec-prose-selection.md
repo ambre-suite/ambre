@@ -21,79 +21,79 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-008` | `INV` | Hit-testing MUST be the exact inverse of the drawn layout, under zoom and scroll. | this spec section 2 | `ambre_prose::input_tests::a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll`; `::the_hit_test_answers_a_document_offset_while_drafts_wait` | none | verified |
-| `PROSE-UI-031` | `INV` | Hit-testing MUST read the shaped runs alone: a block that was never painted MUST resolve like a painted one. | this spec section 2 | `ambre_prose::input_tests::a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll` | none | verified |
-| `PROSE-UI-039` | `INV` | A selection MUST be valid with its end before its start. | this spec section 2 | `ambre_prose::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
-| `PROSE-UI-151` | `INV` | Every reader of a selection MUST order its two ends before it uses them: a backwards selection MUST NOT reach a caller as it is held. | this spec section 2 | `ambre_prose::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
-| `PROSE-UI-034` | `INV` | A vertical move MUST keep the column the caret started from until a horizontal move, a click or an edit ends the run of vertical moves. | this spec section 2 | `ambre_prose::input_tests::a_run_of_vertical_moves_keeps_its_column` | none | verified |
-| `PROSE-UI-152` | `INV` | A change from a collaborator MUST NOT move the anchor of a drag in flight: the anchor is a gesture, not a document position, for as long as the gesture lasts. | this spec section 2 | `ambre_prose::input_tests::a_remote_change_does_not_move_the_anchor_of_a_drag` | none | verified |
-| `PROSE-UI-033` | `INV` | Header and footer text MUST hit-test like body text, so the caret can enter it. | this spec section 2 | `ambre_prose::input_tests::a_press_in_a_header_or_a_footer_lands_in_its_text`; `ambre_prose::input_tests::a_selection_does_not_cross_the_edge_of_a_band` | none | verified |
+| `PROSE-UI-008` | `INV` | Hit-testing MUST be the exact inverse of the drawn layout, under zoom and scroll. | this spec section 2 | `ambre_prose::ui::input_tests::a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll`; `::the_hit_test_answers_a_document_offset_while_drafts_wait` | none | verified |
+| `PROSE-UI-031` | `INV` | Hit-testing MUST read the shaped runs alone: a block that was never painted MUST resolve like a painted one. | this spec section 2 | `ambre_prose::ui::input_tests::a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll` | none | verified |
+| `PROSE-UI-039` | `INV` | A selection MUST be valid with its end before its start. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
+| `PROSE-UI-151` | `INV` | Every reader of a selection MUST order its two ends before it uses them: a backwards selection MUST NOT reach a caller as it is held. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
+| `PROSE-UI-034` | `INV` | A vertical move MUST keep the column the caret started from until a horizontal move, a click or an edit ends the run of vertical moves. | this spec section 2 | `ambre_prose::ui::input_tests::a_run_of_vertical_moves_keeps_its_column` | none | verified |
+| `PROSE-UI-152` | `INV` | A change from a collaborator MUST NOT move the anchor of a drag in flight: the anchor is a gesture, not a document position, for as long as the gesture lasts. | this spec section 2 | `ambre_prose::ui::input_tests::a_remote_change_does_not_move_the_anchor_of_a_drag` | none | verified |
+| `PROSE-UI-033` | `INV` | Header and footer text MUST hit-test like body text, so the caret can enter it. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_in_a_header_or_a_footer_lands_in_its_text`; `ambre_prose::ui::input_tests::a_selection_does_not_cross_the_edge_of_a_band` | none | verified |
 | `PROSE-UI-187` | `INV` | Footnote text MUST hit-test like body text, so the caret can enter it. | this spec section 2 | `input_tests::a_press_in_a_note_lands_in_its_text`; `::a_selection_does_not_cross_the_edge_of_a_note` -- a note is a block out of the flow, so the press resolves into it and the selection stays inside it | none | verified |
-| `PROSE-UI-153` | `OBS` | A pointer resting inside a link MUST show the link cursor, over the marked text alone. | this spec section 2 | `ambre_prose::input_tests::a_link_answers_over_its_marked_text_alone` | none | verified |
+| `PROSE-UI-153` | `OBS` | A pointer resting inside a link MUST show the link cursor, over the marked text alone. | this spec section 2 | `ambre_prose::ui::input_tests::a_link_answers_over_its_marked_text_alone` | none | verified |
 
 ### 1.2 Press in the text
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-009` | `POST` | A click on a sheet that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
-| `PROSE-UI-032` | `POST` | A block that holds no text MUST resolve to one of its two edges, chosen by the side the pointer is on. | this spec section 2 | `ambre_prose::input_tests::a_block_without_text_resolves_to_the_edge_on_the_pointers_side` | none | verified |
-| `PROSE-UI-154` | `POST` | A press that does not extend MUST collapse the selection to the caret it places. | this spec section 2 | `ambre_prose::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
-| `PROSE-UI-155` | `POST` | A second press in place MUST select the word under the pointer. | this spec section 2 | `ambre_prose::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph` | none | verified |
-| `PROSE-UI-171` | `POST` | A third press in place MUST select the paragraph the word sits in. | this spec section 2 | `ambre_prose::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
-| `PROSE-UI-072` | `POST` | A press on a document holding no block MUST place the caret in a block created through the command path, never in a locally invented one. | this spec section 2; `PROSE-027` | `ambre_prose::input_tests::a_press_on_a_document_with_no_block_asks_for_one` | none | verified |
-| `PROSE-UI-156` | `FAIL` | A press on a layout carrying no page at all MUST resolve to no position, and the caret MUST stay where it was until a block exists to hold it. | this spec section 2 | `ambre_prose::input_tests::a_press_on_a_layout_with_no_page_leaves_the_caret` | none | verified |
-| `PROSE-UI-157` | `FRAME` | Placing the caret with a press MUST NOT shape a block and MUST NOT scroll the column: what the press resolved is already on screen. | this spec section 2 | `ambre_prose::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
+| `PROSE-UI-009` | `POST` | A click on a sheet that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
+| `PROSE-UI-032` | `POST` | A block that holds no text MUST resolve to one of its two edges, chosen by the side the pointer is on. | this spec section 2 | `ambre_prose::ui::input_tests::a_block_without_text_resolves_to_the_edge_on_the_pointers_side` | none | verified |
+| `PROSE-UI-154` | `POST` | A press that does not extend MUST collapse the selection to the caret it places. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
+| `PROSE-UI-155` | `POST` | A second press in place MUST select the word under the pointer. | this spec section 2 | `ambre_prose::ui::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph` | none | verified |
+| `PROSE-UI-171` | `POST` | A third press in place MUST select the paragraph the word sits in. | this spec section 2 | `ambre_prose::ui::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
+| `PROSE-UI-072` | `POST` | A press on a document holding no block MUST place the caret in a block created through the command path, never in a locally invented one. | this spec section 2; `PROSE-027` | `ambre_prose::ui::input_tests::a_press_on_a_document_with_no_block_asks_for_one` | none | verified |
+| `PROSE-UI-156` | `FAIL` | A press on a layout carrying no page at all MUST resolve to no position, and the caret MUST stay where it was until a block exists to hold it. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_on_a_layout_with_no_page_leaves_the_caret` | none | verified |
+| `PROSE-UI-157` | `FRAME` | Placing the caret with a press MUST NOT shape a block and MUST NOT scroll the column: what the press resolved is already on screen. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
 
 ### 1.3 Walk the caret with the keys
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-036` | `POST` | A caret move without extension MUST collapse the selection to the caret. | this spec section 2 | `ambre_prose::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
-| `PROSE-UI-035` | `POST` | Every caret move MUST leave the caret on screen. | this spec section 2 | `ambre_prose::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
-| `PROSE-UI-158` | `POST` | A move that takes the caret out of the window MUST scroll the least that brings it back. | this spec section 2 | `ambre_prose::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
-| `PROSE-UI-159` | `POST` | A move to the start or the end of a line MUST honour the wrapped line under the caret, and the caret's affinity at a wrap point, never the paragraph. | this spec section 2 | `ambre_prose::input_tests::home_and_end_honour_the_wrapped_line` | none | verified |
-| `PROSE-UI-233` | `POST` | A move that lands on the end of a block MUST land after the text drafted there, while no layout carries that text yet. | this spec section 2 | `ambre_prose::input_tests::a_move_to_a_blocks_end_lands_after_its_draft` | none | verified |
-| `PROSE-UI-160` | `FRAME` | A move that extends the selection MUST NOT move its anchor. | this spec section 2 | `ambre_prose::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
+| `PROSE-UI-036` | `POST` | A caret move without extension MUST collapse the selection to the caret. | this spec section 2 | `ambre_prose::ui::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
+| `PROSE-UI-035` | `POST` | Every caret move MUST leave the caret on screen. | this spec section 2 | `ambre_prose::ui::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
+| `PROSE-UI-158` | `POST` | A move that takes the caret out of the window MUST scroll the least that brings it back. | this spec section 2 | `ambre_prose::ui::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
+| `PROSE-UI-159` | `POST` | A move to the start or the end of a line MUST honour the wrapped line under the caret, and the caret's affinity at a wrap point, never the paragraph. | this spec section 2 | `ambre_prose::ui::input_tests::home_and_end_honour_the_wrapped_line` | none | verified |
+| `PROSE-UI-233` | `POST` | A move that lands on the end of a block MUST land after the text drafted there, while no layout carries that text yet. | this spec section 2 | `ambre_prose::ui::input_tests::a_move_to_a_blocks_end_lands_after_its_draft` | none | verified |
+| `PROSE-UI-160` | `FRAME` | A move that extends the selection MUST NOT move its anchor. | this spec section 2 | `ambre_prose::ui::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
 
 ### 1.4 Drag to select
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-037` | `POST` | The anchor of a drag MUST be captured when the drag starts. | this spec section 2 | `ambre_prose::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
-| `PROSE-UI-161` | `POST` | Extending a drag MUST resolve the moving end at the position under the pointer, leaving the anchor where the drag started. | this spec section 2 | `ambre_prose::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
-| `PROSE-UI-162` | `FRAME` | Extending a drag MUST NOT scroll the column: only an armed autoscroll tick does. | this spec section 2 | `ambre_prose::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
+| `PROSE-UI-037` | `POST` | The anchor of a drag MUST be captured when the drag starts. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
+| `PROSE-UI-161` | `POST` | Extending a drag MUST resolve the moving end at the position under the pointer, leaving the anchor where the drag started. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
+| `PROSE-UI-162` | `FRAME` | Extending a drag MUST NOT scroll the column: only an armed autoscroll tick does. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
 
 ### 1.5 Hold the drag past the edge of the window
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-038` | `POST` | While a drag holds past the edge of the window, each tick MUST scroll and then re-resolve the pointer, so the selection follows the text being revealed. | this spec section 2 | `ambre_prose::input_tests::a_drag_past_the_edge_scrolls_and_the_selection_follows` | none | verified |
-| `PROSE-UI-163` | `FRAME` | A tick MUST NOT run once the pointer is released: releasing MUST leave nothing armed. | this spec section 2 | `ambre_prose::input_tests::a_released_drag_leaves_nothing_armed` | none | verified |
+| `PROSE-UI-038` | `POST` | While a drag holds past the edge of the window, each tick MUST scroll and then re-resolve the pointer, so the selection follows the text being revealed. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_past_the_edge_scrolls_and_the_selection_follows` | none | verified |
+| `PROSE-UI-163` | `FRAME` | A tick MUST NOT run once the pointer is released: releasing MUST leave nothing armed. | this spec section 2 | `ambre_prose::ui::input_tests::a_released_drag_leaves_nothing_armed` | none | verified |
 
 ### 1.6 Press Escape
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it | none | verified |
-| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
-| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it | none | verified |
+| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 
 ### 1.7 Select the whole document
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
-| `PROSE-UI-168` | `FRAME` | Selecting the whole document MUST NOT change the scroll offset: the reader stays on the page they were on. | this spec section 2 | `ambre_prose::input_tests::select_all_spans_the_document_and_keeps_the_window` | none | verified |
+| `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
+| `PROSE-UI-168` | `FRAME` | Selecting the whole document MUST NOT change the scroll offset: the reader stays on the page they were on. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window` | none | verified |
 
 ### 1.8 Press inside a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-070` | `POST` | A press inside a link, without the platform's modifier, MUST place the caret. | this spec section 2 | `ambre_prose::input_tests::a_plain_press_inside_a_link_places_the_caret_and_opens_nothing` | none | verified |
-| `PROSE-UI-169` | `FRAME` | A press inside a link, without the platform's modifier, MUST NOT open the target. | this spec section 2 | `ambre_prose::input_tests::a_plain_press_inside_a_link_places_the_caret_and_opens_nothing` | none | verified |
-| `PROSE-UI-071` | `POST` | Opening a link's target MUST go through the shared open-URL affordance of the host, never a call made from the crate. | this spec section 2; `UI-THREAD-004` | type-level -- the view only fills `ProseUi.followed`, and the one reader of it is the shell's `follow_shell_nav`; `ambre_prose::input_tests::a_press_with_the_modifier_hands_the_target_over_and_moves_nothing` | none | verified |
-| `PROSE-UI-170` | `FRAME` | Opening a link's target MUST NOT move the caret and MUST NOT change the selection. | this spec section 2 | `ambre_prose::input_tests::a_press_with_the_modifier_hands_the_target_over_and_moves_nothing` | none | verified |
-| `PROSE-UI-186` | `FRAME` | A link's target MUST reach the host only when its scheme is `http`, `https` or `mailto`, read with case folded and with leading control characters, tabs and newlines skipped. | this spec section 2; `UI-THREAD-004` | `ambre_prose::link::tests::only_a_web_or_mail_target_may_be_opened`; `ambre_prose::input_tests::a_target_that_could_run_code_is_held_back` | none | verified |
+| `PROSE-UI-070` | `POST` | A press inside a link, without the platform's modifier, MUST place the caret. | this spec section 2 | `ambre_prose::ui::input_tests::a_plain_press_inside_a_link_places_the_caret_and_opens_nothing` | none | verified |
+| `PROSE-UI-169` | `FRAME` | A press inside a link, without the platform's modifier, MUST NOT open the target. | this spec section 2 | `ambre_prose::ui::input_tests::a_plain_press_inside_a_link_places_the_caret_and_opens_nothing` | none | verified |
+| `PROSE-UI-071` | `POST` | Opening a link's target MUST go through the shared open-URL affordance of the host, never a call made from the crate. | this spec section 2; `UI-THREAD-004` | type-level -- the view only fills `ProseUi.followed`, and the one reader of it is the shell's `follow_shell_nav`; `ambre_prose::ui::input_tests::a_press_with_the_modifier_hands_the_target_over_and_moves_nothing` | none | verified |
+| `PROSE-UI-170` | `FRAME` | Opening a link's target MUST NOT move the caret and MUST NOT change the selection. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_with_the_modifier_hands_the_target_over_and_moves_nothing` | none | verified |
+| `PROSE-UI-186` | `FRAME` | A link's target MUST reach the host only when its scheme is `http`, `https` or `mailto`, read with case folded and with leading control characters, tabs and newlines skipped. | this spec section 2; `UI-THREAD-004` | `ambre_prose::link::tests::only_a_web_or_mail_target_may_be_opened`; `ambre_prose::ui::input_tests::a_target_that_could_run_code_is_held_back` | none | verified |
 
 * **Budget.** the hit-test of a pointer position, a row of `ambre-spec-budgets.md section 1`.
   The autoscroll tick costs one hit-test per frame and no row of its own.
@@ -241,8 +241,8 @@ press sends a block insertion and the caret lands at its start once the layout f
 (`PROSE-UI-072`). This is the local guard only: two peers emptying the document at the same moment
 converge by the format's own rule, `PROSE-094`.
 
-**Code:** `crates/ambre-prose/src/view/caret.rs` moves the caret and resolves a point, and
-`crates/ambre-prose/src/input/press.rs` counts the presses.
+**Code:** `crates/ambre-prose/src/ui/caret.rs` moves the caret and resolves a point, and
+`crates/ambre-prose/src/ui/input/press.rs` counts the presses.
 
 ---
 

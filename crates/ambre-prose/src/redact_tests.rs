@@ -20,7 +20,7 @@ fn redacted_text_prints_its_length_alone() {
 
 #[test]
 fn an_input_prints_its_text_by_length_alone() {
-    use crate::input::ProseInput;
+    use crate::ui::input::ProseInput;
     assert!(hides(&ProseInput::Text("typed".into()), "typed"));
     assert!(hides(&ProseInput::Compose("composed".into()), "composed"));
     assert!(hides(
@@ -70,7 +70,7 @@ fn the_meta_of_the_form_prints_its_title_by_length_alone() {
 
 #[test]
 fn a_reply_intent_prints_its_text_by_length_alone() {
-    let reply = crate::view::annotate::AnnotationIntent::Reply {
+    let reply = crate::ui::annotate::AnnotationIntent::Reply {
         comment_id: ambre_core::Id::mint(),
         text: "my reply".into(),
     };

@@ -525,7 +525,7 @@ fn the_view_draws_a_layout_the_logic_thread_computed() {
         .count();
     // One on opening, one for the edit.
     assert_eq!(layouts, 2);
-    let mut view = ambre_prose::ui::ProseUiState::default();
+    let mut view = ambre_prose::ui::state::ProseUiState::default();
     for event in &events {
         view.apply_event(event);
     }

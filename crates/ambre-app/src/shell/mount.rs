@@ -49,7 +49,7 @@ pub(crate) struct ShellWiring {
     pub(crate) boot_doc: Option<Id<Document>>,
     pub(crate) booted: ambre_bus::DocType,
     pub(crate) slots: ShellSlots,
-    pub(crate) prose_figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
+    pub(crate) prose_figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     pub(crate) prose_zoom: RwSignal<Scale<ambre_core::Doc, ambre_core::View>>,
     pub(crate) prose_signals: crate::host::ProseSignals,
     pub(crate) tofu_prompt: RwSignal<Option<TofuPrompt>>,

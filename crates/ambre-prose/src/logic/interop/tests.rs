@@ -13,7 +13,7 @@ use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
 };
-use crate::view::tests::append;
+use crate::ui::tests::append;
 use crate::{comment, suggest};
 use ambre_bus::interop::{
     Direction, InteropAnswer, InteropFailure, InteropRequest, Outcome, Steps,
