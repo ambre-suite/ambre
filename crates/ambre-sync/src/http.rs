@@ -1911,10 +1911,13 @@ impl DocumentListResponse {
             unreadable: Vec::new(),
         };
         for raw in self.documents {
-            match serde_json::from_str::<DocumentEntry>(raw.get()) {
+            // The read every answer takes, so the entry links no decoder
+            // of its own.
+            let entry = || serde_json::Deserializer::from_slice(raw.get().as_bytes());
+            match crate::json::read_whole::<DocumentEntry>(entry()) {
                 Ok(entry) => listing.read.push(entry),
                 Err(error) => {
-                    let id = serde_json::from_str::<EntryId>(raw.get())
+                    let id = crate::json::read_whole::<EntryId>(entry())
                         .ok()
                         .and_then(|named| named.id);
                     crate::log::warning!("Sync: listed document {id:?} dropped: {error}");
