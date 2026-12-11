@@ -74,10 +74,13 @@ fn a_return_this_tab_did_not_start_is_refused() {
 fn a_return_with_an_error_or_from_another_tab_is_dropped() {
     let window = web_sys::window().unwrap();
     let location = window.location();
+    // The whole address, its fragment included: the runner's address carries
+    // one, and the tests after this one need the page as they found it.
     let kept = format!(
-        "{}{}",
+        "{}{}{}",
         location.pathname().unwrap(),
-        location.search().unwrap()
+        location.search().unwrap(),
+        location.hash().unwrap()
     );
     let history = window.history().unwrap();
     let land = |address: &str| {
