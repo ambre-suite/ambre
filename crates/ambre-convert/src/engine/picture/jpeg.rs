@@ -12,7 +12,7 @@ use zune_jpeg::zune_core::bytestream::ZCursor;
 use zune_jpeg::zune_core::colorspace::ColorSpace;
 use zune_jpeg::zune_core::options::DecoderOptions;
 
-use super::{as_index, exif_orientation, scale, turn};
+use super::pixels::{as_index, exif_orientation, scale, turn};
 use crate::images::Pixels;
 use crate::jpeg::{JpegDecode, JpegRefusal, JpegTurn, Orientation};
 

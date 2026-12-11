@@ -3960,7 +3960,7 @@ ambre-convert | src/engine/dispatch.rs | crate::engine::dispatch | write_csv(rec
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk.ids | field | BTreeMap<&'v str,Pos<BoardNode>>	local	the node each Figma id of the file landed as, read by the private connector pass alone; the id is the file's own spelling and never leaves the reader
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk<'_,'v>::children(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk<'_,'v>::node(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
-ambre-convert | src/engine/board.rs | crate::engine::board | MAX_DEPTH | const | usize	local	the deepest node the private walk enters, compared with its own depth alone
+ambre-convert | src/engine/board/read.rs | crate::engine::board::read | MAX_DEPTH | const | usize	local	the deepest node the private walk enters, compared with its own depth alone
 ambre-convert | src/engine/board/miro.rs | crate::engine::board::miro | corner_of(parents) | param | &[Option<usize>]	local	the rank of each Miro item's parent in the private list of items, read by the corner pass alone
 ambre-convert | src/engine/board/miro.rs | crate::engine::board::miro | corner_of(rank) | param | usize	local	the rank of one Miro item in the private list of items, read by the corner pass alone
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | figma_link(ids) | param | &BTreeMap<&str,Pos<BoardNode>>	local	the node each Figma id landed as, the map the private walk built, read here to resolve a connector end
@@ -4037,13 +4037,13 @@ ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | tag_marks(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the allowlist
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | Change::Set.1 | field | MarkValue	free-text	the value a pasted mark takes, in the spelling the document stores: a colour, a size, a link or a family
 ambre-convert | src/engine/prose/html_read/state.rs | crate::engine::prose::html_read::state | Frame.restore | field | Vec<(MarkRoot,Option<MarkValue>)>	free-text	the mark values an element's close puts back, each in the spelling the document stores
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | MarkRoot::as_str() | ret | &'static str	foreign-api	the key Prose's mark registry declares for a mark, which the blocks of a copy carry as text
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | MarkValue | alias | String	free-text	a mark value in the spelling the document stores, which Prose's paste checks again
+ambre-convert | src/engine/prose/html_read/mark_root.rs | crate::engine::prose::html_read::mark_root | MarkRoot::as_str() | ret | &'static str	foreign-api	the key Prose's mark registry declares for a mark, which the blocks of a copy carry as text
+ambre-convert | src/engine/prose/html_read/mark_root.rs | crate::engine::prose::html_read::mark_root | MarkValue | alias | String	free-text	a mark value in the spelling the document stores, which Prose's paste checks again
 ambre-convert | src/engine/prose/html_read/state.rs | crate::engine::prose::html_read::state | Reader.marks | field | BTreeMap<MarkKey,MarkValue>	free-text	the marks in force at the walk's place, each in the spelling the document stores
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | canonical_color() | ret | String	free-text	a colour in the one spelling Prose's mark grammar stores
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | canonical_color() | ret | String	free-text	a colour in the one spelling Prose's mark grammar stores
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | font_family() | ret | Option<MarkValue>	free-text	the first family a pasted font stack names
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | parse_hex(digits) | param | &str	foreign-api	the hexadecimal digits of a CSS colour, six or eight
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | pasted_size() | ret | Option<String>	free-text	a pasted size in the spelling Prose's mark grammar stores
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | parse_hex(digits) | param | &str	foreign-api	the hexadecimal digits of a CSS colour, six or eight
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | pasted_size() | ret | Option<String>	free-text	a pasted size in the spelling Prose's mark grammar stores
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | element(tag) | param | &str	generic	the HTML element name a copy writes, spelled from the block kind
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | is_own() | ret | bool	generic	whether the clipboard bytes hold a payload this application wrote
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
@@ -4669,7 +4669,7 @@ ambre-convert | src/engine/html.rs | crate::engine::html | read_bounded(html) | 
 ambre-convert | src/engine/prose/html_doc.rs | crate::engine::prose::html_doc | color(text) | param | &str	generic	a colour mark value of a pasted run, the input of its parse into an Rgba
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | Reader::note(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the allowlist and the losses
 ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_read::tags | TRANSPARENT | const | [&str;50]	foreign-api	the HTML element names an import reads as their text with no loss, as the tree builder spells them
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | skipped_loss(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the losses of a skipped subtree
+ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_read::tags | skipped_loss(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the losses of a skipped subtree
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | ListKind::close() | ret | &'static str	generic	the codec of an enum that carries data: the HTML tag that closes a list, which a browser reads back
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | ListKind::open() | ret | &'static str	generic	the codec of an enum that carries data: the HTML tag that opens a list, its ordinal style included, which a browser reads back
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | POLICY | const | &str	foreign-api	the content security policy a browser reads from the head of the exported file
@@ -4729,19 +4729,19 @@ ambre-prose | src/picture.rs | crate::picture | stripped_png(bytes) | param | &[
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
-ambre-convert | src/engine/picture.rs | crate::engine::picture | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(taps) | param | &[f32]	local	the normalised weights of the private triangle filter, one per source pixel
-ambre-convert | src/engine/picture.rs | crate::engine::picture | exif_orientation(tiff) | param | &[u8]	local	the EXIF payload from its TIFF header on, as zune-jpeg hands it out, which the private reader walks for one tag
-ambre-convert | src/engine/picture.rs | crate::engine::picture | exif_orientation::TAG | const | u16	foreign-api	the TIFF tag number of the orientation, which the EXIF format fixes
-ambre-convert | src/engine/picture.rs | crate::engine::picture | scale() | ret | Vec<u8>	generic	the RGB or RGBA samples of the scale the decoders and the WebP reader share, C bytes a pixel, which only the decoders read
-ambre-convert | src/engine/picture.rs | crate::engine::picture | scale(samples) | param | &[u8]	generic	the RGB or RGBA samples a decoder of the module answered, C bytes a pixel, which the scale the decoders and the WebP reader share reads
-ambre-convert | src/engine/picture.rs | crate::engine::picture | turn() | ret | (Vec<u8>,Size<Px<Image>>)	local	the RGBA samples of the private turn and their size, which the decode wraps as Pixels at once
-ambre-convert | src/engine/picture.rs | crate::engine::picture | turn(rgba) | param | Vec<u8>	local	the RGBA samples of the private decode before its turn, moved in so an upright picture keeps its buffer
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights() | ret | (Vec<usize>,Vec<f32>)	local	the first source index of each output position of the private scale, and the normalised weights of each, a fixed count per position in one buffer
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights(dst) | param | usize	local	the output side of the private scale, in pixels
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights(src) | param | usize	local	the source side of the private scale, in pixels
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(taps) | param | &[f32]	local	the normalised weights of the private triangle filter, one per source pixel
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | exif_orientation(tiff) | param | &[u8]	local	the EXIF payload from its TIFF header on, as zune-jpeg hands it out, which the private reader walks for one tag
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | exif_orientation::TAG | const | u16	foreign-api	the TIFF tag number of the orientation, which the EXIF format fixes
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | scale() | ret | Vec<u8>	generic	the RGB or RGBA samples of the scale the decoders and the WebP reader share, C bytes a pixel, which only the decoders read
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | scale(samples) | param | &[u8]	generic	the RGB or RGBA samples a decoder of the module answered, C bytes a pixel, which the scale the decoders and the WebP reader share reads
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | turn() | ret | (Vec<u8>,Size<Px<Image>>)	local	the RGBA samples of the private turn and their size, which the decode wraps as Pixels at once
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | turn(rgba) | param | Vec<u8>	local	the RGBA samples of the private decode before its turn, moved in so an upright picture keeps its buffer
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights() | ret | (Vec<usize>,Vec<f32>)	local	the first source index of each output position of the private scale, and the normalised weights of each, a fixed count per position in one buffer
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights(dst) | param | usize	local	the output side of the private scale, in pixels
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights(src) | param | usize	local	the source side of the private scale, in pixels
 ambre-convert | src/engine/png.rs | crate::engine::png | Coverage.alpha | field | Vec<u8>	local	the coverage of one shape over its private area, one byte a pixel, which only the private blend of the PNG raster reads
 ambre-convert | src/jpeg.rs | crate::jpeg | SOI | const | [u8;2]	foreign-api	the start-of-image marker the JPEG format fixes
 ambre-convert | src/jpeg.rs | crate::jpeg | SOS | const | u8	foreign-api	the start-of-scan marker byte the JPEG format fixes

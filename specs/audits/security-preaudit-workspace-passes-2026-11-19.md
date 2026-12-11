@@ -412,7 +412,7 @@ No finding crosses the zero-knowledge boundary or reaches the UI with unescaped 
 | `ambre-xlsx` | `read.rs`, `xml.rs`, `lib.rs`, `formula.rs`, `ods/mod.rs`, `ods/read.rs` |
 | `ambre-convert` | `engine/mod.rs`, `engine/html.rs` |
 
-Read in part: `ambre-xlsx/src/styles.rs` (lines 330 to 424), `engine/prose/html_read.rs` (one grep). Specs: `ambre-spec-interop.md` whole, the blind audit whole, the other documents by grep for their rows.
+Read in part: `ambre-xlsx/src/styles/` (lines 330 to 424), `engine/prose/html_read/` (one grep). Specs: `ambre-spec-interop.md` whole, the blind audit whole, the other documents by grep for their rows.
 
 ### Findings
 
@@ -529,7 +529,7 @@ The `dedupe_styles` row rests on `read_font`, which was not read: it assumes two
 ### Not read
 
 - **`ambre-pdf`:** the whole crate.
-- **`ambre-convert`:** `engine/board.rs`, `json.rs`, `html_sink.rs`, `markdown.rs`, `svg.rs`, `webp.rs`, `png.rs`, `refusal.rs`, `spell.rs`, `picture/*`, `prose/*` (so the HTML walk, the Markdown reader and both writers), and every file outside `engine/`: `loader.rs`, `lib.rs`, `exports.rs`, `records.rs`, `images.rs`, `raster.rs`, `jpeg.rs`, `markup.rs`, `boards.rs`, `spelling.rs`.
+- **`ambre-convert`:** `engine/board/`, `json.rs`, `html_sink.rs`, `markdown.rs`, `svg.rs`, `webp.rs`, `png.rs`, `refusal.rs`, `spell.rs`, `picture/*`, `prose/*` (so the HTML walk, the Markdown reader and both writers), and every file outside `engine/`: `loader.rs`, `lib.rs`, `exports.rs`, `records.rs`, `images.rs`, `raster.rs`, `jpeg.rs`, `markup.rs`, `boards.rs`, `spelling.rs`.
 - **`ambre-prose-form`:** `lib.rs`, `clip.rs`, `kinds.rs`, `zone.rs`, `report.rs`, `word_write.rs`.
 - **`ambre-xlsx`:** `styles.rs` outside lines 330 to 424, `cellref.rs`, `model.rs`, `report.rs`, `book/*`, `write.rs`, `ods/formula.rs`, `ods/number.rs`, `ods/styles.rs`, `ods/write.rs`.
 - **`ambre-docx`, `ambre-odt`, `ambre-pptx`:** every writer, `model.rs`, `report.rs`, `construct.rs`, `pml.rs`, `read_back.rs`, and every test file.

@@ -1,6 +1,10 @@
 //! The allowlist of the walk: the elements it skips with their content, the
 //! blocks it keeps, and the inline elements it reads through.
 
+use ambre_prose_form::DroppedElement;
+
+use crate::markup::{HtmlAttr, attr};
+
 /// Elements whose whole subtree carries nothing a paste keeps.
 pub(super) const SKIPPED: [&str; 14] = [
     "head", "script", "style", "template", "noscript", "iframe", "object", "embed", "title",
@@ -55,3 +59,27 @@ pub(super) const TRANSPARENT: [&str; 50] = [
     "thead", "tbody", "tfoot", "colgroup", "col", "small", "big", "mark", "abbr", "q", "label",
     "time", "wbr", "bdi", "bdo", "data", "nobr", "o:p", "meta", "link", "dl", "picture", "source",
 ];
+
+/// The loss an element the walk skips whole stands for. `None` names one
+/// that carries no content: a title, a template or a metadata element.
+pub(super) fn skipped_loss(tag: &str, attrs: &[HtmlAttr]) -> Option<DroppedElement> {
+    match tag {
+        "script" => Some(DroppedElement::Script),
+        "style" => Some(DroppedElement::Stylesheet),
+        // A stylesheet, a font or a preload names an address the import
+        // never fetches (`PROSE-IO-062`).
+        "link" => attr(attrs, "rel")
+            .is_some_and(|rel| {
+                rel.split_ascii_whitespace().any(|r| {
+                    ["stylesheet", "preload", "prefetch", "import"]
+                        .iter()
+                        .any(|kind| r.eq_ignore_ascii_case(kind))
+                })
+            })
+            .then_some(DroppedElement::Stylesheet),
+        "iframe" | "frame" | "frameset" | "object" | "embed" | "canvas" | "video" | "audio"
+        | "applet" => Some(DroppedElement::EmbeddedContent),
+        "select" | "textarea" | "button" => Some(DroppedElement::FormControl),
+        _ => None,
+    }
+}

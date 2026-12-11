@@ -1,28 +1,20 @@
-//! The picture decoders of the images module, and the pixel work they share:
-//! the scale, the turn and the EXIF orientation reader (`crate::jpeg`,
-//! `crate::raster`).
-//!
-//! Each decoder is a child module, so the shared helpers stay private to
-//! this module and its children.
+//! The pixel work the picture decoders share: the scale, the turn and the
+//! EXIF orientation reader.
 
 use ambre_core::{Image, Px, Size};
 
 use crate::jpeg::Orientation;
 
-pub(in crate::engine) mod jpeg;
-#[cfg(feature = "images")]
-pub(in crate::engine) mod raster;
-
 /// A side as an index into a sample buffer. A side is at most 65 535 pixels,
 /// so it always fits.
-fn as_index(side: Px<Image>) -> usize {
+pub(super) fn as_index(side: Px<Image>) -> usize {
     usize::try_from(side.get()).unwrap_or(usize::MAX)
 }
 
 /// The orientation tag of the first image file directory of `tiff`, the EXIF
 /// payload from its TIFF header on. Upright when the tag is absent or the
 /// bytes do not read.
-fn exif_orientation(tiff: &[u8]) -> Orientation {
+pub(super) fn exif_orientation(tiff: &[u8]) -> Orientation {
     const TAG: u16 = 0x0112;
     let read16 = |at: usize, big: bool| -> Option<u16> {
         let pair: [u8; 2] = tiff.get(at..at + 2)?.try_into().ok()?;
@@ -58,7 +50,7 @@ fn exif_orientation(tiff: &[u8]) -> Orientation {
 /// triangle filter as wide as the scale: the filter `image` names `Triangle`.
 /// Each channel scales apart, alpha included, as `image` scales RGBA. The
 /// rows are scaled first, so the pass between holds `to.width` columns.
-pub(super) fn scale<const C: usize>(
+pub(in crate::engine) fn scale<const C: usize>(
     samples: &[u8],
     from: Size<Px<Image>>,
     to: Size<Px<Image>>,
@@ -162,7 +154,7 @@ fn weights(src: usize, dst: usize) -> (Vec<usize>, Vec<f32>) {
 
 /// `rgba` of `size` turned by `orientation`, and its size after the turn.
 /// The samples move in, so an upright picture keeps its buffer.
-fn turn(
+pub(super) fn turn(
     rgba: Vec<u8>,
     size: Size<Px<Image>>,
     orientation: Orientation,
@@ -201,5 +193,5 @@ fn turn(
 
 /// The tests of the picture readers.
 #[cfg(test)]
-#[path = "picture_tests.rs"]
+#[path = "pixels_tests.rs"]
 mod tests;

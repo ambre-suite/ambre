@@ -83,7 +83,7 @@ pub(super) fn decode(file: &Payload<FileBytes>) -> Result<Pixels, FileRefusal> {
     let rgba = if answer == size {
         rgba
     } else {
-        super::picture::scale::<4>(&rgba, size, answer)
+        super::picture::pixels::scale::<4>(&rgba, size, answer)
     };
     Ok(Pixels {
         size: answer,
