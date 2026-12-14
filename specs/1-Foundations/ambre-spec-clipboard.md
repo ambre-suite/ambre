@@ -149,7 +149,7 @@ is asked for first, and a failed copy deletes nothing (`UI-THREAD-045`).
   and `own_copy`;
 * `crates/ambre-app/src/host/mod.rs` -- the type names, the base64 codec, the asynchronous write;
 * `crates/ambre-app/src/host/frame.rs` -- the one-frame-later mirror, driven from the render loop;
-* `crates/ambre-app/src/platform.rs` -- the toolbar button's second path (`UI-THREAD-024`).
+* `crates/ambre-app/src/platform/browser.rs` -- the toolbar button's second path (`UI-THREAD-024`).
 
 ---
 

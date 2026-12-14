@@ -1,43 +1,22 @@
-// ambre-app/src/home.rs
-// ============================================================================
-// The home screen once a session holds (`ambre-spec-launcher.md` section 2,
-// the home, part by part). `research/mockups/launcher.html` draws it. It holds
-// the header of the shell, the navigation, the creation row and the list. A
-// phone adds a tab bar on the bottom edge. One tree serves both widths: the
-// stylesheet lays it out.
-//
-// The page arranges the rows the Sync thread already decrypted, and nothing
-// else (`CHROME-122`). The pure rules live in `doc_list.rs`, which the host
-// tier tests. This file binds them to the DOM.
-// ============================================================================
+//! The home screen: its state, its wiring and its view.
 
-use ambre_bus::{DocType, MemberInfo, RestCommand, Role};
+use super::rail::{ambre_menu, murmure_path, navigation, spaces};
+use super::row::DeleteConfirm;
+#[cfg(test)]
+use super::row::LONG_PRESS;
+use super::row::LeaveConfirm;
+use super::row::list;
+use crate::doc_list::{self, DocItem, ListView, Owners};
+use crate::outbox::ShellOutbox;
+use ambre_bus::{DocType, MemberInfo, RestCommand};
 use ambre_chrome::{ComposedName, Openness, Show, Toasts};
-use ambre_core::Flag as _;
-use ambre_core::id::{Document, Id, Space, User};
-use ambre_core::{Instant, LinkState, Relayed, Sec, UnixMs, Validated};
+use ambre_core::id::{Document, Id, User};
+use ambre_core::{Instant, LinkState, UnixMs, Validated};
 use ambre_logic::app::LogicCommand;
 use ambre_murmure::chrome::MurmureRelay;
 use leptos::prelude::*;
 use leptos_icons::Icon;
-use leptos_router::hooks::use_navigate;
 use std::collections::HashSet;
-use wasm_bindgen::JsCast;
-
-use crate::doc_list::{self, DocItem, ListView, Owners, Recency, RowAction};
-use crate::outbox::ShellOutbox;
-
-/// The rail of the home: the Ambre menu, the navigation and the spaces.
-mod rail;
-use rail::{ambre_menu, murmure_path, navigation, spaces};
-
-/// A row of the list: its details, its menu, its rename and its delete.
-mod row;
-pub(crate) use row::DeleteConfirm;
-#[cfg(test)]
-use row::LONG_PRESS;
-use row::LeaveConfirm;
-use row::list;
 
 /// Whether the first listing of the session arrived (`CHROME-520`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -97,7 +76,7 @@ pub(crate) struct HomeWiring {
 
 /// The place the navigation or the tab bar shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Place {
+pub(super) enum Place {
     Documents,
     Shared,
     /// The spaces of Murmure, a tab of the phone alone.
@@ -105,14 +84,14 @@ enum Place {
 }
 
 impl Place {
-    fn view(self) -> ListView {
+    pub(super) fn view(self) -> ListView {
         match self {
             Self::Shared => ListView::SharedWithMe,
             Self::Documents | Self::Murmure => ListView::Every,
         }
     }
 
-    fn title(self) -> &'static str {
+    pub(super) fn title(self) -> &'static str {
         match self {
             Self::Documents => ambre_chrome::commands::tr!("Documents", "Documents"),
             Self::Shared => ambre_chrome::commands::tr!("Shared with me", "Partag\u{e9}s avec moi"),
@@ -124,7 +103,7 @@ impl Place {
 /// Whether the browser reports a network. The home shows the offline state
 /// while it reports none (`CHROME-577`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Network {
+pub(super) enum Network {
     Down,
     Up,
 }
@@ -138,32 +117,32 @@ impl Network {
 
 /// Everything a row reads and writes, shared by every row of the list.
 #[derive(Clone, Copy)]
-struct Rows {
-    docs: RwSignal<Vec<DocItem>>,
-    query: RwSignal<String>,
-    place: RwSignal<Place>,
+pub(super) struct Rows {
+    pub(super) docs: RwSignal<Vec<DocItem>>,
+    pub(super) query: RwSignal<String>,
+    pub(super) place: RwSignal<Place>,
     network: RwSignal<Network>,
     /// The link of the session to the relay (`CHROME-528`).
     relay: RwSignal<Option<LinkState>>,
     /// The documents whose copy this device holds (`CHROME-529`).
     copies: RwSignal<HashSet<Id<Document>>>,
-    owners: RwSignal<Owners>,
+    pub(super) owners: RwSignal<Owners>,
     /// The row whose menu is open.
-    menu_for: RwSignal<Option<Id<Document>>>,
+    pub(super) menu_for: RwSignal<Option<Id<Document>>>,
     /// The row whose name is a field.
-    renaming: RwSignal<Option<Id<Document>>>,
-    pending_delete: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    pub(super) renaming: RwSignal<Option<Id<Document>>>,
+    pub(super) pending_delete: RwSignal<Option<(Id<Document>, ComposedName)>>,
     /// The row a member asked to leave, waiting for the confirmation.
-    pending_leave: RwSignal<Option<(Id<Document>, ComposedName)>>,
-    booted: DocType,
-    toasts: Toasts,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
+    pub(super) pending_leave: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    pub(super) booted: DocType,
+    pub(super) toasts: Toasts,
+    pub(super) to_logic: StoredValue<ShellOutbox, LocalStorage>,
 }
 
 /// Whether a row opens while the home shows the offline state
 /// (`CHROME-529`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Reach {
+pub(super) enum Reach {
     /// The link is up, or this device holds a copy of the document.
     Opens,
     /// The home is offline, and this device holds no copy of the document.
@@ -175,7 +154,7 @@ impl Rows {
     /// (`CHROME-577`), or when the link of the session is down
     /// (`CHROME-528`). Before the first report of the link, the browser
     /// alone decides, so a boot shows no offline state it would take back.
-    fn link(self) -> Network {
+    pub(super) fn link(self) -> Network {
         if self.network.get() == Network::Down || self.relay.get() == Some(LinkState::Disconnected)
         {
             Network::Down
@@ -186,7 +165,7 @@ impl Rows {
 
     /// Whether the row of `id` opens: it needs the network while the home is
     /// offline and this device holds no copy of its document (`CHROME-529`).
-    fn reach(self, id: Id<Document>) -> Reach {
+    pub(super) fn reach(self, id: Id<Document>) -> Reach {
         if self.link() == Network::Down && !self.copies.with(|held| held.contains(&id)) {
             Reach::NeedsNetwork
         } else {
@@ -493,7 +472,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
 }
 
 /// The words of the control that opens a file.
-fn open_file_label() -> &'static str {
+pub(super) fn open_file_label() -> &'static str {
     ambre_chrome::commands::tr!("Open a file...", "Ouvrir un fichier...")
 }
 
@@ -527,7 +506,7 @@ fn purpose(kind: DocType) -> &'static str {
 
 /// The tile of a kind: its monogram on a tint of its own hue. The stylesheet
 /// gives no kind the accent (`CHROME-537`).
-fn tile(kind: DocType) -> impl IntoView {
+pub(super) fn tile(kind: DocType) -> impl IntoView {
     view! { <span class="ambre-home-tile" data-kind=kind.as_str() aria-hidden="true">{kind.icon()}</span> }
 }
 
@@ -792,5 +771,5 @@ impl HomeWiring {
 // through `web-sys` (`just test-wasm`). The layout and the colours read the
 // shell stylesheet in a frame of a set width and theme.
 #[cfg(test)]
-#[path = "home_tests.rs"]
+#[path = "screen_tests.rs"]
 mod tests;

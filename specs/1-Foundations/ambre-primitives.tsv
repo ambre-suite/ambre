@@ -12,15 +12,15 @@ ambre-app | src/doc_list.rs | crate::doc_list | Recency::heading() | ret | &'sta
 ambre-app | src/doc_list.rs | crate::doc_list | arrange(query) | param | &str	free-text	the search a person types into the launcher: free text with no rule, matched as the palette matches its query
 ambre-app | src/doc_list.rs | crate::doc_list | marked(name) | param | &'a str	free-text	a decrypted document name, free text the search reads as the palette does
 ambre-app | src/doc_list.rs | crate::doc_list | marked(query) | param | &str	free-text	the search a person types into the launcher: free text with no rule
-ambre-app | src/home.rs | crate::home | Place::title() | ret | &'static str	free-text	the display label of a place of the home, which a person reads and no code matches back
-ambre-app | src/home.rs | crate::home | Rows.query | field | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
+ambre-app | src/home/screen.rs | crate::home::screen | Place::title() | ret | &'static str	free-text	the display label of a place of the home, which a person reads and no code matches back
+ambre-app | src/home/screen.rs | crate::home::screen | Rows.query | field | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
 ambre-app | src/home/rail.rs | crate::home::rail | murmure_path() | ret | String	generic	the path of a Murmure page, built by route::doc_path, the generic codec of a route
-ambre-app | src/home.rs | crate::home | new_label() | ret | String	free-text	the label of a creation control, which a person reads
-ambre-app | src/home.rs | crate::home | no_match() | ret | String	free-text	the words of a search that answers nothing, which a person reads
-ambre-app | src/home.rs | crate::home | no_match(query) | param | &str	free-text	the search a person typed, echoed in the words
-ambre-app | src/home.rs | crate::home | no_result(query) | param | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
-ambre-app | src/home.rs | crate::home | open_file_label() | ret | &'static str	free-text	the label of the control that opens a file, which a person reads
-ambre-app | src/home.rs | crate::home | purpose() | ret | &'static str	free-text	the line that says what a kind makes, which a person reads
+ambre-app | src/home/screen.rs | crate::home::screen | new_label() | ret | String	free-text	the label of a creation control, which a person reads
+ambre-app | src/home/screen.rs | crate::home::screen | no_match() | ret | String	free-text	the words of a search that answers nothing, which a person reads
+ambre-app | src/home/screen.rs | crate::home::screen | no_match(query) | param | &str	free-text	the search a person typed, echoed in the words
+ambre-app | src/home/screen.rs | crate::home::screen | no_result(query) | param | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
+ambre-app | src/home/screen.rs | crate::home::screen | open_file_label() | ret | &'static str	free-text	the label of the control that opens a file, which a person reads
+ambre-app | src/home/screen.rs | crate::home::screen | purpose() | ret | &'static str	free-text	the line that says what a kind makes, which a person reads
 ambre-app | src/home/row.rs | crate::home::row | rel_time() | ret | String	free-text	relative time label
 ambre-app | src/home/row.rs | crate::home::row | role_word() | ret | &'static str	free-text	the display label of a role, which a person reads and no code matches back
 ambre-app | src/home/row.rs | crate::home::row | row_details() | ret | String	free-text	the words an accessible name reads after a name, which a screen reader speaks
@@ -61,10 +61,10 @@ ambre-app | src/host/murmure.rs | crate::host::murmure | page_reads(warn) | para
 ambre-app | src/host/pipe.rs | crate::host::pipe | <FrameHost as PipeHost>::clip_published() | ret | Rc<std::cell::Cell<bool>>	generic	flag cell, as PipeHost::clip_published declares it
 ambre-app | src/host/pipe.rs | crate::host::pipe | PipeHost::clip_published() | ret | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/probe.rs | crate::host::probe | Timeline.fresh | field | bool	generic	fact flag of the probe timeline, selects no mode
-ambre-app | src/host/prose.rs | crate::host::prose | ProseView.dirty | field | bool	generic	dirty flag
-ambre-app | src/host/prose.rs | crate::host::prose | ProseView.fatal | field | bool	generic	state flag
+ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView.dirty | field | bool	generic	dirty flag
+ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView.fatal | field | bool	generic	state flag
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | ProseView::drop_text(text) | param | String	free-text	dropped text
-ambre-app | src/host/prose.rs | crate::host::prose | ProseView::signal_fatal(message) | param | &str	free-text	message
+ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signal_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
@@ -82,13 +82,13 @@ ambre-app | src/notify.rs | crate::notify | has_notifications() | ret | bool	gen
 ambre-app | src/notify.rs | crate::notify | page_visible() | ret | bool	generic	predicate result
 ambre-app | src/outbox.rs | crate::outbox | ShellOutbox::is_busy() | ret | bool	generic	predicate result
 ambre-app | src/outbox.rs | crate::outbox | ShellOutbox::take_refusal() | ret | bool	generic	predicate result, whether a refusal is still untold
-ambre-app | src/platform.rs | crate::platform | fetch_dev_mode() | ret | bool	generic	predicate result
-ambre-app | src/platform.rs | crate::platform | install_canvas_context_menu(placed) | param | Signal<bool>	generic	UI flag signal
-ambre-app | src/platform.rs | crate::platform | install_canvas_context_menu(silent) | param | Signal<bool>	generic	UI flag signal
+ambre-app | src/platform/browser.rs | crate::platform::browser | fetch_dev_mode() | ret | bool	generic	predicate result
+ambre-app | src/platform/browser.rs | crate::platform::browser | install_canvas_context_menu(placed) | param | Signal<bool>	generic	UI flag signal
+ambre-app | src/platform/browser.rs | crate::platform::browser | install_canvas_context_menu(silent) | param | Signal<bool>	generic	UI flag signal
 ambre-app | src/platform/clipboard.rs | crate::platform::clipboard | open_file_picker(unreadable) | param | &'static str	free-text	toast text
 ambre-app | src/platform/clipboard.rs | crate::platform::clipboard | read_clipboard_item() | ret | Option<String>	free-text	clipboard text
-ambre-app | src/platform.rs | crate::platform | worker_url() | ret | Option<String>	local	the address of a worker script the page ships, read off its page meta and handed whole by each caller to the one foreign constructor that spawns it
-ambre-app | src/platform.rs | crate::platform | target_is_editable() | ret | bool	generic	predicate result
+ambre-app | src/platform/browser.rs | crate::platform::browser | worker_url() | ret | Option<String>	local	the address of a worker script the page ships, read off its page meta and handed whole by each caller to the one foreign constructor that spawns it
+ambre-app | src/platform/browser.rs | crate::platform::browser | target_is_editable() | ret | bool	generic	predicate result
 ambre-app | src/switchboard.rs | crate::switchboard | Notice.text | field | String	free-text	the words of a notice the user reads
 ambre-app | src/switchboard.rs | crate::switchboard | Notice::new(text) | param | impl Into<String>	free-text	the words of a notice the user reads
 ambre-app | src/switchboard.rs | crate::switchboard | Notice::visual(text) | param | impl Into<String>	free-text	the words of a notice the user reads
@@ -98,7 +98,7 @@ ambre-app | src/route.rs | crate::route | needs_reload() | ret | bool	generic	pr
 ambre-app | src/route.rs | crate::route | parse(path) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | slug_to_type(slug) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | type_slug() | ret | &'static str	generic	generic codec/parser/bytes API
-ambre-app | src/shell/app_root.rs | crate::shell::app_root | follow_shell_nav(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
+ambre-app | src/shell/app_root/root.rs | crate::shell::app_root::root | follow_shell_nav(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::key() | ret | bool	generic	predicate result
 ambre-app | src/shell/mount.rs | crate::shell::mount | ShellWiring.presenter_notes | field | RwSignal<String>	free-text	presenter notes text
 ambre-app | src/signin.rs | crate::signin | BUILD_ISSUER | const | Option<&str>	foreign-api	the issuer address the client build names at compile time, which one foreign call, web_sys::Url::new, alone reads; the parsed Url is the type every other site holds
@@ -4585,13 +4585,13 @@ ambre-app | src/call/seat.rs | crate::call::seat | join_call(channel) | param | 
 ambre-app | src/call/seat.rs | crate::call::seat | leave_channel(channel) | param | &str	foreign-api	the channel id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Channel> at once
 ambre-app | src/call/seat.rs | crate::call::seat | start_call() | ret | String	foreign-api	the call id the wasm export hands back to the page script as a JavaScript string, written from the Id<Call> it minted
 ambre-app | src/call/seat.rs | crate::call::seat | start_call(channel) | param | &str	foreign-api	the channel id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Channel> at once
-ambre-app | src/call.rs | crate::call | CAMERA_ENCODINGS | const | [(&str,f64,Count<BitsPerSecond>);3]	foreign-api	the RTP stream id, the scale-down factor and the bitrate cap of each encoding, which the sendEncodings of addTransceiver alone reads
-ambre-app | src/call.rs | crate::call | CAMERA_HEIGHT | const | u32	foreign-api	the height constraint of the camera, which the getUserMedia call alone reads
-ambre-app | src/call.rs | crate::call | CAMERA_WIDTH | const | u32	foreign-api	the width constraint of the camera, which the getUserMedia call alone reads
-ambre-app | src/call.rs | crate::call | SCREEN_CAPTURE_RATE | const | u32	foreign-api	the frame rate cap of the capture of the screen, which the getDisplayMedia call alone reads
-ambre-app | src/call.rs | crate::call | SCREEN_ENCODING | const | (u32,Count<BitsPerSecond>)	foreign-api	the frame rate cap and the bitrate cap of the one encoding of the screen, which the sendEncodings of addTransceiver alone reads
-ambre-app | src/call.rs | crate::call | SCREEN_HEIGHT | const | u32	foreign-api	the height cap of the capture of the screen, which the getDisplayMedia call alone reads
-ambre-app | src/call.rs | crate::call | SCREEN_WIDTH | const | u32	foreign-api	the width cap of the capture of the screen, which the getDisplayMedia call alone reads
+ambre-app | src/call/session.rs | crate::call::session | CAMERA_ENCODINGS | const | [(&str,f64,Count<BitsPerSecond>);3]	foreign-api	the RTP stream id, the scale-down factor and the bitrate cap of each encoding, which the sendEncodings of addTransceiver alone reads
+ambre-app | src/call/session.rs | crate::call::session | CAMERA_HEIGHT | const | u32	foreign-api	the height constraint of the camera, which the getUserMedia call alone reads
+ambre-app | src/call/session.rs | crate::call::session | CAMERA_WIDTH | const | u32	foreign-api	the width constraint of the camera, which the getUserMedia call alone reads
+ambre-app | src/call/session.rs | crate::call::session | SCREEN_CAPTURE_RATE | const | u32	foreign-api	the frame rate cap of the capture of the screen, which the getDisplayMedia call alone reads
+ambre-app | src/call/session.rs | crate::call::session | SCREEN_ENCODING | const | (u32,Count<BitsPerSecond>)	foreign-api	the frame rate cap and the bitrate cap of the one encoding of the screen, which the sendEncodings of addTransceiver alone reads
+ambre-app | src/call/session.rs | crate::call::session | SCREEN_HEIGHT | const | u32	foreign-api	the height cap of the capture of the screen, which the getDisplayMedia call alone reads
+ambre-app | src/call/session.rs | crate::call::session | SCREEN_WIDTH | const | u32	foreign-api	the width cap of the capture of the screen, which the getDisplayMedia call alone reads
 ambre-app | src/call/seat.rs | crate::call::seat | join_video_call(call) | param | &str	foreign-api	the call id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Call> at once
 ambre-app | src/call/seat.rs | crate::call::seat | join_video_call(channel) | param | &str	foreign-api	the channel id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Channel> at once
 ambre-app | src/call/seat.rs | crate::call::seat | start_video_call() | ret | String	foreign-api	the call id the wasm export hands back to the page script as a JavaScript string, written from the Id<Call> it minted
@@ -4661,7 +4661,7 @@ ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | Sl
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | Slider(name) | param | String	free-text	the accessible name of a slider of the volumes, which a screen reader speaks
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | Slider(value) | param | Signal<String>	generic	the value text of a range input, which slider_of_volume or slider_of_gain spells
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | Slider(on_input) | param | Callback<String>	generic	the value text of a range input, which volume_from_slider or gain_from_slider parses
-ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | ChevronOf::class() | ret | &'static str	newtype-inner	the CSS classes of each chevron of the devices, a fieldless enum's own spelling the stylesheet and the tests read
+ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | ChevronOf::class() | ret | &'static str	newtype-inner	the CSS classes of each chevron of the devices, a fieldless enum's own spelling the stylesheet and the tests read
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | SliderOf::class() | ret | &'static str	newtype-inner	the CSS class of each slider kind, a fieldless enum's own spelling the stylesheet reads
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | SliderOf::max() | ret | String	generic	the value text of the highest percent of a range input, which slider_of_volume or slider_of_gain spells
 ambre-app | src/tofu.rs | crate::tofu | TofuPrompt::unproven() | ret | bool	generic	predicate result
@@ -5004,8 +5004,8 @@ ambre-sync | src/websocket.rs | crate::websocket | frame_fits() | ret | bool	gen
 ambre-sync | src/documents.rs | crate::documents | NameAuthors::admits() | ret | bool	generic	predicate result
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit() | ret | Result<String,SiteError>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-app | src/platform.rs | crate::platform | keep_word(word) | param | &str	foreign-api	the word the local storage API takes, a view setting the shell spells
-ambre-app | src/platform.rs | crate::platform | stored_word() | ret | Option<String>	foreign-api	the word the local storage API returns, which the caller parses into its type
+ambre-app | src/platform/browser.rs | crate::platform::browser | keep_word(word) | param | &str	foreign-api	the word the local storage API takes, a view setting the shell spells
+ambre-app | src/platform/browser.rs | crate::platform::browser | stored_word() | ret | Option<String>	foreign-api	the word the local storage API returns, which the caller parses into its type
 ambre-app | src/shell/panel.rs | crate::shell::panel | keep(word) | param | &str	local	the stored word of one panel setting, handed straight to the storage call; private
 ambre-app | src/shell/panel.rs | crate::shell::panel | read() | ret | Option<String>	local	the stored word of one panel setting, parsed by the caller at once; private
 ambre-app | src/gallery.rs | crate::gallery | GALLERY_PATH | const | &str	foreign-api	the path the location of the page holds, which the one pathname read compares
@@ -5185,7 +5185,7 @@ ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | St
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::is_swept() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::sweep_arrival() | ret | bool	generic	state flag/predicate
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
-ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log.rs | crate::membership_log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode

@@ -93,7 +93,7 @@ def scratch(tmp: str) -> Path:
     )
     write(
         root,
-        "crates/ambre-app/src/platform.rs",
+        "crates/ambre-app/src/platform/browser.rs",
         "fn spawn() {\n    web_sys::Worker::new(URL);\n"
         "    let e = Closure::new(|_| { ambre_canvas::signal_fatal(r); });\n"
         "    worker.set_onerror(Some(e));\n}\n",

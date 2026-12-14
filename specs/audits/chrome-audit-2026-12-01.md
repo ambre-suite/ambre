@@ -130,7 +130,7 @@ Pairs: `<app>-desktop-none-<theme>.pair.png`.
 | Element | Mockup | App |
 | :--- | :--- | :--- |
 | mark | a gradient from `#f2a24a` to the accent, ring 2 px at 60 % white | a flat accent square (`styles.css:96`) |
-| document name | an inline editable field (`contenteditable`) | a plain `span` (`crates/ambre-app/src/shell/app_root.rs:477`) |
+| document name | an inline editable field (`contenteditable`) | a plain `span` (`crates/ambre-app/src/shell/app_root/root.rs:477`) |
 | presence | a stack of peer avatars, 28 px, overlapping by 8 px, left of Share | none at all in the header |
 | search field | 34 px tall, `Ctrl K` in a key cap | 27 px tall, `Ctrl+K` |
 | Share | 32 px tall, padding 6 x 12 | 24 px tall |

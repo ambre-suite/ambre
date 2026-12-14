@@ -792,7 +792,7 @@ listed as not gated were not all read.
 ### Checked and found sound
 
 - **`P50`.** Fixed: a clear `.ambre` file lands under a fresh document identifier
-  (`ambre-app/src/platform.rs:1050-1056`).
+  (`ambre-app/src/platform/browser.rs:1050-1056`).
 - **`W102`, step 4.** The compare exists. `authored_by` reads the header of the blob before any
   import: an update alone, each PeerID equal to the one the Sync worker derived. A refused
   delta imports nothing. W430 and W431 hold the two ways around the claim check beside it.
@@ -1412,7 +1412,7 @@ author of this addendum read again the code of W458 and W459.
 **Read in part:** `ambre-bus/src/lib.rs` (1 to 250), `rest.rs`, `conduit.rs` (1 to 560),
 `app/murmure.rs` (155 to 262); `ambre-chrome/src/dialog.rs` (60 to 202);
 `ambre-canvas/src/render/atlas.rs` (1 to 784), `renderer.rs` (978 to 1090, 1127 to 1197, 1296
-to 1322), `surface.rs` (350 to 392, 470 to 700); `ambre-app/src/platform.rs` (520 to 640),
+to 1322), `surface.rs` (350 to 392, 470 to 700); `ambre-app/src/platform/browser.rs` (520 to 640),
 `route.rs` (140 to 192).
 
 ### W458 -- medium -- A glyph wider than the atlas takes a place past its edge, and the upload panics the UI thread

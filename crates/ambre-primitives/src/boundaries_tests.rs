@@ -439,7 +439,7 @@ const WIRED: &[(&str, &str, &str)] = &[
     (
         "worker-error",
         "latched",
-        "crates/ambre-app/src/platform.rs:371",
+        "crates/ambre-app/src/platform/browser.rs:371",
     ),
     ("ui-queue", "-", "crates/ambre-app/src/launcher.rs:507"),
     ("outbox-move", "-", "crates/ambre-app/src/launcher.rs:512"),

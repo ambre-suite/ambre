@@ -1,4 +1,5 @@
-use super::super::test_mount::mount_owned;
+use super::super::super::test_mount::mount_owned;
+use super::super::file_menu;
 use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -1145,7 +1146,7 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
 
 /// What the header frame of [`mount_header`] hands a test.
 struct HeaderFrame {
-    _mounted: super::super::test_mount::Mounted,
+    _mounted: super::super::super::test_mount::Mounted,
     frame: web_sys::HtmlIFrameElement,
     inner: web_sys::Document,
     view: web_sys::Window,
@@ -1219,7 +1220,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
     sheet.set_text_content(Some(&format!(
         "{}\n{}",
         ambre_canvas::theme::THEME_CSS,
-        include_str!("../../styles.css")
+        include_str!("../../../styles.css")
     )));
     inner
         .head()
@@ -1568,7 +1569,7 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
         .expect("appended");
     let inner = frame.content_document().expect("the frame's page");
     let sheet = inner.create_element("style").expect("a sheet");
-    sheet.set_text_content(Some(include_str!("../../styles.css")));
+    sheet.set_text_content(Some(include_str!("../../../styles.css")));
     inner
         .head()
         .expect("a head")

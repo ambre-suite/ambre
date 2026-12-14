@@ -532,7 +532,7 @@ Blind pass of 2026-11-17:
 | `P46` | partly | a revoke caps its member; a light subscription reads no cap, and `W606` signs no cap |
 | `P48` | fixed | `ambre-toile/src/logic/state/groups.rs:881`-`:905`; `TOILE-306` |
 | `P49` | fixed | `ambre-toile/src/message/mod.rs:499`-`:505`; `ambre-app/src/host/mod.rs:97`-`:121` |
-| `P50` | fixed | `ambre-app/src/platform.rs:1050`-`:1056`; `DOCFILE-021` |
+| `P50` | fixed | `ambre-app/src/platform/browser.rs:1050`-`:1056`; `DOCFILE-021` |
 | `P51` | fixed | `ambre-xlsx/src/read.rs:103`, `ods/read.rs:541`; `TRAME-IO-097` |
 | `P52` | fixed | `ambre-convert/src/engine/html.rs:150`-`:176`; no row names it |
 | `P53` | fixed | `ambre-xlsx/src/read.rs:149`-`:159`; `TRAME-IO-098` |

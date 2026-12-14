@@ -775,8 +775,8 @@ sync, under its own key (`MURMURE-709`).
 | `crates/ambre-sync/src/call_roster.rs` | the ask of the relay and the check of each signed join |
 | `crates/ambre-server/src/routes/calls.rs` | the answer of the relay to an ask |
 | `crates/ambre-murmure/src/ui/call_controls.rs` | the controls the header offers in each phase, and the refusal it shows |
-| `crates/ambre-app/src/shell/call_bar.rs` | the view of the call controls, with their icons |
-| `crates/ambre-app/src/call.rs` | the microphone, the mute and the hang-up of the page |
+| `crates/ambre-app/src/shell/call_bar/controls.rs` | the view of the call controls, with their icons |
+| `crates/ambre-app/src/call/session.rs` | the microphone, the mute and the hang-up of the page |
 | `crates/ambre-murmure/src/ui/call_devices.rs` | the device panel, the fallback and the stored choice |
 | `crates/ambre-app/src/call_devices.rs` | the device list, the change of a device and the stored choice of the page |
 | `crates/ambre-murmure/src/ui/call_volumes.rs` | the volume of each slot, the stored volumes, the gain and the level of the meter |

@@ -1,0 +1,78 @@
+//! The faces a provider account shows before its list, and how the person arrives.
+
+// The keys gate of the home screen (`ambre-spec-launcher.md` section 1.6).
+//
+// A provider sign-in vouches for who the person is, and opens no key. The home
+// screen then shows one of two faces before the list. An account that holds
+// its keys sees a passphrase field that opens them (`CHROME-097`). An account
+// that owes them sees the setup that creates them (`CHROME-098`). A later
+// refusal for a setup still owed brings the setup back over the list. The
+// unlock face links to the recovery form, the one way in after a forgotten
+// passphrase (`CHROME-133`).
+//
+// The passphrase lives in the field alone. It is read once, at submission,
+// into a `Confidential`, and the field is emptied in the same step. No signal,
+// store or log line of this thread holds it afterwards (`CHROME-100`). The words of a
+// refusal, the worker's or the field's own, sit in one alert line, which a
+// screen reader announces when it changes (`CHROME-131`).
+//
+// Each face names the account the provider vouched for, so the setup asks for
+// no name or address the provider gave (`CHROME-144`). Each face offers a
+// sign-out, for a person who signed in with the wrong account (`CHROME-142`).
+// ============================================================================
+
+use ambre_bus::KeySetup;
+
+/// The face a provider account shows before its list.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum KeysFace {
+    /// The account holds its keys: a passphrase opens them (`CHROME-097`).
+    Unlock,
+    /// The account owes its keys: the setup creates them (`CHROME-098`).
+    SetUp,
+}
+
+impl KeysFace {
+    /// The face a provider sign-in calls for, by whether the relay stores the
+    /// account's keys.
+    pub(crate) fn after_sign_in(keys: KeySetup) -> Self {
+        match keys {
+            KeySetup::Stored => Self::Unlock,
+            KeySetup::Absent => Self::SetUp,
+        }
+    }
+}
+
+/// What the page knows of the way the person arrives, before a session holds
+/// (`ambre-spec-launcher.md` section 2, the failures of a sign-in).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Arrival {
+    /// The boot asked for the kept session or signed a development name in,
+    /// and no answer came yet: the placeholder stands (`CHROME-563`).
+    Waiting,
+    /// The page booted on a provider return, which the Sync worker exchanges
+    /// (`CHROME-096`).
+    Returning,
+    /// No session: the sign-in panel, with no notice.
+    SignedOut,
+    /// The tab dropped a provider return, or the return carried an error
+    /// (`CHROME-560`).
+    Unfinished,
+    /// The relay refused the kept session at boot (`CHROME-561`).
+    Ended,
+    /// The relay was out of reach at boot (`CHROME-562`).
+    Unreachable,
+}
+
+impl Arrival {
+    /// The arrival once a sign-in with no face shown is refused. A refused
+    /// provider return did not finish; a refused boot sign-in shows the
+    /// panel.
+    pub(crate) const fn refused(self) -> Self {
+        match self {
+            Self::Returning => Self::Unfinished,
+            Self::Waiting => Self::SignedOut,
+            other => other,
+        }
+    }
+}

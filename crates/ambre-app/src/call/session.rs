@@ -1,113 +1,41 @@
-//! The client of a call on the UI thread (`ambre-spec-call-media.md section 3`, the client of
-//! a call).
-//!
-//! The UI thread holds what only a page holds: the microphone and the peer connection to the
-//! SFU (`ARCH-005`). A join spawns the call worker and gives it, and the Sync worker, the two
-//! ends of one message channel. The Sync worker hands the sender keys on it, so no key enters
-//! the Main instance (`CALL-064`). Each sender and each receiver of the peer connection takes
-//! a transform that runs in the call worker. A sender takes it before its track, so no chunk
-//! leaves in the clear (`CALL-001`, `CALL-011`).
-//!
-//! The Sync worker holds the socket of the SFU. So the session descriptions and the TURN
-//! servers cross the worker hop, and this module reads them on arrival. The peer connection
-//! opens no data channel (`CALL-010`), and the SFU is its one peer (`CALL-008`, `CALL-009`).
-//!
-//! A call gesture opens the microphone before anything else. A refusal sends no command, so
-//! no seat and no call message follow, and the header shows why (`CALL-076`).
-//! A mute disables the track and keeps it on its sender, so the SFU reads a silence
-//! (`CALL-075`, `ZK-025`).
-//!
-//! A change of microphone opens the new one first, then replaces the track on the sender. So
-//! the encoder and the transform run through it (`CALL-078`, `CALL-079`). Each audio slot plays
-//! through an element of its own, which the chosen speaker routes (`CALL-077`, `CALL-082`).
-//!
-//! Every call carries one video sender, with three VP8 encodings of the camera (`CALL-096`). A
-//! join that asks for the camera opens it after the microphone, and a camera that does not open
-//! leaves the call on audio alone. The camera button opens or stops the camera during a call.
-//! The sender takes or gives up its track by a replace, so the session is never renegotiated
-//! (`CALL-100`). Each received video takes the open transform of the camera, then plays into a
-//! detached element that the render runtime draws on the canvas (`CALL-015`).
-//!
-//! The first share of a call adds a screen sender, with one VP8 encoding (`CALL-115`). The share
-//! button asks the browser for a screen or a window from its gesture, and the sender takes the
-//! track by a replace (`CALL-103`). A refused or a cancelled capture leaves the call as it was
-//! (`CALL-109`). The browser that ends the track stops the share (`CALL-108`). The page marks each
-//! start of a share to the SFU, through the Sync worker.
-//!
-//! The tenth video receiver is the screen slot of the SFU, which opens through the transform of
-//! the screen. The SFU forwards the last share alone, and tells the former sharer, whose share
-//! stops (`CALL-106`, `CALL-107`).
-//!
-//! The page numbers each receive transform. The call worker tells it the sender of a slot at
-//! its first chunk (`CALL-084`). The Sync worker tells it the member of each sender. So the
-//! element of the slot plays at the volume of that member (`CALL-087`). A gain set by hand opens
-//! the microphone with the automatic gain off. A graph on the send side alone carries it
-//! (`CALL-089`, `CALL-091`).
+//! The call session of the page: its join, its media and its controls.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
-use ambre_bus::{CallSignal, LogicEvent, PageDescription, SyncCommand};
-use ambre_core::id::{Call, Channel, Id};
-use ambre_core::index::Pos;
-use ambre_core::{
-    AudioSlots, BitsPerSecond, Bounded, CallWorkerNote, Count, FixedBytes, Instant, MediaSlot,
-    Opaque, PageLoad, ParticipantVolume, Payload, SCREEN_SLOT, SlotSender, Track, TransformSide,
-    Validated, VideoSlots,
-};
-use ambre_murmure::ui::call_controls::{
-    CallPhase, Camera, CameraPress, CameraRefusal, Microphone, MicrophoneRefusal, Share,
-    SharePress, ShareRefusal,
-};
-use ambre_murmure::ui::call_devices::{DeviceChoice, DeviceIds, DeviceKind, Fallback, Resolved};
-use ambre_murmure::ui::call_volumes::Gain;
-use leptos::prelude::{ArcRwSignal, GetUntracked, Set, Update};
-use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
-use wasm_bindgen::prelude::*;
-use wasm_bindgen_futures::JsFuture;
-
+use super::devices::{recheck, route_or_fall_back, sent_track};
+use super::share::{Encoding, activate, another_screen, mark_share, stop_share};
+use super::slots::{attach, next_slot, next_video_slot, play_at, slot_of};
 use crate::call_devices;
 use crate::call_volumes::{self, GainGraph};
-use crate::platform::{post_to_worker_with_port, spawn_call_worker};
-
-/// The microphone, the camera, the speaker and the gain of a call.
-mod devices;
-/// The start, the join and the leave of a call, and its seat on the SFU.
-mod seat;
-/// The camera and the screen share of a call.
-mod share;
-/// The audio and video slots of the received tracks.
-mod slots;
-
-use devices::{
-    Opened, first_track, microphone, open_camera, recheck, route_or_fall_back, sent_track,
-    share_refusal_of, watch_end,
+use crate::platform::post_to_worker_with_port;
+use ambre_bus::{CallSignal, LogicEvent, PageDescription, SyncCommand};
+use ambre_core::id::{Channel, Id};
+use ambre_core::index::Pos;
+use ambre_core::{
+    AudioSlots, BitsPerSecond, Count, Instant, MediaSlot, PageLoad, Payload, SCREEN_SLOT, Track,
+    TransformSide, Validated, VideoSlots,
 };
-pub(crate) use devices::{
-    set_gain, switch_microphone, switch_speaker, toggle_mute, watch_level, with_graph,
-};
-pub use seat::leave_call;
-pub(crate) use seat::{join, start};
-use share::{Encoding, activate, another_screen, mark_share, stop_share};
-pub(crate) use share::{toggle_camera, toggle_share};
-use slots::{attach, next_slot, next_video_slot, play_at, slot_of, slot_sender};
-pub(crate) use slots::{audio_receivers, camera_track, set_volume};
+use ambre_murmure::ui::call_controls::{CallPhase, Camera, Share};
+use ambre_murmure::ui::call_devices::DeviceChoice;
+use leptos::prelude::{ArcRwSignal, Set, Update};
+use std::cell::RefCell;
+use std::rc::Rc;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen_futures::JsFuture;
 
 /// The audio element of one audio slot (`CALL-077`).
 #[derive(Clone)]
-struct Player {
+pub(super) struct Player {
     /// The slot, as the page numbered its receive transform.
-    slot: Pos<AudioSlots>,
+    pub(super) slot: Pos<AudioSlots>,
     /// The detached element that plays it.
-    element: web_sys::HtmlAudioElement,
+    pub(super) element: web_sys::HtmlAudioElement,
 }
 
 /// The width the camera opens at: the top size of the call video row of
 /// `ambre-spec-budgets.md section 1`.
-const CAMERA_WIDTH: u32 = 1280;
+pub(super) const CAMERA_WIDTH: u32 = 1280;
 /// The height the camera opens at, from the same row.
-const CAMERA_HEIGHT: u32 = 720;
+pub(super) const CAMERA_HEIGHT: u32 = 720;
 /// The three encodings of the camera, lowest first, from the call video row of
 /// `ambre-spec-budgets.md section 1` (`CALL-096`). Each holds the RTP stream id, the factor the
 /// camera scales down by, and the bitrate cap.
@@ -119,11 +47,11 @@ const CAMERA_ENCODINGS: [(&str, f64, Count<BitsPerSecond>); 3] = [
 
 /// The widest screen the capture asks for: the call screen row of `ambre-spec-budgets.md
 /// section 1`.
-const SCREEN_WIDTH: u32 = 1920;
+pub(super) const SCREEN_WIDTH: u32 = 1920;
 /// The tallest screen the capture asks for, from the same row.
-const SCREEN_HEIGHT: u32 = 1080;
+pub(super) const SCREEN_HEIGHT: u32 = 1080;
 /// The frame rate the capture of the screen asks for at most, from the same row.
-const SCREEN_CAPTURE_RATE: u32 = 30;
+pub(super) const SCREEN_CAPTURE_RATE: u32 = 30;
 /// The one encoding of the screen: its frame rate cap and its bitrate cap, from the same row
 /// (`CALL-115`).
 const SCREEN_ENCODING: (u32, Count<BitsPerSecond>) = (30, Count::new(1_500_000));
@@ -132,39 +60,39 @@ const SCREEN_ENCODING: (u32, Count<BitsPerSecond>) = (30, Count::new(1_500_000))
 type Players = Rc<RefCell<Vec<Player>>>;
 
 /// The call the page is in.
-struct Session {
+pub(super) struct Session {
     /// The call worker, which holds the keys of this call alone.
-    worker: web_sys::Worker,
+    pub(super) worker: web_sys::Worker,
     /// The signals of the Sync worker, in arrival order, for the task that drives the call, and
     /// the asks of the page to offer again.
-    signals: ambre_bus::conduit::UnboundedSender<Drive>,
+    pub(super) signals: ambre_bus::conduit::UnboundedSender<Drive>,
     /// The peer connection, once the SFU answered its TURN servers.
-    pc: Option<web_sys::RtcPeerConnection>,
+    pub(super) pc: Option<web_sys::RtcPeerConnection>,
     /// The track of the microphone, which a mute disables (`CALL-074`).
-    track: Option<web_sys::MediaStreamTrack>,
+    pub(super) track: Option<web_sys::MediaStreamTrack>,
     /// The device the track of the microphone was opened for.
-    microphone: DeviceChoice,
+    pub(super) microphone: DeviceChoice,
     /// The sender of the microphone, once the peer connection exists.
-    sender: Option<web_sys::RtcRtpSender>,
+    pub(super) sender: Option<web_sys::RtcRtpSender>,
     /// The track of the camera, while the camera goes into the call.
-    camera: Option<web_sys::MediaStreamTrack>,
+    pub(super) camera: Option<web_sys::MediaStreamTrack>,
     /// The video sender, once the peer connection exists. The camera takes it by a replace.
-    video: Option<web_sys::RtcRtpSender>,
+    pub(super) video: Option<web_sys::RtcRtpSender>,
     /// The track of the screen or the window the member shares, while it goes into the call.
-    screen: Option<web_sys::MediaStreamTrack>,
+    pub(super) screen: Option<web_sys::MediaStreamTrack>,
     /// The transceiver of the screen, from the first share of the call on. A later share takes
     /// its sender by a replace (`CALL-112`).
-    screen_sender: Option<web_sys::RtcRtpTransceiver>,
+    pub(super) screen_sender: Option<web_sys::RtcRtpTransceiver>,
     /// The slot the next video receiver takes: the page numbers them in order.
-    next_video: Pos<VideoSlots>,
+    pub(super) next_video: Pos<VideoSlots>,
     /// The audio element of each slot (`CALL-077`).
-    players: Players,
+    pub(super) players: Players,
     /// The speaker each element plays on.
-    speaker: DeviceChoice,
+    pub(super) speaker: DeviceChoice,
     /// The slot of each receiver whose transform the page attached, numbered in order.
-    receivers: Vec<(web_sys::RtcRtpReceiver, Pos<AudioSlots>)>,
+    pub(super) receivers: Vec<(web_sys::RtcRtpReceiver, Pos<AudioSlots>)>,
     /// The graph of the gain, once a gain set by hand or the meter asked for it.
-    graph: Option<GainGraph>,
+    pub(super) graph: Option<GainGraph>,
 }
 
 thread_local! {
@@ -172,18 +100,18 @@ thread_local! {
     static SYNC: RefCell<Option<web_sys::Worker>> = const { RefCell::new(None) };
     /// The launcher's writer to the Logic thread, which a leave of a channel reaches: only
     /// that thread reads the documents the sealed `meta` names (`SYNC-320`).
-    static LOGIC: RefCell<Option<crate::outbox::ShellOutbox>> = const { RefCell::new(None) };
+    pub(super) static LOGIC: RefCell<Option<crate::outbox::ShellOutbox>> = const { RefCell::new(None) };
     /// The call of the page, one at a time.
-    static SESSION: RefCell<Option<Session>> = const { RefCell::new(None) };
+    pub(super) static SESSION: RefCell<Option<Session>> = const { RefCell::new(None) };
     /// The phase of the call of the page, which the call controls of the header read.
-    static PHASE: ArcRwSignal<CallPhase> = ArcRwSignal::new(CallPhase::Idle);
+    pub(super) static PHASE: ArcRwSignal<CallPhase> = ArcRwSignal::new(CallPhase::Idle);
     /// The camera of the call of the page, which the camera button reads.
-    static CAMERA: ArcRwSignal<Camera> = ArcRwSignal::new(Camera::Off);
+    pub(super) static CAMERA: ArcRwSignal<Camera> = ArcRwSignal::new(Camera::Off);
     /// The share of a screen of the call of the page, which the share button reads.
-    static SHARE: ArcRwSignal<Share> = ArcRwSignal::new(Share::Off);
+    pub(super) static SHARE: ArcRwSignal<Share> = ArcRwSignal::new(Share::Off);
     /// The channel of the call of the page, and the instant the member entered it. The bubble
     /// names the one and counts from the other (the Murmure calls spec, section 3).
-    static WHERE: ArcRwSignal<Option<(Id<Channel>, Instant<PageLoad>)>> = ArcRwSignal::new(None);
+    pub(super) static WHERE: ArcRwSignal<Option<(Id<Channel>, Instant<PageLoad>)>> = ArcRwSignal::new(None);
 }
 
 /// The channel of the call of the page, and the instant the member entered it.
@@ -223,7 +151,7 @@ pub(crate) fn install(sync: &web_sys::Worker, logic: &crate::outbox::ShellOutbox
 }
 
 /// Posts `cmd` to the Sync worker, with `port` in the transfer list when one is given.
-fn to_sync(cmd: &SyncCommand, port: Option<&web_sys::MessagePort>) {
+pub(super) fn to_sync(cmd: &SyncCommand, port: Option<&web_sys::MessagePort>) {
     let Ok(bytes) = postcard::to_allocvec(cmd) else {
         tracing::error!("[Call] failed to encode {cmd:?}");
         return;
@@ -251,7 +179,7 @@ pub(crate) fn heard(event: LogicEvent) -> Option<LogicEvent> {
 
 /// Hands the screen `track` to the screen sender of the call, by a replace. The browser that
 /// ends the track stops the share (`CALL-108`). A call that ended meanwhile stops the track.
-async fn send_screen(track: web_sys::MediaStreamTrack) {
+pub(super) async fn send_screen(track: web_sys::MediaStreamTrack) {
     // The first share of the call adds the screen transceiver. It then asks the drive to offer
     // again: one renegotiation, and none for a later share (`CALL-112`). A share before the peer
     // connection exists rides its first offer.
@@ -617,7 +545,7 @@ async fn offer_restart(pc: &web_sys::RtcPeerConnection, restart: &mut Restart) {
 
 /// What drives the call. It is a signal of the Sync worker, or an ask of the page to offer again
 /// once it added the screen transceiver (`CALL-112`).
-enum Drive {
+pub(super) enum Drive {
     Signal(CallSignal),
     Offer,
 }
@@ -650,7 +578,7 @@ async fn offer_screen(pc: &web_sys::RtcPeerConnection) {
 /// A later credential of the SFU replaces the TURN servers of the configuration, then the
 /// page offers with an ICE restart (`CALL-156`). An offer of the SFU that crosses it rolls it
 /// back, so the page offers it again once it answered.
-async fn drive(worker: web_sys::Worker, rx: ambre_bus::conduit::Receiver<Drive>) {
+pub(super) async fn drive(worker: web_sys::Worker, rx: ambre_bus::conduit::Receiver<Drive>) {
     let mut pc: Option<web_sys::RtcPeerConnection> = None;
     let mut restart = Restart::Settled;
     while let Ok(drive) = rx.recv().await {

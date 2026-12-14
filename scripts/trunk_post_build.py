@@ -12,7 +12,7 @@ release that replaced it. The hook names them by one hash of the glue and the
 wasm, and rewrites the loader to match. The page then cannot spell the loader's
 name, and Trunk does not inject a worker into the page. The hook writes that
 name into the page's `ambre-sync-worker` meta, which
-`crates/ambre-app/src/platform.rs` reads before it spawns the worker. A page
+`crates/ambre-app/src/platform/browser.rs` reads before it spawns the worker. A page
 whose meta stays empty fails at boot, loudly, rather than spawning a worker
 from a stale name.
 
@@ -172,7 +172,7 @@ self.onmessage = event => {{
 POLICY_PLACEHOLDER = '<meta http-equiv="Content-Security-Policy" content="">'
 
 # The token stylesheet the launcher injects into the page at boot, as an inline
-# style (`crates/ambre-app/src/platform.rs`, `inject_theme`).
+# style (`crates/ambre-app/src/platform/browser.rs`, `inject_theme`).
 THEME_CSS = Path(__file__).resolve().parent.parent / "crates" / "ambre-canvas" / "src" / "theme.css"
 
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -186,7 +186,7 @@ INLINE_STYLE = re.compile(r"<style\b[^>]*>(.*?)</style\s*>", re.DOTALL | re.IGNO
 DEV_LOGIN_MARKS = {
     b"ambre-dev-seed": "crates/ambre-crypto/src/hash.rs",
     b"/auth/dev/login": "crates/ambre-sync/src/auth.rs",
-    b"ambre.dev_user": "crates/ambre-app/src/platform.rs",
+    b"ambre.dev_user": "crates/ambre-app/src/platform/browser.rs",
 }
 
 class HookError(Exception):

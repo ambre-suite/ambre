@@ -1,8 +1,12 @@
 use super::*;
+use ambre_bus::Role;
 use ambre_bus::{ChannelActivity, ChannelPlace, MemberChannel, Unread};
+use ambre_core::Relayed;
 use ambre_core::id::Channel;
+use ambre_core::id::Space;
 use ambre_core::{Count, Instant, Members};
 use leptos::mount::mount_to;
+use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -1427,7 +1431,7 @@ async fn with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothi
 
 // -- The stylesheet, in a frame of a set width and theme -----------------
 
-const STYLES: &str = include_str!("../styles.css");
+const STYLES: &str = include_str!("../../styles.css");
 
 /// The home mounted in a frame `width` pixels wide, in `theme`.
 struct Frame {

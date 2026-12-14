@@ -1,9 +1,12 @@
-use super::input::closes_page_setup;
+use super::super::input::closes_page_setup;
 use super::*;
 use ambre_bus::LogicCommand;
+use ambre_canvas::InputEvent;
+use ambre_chrome::commands::ModifierKeys;
 use ambre_core::Count;
 use ambre_core::index::Len;
 use ambre_core::{Px, Size};
+use ambre_prose::input::ProseKey;
 use ambre_prose::message::{Graphemes, Page, Paragraphs, Words};
 use wasm_bindgen_test::wasm_bindgen_test;
 

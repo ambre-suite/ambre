@@ -1,51 +1,23 @@
-// ambre-app/src/shell/app_root.rs
-// The single root view (AppRoot): persistent chrome + canvas, landing overlay
-// on `/`. Reads its wiring from context; the document binding is driven outside
-// this tree by the per-frame route poll in `main`.
-//
+//! The root view of the shell and its clipboard commands.
+
 // layout-exception: `AppRoot` is one component function of about a thousand
 // lines. Its closures share the signals it creates, so no move splits it.
 
-use super::super::*;
-use super::call_bar::{CallBar, CallFloat, FollowBanner, RingAlert};
-use super::header::HomedRows;
-use super::prose_status::ProseFigures;
-use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers};
-use super::sync_badge::{SyncBadge, SyncShown};
+use super::super::super::*;
+use super::super::prose_status::ProseFigures;
+use super::super::share::{ShareInviteLink, ShareMembers};
+use super::murmure_shell::MurmureShell;
+use super::phone::{PhoneSurfaces, phone_surfaces};
+#[cfg(test)]
+use super::shell_header::HeaderTitle;
+use super::shell_header::ShellHeader;
+use super::shell_header::shell_rows;
+use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
+use super::tables::{creation_bar, palette_command, palette_icon, palette_shell, palette_table};
 use ambre_bus::DocType;
-use ambre_bus::{Authored, Instant};
 use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_core::{Commands, StaticKey};
-use ambre_murmure::MurmurePane;
-use ambre_murmure::chrome::{
-    ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
-    KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceList, SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
-};
-
-/// The shell of a Murmure page.
-mod murmure_shell;
-/// The phone surfaces of a document page: the insert button, the pinch chip, the sheets.
-mod phone;
-/// The header of a document: its title, its peers, its properties and its rows.
-mod shell_header;
-/// What the rows of the shell in the palette act on.
-mod shell_reach;
-/// The tables each document kind hands the palette, the menus and the creation bar.
-mod tables;
-
-pub(crate) use murmure_shell::MurmureShell;
-pub(crate) use phone::{PhoneSurfaces, phone_surfaces};
-#[cfg(test)]
-pub(crate) use shell_header::HeaderTitle;
-use shell_header::ShellHeader;
-pub(crate) use shell_header::shell_rows;
-pub(crate) use shell_header::{AccountMenu, AccountWiring};
-use shell_reach::{ShellReach, shell_row_sink, sign_out, toggle_theme};
-pub(crate) use tables::{
-    creation_bar, file_menu, palette_command, palette_icon, palette_shell, palette_table,
-};
 
 /// Perform the half of a followed link that leaves the board (`TOILE-065`,
 /// `TOILE-114`). An address opens in a fresh tab with `noopener,noreferrer`, so
@@ -598,11 +570,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // Toile, its view state kept on this device (`ambre-spec-shell.md`
     // section 2). Murmure lays out no context panel.
     let panel_prefs = (!boot_is_murmure)
-        .then(|| super::panel::panel_prefs(booted, account_settings, to_logic.clone()));
+        .then(|| super::super::panel::panel_prefs(booted, account_settings, to_logic.clone()));
     // The ruler of this user follows the account, and boots from the word
     // this device kept (`features/ambre-spec-prose-ruler.md section 3`).
     if boot_is_prose {
-        super::prose_status::bind_ruler(
+        super::super::prose_status::bind_ruler(
             prose_signals.ruler_shown,
             account_settings,
             to_logic.clone(),
@@ -744,8 +716,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // A Murmure page lays out its channel list, its channel and its thread
     // (the Murmure layout spec). It has no formula bar, tabs or status bar.
     let shell = if boot_is_murmure {
-        let send = super::commands::murmure_send(to_logic.clone());
-        let sidebar_open = super::panel::sidebar_fold(account_settings, to_logic.clone());
+        let send = super::super::commands::murmure_send(to_logic.clone());
+        let sidebar_open = super::super::panel::sidebar_fold(account_settings, to_logic.clone());
         let panel_side = Signal::derive(move || {
             account_settings
                 .get()
@@ -884,7 +856,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             })
         />
 
-        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
+        <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
 
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
@@ -1205,7 +1177,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
 /// Copy or cut from a menu: focus the text pipe and ask the browser to fire
 /// the `copy`/`cut` DOM event the host listeners service. They write every
 /// format the active view offers.
-pub(super) fn exec_clipboard(write: ClipboardWrite) {
+pub(in crate::shell) fn exec_clipboard(write: ClipboardWrite) {
     if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
         if let Ok(Some(ta)) = doc.query_selector(".ambre-input")
             && let Some(el) = ta.dyn_ref::<web_sys::HtmlElement>()
@@ -1227,7 +1199,7 @@ pub(super) fn exec_clipboard(write: ClipboardWrite) {
 /// gesture. The read is decoded and handed to the host, which routes it to the
 /// active view through the same ladder as Ctrl+V (`UI-THREAD-024`,
 /// `UI-THREAD-025`). A `Plain` form keeps the text alone (`PROSE-UI-227`).
-pub(super) fn read_clipboard(
+pub(in crate::shell) fn read_clipboard(
     paste_tx: ambre_bus::conduit::Sender<crate::host::ClipboardPaste>,
     toasts: Toasts,
     form: PasteForm,
@@ -1265,5 +1237,5 @@ pub(super) fn read_clipboard(
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "app_root_tests.rs"]
+#[path = "root_tests.rs"]
 mod tests;

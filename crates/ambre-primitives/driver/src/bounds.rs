@@ -148,8 +148,8 @@ const NETWORK_CRATES: &[&str] = &[
 /// sealed chunks alone (`ARCH-005`, `CALL-001`).
 const NETWORK_EXCEPTIONS: &[&str] = &[
     "crates/ambre-canvas/src/host.rs",
-    "crates/ambre-app/src/platform.rs",
-    "crates/ambre-app/src/call.rs",
+    "crates/ambre-app/src/platform/browser.rs",
+    "crates/ambre-app/src/call/session.rs",
 ];
 
 /// The crates that open a connection, whole.
@@ -208,7 +208,7 @@ const DENSITY: &str = "crates/ambre-canvas/src/density.rs";
 pub const DENSITY_PROPERTY: &str = "devicePixelRatio";
 
 /// The file that spawns the Sync worker.
-const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform.rs";
+const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform/browser.rs";
 
 /// The file where the switchboard decides (`ARCH-072`).
 const SWITCHBOARD: &str = "crates/ambre-app/src/switchboard.rs";
@@ -354,7 +354,7 @@ const DRAWING_OWNERS: &[&str] = &[
 /// The two files that listen on the canvas (`UI-THREAD-001`).
 pub const POINTER_OWNERS: &[&str] = &[
     "crates/ambre-app/src/host/",
-    "crates/ambre-app/src/platform.rs",
+    "crates/ambre-app/src/platform/browser.rs",
 ];
 
 /// The interface components, which never hit-test content: the shared
@@ -405,7 +405,7 @@ pub const KEPT_SESSION: &str = "crates/ambre-sync/src/kept.rs";
 const STORAGE_OWNERS: &[&str] = &[
     "crates/ambre-logic/src/persistence.rs",
     "crates/ambre-app/src/signin.rs",
-    "crates/ambre-app/src/platform.rs",
+    "crates/ambre-app/src/platform/browser.rs",
     "crates/ambre-app/src/host/web_embed.rs",
 ];
 

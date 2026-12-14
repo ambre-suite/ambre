@@ -1,50 +1,24 @@
-// ambre-app/src/host/prose.rs
-// ============================================================================
-// The Prose view on the canvas (`features/ambre-spec-prose-page-rendering.md`).
-//
-// A thin host over `ambre_prose::ui::ProseUiState`. It drains the Logic->UI
-// channel into that state, fills the page palette from the theme tokens, and
-// paints the pages. The layout arrives computed and shaped (`PROSE-UI-006`):
-// nothing here lays text out. The five figures go to the shared status bar
-// slot (`PROSE-FEAT-040`); Prose builds no bar of its own (`PROSE-FEAT-123`).
-//
-// Keys, presses and typed text are translated into `ProseInput` and handed to
-// the state, with the one send path (`PROSE-UI-002`). That path is the lossless
-// outbox Toile and Trame send their edits through (`BUS-011`). The draft is shaped here,
-// on this thread's font context, and nothing else is (`PROSE-UI-134`).
-//
-// The comment panel and the suggestion popover are DOM chrome (`PROSE-UI-050`,
-// `PROSE-UI-052`). The view publishes where they go, in CSS pixels, and drains
-// what they ask for once a frame. The format bar is the same. The view
-// publishes where it goes and what its controls report. It drains the
-// formatting id a control or a chord left in its signal (`PROSE-UI-056`).
-// ============================================================================
+//! The Prose view, its wiring and its page palette.
 
-use leptos::prelude::*;
-use parley::{FontContext, LayoutContext};
-
-use ambre_bus::{Feed, Outbox, PasteSource, Port, SendOutcome, UiEvent};
+use ambre_bus::{Feed, Outbox, Port, SendOutcome, UiEvent};
 use ambre_canvas::theme::{Theme, ThemeControl};
 use ambre_canvas::{
-    BusyLevel, BusyPublisher, ContentKind, ContentRepaint, FrameStats, InputEvent, LayerRepaint,
+    BusyLevel, BusyPublisher, ContentKind, ContentRepaint, FrameStats, LayerRepaint,
     NoticePublisher, RepaintPlan, TextCache, TextInput, WgpuSurface,
 };
-use ambre_chrome::commands::{ClipboardWrite, ModifierKeys};
-use ambre_core::Flag as _;
 use ambre_core::id::{Document, Id};
 use ambre_core::{Authored, Instant, PageLoad};
 use ambre_core::{CanvasCss, Css, Point, Px, Size, View};
-use ambre_draw::{Consumed, DrawSurface, ParleyBrush, Rect};
-pub use ambre_prose::chrome::ProseSignals;
+use ambre_draw::{DrawSurface, ParleyBrush, Rect};
+use ambre_prose::chrome::ProseSignals;
 use ambre_prose::events::BlockId;
-use ambre_prose::input::{ProseInput, ProseKey};
+use ambre_prose::input::ProseInput;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
-use ambre_prose::probe::{Answer, Dispatch, KeyProbe, Measure, ProbeName};
+use ambre_prose::probe::{Answer, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::{ProseUiState, send_edit, send_request, status_figures};
 use ambre_prose::view::paint::{Ground, PagePalette, ThemeInks};
-
-/// The input of the view: keys, presses, typed text, the clipboard, a drop.
-mod input;
+use leptos::prelude::*;
+use parley::{FontContext, LayoutContext};
 
 /// The page palette, read from the theme tokens (`PROSE-UI-014`).
 ///
@@ -90,26 +64,26 @@ pub(crate) fn canvas_origin() -> Point<Px<Css>> {
 
 /// One open Prose document on the canvas.
 pub struct ProseView {
-    document_id: Id<Document>,
+    pub(super) document_id: Id<Document>,
     /// The one path out: a full channel holds an edit here (`BUS-011`), and
     /// drops a request the page asks again (`BUS-023`).
-    outbox: Outbox<ProseCommand>,
-    busy_pub: BusyPublisher,
+    pub(super) outbox: Outbox<ProseCommand>,
+    pub(super) busy_pub: BusyPublisher,
     /// What the shell shows the user when the page cannot, such as a reply
     /// lost with its thread (`PROSE-UI-232`).
     notices: NoticePublisher,
     from_logic: Feed<ProseEvent>,
-    state: ProseUiState,
+    pub(super) state: ProseUiState,
     theme_ctl: ThemeControl,
     theme: Theme,
-    size: (Px<View>, Px<View>),
+    pub(super) size: (Px<View>, Px<View>),
     /// Something visible changed since the last content paint.
-    dirty: bool,
+    pub(super) dirty: bool,
     /// The shared pipe, whose live region carries the announcements.
-    text_input: TextInput,
+    pub(super) text_input: TextInput,
     /// The block the last announcement named.
     announced: Option<BlockId>,
-    fatal: bool,
+    pub(super) fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
     shown: Option<(WordCount, ambre_core::index::Pos<ambre_prose::events::Page>)>,
@@ -119,17 +93,17 @@ pub struct ProseView {
     /// The factor the chip last read from the view. A signal that differs
     /// from it holds a factor the chip asked for.
     zoom_shown: ambre_core::Scale<ambre_core::Doc, View>,
-    annotations: ProseSignals,
+    pub(super) annotations: ProseSignals,
     /// The layout context the draft is shaped with.
     layout_cx: LayoutContext<ParleyBrush>,
     /// The clock of the last frame, to count presses in place.
-    now: Instant<PageLoad>,
+    pub(super) now: Instant<PageLoad>,
     /// The keystrokes in flight, from their input to their frame.
-    probe: KeyProbe,
-    timeline: super::probe::Timeline,
+    pub(super) probe: KeyProbe,
+    pub(super) timeline: super::super::probe::Timeline,
     /// The last pointer over the canvas, the point a `Ctrl` wheel zooms
     /// about (`ZOOM-003`).
-    pointer: Option<Point<Px<View>>>,
+    pub(super) pointer: Option<Point<Px<View>>>,
 }
 
 /// The width and the height of a canvas box, as the view pixels the page
@@ -208,7 +182,7 @@ impl ProseView {
             layout_cx: LayoutContext::new(),
             now: Instant::<PageLoad>::new(0.0),
             probe: KeyProbe::default(),
-            timeline: super::probe::Timeline::new(),
+            timeline: super::super::probe::Timeline::new(),
             pointer: None,
         }
     }
@@ -236,7 +210,7 @@ impl ProseView {
                     self.state.apply_event(&event);
                     let answered =
                         self.probe
-                            .answered(super::probe::now(), &self.state.draft, answer);
+                            .answered(super::super::probe::now(), &self.state.draft, answer);
                     self.timeline.record(answered);
                     self.timeline
                         .count(ProbeName::ConfirmFrames, self.probe.take_counts());
@@ -490,7 +464,7 @@ impl ProseView {
 
     /// Publish the format bar, and ask for the marks it still lacks
     /// (`PROSE-UI-057`). A read the channel drops is asked again next frame.
-    fn publish_toolbar(&mut self) {
+    pub(super) fn publish_toolbar(&mut self) {
         self.publish_origin();
         if !self.fatal
             && let Some(query) = self.state.marks_query()
@@ -559,7 +533,7 @@ impl ProseView {
     /// Publish where the popover goes: the hovered suggestion, else the one
     /// at the caret, which the context panel also reaches (`PROSE-UI-272`,
     /// `PROSE-UI-273`).
-    fn publish_hover(&self) {
+    pub(super) fn publish_hover(&self) {
         let at_caret = self.state.suggestion_at_caret();
         if self.annotations.at_caret.get_untracked() != at_caret {
             self.annotations.at_caret.set(at_caret);
@@ -683,13 +657,13 @@ impl ProseView {
         _text_cache: &mut TextCache,
         _strip: Option<Rect>,
     ) {
-        let start = super::probe::now();
+        let start = super::super::probe::now();
         self.state.shape_draft(font_cx, &mut self.layout_cx);
         if !self.state.draft.is_empty() {
             self.timeline.record(vec![Measure {
                 name: ProbeName::Shape,
                 start,
-                end: super::probe::now(),
+                end: super::super::probe::now(),
             }]);
         }
         let backdrop = Rect::new(
@@ -711,7 +685,7 @@ impl ProseView {
             let height = Px::<View>::new(bar.height().max(1.0) as f32);
             self.text_input.set_caret(at, height);
         }
-        let painted = self.probe.painted(super::probe::now());
+        let painted = self.probe.painted(super::super::probe::now());
         self.timeline.record(painted);
     }
 
@@ -788,5 +762,5 @@ fn download(
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "prose_tests.rs"]
+#[path = "view_tests.rs"]
 mod tests;

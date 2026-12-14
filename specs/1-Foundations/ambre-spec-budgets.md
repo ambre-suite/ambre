@@ -109,7 +109,7 @@
 | Keystroke to CRDT confirmation | 2 frames | -- | UI <-> Logic | counted in animation frames, not milliseconds: the first frame after the key paints the echo, and the answer is applied by the next one. The relay reads answers once a frame, so a time would measure the refresh rate, and reading sooner would move no pixel. The `ambre:confirm-frames` mark on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
 | Logic pass that answers a keystroke | < 4 ms | -- | Logic | from the pass taking the command to its answer leaving, the part of the confirmation the Logic thread holds: under a frame, with room for the relay. The `ambre:logic-pass` measure on the worker's timeline, read from a Chrome trace by `scripts/keystroke_probes.mjs` over single keys. Read by hand on a desktop only, and never on the slow devices the target names |
 | Keydown to a moved caret, end to end | < 50 ms | < 100 ms | UI <-> Logic | from the input handler to the end of the first frame that shows it -- the `ambre:caret` probe on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
-| Launcher search, one keystroke over 2 000 listed documents: the arrangement and the update of the list, to the end of the next frame (`CHROME-534`) | < 16 ms | -- | UI | the frame at 60 FPS: the list must keep up with typing. 2 000 is a member's list after a year of team work, an estimate set on 2026-12-08. The arrangement and the match of each kept name are counted by `callgrind`, the `home_search` operation of `crates/ambre-app/benches/instructions.rs`, under the row converted (`CHROME-579`). The update of the page is timed by `ambre_app::home::tests::one_key_over_a_long_list_updates_it_before_the_next_frame`, which prints it, and read by hand on the phone (`CHROME-534`) |
+| Launcher search, one keystroke over 2 000 listed documents: the arrangement and the update of the list, to the end of the next frame (`CHROME-534`) | < 16 ms | -- | UI | the frame at 60 FPS: the list must keep up with typing. 2 000 is a member's list after a year of team work, an estimate set on 2026-12-08. The arrangement and the match of each kept name are counted by `callgrind`, the `home_search` operation of `crates/ambre-app/benches/instructions.rs`, under the row converted (`CHROME-579`). The update of the page is timed by `ambre_app::home::screen::tests::one_key_over_a_long_list_updates_it_before_the_next_frame`, which prints it, and read by hand on the phone (`CHROME-534`) |
 | `ScrollViewport` send | < 1 ms | -- | UI | non-blocking -- **none exists** |
 | Receive and render `TrameEvent::ViewportData` | < 5 ms | -- | UI | typed value by move, plus the vertex batch build -- **none exists** |
 | Autocompletion, computation plus dropdown | < 2 ms | -- | UI | static lookup, no round trip -- **none exists** |
@@ -790,7 +790,7 @@
 | Call worker | < 100 KB | 0.04 s | 37 181 | the audio of a call | `scripts/wasm_size.py`, run by `just size` |
 
 * **The call controls joined Main on 2026-11-11, and its ceiling rose to 2.74 MB.** The call
-  button, mute and hang up live in the header (`ambre-app/src/shell/call_bar.rs`), with three
+  button, mute and hang up live in the header (`ambre-app/src/shell/call_bar/controls.rs`), with three
   `icondata` icons and the refusal of a microphone. On the session container, `trunk build
   --release` then `scripts/wasm_size.py` read the figures below. The figure before is the same
   build on `8f4b5ec`, which already read past the ceiling of 2.73 MB on that container. The growth
@@ -832,7 +832,7 @@
   code that repeats other code, and their brotli gain was 4% to 10% of their raw gain.
 
 * **The device choice of a call joined Main on 2026-11-11, and its ceiling rose to 2.755 MB.** The
-  device panel of the call bar, the change of device in `ambre-app/src/call.rs` and the
+  device panel of the call bar, the change of device in `ambre-app/src/call/session.rs` and the
   `MediaDeviceInfo` bindings of `web-sys` came in. On the session container, `trunk build
   --release` then `scripts/wasm_size.py` read the figures below. The figure before is the same
   build on `54ee84e`. The growth is the feature itself, so the ceiling keeps under 10 KB of room
@@ -862,7 +862,7 @@
 
 * **The volumes of a call joined Main on 2026-11-11, and its ceiling rose to 10 510 000 raw
   bytes.** The `ambre-app` crate grew by the volumes panel of the call bar and the slot and gain
-  paths of `ambre-app/src/call.rs`. The Web Audio graph of the gain and its `web-sys` bindings
+  paths of `ambre-app/src/call/session.rs`. The Web Audio graph of the gain and its `web-sys` bindings
   came with them. The
   `ambre-murmure` crate added the playout model and the codec of the stored volumes. Five cuts
   came first, each read by `trunk build --release` then `scripts/wasm_size.py` on the session
@@ -966,7 +966,7 @@
   module grew to 934 412 raw bytes, with no raw ceiling to hold it. Its brotli, 286 364 bytes,
   stays under the budget of 300 000.
 * **Screen sharing joined Main on 2026-11-14, and its ceiling rose to 10 410 000 raw bytes.**
-  The `ambre-app` crate grew by the share of `ambre-app/src/call.rs`. It holds the capture, the
+  The `ambre-app` crate grew by the share of `ambre-app/src/call/session.rs`. It holds the capture, the
   screen sender and its single encoding, the offer that adds it, and the take-over. The
   `ambre-murmure` crate added the share button and its refusals. The `getDisplayMedia` and
   `RTCRtpSender` bindings of `web-sys` came with them. The builds are `just size` on the session

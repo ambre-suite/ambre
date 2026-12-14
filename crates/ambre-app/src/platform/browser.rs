@@ -1,27 +1,10 @@
-// ambre-app/src/platform.rs
-// ============================================================================
-// Leaf platform helpers for the launcher. Command dispatch, Sync-worker spawn
-// and postMessage, theme injection, dev-login URL and localStorage plumbing,
-// the canvas context-menu and keyboard installers, and small formatting
-// utilities. All pure glue with no reactive state of their own.
-// ============================================================================
+//! The browser glue of the launcher: storage, workers, theme and page listeners.
 
-use super::*;
-use ambre_bus::start::WorkerPost;
-use ambre_chrome::commands::PasteForm;
-use ambre_core::Payload;
-
-/// The file picker and the reads of the clipboard.
-mod clipboard;
-/// The open of a native `.ambre` file.
-mod file_open;
-
-pub(crate) use clipboard::{
-    async_clipboard, open_file_picker, paste_from_clipboard, read_clipboard_blob,
-};
+use super::super::*;
 #[cfg(test)]
-use file_open::landing_of;
-pub(crate) use file_open::{OpenedFile, open_ambre_file_picker, open_plaintext_container};
+use super::file_open::landing_of;
+use ambre_bus::start::WorkerPost;
+use ambre_core::Payload;
 
 /// localStorage key holding the reader's own locale tag, empty for none
 /// (`ambre-spec-locale.md` section 3). It lives on the device and in no
@@ -795,5 +778,5 @@ pub(crate) fn listen_chords(
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "platform_tests.rs"]
+#[path = "browser_tests.rs"]
 mod tests;

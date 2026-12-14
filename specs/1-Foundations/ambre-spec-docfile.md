@@ -61,7 +61,7 @@ migrates or refuses before an application sees a payload.
 | `DOCFILE-004` | `FRAME` | No error path MUST mutate the bytes it was handed. | this spec section 3 | `ambre_client_core::docfile::tests::every_error_path_leaves_the_input_untouched`; `ambre_trame::logic::docfile::tests::a_rejected_file_leaves_both_the_input_and_the_state_alone` | none | verified |
 | `DOCFILE-013` | `FAIL` | A version newer than the binary's MUST be refused cleanly. | this spec section 3 | `ambre_client_core::docfile::tests::a_newer_version_is_refused_and_an_older_one_is_attempted`; `::migrating_from_a_newer_version_is_refused` | none | verified |
 | `DOCFILE-005` | `FAIL` | A malformed file MUST produce a typed error, never a panic. | this spec section 3 | `ambre_client_core::docfile::tests::truncated_header_is_rejected_at_every_length`; `::bad_magic_is_rejected`; `ambre_trame::logic::docfile::tests::a_corrupt_payload_under_a_valid_header_is_typed_not_a_panic`; cargo-fuzz -- `fuzz/fuzz_targets/docfile.rs`, run by the CI `fuzz` job | none | verified |
-| `DOCFILE-021` | `FRAME` | Opening a `.ambre` file MUST land it as a new document, and MUST NOT write the local state of the document its header names. | this spec section 4 | `ambre_app::platform::tests::an_opened_file_never_lands_on_the_document_its_header_names` -- the header names a document, and the landing takes another identifier with the type and the payload of the file; `::two_opens_of_one_file_land_as_two_documents` | none | verified |
+| `DOCFILE-021` | `FRAME` | Opening a `.ambre` file MUST land it as a new document, and MUST NOT write the local state of the document its header names. | this spec section 4 | `ambre_app::platform::browser::tests::an_opened_file_never_lands_on_the_document_its_header_names` -- the header names a document, and the landing takes another identifier with the type and the payload of the file; `::two_opens_of_one_file_land_as_two_documents` | none | verified |
 
 ### 1.3 Seal a `.ambre` file, and open one back
 
@@ -363,7 +363,7 @@ wrong key from edited bytes, so a message that chose between them would be a gue
 **Code:** `crates/ambre-client-core/src/docfile.rs` holds both layouts, the entry points of each lineage
 and the migration walk. The gestures live in three places.
 
-* `crates/ambre-app/src/platform.rs` -- `open_ambre_file_picker`, the classification, the header
+* `crates/ambre-app/src/platform/browser.rs` -- `open_ambre_file_picker`, the classification, the header
   read and the store hand-off, with its button in `src/landing.rs`.
 * `ambre_logic::LogicState::export_ambre_file` and `DocState::ambre_file_event` for the save. That
   thread serves it because the header's identity comes from the registry that keyed the document.

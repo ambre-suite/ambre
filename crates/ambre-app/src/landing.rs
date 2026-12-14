@@ -13,9 +13,9 @@
 //     Only a build with the `dev-login` feature shows the field (`ZK-045`).
 //     Otherwise an OIDC button. The panel carries the Ambre wordmark + tagline.
 //   - Signed in with the provider, keys not open yet: the keys gate
-//     (`keys_gate.rs`), an unlock or the setup of the keys. It stands before
+//     (`keys_gate/view.rs`), an unlock or the setup of the keys. It stands before
 //     both other faces while it shows.
-//   - Signed in (`username == Some(..)`): the home (`home.rs`), as
+//   - Signed in (`username == Some(..)`): the home (`home/screen.rs`), as
 //     `research/mockups/launcher.html` draws it. Opening or creating a
 //     document is a client pushState to `/trame/<id>`; the persistent canvas
 //     swaps to it in place.

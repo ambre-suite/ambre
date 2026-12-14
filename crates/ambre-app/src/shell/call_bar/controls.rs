@@ -1,40 +1,18 @@
-// ambre-app/src/shell/call_bar.rs
-// ============================================================================
-// The call controls of a Murmure channel header (the Murmure calls spec,
-// section 3, the call controls). The page holds the microphone and the peer
-// connection. So the view of the controls sits beside the call client of the
-// page, with the icons the shell already renders. Murmure decides what the
-// header offers (`ambre_murmure::ui::call_controls`), and holds its header.
-// ============================================================================
+//! The call controls of a channel header and of a phone.
 
-use ambre_chrome::Show;
+use super::devices::DevicePanel;
+use crate::{call_devices, call_volumes};
 use ambre_chrome::{Availability, CallVerb, CommandTip, ControlSize, IconButton, IconLook};
-use ambre_core::{Bounded, Validated};
 use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::ui::call_controls::{
     CallControls, CallPhase, Camera, CameraPress, Microphone, Share, SharePress,
 };
-use ambre_murmure::ui::call_devices::{DeviceKind, Entry, Panel};
-use ambre_murmure::ui::call_ring::{Ring, ring_title};
-use ambre_murmure::ui::call_videos::{GridPages, Layout, Turn, Voice, Width};
-use ambre_murmure::ui::call_volumes::{
-    Gain, gain_from_slider, slider_of_gain, slider_of_volume, volume_from_slider,
-};
+use ambre_murmure::ui::call_ring::Ring;
+use ambre_murmure::ui::call_videos::{GridPages, Layout, Turn, Width};
 use ambre_murmure::ui::commands::{call_command, pin_command};
 use leptos::prelude::*;
 use leptos_icons::Icon;
-
-use crate::{call_devices, call_volumes};
-
-/// The device panel: the device lists, the volumes and the gain.
-mod devices;
-/// The ring alert, the call bubble and the follow banner.
-mod float;
-
-pub(super) use devices::DeviceChoices;
-use devices::DevicePanel;
-pub(super) use float::{CallFloat, FollowBanner, RingAlert};
 
 /// The call controls of the header: the call button, or mute and hang up in the channel of a
 /// call. Another channel offers none during a call, and the call bubble holds them. Each
@@ -42,7 +20,7 @@ pub(super) use float::{CallFloat, FollowBanner, RingAlert};
 /// refused microphone shows why the call did not start, as an alert. The alert stays until the
 /// next call gesture (the Murmure calls spec, section 3, the call controls).
 #[component]
-pub(super) fn CallBar(
+pub(in crate::shell) fn CallBar(
     /// The pane the user is in, which names the shown channel.
     pane: RwSignal<MurmurePane>,
     /// The phase of the call of the page.
@@ -125,7 +103,7 @@ pub(super) fn CallBar(
 /// messages and hang up, as the phone mockup draws them. The messages button brings the band back over the list and the composer. The
 /// controls lie over the foot the video region keeps for them.
 #[component]
-pub(super) fn PhoneCallControls(
+pub(in crate::shell) fn PhoneCallControls(
     /// The pane the user is in, which names the shown channel.
     pane: RwSignal<MurmurePane>,
     /// The phase of the call of the page.
@@ -216,7 +194,7 @@ fn StartOrJoin(
 /// Performs `verb` on the call of the page. The press of its icon runs it, and so does its
 /// command from the palette (the Murmure calls spec, section 3, the call controls). A verb that
 /// sets a state already set does nothing.
-pub(super) fn run(verb: CallVerb, relay: MurmureRelay) {
+pub(in crate::shell) fn run(verb: CallVerb, relay: MurmureRelay) {
     use ambre_murmure::ui::call_videos::Fill;
     match verb {
         CallVerb::Start(channel) => {
@@ -299,7 +277,7 @@ pub(super) fn run(verb: CallVerb, relay: MurmureRelay) {
 /// what a press does now (`CHROME-256`). One component serves every icon, so the page compiles
 /// one view of an icon of the call.
 #[component]
-fn CallIcon(
+pub(super) fn CallIcon(
     /// The verb a press performs, which names the command of the tooltip.
     verb: Signal<CallVerb>,
     /// The icon the button shows.
@@ -336,7 +314,7 @@ fn CallIcon(
 
 /// Which control a chevron of the devices sits beside.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum ChevronOf {
+pub(super) enum ChevronOf {
     /// Mute.
     Microphone,
     /// The camera.
@@ -357,7 +335,7 @@ impl ChevronOf {
 /// A chevron beside mute or the camera of a call, which opens the device panel and closes it
 /// (the Murmure calls spec, the devices). It names the command of the devices and carries the state of the panel.
 #[component]
-fn DevicesChevron(
+pub(super) fn DevicesChevron(
     /// The members of the spaces, which `run` takes.
     relay: MurmureRelay,
     /// The control the chevron sits beside.
@@ -378,7 +356,7 @@ fn DevicesChevron(
 /// The mute button of a call, in the header and in the call float (the Murmure calls spec,
 /// section 3, the call controls). It carries its pressed state.
 #[component]
-fn MuteButton(
+pub(super) fn MuteButton(
     /// The state of the microphone in the call.
     microphone: Signal<Microphone>,
     /// The members of the spaces, which `run` takes.
@@ -399,7 +377,7 @@ fn MuteButton(
 /// The hang up button of a call, in the header and in the call float (the Murmure calls spec,
 /// section 3, the call controls). The stylesheet gives it the colour of an error.
 #[component]
-fn HangUpButton(
+pub(super) fn HangUpButton(
     /// The members of the spaces, which `run` takes.
     relay: MurmureRelay,
 ) -> impl IntoView {
@@ -614,7 +592,7 @@ fn FillButton(
 /// It is a button with an accessible name and its pressed state, disabled while the browser is
 /// asked.
 #[component]
-fn CameraButton(
+pub(super) fn CameraButton(
     /// The members of the spaces, which `run` takes.
     relay: MurmureRelay,
 ) -> impl IntoView {
@@ -642,7 +620,7 @@ fn CameraButton(
 /// share. It is a button with an accessible name and its pressed state, disabled while the
 /// browser is asked.
 #[component]
-fn ShareButton(
+pub(super) fn ShareButton(
     /// The members of the spaces, which `run` takes.
     relay: MurmureRelay,
 ) -> impl IntoView {
@@ -662,38 +640,5 @@ fn ShareButton(
                 if waits.get() == Share::Asking { Availability::Disabled } else { Availability::Enabled }
             })
         />
-    }
-}
-
-/// The hook the Murmure shots press to follow a participant, behind `chrome-gallery`. Present
-/// is the one way in once it lands; no release build carries the hook.
-#[cfg(feature = "chrome-gallery")]
-mod shots {
-    use super::*;
-    use ambre_murmure::ui::call_float::Following;
-    use wasm_bindgen::JsCast;
-    use wasm_bindgen::prelude::Closure;
-
-    /// Sets `window.__ambreFollow(name)`: it follows the participant of that display name, and
-    /// a `null` name follows nobody.
-    pub(super) fn follow_by_name(relay: MurmureRelay, following: RwSignal<Following>) {
-        let Some(window) = web_sys::window() else {
-            return;
-        };
-        let hook = Closure::<dyn Fn(Option<String>)>::new(move |name: Option<String>| {
-            let found = name.and_then(|name| {
-                crate::call_volumes::participants()
-                    .get_untracked()
-                    .into_iter()
-                    .find(|user| relay.member_name(*user).is_some_and(|n| n.as_str() == name))
-            });
-            following.set(found.map_or(Following::Free, Following::Presenter));
-        });
-        let _ = js_sys::Reflect::set(
-            &window,
-            &"__ambreFollow".into(),
-            hook.as_ref().unchecked_ref(),
-        );
-        hook.forget();
     }
 }

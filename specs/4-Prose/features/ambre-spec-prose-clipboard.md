@@ -222,7 +222,7 @@ The key waits for no held input, because the browser's own menu event follows it
 **Code:** `crates/ambre-prose/src/logic/clipboard/` (the payload, the HTML halves, the copy and
 the paste),
 `crates/ambre-prose/src/input/clipboard.rs` (the copy, cut and paste inputs), and
-`crates/ambre-app/src/host/prose.rs` (the host entries).
+`crates/ambre-app/src/host/prose/view.rs` (the host entries).
 
 ---
 

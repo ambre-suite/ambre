@@ -109,8 +109,9 @@ fn a_worker_spawned_through_an_alias_or_shared_through_a_re_export_is_refused() 
          pub fn spawn() { let _ = Spawn::new(\"sync.js\"); }\n\
          pub fn tab(_: helpers::Shared) {}\n",
     );
+    ws.file("crates/ambre-app/src/platform/mod.rs", "pub mod browser;\n");
     ws.file(
-        "crates/ambre-app/src/platform.rs",
+        "crates/ambre-app/src/platform/browser.rs",
         "pub fn spawn() { let _ = web_sys::Worker::new(\"sync.js\"); }\n",
     );
     let app = ws.compile(

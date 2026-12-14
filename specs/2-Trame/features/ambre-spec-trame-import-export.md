@@ -402,7 +402,7 @@ report (`INTEROP-003`):
 * `crates/ambre-trame/src/logic/interop.rs` -- `import_csv`, `export_csv`, `detect_csv_delimiter`;
 * `crates/ambre-trame/src/logic/docfile.rs` -- the native pair, over the container
   `ambre-spec-docfile.md` owns;
-* `crates/ambre-app/src/platform.rs` -- `open_csv_picker`, the file picker;
+* `crates/ambre-app/src/platform/browser.rs` -- `open_csv_picker`, the file picker;
 * `crates/ambre-trame/src/ui/view/browser.rs` -- `trigger_download`, the browser side.
 
 ---

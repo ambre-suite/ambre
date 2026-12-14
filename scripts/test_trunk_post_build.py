@@ -238,7 +238,7 @@ class ContentPolicy(unittest.TestCase):
 
     def test_the_token_sheet_the_launcher_injects_is_the_shipped_file(self) -> None:
         self.assertTrue(hook.THEME_CSS.is_file(), hook.THEME_CSS)
-        source = (Path(__file__).resolve().parent.parent / "crates" / "ambre-app" / "src" / "platform.rs").read_text(
+        source = (Path(__file__).resolve().parent.parent / "crates" / "ambre-app" / "src" / "platform" / "browser.rs").read_text(
             encoding="utf-8"
         )
         self.assertIn("style.set_text_content(Some(ambre_canvas::theme::THEME_CSS));", source)
