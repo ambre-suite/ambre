@@ -24,6 +24,7 @@ Read this section at session start. Each line points to the section below that d
 * Write the subject as `<type>(<scope>): <imperative summary>` ([Commit message](#commit-message)).
 * Land a child branch squashed, and a parent branch with `--no-ff` ([Landing on main](#landing-on-main)).
 * Run `git config core.hooksPath .githooks` once per clone ([The commit hook](#the-commit-hook)).
+* Before a commit, read `CONTRIBUTING.md` section 3 alone: the checks no gate holds.
 
 ## Authorization
 

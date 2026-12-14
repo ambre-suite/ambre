@@ -23,7 +23,7 @@ Core at session start, and read a section below it only when the task reaches th
 | [`ai/ambre-rust-style.md`](ai/ambre-rust-style.md) | Core at session start. The rest before writing or modifying Rust, including the type definitions and signatures a spec may carry. |
 | [`ai/ambre-testing.md`](ai/ambre-testing.md) | Core at session start. The rest before writing a test or a contract row, or running a tier in a cloud session. |
 | [`ai/ambre-writing-style.md`](ai/ambre-writing-style.md) | Core at session start. The rest before writing English: spec, analysis, rustdoc, comment, commit message. |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Before a commit, and before a review. Which channel is open to whom, the checks no gate performs, and the `human-review` rows a reviewer holds by hand. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Never whole. Before a commit, section 3: the author checklist, the checks no gate performs. Before a review, section 4: the `human-review` rows a reviewer holds by hand. Section 6 when you build, run or test; the others when the task reaches them. |
 
 ## Specs
 
