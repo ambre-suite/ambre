@@ -631,10 +631,14 @@ jobs:
       matrix:
         include:
           # The media tests of Murmure: the calls of three members, the video
-          # grid and the screen share, about 11 min of tests on Chrome.
+          # grid and the screen share, about 11 min of tests on Chrome. The
+          # fake camera runs at 15 fps: three Chromes encoding three layers
+          # each at the default rate starve the runner, and Chrome then
+          # stalls the top layer the size tests expect (run 49366727815).
           - engine: chrome
             part: murmure-media
             filter: 'murmure::tests::three_ murmure::tests::a_member_ murmure::tests::a_page_switch murmure::tests::the_page_restarts murmure::tests::a_participant'
+            chrome_args: '--use-fake-device-for-media-stream=fps=15'
           # Every other test of Murmure, about 9 min: the part that saves the
           # build cache, so a cold build still ends inside the limit.
           - engine: chrome
@@ -762,6 +766,7 @@ jobs:
         env:
           CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
           BELT_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          BELT_CHROME_ARGS: ${{ matrix.chrome_args }}
       - run: just test-browser-firefox ${{ matrix.filter }}
         if: matrix.engine == 'firefox'
         env:
