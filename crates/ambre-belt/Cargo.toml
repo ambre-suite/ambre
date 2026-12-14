@@ -28,9 +28,6 @@ ambre-core        = { path = "../ambre-core" }
 ambre-bus         = { path = "../ambre-bus" }
 postcard          = { workspace = true }
 ambre-protocol    = { path = "../ambre-protocol" }
-# The video tests read the silence after which the SFU drops a camera layer, so the belt
-# expects the layer the SFU forwards and never a copy of its rule (`src/murmure.rs`, `CALL-164`).
-ambre-sfu         = { path = "../ambre-sfu" }
 ed25519-dalek     = { workspace = true }
 getrandom         = { workspace = true }
 hex               = { workspace = true }

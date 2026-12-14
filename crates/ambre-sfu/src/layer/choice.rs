@@ -203,8 +203,9 @@ const WINDOW: Duration = Duration::from_millis(500);
 
 /// How long a camera layer may send nothing before it leaves the layer choice, from the SFU
 /// layer expiry row of `ambre-spec-budgets.md section 3` (`CALL-164`). Two windows: a still
-/// camera still sends a picture well inside that time.
-pub const SILENCE: Duration = Duration::from_secs(1);
+/// camera still sends a picture well inside that time. The value lives in `ambre-protocol`, so
+/// the browser belt reads it without a dependency on the SFU.
+pub const SILENCE: Duration = ambre_protocol::signaling::LAYER_SILENCE;
 
 impl Meter {
     /// A meter that has seen nothing since `now`.

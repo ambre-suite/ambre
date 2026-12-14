@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use ambre_sfu::layer::SILENCE;
+use ambre_protocol::signaling::LAYER_SILENCE;
 use serde_json::{Value, json};
 
 use crate::page::{BOOT, Page, STEP, drag};
@@ -3287,8 +3287,8 @@ struct Layer {
 
 impl Layer {
     /// Whether the SFU keeps the layer in its choice at the last poll. The SFU drops a layer
-    /// that sends nothing for [`SILENCE`] (`CALL-164`). So the layer must gain frames at each
-    /// poll of the last [`RECENT`], and no two of those polls may lie more than [`SILENCE`]
+    /// that sends nothing for [`LAYER_SILENCE`] (`CALL-164`). So the layer must gain frames at each
+    /// poll of the last [`RECENT`], and no two of those polls may lie more than [`LAYER_SILENCE`]
     /// apart. Polls that do not reach back over [`RECENT`] yet prove nothing.
     fn live(&self) -> bool {
         let Some(from) = self.polls.last().and_then(|p| p.at.checked_sub(RECENT)) else {
@@ -3299,7 +3299,7 @@ impl Layer {
         };
         let recent = self.polls.get(start..).unwrap_or_default();
         recent.windows(2).all(|pair| match pair {
-            [was, now] => now.frames > was.frames && now.at.duration_since(was.at) <= SILENCE,
+            [was, now] => now.frames > was.frames && now.at.duration_since(was.at) <= LAYER_SILENCE,
             _ => false,
         })
     }
@@ -3511,12 +3511,12 @@ fn a_top_layer_that_encodes_nothing_hands_the_top_to_the_next_layer() {
     let mut fresh = Sent::default();
     let start = Instant::now();
     fresh.read(&sent_stats(&[("h", 832, 960)]), start);
-    fresh.read(&sent_stats(&[("h", 840, 960)]), start + SILENCE / 2);
+    fresh.read(&sent_stats(&[("h", 840, 960)]), start + LAYER_SILENCE / 2);
     assert_eq!(fresh.top(), 0, "half a second proves no layer: {fresh:?}");
 }
 
 /// The CI run 49366727815 of `main`: Chrome keeps the top layer alive in bursts, about two
-/// frames a second. The SFU drops the layer after each stall of [`SILENCE`], and forwards
+/// frames a second. The SFU drops the layer after each stall of [`LAYER_SILENCE`], and forwards
 /// the middle one. So the top is the middle layer, and the receiver that decodes it matches.
 #[test]
 fn a_top_layer_that_stalls_hands_the_top_to_the_next_layer() {
@@ -3538,7 +3538,8 @@ fn a_top_layer_that_stalls_hands_the_top_to_the_next_layer() {
     let mut slow = Sent::default();
     let start = Instant::now();
     for (poll, frames) in [700, 760, 820, 880].into_iter().enumerate() {
-        let when = start + (SILENCE + Duration::from_millis(100)) * u32::try_from(poll).unwrap();
+        let when =
+            start + (LAYER_SILENCE + Duration::from_millis(100)) * u32::try_from(poll).unwrap();
         slow.read(&sent_stats(&[("h", frames, 960)]), when);
     }
     assert_eq!(
