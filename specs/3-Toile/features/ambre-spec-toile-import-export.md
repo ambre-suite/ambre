@@ -351,7 +351,7 @@ board grid is dropped, and pictures come at the resolution the board holds (`TOI
   module;
 * `crates/ambre-toile/src/logic/interop/svg_import.rs` -- the walk of the drawing the module answers,
   and the groups;
-* `crates/ambre-convert/src/engine/board.rs` -- the Figma and Miro reader, in the boards converter
+* `crates/ambre-convert/src/engine/board/` -- the Figma and Miro reader, in the boards converter
   module, over the JSON reader of `engine/json.rs`;
 * `logic/interop/board_import.rs` -- the walk of the board the module answers, its frames, groups
   and connectors;

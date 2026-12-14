@@ -47,7 +47,7 @@ budget, held by fuzzing" of the consolidated report.
 ## Step 1: Prose
 
 **Read:** `ambre-prose/src/logic/clipboard/html_paste.rs` (whole, a test module),
-`table_paste.rs` (43 to 220); `ambre-convert/src/engine/prose/html_read.rs` (by search, then 780 to
+`table_paste.rs` (43 to 220); `ambre-convert/src/engine/prose/html_read/` (by search, then 780 to
 1040 and 1120 to 1170), `html_write.rs` (261 to 510), `md_write.rs` (60 to 520), `md_read.rs` and
 `html_doc.rs` (by search); `ambre-convert/src/engine/html.rs` (by search);
 `ambre-prose/src/logic/interop.rs` (720 to 870, by search elsewhere), `docfile.rs` (whole),
@@ -57,8 +57,8 @@ budget, held by fuzzing" of the consolidated report.
 
 - **Where:** `crates/ambre-app/src/host/pipe.rs:272-275` (the HTML half, with no size bound);
   `crates/ambre-prose/src/logic/conversion.rs:182-204` (a foreign paste goes to the converter);
-  `crates/ambre-convert/src/engine/prose/html_read.rs:337-341` (`COLUMNS_MAX`, `ROWSPAN_MAX`),
-  `:793-796` (each `tr` opens a row, cells or not), `:969-1036` (`layout`);
+  `crates/ambre-convert/src/engine/prose/html_read/state.rs` (`COLUMNS_MAX`, `ROWSPAN_MAX`),
+  `html_read/walk.rs` (each `tr` opens a row, cells or not), `html_read/table.rs` (`layout`);
   `crates/ambre-prose/src/logic/clipboard/table_paste.rs:175-217` (`place_table`);
   `crates/ambre-prose/src/logic/tables.rs:317-352` (`mint_table`, one row per row, no cap).
 - **Rule:** no row found that bounds the rows of a pasted table.
@@ -124,7 +124,7 @@ budget, held by fuzzing" of the consolidated report.
   (`:437-450`). A link that could run code is written as its text (`:358-364`).
 - **HTML paste:** the tree has a nesting cap of 128 (`engine/html.rs:42`). A `script`, a `style`, a
   handler and a hidden element leave only their text. A pasted link passes the scheme list
-  (`html_read.rs:1126-1131`).
+  (`html_read/marks.rs`).
 - **Imported links:** a Markdown or HTML import stores any target, and the click and the print
   check the scheme before they open it (`ambre-prose/src/ui/input.rs:487`, `logic/print.rs:231`).
 - **Markdown import:** list nesting is capped at 16 (`md_read.rs:34`); raw HTML and pictures are
@@ -137,7 +137,7 @@ budget, held by fuzzing" of the consolidated report.
 **Read:** `ambre-trame/src/logic/clipboard.rs` (25 to 199), `interop.rs` (307 to 330, 445 to
 585), `xlsx.rs` (33 to 90, 985 to 1068), `print.rs` (150 to 195, 400 to 470), `cells.rs` (20 to 95,
 205 to 230); `model/axis.rs` (226 to 420), `model/sheet_index.rs` (by search), `model/line.rs`
-(whole); `ambre-core/src/index.rs` (551 to 600).
+(whole); `ambre-core/src/index/ops.rs`.
 
 Trame has no paste of HTML. A paste reads the private payload (`W412`) or the plain text (`W414`).
 The CSV export that a desktop spreadsheet runs is `W439`.
@@ -188,7 +188,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
 
 - **Text paste:** each field becomes a cell; the count of cells grows with the bytes
   (`clipboard.rs:80-112`). `materialize` refuses a cell past 10 000 lines beyond the high-water mark
-  (`cells.rs:205-215`). `Pos` plus `Len` saturates (`ambre-core/src/index.rs:551-557`).
+  (`cells.rs:205-215`). `Pos` plus `Len` saturates (`ambre-core/src/index/ops.rs`).
 - **CSV file name:** the sheet name is cleaned and bounded (`interop.rs:504-511`).
 - **Hiding registers:** a register that does not parse is refused whole (`axis.rs:238-244`); a
   duplicate line identifier is shown once (`axis.rs:333-357`).
@@ -202,7 +202,7 @@ One reader read this step. The author of this addendum read again the code of W4
 `logic/interop/board_import.rs`, `deck_import.rs`, `limits.rs`, `media.rs`, `mod.rs`,
 `pdf_export.rs`, `png_export.rs`, `pptx_export.rs`, `raster.rs`, `svg_export.rs`, `svg_import.rs`,
 less their test modules. By search: `state/groups.rs:807`, `state/caches.rs:214-216`,
-`state/export.rs`, `ambre-convert/src/engine/board.rs`, `ambre-pptx/src/read/odp.rs`.
+`state/export.rs`, `ambre-convert/src/engine/board/`, `ambre-pptx/src/read/odp/`.
 
 Already known and met again: `W445` (stroke and corner widths with no bound), `W442` (text and
 notes taken from the file).
@@ -223,7 +223,7 @@ notes taken from the file).
   3. Any edit of the victim, or a second import, runs the rest of the job whole on the Logic
      thread. The commit reaches every member.
 - **Premise:** the board reader of the converter caps the depth of the file, not its count of
-  links (`ambre-convert/src/engine/board.rs:97`, `:424`, by search).
+  links (`ambre-convert/src/engine/board/read.rs`, `board/miro.rs`, by search).
 - **Not read:** the size cap of an input file; `create_connector_inner`; the count of items the
   PPTX reader takes.
 - **Impact:** the Logic thread stalls, and the document grows for every member.
@@ -273,7 +273,7 @@ notes taken from the file).
   alone); `crates/ambre-toile/src/logic/state/import.rs:703-706`. The board import checks it
   (`board_import.rs:427-431`).
 - **Premise:** the ODP reader takes the angle from `atan2` of the transform terms
-  (`ambre-pptx/src/read/odp.rs:1432-1439`, by search). Whether its parser takes `NaN` was not read.
+  (`ambre-pptx/src/read/odp/`, by search). Whether its parser takes `NaN` was not read.
 - **Fix:** refuse a rotation that is not finite, as the board import does.
 
 ### W471 -- low -- The media cache evicts no entry that is still loading
@@ -424,8 +424,8 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 
 ## Step 5: the bus and the handlers behind the role gate
 
-**Read:** `ambre-bus/src/ui.rs`, `logic.rs`, `event.rs`, `command.rs` (by search for decodes,
-indexes, casts and unbounded lists, then `event.rs` 770 to 806); the account of the role gate in
+**Read:** `ambre-bus/src/ui.rs`, `logic.rs`, `event/`, `command.rs` (by search for decodes,
+indexes, casts and unbounded lists, then `event/` 770 to 806); the account of the role gate in
 scope 6 of the applications addendum.
 
 No finding. The bodies of the four files are type definitions. The commands that the gate lets
@@ -437,7 +437,7 @@ itself is `W432`.
 
 - **Bus bodies:** no `unwrap`, `expect`, index or narrowing cast was found outside the tests.
 - **Kept log row:** `KeptLog::from_row` refuses a row with bytes past the value
-  (`event.rs:799-805`).
+  (`event/kept_log.rs`).
 
 ## Step 6: residency, the canvas and the drawing surface
 

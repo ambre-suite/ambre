@@ -30,19 +30,19 @@ ambre-core | src/media.rs | crate::media | MediaType | String	a media type as th
 ambre-core | src/object_key.rs | crate::object_key | ObjectKey | String	an object store key the relay sorts to fetch each batch once, and its logs print whole through Display: Opaque has neither
 ambre-core | src/schema.rs | crate::schema | Fnv | u64	the running state of an FNV-1a hash, private to the step fingerprint
 ambre-core | src/schema.rs | crate::schema | StepFingerprint | u64	a migration step fingerprint, only compared and printed as sixteen hex digits
-ambre-core | src/span.rs | crate::span | FrameRate | f32	frames per second of the page clock, measured and shown, never stored or sent: a rate, which no family holds
+ambre-core | src/span/frame_rate.rs | crate::span::frame_rate | FrameRate | f32	frames per second of the page clock, measured and shown, never stored or sent: a rate, which no family holds
 ambre-core | src/span/stored.rs | crate::span::stored | LamportStamp | u64	a Lamport stamp: many peers issue stamps and two may share a value, so it is no Seq
 ambre-core | src/status.rs | crate::status | HttpStatus | u16	an HTTP status the relay answered, a u16 the HTTP standard defines
-ambre-core | src/unit.rs | crate::unit | Radians | f64	the one angle unit of the workspace, with to_degrees for a format that takes degrees
-ambre-core | src/unit.rs | crate::unit | ViewSpeed | f32	view pixels per millisecond, a rate no family holds: Px is a length and TimeSpan a span. Px::per writes it and ViewSpeed::over turns it back into a move
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians | f64	the one angle unit of the workspace, with to_degrees for a format that takes degrees
+ambre-core | src/unit/px.rs | crate::unit::px | ViewSpeed | f32	view pixels per millisecond, a rate no family holds: Px is a length and TimeSpan a span. Px::per writes it and ViewSpeed::over turns it back into a move
 ambre-core | src/zoom.rs | crate::zoom | WheelRate | f64	a log-zoom rate per CSS pixel of wheel, private to the zoom engine: the exponent of a ratio, an arithmetic no family carries
 ambre-crypto | src/hash.rs | crate::hash | Head | &'a[u8]	the field the chain hash or a keyless digest bounds with its length, borrowed for one call so a swap with the tail does not compile. Every byte family of core owns its bytes
 ambre-crypto | src/hash.rs | crate::hash | Tail | &'a[u8]	the bytes the chain hash or a keyless digest reads after the bounded field, borrowed for one call so a swap with the head does not compile. Every byte family of core owns its bytes
 ambre-crypto | src/call/join.rs | crate::call::join | JoinTranscript | Vec<u8>	the bytes one join signature covers, built in its own module alone, while Payload has a public constructor
 ambre-draw | src/image.rs | crate::image | ImageKey | u64	an image identity the caller chooses, read for equality alone and never a hash of the pixels. Id holds a Uuid or a minted text alone
 ambre-draw | src/wheel.rs | crate::wheel | WheelAmount | f64	one axis of a wheel delta in the unit the browser reports: a pixel, a line or a page, known at run time. It is a length only once WheelDelta::to_px reads it, so no Px space fits
-ambre-logic | src/persistence.rs | crate::persistence | DbName | &'a str	the name of an IndexedDB database, a literal a const holds. Every text family of core owns a String, which no const can build
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey | String	an IndexedDB row key whose constructors name what the row belongs to, one per kind, which Opaque::new would open
+ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName | &'a str	the name of an IndexedDB database, a literal a const holds. Every text family of core owns a String, which no const can build
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey | String	an IndexedDB row key whose constructors name what the row belongs to, one per kind, which Opaque::new would open
 ambre-metrics | src/exposition.rs | crate::exposition | Exposition | String	the text of a scrape, which only grows line by line through the writers of the metrics and leaves whole once. No text family of core appends: each one checks or carries a value it receives whole
 ambre-murmure | src/logic/reaction.rs | crate::logic::reaction | ReactionKey | String	a member id and an emoji joined by a space, built in one place (MURMURE-006)
 ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | LoroBytes | &'a[u8]	the bytes Loro reads past the frame of one snapshot, borrowed for one parse with no copy. Every byte family of core owns its bytes

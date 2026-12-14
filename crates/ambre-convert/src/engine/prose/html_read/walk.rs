@@ -12,10 +12,10 @@ use ambre_prose_form::{
 use crate::engine::prose::html_read::marks::{
     Change, CssProperty, Declarations, style_marks, tag_marks,
 };
-use crate::engine::prose::html_read::skipped_loss;
 use crate::engine::prose::html_read::state::{
     EmptyBlock, Flow, Frame, Open, Opened, ReadBlock, Reader, Step, StyleOrigin, TableTag, Touched,
 };
+use crate::engine::prose::html_read::tags::skipped_loss;
 use crate::engine::prose::html_read::tags::{BLOCKS, KEPT_EMPTY, SKIPPED, TRANSPARENT};
 use crate::markup::{HtmlAttr, HtmlData, HtmlNode, HtmlTree, attr};
 

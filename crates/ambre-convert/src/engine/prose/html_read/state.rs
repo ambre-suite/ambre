@@ -8,7 +8,8 @@ use ambre_core::index::{Axis, Len, Pos, Span};
 use ambre_prose_form::clip::{ClipBlock, ClipKind, ClipRun, ClipValue};
 use ambre_prose_form::{FormReport, MarkKey};
 
-use crate::engine::prose::html_read::{ListNesting, MarkRoot, MarkValue};
+use crate::engine::prose::html_read::document::ListNesting;
+use crate::engine::prose::html_read::mark_root::{MarkRoot, MarkValue};
 use crate::markup::HtmlNode;
 
 pub(super) enum Step {

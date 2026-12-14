@@ -26,7 +26,7 @@
 //!       (`ARCH-066`);
 //!     * a feature no compile turns on, a `.rs` file no compile reads, and a
 //!       stray workspace (`features.rs`, `files.rs`);
-//!     * the crate boundaries (`boundaries.rs`). The driver refuses a
+//!     * the crate boundaries (`boundaries/`). The driver refuses a
 //!       resolved path, the judge reads the manifests from `cargo metadata`,
 //!       and refuses a wire type the worker or the relay redeclares. It also
 //!       counts the facts of the launcher's wiring over every unit;

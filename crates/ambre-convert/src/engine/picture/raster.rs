@@ -11,7 +11,7 @@ use std::num::NonZeroU64;
 
 use ambre_core::{Count, Image, Ms, Octets, Payload, Px, Size, TimeSpan};
 
-use super::{as_index, exif_orientation, scale, turn};
+use super::pixels::{as_index, exif_orientation, scale, turn};
 use crate::images::{Frame, Frames, Pixels};
 use crate::jpeg::{JpegTurn, Orientation};
 use crate::raster::{GifDecode, PngDecode, RasterRefusal};

@@ -1,10 +1,7 @@
-//! The shape of the local store: its name, its version, its object stores, and
+//! The shape of the local store: its version, its object stores, and
 //! the decoding of a row it holds.
 
-use super::*;
-
-/// The database every session opens.
-pub(super) const DB_NAME: DbName<'static> = DbName("ambre-persistence");
+use ambre_core::{FixedBytes, OpenRange, SessionNonce, Version, VersionKind};
 
 /// The versions of the database's shape. The browser runs the upgrade when
 /// the version rises, and the upgrade adds every store the version holds.

@@ -344,7 +344,7 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 * `crates/ambre-client-core/src/settings.rs` -- the catalogue, the values, the boot hint;
 * `crates/ambre-logic/src/settings.rs` -- the document, its checks and the coalescing delay;
 * `crates/ambre-logic/src/settings_flow.rs` -- the open, the imports, the writes, the copy and the view;
-* `crates/ambre-logic/src/persistence.rs` and `crates/ambre-app/src/persist.rs` -- the kept identifier;
+* `crates/ambre-logic/src/persistence/store.rs` and `crates/ambre-app/src/persist.rs` -- the kept identifier;
 * `crates/ambre-sync/src/settings.rs` -- the read or the claim at each unlock;
 * `crates/ambre-server/src/routes/settings.rs` and `src/db/settings.rs` -- the pointer and the claim;
 * `crates/ambre-app/src/settings_view.rs` and `src/platform.rs` -- the boot and the hint;

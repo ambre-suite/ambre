@@ -3,8 +3,8 @@
 
 use ambre_core::{Board, Bounded, FontSize, Opacity, Px, Rgb};
 
-use super::json::Json;
 use crate::boards::BoardRect;
+use crate::engine::json::Json;
 
 /// A Figma `absoluteBoundingBox`, or the empty box when it is absent.
 pub(super) fn rect(value: Option<&Json<'_>>) -> BoardRect {

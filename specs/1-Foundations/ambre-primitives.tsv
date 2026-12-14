@@ -1333,32 +1333,32 @@ ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_remote() |
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_replay() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-logic | src/data.rs | crate::data | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/data/pending.rs | crate::data::pending | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/remote.rs | crate::data::remote | LogicState::peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether no other session holds the PeerID of a delta, selects no mode
 ambre-logic | src/data/export.rs | crate::data::export | LogicState::resolve_pending_seal() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/lifecycle.rs | crate::data::lifecycle | LogicState::restore_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/direct.rs | crate::logic::runtime::direct | Runtime<D>::announce_before_invite() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erase_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erased() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-logic | src/fixtures.rs | crate::fixtures | ARTIFACT_EXT | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | ARTIFACT_EXT | const | &str	generic	generic byte/text API or codec
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BASELINE_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | BENCH_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | BENCH_REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the bench fixture registry built at compile time, private to fixtures.rs
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | BENCH_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | BENCH_REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the bench fixture registry built at compile time, private to fixtures.rs
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchBaseline.machine | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchBaseline::names_its_machine() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | BenchMeasurement.id | field | String	free-text	the criterion id of a benchmark, which a reviewer reads in the baseline diff; no code matches it back, and the sort only orders the diff
-ambre-logic | src/fixtures.rs | crate::fixtures | CORPUS_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | CURRENT_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | CORPUS_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | CURRENT_DIR | const | &str	generic	generic byte/text API or codec
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | CorpusReport::is_clean() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Degraded.reason | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Drift::Frozen.reason | field | String	free-text	free text: message, label, name or report
 ambre-logic | src/fixtures/check.rs | crate::fixtures::check | Drift::Manifest.reason | field | String	free-text	free text: message, label, name or report
-ambre-logic | src/fixtures.rs | crate::fixtures | FROZEN_DIR | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | FixtureError::Manifest.reason | field | String	free-text	free text: message, label, name or report
-ambre-logic | src/fixtures.rs | crate::fixtures | FixtureError::Stem.reason | field | String	free-text	the words that say why a file of the corpus tree carries no artifact stem
-ambre-logic | src/fixtures.rs | crate::fixtures | MANIFEST_EXT | const | &str	generic	generic byte/text API or codec
-ambre-logic | src/fixtures.rs | crate::fixtures | REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the fixture registry built at compile time, private to fixtures.rs
-ambre-logic | src/fixtures.rs | crate::fixtures | canonical_dump() | ret | String	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | FROZEN_DIR | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/error.rs | crate::fixtures::error | FixtureError::Manifest.reason | field | String	free-text	free text: message, label, name or report
+ambre-logic | src/fixtures/error.rs | crate::fixtures::error | FixtureError::Stem.reason | field | String	free-text	the words that say why a file of the corpus tree carries no artifact stem
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | MANIFEST_EXT | const | &str	generic	generic byte/text API or codec
+ambre-logic | src/fixtures/registry.rs | crate::fixtures::registry | REGISTRY_LEN | const | usize	local	the length of a constant array, which stays a usize: the fixture registry built at compile time, private to fixtures.rs
+ambre-logic | src/fixtures/decode.rs | crate::fixtures::decode | canonical_dump() | ret | String	generic	generic byte/text API or codec
 ambre-logic | src/doc_state.rs | crate::doc_state | DocState::adopt_session() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/state.rs | crate::logic::runtime::state | HELD_EDITS_LIMIT | const | usize	math	count, size, limit, index or jitter local to an algorithm
 ambre-logic | src/state.rs | crate::state | Owed.layout | field | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1366,13 +1366,13 @@ ambre-logic | src/state.rs | crate::state | Owed.snapshot | field | bool	generic
 ambre-logic | src/persist_write.rs | crate::persist_write | PersistWrite<S,D>::is_write() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/doc_state.rs | crate::doc_state | authored_by() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/doc_state.rs | crate::doc_state | peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether the registry leaves a PeerID free for a session, selects no mode
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence.rs | crate::persistence | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
+ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
-ambre-logic | src/persistence.rs | crate::persistence | DbName.0 | field | &'a str	newtype-inner	DbName newtype
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
+ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call
 ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -2705,7 +2705,7 @@ ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly
 ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
-ambre-crdt | src/history.rs | crate::history | Chunk::is_empty() | ret | bool	generic	predicate
+ambre-crdt | src/history/chunk.rs | crate::history::chunk | Chunk::is_empty() | ret | bool	generic	predicate
 ambre-crdt | src/history/record.rs | crate::history::record | Mirror::nests() | ret | bool	generic	predicate
 ambre-crdt | src/history/list.rs | crate::history::list | SeqList::is_deleted() | ret | bool	generic	predicate
 ambre-crdt | src/history/shot.rs | crate::history::shot | Held::is() | ret | bool	generic	predicate
@@ -2897,8 +2897,8 @@ ambre-trame | src/ui/view/perf.rs | crate::ui::view::perf | PerfMark::name() | r
 ambre-trame | src/ui/view/perf.rs | crate::ui::view::perf | PerfMeasure::name() | ret | &'static str	newtype-inner	the name the browser Performance panel knows the measure by
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | field_of(key) | param | &str	foreign-api	the mark key a loro text delta reports; parsed into a HeaderField at once, the inverse of FieldMark
 ambre-prose | src/ui/probe.rs | crate::ui::probe | ProbeName::as_str() | ret | &'static str	newtype-inner	the enum's own word, the name performance.measure and performance.mark take, which the profiler shows
-ambre-core | src/unit.rs | crate::unit | PX_PER_MM | const | f32	math	a scalar multiplier: unit conversion factor, millimetres to pixels
-ambre-core | src/unit.rs | crate::unit | Radians::to_degrees() | ret | f64	newtype-inner	the angle unwrapped in degrees, for a writer whose format takes degrees
+ambre-core | src/unit/px.rs | crate::unit::px | PX_PER_MM | const | f32	math	a scalar multiplier: unit conversion factor, millimetres to pixels
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians::to_degrees() | ret | f64	newtype-inner	the angle unwrapped in degrees, for a writer whose format takes degrees
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineHeight::from_stored(value) | param | f32	generic	the stored number of the line height codec, a ratio or points by the mode beside it
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineHeight::stored_value() | ret | f32	generic	the stored number of the line height codec, a ratio or points by the mode beside it
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevel as TryFrom<u8>>::try_from(level) | param | u8	newtype-inner	HeadingLevel field, constructor or accessor
@@ -3151,9 +3151,9 @@ ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | SampleTag::byte
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | SampleTag::from_byte(byte) | param | u8	newtype-inner	byte codec of the private tag of a channel sample; an unknown byte reads as None
 ambre-draw | src/wheel.rs | crate::wheel | WheelAmount.0 | field | f64	newtype-inner	the inside of the wheel amount, a count of the delta's unit
 ambre-draw | src/wheel.rs | crate::wheel | WheelAmount::new(units) | param | f64	newtype-inner	the constructor of the wheel amount, from the DOM delta
-ambre-core | src/span.rs | crate::span | FrameRate.0 | field | f32	newtype-inner	the inside of the frame-rate newtype
-ambre-core | src/span.rs | crate::span | FrameRate::get() | ret | f32	newtype-inner	the rate unwrapped, for the status text that prints it
-ambre-core | src/span.rs | crate::span | FrameRate::new(per_second) | param | f32	newtype-inner	the constructor of the frame-rate newtype
+ambre-core | src/span/frame_rate.rs | crate::span::frame_rate | FrameRate.0 | field | f32	newtype-inner	the inside of the frame-rate newtype
+ambre-core | src/span/frame_rate.rs | crate::span::frame_rate | FrameRate::get() | ret | f32	newtype-inner	the rate unwrapped, for the status text that prints it
+ambre-core | src/span/frame_rate.rs | crate::span::frame_rate | FrameRate::new(per_second) | param | f32	newtype-inner	the constructor of the frame-rate newtype
 ambre-core | src/span/stored.rs | crate::span::stored | LamportStamp::get() | ret | u64	newtype-inner	the LamportStamp newtype unwrapped, for a caller outside its module
 ambre-core | src/span/stored.rs | crate::span::stored | LamportStamp::new(value) | param | u64	newtype-inner	the constructor of the LamportStamp newtype
 ambre-core | src/fixtures.rs | crate::fixtures | <Generator as crate::version::VersionKind>::Repr | assoc | u32	newtype-inner	the number a version of this space holds
@@ -3232,13 +3232,13 @@ ambre-core | src/space.rs | crate::space | <f32 as Float>::finite() | ret | bool
 ambre-core | src/space.rs | crate::space | <f64 as Float>::finite() | ret | bool	generic	predicate
 ambre-core | src/space.rs | crate::space | Rescale::scaled(factor) | param | f64	math	a scalar multiplier: the factor a length number is scaled by between two float spaces; the seal closes the source number to the scalar list
 ambre-core | src/space.rs | crate::space | Rescale::unscaled(factor) | param | f64	math	a scalar multiplier: the factor a length number is divided by between two float spaces; the seal closes the source number to the scalar list
-ambre-core | src/unit.rs | crate::unit | <Px<S> as Div<f32>>::div(divisor) | param | f32	math	a scalar multiplier: a bare factor a float length is scaled or divided by
-ambre-core | src/unit.rs | crate::unit | <Px<S> as Div<f64>>::div(divisor) | param | f64	math	a scalar multiplier: a bare factor a float length is scaled or divided by
-ambre-core | src/unit.rs | crate::unit | <Px<S> as Mul<f32>>::mul(factor) | param | f32	math	a scalar multiplier: a bare factor a float length is scaled or divided by
-ambre-core | src/unit.rs | crate::unit | <Px<S> as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor a float length is scaled or divided by
-ambre-core | src/unit.rs | crate::unit | <Px<S> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-core | src/unit.rs | crate::unit | Px<S>::is_finite() | ret | bool	generic	predicate
-ambre-core | src/unit.rs | crate::unit | Px<S>::unsigned_abs() | ret | u32	newtype-inner	the magnitude of a signed length, in the unsigned texel coordinate wgpu takes
+ambre-core | src/unit/px.rs | crate::unit::px | <Px<S> as Div<f32>>::div(divisor) | param | f32	math	a scalar multiplier: a bare factor a float length is scaled or divided by
+ambre-core | src/unit/px.rs | crate::unit::px | <Px<S> as Div<f64>>::div(divisor) | param | f64	math	a scalar multiplier: a bare factor a float length is scaled or divided by
+ambre-core | src/unit/px.rs | crate::unit::px | <Px<S> as Mul<f32>>::mul(factor) | param | f32	math	a scalar multiplier: a bare factor a float length is scaled or divided by
+ambre-core | src/unit/px.rs | crate::unit::px | <Px<S> as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor a float length is scaled or divided by
+ambre-core | src/unit/px.rs | crate::unit::px | <Px<S> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-core | src/unit/px.rs | crate::unit::px | Px<S>::is_finite() | ret | bool	generic	predicate
+ambre-core | src/unit/px.rs | crate::unit::px | Px<S>::unsigned_abs() | ret | u32	newtype-inner	the magnitude of a signed length, in the unsigned texel coordinate wgpu takes
 ambre-core | src/space.rs | crate::space | <CanvasCss as Space>::Repr | assoc | u32	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-core | src/validated.rs | crate::validated | <Validated<V> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/validated.rs | crate::validated | <V as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -3252,31 +3252,31 @@ ambre-core | src/validated.rs | crate::validated | Validated<V>::into_string() |
 ambre-core | src/validated.rs | crate::validated | Validated<V>::parse(text) | param | impl Into<String>	newtype-inner	Validated newtype, its text
 ambre-core | src/validated.rs | crate::validated | Validated<V>::new(text) | param | impl Into<String>	newtype-inner	Validated newtype, its text, through the door of a free rule that admits every text
 ambre-core | src/index/vec.rs | crate::index::vec | <IdxVec<A,T> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-core | src/index.rs | crate::index | <Span<A> as IntoIterator>::IntoIter | assoc | std::iter::Map<Range<u32>,fn(u32)->Pos<A>>	generic	the iterator the span chooses for IntoIterator: a range of the raw numbers mapped to positions, since Step is unstable
-ambre-core | src/index.rs | crate::index | Len.raw | field | u32	newtype-inner	the len's own number; the axis is a PhantomData
-ambre-core | src/index.rs | crate::index | Len<A>::get() | ret | u32	newtype-inner	the len's own number, for the call into a foreign API
-ambre-core | src/index.rs | crate::index | Len<A>::is_zero() | ret | bool	newtype-inner	a predicate on the len's own number
-ambre-core | src/index.rs | crate::index | Len<A>::new(value) | param | u32	newtype-inner	the len's own number
-ambre-core | src/index.rs | crate::index | Len<A>::of(len) | param | usize	newtype-inner	the len read from the usize length of a slice, held at the top
-ambre-core | src/index.rs | crate::index | Len<A>::to_usize() | ret | usize	newtype-inner	the len as the usize length a foreign API takes, held at the top
-ambre-core | src/index.rs | crate::index | Delta.raw | field | i64	newtype-inner	the difference's own number; the axis is a PhantomData
-ambre-core | src/index.rs | crate::index | Delta<A>::get() | ret | i64	newtype-inner	the difference's own number, for the call into a foreign API
-ambre-core | src/index.rs | crate::index | Delta<A>::is_negative() | ret | bool	newtype-inner	a predicate on the difference's own number
-ambre-core | src/index.rs | crate::index | Delta<A>::new(value) | param | i64	newtype-inner	the difference's own number
+ambre-core | src/index/span.rs | crate::index::span | <Span<A> as IntoIterator>::IntoIter | assoc | std::iter::Map<Range<u32>,fn(u32)->Pos<A>>	generic	the iterator the span chooses for IntoIterator: a range of the raw numbers mapped to positions, since Step is unstable
+ambre-core | src/index/len.rs | crate::index::len | Len.raw | field | u32	newtype-inner	the len's own number; the axis is a PhantomData
+ambre-core | src/index/len.rs | crate::index::len | Len<A>::get() | ret | u32	newtype-inner	the len's own number, for the call into a foreign API
+ambre-core | src/index/len.rs | crate::index::len | Len<A>::is_zero() | ret | bool	newtype-inner	a predicate on the len's own number
+ambre-core | src/index/len.rs | crate::index::len | Len<A>::new(value) | param | u32	newtype-inner	the len's own number
+ambre-core | src/index/len.rs | crate::index::len | Len<A>::of(len) | param | usize	newtype-inner	the len read from the usize length of a slice, held at the top
+ambre-core | src/index/len.rs | crate::index::len | Len<A>::to_usize() | ret | usize	newtype-inner	the len as the usize length a foreign API takes, held at the top
+ambre-core | src/index/delta.rs | crate::index::delta | Delta.raw | field | i64	newtype-inner	the difference's own number; the axis is a PhantomData
+ambre-core | src/index/delta.rs | crate::index::delta | Delta<A>::get() | ret | i64	newtype-inner	the difference's own number, for the call into a foreign API
+ambre-core | src/index/delta.rs | crate::index::delta | Delta<A>::is_negative() | ret | bool	newtype-inner	a predicate on the difference's own number
+ambre-core | src/index/delta.rs | crate::index::delta | Delta<A>::new(value) | param | i64	newtype-inner	the difference's own number
 ambre-core | src/index/vec.rs | crate::index::vec | IdxVec<A,T>::is_empty() | ret | bool	generic	predicate
-ambre-core | src/index.rs | crate::index | Pos.raw | field | u32	newtype-inner	the position's own number; the axis is a PhantomData
-ambre-core | src/index.rs | crate::index | Pos<A>::from_index(index) | param | usize	newtype-inner	the position read from the usize index a slice takes, None past 32 bits
-ambre-core | src/index.rs | crate::index | Pos<A>::from_usize(index) | param | usize	newtype-inner	the position read from the usize index a foreign API hands back, held at the top
-ambre-core | src/index.rs | crate::index | Pos<A>::get() | ret | u32	newtype-inner	the position's own number, for the call into a foreign API
-ambre-core | src/index.rs | crate::index | Pos<A>::new(value) | param | u32	newtype-inner	the position's own number
-ambre-core | src/index.rs | crate::index | Pos<A>::to_index() | ret | Option<usize>	newtype-inner	the position as the usize index a slice takes
-ambre-core | src/index.rs | crate::index | Pos<A>::to_usize() | ret | usize	newtype-inner	the position as the usize index a foreign API takes, held at the top
-ambre-core | src/index.rs | crate::index | Pos<A>::widen() | ret | i64	local	the position in the signed type of a difference, inside the module alone
-ambre-core | src/index.rs | crate::index | Span<A>::contains() | ret | bool	generic	predicate
-ambre-core | src/index.rs | crate::index | Span<A>::first_where(pred) | param | impl Fn(Pos<A>)->bool	generic	a monotone predicate over the positions of the span, which the search reads
-ambre-core | src/index.rs | crate::index | Span<A>::from_usize_range(range) | param | Range<usize>	generic	the range of slice indices a foreign API hands back, read into a span: the codec of a struct of two fields
-ambre-core | src/index.rs | crate::index | Span<A>::is_empty() | ret | bool	generic	predicate
-ambre-core | src/index.rs | crate::index | Span<A>::to_usize_range() | ret | Range<usize>	generic	the span as the range of slice indices a foreign API takes: the codec of a struct of two fields
+ambre-core | src/index/pos.rs | crate::index::pos | Pos.raw | field | u32	newtype-inner	the position's own number; the axis is a PhantomData
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::from_index(index) | param | usize	newtype-inner	the position read from the usize index a slice takes, None past 32 bits
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::from_usize(index) | param | usize	newtype-inner	the position read from the usize index a foreign API hands back, held at the top
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::get() | ret | u32	newtype-inner	the position's own number, for the call into a foreign API
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::new(value) | param | u32	newtype-inner	the position's own number
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::to_index() | ret | Option<usize>	newtype-inner	the position as the usize index a slice takes
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::to_usize() | ret | usize	newtype-inner	the position as the usize index a foreign API takes, held at the top
+ambre-core | src/index/pos.rs | crate::index::pos | Pos<A>::widen() | ret | i64	local	the position in the signed type of a difference, inside the module alone
+ambre-core | src/index/span.rs | crate::index::span | Span<A>::contains() | ret | bool	generic	predicate
+ambre-core | src/index/span.rs | crate::index::span | Span<A>::first_where(pred) | param | impl Fn(Pos<A>)->bool	generic	a monotone predicate over the positions of the span, which the search reads
+ambre-core | src/index/span.rs | crate::index::span | Span<A>::from_usize_range(range) | param | Range<usize>	generic	the range of slice indices a foreign API hands back, read into a span: the codec of a struct of two fields
+ambre-core | src/index/span.rs | crate::index::span | Span<A>::is_empty() | ret | bool	generic	predicate
+ambre-core | src/index/span.rs | crate::index::span | Span<A>::to_usize_range() | ret | Range<usize>	generic	the span as the range of slice indices a foreign API takes: the codec of a struct of two fields
 ambre-canvas | src/space.rs | crate::space | <FineDevice as Space>::Repr | assoc | f64	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-canvas | src/space.rs | crate::space | <Model as Space>::Repr | assoc | f64	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-canvas | src/space.rs | crate::space | <ParleyHundredths as Space>::Repr | assoc | u32	newtype-inner	the number a length of this pixel space holds, the inside of Px
@@ -3288,19 +3288,19 @@ ambre-canvas | src/space.rs | crate::space | <RasterKey as Space>::Repr | assoc 
 ambre-canvas | src/space.rs | crate::space | <Parley as Space>::Repr | assoc | f32	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-canvas | src/space.rs | crate::space | <TokenCss as Space>::Repr | assoc | u32	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-canvas | src/space.rs | crate::space | <WholeParley as Space>::Repr | assoc | u16	newtype-inner	the number a length of this pixel space holds, the inside of Px
-ambre-core | src/span.rs | crate::span | <Ms as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
-ambre-core | src/span.rs | crate::span | <Ms as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <Sec as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
-ambre-core | src/span.rs | crate::span | <Sec as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <Ns as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
-ambre-core | src/span.rs | crate::span | <Ns as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <FracMs as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
-ambre-core | src/span.rs | crate::span | <FracMs as TimeUnit>::Repr | assoc | f64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <Day as TimeUnit>::Repr | assoc | i64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <FracDay as TimeUnit>::Repr | assoc | f64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
-ambre-core | src/span.rs | crate::span | <Months as TimeUnit>::Repr | assoc | i64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan
+ambre-core | src/span/units.rs | crate::span::units | <Ms as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
+ambre-core | src/span/units.rs | crate::span::units | <Ms as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <Sec as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
+ambre-core | src/span/units.rs | crate::span::units | <Sec as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <Ns as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
+ambre-core | src/span/units.rs | crate::span::units | <Ns as TimeUnit>::Repr | assoc | u64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <FracMs as ClockUnit>::PER_SECOND | const | u64	math	a scalar multiplier: unit conversion factor, ticks of the unit in one second
+ambre-core | src/span/units.rs | crate::span::units | <FracMs as TimeUnit>::Repr | assoc | f64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <Day as TimeUnit>::Repr | assoc | i64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <FracDay as TimeUnit>::Repr | assoc | f64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan and Instant
+ambre-core | src/span/units.rs | crate::span::units | <Months as TimeUnit>::Repr | assoc | i64	newtype-inner	the number a span of this unit holds, the inside of TimeSpan
 ambre-core | src/span/instant.rs | crate::span::instant | <Instant<C> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-core | src/span.rs | crate::span | <TimeSpan<U> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-core | src/span/time_span.rs | crate::span::time_span | <TimeSpan<U> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/span/stored.rs | crate::span::stored | <Instant<C> as StoredAsI64>::from_stored_count(count) | param | u64	newtype-inner	the whole count an instant holds, read back by the shared store conversion
 ambre-core | src/span/stored.rs | crate::span::stored | <Instant<C> as StoredAsI64>::stored_count() | ret | u64	newtype-inner	the whole count an instant holds, for the shared store conversion
 ambre-core | src/span/stored.rs | crate::span::stored | <LamportStamp as StoredAsI64>::from_stored_count(count) | param | u64	newtype-inner	the count a stamp holds, read back by the shared store conversion
@@ -3309,14 +3309,14 @@ ambre-core | src/span/stored.rs | crate::span::stored | StoredAsI64::from_stored
 ambre-core | src/span/stored.rs | crate::span::stored | StoredAsI64::stored_count() | ret | u64	generic	the unsigned count of any implementor, which the trait turns into its store spelling
 ambre-core | src/span/stored.rs | crate::span::stored | StoredAsI64::from_i64(stored) | param | i64	generic	the store codec of any implementor: the i64 a CRDT or a Postgres BIGINT holds, having no unsigned integer
 ambre-core | src/span/stored.rs | crate::span::stored | StoredAsI64::to_i64_saturating() | ret | i64	generic	the store codec of any implementor: the i64 a CRDT or a Postgres BIGINT holds, having no unsigned integer
-ambre-core | src/span.rs | crate::span | <TimeSpan<FracMs> as Div<f64>>::div(divisor) | param | f64	math	a scalar multiplier: a bare factor a float span is scaled or divided by
-ambre-core | src/span.rs | crate::span | <TimeSpan<FracMs> as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor a float span is scaled or divided by
-ambre-core | src/span.rs | crate::span | <TimeSpan<FracMs> as Div>::Output | assoc | f64	math	a scalar multiplier: the bare ratio of two spans
-ambre-core | src/span.rs | crate::span | <TimeSpan<FracMs> as Div>::div() | ret | f64	math	a scalar multiplier: the bare ratio of two spans
-ambre-core | src/span.rs | crate::span | TimeSpan<FracMs>::is_finite() | ret | bool	generic	predicate
-ambre-core | src/span.rs | crate::span | TimeSpan<Ms>::to_timer_i32() | ret | i32	foreign-api	the span as the i32 of milliseconds a browser timer takes
-ambre-core | src/span.rs | crate::span | TimeSpan<Ns>::from_mean(mean) | param | f64	foreign-api	the mean in nanoseconds that the bench harness measures as a float
-ambre-core | src/span.rs | crate::span | TimeSpan<U>::times(n) | param | u64	math	a scalar multiplier: the whole factor a span is repeated by, not a span
+ambre-core | src/span/time_span.rs | crate::span::time_span | <TimeSpan<FracMs> as Div<f64>>::div(divisor) | param | f64	math	a scalar multiplier: a bare factor a float span is scaled or divided by
+ambre-core | src/span/time_span.rs | crate::span::time_span | <TimeSpan<FracMs> as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor a float span is scaled or divided by
+ambre-core | src/span/time_span.rs | crate::span::time_span | <TimeSpan<FracMs> as Div>::Output | assoc | f64	math	a scalar multiplier: the bare ratio of two spans
+ambre-core | src/span/time_span.rs | crate::span::time_span | <TimeSpan<FracMs> as Div>::div() | ret | f64	math	a scalar multiplier: the bare ratio of two spans
+ambre-core | src/span/time_span.rs | crate::span::time_span | TimeSpan<FracMs>::is_finite() | ret | bool	generic	predicate
+ambre-core | src/span/time_span.rs | crate::span::time_span | TimeSpan<Ms>::to_timer_i32() | ret | i32	foreign-api	the span as the i32 of milliseconds a browser timer takes
+ambre-core | src/span/time_span.rs | crate::span::time_span | TimeSpan<Ns>::from_mean(mean) | param | f64	foreign-api	the mean in nanoseconds that the bench harness measures as a float
+ambre-core | src/span/time_span.rs | crate::span::time_span | TimeSpan<U>::times(n) | param | u64	math	a scalar multiplier: the whole factor a span is repeated by, not a span
 ambre-core | src/space.rs | crate::space | <Board as Space>::Repr | assoc | f64	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-core | src/space.rs | crate::space | <StoredBoard as Space>::Repr | assoc | f32	newtype-inner	the number a length of this pixel space holds, the inside of Px
 ambre-core | src/unit/print.rs | crate::unit::print | <Mm as PrintUnit>::DOC_PX | const | f32	math	a scalar multiplier: unit conversion factor, document pixels per millimetre
@@ -3331,16 +3331,16 @@ ambre-core | src/unit/print.rs | crate::unit::print | PrintLength<U>::get() | re
 ambre-core | src/unit/print.rs | crate::unit::print | PrintLength<U>::new(value) | param | f32	newtype-inner	the number of units a print length wraps
 ambre-core | src/unit/print.rs | crate::unit::print | PrintLength<U>::narrowed(value) | param | f64	newtype-inner	the constructor of PrintLength from the f64 a geometry crate computes a length in
 ambre-core | src/unit/print.rs | crate::unit::print | PrintLength<U>::is_finite() | ret | bool	generic	predicate
-ambre-core | src/unit.rs | crate::unit | <Radians as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor an angle is scaled by
-ambre-core | src/unit.rs | crate::unit | Radians.0 | field | f64	newtype-inner	the number of radians an angle holds
-ambre-core | src/unit.rs | crate::unit | Radians::get() | ret | f64	newtype-inner	the number of radians, for a foreign API that takes the float
-ambre-core | src/unit.rs | crate::unit | Radians::new(value) | param | f64	newtype-inner	the number of radians an angle wraps
-ambre-core | src/unit.rs | crate::unit | Radians::is_finite() | ret | bool	generic	predicate
-ambre-core | src/unit.rs | crate::unit | <ViewSpeed as Mul<f32>>::mul(factor) | param | f32	math	a scalar multiplier: a decay or blend weight the speed is multiplied by
-ambre-core | src/unit.rs | crate::unit | Vector<ViewSpeed>::scaled(factor) | param | f32	math	a scalar multiplier: a decay or blend weight the velocity is multiplied by
-ambre-core | src/unit.rs | crate::unit | ViewSpeed.0 | field | f32	newtype-inner	the number of view pixels per millisecond a speed holds
-ambre-core | src/unit.rs | crate::unit | ViewSpeed::get() | ret | f32	newtype-inner	the number of view pixels per millisecond, for a foreign API that takes the float
-ambre-core | src/unit.rs | crate::unit | ViewSpeed::new(value) | param | f32	newtype-inner	the number of view pixels per millisecond a speed wraps
+ambre-core | src/unit/radians.rs | crate::unit::radians | <Radians as Mul<f64>>::mul(factor) | param | f64	math	a scalar multiplier: a bare factor an angle is scaled by
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians.0 | field | f64	newtype-inner	the number of radians an angle holds
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians::get() | ret | f64	newtype-inner	the number of radians, for a foreign API that takes the float
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians::new(value) | param | f64	newtype-inner	the number of radians an angle wraps
+ambre-core | src/unit/radians.rs | crate::unit::radians | Radians::is_finite() | ret | bool	generic	predicate
+ambre-core | src/unit/px.rs | crate::unit::px | <ViewSpeed as Mul<f32>>::mul(factor) | param | f32	math	a scalar multiplier: a decay or blend weight the speed is multiplied by
+ambre-core | src/unit/geometry.rs | crate::unit::geometry | Vector<ViewSpeed>::scaled(factor) | param | f32	math	a scalar multiplier: a decay or blend weight the velocity is multiplied by
+ambre-core | src/unit/px.rs | crate::unit::px | ViewSpeed.0 | field | f32	newtype-inner	the number of view pixels per millisecond a speed holds
+ambre-core | src/unit/px.rs | crate::unit::px | ViewSpeed::get() | ret | f32	newtype-inner	the number of view pixels per millisecond, for a foreign API that takes the float
+ambre-core | src/unit/px.rs | crate::unit::px | ViewSpeed::new(value) | param | f32	newtype-inner	the number of view pixels per millisecond a speed wraps
 ambre-core | src/id.rs | crate::id | <CondFormat as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-core | src/id.rs | crate::id | <FilterView as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-core | src/id.rs | crate::id | <Id<E> as std::borrow::Borrow<str>>::borrow() | ret | &str	newtype-inner	the inner text of a text Id, lent through Borrow
@@ -3602,7 +3602,7 @@ ambre-core | src/status.rs | crate::status | RefusalCode::WORDS | const | &'stat
 ambre-core | src/status.rs | crate::status | RefusalCode::as_str() | ret | &'static str	newtype-inner	the word of the fieldless enum, its own spelling, written by closed_words!
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-logic | src/persistence.rs | crate::persistence | IdbKey::fresh_delta::NEXT | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::fresh_delta::NEXT | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.lamport | field | Lamport	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.start | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-crdt | src/ledger.rs | crate::ledger | SeqLedger.ends | field | BTreeMap<Seq<Relay>,Option<(PeerID,Counter)>>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
@@ -3630,54 +3630,54 @@ ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | 
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_field() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_literal() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | claim() | ret | Result<(),String>	free-text	the refusal a reviewer reads beside the key
-ambre-primitives | src/boundaries.rs | crate::boundaries | ANCHORS | const | &[(&str,&str)]	generic	each file a boundary of the driver closes, matched against the files the compiles read, and the rows it holds, printed in a refusal
-ambre-primitives | src/boundaries.rs | crate::boundaries | APP_CRATES | const | &[&str]	generic	the package names a shared control's style type could come from, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | CLIENT | const | &str	generic	the package name of the launcher, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | CLIENT_CORE | const | &str	generic	the package name of the client-only core crate, matched against the graph cargo metadata resolves; the gate links no ambre-core, so no family holds it
-ambre-primitives | src/boundaries.rs | crate::boundaries | C_CRYPTO | const | &[&str]	generic	the package names of the C cryptography libraries, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | Declared.features | field | Vec<String>	generic	the feature names a dependency entry turns on, as cargo metadata writes them
-ambre-primitives | src/boundaries.rs | crate::boundaries | Declared.kind | field | Option<String>	generic	the dependency kind as cargo metadata writes it: none, dev or build, compared once
-ambre-primitives | src/boundaries.rs | crate::boundaries | Declared.name | field | String	generic	the package name a dependency entry takes, as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | FIXTURES | const | &str	generic	the feature name of the fixture machinery, matched against the features cargo metadata lists
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph.edges | field | BTreeMap<String,Vec<(String,bool)>>	generic	each resolved edge by package id, and whether cargo metadata lists it as a normal dependency
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph.members | field | Vec<String>	generic	the package ids of the workspace members, as cargo metadata writes them
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph.packages | field | BTreeMap<String,Package>	generic	each package by the id cargo metadata gives it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph.root | field | String	generic	the path of the root manifest, read back as TOML
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::closure() | ret | BTreeSet<String>	generic	the package ids a walk of the graph reaches
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::closure(from) | param | &[&str]	generic	the package ids a walk of the graph starts from
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::direct() | ret | Vec<&str>	generic	the package ids of the direct dependencies cargo resolved
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::direct(id) | param | &str	generic	a package id as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::member() | ret | Option<&str>	generic	the package id of a workspace member, as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::member(name) | param | &str	generic	a package name as cargo metadata spells it, matched against the graph; the gate links no ambre-core, so no family holds it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::name() | ret | &'a str	generic	the package name cargo metadata gives an id, printed in a refusal or matched against a list
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::name(id) | param | &'a str	generic	a package id as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::parse() | ret | Result<Self,String>	free-text	the error of a metadata the check cannot read, printed to the terminal
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::parse(text) | param | &str	generic	the JSON text cargo metadata prints
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::reached() | ret | Vec<(&'a str,&'a str)>	generic	the package names of each edge into a refused package, printed in a refusal
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::reached(closure) | param | &'a BTreeSet<String>	generic	the package ids a walk of the graph reached
-ambre-primitives | src/boundaries.rs | crate::boundaries | Graph::reached(names) | param | &[&str]	generic	the package names a walk must not reach
-ambre-primitives | src/boundaries.rs | crate::boundaries | ICU_LOGGING | const | &str	generic	the feature name that sends ICU warnings to the log facade, matched against the features cargo metadata lists
-ambre-primitives | src/boundaries.rs | crate::boundaries | ICU_PROVIDER | const | &str	generic	the package name of the ICU data provider, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | LAUNCHER_LIB | const | &str	generic	the path of the launcher's relay file, matched against the position a fact record carries
-ambre-primitives | src/boundaries.rs | crate::boundaries | NETWORK_CRATES | const | &[&str]	generic	the package names a network call may leave from, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | RELAY_SIDE | const | &[&str]	generic	the package names of the relay, the wire and the SFU, matched against the graph cargo metadata resolves; the gate links no ambre-core, so no family holds it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Package.crate_types | field | Vec<String>	generic	the crate types of each target, as cargo metadata writes them
-ambre-primitives | src/boundaries.rs | crate::boundaries | Package.features | field | BTreeMap<String,Vec<String>>	generic	the feature table of a package, as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | Package.manifest | field | String	generic	the path of the manifest, printed in a refusal and read back as TOML
-ambre-primitives | src/boundaries.rs | crate::boundaries | Package.name | field | String	generic	the package name, as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | RENDER_OR_TOOLKIT | const | &[&str]	generic	the package names of the render runtime and the toolkit, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | SYNC_UNREACHABLE | const | &[&str]	generic	the package names the Sync worker must not link, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | TRANSPORT_CRATES | const | &[&str]	generic	the package names of the transport crates, matched against the graph cargo metadata resolves
-ambre-primitives | src/boundaries.rs | crate::boundaries | WIRE | const | &str	generic	the package directory of the protocol crate, matched against the declaration records of the driver
-ambre-primitives | src/boundaries.rs | crate::boundaries | WIRE_READERS | const | &[&str]	generic	the package directories of the worker and the relay, matched against the declaration records of the driver
-ambre-primitives | src/boundaries.rs | crate::boundaries | at(key) | param | &str	generic	the key of a JSON object cargo metadata prints
-ambre-primitives | src/boundaries.rs | crate::boundaries | fixture_entry() | ret | bool	generic	a predicate over one entry of a feature table
-ambre-primitives | src/boundaries.rs | crate::boundaries | fixture_entry(entry) | param | &str	generic	one entry of a feature table, as cargo metadata writes it
-ambre-primitives | src/boundaries.rs | crate::boundaries | manifests() | ret | Vec<String>	free-text	error messages printed to the terminal
-ambre-primitives | src/boundaries.rs | crate::boundaries | manifests(read) | param | &dyn Fn(&str)->Option<String>	generic	reads a manifest by its path, and hands back its text
-ambre-primitives | src/boundaries.rs | crate::boundaries | metadata() | ret | Result<String,String>	generic	the JSON text cargo metadata prints, or the error message printed to the terminal
-ambre-primitives | src/boundaries.rs | crate::boundaries | wire() | ret | Vec<String>	free-text	error messages printed to the terminal
-ambre-primitives | src/boundaries.rs | crate::boundaries | wiring() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | ANCHORS | const | &[(&str,&str)]	generic	each file a boundary of the driver closes, matched against the files the compiles read, and the rows it holds, printed in a refusal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | APP_CRATES | const | &[&str]	generic	the package names a shared control's style type could come from, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | CLIENT | const | &str	generic	the package name of the launcher, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | CLIENT_CORE | const | &str	generic	the package name of the client-only core crate, matched against the graph cargo metadata resolves; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | C_CRYPTO | const | &[&str]	generic	the package names of the C cryptography libraries, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Declared.features | field | Vec<String>	generic	the feature names a dependency entry turns on, as cargo metadata writes them
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Declared.kind | field | Option<String>	generic	the dependency kind as cargo metadata writes it: none, dev or build, compared once
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Declared.name | field | String	generic	the package name a dependency entry takes, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | FIXTURES | const | &str	generic	the feature name of the fixture machinery, matched against the features cargo metadata lists
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph.edges | field | BTreeMap<String,Vec<(String,bool)>>	generic	each resolved edge by package id, and whether cargo metadata lists it as a normal dependency
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph.members | field | Vec<String>	generic	the package ids of the workspace members, as cargo metadata writes them
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph.packages | field | BTreeMap<String,Package>	generic	each package by the id cargo metadata gives it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph.root | field | String	generic	the path of the root manifest, read back as TOML
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::closure() | ret | BTreeSet<String>	generic	the package ids a walk of the graph reaches
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::closure(from) | param | &[&str]	generic	the package ids a walk of the graph starts from
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::direct() | ret | Vec<&str>	generic	the package ids of the direct dependencies cargo resolved
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::direct(id) | param | &str	generic	a package id as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::member() | ret | Option<&str>	generic	the package id of a workspace member, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::member(name) | param | &str	generic	a package name as cargo metadata spells it, matched against the graph; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::name() | ret | &'a str	generic	the package name cargo metadata gives an id, printed in a refusal or matched against a list
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::name(id) | param | &'a str	generic	a package id as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::parse() | ret | Result<Self,String>	free-text	the error of a metadata the check cannot read, printed to the terminal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::parse(text) | param | &str	generic	the JSON text cargo metadata prints
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::reached() | ret | Vec<(&'a str,&'a str)>	generic	the package names of each edge into a refused package, printed in a refusal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::reached(closure) | param | &'a BTreeSet<String>	generic	the package ids a walk of the graph reached
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::reached(names) | param | &[&str]	generic	the package names a walk must not reach
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | ICU_LOGGING | const | &str	generic	the feature name that sends ICU warnings to the log facade, matched against the features cargo metadata lists
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | ICU_PROVIDER | const | &str	generic	the package name of the ICU data provider, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | LAUNCHER_LIB | const | &str	generic	the path of the launcher's relay file, matched against the position a fact record carries
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | NETWORK_CRATES | const | &[&str]	generic	the package names a network call may leave from, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | RELAY_SIDE | const | &[&str]	generic	the package names of the relay, the wire and the SFU, matched against the graph cargo metadata resolves; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Package.crate_types | field | Vec<String>	generic	the crate types of each target, as cargo metadata writes them
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Package.features | field | BTreeMap<String,Vec<String>>	generic	the feature table of a package, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Package.manifest | field | String	generic	the path of the manifest, printed in a refusal and read back as TOML
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Package.name | field | String	generic	the package name, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | RENDER_OR_TOOLKIT | const | &[&str]	generic	the package names of the render runtime and the toolkit, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | SYNC_UNREACHABLE | const | &[&str]	generic	the package names the Sync worker must not link, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | TRANSPORT_CRATES | const | &[&str]	generic	the package names of the transport crates, matched against the graph cargo metadata resolves
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | WIRE | const | &str	generic	the package directory of the protocol crate, matched against the declaration records of the driver
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | WIRE_READERS | const | &[&str]	generic	the package directories of the worker and the relay, matched against the declaration records of the driver
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | at(key) | param | &str	generic	the key of a JSON object cargo metadata prints
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | fixture_entry() | ret | bool	generic	a predicate over one entry of a feature table
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | fixture_entry(entry) | param | &str	generic	one entry of a feature table, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | manifests() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | manifests(read) | param | &dyn Fn(&str)->Option<String>	generic	reads a manifest by its path, and hands back its text
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | metadata() | ret | Result<String,String>	generic	the JSON text cargo metadata prints, or the error message printed to the terminal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | wire() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | wiring() | ret | Vec<String>	free-text	error messages printed to the terminal
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | CRYPTO | const | &str	generic	the package name of the crypto crate, matched against the dependencies cargo metadata lists
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | CRYPTO_FIXTURES | const | &str	generic	the package name of the Logic crate, matched against the graph cargo metadata resolves
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | CRYPTO_HOLDERS | const | &[&str]	generic	the package names that hold the keys, matched against the graph cargo metadata resolves
@@ -3961,7 +3961,7 @@ ambre-convert | src/engine/dispatch.rs | crate::engine::dispatch | write_csv(rec
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk.ids | field | BTreeMap<&'v str,Pos<BoardNode>>	local	the node each Figma id of the file landed as, read by the private connector pass alone; the id is the file's own spelling and never leaves the reader
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk<'_,'v>::children(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | FigmaWalk<'_,'v>::node(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
-ambre-convert | src/engine/board.rs | crate::engine::board | MAX_DEPTH | const | usize	local	the deepest node the private walk enters, compared with its own depth alone
+ambre-convert | src/engine/board/read.rs | crate::engine::board::read | MAX_DEPTH | const | usize	local	the deepest node the private walk enters, compared with its own depth alone
 ambre-convert | src/engine/board/miro.rs | crate::engine::board::miro | corner_of(parents) | param | &[Option<usize>]	local	the rank of each Miro item's parent in the private list of items, read by the corner pass alone
 ambre-convert | src/engine/board/miro.rs | crate::engine::board::miro | corner_of(rank) | param | usize	local	the rank of one Miro item in the private list of items, read by the corner pass alone
 ambre-convert | src/engine/board/figma.rs | crate::engine::board::figma | figma_link(ids) | param | &BTreeMap<&str,Pos<BoardNode>>	local	the node each Figma id landed as, the map the private walk built, read here to resolve a connector end
@@ -4038,13 +4038,13 @@ ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | tag_marks(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the allowlist
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | Change::Set.1 | field | MarkValue	free-text	the value a pasted mark takes, in the spelling the document stores: a colour, a size, a link or a family
 ambre-convert | src/engine/prose/html_read/state.rs | crate::engine::prose::html_read::state | Frame.restore | field | Vec<(MarkRoot,Option<MarkValue>)>	free-text	the mark values an element's close puts back, each in the spelling the document stores
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | MarkRoot::as_str() | ret | &'static str	foreign-api	the key Prose's mark registry declares for a mark, which the blocks of a copy carry as text
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | MarkValue | alias | String	free-text	a mark value in the spelling the document stores, which Prose's paste checks again
+ambre-convert | src/engine/prose/html_read/mark_root.rs | crate::engine::prose::html_read::mark_root | MarkRoot::as_str() | ret | &'static str	foreign-api	the key Prose's mark registry declares for a mark, which the blocks of a copy carry as text
+ambre-convert | src/engine/prose/html_read/mark_root.rs | crate::engine::prose::html_read::mark_root | MarkValue | alias | String	free-text	a mark value in the spelling the document stores, which Prose's paste checks again
 ambre-convert | src/engine/prose/html_read/state.rs | crate::engine::prose::html_read::state | Reader.marks | field | BTreeMap<MarkKey,MarkValue>	free-text	the marks in force at the walk's place, each in the spelling the document stores
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | canonical_color() | ret | String	free-text	a colour in the one spelling Prose's mark grammar stores
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | canonical_color() | ret | String	free-text	a colour in the one spelling Prose's mark grammar stores
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | font_family() | ret | Option<MarkValue>	free-text	the first family a pasted font stack names
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | parse_hex(digits) | param | &str	foreign-api	the hexadecimal digits of a CSS colour, six or eight
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | pasted_size() | ret | Option<String>	free-text	a pasted size in the spelling Prose's mark grammar stores
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | parse_hex(digits) | param | &str	foreign-api	the hexadecimal digits of a CSS colour, six or eight
+ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::html_read::values | pasted_size() | ret | Option<String>	free-text	a pasted size in the spelling Prose's mark grammar stores
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | element(tag) | param | &str	generic	the HTML element name a copy writes, spelled from the block kind
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | is_own() | ret | bool	generic	whether the clipboard bytes hold a payload this application wrote
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
@@ -4066,25 +4066,25 @@ ambre-pptx | src/model.rs | crate::model | Slide.name | field | String	free-text
 ambre-pptx | src/model.rs | crate::model | Slide.notes | field | String	free-text	the speaker notes of a slide, as the user typed them
 ambre-pptx | src/model.rs | crate::model | TextBody.text | field | String	free-text	the text a shape holds, as the user typed it
 ambre-pptx | src/model.rs | crate::model | TextBody.typeface | field | String	free-text	the name of a font face, as a reader of the file looks it up
-ambre-pptx | src/pml.rs | crate::pml | APP_XML | const | &str	free-text	a whole markup document: the extended properties part
-ambre-pptx | src/pml.rs | crate::pml | CORE_XML | const | &str	free-text	a whole markup document: the core properties part
-ambre-pptx | src/pml.rs | crate::pml | CT_PML | const | &str	generic	the prefix of every PresentationML content type, which ECMA-376 fixes
-ambre-pptx | src/pml.rs | crate::pml | EMU_PER_PT | const | f64	math	a scalar multiplier: the English Metric Units in one point
-ambre-pptx | src/pml.rs | crate::pml | LAYOUT_XML | const | &str	free-text	a whole markup document: the blank slide layout
-ambre-pptx | src/pml.rs | crate::pml | MASTER_XML | const | &str	free-text	a whole markup document: the slide master
-ambre-pptx | src/pml.rs | crate::pml | NOTES_MASTER_XML | const | &str	free-text	a whole markup document: the notes master
-ambre-pptx | src/pml.rs | crate::pml | NS_A | const | &str	generic	the DrawingML namespace, which ECMA-376 fixes and every reader matches
-ambre-pptx | src/pml.rs | crate::pml | NS_P | const | &str	generic	the PresentationML namespace, which ECMA-376 fixes and every reader matches
-ambre-pptx | src/pml.rs | crate::pml | NS_R | const | &str	generic	the namespace of a relationship id an element cites, which ECMA-376 fixes
-ambre-pptx | src/pml.rs | crate::pml | PNG_SIGNATURE | const | [u8;8]	generic	the byte signature a PNG file opens on, which the PNG specification fixes
-ambre-pptx | src/pml.rs | crate::pml | PRES_PROPS_XML | const | &str	free-text	a whole markup document: the presentation properties
-ambre-pptx | src/pml.rs | crate::pml | TABLE_STYLES_XML | const | &str	free-text	a whole markup document: the table styles part
-ambre-pptx | src/pml.rs | crate::pml | THEME_XML | const | &str	free-text	a whole markup document: the theme
-ambre-pptx | src/pml.rs | crate::pml | VIEW_PROPS_XML | const | &str	free-text	a whole markup document: the view properties
-ambre-pptx | src/pml.rs | crate::pml | emu() | ret | String	generic	the codec of a print length into the whole English Metric Units a DrawingML attribute holds
-ambre-pptx | src/pml.rs | crate::pml | notes_xml(notes) | param | &str	free-text	the speaker notes of a slide, as the user typed them
-ambre-pptx | src/pml.rs | crate::pml | part(path) | param | &str	generic	the raw text a rule checks at the door of a validated part name
-ambre-pptx | src/pml.rs | crate::pml | pml_type(kind) | param | &str	generic	the name of a part kind ECMA-376 fixes, before its content type prefix
+ambre-pptx | src/pml/package.rs | crate::pml::package | APP_XML | const | &str	free-text	a whole markup document: the extended properties part
+ambre-pptx | src/pml/package.rs | crate::pml::package | CORE_XML | const | &str	free-text	a whole markup document: the core properties part
+ambre-pptx | src/pml/names.rs | crate::pml::names | CT_PML | const | &str	generic	the prefix of every PresentationML content type, which ECMA-376 fixes
+ambre-pptx | src/pml/units.rs | crate::pml::units | EMU_PER_PT | const | f64	math	a scalar multiplier: the English Metric Units in one point
+ambre-pptx | src/pml/package.rs | crate::pml::package | LAYOUT_XML | const | &str	free-text	a whole markup document: the blank slide layout
+ambre-pptx | src/pml/package.rs | crate::pml::package | MASTER_XML | const | &str	free-text	a whole markup document: the slide master
+ambre-pptx | src/pml/package.rs | crate::pml::package | NOTES_MASTER_XML | const | &str	free-text	a whole markup document: the notes master
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_A | const | &str	generic	the DrawingML namespace, which ECMA-376 fixes and every reader matches
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_P | const | &str	generic	the PresentationML namespace, which ECMA-376 fixes and every reader matches
+ambre-pptx | src/pml/names.rs | crate::pml::names | NS_R | const | &str	generic	the namespace of a relationship id an element cites, which ECMA-376 fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | PNG_SIGNATURE | const | [u8;8]	generic	the byte signature a PNG file opens on, which the PNG specification fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | PRES_PROPS_XML | const | &str	free-text	a whole markup document: the presentation properties
+ambre-pptx | src/pml/package.rs | crate::pml::package | TABLE_STYLES_XML | const | &str	free-text	a whole markup document: the table styles part
+ambre-pptx | src/pml/package.rs | crate::pml::package | THEME_XML | const | &str	free-text	a whole markup document: the theme
+ambre-pptx | src/pml/package.rs | crate::pml::package | VIEW_PROPS_XML | const | &str	free-text	a whole markup document: the view properties
+ambre-pptx | src/pml/units.rs | crate::pml::units | emu() | ret | String	generic	the codec of a print length into the whole English Metric Units a DrawingML attribute holds
+ambre-pptx | src/pml/presentation.rs | crate::pml::presentation | notes_xml(notes) | param | &str	free-text	the speaker notes of a slide, as the user typed them
+ambre-pptx | src/pml/names.rs | crate::pml::names | part(path) | param | &str	generic	the raw text a rule checks at the door of a validated part name
+ambre-pptx | src/pml/names.rs | crate::pml::names | pml_type(kind) | param | &str	generic	the name of a part kind ECMA-376 fixes, before its content type prefix
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | rotation() | ret | Option<String>	generic	the codec of an angle into the 60 000ths of a degree a DrawingML attribute holds
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | run_attributes() | ret | Vec<(&'static str,&'a str)>	generic	the attributes of a text run, each a name and its value as the markup spells them
 ambre-pptx | src/pml/slide.rs | crate::pml::slide | run_attributes(size) | param | &'a str	generic	the codec of a text size into the hundredths of a point a run attribute holds
@@ -4101,9 +4101,9 @@ ambre-pptx | src/xml.rs | crate::xml | element(attributes) | param | &[(&str,&st
 ambre-pptx | src/xml.rs | crate::xml | element(name) | param | &'a str	generic	an element name, which ECMA-376 fixes
 ambre-pptx | src/xml.rs | crate::xml | xml_chars() | ret | Cow<'_,str>	free-text	a text without the characters XML 1.0 forbids
 ambre-pptx | src/xml.rs | crate::xml | xml_chars(text) | param | &str	free-text	a text the user typed, which may hold a character XML 1.0 forbids
-ambre-pptx | src/pml.rs | crate::pml | THEME_TYPE | const | &str	foreign-api	the content type of a theme part, which ECMA-376 fixes and the package layer writes as text
-ambre-pptx | src/pml.rs | crate::pml | pml_type() | ret | String	foreign-api	a PresentationML content type, which the package layer writes as text
-ambre-pptx | src/pml.rs | crate::pml | rel_kind(kind) | param | &str	generic	the name of a presentation property part, which picks its relationship type
+ambre-pptx | src/pml/names.rs | crate::pml::names | THEME_TYPE | const | &str	foreign-api	the content type of a theme part, which ECMA-376 fixes and the package layer writes as text
+ambre-pptx | src/pml/names.rs | crate::pml::names | pml_type() | ret | String	foreign-api	a PresentationML content type, which the package layer writes as text
+ambre-pptx | src/pml/names.rs | crate::pml::names | rel_kind(kind) | param | &str	generic	the name of a presentation property part, which picks its relationship type
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | Fit.scale | field | f64	math	a scalar multiplier: the factor from world units to points on a slide
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxConnector.caption | field | String	free-text	the caption on a connector, as the user typed it
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxSlideSource.name | field | String	free-text	the title of a frame, as the user typed it
@@ -4211,22 +4211,22 @@ ambre-xlsx | src/read/sheet.rs | crate::read::sheet | shifted() | ret | String	g
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | shifted(master) | param | &str	generic	the text of the f element that masters a shared formula
 ambre-xlsx | src/report.rs | crate::report | Report::is_lossless() | ret | bool	generic	predicate result
 ambre-xlsx | src/report.rs | crate::report | XlsxConstruct::label() | ret | &'static str	free-text	the words the user reads for one construct
-ambre-xlsx | src/styles.rs | crate::styles | DefaultFont.name | field | String	free-text	a font family name, as the file names it
-ambre-xlsx | src/styles.rs | crate::styles | INDEXED | const | [u32;64]	generic	the legacy palette the indexed attribute counts into, which the format fixes
-ambre-xlsx | src/styles.rs | crate::styles | alignment_xml() | ret | String	generic	the alignment element of a cell format: the codec of the alignment
-ambre-xlsx | src/styles.rs | crate::styles | apply_tint(tint) | param | f64	math	a scalar multiplier: the tint factor of a colour, between -1 and 1
-ambre-xlsx | src/styles.rs | crate::styles | border_xml() | ret | String	generic	the border element of a cell format: the codec of the borders
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | DefaultFont.name | field | String	free-text	a font family name, as the file names it
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | INDEXED | const | [u32;64]	generic	the legacy palette the indexed attribute counts into, which the format fixes
+ambre-xlsx | src/styles/write.rs | crate::styles::write | alignment_xml() | ret | String	generic	the alignment element of a cell format: the codec of the alignment
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | apply_tint(tint) | param | f64	math	a scalar multiplier: the tint factor of a colour, between -1 and 1
+ambre-xlsx | src/styles/write.rs | crate::styles::write | border_xml() | ret | String	generic	the border element of a cell format: the codec of the borders
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_code() | ret | Option<&'static str>	generic	the number format code a built-in id stands for, which the format fixes
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_code(id) | param | u32	generic	the numFmtId of a cell format, an id the format fixes below 164
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_id() | ret | Option<u32>	generic	the numFmtId a built-in code stands for, which the format fixes
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | builtin_id(code) | param | &str	generic	a number format code, as the file spells it
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | code_of() | ret | (String,Outcome)	generic	the number format code a format writes as, and whether it only approximates: the codec of a number format
-ambre-xlsx | src/styles.rs | crate::styles | font_xml() | ret | String	generic	the font element of a cell format: the codec of the font
+ambre-xlsx | src/styles/write.rs | crate::styles::write | font_xml() | ret | String	generic	the font element of a cell format: the codec of the font
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | is_calendar_date() | ret | bool	generic	predicate result
-ambre-xlsx | src/styles.rs | crate::styles | is_on() | ret | bool	generic	predicate result
+ambre-xlsx | src/styles/read.rs | crate::styles::read | is_on() | ret | bool	generic	predicate result
 ambre-xlsx | src/styles/number_format.rs | crate::styles::number_format | number_format_of(code) | param | &str	generic	a number format code, as the file spells it
-ambre-xlsx | src/styles.rs | crate::styles | parse_rgb(text) | param | &str	generic	an RRGGBB or AARRGGBB colour, as the file spells it
-ambre-xlsx | src/styles.rs | crate::styles | write() | ret | String	free-text	a whole markup document: the styles part
+ambre-xlsx | src/styles/palette.rs | crate::styles::palette | parse_rgb(text) | param | &str	generic	an RRGGBB or AARRGGBB colour, as the file spells it
+ambre-xlsx | src/styles/write.rs | crate::styles::write | write() | ret | String	free-text	a whole markup document: the styles part
 ambre-xlsx | src/write.rs | crate::write | MAIN_NS | const | &str	generic	the namespace URI of SpreadsheetML, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | REL_NS | const | &str	generic	the namespace URI of the relationships, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | STRINGS_TYPE | const | &str	generic	the content type of the shared-string part, which the format fixes
@@ -4371,7 +4371,7 @@ ambre-sync | src/call_client.rs | crate::call_client | <HeldWraps as CountKind>:
 ambre-sync | src/call_client.rs | crate::call_client | CallClient::is_seated() | ret | bool	generic	predicate result
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey.text | field | String	newtype-inner	the key text CallKey wraps, call:{id}:{slot}
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
-ambre-logic | src/data.rs | crate::data | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
+ambre-logic | src/data/pending.rs | crate::data::pending | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
 ambre-trame | src/logic/formula/functions/dispatch.rs | crate::logic::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
@@ -4670,7 +4670,7 @@ ambre-convert | src/engine/html.rs | crate::engine::html | read_bounded(html) | 
 ambre-convert | src/engine/prose/html_doc.rs | crate::engine::prose::html_doc | color(text) | param | &str	generic	a colour mark value of a pasted run, the input of its parse into an Rgba
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | Reader::note(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the allowlist and the losses
 ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_read::tags | TRANSPARENT | const | [&str;50]	foreign-api	the HTML element names an import reads as their text with no loss, as the tree builder spells them
-ambre-convert | src/engine/prose/html_read.rs | crate::engine::prose::html_read | skipped_loss(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the losses of a skipped subtree
+ambre-convert | src/engine/prose/html_read/tags.rs | crate::engine::prose::html_read::tags | skipped_loss(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the losses of a skipped subtree
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | ListKind::close() | ret | &'static str	generic	the codec of an enum that carries data: the HTML tag that closes a list, which a browser reads back
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | ListKind::open() | ret | &'static str	generic	the codec of an enum that carries data: the HTML tag that opens a list, its ordinal style included, which a browser reads back
 ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_write | POLICY | const | &str	foreign-api	the content security policy a browser reads from the head of the exported file
@@ -4730,19 +4730,19 @@ ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | 
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
-ambre-convert | src/engine/picture.rs | crate::engine::picture | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
-ambre-convert | src/engine/picture.rs | crate::engine::picture | blend(taps) | param | &[f32]	local	the normalised weights of the private triangle filter, one per source pixel
-ambre-convert | src/engine/picture.rs | crate::engine::picture | exif_orientation(tiff) | param | &[u8]	local	the EXIF payload from its TIFF header on, as zune-jpeg hands it out, which the private reader walks for one tag
-ambre-convert | src/engine/picture.rs | crate::engine::picture | exif_orientation::TAG | const | u16	foreign-api	the TIFF tag number of the orientation, which the EXIF format fixes
-ambre-convert | src/engine/picture.rs | crate::engine::picture | scale() | ret | Vec<u8>	generic	the RGB or RGBA samples of the scale the decoders and the WebP reader share, C bytes a pixel, which only the decoders read
-ambre-convert | src/engine/picture.rs | crate::engine::picture | scale(samples) | param | &[u8]	generic	the RGB or RGBA samples a decoder of the module answered, C bytes a pixel, which the scale the decoders and the WebP reader share reads
-ambre-convert | src/engine/picture.rs | crate::engine::picture | turn() | ret | (Vec<u8>,Size<Px<Image>>)	local	the RGBA samples of the private turn and their size, which the decode wraps as Pixels at once
-ambre-convert | src/engine/picture.rs | crate::engine::picture | turn(rgba) | param | Vec<u8>	local	the RGBA samples of the private decode before its turn, moved in so an upright picture keeps its buffer
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights() | ret | (Vec<usize>,Vec<f32>)	local	the first source index of each output position of the private scale, and the normalised weights of each, a fixed count per position in one buffer
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights(dst) | param | usize	local	the output side of the private scale, in pixels
-ambre-convert | src/engine/picture.rs | crate::engine::picture | weights(src) | param | usize	local	the source side of the private scale, in pixels
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(taps) | param | &[f32]	local	the normalised weights of the private triangle filter, one per source pixel
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | exif_orientation(tiff) | param | &[u8]	local	the EXIF payload from its TIFF header on, as zune-jpeg hands it out, which the private reader walks for one tag
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | exif_orientation::TAG | const | u16	foreign-api	the TIFF tag number of the orientation, which the EXIF format fixes
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | scale() | ret | Vec<u8>	generic	the RGB or RGBA samples of the scale the decoders and the WebP reader share, C bytes a pixel, which only the decoders read
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | scale(samples) | param | &[u8]	generic	the RGB or RGBA samples a decoder of the module answered, C bytes a pixel, which the scale the decoders and the WebP reader share reads
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | turn() | ret | (Vec<u8>,Size<Px<Image>>)	local	the RGBA samples of the private turn and their size, which the decode wraps as Pixels at once
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | turn(rgba) | param | Vec<u8>	local	the RGBA samples of the private decode before its turn, moved in so an upright picture keeps its buffer
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights() | ret | (Vec<usize>,Vec<f32>)	local	the first source index of each output position of the private scale, and the normalised weights of each, a fixed count per position in one buffer
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights(dst) | param | usize	local	the output side of the private scale, in pixels
+ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | weights(src) | param | usize	local	the source side of the private scale, in pixels
 ambre-convert | src/engine/png.rs | crate::engine::png | Coverage.alpha | field | Vec<u8>	local	the coverage of one shape over its private area, one byte a pixel, which only the private blend of the PNG raster reads
 ambre-convert | src/jpeg.rs | crate::jpeg | SOI | const | [u8;2]	foreign-api	the start-of-image marker the JPEG format fixes
 ambre-convert | src/jpeg.rs | crate::jpeg | SOS | const | u8	foreign-api	the start-of-scan marker byte the JPEG format fixes
@@ -4797,7 +4797,7 @@ ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <P
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PageOrientation::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its orientation key
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PaperSize::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its paper key
-ambre-pptx | src/pml.rs | crate::pml | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
+ambre-pptx | src/pml/package.rs | crate::pml::package | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
 ambre-pptx | src/read/package.rs | crate::read::package | EMU_PER_PT | const | f32	math	the factor between a point and an English Metric Unit
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholder.index | field | Option<String>	foreign-api	the index of a placeholder as the file spells it, which the reader matches against its layout and never parses
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholder.spelled | field | String	foreign-api	the type of a placeholder as the file spells it, which the master matches; the reader folds it into PlaceholderKind beside it
@@ -4899,7 +4899,7 @@ ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers() | ret
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | String	free-text	the text of a paragraph, as the user typed it
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | path_tokens(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/odp.rs | crate::read::odp | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
+ambre-pptx | src/read/odp/deck.rs | crate::read::odp::deck | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Vec<(Option<&'a str>,String)>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(map) | param | impl Fn(f32,f32)->SlidePoint	generic	the map from the view box of a path onto the slide, built by the caller from the box of the item; a point of a view box has no unit
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
