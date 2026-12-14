@@ -249,7 +249,7 @@ where
 
 impl<K: ConfidentialKind> fmt::Debug for Confidential<K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple(K::NAME.as_str()).field(&self.secret).finish()
+        crate::debug_named::tuple(K::NAME, &self.secret, f)
     }
 }
 

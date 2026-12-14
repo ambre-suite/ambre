@@ -341,7 +341,7 @@ impl<K: Defaulted> Default for Bounded<K> {
 /// `NAME(n)`, as the derived `Debug` of the hand-written type printed it.
 impl<K: Bounds> fmt::Debug for Bounded<K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple(K::NAME.as_str()).field(&self.raw).finish()
+        crate::debug_named::tuple(K::NAME, &self.raw, f)
     }
 }
 

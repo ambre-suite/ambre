@@ -41,7 +41,7 @@ impl<A: Axis> Hash for Pos<A> {
 /// `NAME` and the kind, then the bare integer: `RowCount(3)`.
 impl<A: Axis> fmt::Debug for Pos<A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}Pos({})", A::NAME.as_str(), self.raw)
+        crate::debug_named::pos(A::NAME, &self.raw, f)
     }
 }
 
@@ -95,7 +95,7 @@ impl<A: Axis> Hash for Len<A> {
 /// plaintext prints its len as `ByteCount(n)`, and tests read that output.
 impl<A: Axis> fmt::Debug for Len<A> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}Count({})", A::NAME.as_str(), self.raw)
+        crate::debug_named::len(A::NAME, &self.raw, f)
     }
 }
 
