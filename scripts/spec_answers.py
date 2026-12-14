@@ -51,7 +51,7 @@ SPECS = ROOT / "specs"
 ANSWER_WORDS_TARGET = 150
 
 # A journal is history by definition: it says so in its own first line, and it
-# carries no contract table. `specs/audits/` is the same, by directory.
+# carries no contract table. The audits are the same, and sit outside `specs/`.
 NON_NORMATIVE = {"ambre-roadmap-journal.md"}
 
 # The document that states the rule has to spell the markers out to state it.
@@ -87,7 +87,7 @@ def measured_files() -> list[tuple[str, corpus.Document]]:
     out = []
     for path in corpus.markdown(SPECS):
         rel = str(path.relative_to(SPECS))
-        if "reviews/" in rel or "Todo/" in rel or "audits/" in rel:
+        if "reviews/" in rel or "Todo/" in rel:
             continue
         if path.name in NON_NORMATIVE or GENERATED.search(path.name):
             continue

@@ -51,13 +51,6 @@ SPECS = ROOT / "specs"
 CRATES = ROOT / "crates"
 ALLOW = Path(__file__).resolve().parent / "spec_code_citations.allow"
 
-# `specs/audits/` holds the non-normative analysis documents that live under
-# `specs/` without being specs. An audit quotes real source on purpose, so it is
-# exempt from the "shapes only" rule, exactly like everything under `reviews/`.
-# A directory rather than a list of names: the next audit is covered the day it
-# lands, where a named list covers the documents someone remembered.
-AUDITS = "audits/"
-
 # `fn name(...) ... {` on one line, or a signature whose brace lands on the next.
 # A trailing `;` is a declaration, not a body.
 SIGNATURE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+\w+")
@@ -310,10 +303,10 @@ def main() -> int:
     fence_defects = 0
     for path in corpus.markdown(SPECS):
         rel_str = str(path.relative_to(SPECS))
-        # Analysis artefacts, not normative specs: they quote real source (an audit
-        # cites the vulnerable line as its evidence; a review logs a code smell), so
-        # the "no implementation" rule does not apply.
-        if "reviews/" in rel_str or AUDITS in rel_str:
+        # Analysis artefacts, not normative specs: a review logs a code smell in
+        # real source, so the "no implementation" rule does not apply. An audit
+        # quotes source too, and sits in `audits/`, outside `specs/`.
+        if "reviews/" in rel_str:
             continue
         text = corpus.read(path)
         rel = path.relative_to(SPECS)

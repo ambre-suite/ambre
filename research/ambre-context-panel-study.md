@@ -10,7 +10,7 @@ the reference mockup and deleted, so every "proposal" below now reads in the ref
 > A working note, and not a specification. It declares no contract row and changes no spec. Two
 > sources set the panel today: research/mockups/shared-chrome.html and the verified rows of
 > `specs/1-Foundations/ambre-spec-shell.md` and of the Prose feature documents. The audit
-> `specs/audits/mockup-comparison-2026-12-02.md` (section 9, rulings 14 and 18, now withdrawn)
+> `audits/mockup-comparison-2026-12-02.md` (section 9, rulings 14 and 18, now withdrawn)
 > records where the two disagree. The owner decides from this note; the rows follow. They followed
 > on 2026-12-03: the shell spec and the Prose feature documents carry them, as `unimplemented`
 > rows bound to one roadmap story per application.

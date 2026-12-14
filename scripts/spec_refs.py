@@ -82,7 +82,7 @@ This resolves three namespaces, checks the form of a Story name, and nothing els
 citation, rewrite it into a rule id, or read what the target says.
 
 `specs/reviews/` is out of the corpus, exactly as in `spec_code.py`. A dated
-record is out of the *coordinate* namespace: `specs/audits/` and its kin state
+record is out of the *coordinate* namespace: `audits/` and its kin state
 what the corpus held the day they were written, and a finding that quotes a
 since-deleted heading is doing its job. Their document names are still resolved,
 less the names the corpus has deliberately deleted -- `RETIRED`, which is that
@@ -103,6 +103,9 @@ SPECS = ROOT / "specs"
 CRATES = ROOT / "crates"
 RULES = ROOT / "ai"
 RESEARCH = ROOT / "research"
+# The audits sit beside `specs/`, not under it, so a search of the specs reads
+# none of them. They are still a source and a target here.
+AUDITS = ROOT / "audits"
 
 # The four applications. A document of an application is named
 # `ambre-spec-<app>-<rest>.md`; a citation may drop the fixed halves.
@@ -163,15 +166,13 @@ MARKER = re.compile(r"^\s*(?://[/!]?|[*>|-]+|#+)?\s*")
 
 # Dated records. Their coordinates are quotations of a past state, so they are
 # not resolved; their document names are, except for the names below. Everything
-# under `specs/audits/` is one, by directory rather than by name, so the next
-# audit is a record the day it lands.
+# under `audits/` is one, by directory rather than by name, so the next audit is
+# a record the day it lands.
 RECORDS = ("ambre-roadmap-journal.md",)
-RECORD_DIRS = ("audits/",)
 
 
 def is_record(path: Path) -> bool:
-    rel = str(path.relative_to(SPECS)) if SPECS in path.parents else path.name
-    return path.name in RECORDS or any(d in rel for d in RECORD_DIRS)
+    return path.name in RECORDS or AUDITS in path.parents
 
 
 # A code path, always backticked and always rooted at `crates/`: the corpus names
@@ -269,13 +270,15 @@ RETIRED_SHORTS = {name[len("ambre-spec-"):] for name in RETIRED}
 def corpus_files() -> list[Path]:
     """Every file `documents` reads, before the file name becomes the key.
 
-    `specs/` is the corpus. `ai/` holds the rules a spec legitimately cites --
-    `ambre-spec-template.md` names the writing style -- and `research/` the
-    evidence a design decision rests on, so those files are resolved as
-    targets. They are not `sources()`: nothing checks a citation they carry.
+    `specs/` is the corpus, and `audits/` the dated records beside it. `ai/`
+    holds the rules a spec legitimately cites -- `ambre-spec-template.md` names
+    the writing style -- and `research/` the evidence a design decision rests
+    on, so those files are resolved as targets. They are not `sources()`:
+    nothing checks a citation they carry.
     """
     return (
         corpus.markdown(SPECS)
+        + corpus.markdown(AUDITS)
         + sorted(RULES.glob("*.md"))
         + sorted(RESEARCH.glob("*.md"))
     )
@@ -335,13 +338,14 @@ def sections(path: Path) -> set[str]:
 
 
 def sources():
-    """Yield every file that may carry a citation: the code and the corpus."""
+    """Yield every file that may carry a citation: the code, the corpus and the audits."""
     yield from sorted(CRATES.rglob("*.rs"))
     for path in corpus.markdown(SPECS):
         # A past review is an archive, not corpus content. Same exclusion as
         # `spec_code.py`: it cites what the corpus held on the day it was written.
         if "reviews/" not in str(path.relative_to(SPECS)):
             yield path
+    yield from corpus.markdown(AUDITS)
 
 
 def resolve(candidate: str, shorts: dict[str, str], coordinated: bool,
