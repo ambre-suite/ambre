@@ -1091,7 +1091,7 @@ starve a probe of padding that the SFU sends.
 | `crates/ambre-call/src/state.rs` | the call worker: the sealer of the session, the keys of the others, the seal, the open and the erase |
 | `crates/ambre-call/src/slot.rs` | the watch of the sender of each receive slot |
 | `crates/ambre-call/src/worker.rs` | its entry in the browser: the port of the Sync worker and the frames of each transform |
-| `crates/ambre-app/src/call.rs` | the client of the UI thread: the microphone, the camera, the peer connection, the transforms and the two ends of the port |
+| `crates/ambre-app/src/call/session.rs` | the client of the UI thread: the microphone, the camera, the peer connection, the transforms and the two ends of the port |
 
 **The signalling** of a call: `crates/ambre-protocol/src/signaling.rs` holds the frames of the
 call socket, the admission and the messages of the socket of the SFU.

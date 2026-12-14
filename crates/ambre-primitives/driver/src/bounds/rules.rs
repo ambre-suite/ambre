@@ -84,8 +84,8 @@ pub(super) const NETWORK_CRATES: &[&str] = &[
 /// sealed chunks alone (`ARCH-005`, `CALL-001`).
 pub(super) const NETWORK_EXCEPTIONS: &[&str] = &[
     "crates/ambre-canvas/src/host.rs",
-    "crates/ambre-app/src/platform.rs",
-    "crates/ambre-app/src/call.rs",
+    "crates/ambre-app/src/platform/browser.rs",
+    "crates/ambre-app/src/call/session.rs",
 ];
 
 /// The crates that open a connection, whole.
@@ -144,7 +144,7 @@ pub(super) const DENSITY: &str = "crates/ambre-canvas/src/density.rs";
 pub const DENSITY_PROPERTY: &str = "devicePixelRatio";
 
 /// The file that spawns the Sync worker.
-pub(super) const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform.rs";
+pub(super) const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform/browser.rs";
 
 /// The file where the switchboard decides (`ARCH-072`).
 pub(super) const SWITCHBOARD: &str = "crates/ambre-app/src/switchboard.rs";
@@ -290,7 +290,7 @@ pub(super) const DRAWING_OWNERS: &[&str] = &[
 /// The two files that listen on the canvas (`UI-THREAD-001`).
 pub const POINTER_OWNERS: &[&str] = &[
     "crates/ambre-app/src/host/",
-    "crates/ambre-app/src/platform.rs",
+    "crates/ambre-app/src/platform/browser.rs",
 ];
 
 /// The interface components, which never hit-test content: the shared
@@ -341,7 +341,7 @@ pub const KEPT_SESSION: &str = "crates/ambre-sync/src/kept/session.rs";
 pub(super) const STORAGE_OWNERS: &[&str] = &[
     "crates/ambre-logic/src/persistence/store.rs",
     "crates/ambre-app/src/signin.rs",
-    "crates/ambre-app/src/platform.rs",
+    "crates/ambre-app/src/platform/browser.rs",
     "crates/ambre-app/src/host/web_embed.rs",
 ];
 
@@ -361,7 +361,7 @@ pub const KINETIC_MODEL: &str = "crates/ambre-draw/src/kinetic.rs";
 
 /// The board's pointer handler, which alone builds a drag step
 /// (`KINETIC-001`).
-pub(super) const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view.rs";
+pub(super) const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view/driver.rs";
 
 /// The accumulator of the Trame grid, which alone pans it (`KINETIC-001`).
 pub const GRID_SCROLL: &str = "crates/ambre-trame/src/ui/view/scroll.rs";

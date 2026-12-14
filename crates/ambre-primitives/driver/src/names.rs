@@ -57,13 +57,13 @@ pub const SCROLL_SETTERS: &[(&str, &str)] = &[
     ("crates/ambre-prose/src/ui/scroll.rs", "scroll_by"),
     ("crates/ambre-toile/src/ui/viewport.rs", "pan_by_screen"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "accumulate"),
-    ("crates/ambre-murmure/src/ui/view.rs", "scroll_by"),
+    ("crates/ambre-murmure/src/ui/view/state.rs", "scroll_by"),
 ];
 
 /// The Trame sources, the axis module, and the registry that declares each
 /// container name once (`ambre-spec-trame-schema.md` section 5).
 const TRAME_SOURCES: &str = "crates/ambre-trame/src/";
-pub const AXIS_MODULE: &str = "crates/ambre-trame/src/logic/document/axis.rs";
+pub const AXIS_MODULE: &str = "crates/ambre-trame/src/logic/document/axis/axes.rs";
 const AXIS_REGISTRY: &str = "crates/ambre-trame/src/logic/document/schema.rs";
 
 /// The axis containers, by variant and by stored name (`ambre-spec-trame-schema.md` section 5).
@@ -263,7 +263,8 @@ impl Gate {
         };
         let registry = self.in_file(tcx, span, |f| f == AXIS_REGISTRY) && macro_owned(cx);
         if reaches && !registry && self.in_file(tcx, span, trame_outside_axis) {
-            let what = format!("an axis list reached outside `logic/document/axis.rs`: \"{text}\"");
+            let what =
+                format!("an axis list reached outside `logic/document/axis/axes.rs`: \"{text}\"");
             self.wired(tcx, span, AXIS_RULE, &what);
         }
     }
@@ -298,7 +299,7 @@ impl Gate {
             && (span.from_expansion() || macro_owned(cx));
         if !registry && self.in_file(tcx, span, trame_outside_axis) {
             let what = format!(
-                "an axis list reached outside `logic/document/axis.rs`: `{}`",
+                "an axis list reached outside `logic/document/axis/axes.rs`: `{}`",
                 r.name
             );
             self.wired(tcx, span, AXIS_RULE, &what);

@@ -197,8 +197,8 @@ foundation needs no CRDT.
 
 `crates/ambre-prose/src/logic/document/schema.rs`, `crates/ambre-trame/src/logic/document/schema.rs` and
 `crates/ambre-toile/src/logic/document/schema.rs` for each application's current version, its registry and
-its gate. `crates/ambre-murmure/src/logic/document/schema.rs` carries the same for Murmure, with its gate in
-`crates/ambre-murmure/src/logic/document/schema/admission.rs`.
+its gate. `crates/ambre-murmure/src/logic/document/schema/containers.rs` carries the same for
+Murmure, with its gate in `crates/ambre-murmure/src/logic/document/schema/admission.rs`.
 
 Every application is at version 1 and every registry is empty: no build before version 1 shipped,
 so no document needs a step. The first layout change after the release adds the first row. Until

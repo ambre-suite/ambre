@@ -187,7 +187,7 @@ networks of its host (`W602`).
 - **Where:** `crates/ambre-sync/src/erasure.rs:339`-`:348` (one request per erased thread);
   `crates/ambre-server/src/middleware/rate_limit.rs:258`-`:262` (300 requests a minute per user);
   `crates/ambre-server/src/db/channels.rs:1689`-`:1711` (the listing answers every row, with no
-  bound); `crates/ambre-murmure/src/logic/delta.rs:1118` ("An absent thread field takes any
+  bound); `crates/ambre-murmure/src/logic/delta/update.rs:1118` ("An absent thread field takes any
   thread"), read as a comment alone: the Murmure check is the other auditor's scope.
 - **Rule:** `SYNC-323` and `SYNC-333` work as written. No row bounds the thread names of a channel
   or the erasures a channel keeps.
@@ -532,7 +532,7 @@ Blind pass of 2026-11-17:
 | `P46` | partly | a revoke caps its member; a light subscription reads no cap, and `W606` signs no cap |
 | `P48` | fixed | `ambre-toile/src/logic/state/groups.rs:881`-`:905`; `TOILE-306` |
 | `P49` | fixed | `ambre-toile/src/message/mod.rs:499`-`:505`; `ambre-app/src/host/mod.rs:97`-`:121` |
-| `P50` | fixed | `ambre-app/src/platform.rs:1050`-`:1056`; `DOCFILE-021` |
+| `P50` | fixed | `ambre-app/src/platform/browser.rs:1050`-`:1056`; `DOCFILE-021` |
 | `P51` | fixed | `ambre-xlsx/src/read.rs:103`, `ods/read.rs:541`; `TRAME-IO-097` |
 | `P52` | fixed | `ambre-convert/src/engine/html.rs:150`-`:176`; no row names it |
 | `P53` | fixed | `ambre-xlsx/src/read.rs:149`-`:159`; `TRAME-IO-098` |
@@ -577,8 +577,8 @@ First pass and passes A to D of 2026-11-19. The roadmap ticks each one; this tab
 | `W305` | fixed | each cited walk carries a lookup or a cap; the loop bodies were read at their head alone |
 | `W306` | fixed | checked arithmetic at the four sites; the workspace still sets no overflow check |
 | `W307` | fixed | `ambre-xlsx/src/xml.rs:130` and the four readers |
-| `W400` | fixed | `ambre-murmure/src/logic/delta.rs:290`-`:300`, `:623`-`:634`; the overlay and the fold were not read |
-| `W401` | fixed | `ambre-murmure/src/logic/delta.rs:383`-`:385`, `:502`-`:505` |
+| `W400` | fixed | `ambre-murmure/src/logic/delta/update.rs:290`-`:300`, `:623`-`:634`; the overlay and the fold were not read |
+| `W401` | fixed | `ambre-murmure/src/logic/delta/update.rs:383`-`:385`, `:502`-`:505` |
 | `W402` | fixed | `ambre-server/src/db/channels.rs:462`, `:712`; the store script was not read |
 | `W403` | fixed | `ambre-app/src/signin.rs:94`-`:105` |
 | `W404` | fixed | `ambre-server/src/hot_tail/batch.rs:128` |

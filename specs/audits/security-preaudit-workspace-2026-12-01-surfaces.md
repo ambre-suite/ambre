@@ -126,7 +126,7 @@ budget, held by fuzzing" of the consolidated report.
   handler and a hidden element leave only their text. A pasted link passes the scheme list
   (`html_read/marks.rs`).
 - **Imported links:** a Markdown or HTML import stores any target, and the click and the print
-  check the scheme before they open it (`ambre-prose/src/ui/input.rs:487`, `logic/print.rs:231`).
+  check the scheme before they open it (`ambre-prose/src/ui/input/dispatch.rs:487`, `logic/print.rs:231`).
 - **Markdown import:** list nesting is capped at 16 (`md_read.rs:34`); raw HTML and pictures are
   dropped and reported.
 - **Native file:** `docfile.rs` reads the header through `read_ambre_plaintext_as` and imports
@@ -147,7 +147,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
 - **Where:** `crates/ambre-trame/src/logic/interop.rs:527-548` (`used_extent`), `:466-526`
   (`csv_write_request`, one string per cell of the rectangle); `crates/ambre-trame/src/logic/print.rs:411-422`
   (`print_extent`, which also takes each style and merge key), `:150-191` (`paginate`);
-  `crates/ambre-trame/src/logic/document/axis.rs:321-380` (`build`, no cap on the count of lines).
+  `crates/ambre-trame/src/logic/document/axis/axes.rs:321-380` (`build`, no cap on the count of lines).
 - **Rule:** no row found that bounds the cells of an export.
 - **Path:**
   1. Mallory, a writer, appends R row elements and C column elements to the line lists of a sheet.
@@ -317,7 +317,7 @@ notes taken from the file).
 One reader read this step by search and by ranges. The author of this addendum read again the code
 of W473 and W474.
 
-**Read:** `ambre-murmure/src/ui/view.rs` (555 to 600, 726 to 771, 1415 to 1480, 2058 to 2071, 2310 to
+**Read:** `ambre-murmure/src/ui/view/state.rs` (555 to 600, 726 to 771, 1415 to 1480, 2058 to 2071, 2310 to
 2345, 2630 to 2705), `list.rs` (240 to 320, 460 to 700, 860 to 935), `sidebar.rs` (260 to 380),
 `composer.rs` (132 to 159, 400 to 480, 850 to 900, 1080 to 1125), `mention_list.rs` (production
 part), `paint.rs` (225 to 310, 636 to 700, 892 to 1075), `chrome/mod.rs` (805 to 845, 1155 to 1175,
@@ -329,9 +329,9 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 ### W473 -- medium -- A display name takes any character, and passes for another member or for a message
 
 - **Where:** `crates/ambre-core/src/name.rs:18-20` (`name_fits`, a length alone), `:95-107`
-  (`DisplayName::admit`, a trim alone); `crates/ambre-murmure/src/ui/paint.rs:1035-1069` (the header,
-  shaped to the full width); `crates/ambre-murmure/src/ui/list.rs:477-494` (the author and the
-  notice of a new member); `crates/ambre-murmure/src/ui/composer.rs:132-159` (the line that says who
+  (`DisplayName::admit`, a trim alone); `crates/ambre-murmure/src/ui/paint/painter.rs:1035-1069` (the header,
+  shaped to the full width); `crates/ambre-murmure/src/ui/list/messages.rs:477-494` (the author and the
+  notice of a new member); `crates/ambre-murmure/src/ui/composer/state.rs:132-159` (the line that says who
   types).
 - **Rule:** no row found that refuses a control, a bidirectional override or a line break in a
   name. `ambre_core::attributed_label`, a name with its handle, exists, and no path of the Murmure
@@ -351,8 +351,8 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 
 ### W474 -- medium -- One message with many picture attachments makes each viewer fetch and decode them all
 
-- **Where:** `crates/ambre-murmure/src/ui/paint.rs:955-966` (`draw_previews` records each preview
-  of the row, with no clip to the window); `crates/ambre-murmure/src/ui/view.rs:732-746`
+- **Where:** `crates/ambre-murmure/src/ui/paint/painter.rs:955-966` (`draw_previews` records each preview
+  of the row, with no clip to the window); `crates/ambre-murmure/src/ui/view/state.rs:732-746`
   (`show_pictures`, one `ShowPicture` per new picture); `crates/ambre-murmure/src/logic/attachment.rs:54-79`
   (`read` takes every entry of the list, and the name with no bound).
 - **Rule:** no row found that bounds the attachments of one message on the read side.
@@ -370,7 +370,7 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 
 ### W475 -- low -- The text of a link can name another address than its target
 
-- **Where:** `crates/ambre-murmure/src/ui/paint.rs:641-669`.
+- **Where:** `crates/ambre-murmure/src/ui/paint/painter.rs:641-669`.
 - **Path:** a message holds a link whose text is `https://bank.example` and whose target is
   `https://attacker.example`. A click opens the target. The UI never shows the target.
 - **Fix:** show the target of a link before it opens, or when its text reads as another address.
@@ -378,7 +378,7 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 ### W476 -- low -- The mention lookup of a row is quadratic, on each paint
 
 - **Where:** `crates/ambre-murmure/src/message/mod.rs:603-611` (`shown_at`, a scan of every mention
-  for each character); `crates/ambre-murmure/src/ui/paint.rs:263`;
+  for each character); `crates/ambre-murmure/src/ui/paint/painter.rs:263`;
   `crates/ambre-murmure/src/logic/mention.rs:41-46` (a range check, with no count cap).
 - **Path:** a message holds many mentions over a long text. Each paint of its row costs the
   characters times the mentions on the UI thread.
@@ -403,7 +403,7 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 
 ### W479 -- info -- A body can fake the marker of an edit
 
-- **Where:** `crates/ambre-murmure/src/ui/list.rs:510-513`.
+- **Where:** `crates/ambre-murmure/src/ui/list/messages.rs:510-513`.
 - **Fact:** the marker " (edited)" is plain text after the body, so a body that ends with it looks
   edited.
 - **Fix:** draw the marker with a style that a body cannot take.

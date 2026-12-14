@@ -28,12 +28,12 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-057` | `POST` | Finishing a path MUST emit exactly one create. | this spec section 3 | `ambre_toile::ui::tool::tests::pen_clicks_then_double_click_emits_path` -- it reads the one outcome the double-click returns. The two tests this row also cited drive a Shape and a Sticky, never the pen | none | verified |
-| `TOILE-UI-058` | `POST` | A node dragged out MUST make a curved segment. | this spec section 3 | `ambre_toile::ui::tool::tests::a_dragged_pen_node_makes_a_curved_segment` | none | verified |
-| `TOILE-UI-102` | `POST` | A node clicked without a drag MUST make a straight segment. | this spec section 3 | `ambre_toile::ui::tool::tests::clicked_pen_nodes_make_straight_segments` | none | verified |
-| `TOILE-UI-103` | `FRAME` | Placing a node MUST NOT write to the document. | this spec section 3 | `ambre_toile::ui::tool::tests::placing_a_pen_node_writes_nothing` -- what every press, drag and release answered | none | verified |
-| `TOILE-UI-104` | `FAIL` | A finish left with fewer than two distinct nodes MUST emit nothing. | this spec section 3 | `ambre_toile::ui::tool::tests::a_pen_finish_on_one_node_emits_nothing` | none | verified |
-| `TOILE-UI-105` | `FAIL` | A path abandoned by `Escape` or a tool change MUST emit nothing. | this spec section 3 | `ambre_toile::ui::tool::tests::an_abandoned_pen_path_emits_nothing` -- `Escape` and a tool change | none | verified |
+| `TOILE-UI-057` | `POST` | Finishing a path MUST emit exactly one create. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::pen_clicks_then_double_click_emits_path` -- it reads the one outcome the double-click returns. The two tests this row also cited drive a Shape and a Sticky, never the pen | none | verified |
+| `TOILE-UI-058` | `POST` | A node dragged out MUST make a curved segment. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::a_dragged_pen_node_makes_a_curved_segment` | none | verified |
+| `TOILE-UI-102` | `POST` | A node clicked without a drag MUST make a straight segment. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::clicked_pen_nodes_make_straight_segments` | none | verified |
+| `TOILE-UI-103` | `FRAME` | Placing a node MUST NOT write to the document. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::placing_a_pen_node_writes_nothing` -- what every press, drag and release answered | none | verified |
+| `TOILE-UI-104` | `FAIL` | A finish left with fewer than two distinct nodes MUST emit nothing. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::a_pen_finish_on_one_node_emits_nothing` | none | verified |
+| `TOILE-UI-105` | `FAIL` | A path abandoned by `Escape` or a tool change MUST emit nothing. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::an_abandoned_pen_path_emits_nothing` -- `Escape` and a tool change | none | verified |
 
 ### 1.3 Combine paths
 
@@ -65,7 +65,7 @@ status values are normative in `ambre-spec-template.md`.
 | draws a path | draws a path at the same moment | both paths, as two independent elements | both shapes | `logic::convergence_tests::two_peers_converge` |
 | combines two paths, consuming them | watches | one path element, and the two sources gone, from one change | the combined shape alone, on both screens | `logic::state::boolean::tests::boolean_is_one_undo_item` |
 | combines two paths, keeping them | deletes one source | the result and one surviving source | the result, unaffected by the deletion: it is a plain element | `logic::state::boolean::tests::keep_sources_leaves_inputs` |
-| is drawing, three nodes placed | watches | nothing yet | Alice's outline under her pointer, and nothing on Bob's screen | `ui::tool::tests::pen_clicks_then_double_click_emits_path` |
+| is drawing, three nodes placed | watches | nothing yet | Alice's outline under her pointer, and nothing on Bob's screen | `ui::tool::machine::tests::pen_clicks_then_double_click_emits_path` |
 
 An in-flight path is not presence: unlike a freehand stroke, nothing streams it
 (`features/ambre-spec-toile-freehand.md`).
@@ -117,7 +117,7 @@ whiteboard and is the trade-off the frozen status accepts.
 
 **Code:**
 
-* `crates/ambre-toile/src/ui/tool.rs` -- the pen nodes and the preview;
+* `crates/ambre-toile/src/ui/tool/machine.rs` -- the pen nodes and the preview;
 * `ui/tool/geometry.rs` -- the outline builder;
 * `logic/boolean.rs` -- the pure combinators;
 * `logic/state/boolean.rs` -- the handler, the eligibility filter and the single commit;

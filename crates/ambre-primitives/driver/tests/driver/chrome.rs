@@ -262,7 +262,11 @@ fn a_drag_control_a_macro_writes_is_refused_unless_its_handler_debounces() {
         "pub mod coalesced;\npub mod style;\n",
     );
     ws.file(
-        "crates/ambre-toile/src/chrome/style.rs",
+        "crates/ambre-toile/src/chrome/style/mod.rs",
+        "pub mod sections;\n",
+    );
+    ws.file(
+        "crates/ambre-toile/src/chrome/style/sections.rs",
         "pub fn opacity() { let _ = ambre_helpers::slider!(); }\n",
     );
     ws.file(
@@ -273,7 +277,9 @@ fn a_drag_control_a_macro_writes_is_refused_unless_its_handler_debounces() {
     let toile = ws.compile("ambre_toile", "ambre-toile", HELPED, Build::Shipped);
     assert_refused(
         &refused(&toile),
-        &["crates/ambre-toile/src/chrome/style.rs:1: a drag control that is not debounced"],
+        &[
+            "crates/ambre-toile/src/chrome/style/sections.rs:1: a drag control that is not debounced",
+        ],
     );
 }
 

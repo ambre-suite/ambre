@@ -309,7 +309,7 @@ arrival order, against the registry the payloads before it built (`AUTHOR-037`).
 * `crates/ambre-murmure/src/logic/delta/import.rs` -- the check of a payload kept while its
   document opens;
 * `crates/ambre-murmure/src/logic/opening.rs` -- the `meta` deltas an opening channel keeps;
-* `crates/ambre-murmure/src/logic/runtime/spaces.rs` -- the deltas an opening space keeps;
+* `crates/ambre-murmure/src/logic/runtime/spaces/lifecycle.rs` -- the deltas an opening space keeps;
 * `crates/ambre-logic/src/persistence/store.rs` -- the sessions the local store keeps;
 * `crates/ambre-trame/src/logic/sync.rs` -- the entry write and the export cursor, as in Toile
   and Prose.

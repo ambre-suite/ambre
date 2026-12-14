@@ -1,0 +1,36 @@
+// ambre-toile/src/ui/walk/mod.rs
+// ============================================================================
+// The board walk (`CANVAS-074`): what the screen and the page both draw.
+//
+// It walks the culled, z-ordered `DisplayViewport` in board units and emits
+// abstract `DrawSurface` calls. The shapes, paths, strokes and connectors come
+// first, then the sticky and text bodies, then the connector captions. The
+// screen pushes its camera before the call. The page pushes the transform that
+// fits its frame. So the walk never reads a zoom, a density or a pointer. The text is
+// laid out in board units too, and the surface scales the glyphs with the
+// transform it draws them under.
+//
+// Screen-only layers live in `render.rs`: the grid, the frame titles, the
+// selection and its handles. This module imports no screen module, which
+// `crate_boundaries.py` holds.
+// ============================================================================
+
+use ambre_draw::{BezPath, Point, Rect};
+pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+
+/// The board walk, its pictures and its ink.
+mod board;
+/// The paths of the shapes: rectangle, ellipse, rounded rectangle, polyline.
+mod paths;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use board::STICKY_INK_ON_DARK;
+pub use board::{
+    BoardView, BoardWalk, DecodedImage, StoredPicture, StoredPictures, TextHost, triangle_path,
+};
+#[cfg(test)]
+pub(crate) use board::{STICKY_INK, STICKY_SHADOW, anim_transform, contrast, sticky_font_size};
+pub(crate) use board::{
+    TEXT_PAD, body_drop, paint_label_plate, resolved_text_ink, rotate_about,
+    sticky_or_style_font_size, style_color,
+};

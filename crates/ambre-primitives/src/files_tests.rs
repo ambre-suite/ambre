@@ -130,9 +130,9 @@ fn a_renamed_zeroize_crate_is_refused() {
 fn a_murmure_file_outside_its_thread_directories_is_refused() {
     let placed = [
         "crates/ambre-murmure/src/lib.rs",
-        "crates/ambre-murmure/src/logic/channel.rs",
+        "crates/ambre-murmure/src/logic/channel/state.rs",
         "crates/ambre-murmure/src/logic/channel/closing.rs",
-        "crates/ambre-murmure/src/ui/view.rs",
+        "crates/ambre-murmure/src/ui/view/state.rs",
         "crates/ambre-murmure/src/chrome/mod.rs",
         "crates/ambre-murmure/src/message/mod.rs",
         "crates/ambre-murmure/tests/message.rs",

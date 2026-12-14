@@ -172,7 +172,7 @@ lists them.
 
 ## 4. Commands the mockup shows with no home
 
-Read on 2026-12-02 against the three tables the palette is fed (`crates/ambre-app/src/shell/app_root.rs`),
+Read on 2026-12-02 against the three tables the palette is fed (`crates/ambre-app/src/shell/app_root/root.rs`),
 the rows the shell draws itself, and the open rows of `specs/ambre-roadmap.md`. A command counts as
 homed when a table or the shell declares it, or when an open roadmap row names it. Every command
 below stays in the mockup.
@@ -194,7 +194,7 @@ the palette.
 | :--- | :--- | :--- | :--- |
 | Show the panel (`Ctrl+.`) | a button of the panel head and of the rail, `crates/ambre-chrome/src/context_panel.rs` | the palette, the three applications | 6.3 |
 | Back to home | the link "All documents" of the Ambre menu; the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications | 6.3 |
-| Dark theme | the theme toggle of the avatar menu, `crates/ambre-app/src/shell/app_root.rs` | the palette, the three applications | 6.3 |
+| Dark theme | the theme toggle of the avatar menu, `crates/ambre-app/src/shell/app_root/root.rs` | the palette, the three applications | 6.3 |
 | Settings (`Ctrl+,`), Sign out | the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications | 6.3 |
 
 ### 4.3 Rows of one application shown in the palette of another

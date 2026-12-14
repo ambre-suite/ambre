@@ -271,7 +271,7 @@ The owner ruled the style of that paragraph on 2026-12-10.
 
 **Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
 `crates/ambre-prose/src/ui/draft.rs` the draft, and `crates/ambre-prose/src/ui/state.rs` the one send
-path. `crates/ambre-prose/src/ui/input.rs` turns a key or typed text into a command.
+path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text into a command.
 
 ---
 
