@@ -1835,35 +1835,3 @@ async fn retry_asks_the_listing_alone_and_waits_on_placeholders() {
     assert_eq!(home.created.get_untracked(), [DocType::creatable()[0]]);
     home.root.remove();
 }
-
-/// `CHROME-588`: a listing that dropped an entry shows every other
-/// document, under a notice that names each dropped entry by its
-/// document. A listing that dropped none shows no notice.
-#[wasm_bindgen_test]
-async fn an_unreadable_entry_is_named_while_the_others_show() {
-    let owner = Owner::new();
-    owner.set();
-    let home = mount(three(), Listing::Arrived);
-    let dropped = Id::<Document>::mint();
-    home.wiring
-        .state
-        .unreadable
-        .set(failure::unreadable_names(&[Some(dropped), None]));
-    tick().await;
-    assert_eq!(count(&home.root, ".ambre-home-row"), 3);
-    let notice = one(&home.root, ".ambre-home-unreadable");
-    let shown = notice.text_content().unwrap_or_default();
-    assert!(
-        shown.contains("Unreadable, left out of the list:"),
-        "{shown}"
-    );
-    assert!(shown.contains(&dropped.to_string()), "{shown}");
-    assert!(shown.contains("(no id)"), "{shown}");
-    home.wiring
-        .state
-        .unreadable
-        .set(failure::unreadable_names(&[]));
-    tick().await;
-    assert_eq!(count(&home.root, ".ambre-home-unreadable"), 0);
-    home.root.remove();
-}

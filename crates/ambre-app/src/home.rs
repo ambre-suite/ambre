@@ -33,7 +33,7 @@ use rail::{FootPlace, limit_lines, limit_notices};
 use rail::{ambre_menu, murmure_path, navigation, spaces};
 
 /// What the home shows of a listing that failed or dropped an entry.
-pub(crate) mod failure;
+mod failure;
 
 /// A row of the list: its details, its menu, its rename and its delete.
 mod row;
@@ -72,8 +72,6 @@ pub(crate) struct HomeState {
     /// The document whose open failed under a retention, which the card of
     /// an expired document names (`CHROME-486`, `CHROME-487`).
     pub(crate) gone: RwSignal<Option<Id<Document>>>,
-    /// The words that name each dropped entry (`CHROME-588`).
-    pub(crate) unreadable: RwSignal<Option<String>>,
 }
 
 impl HomeState {
@@ -85,7 +83,6 @@ impl HomeState {
             copies: RwSignal::new(HashSet::new()),
             limits: RwSignal::new(ambre_bus::InstanceLimits::default()),
             gone: RwSignal::new(None),
-            unreadable: RwSignal::new(None),
         }
     }
 }
@@ -428,7 +425,6 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 {navigation(rows, wiring.murmure, docs)}
                 <main class="ambre-home-main" aria-label=move || place.get().title()>
                     {crate::account::reclaim_notice(keys)}
-                    {move || wiring.state.unreadable.with(failure::unreadable_notice)}
                     {main_column(rows, wiring, create, open_file)}
                 </main>
             </div>

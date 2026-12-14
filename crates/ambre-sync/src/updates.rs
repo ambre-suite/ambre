@@ -3834,7 +3834,6 @@ mod tests {
         let listing = |stored: u64| SyncEvent::DocumentList {
             id: ambre_core::Seq::<ambre_bus::Request>::new(1),
             documents: Vec::new(),
-            unreadable: Vec::new(),
             limits: ambre_bus::InstanceLimits {
                 cap: Some(ambre_bus::StorageUse {
                     cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
@@ -3891,7 +3890,6 @@ mod tests {
         state.handle_sync_event(SyncEvent::DocumentList {
             id: ambre_core::Seq::<ambre_bus::Request>::new(1),
             documents: Vec::new(),
-            unreadable: Vec::new(),
             limits: ambre_bus::InstanceLimits {
                 cap: Some(ambre_bus::StorageUse {
                     cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
@@ -3957,7 +3955,6 @@ mod tests {
         state.handle_sync_event(SyncEvent::DocumentList {
             id: ambre_core::Seq::<ambre_bus::Request>::new(1),
             documents: Vec::new(),
-            unreadable: Vec::new(),
             limits: ambre_bus::InstanceLimits {
                 cap: Some(ambre_bus::StorageUse {
                     cap: ambre_core::Count::<ambre_core::Octets>::new(1000),

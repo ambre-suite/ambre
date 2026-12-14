@@ -251,7 +251,6 @@ impl SyncState {
             SyncEvent::DocumentList {
                 id,
                 documents,
-                unreadable,
                 limits,
             } => {
                 // A read that shows room under the cap sends again what the
@@ -259,14 +258,7 @@ impl SyncState {
                 if limits.cap.is_some_and(|space| !space.is_full()) {
                     self.release_capped();
                 }
-                self.reply(
-                    id,
-                    RestEvent::DocumentList {
-                        documents,
-                        unreadable,
-                        limits,
-                    },
-                );
+                self.reply(id, RestEvent::DocumentList { documents, limits });
             }
             SyncEvent::DocumentCreated {
                 id,

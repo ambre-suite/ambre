@@ -504,10 +504,6 @@ pub enum RestEvent {
     // -- Document CRUD -----------------------------------------------------------
     DocumentList {
         documents: Vec<DocumentSummary>,
-        /// The document of each listed entry the Sync worker could not read,
-        /// dropped from `documents`; `None` when its id did not read either
-        /// (`ambre-spec-sync.md`, `SYNC-342`).
-        unreadable: Vec<Option<Id<Document>>>,
         /// The limits of the instance, read beside the list (`SRV-377`).
         limits: InstanceLimits,
     },

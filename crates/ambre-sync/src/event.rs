@@ -168,9 +168,6 @@ pub(super) enum SyncEvent {
     DocumentList {
         id: Seq<Request>,
         documents: Vec<DocumentSummary>,
-        /// The document of each entry that did not read, dropped from the
-        /// list (`SYNC-342`).
-        unreadable: Vec<Option<Id<Document>>>,
         limits: ambre_bus::InstanceLimits,
     },
     DocumentCreated {

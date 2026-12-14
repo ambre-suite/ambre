@@ -5351,9 +5351,3 @@ ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_REGION
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_OF | static | &[u8]	foreign-api	the CLDR currencyData index of each region's currency in CURRENCY_SYMBOLS, packed for size, read by currency_symbol() alone
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_SYMBOLS | static | &str	free-text	the currency signs CLDR spells for a reader, each ended by a bar, read by currency_symbol() alone
 ambre-trame | src/chrome/style.rs | crate::chrome::style | StyleState.currency | field | RwSignal<&'static str>	free-text	the currency sign a reader reads in the format list, as CLDR spells it
-ambre-app | src/home/failure.rs | crate::home::failure | bad_notice(class) | param | &'static str	free-text	the class a notice of the home gives its box for the stylesheet and the tests, as CallIcon(class)
-ambre-app | src/home/failure.rs | crate::home::failure | bad_notice(head) | param | &'static str	free-text	the bold words a notice of the home opens on, which a person reads
-ambre-app | src/home/failure.rs | crate::home::failure | bad_notice(line) | param | String	free-text	the words a notice of the home reads after its head, which a person reads
-ambre-app | src/home.rs | crate::home | HomeState.unreadable | field | RwSignal<Option<String>>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice
-ambre-app | src/home/failure.rs | crate::home::failure | unreadable_names() | ret | Option<String>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice
-ambre-app | src/home/failure.rs | crate::home::failure | unreadable_notice(names) | param | &Option<String>	free-text	the words that name each entry the last listing dropped, which a person reads in the notice

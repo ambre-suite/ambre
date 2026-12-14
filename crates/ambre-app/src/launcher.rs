@@ -967,11 +967,8 @@ pub fn main() {
                             }
                         });
                     }
-                    switchboard::Effect::ShowDocuments(documents, unreadable, limits) => {
+                    switchboard::Effect::ShowDocuments(documents, limits) => {
                         home_state.limits.set(limits);
-                        home_state
-                            .unreadable
-                            .set(home::failure::unreadable_names(unreadable));
                         docs.set(
                             documents
                                 .iter()

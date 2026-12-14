@@ -1327,7 +1327,6 @@ fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
     ));
     let room = rest(RestEvent::DocumentList {
         documents: Vec::new(),
-        unreadable: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
                 cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
@@ -1347,11 +1346,10 @@ fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
     ));
 }
 
-/// `CHROME-587`, `CHROME-588`: a failed listing reaches the home, never a
-/// toast. A listing hands the home each entry it dropped. Any other failure
-/// stays a toast.
+/// `CHROME-587`: a failed listing reaches the home, never a toast. Any other
+/// failure stays a toast.
 #[test]
-fn a_failed_listing_reaches_the_home_and_a_listing_names_what_it_dropped() {
+fn a_failed_listing_reaches_the_home_never_a_toast() {
     let mut switchboard = Switchboard::new(Page::Document);
     let failed = UiEvent::ApiError {
         id: None,
@@ -1371,16 +1369,6 @@ fn a_failed_listing_reaches_the_home_and_a_listing_names_what_it_dropped() {
         switchboard.service(&other, on(None), &nobody()).as_slice(),
         [Effect::Notice(_)]
     ));
-    let dropped = Id::<Document>::mint();
-    let ev = rest(RestEvent::DocumentList {
-        documents: Vec::new(),
-        unreadable: vec![Some(dropped), None],
-        limits: ambre_bus::InstanceLimits::default(),
-    });
-    assert!(matches!(
-        switchboard.service(&ev, on(None), &nobody()).as_slice(),
-        [Effect::ShowDocuments(_, unreadable, _)] if *unreadable == [Some(dropped), None]
-    ));
 }
 
 /// The landing reads the lists the switchboard hands it, and a sharing, a rename
@@ -1391,12 +1379,11 @@ fn the_landing_takes_each_list_and_a_change_asks_it_again() {
 
     let ev = rest(RestEvent::DocumentList {
         documents: Vec::new(),
-        unreadable: Vec::new(),
         limits: ambre_bus::InstanceLimits::default(),
     });
     assert!(matches!(
         switchboard.service(&ev, on(None), &nobody()).as_slice(),
-        [Effect::ShowDocuments(documents, _, limits)]
+        [Effect::ShowDocuments(documents, limits)]
             if documents.is_empty() && *limits == ambre_bus::InstanceLimits::default()
     ));
     let ev = rest(RestEvent::DocumentMembers {

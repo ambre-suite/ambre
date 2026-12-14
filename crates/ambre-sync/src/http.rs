@@ -580,8 +580,8 @@ pub(crate) struct DocumentListResponse {
 }
 
 /// A listing once each entry was read. It holds the entries that read, and
-/// the document of each entry that did not. That document is `None` when its
-/// id did not read either.
+/// the document of each entry that did not, which the console names. That
+/// document is `None` when its id did not read either.
 pub(crate) struct ReadListing {
     pub read: Vec<DocumentEntry>,
     pub unreadable: Vec<Option<Id<Document>>>,
@@ -1619,12 +1619,13 @@ mod tests {
         );
     }
 
-    /// `SYNC-342`: one entry that does not read drops alone, named by its
-    /// document. A key wrapped before the version byte keeps its refusal,
-    /// so the entry never reads with a key of that layout. An entry whose id
-    /// does not read either is dropped with no name.
+    /// `SYNC-342`, `CHROME-588`: one entry that does not read drops alone,
+    /// and its document is read for the console. A key wrapped before the
+    /// version byte keeps its refusal, so the entry never reads with a key of
+    /// that layout. An entry whose id does not read either drops with no
+    /// name.
     #[test]
-    fn an_unreadable_listed_entry_is_dropped_and_named_and_the_others_read() {
+    fn an_unreadable_listed_entry_is_dropped_and_the_others_read() {
         let kept = Id::<Document>::mint();
         let old = Id::<Document>::mint();
         let unversioned =

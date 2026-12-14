@@ -1164,7 +1164,6 @@ fn rest_event_forwards_to_ui_with_id() {
         id: Some(id),
         evt: RestEvent::DocumentList {
             documents: vec![],
-            unreadable: vec![],
             limits: ambre_bus::InstanceLimits::default(),
         },
     });
@@ -2057,7 +2056,6 @@ fn an_unrouted_rest_event_still_forwards_to_the_ui() {
         id: Some(ambre_bus::next_request()),
         evt: RestEvent::DocumentList {
             documents: vec![],
-            unreadable: vec![],
             limits: ambre_bus::InstanceLimits::default(),
         },
     });

@@ -6869,8 +6869,8 @@ body {
     font-size: var(--font-ui);
 }
 
-/* The bad notice of `research/mockups/launcher.html`: a listing that failed
-   or dropped an entry (`CHROME-587`, `CHROME-588`). */
+/* The bad notice of `research/mockups/launcher.html`: a first listing that
+   failed (`CHROME-587`). */
 .ambre-home-notice-bad {
     border-left-color: var(--error);
 }

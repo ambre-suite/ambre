@@ -74,10 +74,17 @@ impl SyncState {
                             .await
                             .map(http::LimitsResponse::limits)
                             .unwrap_or_default();
+                        // The console names each entry the listing dropped; the
+                        // view shows the others (`SYNC-342`).
+                        if !listing.unreadable.is_empty() {
+                            crate::log::warning!(
+                                "Sync: ListDocuments dropped {:?}",
+                                listing.unreadable
+                            );
+                        }
                         let _ = tx.send(SyncEvent::DocumentList {
                             id,
                             documents: docs,
-                            unreadable: listing.unreadable,
                             limits,
                         });
                     }
@@ -108,7 +115,6 @@ impl SyncState {
                 id,
                 RestEvent::DocumentList {
                     documents,
-                    unreadable: Vec::new(),
                     limits: ambre_bus::InstanceLimits::default(),
                 },
             );

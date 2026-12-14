@@ -449,13 +449,8 @@ pub(crate) enum Effect<'e> {
         url: &'e Opaque<ProviderUrls>,
         state: &'e Credential<OidcState>,
     },
-    /// Replace the landing's document list, name each entry the Sync worker
-    /// dropped from it (`CHROME-588`), and show the limits of the instance.
-    ShowDocuments(
-        &'e [DocumentSummary],
-        &'e [Option<Id<Document>>],
-        ambre_bus::InstanceLimits,
-    ),
+    /// Replace the landing's document list.
+    ShowDocuments(&'e [DocumentSummary], ambre_bus::InstanceLimits),
     /// The listing failed: a home with no list yet shows the failure and
     /// Retry in place of the placeholder rows (`CHROME-587`).
     ListFailed(ambre_core::ApiFailure),
@@ -846,12 +841,8 @@ impl Switchboard {
             RestEvent::DocFileSealRefused { weakness } => {
                 effects.push(Effect::RefuseSeal(*weakness));
             }
-            RestEvent::DocumentList {
-                documents,
-                unreadable,
-                limits,
-            } => {
-                effects.push(Effect::ShowDocuments(documents, unreadable, *limits));
+            RestEvent::DocumentList { documents, limits } => {
+                effects.push(Effect::ShowDocuments(documents, *limits));
                 // A listing with room under the cap sends the held changes
                 // again, so the sync state leaves Not saved (`SYNC-339`).
                 if shown.status.held == crate::CapHold::Mine
