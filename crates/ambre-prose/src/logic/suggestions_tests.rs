@@ -1,5 +1,5 @@
 use super::*;
-use crate::events::{BlockId, ProseEvent, Suggestion};
+use crate::message::{BlockId, ProseEvent, Suggestion};
 use ambre_core::id::{self, User};
 use proptest::prelude::*;
 
@@ -65,7 +65,7 @@ fn join(from: &ProseState, peer: ambre_core::PeerId, user: Id<User>) -> ProseSta
 
 fn suggest(state: &mut ProseState) {
     state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Suggesting,
+        mode: crate::message::EditMode::Suggesting,
     });
 }
 
@@ -147,7 +147,7 @@ fn turning_the_mode_off_leaves_the_pending_ones_and_marks_nothing_new() {
     type_at(&mut state, ids[0], Pos::<DocChar>::new(5), "!");
     let before = state.suggestions();
     state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
     });
     assert_eq!(state.suggestions(), before);
     type_at(&mut state, ids[0], Pos::<DocChar>::ZERO, ">");
@@ -196,7 +196,7 @@ fn plain_typing_inside_a_suggestion_joins_none() {
     suggest(&mut state);
     type_at(&mut state, ids[0], Pos::<DocChar>::new(1), "XY");
     state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Editing,
+        mode: crate::message::EditMode::Editing,
     });
     type_at(&mut state, ids[0], Pos::<DocChar>::new(2), "q");
     assert_eq!(text(&state, ids[0]), "aXqYb");
@@ -536,7 +536,7 @@ fn a_structure_command_is_refused_while_suggesting() {
 fn a_session_with_no_user_cannot_suggest() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     let outcome = state.handle_command(ProseCommand::EnableTrackChanges {
-        mode: crate::events::EditMode::Suggesting,
+        mode: crate::message::EditMode::Suggesting,
     });
     assert_eq!(refusal(&outcome), Some(ProseRefusal::NoIdentity));
     assert!(!state.is_suggesting());
@@ -552,9 +552,14 @@ fn an_undo_takes_back_the_whole_suggestion() {
     assert_eq!(text(&state, ids[0]), "Hello");
     assert!(state.suggestions().is_empty());
     assert!(
-        crate::suggest::entry(&state.doc, &state.roots, &Id::<id::Suggestion>::mint()).is_none()
+        crate::logic::document::suggest::entry(
+            &state.doc,
+            &state.roots,
+            &Id::<id::Suggestion>::mint()
+        )
+        .is_none()
     );
-    assert_eq!(doc::annots(&state.doc).len(), 0);
+    assert_eq!(document::annots(&state.doc).len(), 0);
 }
 
 proptest! {
@@ -597,9 +602,9 @@ proptest! {
 
 /// The offsets of the characters no deletion covers, in order.
 fn visible_positions(state: &ProseState, block: BlockId) -> Vec<u32> {
-    crate::suggest::runs(
+    crate::logic::document::suggest::runs(
         &state.doc,
-        &crate::events::tree_id(block),
+        &crate::logic::outcome::tree_id(block),
         Pos::<DocChar>::ZERO,
         Pos::<DocChar>::MAX,
     )

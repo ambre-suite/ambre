@@ -18,8 +18,8 @@ use ambre_docx::model::{
 };
 
 use super::ProseState;
-use crate::events::ProseEvent;
 use crate::logic::tests::{hash_of, png};
+use crate::message::ProseEvent;
 use crate::message::{
     BlockType, ConversionReport, ExportFormat, ImportFormat, MediaRequest, ProseCommand,
     ProseConstruct, ProseImport,
@@ -60,7 +60,7 @@ fn start_import(
     state: &mut ProseState,
     format: ImportFormat,
     bytes: Vec<u8>,
-) -> crate::events::ProseOutcome {
+) -> crate::logic::outcome::ProseOutcome {
     state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(ProseImport {
         format,
         data: Payload::new(bytes),
@@ -110,11 +110,11 @@ fn count(report: &ConversionReport, construct: ProseConstruct, outcome: Outcome)
         .sum()
 }
 
-fn pictures_of(state: &ProseState) -> Vec<crate::picture::ImageRecord> {
+fn pictures_of(state: &ProseState) -> Vec<crate::logic::document::picture::ImageRecord> {
     state
         .root_blocks()
         .into_iter()
-        .filter_map(|id| state.image_record(&crate::events::tree_id(id)))
+        .filter_map(|id| state.image_record(&crate::logic::outcome::tree_id(id)))
         .collect()
 }
 
@@ -671,7 +671,7 @@ fn an_html_export_holds_each_picture_as_a_data_address() {
 /// metadata its file held, as one chosen from a file is.
 #[test]
 fn an_imported_picture_is_stored_without_its_metadata() {
-    use crate::picture::tests::{contains, jpeg_with_metadata};
+    use crate::logic::document::picture::tests::{contains, jpeg_with_metadata};
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     let file = word(vec![paragraph(vec![Inline::Image(Image {
         description: ambre_core::Validated::new("a photograph"),

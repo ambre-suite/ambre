@@ -81,7 +81,7 @@ budget, held by fuzzing" of the consolidated report.
 
 ### W462 -- medium -- The export walk of Prose recurses once per nested list item or cell
 
-- **Where:** `crates/ambre-prose/src/logic/interop/walk.rs:325-338` (`walk_children`), `:340`
+- **Where:** `crates/ambre-prose/src/logic/interop/apply/walk.rs:325-338` (`walk_children`), `:340`
   (`walk_block`), `:367-371` (a list item walks its children), `:376-393` (a cell walks its
   blocks); `crates/ambre-convert/src/engine/prose/md_write.rs:72-77` (`Indent::under`),
   `:167-230` (`item`, recursive).
@@ -126,7 +126,7 @@ budget, held by fuzzing" of the consolidated report.
   handler and a hidden element leave only their text. A pasted link passes the scheme list
   (`html_read/marks.rs`).
 - **Imported links:** a Markdown or HTML import stores any target, and the click and the print
-  check the scheme before they open it (`ambre-prose/src/input.rs:487`, `logic/print.rs:231`).
+  check the scheme before they open it (`ambre-prose/src/ui/input.rs:487`, `logic/print.rs:231`).
 - **Markdown import:** list nesting is capped at 16 (`md_read.rs:34`); raw HTML and pictures are
   dropped and reported.
 - **Native file:** `docfile.rs` reads the header through `read_ambre_plaintext_as` and imports

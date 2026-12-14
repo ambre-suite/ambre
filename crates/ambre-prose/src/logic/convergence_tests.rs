@@ -6,13 +6,13 @@
 //! browser and no channel: a handler answers with a value, which is what makes
 //! this shape reachable at all (`PROSE-024`).
 
-use crate::events::HeadingLevel;
-use crate::events::{
-    Align, BlockInit, ListStyle, OrderedStyle, ParagraphStyle, ProseCommand, ProseEvent,
-};
 use crate::logic::ProseState;
 use crate::logic::tables::tests::{cell_at, document_with_table, texts, type_in};
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
+use crate::message::{
+    Align, BlockInit, ListStyle, OrderedStyle, ParagraphStyle, ProseCommand, ProseEvent,
+};
 use ambre_core::Flag as _;
 use ambre_core::index::{Delta, Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -21,7 +21,7 @@ use ambre_core::{PrintLength, Pt};
 ///
 /// The seed travels as a snapshot, which is how a second peer joins a document
 /// in the live system.
-fn two_peers() -> (ProseState, ProseState, crate::events::BlockId) {
+fn two_peers() -> (ProseState, ProseState, crate::message::BlockId) {
     let alice = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
     let block = alice.root_blocks()[0];
     let seed = alice.export_snapshot();
@@ -132,7 +132,7 @@ fn two_peers_writing_one_size_merge_to_one_value() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: "fs".into(),
-            value: Some(crate::mark::test_value("11.0")),
+            value: Some(crate::logic::document::mark::test_value("11.0")),
         })
         .update
         .expect("a delta");
@@ -141,7 +141,7 @@ fn two_peers_writing_one_size_merge_to_one_value() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: "fs".into(),
-            value: Some(crate::mark::test_value("11")),
+            value: Some(crate::logic::document::mark::test_value("11")),
         })
         .update
         .expect("a delta");
@@ -461,13 +461,16 @@ fn two_peers_appending_to_one_list_draw_the_same_ordinals() {
 
 /// The ordinal of every live root block, in document order.
 fn ordinals(state: &ProseState) -> Vec<Option<u32>> {
-    let tree = crate::doc::blocks(state.document());
+    let tree = crate::logic::document::blocks(state.document());
     state
         .root_blocks()
         .into_iter()
         .map(|id| {
-            crate::numbering::compute_ordinal(&tree, &crate::events::tree_id(id))
-                .map(ambre_core::Ordinal::<crate::numbering::ListItem>::get)
+            crate::logic::document::numbering::compute_ordinal(
+                &tree,
+                &crate::logic::outcome::tree_id(id),
+            )
+            .map(ambre_core::Ordinal::<crate::logic::document::numbering::ListItem>::get)
         })
         .collect()
 }
@@ -508,7 +511,7 @@ fn two_peers_raising_and_lowering_one_word_resolve_one_style() {
     let first = alice.resolved_runs(&block).remove(0).1;
     assert_eq!(first, bob.resolved_runs(&block).remove(0).1);
     // Neither write cleared the other, and the raised one wins.
-    assert_eq!(first.script, crate::mark::Script::Raised);
+    assert_eq!(first.script, crate::logic::document::mark::Script::Raised);
 }
 
 /// Two values of one key converge on one, and both peers resolve that one
@@ -560,7 +563,7 @@ fn two_peers_setting_two_paragraph_properties_both_keep_theirs() {
 }
 
 /// One sentence in both peers, so a range means the same thing on each.
-fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::events::BlockId, text: &str) {
+fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::message::BlockId, text: &str) {
     let typed = alice
         .handle_command(ProseCommand::InsertText {
             block_id: block,
@@ -575,7 +578,7 @@ fn seed(alice: &mut ProseState, bob: &mut ProseState, block: crate::events::Bloc
 /// One mark, and the delta it exported.
 fn mark(
     state: &mut ProseState,
-    block: crate::events::BlockId,
+    block: crate::message::BlockId,
     range: (u32, u32),
     key: &str,
     value: Option<&str>,
@@ -585,7 +588,7 @@ fn mark(
             block_id: block,
             range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         })
         .update
         .expect("a delta")
@@ -594,7 +597,7 @@ fn mark(
 /// The bold mark over one range, and the delta it exported.
 fn bold(
     state: &mut ProseState,
-    block: crate::events::BlockId,
+    block: crate::message::BlockId,
     range: (u32, u32),
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     mark(state, block, range, "b", None)
@@ -619,7 +622,7 @@ fn merge_cells(
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     state
         .handle_command(ProseCommand::MergeTableCells {
-            table_id: crate::events::block_id(table),
+            table_id: crate::logic::outcome::block_id(table),
             start: crate::logic::tables::tests::pos(start),
             end: crate::logic::tables::tests::pos(end),
         })
@@ -655,8 +658,8 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::events::block_id(table),
-            after_row: Some(crate::events::block_id(first_row)),
+            table_id: crate::logic::outcome::block_id(table),
+            after_row: Some(crate::logic::outcome::block_id(first_row)),
         })
         .update
         .expect("a delta");
@@ -674,8 +677,8 @@ fn a_column_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::events::block_id(table),
-            at_col: Pos::<crate::events::grid::Col>::new(1),
+            table_id: crate::logic::outcome::block_id(table),
+            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
         .update
@@ -697,8 +700,8 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::events::block_id(table),
-            after_row: Some(crate::events::block_id(first_row)),
+            table_id: crate::logic::outcome::block_id(table),
+            after_row: Some(crate::logic::outcome::block_id(first_row)),
         })
         .update
         .expect("a delta");
@@ -719,8 +722,8 @@ fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
     bob.apply_remote(&merged);
     let from_alice = alice
         .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::events::block_id(table),
-            at_col: Pos::<crate::events::grid::Col>::new(1),
+            table_id: crate::logic::outcome::block_id(table),
+            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
             width: None,
         })
         .update
@@ -765,7 +768,7 @@ fn a_merge_over_text_typed_at_once_masks_it_and_reports_it() {
         ));
         let reported = events.iter().any(|event| {
             matches!(event, ProseEvent::MergeConflictDetected { cell_id }
-                if *cell_id == crate::events::block_id(covered))
+                if *cell_id == crate::logic::outcome::block_id(covered))
         });
         assert!(reported, "{events:?}");
     }
@@ -788,7 +791,7 @@ fn unmerging_brings_a_masked_text_back_verbatim() {
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     let anchor = cell_at(&alice, table, 0, 0);
     alice.handle_command(ProseCommand::UnmergeTableCell {
-        cell_id: crate::events::block_id(anchor),
+        cell_id: crate::logic::outcome::block_id(anchor),
     });
     assert!(alice.merged_rects(&table).is_empty());
     assert_eq!(texts(&alice, table)[0][1], "Kept, verbatim.");
@@ -798,9 +801,9 @@ fn unmerging_brings_a_masked_text_back_verbatim() {
 fn moved(
     events: &[ProseEvent],
 ) -> Option<(
-    crate::events::ChangeOrigin,
-    Vec<crate::events::TextEdit>,
-    Vec<crate::events::BlockId>,
+    crate::message::ChangeOrigin,
+    Vec<crate::message::TextEdit>,
+    Vec<crate::message::BlockId>,
 )> {
     events.iter().find_map(|event| match event {
         ProseEvent::TextChanged {
@@ -826,7 +829,7 @@ fn a_change_tells_the_view_what_it_did_to_the_text() {
     let (origin, edits, removed) = moved(&typed.display).expect("the text moved");
     assert_eq!(
         origin,
-        crate::events::ChangeOrigin::Local,
+        crate::message::ChangeOrigin::Local,
         "the command is this peer's own"
     );
     assert_eq!(edits.len(), 1);
@@ -840,7 +843,7 @@ fn a_change_tells_the_view_what_it_did_to_the_text() {
     let (origin, edits, _) = moved(&answered).expect("the text moved");
     assert_eq!(
         origin,
-        crate::events::ChangeOrigin::Remote,
+        crate::message::ChangeOrigin::Remote,
         "the change came from a peer"
     );
     assert_eq!(
@@ -882,9 +885,9 @@ fn an_echo_of_this_peers_own_change_answers_nothing() {
 }
 
 /// A landscape page with margins of `margin` millimetres.
-fn landscape(margin: f32) -> crate::doc::PageFormat {
+fn landscape(margin: f32) -> crate::logic::document::PageFormat {
     use ambre_core::Mm;
-    crate::doc::PageFormat {
+    crate::logic::document::PageFormat {
         width: PrintLength::<Mm>::new(297.0),
         height: PrintLength::<Mm>::new(210.0),
         margin_top: PrintLength::<Mm>::new(margin),
@@ -910,10 +913,10 @@ fn two_peers_setting_the_page_at_once_converge_on_one_agreeing_page() {
         })
         .update
         .expect("a delta");
-    let tall = crate::doc::PageFormat {
+    let tall = crate::logic::document::PageFormat {
         width: PrintLength::<Mm>::new(200.0),
         height: PrintLength::<Mm>::new(320.0),
-        ..crate::doc::PageFormat::default()
+        ..crate::logic::document::PageFormat::default()
     };
     let from_alice = alice
         .handle_command(ProseCommand::SetPageFormat {
@@ -939,13 +942,13 @@ fn two_peers_setting_the_page_at_once_converge_on_one_agreeing_page() {
 }
 
 /// One end of a selection: a block and an offset in it.
-type Spot = (crate::events::BlockId, Pos<DocChar>);
+type Spot = (crate::message::BlockId, Pos<DocChar>);
 
 /// Two peers, the two blocks they share, and the selection over both.
 type TwoParagraphs = (
     ProseState,
     ProseState,
-    (crate::events::BlockId, crate::events::BlockId),
+    (crate::message::BlockId, crate::message::BlockId),
     (Spot, Spot),
 );
 
@@ -964,7 +967,7 @@ fn two_peers_two_paragraphs() -> TwoParagraphs {
 fn mark_selection(
     state: &mut ProseState,
     (anchor, focus): (Spot, Spot),
-    key: crate::mark::MarkRoot,
+    key: crate::logic::document::mark::MarkRoot,
     raw: &str,
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     state
@@ -972,7 +975,7 @@ fn mark_selection(
             anchor,
             focus,
             key: key.key(),
-            value: crate::mark::validate_value(&key.key(), Some(raw)).ok(),
+            value: crate::logic::document::mark::validate_value(&key.key(), Some(raw)).ok(),
         })
         .update
         .expect("a delta")
@@ -984,9 +987,19 @@ fn mark_selection(
 #[test]
 fn two_peers_setting_two_fonts_over_overlapping_selections_converge() {
     let (mut alice, mut bob, (first, second), whole) = two_peers_two_paragraphs();
-    let from_alice = mark_selection(&mut alice, whole, crate::mark::MarkRoot::FontFamily, "Lora");
+    let from_alice = mark_selection(
+        &mut alice,
+        whole,
+        crate::logic::document::mark::MarkRoot::FontFamily,
+        "Lora",
+    );
     let tail = ((first, Pos::<DocChar>::new(3)), whole.1);
-    let from_bob = mark_selection(&mut bob, tail, crate::mark::MarkRoot::FontFamily, "Inter");
+    let from_bob = mark_selection(
+        &mut bob,
+        tail,
+        crate::logic::document::mark::MarkRoot::FontFamily,
+        "Inter",
+    );
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     for block in [first, second] {
         assert_eq!(alice.resolved_runs(&block), bob.resolved_runs(&block));
@@ -1002,7 +1015,12 @@ fn two_peers_setting_two_fonts_over_overlapping_selections_converge() {
 #[test]
 fn a_font_over_a_selection_and_typing_inside_it_converge() {
     let (mut alice, mut bob, (first, second), whole) = two_peers_two_paragraphs();
-    let from_alice = mark_selection(&mut alice, whole, crate::mark::MarkRoot::Ink, "#2f6fd6");
+    let from_alice = mark_selection(
+        &mut alice,
+        whole,
+        crate::logic::document::mark::MarkRoot::Ink,
+        "#2f6fd6",
+    );
     let from_bob = bob
         .handle_command(ProseCommand::InsertText {
             block_id: second,
@@ -1071,7 +1089,7 @@ fn two_peers_setting_two_paragraph_properties_of_one_selection_keep_both() {
         .update
         .expect("a delta");
     let double =
-        crate::events::LineSpacingMultiple::new(2.0).map(crate::events::LineHeight::Multiple);
+        crate::message::LineSpacingMultiple::new(2.0).map(crate::message::LineHeight::Multiple);
     let from_bob = bob
         .handle_command(ProseCommand::SetSelectionParagraph {
             anchor,

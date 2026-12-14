@@ -2,8 +2,8 @@
 //! as the converter thread serves them.
 
 use super::*;
-use crate::events::{BlockInit, ProseCommand};
-use crate::view::tests::append;
+use crate::message::{BlockInit, ProseCommand};
+use crate::ui::tests::append;
 
 /// A document whose locale is `locale`, holding one paragraph per text.
 fn document(locale: Option<&str>, texts: &[&str]) -> (ProseState, Vec<BlockId>) {

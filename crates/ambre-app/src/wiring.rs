@@ -95,7 +95,7 @@ pub(super) struct Wiring {
     pub(super) booted: ambre_bus::DocType,
     /// The five figures of the open Prose document, for the status bar slot
     /// (`PROSE-FEAT-040`). Published by the Prose view.
-    pub(super) prose_figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
+    pub(super) prose_figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     /// The page zoom of the open Prose document, for the zoom chip of the
     /// status bar slot (`CHROME-206`). The chip writes it, the view applies it.
     pub(super) prose_zoom: RwSignal<Scale<Doc, View>>,

@@ -14,7 +14,7 @@ use ambre_core::crdt::CrdtName as _;
 use loro::event::DiffEvent;
 use loro::{ContainerID, ContainerType, Frontiers, ID, LoroDoc, Subscription};
 
-use crate::doc::Root;
+use crate::logic::document::Root;
 
 type Found = Arc<Mutex<HashSet<Root>>>;
 

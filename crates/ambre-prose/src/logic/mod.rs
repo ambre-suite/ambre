@@ -23,6 +23,8 @@ pub use roots::Roots;
 mod derived;
 /// The native container, Prose side.
 mod docfile;
+/// The persisted document: its containers, its keys, its schema, and the reads and pure rules over it.
+pub mod document;
 /// The search session and its two replacements.
 mod find;
 /// The import of an arbitrary form, as the fuzz target drives it.
@@ -32,20 +34,27 @@ pub mod fuzz;
 mod history;
 /// The source of the ids the engine mints.
 mod ids;
-/// The halves of a conversion that see the document.
-mod interop;
+/// Import and export through the intermediate form, and the halves that see the document.
+pub mod interop;
+/// Pagination: the page box, family resolution, and the measure and place passes.
+pub mod layout;
 /// The list-item gestures: the marker and the two nesting directions.
 mod lists;
 /// The write path of the inline mark registry.
 mod marks;
 /// The footnote commands.
 pub(crate) mod notes;
+/// The outcome of one command, and the renames between a block id and a CRDT id.
+pub mod outcome;
 /// The picture commands and the answers of the media flow.
 mod pictures;
 /// The presence sample of the cursor, outbound and inbound.
 mod presence;
 /// The walk of the PDF export over the pages.
 mod print;
+/// The test oracle of the `Debug` form of document content.
+#[cfg(test)]
+pub(crate) mod redact;
 /// The root containers a document holds, known without opening them.
 mod roots;
 /// The commands that write one value over every block a selection covers.

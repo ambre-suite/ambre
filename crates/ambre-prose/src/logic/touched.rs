@@ -17,7 +17,7 @@ use loro::TextDelta;
 use loro::event::{ContainerDiff, Diff, DiffEvent};
 use loro::{ContainerID, Index, LoroDoc, Subscription, TreeExternalDiff, TreeID, TreeParentId};
 
-use crate::doc;
+use crate::logic::document;
 use ambre_core::crdt::CrdtName as _;
 
 type Seen = Arc<Mutex<HashSet<TreeID>>>;
@@ -86,7 +86,7 @@ impl Touched {
         if noted.is_empty() {
             return noted;
         }
-        let tree = doc::blocks(document);
+        let tree = document::blocks(document);
         let mut out: HashSet<TreeID> = HashSet::with_capacity(noted.len());
         for id in noted {
             let mut current = Some(id);
@@ -165,14 +165,14 @@ fn plain_text(change: &ContainerDiff<'_>) -> bool {
     let ContainerID::Root { name, .. } = change.target else {
         return false;
     };
-    if doc::parse_body_key(name).is_none() {
+    if document::parse_body_key(name).is_none() {
         return false;
     }
     delta.iter().all(|item| match item {
         TextDelta::Retain { attributes, .. } => attributes.as_ref().is_none_or(|a| a.is_empty()),
-        TextDelta::Insert { attributes, .. } => attributes
-            .as_ref()
-            .is_none_or(|a| !a.contains_key(crate::mark::MarkRoot::Footnote.as_str())),
+        TextDelta::Insert { attributes, .. } => attributes.as_ref().is_none_or(|a| {
+            !a.contains_key(crate::logic::document::mark::MarkRoot::Footnote.as_str())
+        }),
         TextDelta::Delete { .. } => true,
     })
 }
@@ -185,7 +185,7 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
             let ContainerID::Root { name, .. } = change.target else {
                 return;
             };
-            let Some(block) = doc::parse_body_key(name) else {
+            let Some(block) = document::parse_body_key(name) else {
                 return;
             };
             // The walk counts positions in the text as the runs before
@@ -220,7 +220,7 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
             }
         }
         // Deleting a block hides it: its node map gains the marker.
-        Diff::Map(map) if map.updated.contains_key(doc::NodeKey::Hidden.as_str()) => {
+        Diff::Map(map) if map.updated.contains_key(document::NodeKey::Hidden.as_str()) => {
             let owner = change.path.iter().rev().find_map(|(_, index)| match index {
                 Index::Node(id) => Some(*id),
                 _ => None,
@@ -236,7 +236,7 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
 /// the block it moved, with both its parents.
 fn note(change: &ContainerDiff<'_>, blocks: &mut HashSet<TreeID>) {
     if let ContainerID::Root { name, .. } = change.target
-        && let Some(id) = doc::parse_body_key(name)
+        && let Some(id) = document::parse_body_key(name)
     {
         blocks.insert(id);
         return;

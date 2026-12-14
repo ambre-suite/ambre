@@ -345,9 +345,9 @@ fn a_two_step_chord_runs_on_its_second_key_and_a_pointer_press_disarms_it() {
 }
 
 fn two_steps_on_the_document() {
-    use ambre_prose::commands::{LINK, PALETTE};
+    use ambre_prose::ui::commands::{LINK, PALETTE};
     let mut keymap = Keymap::new();
-    ambre_prose::commands::bind_keys(&mut keymap);
+    ambre_prose::ui::commands::bind_keys(&mut keymap);
     let palette = RwSignal::new(ambre_chrome::Openness::Closed);
     let ran = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let sink = ran.clone();
