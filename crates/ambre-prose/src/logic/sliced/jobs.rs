@@ -1,46 +1,25 @@
-//! A conversion applied one slice per pass of the Logic thread
-//! (`features/ambre-spec-prose-import-export.md section 3`).
-//!
-//! A converter module reads a file, or writes one, in one call. What costs
-//! the time is the part that sees the document: an import writes each block,
-//! and an export walks each one. So that part runs in slices, and the Logic
-//! thread serves the other documents and the view between two of them
-//! (`PROSE-IO-048`, `ARCH-030`).
-//!
-//! An import first checks its whole list against the nesting rule, so a
-//! refusal writes nothing (`PROSE-IO-011`). It then writes the list into the
-//! document, one commit per slice, in one step of the history
-//! (`PROSE-IO-051`). An export walks the top-level blocks, or draws the
-//! pages of a PDF, then owes the module call to the converter thread
-//! (`ARCH-122`, `ARCH-124`). Each slice short of the end reports its progress
-//! (`PROSE-IO-021`, `PROSE-IO-057`).
-//!
-//! A command that writes the document lands the running conversion first
-//! (`PROSE-IO-100`). An edit then never joins the import's undo step, and an
-//! export holds the document as it stood when the user asked for it.
+//! The import and the export jobs, applied one slice per pass.
 
-use std::collections::HashMap;
-
-use ambre_bus::interop::{ConversionProgress, Direction, InteropAnswer, InteropError, Steps};
-use ambre_core::Count;
-
-use super::ProseState;
-use super::interop::{ImportAnnotations, ImportOp, ImportWriter, Walk};
-use super::print::PrintJob;
+use super::super::ProseState;
+use super::super::interop::{ImportAnnotations, ImportOp, ImportWriter, Walk};
+use super::super::print::PrintJob;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::ProseEvent;
 use crate::message::{ConversionReport, ExportFormat};
+use ambre_bus::interop::{ConversionProgress, Direction, InteropAnswer, InteropError, Steps};
+use ambre_core::Count;
+use std::collections::HashMap;
 
 /// The steps one pass of a running import takes: one operation written into
 /// the document is one step. The `import_slice` operation of
 /// `benches/instructions.rs` holds one slice to its budget row
 /// (`PROSE-IO-099`).
-pub(super) const IMPORT_SLICE: Count<Steps> = Count::new(12);
+pub(in crate::logic) const IMPORT_SLICE: Count<Steps> = Count::new(12);
 
 /// The top-level blocks one pass of a running export walks. The
 /// `export_slice` operation of `benches/instructions.rs` holds one slice to
 /// its budget row (`PROSE-IO-099`).
-pub(super) const EXPORT_SLICE: Count<Steps> = Count::new(48);
+pub(in crate::logic) const EXPORT_SLICE: Count<Steps> = Count::new(48);
 
 /// How much of a running conversion one call takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -61,14 +40,14 @@ enum Flush {
 }
 
 /// The conversion a document is applying one slice per pass.
-pub(super) enum Job {
+pub(in crate::logic) enum Job {
     Import(Box<ImportJob>),
     Export(Box<ExportJob>),
 }
 
 /// An import between two slices: the list, what the reader lost, the
 /// annotations the last slice writes, and where the write stands.
-pub(super) struct ImportJob {
+pub(in crate::logic) struct ImportJob {
     ops: Vec<ImportOp>,
     report: ConversionReport,
     annotations: Option<ImportAnnotations>,
@@ -91,7 +70,7 @@ impl ImportJob {
 }
 
 /// An export between two slices: the format asked for, and the walk.
-pub(super) struct ExportJob {
+pub(in crate::logic) struct ExportJob {
     format: ExportFormat,
     stage: ExportStage,
 }
@@ -135,7 +114,7 @@ impl ProseState {
     /// exporting its delta: the command's own commit carries it. An export
     /// walks to its end and owes its module call. Answers the events of the
     /// landing, or `None` when nothing ran.
-    pub(super) fn land_conversion(&mut self) -> Option<Vec<ProseEvent>> {
+    pub(in crate::logic) fn land_conversion(&mut self) -> Option<Vec<ProseEvent>> {
         self.conversion.as_ref()?;
         Some(self.run_conversion(Pace::Whole, Flush::ByCaller).display)
     }
@@ -143,7 +122,7 @@ impl ProseState {
     /// Carry what [`Self::land_conversion`] answered into the outcome of the
     /// command it ran for. A command that committed nothing exports the
     /// landing's delta here (`PROSE-IO-100`).
-    pub(super) fn carry_landed(
+    pub(in crate::logic) fn carry_landed(
         &mut self,
         landed: Option<Vec<ProseEvent>>,
         mut outcome: ProseOutcome,
@@ -166,7 +145,7 @@ impl ProseState {
     /// Start an import of `ops` after the last block, and take its first
     /// slice. A list of no operation completes at once. A list the nesting
     /// rule refuses answers the refusal and writes nothing (`PROSE-IO-011`).
-    pub(super) fn start_import(
+    pub(in crate::logic) fn start_import(
         &mut self,
         ops: Vec<ImportOp>,
         report: ConversionReport,
@@ -196,7 +175,7 @@ impl ProseState {
 
     /// Start an export to `format`, and take its first slice. It writes
     /// nothing to the document (`PROSE-IO-017`).
-    pub(super) fn start_export(&mut self, format: ExportFormat) -> ProseOutcome {
+    pub(in crate::logic) fn start_export(&mut self, format: ExportFormat) -> ProseOutcome {
         // The pictures come first, through the media flow; a document with
         // none starts at once (`PROSE-IO-007`).
         let waited = self.fetch_pictures(format);
@@ -212,7 +191,7 @@ impl ProseState {
 
     /// Set up the walk of an export to `format` over the pictures `fetched`.
     /// The first slice is the caller's.
-    pub(super) fn start_export_on(
+    pub(in crate::logic) fn start_export_on(
         &mut self,
         format: ExportFormat,
         fetched: HashMap<
@@ -449,7 +428,7 @@ impl ProseState {
                 },
             );
         }
-        if let Some(moved) = self.text_changed(super::catchup::ChangeSource::Command) {
+        if let Some(moved) = self.text_changed(super::super::catchup::ChangeSource::Command) {
             display.insert(usize::from(update.is_some()), moved);
         }
         ProseOutcome {
@@ -460,51 +439,8 @@ impl ProseState {
     }
 }
 
-/// The test seam of `PROSE-IO-112`: an engine error no input is known to
-/// raise, struck at one step of the write. It never compiles outside a test.
-#[cfg(test)]
-pub(super) mod fault {
-    use std::cell::Cell;
-
-    use ambre_bus::interop::Steps;
-    use ambre_core::Count;
-
-    thread_local! {
-        /// The step the next import on this thread fails at, if any. Each
-        /// test runs on a thread of its own, so no test arms another's.
-        static AT: Cell<Option<Count<Steps>>> = const { Cell::new(None) };
-    }
-
-    /// Fail the write of the operation at `at`, counted from the first.
-    pub(in crate::logic) fn arm(at: Count<Steps>) {
-        AT.with(|cell| cell.set(Some(at)));
-    }
-
-    /// Whether the write of the next operation, after `written` of them,
-    /// fails.
-    pub(in crate::logic) fn strikes(written: Count<Steps>) -> bool {
-        AT.with(|cell| cell.get() == Some(written))
-    }
-
-    thread_local! {
-        /// Whether the next import on this thread fails once its threads
-        /// are written, before its suggestions.
-        static AFTER_THREADS: Cell<bool> = const { Cell::new(false) };
-    }
-
-    /// Fail the next import once its threads are written.
-    pub(in crate::logic) fn arm_after_threads() {
-        AFTER_THREADS.with(|cell| cell.set(true));
-    }
-
-    /// Whether the import fails once its threads are written.
-    pub(in crate::logic) fn strikes_after_threads() -> bool {
-        AFTER_THREADS.with(Cell::get)
-    }
-}
-
 /// The unit tests of the `sliced` module.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "sliced_tests.rs"]
+#[path = "jobs_tests.rs"]
 mod tests;

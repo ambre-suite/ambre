@@ -1,17 +1,10 @@
-//! Spell checking (`features/ambre-spec-prose-spell-check.md`).
-//!
-//! The state here is the reader's session alone and never enters the
-//! document (`PROSE-FEAT-106`). The Logic thread cuts the text into words
-//! and keeps where each one sits. The converter thread looks the words up in
-//! the spelling module of the document's language. So the Logic thread never
-//! waits for a dictionary (`PROSE-FEAT-041`, `PROSE-FEAT-103`).
-//!
-//! One check is in flight per document at a time. The blocks edited while it
-//! runs wait for the next one, so a fast typist sends one check per answer,
-//! never one per keystroke.
+//! The spell check of a document: its words, its checks in flight and its marks.
 
-use std::collections::{HashMap, HashSet};
-
+use super::super::ProseState;
+use crate::logic::document;
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
+use crate::message::DocChar;
+use crate::message::{BlockId, ProseEvent};
 use ambre_bus::rest::Request;
 use ambre_convert::spelling::{
     CheckedWord, Dictionary, MAX_WORD_CHARS, SpellCheck, SpellSuggest, SpellWord, WordChars,
@@ -20,14 +13,8 @@ use ambre_convert::{Conversion, Converted, JobFailure};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Count, LangTag, NarrowCount, Seq, Validated};
 use loro::TreeID;
+use std::collections::{HashMap, HashSet};
 use unicode_segmentation::UnicodeSegmentation;
-
-use crate::logic::document;
-use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
-use crate::message::DocChar;
-use crate::message::{BlockId, ProseEvent};
-
-use super::ProseState;
 
 /// The most words one check hands the converter thread. The blocks past it
 /// wait for the next check, so one answer never holds the thread long.
@@ -80,7 +67,7 @@ enum Module {
 }
 
 /// The reader's spelling session for one document.
-pub(super) struct Spelling {
+pub(in crate::logic) struct Spelling {
     /// The reader's own language, which the check falls back on when the
     /// document names none.
     reader: Option<Validated<LangTag>>,
@@ -145,7 +132,7 @@ fn words(text: &str) -> Vec<(Span<DocChar>, Validated<SpellWord>)> {
 
 impl ProseState {
     /// Note the blocks a layout re-measured: their text may have changed.
-    pub(super) fn spelling_touched(&mut self, blocks: &[TreeID]) {
+    pub(in crate::logic) fn spelling_touched(&mut self, blocks: &[TreeID]) {
         self.spelling.stale.extend(blocks.iter().copied());
     }
 
@@ -353,7 +340,7 @@ impl ProseState {
     /// Ask the converter thread for the corrections of the misspelled word at
     /// `range` of `block` (`PROSE-FEAT-105`). A range that names no error now
     /// answers no suggestion. It writes nothing.
-    pub(super) fn suggest_spelling(
+    pub(in crate::logic) fn suggest_spelling(
         &mut self,
         block: BlockId,
         range: Span<DocChar>,
@@ -383,7 +370,7 @@ impl ProseState {
     /// as an ordinary edit that peers receive (`PROSE-FEAT-109`). A range
     /// that names no error now is refused, so no text outside a misspelled
     /// word is touched (`PROSE-FEAT-110`).
-    pub(super) fn correct_spelling(
+    pub(in crate::logic) fn correct_spelling(
         &mut self,
         block: BlockId,
         range: Span<DocChar>,
@@ -401,7 +388,11 @@ impl ProseState {
     /// Stop underlining the word at `range` of `block` for this reader, in
     /// this document, for the session (`PROSE-FEAT-334`). It writes nothing,
     /// so no peer receives anything (`PROSE-FEAT-108`).
-    pub(super) fn ignore_spelling(&mut self, block: BlockId, range: Span<DocChar>) -> ProseOutcome {
+    pub(in crate::logic) fn ignore_spelling(
+        &mut self,
+        block: BlockId,
+        range: Span<DocChar>,
+    ) -> ProseOutcome {
         let Some(error) = self.error_at(block, range) else {
             return ProseOutcome::nothing();
         };
@@ -420,4 +411,5 @@ impl ProseState {
 }
 
 #[cfg(test)]
+#[path = "check_tests.rs"]
 mod tests;

@@ -1726,21 +1726,21 @@ ambre-prose | src/logic/document/values.rs | crate::logic::document::values | re
 ambre-prose | src/logic/document/values.rs | crate::logic::document::values | read_string() | ret | Option<String>	generic	a string register as the store holds it; each caller parses or keeps what it reads
 ambre-prose | src/logic/document/values.rs | crate::logic::document::values | read_title() | ret | String	free-text	the document title the user typed, empty when none was set
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_page_format() | ret | bool	generic	whether all three page keys were written; false on a contradicting orientation, a missing register, or a refused write, which keeps any key written before it
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Compose.0 | field | String	free-text	the input method's text in progress, as the user types it; Debug prints its length alone
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::ComposeEnd.0 | field | String	free-text	the text the input method committed, as the user typed it; Debug prints its length alone
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Drop.text | field | String	free-text	the text the user dropped on the page; Debug prints its length alone
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Paste.html | field | Option<String>	free-text	the HTML half of the clipboard, as another application wrote it; Debug prints its length alone
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Paste.text | field | String	free-text	the plain-text half of the clipboard; Debug prints its length alone
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseInput::Text.0 | field | String	free-text	committed text, as the user typed, dictated or pasted it; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Compose.0 | field | String	free-text	the input method's text in progress, as the user types it; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::ComposeEnd.0 | field | String	free-text	the text the input method committed, as the user typed it; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Drop.text | field | String	free-text	the text the user dropped on the page; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Paste.html | field | Option<String>	free-text	the HTML half of the clipboard, as another application wrote it; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Paste.text | field | String	free-text	the plain-text half of the clipboard; Debug prints its length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Text.0 | field | String	free-text	committed text, as the user typed, dictated or pasted it; Debug prints its length alone
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::drop_text(text) | param | &str	free-text	the text the user dropped, which takes the paste path
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(html) | param | Option<&str>	free-text	the HTML half of the clipboard, sent on as a command unread
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
-ambre-prose | src/ui/input.rs | crate::ui::input | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
-ambre-prose | src/ui/input.rs | crate::ui::input | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
-ambre-prose | src/ui/input.rs | crate::ui::input | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Leaf::Code.text | field | String	free-text	the text of a fenced or indented code block in the imported Markdown
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.bold | field | u32	local	how many strong spans the private reader is inside, its name says which
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.image | field | u32	local	how many images the private reader is inside, its name says which
@@ -4374,7 +4374,7 @@ ambre-logic | src/data.rs | crate::data | state_has_pending_work() | ret | bool	
 ambre-trame | src/logic/formula/functions/dispatch.rs | crate::logic::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
-ambre-prose | src/logic/sliced.rs | crate::logic::sliced | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
+ambre-prose | src/logic/sliced/jobs.rs | crate::logic::sliced::jobs | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
 ambre-toile | src/logic/interop/pdf_export.rs | crate::logic::interop::pdf_export | DeckRecording::is_recorded() | ret | bool	generic	a predicate: whether every page of a deck export is recorded
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | VERBATIM_MARKER | const | char	generic	the byte a verbatim Excel formula is stored behind, which no user types; the stored text is the raw form the cell map holds
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | calls_builtins() | ret | bool	generic	a predicate: whether every function a formula calls is a built-in
@@ -4912,7 +4912,7 @@ ambre-sfu | src/serve.rs | crate::serve | send_wire() | ret | bool	generic	predi
 ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	generic	predicate result
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-prose | src/logic/spelling.rs | crate::logic::spelling | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
+ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
 ambre-prose | src/logic/roots.rs | crate::logic::roots | Roots::holds() | ret | bool	generic	predicate result
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FrozenKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <DefaultsKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling

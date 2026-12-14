@@ -1,33 +1,17 @@
-//! What a key, a press or a run of typed text does to the view, and which
-//! command it sends (`features/ambre-spec-prose-text-editing.md section 3`,
-//! `features/ambre-spec-prose-selection.md section 2`).
-//!
-//! The host translates its own events into [`ProseInput`] and hands a send
-//! function in. Every mutation leaves through that function (`PROSE-UI-004`);
-//! the view writes its draft and its caret, and nothing else.
+//! The keys and the inputs the host hands in, and the command each sends.
 
 use crate::message::DocChar;
-use ambre_commands::{ClipboardWrite, FunctionKey, Key, KeyChar, ModifierKeys, SelectionMode};
-use ambre_core::Flags;
-use ambre_core::StepDirection;
-use ambre_core::index::{Delta, Pos, Span};
-use ambre_core::{Point, Px, View};
-use ambre_draw::Consumed;
-
 use crate::message::{ProseCommand, TextEdit};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
 use crate::ui::zoom::ZoomStep;
+use ambre_commands::{ClipboardWrite, FunctionKey, Key, KeyChar, ModifierKeys, SelectionMode};
+use ambre_core::Flags;
+use ambre_core::StepDirection;
+use ambre_core::index::{Delta, Pos, Span};
 use ambre_core::{Instant, PageLoad};
-
-/// The copy, the paste and the drop of text, through the clipboard of the host.
-mod clipboard;
-/// The keys and the text the slash menu watches, and the pick that ends it.
-mod menu;
-/// A press on the canvas, counted in a run of presses in one place.
-mod press;
-pub use press::MULTI_PRESS_WINDOW;
-pub(crate) use press::Press;
+use ambre_core::{Point, Px, View};
+use ambre_draw::Consumed;
 
 /// How many inputs the view holds while it waits on a structural command. A
 /// wait lasts one round trip, so the bound is never reached by a hand. Text
@@ -508,7 +492,7 @@ impl ProseUiState {
     ///
     /// The selection goes first. The draft then takes the text only when the
     /// insertion reached the channel: a dropped command never happened.
-    fn type_text(
+    pub(super) fn type_text(
         &mut self,
         text: &str,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
