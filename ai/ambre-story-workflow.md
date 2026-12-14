@@ -7,7 +7,7 @@
 
 Read this section at session start. Each line points to the section below that details it.
 
-* Start a story with `just spec-context-story "<NAME>"`, and read what it prints alone ([Before the first line](#before-the-first-line)).
+* Start a story with `just story "<NAME>"`, then `just spec-context-story "<NAME>"`, and read what they print alone ([Before the first line](#before-the-first-line)).
 * On an empty output, write the rows first, `unimplemented`, bound to the story ([A story that lands no row](#a-story-that-lands-no-row)).
 * Make code answer a row, never a `Touches` cell ([A story that lands no row](#a-story-that-lands-no-row)).
 * Write the question and the time box of a spike before its first line ([A spike before the rows](#a-spike-before-the-rows)).
@@ -22,8 +22,10 @@ Read this section at session start. Each line points to the section below that d
 
 ## Before the first line
 
-* **Start at the name.** `just spec-context-story "<NAME>"` prints the closure of every row the
-  story lands.
+* **Start at the name.** `just story "<NAME>"` prints the roadmap row and how a story is ticked.
+  Read it instead of the head of `specs/ambre-roadmap.md`.
+* **Then compile the closure.** `just spec-context-story "<NAME>"` prints the closure of every row
+  the story lands.
 * **Read what it prints, and nothing else.** A document the closure leaves out is a document no row
   of this story cites.
 * **Read the documents whole when the closure costs more.** The measure on standard error names

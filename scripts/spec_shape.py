@@ -99,8 +99,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SPECS = ROOT / "specs"
 
 # Not a spec: the roadmap journal, a record of what shipped, held to the
-# roadmap's one-row rule rather than to a prose budget. `specs/audits/` is out
-# for the same reason, and by directory: the next audit needs no script edit.
+# roadmap's one-row rule rather than to a prose budget. The audits are out for
+# the same reason: they sit in `audits/`, outside `specs/`.
 NON_NORMATIVE = {"ambre-roadmap-journal.md"}
 
 # A generated aggregation: no author, so no prose budget and no header. Its
@@ -597,7 +597,6 @@ def main() -> int:
         if (
             "reviews/" in rel
             or "Todo/" in rel
-            or "audits/" in rel
             or path.name in NON_NORMATIVE
             or GENERATED.search(path.name)
         ):

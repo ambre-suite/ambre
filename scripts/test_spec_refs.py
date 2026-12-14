@@ -314,7 +314,7 @@ class Records(unittest.TestCase):
 
     def test_an_audit_is_a_record_by_directory(self):
         """So the next audit is a record the day it lands, with no script edit."""
-        self.assertTrue(spec_refs.is_record(spec_refs.SPECS / "audits" / "security-audit.md"))
+        self.assertTrue(spec_refs.is_record(spec_refs.AUDITS / "security-audit.md"))
 
     def test_a_spec_is_not_a_record(self):
         self.assertFalse(spec_refs.is_record(spec_refs.SPECS / "1-Foundations" / "ambre-spec-sync.md"))

@@ -183,8 +183,8 @@ holds the rest of the map.
 | `specs/1-Foundations/` | Horizontal specs: the three-thread stack, one document per shared subsystem and one per shared feature. It also holds the budget register, the generated inventory and the generated contract ledger. |
 | `specs/2-Trame/`, `specs/3-Toile/`, `specs/4-Prose/`, `specs/5-Murmure/` | Vertical specs, one directory per application. |
 | `specs/<app>/features/` | One document per feature, always current: its contract, its model and its whole surface. |
-| `specs/audits/` | Numbered audit findings. A contract row that closes a finding cites it. |
 | `research/` | Working notes that are not specs: the evidence a design decision rests on. |
+| `audits/` | Dated audits, beside `specs/` and not under it, so a search of the specs reads none of them. [`security-audit.md`](audits/security-audit.md) holds the numbered findings, and a contract row that closes a finding cites it. |
 
 An application directory holds a schema document, a generated inventory and one document per
 feature. One feature document is the **engine**: it owns the CRDT state, the command and event

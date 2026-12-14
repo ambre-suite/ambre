@@ -198,7 +198,7 @@ def finding(name: str) -> list[str]:
     declared = findings()
     if name not in declared:
         raise Missing(f"no audit declares the finding `{name}`")
-    lines = lines_of(contracts.SPECS / contracts.AUDIT)
+    lines = lines_of(contracts.ROOT / contracts.AUDIT)
     start = declared[name] - 1
     if not lines[start].startswith("### "):
         return [lines[start]]
