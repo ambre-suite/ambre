@@ -125,3 +125,18 @@ fn each_write_status_keeps_its_word() {
     }
     assert!(serde_json::from_value::<WriteStatus>(serde_json::json!("done")).is_err());
 }
+
+/// The written `Debug` of [`LocalFailure`] reads as the derive did.
+#[test]
+fn a_local_failure_debugs_as_its_derive_did() {
+    let id = crate::id::Id::<crate::id::User>::mint();
+    assert_eq!(format!("{:?}", LocalFailure::NoRelay), "NoRelay");
+    assert_eq!(
+        format!("{:?}", LocalFailure::PinMismatch(id)),
+        format!("PinMismatch({id:?})")
+    );
+    assert_eq!(
+        format!("{:#?}", LocalFailure::KeyReplaced(id)),
+        format!("KeyReplaced(\n    {id:#?},\n)")
+    );
+}

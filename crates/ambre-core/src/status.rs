@@ -341,7 +341,7 @@ pub enum ApiFailure {
 /// Why a step of the Sync worker failed on this device, before or after the
 /// relay answered. The worker logs the detail it met. The bus carries the
 /// kind alone, and the view makes its words (`BUS-046`).
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LocalFailure {
     /// The session holds no access token or no refresh token: nobody is
     /// signed in.
@@ -427,6 +427,51 @@ pub enum LocalFailure {
     /// link receipt proves, and the owner has not confirmed its erasure. The
     /// removal posts nothing until the owner does (`SYNC-333`).
     ThreadsUnproven,
+}
+
+/// The derived output, written once: a derive is inlined into each
+/// `<&LocalFailure as Debug>::fmt`, and the bundle carried one copy per
+/// crate that logs a failure.
+impl core::fmt::Debug for LocalFailure {
+    #[inline(never)]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotSignedIn => f.write_str("NotSignedIn"),
+            Self::SessionLocked => f.write_str("SessionLocked"),
+            Self::NoRelay => f.write_str("NoRelay"),
+            Self::DocumentNotOpen => f.write_str("DocumentNotOpen"),
+            Self::NotOnRelay => f.write_str("NotOnRelay"),
+            Self::OwnRowMissing => f.write_str("OwnRowMissing"),
+            Self::Malformed => f.write_str("Malformed"),
+            Self::KeyOutOfReach => f.write_str("KeyOutOfReach"),
+            Self::Unanchored => f.write_str("Unanchored"),
+            Self::NoDigest => f.write_str("NoDigest"),
+            Self::TooManyMembers => f.write_str("TooManyMembers"),
+            Self::MemberUnsigned => f.write_str("MemberUnsigned"),
+            Self::PinMismatch(id) => f.debug_tuple("PinMismatch").field(id).finish(),
+            Self::WrongDocument => f.write_str("WrongDocument"),
+            Self::BlobMismatch => f.write_str("BlobMismatch"),
+            Self::NoMetaDocument => f.write_str("NoMetaDocument"),
+            Self::EditPending => f.write_str("EditPending"),
+            Self::UserNotFound => f.write_str("UserNotFound"),
+            Self::InviteeChanged => f.write_str("InviteeChanged"),
+            Self::MemberGone => f.write_str("MemberGone"),
+            Self::ChannelNotOpen => f.write_str("ChannelNotOpen"),
+            Self::AlreadyMember => f.write_str("AlreadyMember"),
+            Self::NoticeFailed => f.write_str("NoticeFailed"),
+            Self::NameRefused => f.write_str("NameRefused"),
+            Self::EditRefused => f.write_str("EditRefused"),
+            Self::Crypto => f.write_str("Crypto"),
+            Self::Encode => f.write_str("Encode"),
+            Self::UnexpectedAnswer => f.write_str("UnexpectedAnswer"),
+            Self::LogUnsettled => f.write_str("LogUnsettled"),
+            Self::LogDiverged => f.write_str("LogDiverged"),
+            Self::TooManyChannelDocuments => f.write_str("TooManyChannelDocuments"),
+            Self::ChannelDocumentHidden => f.write_str("ChannelDocumentHidden"),
+            Self::KeyReplaced(id) => f.debug_tuple("KeyReplaced").field(id).finish(),
+            Self::ThreadsUnproven => f.write_str("ThreadsUnproven"),
+        }
+    }
 }
 
 impl ApiFailure {
