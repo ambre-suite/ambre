@@ -347,9 +347,9 @@ paid.
 * `crates/ambre-sync/src/state.rs` -- the state;
 * `crates/ambre-sync/src/run.rs` -- the loop;
 * `crates/ambre-sync/src/dispatch.rs` -- the command dispatch;
-* `crates/ambre-sync/src/websocket.rs` -- the socket, the callbacks and the backoff;
+* `crates/ambre-sync/src/websocket/socket.rs` -- the socket, the callbacks and the backoff;
 * `crates/ambre-sync/src/websocket/inbound.rs` -- the demultiplex;
-* `crates/ambre-sync/src/auth.rs` -- sign-in, sign-out and the derived keys;
+* `crates/ambre-sync/src/auth/sign_in.rs` -- sign-in, sign-out and the derived keys;
 * `crates/ambre-sync/src/http/request.rs` -- the request helpers, and the renew-and-replay;
 * `crates/ambre-sync/src/documents.rs` -- the register, and the sealed name;
 * `crates/ambre-sync/src/channels/listing.rs` -- the channel listing, which names the documents to open;

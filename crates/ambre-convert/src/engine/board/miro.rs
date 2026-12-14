@@ -6,16 +6,16 @@ use std::collections::BTreeMap;
 use ambre_core::index::Pos;
 use ambre_core::{Board, Bounded, Opacity, Px, Radians, Rgb, Validated};
 
-use super::json::Json;
 use crate::boards::{
     BoardDepth, BoardFormat, BoardItem, BoardKind, BoardLine, BoardLink, BoardLoss, BoardNode,
     BoardPaint, BoardRect, BoardShape, BoardStroke, BoardText, BoardTree, LinkCap, LinkCaption,
     TextStyling,
 };
+use crate::engine::board::read::{Build, MAX_DEPTH};
 use crate::engine::board::values::{
     has_inline_markup, hex_color, length, opacity, plain_text, points,
 };
-use crate::engine::board::{Build, MAX_DEPTH};
+use crate::engine::json::Json;
 
 /// The board of a Miro items answer: the `data` list, and the connectors in
 /// it or beside it.

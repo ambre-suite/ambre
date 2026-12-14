@@ -73,7 +73,7 @@ def scratch(tmp: str) -> Path:
         '[workspace]\nmembers = [\n    "crates/ambre-sync",\n]\n\n'
         '[workspace.lints.clippy]\nunwrap_used = "deny"\n',
     )
-    write(root, "crates/ambre-sync/src/http.rs", "fn put() { gloo_net::http::Request::put(url); }\n")
+    write(root, "crates/ambre-sync/src/http/rows.rs", "fn put() { gloo_net::http::Request::put(url); }\n")
     write(root, "crates/ambre-canvas/src/host.rs", "fn font() { window.fetch_with_str(url); }\n")
     write(
         root,

@@ -213,13 +213,13 @@ prunes themselves, and the entry never accumulates (`SRV-072`).
 
 * `crates/ambre-server/src/ws/handler/session.rs` -- the upgrade and the dispatch;
 * `crates/ambre-server/src/ws/handler/state.rs` -- the connection state;
-* `crates/ambre-server/src/ws/handler/message.rs` -- one handler per wire message, and the gates;
+* `crates/ambre-server/src/ws/handler/message/handlers.rs` -- one handler per wire message, and the gates;
 * `crates/ambre-server/src/ws/handler/access.rs` -- the membership recheck and its sweep;
 * `crates/ambre-server/src/ws/handler/token_bucket.rs` -- the per-connection allowance;
 * `crates/ambre-server/src/ws/handler/call.rs` -- the call socket, an endpoint of its own for
   the signalling of a call (`SRV-049`, `ambre-spec-call-media.md section 3`);
 * `crates/ambre-server/src/ws/pubsub_hub.rs` -- the one stream, the counting and the fan-out;
-* `crates/ambre-server/src/redis_ops.rs` -- the publishes, `thread_activity` among them;
+* `crates/ambre-server/src/redis_ops/publish.rs` -- the publishes, `thread_activity` among them;
 * `crates/ambre-server/src/redis_ops/documents.rs` -- the presence entry.
 
 ---

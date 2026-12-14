@@ -271,7 +271,7 @@ who writes its key into the catalogue.
 
 **Code.**
 
-* `ambre-server/src/routes/channels.rs` -- the `public` flag at creation, the owner's delete, and
+* `ambre-server/src/routes/channels/handlers.rs` -- the `public` flag at creation, the owner's delete, and
   the direct message route with the log it checks.
 * `ambre-server/src/routes/share.rs` -- an invite into a channel, taken on its `meta` alone.
 * `ambre-server/src/db/channel_membership.rs` -- deleting a channel with every document it

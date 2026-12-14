@@ -55,8 +55,8 @@ RERUN_TARGET = "freeze-provenance"
 # The live corpus, rewritten at the commit the frozen bytes were taken from.
 REGENERATE = "cargo run --quiet -p ambre-logic --features fixtures --bin ambre-fixtures -- generate"
 # The corpus driver reads and writes the corpus by design, so it is the one
-# `fixtures.rs` that holds no generator.
-FIXTURE_DRIVER = "crates/ambre-logic/src/fixtures.rs"
+# fixtures module that holds no generator.
+FIXTURE_DRIVER = "crates/ambre-logic/src/fixtures/driver.rs"
 # Naming any of these reads something besides the seed: a file, or the host.
 FILE_READS = re.compile(
     r"\bstd::fs\b|\bfs::|\bFile::|\bOpenOptions\b|\binclude_bytes!|\binclude_str!"

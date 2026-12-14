@@ -185,7 +185,7 @@ INLINE_STYLE = re.compile(r"<style\b[^>]*>(.*?)</style\s*>", re.DOTALL | re.IGNO
 # so a rename there cannot leave the gate reading a mark no build writes.
 DEV_LOGIN_MARKS = {
     b"ambre-dev-seed": "crates/ambre-crypto/src/hash.rs",
-    b"/auth/dev/login": "crates/ambre-sync/src/auth.rs",
+    b"/auth/dev/login": "crates/ambre-sync/src/auth/sign_in.rs",
     b"ambre.dev_user": "crates/ambre-app/src/platform/browser.rs",
 }
 

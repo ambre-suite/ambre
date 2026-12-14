@@ -35,7 +35,7 @@ Tree: `main` at `ed31f88`, read on 2026-11-19. Read-only: nothing was built, run
 
 ### W101 — high — A confirmation signs no byte of the snapshot it confirms
 
-**Where.** `crates/ambre-protocol/src/snapshot_confirm.rs:20-35` (`confirm_transcript`); `crates/ambre-sync/src/snapshot_trust.rs:80-100` (`confirmation_holds`) and `:56-60`; `crates/ambre-sync/src/pipeline.rs:947-956` (`SnapshotDraft::seal`).
+**Where.** `crates/ambre-protocol/src/snapshot_confirm.rs:20-35` (`confirm_transcript`); `crates/ambre-sync/src/snapshot_trust.rs:80-100` (`confirmation_holds`) and `:56-60`; `crates/ambre-sync/src/pipeline/seal.rs:947-956` (`SnapshotDraft::seal`).
 
 **Rule broken.** `AUTHOR-030` and `AUTHOR-031`, and the closure of audit `N31`. `ambre-spec-op-authorship.md` section 5 rejects "the relay's status alone" because "the relay and one writer would make a forged snapshot read as checked, and every cold open would adopt it". That pair of attackers still succeeds.
 
@@ -120,7 +120,7 @@ Either way, state the 64-bit margin in section 6 of the spec.
 
 ### W103 — info — The sealed Master Seed carries no layout or parameter version, and its additional data is a constant
 
-**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
+**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys/seed.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth/sign_in.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
 
 **Rule.** None today. The module states that "the salt and version travel with the stored key material", and `Argon2Cost::V1` says the lane count "can be raised without breaking existing accounts". No version is stored, and the seal binds none. A local-store row has a layout byte (`RowLayout`) and a sealed file binds its header; the seed has neither.
 
@@ -408,11 +408,11 @@ No finding crosses the zero-knowledge boundary or reaches the UI with unescaped 
 | `ambre-docx` | `xml.rs`, `read.rs`, `rel.rs`, `time.rs`, `lib.rs` |
 | `ambre-odt` | `xml.rs`, `read.rs`, `lib.rs` |
 | `ambre-prose-form` | `link.rs`, `word_read.rs` |
-| `ambre-pptx` | `read/mod.rs`, `read/xml.rs`, `read/graphic.rs`, `read/style.rs`, `read/odp.rs` |
+| `ambre-pptx` | `read/mod.rs`, `read/xml.rs`, `read/graphic.rs`, `read/style.rs`, `read/odp/` |
 | `ambre-xlsx` | `read.rs`, `xml.rs`, `lib.rs`, `formula.rs`, `ods/mod.rs`, `ods/read.rs` |
 | `ambre-convert` | `engine/mod.rs`, `engine/html.rs` |
 
-Read in part: `ambre-xlsx/src/styles.rs` (lines 330 to 424), `engine/prose/html_read.rs` (one grep). Specs: `ambre-spec-interop.md` whole, the blind audit whole, the other documents by grep for their rows.
+Read in part: `ambre-xlsx/src/styles/` (lines 330 to 424), `engine/prose/html_read/` (one grep). Specs: `ambre-spec-interop.md` whole, the blind audit whole, the other documents by grep for their rows.
 
 ### Findings
 
@@ -490,7 +490,7 @@ Each site holds a module past its answer deadline from a part inside the 32 MiB 
 | `ambre-pptx/src/read/mod.rs:153` | n `p:pic` whose `r:embed` names no relationship, m relationships | a full scan each; a dropped picture is not counted either |
 | `ambre-pptx/src/read/mod.rs:645` to `:676` | a master whose `a:lvl1pPr` holds a large subtree | the subtree is cloned per text shape |
 | `ambre-pptx/src/read/graphic.rs:201` | a chart part of n categories and n values | a linear search per value |
-| `ambre-xlsx/src/read.rs:209` | n `xf`, each naming a distinct font | `dedupe_styles` compares each style with all before it; `styles.rs:379` bounds no count |
+| `ambre-xlsx/src/read.rs:209` | n `xf`, each naming a distinct font | `dedupe_styles` compares each style with all before it; `styles/read.rs` bounds no count |
 | `ambre-xlsx/src/read.rs:760` and `:789` | a shared formula master of 16 MiB, then 450 000 cells that name it | `formula::shift` lexes the whole master per cell; the 8 192 character cap (`formula.rs:104`) applies after, and a cell left empty is not counted against `MAX_CELLS` |
 | `ambre-xlsx/src/ods/read.rs:880` | 500 000 `table-column`, then 500 000 empty cells in one row | `inherited_style` scans the column runs per cell |
 | `ambre-odt/src/read.rs:1157` and `:1249` | covered by `P66` | not re-reported |
@@ -521,7 +521,7 @@ The `dedupe_styles` row rests on `read_font`, which was not read: it assumes two
 - **External references.** A relationship marked external stays text; no reader fetches one. A linked picture is reported and dropped. ODT picture paths with a scheme, a leading slash or `..` are refused.
 - **Macros.** Named in the report, never inflated.
 - **Links.** A Word or ODT link keeps its address as a `LinkUrl`; `ambre_prose_form::link::openable` passes http, https and mailto alone, reading the scheme as a browser does.
-- **Slicing.** The direct slices of `placed` in `odp.rs:1334` to `:1377` cut at ASCII parentheses. `decode_name`, `decode_ooxml_escapes`, `points` and the formula lexer use `get` or split at found ASCII offsets.
+- **Slicing.** The direct slices of `placed` in `odp/` cut at ASCII parentheses. `decode_name`, `decode_ooxml_escapes`, `points` and the formula lexer use `get` or split at found ASCII offsets.
 - **Bounded chains.** Word style chains stop at 16, ODP style chains at 32, a comment parent loop at the comment count.
 - **Formulas.** Both dialects cap at 8 192 characters; the lexer is linear.
 - **CSV reader.** One record buffer, a room in records and fields, and a guard against a reader that does not advance.
@@ -529,10 +529,10 @@ The `dedupe_styles` row rests on `read_font`, which was not read: it assumes two
 ### Not read
 
 - **`ambre-pdf`:** the whole crate.
-- **`ambre-convert`:** `engine/board.rs`, `json.rs`, `html_sink.rs`, `markdown.rs`, `svg.rs`, `webp.rs`, `png.rs`, `refusal.rs`, `spell.rs`, `picture/*`, `prose/*` (so the HTML walk, the Markdown reader and both writers), and every file outside `engine/`: `loader.rs`, `lib.rs`, `exports.rs`, `records.rs`, `images.rs`, `raster.rs`, `jpeg.rs`, `markup.rs`, `boards.rs`, `spelling.rs`.
+- **`ambre-convert`:** `engine/board/`, `json.rs`, `html_sink.rs`, `markdown.rs`, `svg.rs`, `webp.rs`, `png.rs`, `refusal.rs`, `spell.rs`, `picture/*`, `prose/*` (so the HTML walk, the Markdown reader and both writers), and every file outside `engine/`: `loader.rs`, `lib.rs`, `exports.rs`, `records.rs`, `images.rs`, `raster.rs`, `jpeg.rs`, `markup.rs`, `boards.rs`, `spelling.rs`.
 - **`ambre-prose-form`:** `lib.rs`, `clip.rs`, `kinds.rs`, `zone.rs`, `report.rs`, `word_write.rs`.
-- **`ambre-xlsx`:** `styles.rs` outside lines 330 to 424, `cellref.rs`, `model.rs`, `report.rs`, `book/*`, `write.rs`, `ods/formula.rs`, `ods/number.rs`, `ods/styles.rs`, `ods/write.rs`.
-- **`ambre-docx`, `ambre-odt`, `ambre-pptx`:** every writer, `model.rs`, `report.rs`, `construct.rs`, `pml.rs`, `read_back.rs`, and every test file.
+- **`ambre-xlsx`:** `styles/` outside lines 330 to 424, `cellref.rs`, `model.rs`, `report.rs`, `book/*`, `write.rs`, `ods/formula.rs`, `ods/number.rs`, `ods/styles.rs`, `ods/write.rs`.
+- **`ambre-docx`, `ambre-odt`, `ambre-pptx`:** every writer, `model.rs`, `report.rs`, `construct.rs`, `pml/`, `read_back.rs`, and every test file.
 - **The applications:** none of the CSV, HTML or plain-text paste and import paths of `ambre-prose`, `ambre-trame` and `ambre-toile`. This is a whole third of the scope.
 - **Consequences of the gaps above:**
   - SVG, board (Figma, Miro), Markdown, picture decoding and the HTML walk carry no verdict here.
@@ -599,7 +599,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W402 — medium — a finalize lease reads its horizon from the ephemeral store alone
 
-- **Where:** `ambre-server/src/db/channels.rs:656-673` (`take_finalize_lease` stores what `lock` answers); `ambre-server/src/redis_ops.rs:1357-1380` (`lock_segment`: `tonumber(GET seq) or 0`), `:1385-1402` (`lock_segment_now`, the same); `ambre-server/src/routes/channels.rs:378-383` (`lock_retired_segments` → `record_lock`). `take_fold_lease` at `db/channels.rs:939-941` takes the larger of the store's number and `max(updates.seq)`; the finalize path does not.
+- **Where:** `ambre-server/src/db/channels.rs:656-673` (`take_finalize_lease` stores what `lock` answers); `ambre-server/src/redis_ops/documents.rs:1357-1380` (`lock_segment`: `tonumber(GET seq) or 0`), `:1385-1402` (`lock_segment_now`, the same); `ambre-server/src/routes/channels/handlers.rs:378-383` (`lock_retired_segments` → `record_lock`). `take_fold_lease` at `db/channels.rs:939-941` takes the larger of the store's number and `max(updates.seq)`; the finalize path does not.
 - **Rule broken:** `SRV-114` (the register records the lock and its horizon for good), `SRV-116` and `SRV-117` (the final snapshot covers the horizon exactly).
 - **Path:**
   1. A segment holds deltas 1 to N and is closing.
@@ -621,7 +621,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W404 — low — two more sites put an object key in an error text logged at warn level (the shape of `P41`)
 
-- **Where:** `ambre-server/src/hot_tail.rs:126` (`"batch put {key}: {e}"`), logged at `:139` and `:156` at the warn level.
+- **Where:** `ambre-server/src/hot_tail/batch.rs:126` (`"batch put {key}: {e}"`), logged at `:139` and `:156` at the warn level.
 - **Rule broken:** `ZK-030`. The key holds the document identifier, and the gate reads types, so a text hides it.
 - **Path:** the object store refuses a batch put during a tail move; the warn line prints the document id.
 - **Why reported:** `P41` lists `s3.rs:405`, `:477`, `media.rs:218` and `error.rs:197`. A fix at those four sites leaves this one.
@@ -672,7 +672,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 - **Applications:** all of `ambre-trame`, `ambre-toile`, `ambre-prose`, `ambre-canvas` and `ambre-draw`. Only search hits were looked at.
 - **Murmure:** everything outside the files listed above — the runtime, threading, closing, finalizing, confirming, mentions, search, watchers, the UI, and `check_fold`.
 - **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core` (searches only); `ambre-logic` outside the three ranges listed, including `dispatch.rs`, `persistence.rs`, `store_ledger.rs`, `converter_thread.rs`, `spaces.rs` and `channels.rs`. The role gate was confirmed to exist (`data.rs:270`), not audited command by command.
-- **`ambre-crdt`:** `history.rs` and its submodules, `session.rs`.
+- **`ambre-crdt`:** `history/` and its submodules, `session.rs`.
 - **Relay:** `redis_ops.rs` 330-700 (first pass), 1140-1282 and past 1980; `routes/channels.rs` outside 255-750 (listing, create, direct message, delete, join); `db/channels.rs` outside 340-1160; `secrets/tests.rs`; `hot_tail/write_cost.rs`.
 - **Specs:** `ambre-spec-architecture.md` not read; `ambre-spec-message-bus.md` by its contract rows only; `ambre-spec-zero-knowledge.md` lines 438-526 not read.
 - **Clipboard, local store, what stays on disk after a sign-out:** not audited.

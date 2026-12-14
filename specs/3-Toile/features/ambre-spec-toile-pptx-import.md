@@ -161,7 +161,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 * `crates/ambre-pptx/src/read/graphic.rs` -- a table as its cells, a chart as the text of its values;
 * `crates/ambre-pptx/src/read/style.rs` -- the theme, the colour map and the text style chain;
 * `crates/ambre-pptx/src/read/xml.rs` -- the XML tree of one part;
-* `crates/ambre-pptx/src/read/odp.rs` -- the OpenDocument reader, its style chains and its paths;
+* `crates/ambre-pptx/src/read/odp/` -- the OpenDocument reader, its style chains and its paths;
 * `crates/ambre-pptx/src/report.rs` -- the report every presentation reader writes;
 * `crates/ambre-convert/src/engine/mod.rs` -- the `ReadPptx` and `ReadOdp` conversions of the Office
   module;

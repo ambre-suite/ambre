@@ -61,7 +61,10 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
         "SRV-179, SRV-180, SRV-181",
     ),
     ("crates/ambre-server/src/error.rs", "SRV-181, SRV-182"),
-    ("crates/ambre-sync/src/http.rs", "SRV-179, SRV-180, SRV-182"),
+    (
+        "crates/ambre-sync/src/http/rows.rs",
+        "SRV-179, SRV-180, SRV-182",
+    ),
     ("crates/ambre-logic/src/lib.rs", "ARCH-015"),
 ];
 

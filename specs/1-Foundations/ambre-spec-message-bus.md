@@ -134,7 +134,7 @@ travels towards the downstream worker and an `Event` always flows back.
 | UI to Logic | `LogicCommand` | `logic.rs` | 22 |
 | Logic to UI | `UiEvent` | `ui.rs` | 26 |
 | Logic to Sync | `SyncCommand` | `command.rs` | 39 |
-| Sync to Logic | `LogicEvent` | `event.rs` | 55 |
+| Sync to Logic | `LogicEvent` | `event/logic_event.rs` | 55 |
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
 
 ```rust
@@ -313,7 +313,7 @@ id and write the first state. A `PersistWrite::Ack` follows the copy, and Main a
 (`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
-routing, `crates/ambre-logic/src/data.rs` for the role gate.
+routing, `crates/ambre-logic/src/data/command.rs` for the role gate.
 
 ---
 

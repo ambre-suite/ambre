@@ -165,8 +165,9 @@ fn the_kept_session_alone_reaches_the_browser_database_in_the_worker() {
         "pub mod kept;\n\
          pub fn other(_: Option<web_sys::IdbFactory>) {}\n",
     );
+    ws.file("crates/ambre-sync/src/kept/mod.rs", "pub mod session;\n");
     ws.file(
-        "crates/ambre-sync/src/kept.rs",
+        "crates/ambre-sync/src/kept/session.rs",
         "pub fn keep(_: Option<web_sys::IdbFactory>) {}\n\
          pub fn plain(_: Option<helpers::Store>) {}\n",
     );
@@ -179,9 +180,9 @@ fn the_kept_session_alone_reaches_the_browser_database_in_the_worker() {
     let sync = refused(&sync);
     assert_eq!(sync.len(), 2, "{sync:#?}");
     assert!(
-        sync.iter()
-            .any(|r| r
-                .starts_with("crates/ambre-sync/src/kept.rs:2: the kept session reaches browser")),
+        sync.iter().any(|r| r.starts_with(
+            "crates/ambre-sync/src/kept/session.rs:2: the kept session reaches browser"
+        )),
         "{sync:#?}"
     );
     assert!(

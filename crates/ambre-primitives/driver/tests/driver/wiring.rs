@@ -385,7 +385,11 @@ fn a_generator_reading_a_file_through_a_re_export_or_a_macro_is_refused() {
     // The corpus driver reads and writes the corpus by design.
     ws.file("crates/ambre-logic/src/lib.rs", "pub mod fixtures;\n");
     ws.file(
-        "crates/ambre-logic/src/fixtures.rs",
+        "crates/ambre-logic/src/fixtures/mod.rs",
+        "mod driver;\npub use driver::load;\n",
+    );
+    ws.file(
+        "crates/ambre-logic/src/fixtures/driver.rs",
         "pub fn load() -> usize { ambre_core::load(\"corpus\").map_or(0, |b| b.len()) }\n",
     );
     let logic = ws.compile("ambre_logic", "ambre-logic", &externs, Build::Shipped);
@@ -520,8 +524,9 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
          #[automatically_derived]\n\
          impl Serialize for Login {}\n",
     );
+    ws.file("crates/ambre-sync/src/kept/mod.rs", "pub mod session;\n");
     ws.file(
-        "crates/ambre-sync/src/kept.rs",
+        "crates/ambre-sync/src/kept/session.rs",
         "pub struct Record { pub words: ambre_core::Key }\n\
          #[automatically_derived]\n\
          impl crate::Serialize for Record {}\n\
@@ -533,7 +538,7 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
     let sync = refused(&sync);
     assert_eq!(sync.len(), 2, "{sync:#?}");
     for start in [
-        "crates/ambre-sync/src/kept.rs:4: a serialized field names a passphrase: `passphrase`",
+        "crates/ambre-sync/src/kept/session.rs:4: a serialized field names a passphrase: `passphrase`",
         "crates/ambre-sync/src/lib.rs:3: a serialized field holds a secret: `key: Confidential`",
     ] {
         assert!(
