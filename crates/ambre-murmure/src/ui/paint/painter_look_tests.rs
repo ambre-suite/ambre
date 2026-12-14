@@ -1,15 +1,15 @@
 //! The look of a row, as the mockup of the Murmure calls draws it. The
 //! message list spec and the calls spec state it in section 3.
 
-use super::cards::ago;
-use super::cards::card_parts;
-use super::cards::last_reply_words;
-use super::ink::CARD_BORDER;
-use super::ink::Inks;
-use super::ink::MENTION_GROUND;
-use super::ink::mix;
-use super::place::Days;
-use super::place::place;
+use super::super::cards::ago;
+use super::super::cards::card_parts;
+use super::super::cards::last_reply_words;
+use super::super::ink::CARD_BORDER;
+use super::super::ink::Inks;
+use super::super::ink::MENTION_GROUND;
+use super::super::ink::mix;
+use super::super::place::Days;
+use super::super::place::place;
 use super::tests::fonts;
 use super::*;
 use crate::message::{CallEnd, CallView, Mention, MentionTarget, MessageView, ThreadHead};

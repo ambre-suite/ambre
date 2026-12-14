@@ -1,6 +1,6 @@
-//! The view state of a Murmure page, which the events of the Logic thread
-//! feed (`ARCH-018`).
+//! The view state of a Murmure page and the visibility of the page.
 
+use super::search::SearchBox;
 use crate::SpaceRanks;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, SpaceCommand, TextStyle};
@@ -18,18 +18,6 @@ use ambre_core::index::Pos;
 use ambre_core::{Name, StepDirection, Validated};
 use leptos::prelude::*;
 use std::collections::{HashMap, HashSet};
-
-/// How the relay takes in the events of the Logic thread.
-mod absorb;
-/// The palette, the message menu and the confirmations.
-mod actions;
-/// The members, their presence, and the invites.
-mod members;
-/// The search box state and its result groups.
-mod search;
-
-pub use absorb::Notice;
-pub use search::{SearchBox, SearchGroup, coverage};
 
 /// Whether the browser shows the page, so the user can read the channel
 /// the pane holds (`MURMURE-146`).
@@ -64,17 +52,17 @@ pub struct MurmureRelay {
     /// The pane the user is in.
     pub pane: RwSignal<MurmurePane>,
     /// The channels this page asked the Logic thread to open.
-    opened: RwSignal<HashSet<Id<Channel>>>,
+    pub(super) opened: RwSignal<HashSet<Id<Channel>>>,
     /// The member list of each open space, as its last event drew it.
-    members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
+    pub(super) members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
     /// This user, once the session names them. The palette never offers a
     /// direct message with oneself.
-    pub(super) me: RwSignal<Option<Id<User>>>,
+    pub(in crate::chrome) me: RwSignal<Option<Id<User>>>,
     /// The search box of the command bar, closed until the find chord.
     pub search: RwSignal<SearchBox>,
     /// The member whose key was fetched for an invite, and the channel it
     /// goes into. The answer becomes that invite, not a direct message.
-    inviting: RwSignal<Option<(Id<User>, Id<Channel>)>>,
+    pub(super) inviting: RwSignal<Option<(Id<User>, Id<Channel>)>>,
     /// The members of each open channel by name, as the Logic thread last
     /// listed them. The invite control offers none of them, and the `@`
     /// list offers them all (`MURMURE-551`).
@@ -82,7 +70,7 @@ pub struct MurmureRelay {
         clippy::type_complexity,
         reason = "each `Id<_>` names its kind, and no alias may hide it"
     )]
-    channel_members: RwSignal<
+    pub(super) channel_members: RwSignal<
         HashMap<Id<Channel>, HashMap<Id<User>, ambre_core::Validated<ambre_core::DisplayName>>>,
     >,
     /// The `@` list a region of the page shows, `None` while none is open
@@ -101,7 +89,7 @@ pub struct MurmureRelay {
     pressed_bar: RwSignal<Option<(Region, crate::ui::composer::BarPress)>>,
     /// The other members who watch each open channel, as the Logic thread
     /// last heard them (`MURMURE-126`). A channel nobody watches has no entry.
-    watching: RwSignal<HashMap<Id<Channel>, HashSet<Id<User>>>>,
+    pub(super) watching: RwSignal<HashMap<Id<Channel>, HashSet<Id<User>>>>,
     /// The message the actions are open on, as the view last found it under
     /// a right-click or a long press. `None` once the menu closes.
     pub target: RwSignal<Option<MessageTarget>>,
@@ -118,7 +106,7 @@ pub struct MurmureRelay {
     pub asking_all: RwSignal<Option<AskedAll>>,
     /// The send the author cancelled, until its region takes the draft back
     /// (`MURMURE-558`).
-    returned: RwSignal<Option<AskedAll>>,
+    pub(super) returned: RwSignal<Option<AskedAll>>,
     /// The threads a removal from a channel set apart, which the dialog asks
     /// the owner to erase or keep (`MURMURE-737`). `None` once answered.
     pub unproven: RwSignal<Option<UnprovenThreads>>,
@@ -152,7 +140,7 @@ pub struct MurmureRelay {
     /// What that screen holds while it is open (`MURMURE-764`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
     /// A join the page followed, until a new space opens or none does (`MURMURE-772`).
-    pub(super) pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
+    pub(in crate::chrome) pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
 
 impl Default for MurmureRelay {
@@ -319,7 +307,7 @@ impl MurmureRelay {
     }
 
     /// Delete the drafts of `channels`, which the user lost (`MURMURE-215`).
-    fn forget_drafts(&self, channels: &[Id<Channel>]) {
+    pub(super) fn forget_drafts(&self, channels: &[Id<Channel>]) {
         let shelf = self.drafts();
         for channel in channels {
             shelf.forget_channel(*channel);
@@ -470,7 +458,7 @@ impl MurmureRelay {
         self.select(to)
     }
 
-    fn show(&self, channel: Id<Channel>) -> Option<LogicCommand> {
+    pub(super) fn show(&self, channel: Id<Channel>) -> Option<LogicCommand> {
         self.pane.set(MurmurePane::channel(channel));
         let fresh = self
             .opened

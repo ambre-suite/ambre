@@ -221,7 +221,11 @@ fn a_murmure_view_that_takes_an_engine_state_is_refused() {
          pub fn mark(_: crate::logic::style::Mark) -> bool { crate::logic::style::linkable(\"\") }\n",
     );
     ws.file(
-        "crates/ambre-murmure/src/ui/paint.rs",
+        "crates/ambre-murmure/src/ui/paint/mod.rs",
+        "pub mod painter;\n",
+    );
+    ws.file(
+        "crates/ambre-murmure/src/ui/paint/painter.rs",
         "pub fn badge() -> u32 { crate::logic::space::open(); 0 }\n\
          pub fn count(c: &crate::logic::channel::ChannelState) -> u32 { c.unread() }\n",
     );
@@ -240,8 +244,8 @@ fn a_murmure_view_that_takes_an_engine_state_is_refused() {
         &[
             "crates/ambre-murmure/src/chrome.rs:2: the UI thread holds the document",
             "crates/ambre-murmure/src/ui/mod.rs:2: the UI thread holds the document",
-            "crates/ambre-murmure/src/ui/paint.rs:1: the UI thread holds the document",
-            "crates/ambre-murmure/src/ui/paint.rs:2: the UI thread holds the document",
+            "crates/ambre-murmure/src/ui/paint/painter.rs:1: the UI thread holds the document",
+            "crates/ambre-murmure/src/ui/paint/painter.rs:2: the UI thread holds the document",
         ],
     );
 }

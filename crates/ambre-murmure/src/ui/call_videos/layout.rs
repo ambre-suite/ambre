@@ -1,24 +1,7 @@
-//! The video region of a call in the channel region (the Murmure calls spec, section 3, the
-//! video region).
-//!
-//! While the page is in a call, the channel region gives the call one of three layouts, which the
-//! call picks and no menu offers:
-//! * the band, a row at the top of the channel region, above the list: pages of five, or three
-//!   under the phone width. The member's own tile sits apart at its end, smaller (`MURMURE-684`);
-//! * the fill grid, after the fill button: pages of nine, or eight under the phone width. The
-//!   own tile takes the last cell (`MURMURE-652`, `MURMURE-686`);
-//! * the scene, widened with a received screen or a pin. The screen, else the pinned tile, takes
-//!   the region, and a strip of four faces sits beside it, the own tile last (`MURMURE-687`).
-//!
-//! A tile shows the picture of its member, or its initials while no video of it arrives, with its
-//! name below (`MURMURE-651`). Past the page size, arrows turn the page (`MURMURE-654`), and a
-//! speaker on another page marks the arrow toward it (`MURMURE-688`). The page asks the SFU for
-//! the video of each tile it shows (`MURMURE-667`), up to the count of its width (`MURMURE-704`).
-//!
-//! The tile of a participant who speaks is outlined (`MURMURE-653`). The own tile marks a mute
-//! (`MURMURE-685`). Out of a call, the region takes no height (`MURMURE-621`). This module decides
-//! the layout, the tiles and their paint. The render runtime draws the picture of each slot
-//! inside its tile (`CALL-015`).
+//! The layouts of the video region, its bands and its tiles.
+
+use crate::ui::call_controls::Microphone;
+use crate::ui::paint::view_rect;
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Axis, Len, Numbered, Pos, Shown};
 use ambre_core::{
@@ -26,24 +9,6 @@ use ambre_core::{
     VideoSlots, View,
 };
 use ambre_draw::{Point, Rect};
-
-use crate::ui::call_controls::Microphone;
-use crate::ui::paint::view_rect;
-
-/// The painting of the tiles, their chips and marks, and the pager.
-mod drawing;
-/// The place of each tile in the band, the grid, the scene or the phone layout.
-mod placing;
-/// The pictures, initials, names and words of the tiles.
-mod words;
-
-use drawing::{FACE_BAND, FACE_GRID, FACE_SMALL, INDICATOR_TALL};
-pub use drawing::{Pen, paint, paint_marks};
-pub use placing::{band_height, covers_composer, place, region_height};
-use words::Face;
-pub use words::{
-    NameOf, Picture, Said, Words, first_name, initials, initials_of, label, videos, words,
-};
 
 /// The height the band takes in a tall region: a row of tiles and its margins.
 pub const VIDEO_BAND: Px<View> = Px::<View>::new(204.0);
@@ -56,58 +21,58 @@ pub const PHONE_BAND: Px<View> = Px::<View>::new(150.0);
 pub const PHONE_CONTROLS: Px<View> = Px::<View>::new(80.0);
 
 /// The margin of the region around its tiles under the phone width.
-const PHONE_MARGIN: Px<View> = Px::<View>::new(8.0);
+pub(super) const PHONE_MARGIN: Px<View> = Px::<View>::new(8.0);
 
 /// The width of a tile of the strip of a phone over its height: four by five.
-const PHONE_STRIP_ASPECT: f32 = 4.0 / 5.0;
+pub(super) const PHONE_STRIP_ASPECT: f32 = 4.0 / 5.0;
 
 /// The width of the member's own tile in the scene of a phone, under the strip.
-const PHONE_OWN_WIDTH: Px<View> = Px::<View>::new(96.0);
+pub(super) const PHONE_OWN_WIDTH: Px<View> = Px::<View>::new(96.0);
 
 /// The width of the own tile of a phone scene over its height: three by four.
-const PHONE_OWN_ASPECT: f32 = 3.0 / 4.0;
+pub(super) const PHONE_OWN_ASPECT: f32 = 3.0 / 4.0;
 
 /// The width of the screen of a phone scene over its height: sixteen by ten.
-const PHONE_SCREEN_ASPECT: f32 = 16.0 / 10.0;
+pub(super) const PHONE_SCREEN_ASPECT: f32 = 16.0 / 10.0;
 
 /// The share of the height of the region the band takes at most, so a short window keeps a list.
-const BAND_SHARE: f32 = 0.4;
+pub(super) const BAND_SHARE: f32 = 0.4;
 
 /// The height the band takes in a tall region while it shows a screen: text needs it.
 pub const SCREEN_BAND: Px<View> = Px::<View>::new(480.0);
 
 /// The share of the height of the region a band with a screen takes at most.
-const SCREEN_BAND_SHARE: f32 = 0.6;
+pub(super) const SCREEN_BAND_SHARE: f32 = 0.6;
 
 /// The share of a band with a screen that the row of the participants takes, below the screen.
-const CAMERA_ROW_SHARE: f32 = 0.3;
+pub(super) const CAMERA_ROW_SHARE: f32 = 0.3;
 
 /// The width of the strip of faces of a wide scene, beside the subject.
-const STRIP_WIDTH: Px<View> = Px::<View>::new(176.0);
+pub(super) const STRIP_WIDTH: Px<View> = Px::<View>::new(176.0);
 
 /// The gap between two tiles.
-const TILE_GAP: Px<View> = Px::<View>::new(10.0);
+pub(super) const TILE_GAP: Px<View> = Px::<View>::new(10.0);
 
 /// The gap between two tiles of the strip of a scene.
-const STRIP_GAP: Px<View> = Px::<View>::new(8.0);
+pub(super) const STRIP_GAP: Px<View> = Px::<View>::new(8.0);
 
 /// The margin of the region above its tiles and at each side of them.
-const MARGIN: Px<View> = Px::<View>::new(10.0);
+pub(super) const MARGIN: Px<View> = Px::<View>::new(10.0);
 
 /// The margin at each side of a row of tiles, past the margin of the region.
-const SIDE: Px<View> = Px::<View>::new(2.0);
+pub(super) const SIDE: Px<View> = Px::<View>::new(2.0);
 
 /// The margin of the band under its tiles, where the dots of its pages sit.
-const BAND_FOOT: Px<View> = Px::<View>::new(16.0);
+pub(super) const BAND_FOOT: Px<View> = Px::<View>::new(16.0);
 
 /// The margin of the fill grid under its tiles, where the dots of its pages sit.
-const GRID_FOOT: Px<View> = Px::<View>::new(18.0);
+pub(super) const GRID_FOOT: Px<View> = Px::<View>::new(18.0);
 
 /// The room each side of a row or a grid keeps for the arrow that turns the page.
-const PAGER_ROOM: Px<View> = Px::<View>::new(30.0);
+pub(super) const PAGER_ROOM: Px<View> = Px::<View>::new(30.0);
 
 /// The width of a tile over its height: the aspect of a camera.
-const TILE_ASPECT: f32 = 16.0 / 9.0;
+pub(super) const TILE_ASPECT: f32 = 16.0 / 9.0;
 
 /// A count of tiles of the region: `Count<Tiles>`.
 pub enum Tiles {}
@@ -120,29 +85,29 @@ impl ambre_core::NarrowCount for Tiles {
 impl ambre_core::Recounts<ambre_core::ReceivedVideos> for Tiles {}
 
 /// The share of the band's area a pinned tile takes at most, at its start (`MURMURE-668`).
-const PINNED_SHARE: f32 = 0.5;
+pub(super) const PINNED_SHARE: f32 = 0.5;
 
 /// The largest share of the width of a pinned tile that a tile beside it takes. So the pinned one
 /// stays the larger (`MURMURE-668`).
-const BESIDE_PINNED: f32 = 0.5;
+pub(super) const BESIDE_PINNED: f32 = 0.5;
 
 /// The side of the round arrow that turns the page across a row or a grid (`MURMURE-654`).
-const ARROW_SIDE: Px<View> = Px::<View>::new(28.0);
+pub(super) const ARROW_SIDE: Px<View> = Px::<View>::new(28.0);
 
 /// The height of the arrow that turns the page down the strip of a scene.
-const ARROW_DOWN: Px<View> = Px::<View>::new(24.0);
+pub(super) const ARROW_DOWN: Px<View> = Px::<View>::new(24.0);
 
 /// The widest a tile of the band grows.
-const BAND_TILE: Px<View> = Px::<View>::new(200.0);
+pub(super) const BAND_TILE: Px<View> = Px::<View>::new(200.0);
 
 /// The widest the member's own tile grows in the band, so it stays small beside the others.
-const OWN_WIDTH: Px<View> = Px::<View>::new(150.0);
+pub(super) const OWN_WIDTH: Px<View> = Px::<View>::new(150.0);
 
 /// The height of the member's own tile in the band at its widest: the aspect of 16 by 10.
-const OWN_HEIGHT: Px<View> = Px::<View>::new(94.0);
+pub(super) const OWN_HEIGHT: Px<View> = Px::<View>::new(94.0);
 
 /// The share of the width of the band the member's own tile takes at most.
-const OWN_SHARE: f32 = 0.25;
+pub(super) const OWN_SHARE: f32 = 0.25;
 
 /// How long a member stays outlined after its last speech. A pause between two words keeps the
 /// outline (`ambre-spec-budgets.md section 1`, call speaker).
@@ -518,12 +483,12 @@ impl CallStage {
     }
 
     /// The participant `member`, while it is in the call.
-    fn participant(&self, member: Id<User>) -> Option<Participant> {
+    pub(super) fn participant(&self, member: Id<User>) -> Option<Participant> {
         self.others.iter().copied().find(|p| p.member == member)
     }
 
     /// Whether a member of `members` speaks now.
-    fn speaks_among(&self, members: &[Id<User>]) -> Voice {
+    pub(super) fn speaks_among(&self, members: &[Id<User>]) -> Voice {
         let speaks = members
             .iter()
             .filter_map(|m| self.participant(*m))
@@ -579,7 +544,7 @@ pub struct Pager {
 
 impl Pager {
     /// Each arrow, and the way it turns.
-    fn arrows(self) -> impl Iterator<Item = (Turn, Arrow)> {
+    pub(super) fn arrows(self) -> impl Iterator<Item = (Turn, Arrow)> {
         let previous = self.previous.map(|a| (Turn::Previous, a));
         let next = self.next.map(|a| (Turn::Next, a));
         previous.into_iter().chain(next)
@@ -641,16 +606,16 @@ pub struct Band {
 
 /// A box of the region, in the painter's pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Area {
-    left: Px<View>,
-    top: Px<View>,
-    width: Px<View>,
-    height: Px<View>,
+pub(super) struct Area {
+    pub(super) left: Px<View>,
+    pub(super) top: Px<View>,
+    pub(super) width: Px<View>,
+    pub(super) height: Px<View>,
 }
 
 impl Area {
     /// The box inside, `top` under its top, `side` in from each side and `foot` over its foot.
-    fn inset(self, top: Px<View>, side: Px<View>, foot: Px<View>) -> Self {
+    pub(super) fn inset(self, top: Px<View>, side: Px<View>, foot: Px<View>) -> Self {
         Self {
             left: self.left + side,
             top: self.top + top,
@@ -660,17 +625,17 @@ impl Area {
     }
 
     /// The right side of the box.
-    fn right(self) -> Px<View> {
+    pub(super) fn right(self) -> Px<View> {
         self.left + self.width
     }
 
     /// The foot of the box.
-    fn bottom(self) -> Px<View> {
+    pub(super) fn bottom(self) -> Px<View> {
         self.top + self.height
     }
 
     /// The box as a rectangle of the surface.
-    fn rect(self) -> Rect {
+    pub(super) fn rect(self) -> Rect {
         view_rect(self.left, self.top, self.right(), self.bottom())
     }
 }
@@ -718,5 +683,5 @@ impl Voices {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "call_videos_tests.rs"]
+#[path = "layout_tests.rs"]
 mod tests;

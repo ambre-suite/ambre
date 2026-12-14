@@ -1,79 +1,20 @@
-//! The state of an open channel on the Logic thread
-//! (`features/ambre-spec-murmure-engine.md section 3`).
-//!
-//! A channel is a set of Loro documents, never one (`MURMURE-021`). It holds
-//! its `meta` document, its active segment and the segment being closed. It
-//! also holds the older segments the view asked for. Each document keeps its own identifier, so a
-//! remote delta reaches the one it names and no other (`MURMURE-024`).
+//! The state of an open channel: its documents, its sends and its matches.
 
-use ambre_core::Count;
-use std::collections::{HashMap, HashSet};
-
-use crate::message::{MurmureEvent, Unreadable};
-use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
-use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
-use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, SnapshotBytes};
-use loro::{ExportMode, LoroDoc};
-
+use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
+use super::records::{live_segments, push_segment_entry};
+use super::{amending, closing, finalizing, folding, sweeping, threading};
 use crate::logic::delta::{self, Arrival, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
 use crate::logic::session::Session;
-
-/// The edits and deletes that reach a locked segment.
-mod amending;
-/// The call messages of a channel.
-mod calls;
-/// The close of the active segment into its successor.
-mod closing;
-/// The check of a snapshot another member built.
-mod confirming;
-/// The finalization of the closing segment, by lease and commit.
-mod finalizing;
-/// The fold of a final segment's amendments.
-mod folding;
-/// The older segments the view asks for, and their load.
-mod older;
-/// The read position, the unread counts, the messages and the search.
-mod reading;
-/// How messages and segment entries sit in their Loro containers.
-mod records;
-/// The replay of a message the relay refused for a locked segment.
-mod relocating;
-/// The import of the deltas other members send.
-mod remote;
-/// A reply to a root: its write, its root proof and its receipt.
-mod replying;
-/// The seek of a thread's root through the older segments.
-mod seeking;
-/// The sweep of the threads a removal names.
-mod sweeping;
-/// The threads of a channel: a reply, its link and the seek of its root.
-mod threading;
-/// The sends, reactions, edits and deletes of a member.
-mod writing;
-
-pub use amending::{ChangeTarget, Linked};
-pub use closing::{Closed, SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RETRY, Successor};
-pub use finalizing::{FINALIZE_RETRY, FinalSnapshot};
-pub use folding::{FOLD_DELAY, FoldSnapshot, Settled};
-pub use records::SegmentCounts;
-pub use relocating::{Relocated, Replay};
-pub use sweeping::{SweepStep, Swept};
-pub use threading::{Replied, RootProof, SeekStep, ThreadLinked, ThreadTarget};
-
-use records::{
-    content_of, message_map, reaction_summary, segment_entries, summary_of, write_message,
-};
-pub(crate) use records::{live_segments, push_segment_entry, read_messages};
-
-#[cfg(test)]
-pub(crate) use {
-    amending::{folded_amendments, recorded_receipts},
-    folding::header_fold,
-    threading::named_receipts,
-};
+use crate::message::{MurmureEvent, Unreadable};
+use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
+use ambre_core::Count;
+use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
+use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, SnapshotBytes};
+use loro::{ExportMode, LoroDoc};
+use std::collections::{HashMap, HashSet};
 
 ambre_core::define_flag! {
     /// Whether a linked document is to open: this client's own, for its
@@ -86,7 +27,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether the active segment of a channel asked to close.
-    enum CloseAsk {
+    pub(super) enum CloseAsk {
         /// It did not, or the relay refused: the next send may ask.
         Idle,
         /// It asked, and waits for the answer.
@@ -94,7 +35,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether a key rotation owes the close of the active segment.
-    enum Rotation {
+    pub(super) enum Rotation {
         /// The active segment was opened under the current key.
         Settled,
         /// A rotation retired its key: it closes at the next ask, whatever
@@ -106,23 +47,23 @@ ambre_core::define_flag! {
 /// One document the channel holds, with the identifier the Sync worker routes
 /// it by.
 #[derive(Debug)]
-struct Held {
-    id: Id<Document>,
-    doc: LoroDoc,
+pub(super) struct Held {
+    pub(super) id: Id<Document>,
+    pub(super) doc: LoroDoc,
     /// The PeerID this session writes the document under. `None` until the
     /// Sync worker issues it, and nothing is written before (`AUTHOR-029`).
-    session: Option<Session>,
+    pub(super) session: Option<Session>,
     /// What a document created here holds, written again under its PeerID
     /// once the session lands. `None` for a document the relay served.
-    created: Option<Created>,
+    pub(super) created: Option<Created>,
     /// The message count at which an active segment next measures its
     /// snapshot against the byte bound. Zero measures at the first ask.
-    probe_at: Count<Messages>,
+    pub(super) probe_at: Count<Messages>,
 }
 
 impl Held {
     /// A document the relay served, with no session yet.
-    fn served(id: Id<Document>, doc: LoroDoc) -> Self {
+    pub(super) fn served(id: Id<Document>, doc: LoroDoc) -> Self {
         Self {
             id,
             doc,
@@ -136,7 +77,7 @@ impl Held {
     ///
     /// # Errors
     /// [`MurmureError::NoSession`] before the Sync worker issued it.
-    fn session(&mut self) -> Result<(&LoroDoc, &mut Session), MurmureError> {
+    pub(super) fn session(&mut self) -> Result<(&LoroDoc, &mut Session), MurmureError> {
         let session = self
             .session
             .as_mut()
@@ -149,7 +90,7 @@ impl Held {
 /// the channel reads before its sessions land. It is written again from
 /// scratch under the PeerID of its session: the first write never travels.
 #[derive(Debug, Clone)]
-enum Created {
+pub(super) enum Created {
     /// The `meta` document, listing the first active segment.
     Meta {
         channel_type: ChannelType,
@@ -178,7 +119,7 @@ impl Created {
     ///
     /// # Errors
     /// [`MurmureError::Crdt`] when Loro refuses a write.
-    fn write(&self, doc: &LoroDoc, channel_id: Id<Channel>) -> Result<(), MurmureError> {
+    pub(super) fn write(&self, doc: &LoroDoc, channel_id: Id<Channel>) -> Result<(), MurmureError> {
         match self {
             Self::Meta {
                 channel_type,
@@ -255,70 +196,70 @@ pub(crate) enum Matching {
 /// An open channel: its documents, each apart (`MURMURE-021`).
 #[derive(Debug)]
 pub struct ChannelState {
-    channel_id: Id<Channel>,
-    meta: Held,
-    active: Held,
-    closing: Option<Held>,
+    pub(super) channel_id: Id<Channel>,
+    pub(super) meta: Held,
+    pub(super) active: Held,
+    pub(super) closing: Option<Held>,
     /// Final segments, loaded only on the view's demand (`MURMURE-023`).
-    loaded: HashMap<Id<Segment>, LoroDoc>,
+    pub(super) loaded: HashMap<Id<Segment>, LoroDoc>,
     /// Final segments the view asked for, whose bytes are still arriving.
     /// Nothing reads them until [`ChannelState::older_ready`] admits them.
-    pending: HashMap<Id<Segment>, Vec<Arrival>>,
+    pub(super) pending: HashMap<Id<Segment>, Vec<Arrival>>,
     /// The relay's number of each message, per segment
     /// (`features/ambre-spec-murmure-unread.md section 3`). A segment that
     /// came with no number has no entry.
-    sequences: HashMap<Id<Document>, Sequence>,
+    pub(super) sequences: HashMap<Id<Document>, Sequence>,
     /// The messages past which the active segment asks to close.
-    segment_size: Count<Messages>,
+    pub(super) segment_size: Count<Messages>,
     /// The snapshot bytes past which the active segment asks to close.
-    segment_snapshot_size: ambre_core::Count<ambre_core::Octets>,
+    pub(super) segment_snapshot_size: ambre_core::Count<ambre_core::Octets>,
     /// Whether the active segment asked to close and waits for the answer.
-    close_asked: CloseAsk,
+    pub(super) close_asked: CloseAsk,
     /// Whether a rotation retired the key the active segment was opened
     /// under, so it closes whatever it holds.
-    key_rotated: Rotation,
+    pub(super) key_rotated: Rotation,
     /// The successor another client created, whose bytes are in `pending`.
-    successor: Option<Id<Segment>>,
+    pub(super) successor: Option<Id<Segment>>,
     /// The identity issued for that successor, adopted once it is admitted.
-    successor_session: Option<(ambre_core::PeerId, Payload<PeerEntryBytes>)>,
+    pub(super) successor_session: Option<(ambre_core::PeerId, Payload<PeerEntryBytes>)>,
     /// The successor that failed to open, fetched again on a later tick.
-    successor_retry: Option<closing::Retry>,
+    pub(super) successor_retry: Option<closing::Retry>,
     /// The finalization of the closing segment, as this client drives it.
-    finalizing: Option<finalizing::Finalizing>,
+    pub(super) finalizing: Option<finalizing::Finalizing>,
     /// A final segment whose final snapshot a report dropped, finalized again
     /// before the closing one.
-    refinalizing: Option<Id<Segment>>,
+    pub(super) refinalizing: Option<Id<Segment>>,
     /// The fold of the amendments of a final segment, as this client drives
     /// it.
-    folding: Option<folding::Folding>,
+    pub(super) folding: Option<folding::Folding>,
     /// The amendments document of each locked segment it holds, by that
     /// segment (`MURMURE-013`).
-    amendments: HashMap<Id<Segment>, Held>,
+    pub(super) amendments: HashMap<Id<Segment>, Held>,
     /// The amendments documents whose bytes are still arriving.
-    amendments_pending: HashMap<Id<Document>, amending::Pending>,
+    pub(super) amendments_pending: HashMap<Id<Document>, amending::Pending>,
     /// The live segments the relay locked: a change of one of their
     /// messages goes to an amendment (`MURMURE-073`).
-    locked: HashSet<Id<Segment>>,
+    pub(super) locked: HashSet<Id<Segment>>,
     /// The thread document of each root it holds, by that root
     /// (`MURMURE-105`).
-    threads: HashMap<Id<Message>, threading::Thread>,
+    pub(super) threads: HashMap<Id<Message>, threading::Thread>,
     /// The thread documents whose bytes are still arriving.
-    threads_pending: HashMap<Id<Document>, threading::Pending>,
+    pub(super) threads_pending: HashMap<Id<Document>, threading::Pending>,
     /// The version of each held segment, and of its amendments, at the last
     /// walk that looked for the threads its roots name. An unchanged segment
     /// names no new thread, so a delta that changed nothing walks nothing.
-    threads_scanned: HashMap<Id<Segment>, threading::Scanned>,
+    pub(super) threads_scanned: HashMap<Id<Segment>, threading::Scanned>,
     /// The root a reply on a copy looks for, down the older segments.
-    seek: Option<threading::Seek>,
+    pub(super) seek: Option<threading::Seek>,
     /// The band of the closing segment the channel opened without, until
     /// the caller takes it (`MURMURE-502`).
     closing_band: Option<MurmureEvent>,
     /// The last message a remote delta brought to a segment, until the
     /// caller takes it (`MURMURE-507`).
-    arrived: Option<(Id<Segment>, Id<Message>)>,
+    pub(super) arrived: Option<(Id<Segment>, Id<Message>)>,
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
-    sweep: Option<sweeping::Sweep>,
+    pub(super) sweep: Option<sweeping::Sweep>,
 }
 
 impl ChannelState {
@@ -445,7 +386,7 @@ impl ChannelState {
 
     /// The live documents: `meta`, the active segment, the one being closed,
     /// the amendments documents and the thread documents.
-    fn live(&self) -> impl Iterator<Item = &Held> {
+    pub(super) fn live(&self) -> impl Iterator<Item = &Held> {
         [Some(&self.meta), Some(&self.active), self.closing.as_ref()]
             .into_iter()
             .flatten()
@@ -454,7 +395,7 @@ impl ChannelState {
     }
 
     /// The live document of that identifier, to write it.
-    fn held_mut(&mut self, document_id: Id<Document>) -> Option<&mut Held> {
+    pub(super) fn held_mut(&mut self, document_id: Id<Document>) -> Option<&mut Held> {
         [
             Some(&mut self.meta),
             Some(&mut self.active),

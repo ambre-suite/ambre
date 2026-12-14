@@ -1,11 +1,4 @@
-//! The channel list of the sidebar (the Murmure layout spec, section 3).
-//!
-//! A value the view rebuilds from what the Logic thread hands it. That is the
-//! channels of the user, the catalogue of each open space, the activity marks
-//! and the names of open channels. It sends nothing, so drawing the
-//! sidebar opens no channel and moves no read cursor.
-
-use std::collections::HashMap;
+//! The groups, the entries and the sections of the channel list.
 
 use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
 use ambre_bus::{
@@ -13,17 +6,7 @@ use ambre_bus::{
 };
 use ambre_core::StepDirection;
 use ambre_core::id::{Category, Channel, Id, Space};
-
-/// The calls live in the channels of the sidebar.
-mod calls;
-/// The folds of the sections, and the narrowing to unread channels.
-mod folds;
-
-pub use calls::{LiveCall, LiveCalls, Seated};
-pub use folds::{
-    DrawnSection, Folding, Folds, HiddenMark, Kept, Narrowing, UnreadChannels, fold,
-    unread_channels,
-};
+use std::collections::HashMap;
 
 /// The section of the sidebar an entry sits in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -775,5 +758,5 @@ impl PhoneTab {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "sidebar_tests.rs"]
+#[path = "entries_tests.rs"]
 mod tests;

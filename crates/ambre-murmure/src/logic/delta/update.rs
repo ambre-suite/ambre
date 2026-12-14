@@ -1,33 +1,14 @@
-//! The authorship check of a segment delta
-//! (`features/ambre-spec-murmure-messages.md section 3`).
-//!
-//! A segment delta travels as a Loro JSON update (`MURMURE-223`), so its
-//! operations read with no document. The check runs on each received delta
-//! before import. It refuses the whole delta on the first operation its signer
-//! had no right to write. Only the peer registry of the segment is read, to
-//! learn which user a PeerID stands for (`ambre-spec-op-authorship.md`).
+//! The JSON update of a segment delta, its signer, its refusal and its codec.
 
+use super::authorship::is_root;
+use crate::logic::error::MurmureError;
+use ambre_core::crdt::FoundationRoot;
 use ambre_core::id::{Id, User};
 use ambre_core::version::{Current, OpenRange, Version, VersionKind};
 use ambre_core::{DeltaBytes, Payload};
 use loro::json::{JsonOpContent, JsonSchema, MapOp};
 use loro::{ContainerType, LoroValue};
 use serde::Deserialize;
-
-use crate::logic::error::MurmureError;
-use ambre_core::crdt::FoundationRoot;
-
-/// The check of each operation against the rules of its signer.
-mod authorship;
-/// The import of checked deltas and the verdict on each arrival.
-mod import;
-
-pub(crate) use authorship::{
-    Founding, Held, ThreadField, author_in, check, check_amendments, created_messages,
-    created_with_ops, peer_unclaimed, range, registered, thread_field,
-};
-use authorship::{held_elsewhere, is_root, names_thread, thread_in};
-pub(crate) use import::{Arrival, Kept, Rules, binary_by, import_arrivals, import_kept, verdict};
 
 /// The space of Loro's JSON update form, the number a segment delta
 /// carries in its `schema_version` field. A space of its own, apart from the
@@ -213,5 +194,5 @@ fn restore_entries(update: &mut JsonSchema) {
 
 /// The unit tests of the authorship check.
 #[cfg(test)]
-#[path = "delta_tests.rs"]
+#[path = "update_tests.rs"]
 mod tests;

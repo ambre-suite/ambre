@@ -1,5 +1,5 @@
-use super::history::History;
-use super::sending::kept_mentions;
+use super::super::history::History;
+use super::super::sending::kept_mentions;
 use super::*;
 use crate::message::Mention;
 use crate::ui::markers::DraftEdit;

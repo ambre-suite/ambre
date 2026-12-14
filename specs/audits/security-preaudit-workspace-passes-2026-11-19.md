@@ -573,7 +573,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W400 — high — a duplicate message id lets a member edit or delete another member's message
 
-- **Where:** `ambre-murmure/src/logic/delta.rs:249-291` (`check`, no rule on the `id` key or the list position), `:293-303` (an insert at any position passes), `:415-426` (`author_in`, first match in list order), `:367-375` (`check_amendments`); `ambre-murmure/src/logic/channel/amending.rs:486-514` (`overlay`); `ambre-murmure/src/logic/channel/folding.rs:496-548` (`fold_into`).
+- **Where:** `ambre-murmure/src/logic/delta/update.rs:249-291` (`check`, no rule on the `id` key or the list position), `:293-303` (an insert at any position passes), `:415-426` (`author_in`, first match in list order), `:367-375` (`check_amendments`); `ambre-murmure/src/logic/channel/amending.rs:486-514` (`overlay`); `ambre-murmure/src/logic/channel/folding.rs:496-548` (`fold_into`).
 - **Rule broken:** `MURMURE-253` (an amendment of another author's message is refused), `MURMURE-089` and `MURMURE-085` (a delete or an edit of another author's message is refused), `MURMURE-002` (the identity is minted by the peer that creates the message).
 - **Path:**
   1. Alice posts a message with identifier `M` in the active segment.
@@ -586,7 +586,7 @@ The scope was far larger than one pass can read whole. The relay half was read a
 
 #### W401 — medium — the author check admits any write to the `header` and `meta` roots, so one writer makes a channel document unopenable
 
-- **Where:** `ambre-murmure/src/logic/delta.rs:307-308` (`check`: `ContainerID::Root { .. } => {}`), `:397-398` (the same in `check_amendments`); `ambre-murmure/src/logic/document/schema.rs:552-578` (`admit_with` checks kind and channel after the import); `ambre-murmure/src/logic/channel/amending.rs:301-305` (the amendments header must name its segment).
+- **Where:** `ambre-murmure/src/logic/delta/update.rs:307-308` (`check`: `ContainerID::Root { .. } => {}`), `:397-398` (the same in `check_amendments`); `ambre-murmure/src/logic/document/schema/containers.rs:552-578` (`admit_with` checks kind and channel after the import); `ambre-murmure/src/logic/channel/amending.rs:301-305` (the amendments header must name its segment).
 - **Rule broken:** `MURMURE-079` (two peers accept and refuse the same deltas), and `MURMURE-013` for the amendments case.
 - **Path:**
   1. Mallory, a writer, sends a signed delta on a segment, a thread or an amendments document with one map operation on the root `header`: `channel` set to another id, `kind` changed, or `segment` changed or deleted on an amendments document.

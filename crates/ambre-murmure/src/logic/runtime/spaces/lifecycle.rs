@@ -1,42 +1,28 @@
-// ambre-murmure/src/logic/runtime/spaces.rs
-// ============================================================================
-// Murmure spaces (the Murmure spaces and channels specs). This holds the
-// space document and its catalogue, the creation and the delete of a
-// channel, and the self-join. A space is one document, never an entry of
-// `docs`. No key reaches this thread: the
-// catalogue key travels sealed, and only the Sync worker opens it.
-// ============================================================================
+//! The open, the close and the remote apply of a space, and its channel creation.
 
-use super::*;
-
-use ambre_bus::{DocType, Relay, Role, Seq, SyncCommand};
-use ambre_core::id::{Channel, Document, Id, Space, User};
-use ambre_crdt::ledger::SeqLedger;
-
+use super::super::*;
 use crate::logic::delta::{Kept, Signer};
 use crate::message::{PublicChannelDraft, SpaceEvent};
 use crate::{ChannelState, Roster, SpaceState};
 use ambre_bus::{Authored, Instant, MemberInfo, SealedChannelKey, SignedDelta};
+use ambre_bus::{DocType, Relay, Role, Seq, SyncCommand};
+use ambre_core::id::{Channel, Document, Id, Space, User};
 use ambre_core::{Name, Validated};
-
-/// The commands of a space and the channels it lists.
-mod catalogue;
-/// The members of a space and their presence.
-mod members;
+use ambre_crdt::ledger::SeqLedger;
 
 /// An open space, the role the relay gave this user on its document, and
 /// its members with their presence.
 pub(crate) struct OpenSpace {
-    pub(super) state: SpaceState,
-    role: Role,
-    roster: Roster,
+    pub(in crate::logic::runtime) state: SpaceState,
+    pub(super) role: Role,
+    pub(super) roster: Roster,
     /// The catalogue entries as they stood when this client asked the relay
     /// which channels it holds. Only these may be unlisted on its answer:
     /// an entry listed since names a channel the relay held by then.
-    checked: Option<Vec<Id<Channel>>>,
+    pub(super) checked: Option<Vec<Id<Channel>>>,
     /// The role of each member, as Sync's last listing gave them: the last
     /// owner hands the role on before leaving (the Murmure spaces spec).
-    roles: Vec<(Id<User>, Role)>,
+    pub(super) roles: Vec<(Id<User>, Role)>,
 }
 
 /// A space on its way to open, with what arrived before its document was
@@ -47,23 +33,23 @@ pub(crate) struct Opening {
     /// the open checks its PeerID (`AUTHOR-037`).
     payloads: Vec<Kept>,
     /// The last member rows Sync handed on, applied once the space is open.
-    members: Option<Vec<MemberInfo>>,
+    pub(super) members: Option<Vec<MemberInfo>>,
 }
 
 /// What a new channel comes with: a public one its catalogue entry, a
 /// private one its name.
-enum NewChannel {
+pub(super) enum NewChannel {
     Public(PublicChannelDraft),
     Private(Validated<Name>),
 }
 
 /// A channel the relay is creating, until it answers.
 pub(crate) struct Creating {
-    space_id: Id<Space>,
-    channel: ChannelState,
+    pub(super) space_id: Id<Space>,
+    pub(super) channel: ChannelState,
     /// What the catalogue will list, for a public channel. `None` for a
     /// private one, which no catalogue lists.
-    listing: Option<PublicChannelDraft>,
+    pub(super) listing: Option<PublicChannelDraft>,
 }
 
 impl<D> Runtime<D> {
@@ -355,7 +341,7 @@ impl<D> Runtime<D> {
     }
 
     /// Hand the view the name, the categories and the catalogue of a space.
-    fn show_catalogue(&self, space_id: Id<Space>) {
+    pub(super) fn show_catalogue(&self, space_id: Id<Space>) {
         let Some(space) = self.spaces.get(&space_id) else {
             return;
         };
@@ -414,7 +400,7 @@ impl<D> Runtime<D> {
         }
     }
 
-    fn channel_failed(
+    pub(super) fn channel_failed(
         &self,
         space_id: Id<Space>,
         channel_id: Id<Channel>,

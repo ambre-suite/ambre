@@ -1,4 +1,6 @@
-use super::authorship::thread_in;
+use super::super::authorship::ThreadField;
+use super::super::authorship::author_in;
+use super::super::authorship::thread_in;
 use super::*;
 use crate::logic::document::schema::{Fields, MessageKey, Root};
 use ambre_core::id::{Document, Message};

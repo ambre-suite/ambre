@@ -1,5 +1,12 @@
 use crate::message::ThreadHead;
 
+use super::super::row::BodyInk;
+use super::super::row::HeaderWords;
+use super::super::row::RowWords;
+use super::super::window::OnScreen;
+use super::super::window::Window;
+use super::super::window::from_bottom;
+use super::super::window::window;
 use super::*;
 use crate::message::{LogicCommand, UiEvent};
 use crate::message::{MessageView, MurmureCommand, MurmureEvent, Notice, Unreadable};

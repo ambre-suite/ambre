@@ -1,35 +1,15 @@
-//! Murmure's command registry: one `Command` per shortcut the shell routes
-//! (the Murmure keyboard spec, `UI-THREAD-019`).
-//!
-//! A key inside a conversation, such as the up arrow of an empty composer, is
-//! the message region's. The region holds the focus it needs. The find chord opens the search of Murmure, as it opens the find of the
-//! other applications.
-//!
-//! The actions of a message are commands of the same table, with no chord
-//! (`MURMURE-419`). The menu of a message offers the ones its target allows.
+//! The command registry of Murmure: the categories and the commands.
+
+use super::call::{
+    ACCEPT_COMMAND, BACK_TO_CALL_COMMAND, CAMERA_OFF_COMMAND, CAMERA_ON_COMMAND, DECLINE_COMMAND,
+    DEVICES_COMMAND, FILL_COMMAND, HANG_UP_COMMAND, MUTE_COMMAND, NEXT_PAGE_COMMAND,
+    PARTICIPANTS_COMMAND, PIN_COMMAND, PREVIOUS_PAGE_COMMAND, SHARE_SCREEN_COMMAND, SHRINK_COMMAND,
+    START_CALL_COMMAND, STOP_SHARING_COMMAND, UNMUTE_COMMAND, UNPIN_COMMAND,
+};
 use ambre_commands::{
     Command, FunctionKey, Home, Key, KeyBinding, KeyChar, Keymap, Locale, ModifierKeys,
 };
 use ambre_core::{Categories, Commands, StaticKey};
-
-/// The commands of a call, their titles and their verbs.
-mod call;
-/// The actions of a message, the menu and what each leaves pending.
-mod message;
-
-pub use call::{
-    ACCEPT, ACCEPT_COMMAND, BACK_TO_CALL, BACK_TO_CALL_COMMAND, CAMERA_OFF, CAMERA_OFF_COMMAND,
-    CAMERA_ON, CAMERA_ON_COMMAND, DECLINE, DECLINE_COMMAND, DEVICES, DEVICES_COMMAND, FILL,
-    FILL_COMMAND, HANG_UP, HANG_UP_COMMAND, MUTE, MUTE_COMMAND, NEXT_PAGE, NEXT_PAGE_COMMAND,
-    PARTICIPANTS, PARTICIPANTS_COMMAND, PIN, PIN_COMMAND, PREVIOUS_PAGE, PREVIOUS_PAGE_COMMAND,
-    SHARE_SCREEN, SHARE_SCREEN_COMMAND, SHRINK, SHRINK_COMMAND, START_CALL, START_CALL_COMMAND,
-    STOP_SHARING, STOP_SHARING_COMMAND, UNMUTE, UNMUTE_COMMAND, UNPIN, UNPIN_COMMAND, call_command,
-    call_verb, pin_command,
-};
-pub use message::{
-    AskedAll, FromThread, MessageAction, MessageTarget, PendingDelete, PendingEdit,
-    PendingReaction, Picking, Writer, asked_all_title, message_action, message_actions,
-};
 
 /// Commands that belong to the application shell rather than a channel.
 const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
@@ -650,5 +630,5 @@ pub fn key_list(locale: &Locale) -> Vec<KeyRow> {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "commands_tests.rs"]
+#[path = "registry_tests.rs"]
 mod tests;

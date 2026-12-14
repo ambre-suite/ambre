@@ -1,43 +1,19 @@
-//! The persisted shape of a Murmure document: container names, keys, the
-//! values they hold, and the version gate (`ambre-spec-murmure-schema.md`).
-//!
-//! Every name the engine writes is declared here, one closed set per
-//! container. The shape belt walks each set and demands a line for each name
-//! (`MURMURE-437`). A map is read and written through [`Fields`], typed by its
-//! set, so a key of one map does not compile against another.
-//!
-//! **Where the version lives.** In the foundation's root `meta` map, under
-//! `ambre_core::schema::MetaKey::SchemaVersion`, as in Trame and Prose
-//! (`SCHEMA-004`). The `header` names the kind and the channel only
-//! (`MURMURE-001`). The root map and the `meta` *document* share a name and
-//! nothing else: one is a container, the other a kind. Absent reads as 0,
-//! and the verdict and the walk are `ambre_core::schema`'s own.
-
-use ambre_core::Version;
-use ambre_core::id::{Channel, Id, Space};
-use ambre_core::schema::Schema;
-use loro::{LoroDoc, LoroList, LoroMap, LoroValue, ValueOrContainer};
+//! The container names, the keys, the values and the version gate.
 
 use crate::logic::error::MurmureError;
+use ambre_core::Version;
 use ambre_core::crdt::CrdtName as _;
-
-/// The version gate: the read, the migrations and the admitting import.
-mod admission;
-
-pub use admission::read_version;
-pub(crate) use admission::{
-    FreshKey, admit, admit_space, admit_space_with, admit_with, fresh_receipts, import_bytes,
-};
-#[cfg(test)]
-pub(crate) use admission::{MIGRATIONS, import_through};
+use ambre_core::id::{Channel, Id, Space};
+use ambre_core::schema::Schema;
+use ambre_core::{Authored, Instant};
+use ambre_crdt::Fields;
+use loro::{LoroDoc, LoroList, LoroMap, LoroValue, ValueOrContainer};
 
 /// The layout version this build writes and reads (`MURMURE-020`).
 ///
 /// Raise it in the commit that changes a key or a value type, and append the
 /// new section to `schema/shapes.txt`.
 pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
-
-pub(crate) use ambre_crdt::Fields;
 
 ambre_core::crdt_names! {
     /// The root containers of the Murmure documents. A document of each kind
@@ -406,9 +382,6 @@ impl NoticeKind {
     }
 }
 
-pub use ambre_core::SegmentState;
-use ambre_core::{Authored, Instant};
-
 /// A timestamp as Loro stores it. Loro has no unsigned integer, and a
 /// millisecond count past `i64::MAX` is 292 million years away, so saturating
 /// loses nothing real.
@@ -507,5 +480,5 @@ pub(crate) fn flag<K: ambre_core::crdt::FieldKey>(map: &Fields<K>, key: K) -> bo
 
 /// The unit tests of the schema.
 #[cfg(test)]
-#[path = "schema_tests.rs"]
+#[path = "containers_tests.rs"]
 mod tests;

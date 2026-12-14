@@ -1,33 +1,16 @@
-//! The message list as the view draws it (the Murmure message list spec).
-//!
-//! What the Logic thread sends, folded into the rows a canvas paints. It
-//! holds the messages of each channel and each thread, in order, and the
-//! header and the words of each row. Pure, so the host tests hold it. The painter in
-//! `paint` lays the rows out and draws them.
+//! The rows of the message list and the list that folds them.
 
-use ambre_core::Count;
-use ambre_core::index::{Axis, IdxVec, Len, Pos};
-use std::collections::{HashMap, HashSet};
-
+use super::row::Header;
+use super::row::{Row, RowKey};
 use crate::message::{LogicCommand, UiEvent};
 use crate::message::{MessageView, MurmureCommand, MurmureEvent, Unreadable};
-use ambre_bus::{Authored, CallMembers, Instant};
-use ambre_core::id::{self, Channel, Document, Id, Message, User};
-
 use ambre_bus::Messages;
+use ambre_bus::{Authored, CallMembers, Instant};
+use ambre_core::Count;
+use ambre_core::id::{self, Channel, Document, Id, Message, User};
+use ambre_core::index::{Axis, IdxVec, Len, Pos};
 use ambre_core::{Ms, TimeSpan};
-
-/// The rows of the list and the words each shows.
-mod row;
-/// The window of rows the view lays out.
-mod window;
-
-pub use row::{BodyInk, CallState, Header};
-pub use row::{
-    BodyMark, CALL_JOIN, CallCard, Face, HeaderWords, Row, RowKey, RowWords, ThreadWords,
-    chip_label, file_label, reply_count, root_words,
-};
-pub use window::{OnScreen, Window, from_bottom, window};
+use std::collections::{HashMap, HashSet};
 
 /// A row of a message list, counted from zero at the oldest. A key
 /// outlives a load above, where a row does not.
@@ -565,5 +548,5 @@ impl ReadMarks {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "list_tests.rs"]
+#[path = "messages_tests.rs"]
 pub(crate) mod tests;

@@ -1,35 +1,14 @@
-// ambre-murmure/src/logic/runtime/channels.rs
-// ============================================================================
-// Murmure channels: route a channel command to its engine, and a remote delta
-// to the channel that holds its document. A channel is a set of documents,
-// never an entry of `docs` (the Murmure engine spec).
-// ============================================================================
-
-use super::*;
-use std::collections::HashMap;
-
-use ambre_bus::{DocType, Request, SyncCommand};
-use ambre_core::id::{Channel, Document, Id, Meta, Segment, Space, User};
+//! The read cursors, the closed channels and the counts of the channels.
 
 use crate::message::MurmureCommand;
 use crate::{ChangeTarget, ChannelState, MurmureError, Receipt};
 use ambre_bus::ChannelActivity;
 use ambre_bus::{Authored, Instant};
+use ambre_bus::{DocType, Request, SyncCommand};
 use ambre_bus::{Mentions, Relay, Seq, Unread};
 use ambre_core::Flag as _;
-
-/// The close of a channel's view, its copy and its reopen.
-mod closing;
-/// The route of a channel command to its engine.
-mod command;
-/// The open of a channel, from its listing to its session.
-mod opening;
-/// The members and watchers of an open channel.
-mod presence;
-/// The counts, unread marks, cues and search of the channels.
-mod reading;
-/// The deltas and snapshots the relay delivers.
-mod remote;
+use ambre_core::id::{Channel, Document, Id, Meta, Segment, Space, User};
+use std::collections::HashMap;
 
 /// This user's read cursor on one channel document (the Murmure unread spec).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,22 +25,22 @@ pub struct ReadCursor {
 #[derive(Debug)]
 pub(crate) struct ClosedChannel {
     /// The channel's `meta`, whose activity may name a new segment.
-    meta: Id<Meta>,
+    pub(super) meta: Id<Meta>,
     /// The documents released at close, and the segments watched since,
     /// each a light subscription now.
-    documents: Vec<Id<Document>>,
+    pub(super) documents: Vec<Id<Document>>,
     /// The final segments not held at close, whose cursors a drop forgets.
-    finals: Vec<Id<Document>>,
+    pub(super) finals: Vec<Id<Document>>,
     /// The counts at close, `None` when they were not known then.
-    base: Option<Counts>,
+    pub(super) base: Option<Counts>,
     /// The messages and the mentions each document's summaries counted
     /// since the close.
-    counted: HashMap<Id<Document>, Counts>,
+    pub(super) counted: HashMap<Id<Document>, Counts>,
     /// The horizon of each document's copy in the local store, until a
     /// reopen asks for it.
-    copies: HashMap<Id<Document>, Seq<Relay>>,
+    pub(super) copies: HashMap<Id<Document>, Seq<Relay>>,
     /// The copies a reopen is reading back, each with its horizon.
-    reading: HashMap<Id<Document>, Seq<Relay>>,
+    pub(super) reading: HashMap<Id<Document>, Seq<Relay>>,
 }
 
 /// Every document of an open channel that may carry a read cursor: those it
@@ -79,7 +58,7 @@ pub(crate) fn cursored_documents(channel: &ChannelState) -> Vec<Id<Document>> {
 /// Notes a payload that an opening did not keep. Each caller asks
 /// `expects` first, so a refusal means the two answers disagree. A debug
 /// trace records it, and nothing else changes.
-fn trace_receipt(document_id: Id<Document>, receipt: Receipt) {
+pub(super) fn trace_receipt(document_id: Id<Document>, receipt: Receipt) {
     if receipt == Receipt::NotExpected {
         tracing::debug!("Logic: an opening did not expect a payload of {document_id}");
     }
@@ -99,7 +78,7 @@ pub(crate) fn open_in_channel(meta: Id<Meta>, document_id: Id<Document>) -> Sync
 /// The document a change of a message of `segment` writes. A locked one may
 /// first ask the Sync worker to fetch its amendments, or to create them
 /// (the Murmure messages spec).
-fn change_ask(
+pub(super) fn change_ask(
     channel: &mut ChannelState,
     channel_id: Id<Channel>,
     segment: Id<Segment>,
@@ -192,8 +171,8 @@ impl ClosedChannel {
 /// The new messages of a channel, and those of them that mention this user.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct Counts {
-    unread: ambre_core::Count<Unread>,
-    mentions: ambre_core::Count<Mentions>,
+    pub(super) unread: ambre_core::Count<Unread>,
+    pub(super) mentions: ambre_core::Count<Mentions>,
 }
 
 impl Counts {
@@ -205,7 +184,7 @@ impl Counts {
     }
 
     /// The same counts, with the mentions of the threads not held.
-    fn with_mentions(self, mentions: ambre_core::Count<Mentions>) -> Self {
+    pub(super) fn with_mentions(self, mentions: ambre_core::Count<Mentions>) -> Self {
         self.plus(&Self {
             unread: ambre_core::Count::<Unread>::default(),
             mentions,
@@ -214,7 +193,7 @@ impl Counts {
 
     /// The mark these counts give the channel. A mention in a thread marks
     /// it with no unread message in its segments.
-    fn activity(self, channel_id: Id<Channel>) -> ChannelActivity {
+    pub(super) fn activity(self, channel_id: Id<Channel>) -> ChannelActivity {
         ChannelActivity {
             channel_id,
             active: ambre_bus::Activity::from_bool(
@@ -244,7 +223,7 @@ pub enum HeldCommand {
 /// or a final segment not loaded that may hold unread messages. The
 /// mentions are read off the marks, never off a summary (the Murmure
 /// mentions spec).
-fn counts_of(
+pub(super) fn counts_of(
     channel: &ChannelState,
     cursors: &HashMap<Id<Document>, ReadCursor>,
     me: Id<User>,

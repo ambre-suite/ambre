@@ -1,48 +1,9 @@
-//! The composer of a channel (the Murmure composer spec).
-//!
-//! A band at the foot of the channel's region, where the member writes. It
-//! drives the inline editor every application shares, fed by the page's input
-//! pipe (`MURMURE-430`). Each channel keeps its own draft while the member
-//! moves between channels (`MURMURE-195`). A channel draws its field in a
-//! rounded frame (`MURMURE-787`). The frame leaves a row at its foot for the
-//! controls the page lays over the canvas: attach, emoji, mention and send
-//! (`MURMURE-788`). None of them formats, so no toolbar shows (`MURMURE-196`).
-//!
-//! The editor applies its edits at paint, where the font context lives. So
-//! Enter only asks to send, and the next paint reads the draft once every key
-//! typed before it has landed.
-//!
-//! The row of the controls of a channel names the members typing in it, and a
-//! strip above the field names them in a thread. Neither line moves the list
-//! when someone starts or stops.
-//!
-//! Each draft keeps its own history, read at paint like its edits: `Ctrl+Z`
-//! and `Ctrl+Shift+Z` walk it (`MURMURE-433`). A send drops it, so no undo
-//! reaches a message sent (`MURMURE-434`).
-//!
-//! An edit loads a message of the member into the composer, and puts the
-//! draft and its history aside until the edit ends (`MURMURE-203`).
-//!
-//! The thread's region has a composer of its own, whose drafts are kept per
-//! thread (`MURMURE-525`). Enter there sends a reply to the root
-//! (`MURMURE-523`). A box under its field sends the reply to the channel as
-//! well, and unchecks once sent (`MURMURE-531`).
+//! The state of the composer, its frame and its bar.
 
-use ambre_core::index::{IdxVec, Pos};
-use ambre_core::{Byte, Count};
-use std::collections::{HashMap, HashSet};
-
+use super::history::History;
+use super::painting::body_style;
+use super::sending::kept_mentions;
 use crate::message::{Mention, MessageAt, MessageDraft, ReplyEcho, StyleMark, TextStyle};
-use ambre_canvas::TextEditor;
-use ambre_canvas::theme::{
-    FONT_BODY, FONT_UI, FONT_XS, RADIUS_LG, SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5, SPACE_6,
-    SPACE_7, SPACE_8, SPACE_14,
-};
-use ambre_commands::{Key, KeyBinding, ModifierKeys};
-use ambre_core::id::{Channel, Id, Message};
-use ambre_core::{Px, View};
-use ambre_draw::{Color, Point, Rect};
-
 use crate::ui::commands::PendingEdit;
 use crate::ui::drafts::ShelfLosses;
 use crate::ui::markers::{self, DraftEdit};
@@ -50,24 +11,18 @@ use crate::ui::mention_list::{MentionEntry, Offer};
 use crate::ui::read_aloud::Say;
 use crate::ui::uploads::{UploadFile, Uploads};
 use crate::ui::view::WindowWidth;
-
-/// The edit of a sent message, the shelf of drafts, and the text written in.
-mod editing;
-/// The undo history of a draft.
-mod history;
-/// The keys and pointer events the composer takes.
-mod keys;
-/// The mention list, the mark bar and the styles of a draft.
-mod marks;
-/// The painting of the band, its field, its controls and its files.
-mod painting;
-/// The flush of a draft into a send, and the mentions it keeps.
-mod sending;
-
-use history::History;
-use painting::{body_style, span_of};
-pub use sending::Sent;
-use sending::kept_mentions;
+use ambre_canvas::TextEditor;
+use ambre_canvas::theme::{
+    FONT_BODY, FONT_UI, FONT_XS, RADIUS_LG, SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5, SPACE_6,
+    SPACE_7, SPACE_8, SPACE_14,
+};
+use ambre_commands::{Key, KeyBinding, ModifierKeys};
+use ambre_core::id::{Channel, Id, Message};
+use ambre_core::index::{IdxVec, Pos};
+use ambre_core::{Byte, Count};
+use ambre_core::{Px, View};
+use ambre_draw::{Color, Point, Rect};
+use std::collections::{HashMap, HashSet};
 
 /// The line of who types, while the composer holds an edit.
 pub const EDITING_LINE: ambre_commands::TitleWords = ambre_commands::words!(
@@ -129,39 +84,40 @@ impl Default for FrameMargins {
 }
 
 /// The margin over the frame, while nobody types (`MURMURE-787`).
-const FRAME_ABOVE: Px<View> = SPACE_3;
+pub(super) const FRAME_ABOVE: Px<View> = SPACE_3;
 
 /// The width of the attach, emoji and mention controls, with their gaps:
 /// the line of who types starts past them. A thread's row lays the same three
 /// before its send, so the words of its box end before them (`MURMURE-802`).
-const BAR_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 3.0 + SPACE_1.get() * 2.0);
+pub(super) const BAR_CONTROLS: Px<View> =
+    Px::<View>::new(SPACE_14.get() * 3.0 + SPACE_1.get() * 2.0);
 
 /// The width of the send control, which ends the row.
-const SEND_WIDTH: Px<View> = Px::<View>::new(30.0);
+pub(super) const SEND_WIDTH: Px<View> = Px::<View>::new(30.0);
 
 /// The radius of the frame's corners.
-const FRAME_RADIUS: Px<View> = RADIUS_LG;
+pub(super) const FRAME_RADIUS: Px<View> = RADIUS_LG;
 
 /// From the frame's left edge to the text, its line included.
 const TEXT_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + 1.0);
 
 /// From the text to the frame's right edge, its line included.
-const TEXT_RIGHT: Px<View> = Px::<View>::new(SPACE_5.get() + 1.0);
+pub(super) const TEXT_RIGHT: Px<View> = Px::<View>::new(SPACE_5.get() + 1.0);
 
 /// From the frame's top edge to the text, its line included.
-const TEXT_TOP: Px<View> = SPACE_5;
+pub(super) const TEXT_TOP: Px<View> = SPACE_5;
 
 /// The row of the controls at the foot of the frame (`MURMURE-788`). The
 /// three lengths are its height, the gap above it, and the frame under it.
 pub const BAR_HEIGHT: Px<View> = SPACE_14;
-const BAR_ABOVE: Px<View> = SPACE_3;
-const BAR_UNDER: Px<View> = SPACE_4;
+pub(super) const BAR_ABOVE: Px<View> = SPACE_3;
+pub(super) const BAR_UNDER: Px<View> = SPACE_4;
 
 /// The height of the field when it holds no line yet.
-const MIN_LINE_HEIGHT: Px<View> = Px::<View>::new(FONT_BODY.get() + SPACE_4.get());
+pub(super) const MIN_LINE_HEIGHT: Px<View> = Px::<View>::new(FONT_BODY.get() + SPACE_4.get());
 
 /// The family of the composer's text, the one of the message bodies.
-const FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Sans;
+pub(super) const FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Sans;
 
 /// The height of the strip that names who types, above the field.
 pub(crate) const TYPING_HEIGHT: Px<View> = Px::<View>::new(FONT_UI.get() + SPACE_4.get());
@@ -190,46 +146,46 @@ pub const ALSO_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::ALT, Key::Enter
 pub(crate) const FILES_HEIGHT: Px<View> = Px::<View>::new(FONT_UI.get() + SPACE_8.get());
 
 /// What ends the chip of a file a press takes off the draft.
-const REMOVE_MARK: &str = "\u{d7}";
+pub(super) const REMOVE_MARK: &str = "\u{d7}";
 
 /// What a file still uploading says after its name.
 pub const UPLOADING: &str = "uploading";
 
 /// The side of the box.
-const BOX_SIZE: Px<View> = Px::<View>::new(14.0);
+pub(super) const BOX_SIZE: Px<View> = Px::<View>::new(14.0);
 
 /// The corner of the box.
-const BOX_CORNER: ambre_core::Px<ambre_core::Surface> =
+pub(super) const BOX_CORNER: ambre_core::Px<ambre_core::Surface> =
     ambre_core::Px::<ambre_core::Surface>::new(4.0);
 
 /// From the frame's left edge to the box, its line included.
-const BOX_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + SPACE_3.get() + 1.0);
+pub(super) const BOX_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + SPACE_3.get() + 1.0);
 
 /// The size of the chord's letters in its keycap (`MURMURE-854`).
-pub(super) const CHORD_FONT: Px<View> = FONT_XS;
+pub(in crate::ui) const CHORD_FONT: Px<View> = FONT_XS;
 
 /// The face of the chord's letters: the mono face of a keycap.
-pub(super) static CHORD_FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
+pub(in crate::ui) static CHORD_FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
 
 /// From the keycap's side to the chord, its line included.
-pub(super) const KEYCAP_PAD: Px<View> = Px::<View>::new(SPACE_2.get() + 2.0);
+pub(in crate::ui) const KEYCAP_PAD: Px<View> = Px::<View>::new(SPACE_2.get() + 2.0);
 
 /// The line of the keycap's top and sides.
-pub(super) const KEYCAP_EDGE: Px<View> = Px::<View>::new(1.0);
+pub(in crate::ui) const KEYCAP_EDGE: Px<View> = Px::<View>::new(1.0);
 
 /// The line of the keycap's foot, heavier than its edge.
-pub(super) const KEYCAP_FOOT: Px<View> = Px::<View>::new(2.0);
+pub(in crate::ui) const KEYCAP_FOOT: Px<View> = Px::<View>::new(2.0);
 
 /// The gap from the words to the keycap.
-pub(super) const KEYCAP_GAP: Px<View> = SPACE_5;
+pub(in crate::ui) const KEYCAP_GAP: Px<View> = SPACE_5;
 
 /// The corner of the keycap.
-pub(super) const KEYCAP_CORNER: ambre_core::Px<ambre_core::Surface> =
+pub(in crate::ui) const KEYCAP_CORNER: ambre_core::Px<ambre_core::Surface> =
     ambre_core::Px::<ambre_core::Surface>::new(5.0);
 
 /// The look of the chord in its keycap: the mono face at the small size, on
 /// one line.
-pub(super) fn chord_look() -> ambre_canvas::Look<'static, Px<View>> {
+pub(in crate::ui) fn chord_look() -> ambre_canvas::Look<'static, Px<View>> {
     ambre_canvas::Look {
         family: Some(&CHORD_FAMILY),
         ..ambre_canvas::Look::body(CHORD_FONT, Px::<View>::new(1000.0))
@@ -337,30 +293,30 @@ impl From<Id<Channel>> for DraftOf {
 }
 
 /// A message the composer of a channel holds for an edit.
-struct Editing {
-    at: MessageAt,
-    message: Id<Message>,
+pub(super) struct Editing {
+    pub(super) at: MessageAt,
+    pub(super) message: Id<Message>,
     /// The text the message read when the edit began, and its styles.
-    original: String,
-    original_styles: Vec<StyleMark>,
+    pub(super) original: String,
+    pub(super) original_styles: Vec<StyleMark>,
     /// The draft, its history and its mentions the edit put aside, `None`
     /// with no draft.
-    kept: Option<(TextEditor, History, Option<Marks>)>,
+    pub(super) kept: Option<(TextEditor, History, Option<Marks>)>,
 }
 
 /// The mentions and the styles of a draft, and the text whose chars their
 /// ranges count.
 #[derive(Clone, Default)]
-struct Marks {
-    text: String,
-    mentions: Vec<Mention>,
-    styles: Vec<StyleMark>,
+pub(super) struct Marks {
+    pub(super) text: String,
+    pub(super) mentions: Vec<Mention>,
+    pub(super) styles: Vec<StyleMark>,
 }
 
 impl Marks {
     /// The mentions `text` leaves whole, once the ranges follow it
     /// (`MURMURE-553`). The styles follow it too.
-    fn follow(&mut self, text: &str) -> &[Mention] {
+    pub(super) fn follow(&mut self, text: &str) -> &[Mention] {
         if self.text != text {
             let edit = DraftEdit {
                 before: &self.text,
@@ -374,7 +330,7 @@ impl Marks {
     }
 
     /// The draft `text` sends, its marks followed to it.
-    fn draft(&mut self, text: String) -> MessageDraft {
+    pub(super) fn draft(&mut self, text: String) -> MessageDraft {
         let mentions = self.follow(&text).to_vec();
         MessageDraft {
             text,
@@ -386,19 +342,19 @@ impl Marks {
 
 /// The `@` list open in a draft (`MURMURE-551`).
 #[derive(Clone)]
-struct Asking {
-    of: DraftOf,
+pub(super) struct Asking {
+    pub(super) of: DraftOf,
     /// The byte of its `@`, and what follows it up to the caret.
-    at: Pos<Byte>,
-    query: String,
+    pub(super) at: Pos<Byte>,
+    pub(super) query: String,
     /// The entries of the members the view last offered.
-    offers: IdxVec<MentionEntry, Offer>,
-    chosen: Pos<MentionEntry>,
+    pub(super) offers: IdxVec<MentionEntry, Offer>,
+    pub(super) chosen: Pos<MentionEntry>,
 }
 
 ambre_core::define_flag! {
     /// What the keys of a region reach.
-    enum Focus {
+    pub(super) enum Focus {
         /// The list: the arrows move between its messages.
         List,
         /// The composer: the keys write the draft.
@@ -406,7 +362,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether an input method composes in the composer.
-    enum Composing {
+    pub(super) enum Composing {
         /// No input method composes: the composer takes its keys.
         Idle,
         /// An input method shows a preview: its keys are its own.
@@ -414,7 +370,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether a key changed a draft since the view last asked.
-    enum Typing {
+    pub(super) enum Typing {
         /// No key changed one: a caret move or a selection alone.
         Clean,
         /// A key changed one.
@@ -422,7 +378,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether a press in the field of the composer holds a drag.
-    enum Drag {
+    pub(super) enum Drag {
         /// No press holds one.
         Idle,
         /// A press holds one: a move extends the selection.
@@ -436,67 +392,67 @@ ambre_core::define_flag! {
 pub struct Composer {
     /// The draft of each channel or thread the member wrote in. A sent draft
     /// leaves it.
-    drafts: HashMap<DraftOf, TextEditor>,
+    pub(super) drafts: HashMap<DraftOf, TextEditor>,
     /// The history of each draft, which leaves with it.
-    histories: HashMap<DraftOf, History>,
+    pub(super) histories: HashMap<DraftOf, History>,
     /// The edit each composer holds, in place of its draft.
-    editing: HashMap<DraftOf, Editing>,
+    pub(super) editing: HashMap<DraftOf, Editing>,
     /// What the keys reach: the composer, or the list.
-    focus: Focus,
+    pub(super) focus: Focus,
     /// Whether an input method composes: its keys are its own.
-    composing: Composing,
+    pub(super) composing: Composing,
     /// Enter asked to send this draft.
-    send: Option<DraftOf>,
+    pub(super) send: Option<DraftOf>,
     /// Whether a key changed a draft since the view last asked.
-    typed: Typing,
+    pub(super) typed: Typing,
     /// Whether a press in the field holds a drag.
-    drag: Drag,
+    pub(super) drag: Drag,
     /// The height of the band at the last paint, `0` with no channel.
-    band: Px<View>,
+    pub(super) band: Px<View>,
     /// Where the text of the field started at the last paint.
-    origin: ambre_core::Point<Px<View>>,
+    pub(super) origin: ambre_core::Point<Px<View>>,
     /// The threads whose box asks for the reply in the channel too.
-    also: HashSet<DraftOf>,
+    pub(super) also: HashSet<DraftOf>,
     /// The box and its words at the last paint, which a press turns.
-    also_box: Option<Rect>,
+    pub(super) also_box: Option<Rect>,
     /// The width of the window: as wide as a desktop, the box names its
     /// chord (`MURMURE-544`).
-    width: WindowWidth,
+    pub(super) width: WindowWidth,
     /// The margins of a channel's frame at this width (`MURMURE-788`).
-    margins: FrameMargins,
+    pub(super) margins: FrameMargins,
     /// The mentions each draft carries (`MURMURE-552`).
-    marks: HashMap<DraftOf, Marks>,
+    pub(super) marks: HashMap<DraftOf, Marks>,
     /// The `@` list, while a query is open.
-    asking: Option<Asking>,
+    pub(super) asking: Option<Asking>,
     /// The `@` Escape closed the list of: it stays closed while its query
     /// lasts (`MURMURE-554`).
-    dismissed: Option<(DraftOf, Pos<Byte>)>,
+    pub(super) dismissed: Option<(DraftOf, Pos<Byte>)>,
     /// The entry picked, which the next paint writes into the draft.
-    picked: Option<(DraftOf, Pos<MentionEntry>)>,
+    pub(super) picked: Option<(DraftOf, Pos<MentionEntry>)>,
     /// A key that can close a marker was typed in this draft: the next paint
     /// looks before the caret (`MURMURE-197`).
-    closing: Option<DraftOf>,
+    pub(super) closing: Option<DraftOf>,
     /// A line break was typed in this draft: the next paint closes the block
     /// marker of the line it ended (`MURMURE-563`).
-    breaking: Option<DraftOf>,
+    pub(super) breaking: Option<DraftOf>,
     /// The styles chords asked for, which the next paint puts on the
     /// selection or takes off it (`MURMURE-431`).
-    toggles: Vec<(DraftOf, TextStyle)>,
+    pub(super) toggles: Vec<(DraftOf, TextStyle)>,
     /// What the last key of the frame asks the next paint to say
     /// (`MURMURE-571` to `MURMURE-574`).
-    saying: Option<(DraftOf, Say)>,
+    pub(super) saying: Option<(DraftOf, Say)>,
     /// What the last paint said, until the view takes it.
-    said: Option<String>,
+    pub(super) said: Option<String>,
     /// The drafts sent since the shelf last read the composer, whose rows
     /// go (`MURMURE-212`).
-    sent: Vec<DraftOf>,
+    pub(super) sent: Vec<DraftOf>,
     /// How many losses of the shelf the composer applied.
-    losses_seen: Count<ShelfLosses>,
+    pub(super) losses_seen: Count<ShelfLosses>,
     /// The files each draft carries, and those still uploading.
-    uploads: Uploads,
+    pub(super) uploads: Uploads,
     /// Each file chip of the last paint that a press takes off the draft, as
     /// its rectangle and its place in the draft's files.
-    file_chips: Vec<(Rect, Pos<UploadFile>)>,
+    pub(super) file_chips: Vec<(Rect, Pos<UploadFile>)>,
 }
 
 impl Composer {
@@ -526,7 +482,7 @@ impl Composer {
     }
 
     /// Whether the draft `of` shows a row of files.
-    fn has_files(&self, of: DraftOf) -> bool {
+    pub(super) fn has_files(&self, of: DraftOf) -> bool {
         !self.uploads.ready(of).is_empty() || !self.uploads.uploading(of).is_empty()
     }
 
@@ -637,7 +593,7 @@ impl Composer {
     }
 
     /// The editor of the draft `of`, opened empty on first use.
-    fn editor(&mut self, of: DraftOf) -> &mut TextEditor {
+    pub(super) fn editor(&mut self, of: DraftOf) -> &mut TextEditor {
         self.focus = Focus::Composer;
         self.drafts
             .entry(of)
@@ -645,12 +601,12 @@ impl Composer {
     }
 
     /// The history of the draft `of`, opened empty on first use.
-    fn history(&mut self, of: DraftOf) -> &mut History {
+    pub(super) fn history(&mut self, of: DraftOf) -> &mut History {
         self.histories.entry(of).or_default()
     }
 }
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "composer_tests.rs"]
+#[path = "state_tests.rs"]
 mod tests;

@@ -5,8 +5,9 @@ use ambre_canvas::theme::LIGHT;
 use ambre_core::id::{Document, Segment};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 
-use super::ink::Inks;
-use super::ink::selection_tint;
+use super::super::ink::Inks;
+use super::super::ink::selection_tint;
+use super::super::row::body;
 use super::*;
 use crate::ui::list::tests::message;
 use crate::ui::list::{ListRow, MessageList, OnScreen};

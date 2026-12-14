@@ -1,31 +1,7 @@
-//! The canvas view of a Murmure message region (the Murmure message list
-//! spec).
-//!
-//! It paints the message list of what the pane shows, on any drawing
-//! surface. It opens no document: the channel the sidebar selects binds what
-//! it shows. The channel is the content canvas, and the thread is a canvas of
-//! its own in the panel. Both read one set of lists, which the content canvas
-//! fills from the page's queue.
-//!
-//! The page hands it the pane, the name of a member and the time as closures.
-//! So the view holds no signal, and a host test drives it with plain values.
-
-use ambre_core::index::{IdxVec, Pos};
-use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
-use std::convert::Infallible;
-use std::rc::Rc;
+//! The view of a message region: its lists, its scroll and its pages.
 
 use crate::message::{Attachment, TextStyle};
 use crate::message::{Murmure, UiEvent};
-use ambre_bus::{Authored, Feed, Instant, Outbox, Port, Request};
-use ambre_canvas::{InputEvent, TextInput, Theme, ThemeControl};
-use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
-use ambre_core::{Css, Px, Seq, SeqKind, Size, Vector, View};
-use ambre_draw::kinetic::{Kinetic, ScrollStep};
-use ambre_draw::wheel::WheelDeltaMode;
-use ambre_draw::{Point, Rect};
-
 use crate::ui::commands::{AskedAll, MessageTarget, PendingEdit};
 use crate::ui::composer::{BarPress, Composer, DraftOf};
 use crate::ui::drafts::DraftShelf;
@@ -39,20 +15,19 @@ use crate::ui::pictures::Pictures;
 use crate::ui::select::Selecting;
 use crate::ui::uploads::PickedFile;
 use crate::{MurmurePane, Region};
+use ambre_bus::{Authored, Feed, Instant, Outbox, Port, Request};
+use ambre_canvas::{InputEvent, TextInput, Theme, ThemeControl};
 use ambre_core::PageLoad;
-
-/// The fetch, the pictures and the upload of the files of the messages.
-mod files;
-/// The focus of the list, the targets of a key or a pointer, and the retries.
-mod focus;
-/// The keys, pointer events, clipboard and paste the view takes.
-mod input;
-/// The commands the view sends, its outbox and its clock.
-mod outbox;
-/// The repaint plan and the painting of the canvas.
-mod painting;
-/// The touch and pointer gestures of the list.
-mod touch;
+use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
+use ambre_core::index::{IdxVec, Pos};
+use ambre_core::{Css, Px, Seq, SeqKind, Size, Vector, View};
+use ambre_draw::kinetic::{Kinetic, ScrollStep};
+use ambre_draw::wheel::WheelDeltaMode;
+use ambre_draw::{Point, Rect};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::convert::Infallible;
+use std::rc::Rc;
 
 /// The id of the thread's canvas, in the panel. The shell names it, and the
 /// host binds a cell to it while it is in the page.
@@ -173,11 +148,11 @@ pub const CHANNEL_CANVAS: ambre_core::StaticKey<ambre_core::Canvases> =
     ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT;
 
 /// How far down the viewport a message the pane names comes to rest.
-const AT_FRACTION: f32 = 0.25;
+pub(super) const AT_FRACTION: f32 = 0.25;
 
 /// How far a focused row may pass an edge of the viewport before the list
 /// moves to show it: a rounding, not a scroll.
-const REVEAL_SLACK: Px<View> = Px::<View>::new(0.5);
+pub(super) const REVEAL_SLACK: Px<View> = Px::<View>::new(0.5);
 
 /// The size of a region, from the CSS pixels the page gives it. A view
 /// pixel is a CSS pixel in size (`CANVAS-032`).
@@ -187,26 +162,26 @@ fn view_size(size: ambre_core::Size<ambre_core::Px<ambre_core::CanvasCss>>) -> S
 }
 
 /// The point `at` in the `f64` of the shapes the list hit-tests.
-fn on_screen(at: ambre_core::Point<Px<View>>) -> Point {
+pub(super) fn on_screen(at: ambre_core::Point<Px<View>>) -> Point {
     Point::new(at.x.get().into(), at.y.get().into())
 }
 
 /// A step of `dy` pixels down the list, as the shared model takes a wheel.
-fn down(dy: Px<Css>) -> Vector<Px<Css>> {
+pub(super) fn down(dy: Px<Css>) -> Vector<Px<Css>> {
     Vector::new(Px::<Css>::ZERO, dy)
 }
 
 /// The way a page key moves the list: up towards the oldest row, down
 /// towards the latest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum PageStep {
+pub(super) enum PageStep {
     Up,
     Down,
 }
 
 /// Where the list of a region rests (`MURMURE-189`, `MURMURE-190`).
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Rest {
+pub(super) enum Rest {
     /// On the latest row: a new message scrolls into view.
     Latest,
     /// With a row at a height, which rows loaded above or below leave in
@@ -219,7 +194,7 @@ enum Rest {
 
 /// The changes the lists of a page went through: what a region repaints for
 /// when it moves.
-enum ListsRevision {}
+pub(super) enum ListsRevision {}
 
 impl SeqKind for ListsRevision {
     type IssueRight = ();
@@ -229,15 +204,15 @@ impl SeqKind for ListsRevision {
 
 /// The lists every region of the page reads, and a count of their changes.
 #[derive(Default)]
-struct Lists {
-    conversations: Conversations,
-    revision: Seq<ListsRevision>,
+pub(super) struct Lists {
+    pub(super) conversations: Conversations,
+    pub(super) revision: Seq<ListsRevision>,
 }
 
 /// The list a region shows: a channel, or the thread under one of its
 /// messages. Two threads of one channel are two lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ListOf {
+pub(super) enum ListOf {
     Channel(Id<Channel>),
     Thread(Id<Channel>, Id<Message>),
 }
@@ -245,7 +220,7 @@ enum ListOf {
 /// How the pointer reached a message. A click opens its actions where the
 /// menu falls, and a long press opens them at the finger.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Press {
+pub(super) enum Press {
     Click,
     Held,
 }
@@ -271,7 +246,7 @@ impl WindowWidth {
 
 /// Where a press of the main button on the list stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Drag {
+pub(super) enum Drag {
     /// The button is down and the pointer has not moved: a release clicks.
     Held,
     /// The pointer moved with the button down: a release ends a selection.
@@ -282,9 +257,9 @@ enum Drag {
 /// the page's queue. It hands each answer to one of these uploads on to the
 /// thread's region, whose composer holds it (`MURMURE-856`).
 #[derive(Default)]
-struct ThreadUploads {
-    asked: HashSet<Seq<Request>>,
-    answered: Vec<UiEvent>,
+pub(super) struct ThreadUploads {
+    pub(super) asked: HashSet<Seq<Request>>,
+    pub(super) answered: Vec<UiEvent>,
 }
 
 /// The canvas view of a Murmure message region.
@@ -295,92 +270,92 @@ pub struct MurmureView {
     /// The page's one way to write to the Logic thread. The two regions share
     /// it, so a held command keeps its place before what either sends next
     /// (`BUS-011`).
-    outbox: Option<Rc<RefCell<Outbox<Infallible, Murmure>>>>,
+    pub(super) outbox: Option<Rc<RefCell<Outbox<Infallible, Murmure>>>>,
     /// The level a held command raises, which the shell shows (`BUS-016`).
-    busy_pub: ambre_canvas::BusyPublisher,
-    reads: PageReads,
-    lists: Rc<RefCell<Lists>>,
-    region: Region,
-    marks: ReadMarks,
-    unread_line: UnreadLine,
+    pub(super) busy_pub: ambre_canvas::BusyPublisher,
+    pub(super) reads: PageReads,
+    pub(super) lists: Rc<RefCell<Lists>>,
+    pub(super) region: Region,
+    pub(super) marks: ReadMarks,
+    pub(super) unread_line: UnreadLine,
     /// The pane and the revision of the lists this region last painted.
-    painted: (MurmurePane, Seq<ListsRevision>),
+    pub(super) painted: (MurmurePane, Seq<ListsRevision>),
     /// What the last paint did.
-    last: Option<Painted>,
-    theme_ctl: ThemeControl,
-    theme: Theme,
-    size: Size<Px<View>>,
+    pub(super) last: Option<Painted>,
+    pub(super) theme_ctl: ThemeControl,
+    pub(super) theme: Theme,
+    pub(super) size: Size<Px<View>>,
     /// Where the pointer last was over this region, in its own pixels. `None`
     /// before it came. The hover bar of a message reads it.
-    hover: Option<Point>,
+    pub(super) hover: Option<Point>,
     /// Where the list rests.
-    rest: Rest,
+    pub(super) rest: Rest,
     /// Whether the row [`Rest::Row`] names is in the list yet.
-    pending: RestRow,
+    pub(super) pending: RestRow,
     /// The first row on screen at the last paint, and its top.
     top_row: Option<(RowKey, ambre_core::Px<ambre_core::View>)>,
     /// The way the last step went: below zero towards the oldest row.
     heading: Px<View>,
     /// The scroll, through the model every application shares
     /// (`MURMURE-417`).
-    kinetic: Kinetic,
+    pub(super) kinetic: Kinetic,
     /// The oldest segment whose predecessor this region asked for.
-    asked_older: Option<Id<Segment>>,
+    pub(super) asked_older: Option<Id<Segment>>,
     /// Where the last paint drew the control back to the latest message,
     /// `None` when the latest message showed (`MURMURE-505`).
-    jump: Option<Rect>,
+    pub(super) jump: Option<Rect>,
     /// The row that holds the focus, `None` before Up or Down
     /// (`MURMURE-205`).
-    focus: Option<RowKey>,
+    pub(super) focus: Option<RowKey>,
     /// Whether the next paint brings the row of the focus into view.
-    reveal: Reveal,
+    pub(super) reveal: Reveal,
     /// The list and the latest message this region last heard, so a new one
     /// is announced once (`MURMURE-208`).
     #[expect(
         clippy::type_complexity,
         reason = "the lint scores the generics nested in the pair, and no alias may hide them"
     )]
-    heard: (Option<ListOf>, Option<(Id<Message>, Instant<Authored>)>),
+    pub(super) heard: (Option<ListOf>, Option<(Id<Message>, Instant<Authored>)>),
     /// The text selected, and the points of a drag the next paint resolves
     /// (`MURMURE-425`).
-    selecting: Selecting,
+    pub(super) selecting: Selecting,
     /// A mouse button holds a drag, and whether it moved yet.
-    drag: Option<Drag>,
+    pub(super) drag: Option<Drag>,
     /// The composer at the foot of the region, `MURMURE-199`. The thread's
     /// region holds one of its own (`MURMURE-523`).
-    composer: Composer,
+    pub(super) composer: Composer,
     /// The thread's composer while no thread shows. The channel's region
     /// holds it, so a draft outlives the thread's region (`MURMURE-530`).
     parked: Rc<RefCell<Option<Composer>>>,
     /// The files a click asked for, by the request that fetches each. Both
     /// regions share it, and the content canvas reads the answers.
-    fetching: Rc<RefCell<HashMap<Seq<Request>, Attachment>>>,
+    pub(super) fetching: Rc<RefCell<HashMap<Seq<Request>, Attachment>>>,
     /// The uploads of the thread's composer and their answers, shared by
     /// the two regions.
-    thread_uploads: Rc<RefCell<ThreadUploads>>,
+    pub(super) thread_uploads: Rc<RefCell<ThreadUploads>>,
     /// The pictures the previews show. Both regions share it, and the
     /// content canvas takes the answers.
-    pictures: Rc<RefCell<Pictures>>,
+    pub(super) pictures: Rc<RefCell<Pictures>>,
     /// When the next frame of a picture this region shows is due, `None`
     /// when none plays (`MURMURE-136`).
-    next_frame: Option<Instant<PageLoad>>,
+    pub(super) next_frame: Option<Instant<PageLoad>>,
     /// The channel on screen this region last ticked, and when.
-    ticked: Option<(Id<Channel>, Instant<PageLoad>)>,
+    pub(super) ticked: Option<(Id<Channel>, Instant<PageLoad>)>,
     /// The `@` list this region last handed the page.
-    listed: Option<MentionList>,
+    pub(super) listed: Option<MentionList>,
     /// The format bar this region last handed the page.
-    barred: Option<MarkBar>,
+    pub(super) barred: Option<MarkBar>,
     /// The version of the shelf the last plan read.
-    shelf_seen: Seq<crate::ui::drafts::ShelfVersion>,
+    pub(super) shelf_seen: Seq<crate::ui::drafts::ShelfVersion>,
     /// What the video region shows of the call, as the last plan read it (`MURMURE-620`).
-    stage: Option<crate::ui::call_videos::CallStage>,
+    pub(super) stage: Option<crate::ui::call_videos::CallStage>,
     /// Whether the content changed since the last paint.
-    dirty: Repaint,
+    pub(super) dirty: Repaint,
 }
 
 ambre_core::define_flag! {
     /// Whether the content of a region changed since its last paint.
-    enum Repaint {
+    pub(super) enum Repaint {
         /// Nothing changed: the next frame reuses the last paint.
         Clean,
         /// Something changed: the next frame paints the content again.
@@ -388,7 +363,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether the row a list rests on is in the list yet.
-    enum RestRow {
+    pub(super) enum RestRow {
         /// The row is in the list, or the list rests on its latest row.
         Listed,
         /// The row is not in the list yet: the list rests on its latest
@@ -397,7 +372,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether the next paint brings the focused row into view.
-    enum Reveal {
+    pub(super) enum Reveal {
         /// The focused row stays where it is.
         Settled,
         /// The focus moved: the next paint brings its row into view.
@@ -405,7 +380,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether a list rests on its latest row, with that row on screen.
-    enum AtLatest {
+    pub(super) enum AtLatest {
         /// The list rests higher up, or its latest row is off screen.
         Away,
         /// The list rests at the bottom, its latest row on screen: a new
@@ -509,13 +484,13 @@ impl MurmureView {
     }
 
     /// The height the list lays out in: the region, less the video region and the composer.
-    fn list_height(&self) -> Px<View> {
+    pub(super) fn list_height(&self) -> Px<View> {
         (self.below().height - self.composer.band()).max(Px::<View>::ZERO)
     }
 
     /// The size the list and the composer lay out in, under the video region. Each of them
     /// reads its own coordinates from the top of it.
-    fn below(&self) -> Size<Px<View>> {
+    pub(super) fn below(&self) -> Size<Px<View>> {
         Size::new(
             self.size.width,
             (self.size.height - self.video_band()).max(Px::<View>::ZERO),
@@ -524,12 +499,12 @@ impl MurmureView {
 
     /// `at` of the region, in the coordinates of the list and the composer under the video
     /// region.
-    fn lifted(&self, at: ambre_core::Point<Px<View>>) -> ambre_core::Point<Px<View>> {
+    pub(super) fn lifted(&self, at: ambre_core::Point<Px<View>>) -> ambre_core::Point<Px<View>> {
         ambre_core::Point::new(at.x, at.y - self.video_band())
     }
 
     /// `ev` in the coordinates of the list and the composer under the video region.
-    fn lift(&self, ev: &InputEvent) -> InputEvent {
+    pub(super) fn lift(&self, ev: &InputEvent) -> InputEvent {
         match *ev {
             InputEvent::PointerDown { at, button, mods } => InputEvent::PointerDown {
                 at: self.lifted(at),
@@ -553,13 +528,13 @@ impl MurmureView {
 
     /// The height of the video region, at the top of the channel region, above the list. Out of
     /// a call it takes none (`MURMURE-620`, `MURMURE-621`).
-    fn video_band(&self) -> Px<View> {
+    pub(super) fn video_band(&self) -> Px<View> {
         crate::ui::call_videos::region_height(self.size, self.composer.band(), self.stage.as_ref())
     }
 
     /// The channel on screen in the channel's region, `None` in the thread's
     /// region or with no channel on screen.
-    fn composer_channel(&self) -> Option<Id<Channel>> {
+    pub(super) fn composer_channel(&self) -> Option<Id<Channel>> {
         let pane = (self.reads.pane)();
         pane.shown_channel()
             .filter(|_| self.region == Region::Channel)
@@ -569,7 +544,7 @@ impl MurmureView {
     /// thread's in the panel. `None` with nothing on screen. `None` too in a
     /// call that fills the channel region of a phone, where the round call
     /// controls take the place of the composer (`MURMURE-832`).
-    fn writes_in(&self) -> Option<DraftOf> {
+    pub(super) fn writes_in(&self) -> Option<DraftOf> {
         match self.list_of((self.reads.pane)())? {
             ListOf::Channel(_)
                 if self
@@ -585,7 +560,7 @@ impl MurmureView {
     }
 
     /// Whether the height `y` falls in the composer's band.
-    fn in_composer(&self, y: Px<View>) -> bool {
+    pub(super) fn in_composer(&self, y: Px<View>) -> bool {
         self.composer.band() > Px::<View>::ZERO && y >= self.list_height()
     }
 
@@ -662,7 +637,7 @@ impl MurmureView {
 
     /// Move the list by one viewport the way `step` names. The model takes
     /// it as a wheel step of a page (`MURMURE-504`).
-    fn page(&mut self, step: PageStep) {
+    pub(super) fn page(&mut self, step: PageStep) {
         let now = (self.reads.now)();
         let height = self.list_height();
         let dy = match step {
@@ -677,7 +652,7 @@ impl MurmureView {
 
     /// Bring the list back to its latest message (`MURMURE-505`). The next
     /// paint shows it, and only then is it read (`MURMURE-506`).
-    fn rest_at_latest(&mut self) {
+    pub(super) fn rest_at_latest(&mut self) {
         self.rest = Rest::Latest;
         self.pending = RestRow::Listed;
         self.kinetic.stop();
@@ -685,13 +660,13 @@ impl MurmureView {
     }
 
     /// Whether `at` falls on the control back to the latest message.
-    fn on_jump(&self, at: Point) -> bool {
+    pub(super) fn on_jump(&self, at: Point) -> bool {
         self.jump.is_some_and(|rect| rect.contains(at))
     }
 
     /// Rest the list where the pane shows it: at the message it names, a
     /// quarter down, or on the latest row (`MURMURE-150`).
-    fn rest_on(&mut self, pane: MurmurePane) {
+    pub(super) fn rest_on(&mut self, pane: MurmurePane) {
         self.rest = match (self.region, pane) {
             (Region::Channel, MurmurePane::Channel { at: Some(at), .. }) => Rest::Row {
                 key: RowKey::Message(at.message),
@@ -710,7 +685,7 @@ impl MurmureView {
 
     /// Keep where the paint left the list, and stop a motion that met an
     /// end of it.
-    fn settle(&mut self, painted: &Painted, keys: &IdxVec<ListRow, RowKey>) {
+    pub(super) fn settle(&mut self, painted: &Painted, keys: &IdxVec<ListRow, RowKey>) {
         let key_of = |(i, y): (Pos<ListRow>, ambre_core::Px<ambre_core::View>)| {
             keys.get(i).map(|&key| (key, y))
         };
@@ -737,7 +712,7 @@ impl MurmureView {
     }
 
     /// Which list the pane shows in this region, `None` when it shows none.
-    fn list_of(&self, pane: MurmurePane) -> Option<ListOf> {
+    pub(super) fn list_of(&self, pane: MurmurePane) -> Option<ListOf> {
         match (self.region, pane) {
             (Region::Channel, pane) => pane.shown_channel().map(ListOf::Channel),
             (Region::Thread, MurmurePane::Thread { channel, root }) => {
@@ -749,7 +724,11 @@ impl MurmureView {
 
     /// The list of what the pane shows in this region: the channel's in the
     /// content canvas, the thread's in the panel.
-    fn shown<'a>(&self, talks: &'a Conversations, pane: MurmurePane) -> Option<&'a MessageList> {
+    pub(super) fn shown<'a>(
+        &self,
+        talks: &'a Conversations,
+        pane: MurmurePane,
+    ) -> Option<&'a MessageList> {
         match (self.region, pane) {
             (Region::Channel, pane) => talks.channel(pane.shown_channel()?),
             (Region::Thread, MurmurePane::Thread { channel, root }) => {
@@ -787,5 +766,5 @@ impl MurmureView {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "view_tests.rs"]
+#[path = "state_tests.rs"]
 mod tests;

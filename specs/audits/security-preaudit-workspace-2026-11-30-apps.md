@@ -42,9 +42,9 @@ Four shapes repeat across the scopes.
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
-**Files read whole:** `ambre-murmure/src/logic/delta.rs` (production part, lines 1 to 1114).
+**Files read whole:** `ambre-murmure/src/logic/delta/update.rs` (production part, lines 1 to 1114).
 
-**Read in part:** `ambre-murmure/src/logic/channel.rs` (1770 to 1845, `apply_signed`);
+**Read in part:** `ambre-murmure/src/logic/channel/state.rs` (1770 to 1845, `apply_signed`);
 `ambre-spec-murmure-messages.md` section 3; `ambre-spec-murmure-engine.md` section 3.
 
 **Third-party source:** `loro-internal` 1.13.6, the version `Cargo.lock` pins, fetched from
@@ -72,10 +72,10 @@ a list or text operation, and `reaction_allowed` admits a map operation alone.
 
 ### W408 -- medium -- The check of a message identifier reads the receiver's copy, so the relay and one writer make every peer refuse a member's message
 
-- **Where:** `crates/ambre-murmure/src/logic/delta.rs:293-307` (the `id` rule reads
+- **Where:** `crates/ambre-murmure/src/logic/delta/update.rs:293-307` (the `id` rule reads
   `held.elsewhere`), `:640-654` (`held_elsewhere` reads the document the receiver holds),
   `:1005-1006` (`verdict` binds the lookup to that copy);
-  `crates/ambre-murmure/src/logic/channel.rs:1824` (`apply_signed` refuses, and returns).
+  `crates/ambre-murmure/src/logic/channel/state.rs:1824` (`apply_signed` refuses, and returns).
 - **Rule:** `MURMURE-079` (two peers MUST accept and refuse the same deltas on a message), and
   `MURMURE-002` (the peer that creates a message mints its identity). `MURMURE-678` holds as
   written. Its verdict depends on which of two deltas a peer holds first, and the row does not
@@ -438,7 +438,7 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 One reader read this scope. The author of this addendum read again the code of W420, W424 and
 the two snapshot checks of W422 and W423. The reader fetched Loro 1.13.6 from crates.io too.
 
-**Files read whole:** `ambre-murmure/src/logic/delta.rs`, `reaction.rs`, `schema.rs`,
+**Files read whole:** `ambre-murmure/src/logic/delta/update.rs`, `reaction.rs`, `schema.rs`,
 `sequence.rs`, `opening.rs`, `mention.rs`; `logic/channel/confirming.rs`, `folding.rs`,
 `threading.rs`, `sweeping.rs`, `closing.rs`, `finalizing.rs`.
 
@@ -460,11 +460,11 @@ hold its two gaps.
 
 ### W420 -- high -- One signed delta on the `meta` document makes a channel unopenable, or drops every late edit and delete
 
-- **Where:** `crates/ambre-murmure/src/logic/channel.rs:1781-1789` (`apply_signed`, the `meta`
+- **Where:** `crates/ambre-murmure/src/logic/channel/state.rs:1781-1789` (`apply_signed`, the `meta`
   branch); `crates/ambre-murmure/src/logic/opening.rs:168-186`;
-  `crates/ambre-murmure/src/logic/delta.rs:1107-1112` (`binary_by`), `:953-976`
-  (`import_kept`); `crates/ambre-murmure/src/logic/document/schema.rs:654-682` (`admit_with`);
-  `crates/ambre-murmure/src/logic/channel.rs:2125-2150` (`live_segments`);
+  `crates/ambre-murmure/src/logic/delta/update.rs:1107-1112` (`binary_by`), `:953-976`
+  (`import_kept`); `crates/ambre-murmure/src/logic/document/schema/containers.rs:654-682` (`admit_with`);
+  `crates/ambre-murmure/src/logic/channel/state.rs:2125-2150` (`live_segments`);
   `crates/ambre-murmure/src/logic/channel/amending.rs:592-605`;
   `crates/ambre-murmure/src/logic/channel/folding.rs:397-431` (`settle_folds`);
   `crates/ambre-murmure/src/logic/space.rs:97-106`, `:213-216`.
@@ -500,7 +500,7 @@ hold its two gaps.
 
 ### W421 -- medium -- Any member names any document as the thread of any message, for good
 
-- **Where:** `crates/ambre-murmure/src/logic/delta.rs:274-279`, `:726-739` (`thread_set`),
+- **Where:** `crates/ambre-murmure/src/logic/delta/update.rs:274-279`, `:726-739` (`thread_set`),
   `:745-756` (`receipt_set`), `:462-477` (the `threads` root of an amendments document);
   `crates/ambre-murmure/src/logic/channel/threading.rs:193-228` (`reply_target`), `:415-426`.
 - **Rule:** `MURMURE-255`, `MURMURE-108`, `MURMURE-733`.
@@ -565,7 +565,7 @@ hold its two gaps.
 ### W424 -- medium -- One refused or pending delta makes honest clients report every honest snapshot of a segment
 
 - **Where:** `crates/ambre-murmure/src/logic/opening.rs:188-194` (`note_range` runs before any
-  verdict); `crates/ambre-murmure/src/logic/channel.rs:1811-1814`, `:1835-1836`;
+  verdict); `crates/ambre-murmure/src/logic/channel/state.rs:1811-1814`, `:1835-1836`;
   `crates/ambre-murmure/src/logic/sequence.rs:138-146`, `:153-171`;
   `crates/ambre-murmure/src/logic/channel/confirming.rs:59-69`.
 - **Rule:** `MURMURE-071`, `MURMURE-072`; on the relay, `SRV-133` and `SRV-200`.
@@ -589,7 +589,7 @@ hold its two gaps.
 
 ### W425 -- low -- The author check is quadratic in the operations of one delta
 
-- **Where:** `crates/ambre-murmure/src/logic/delta.rs:249-254` (five lists), `:260`, `:266`,
+- **Where:** `crates/ambre-murmure/src/logic/delta/update.rs:249-254` (five lists), `:260`, `:266`,
   `:300-303`, `:389` (a `contains` per operation), `:640-654` (`held_elsewhere` walks the whole
   list per new identifier).
 - **Rule:** `MURMURE-226`, and the budget that row cites.
@@ -603,7 +603,7 @@ hold its two gaps.
 
 ### W426 -- low -- A reaction key is validated neither at the check nor at the read
 
-- **Where:** `crates/ambre-murmure/src/logic/delta.rs:803-814` (`reaction_allowed`);
+- **Where:** `crates/ambre-murmure/src/logic/delta/update.rs:803-814` (`reaction_allowed`);
   `crates/ambre-murmure/src/logic/reaction.rs:46-49`, `:63-86`.
 - **Rule:** `MURMURE-092`, `MURMURE-006` (a reaction is keyed by its emoji).
 - **Path:** Mallory writes entries under her own identifier and any text, in any number and of
@@ -616,8 +616,8 @@ hold its two gaps.
 
 ### W427 -- low -- A message is accepted at any place of the list, with any time
 
-- **Where:** `crates/ambre-murmure/src/logic/delta.rs:358-374` (the position of the insert is not
-  read); `crates/ambre-murmure/src/logic/channel.rs:2231-2238`, `:2271`.
+- **Where:** `crates/ambre-murmure/src/logic/delta/update.rs:358-374` (the position of the insert is not
+  read); `crates/ambre-murmure/src/logic/channel/state.rs:2231-2238`, `:2271`.
 - **Rule:** `MURMURE-080` (a message is appended).
 - **Path:** Mallory inserts a message of her own between two old messages, with an old time.
   Every client accepts it, and it reads as said then. Pass D noted the missing position rule.
@@ -629,7 +629,7 @@ hold its two gaps.
 ### W428 -- info -- A lead on Loro: a planted pending change may roll back the delta of another member
 
 - **Where:** `loro-internal` 1.13.6, `loro.rs:768-802`, `state/list_state.rs:590-626`,
-  `oplog.rs:227-267`; `crates/ambre-murmure/src/logic/delta.rs:358-374`.
+  `oplog.rs:227-267`; `crates/ambre-murmure/src/logic/delta/update.rs:358-374`.
 - **The lead:** Mallory plants a change that passes the check, with a list position past the
   end, and makes it depend on the next operation of Alice. When that delta of Alice arrives,
   Loro applies it, releases the pending change, fails to apply the state, and rolls back both.
@@ -1153,9 +1153,9 @@ to 360), `key_vouch.rs` (355 to 495), `membership_log.rs` (640 to 700), `websock
 
 ### W448 -- high -- A catalogue entry in any open space takes over the open of any channel
 
-- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces.rs:814-822` (`listing`),
+- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces/lifecycle.rs:814-822` (`listing`),
   `:295-321` (`mark_listed_channels`), `:266-289` (`apply_space_remote`);
-  `crates/ambre-murmure/src/logic/runtime/channels.rs:321-343` (`open_channel`), `:1054-1071`
+  `crates/ambre-murmure/src/logic/runtime/channels/state.rs:321-343` (`open_channel`), `:1054-1071`
   (`end_rooted_outside`); `crates/ambre-sync/src/channels.rs:297-319` (`pin_catalogue`);
   `crates/ambre-sync/src/key_vouch.rs:472-489`;
   `crates/ambre-sync/src/membership_log.rs:675-686` (`root_of`);
@@ -1215,7 +1215,7 @@ to 360), `key_vouch.rs` (355 to 495), `membership_log.rs` (640 to 700), `websock
 
 ### W450 -- low -- An answer of the relay makes each space admin sign the removal of catalogue entries
 
-- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces.rs:552-567` (`check_catalogue`),
+- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces/lifecycle.rs:552-567` (`check_catalogue`),
   `:571-597` (`space_channels`); `crates/ambre-murmure/src/logic/space.rs:285-297`.
 - **Rule:** `MURMURE-466` asks for this very act, and trusts the list of the relay.
 - **Path:** the client of an admin opens a space and asks the relay for its channels. The

@@ -376,9 +376,9 @@ ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey::as_byte
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey::from_bytes(bytes) | param | Vec<u8>	newtype-inner	newtype
 ambre-murmure | src/ui/call_videos/drawing.rs | crate::ui::call_videos::drawing | Icon::svg() | ret | &'static str	foreign-api	the SVG path data of an icon of the video region, which BezPath::from_svg alone reads
 ambre-murmure | src/ui/call_videos/words.rs | crate::ui::call_videos::words | pages_words() | ret | String	free-text	the words beside the dots of the pages, the rank of the participants of the page, which a person reads and no code matches back
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PINNED_SHARE | const | f32	math	the share of the area of the grid a pinned tile takes at most, a scalar multiplier of that width
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | BESIDE_PINNED | const | f32	math	the share of the width of a pinned tile a tile of the grid beside it takes at most, a scalar multiplier of that width
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | OWN_SHARE | const | f32	math	the share of the width of the band the own tile takes at most, a scalar multiplier of that width
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PINNED_SHARE | const | f32	math	the share of the area of the grid a pinned tile takes at most, a scalar multiplier of that width
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | BESIDE_PINNED | const | f32	math	the share of the width of a pinned tile a tile of the grid beside it takes at most, a scalar multiplier of that width
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | OWN_SHARE | const | f32	math	the share of the width of the band the own tile takes at most, a scalar multiplier of that width
 ambre-murmure | src/ui/call_videos/words.rs | crate::ui::call_videos::words | Words.text | field | String	free-text	the words the region draws for a person: a name, the initials of a name, "You" or the sign of an arrow
 ambre-murmure | src/ui/call_videos/words.rs | crate::ui::call_videos::words | initials() | ret | String	free-text	the initials a tile draws for a person to read, made of a display name
 ambre-murmure | src/ui/call_videos/words.rs | crate::ui::call_videos::words | label() | ret | String	free-text	the words under a tile, which a person reads: a display name, or "You" and its mute
@@ -1313,8 +1313,8 @@ ambre-draw | src/wheel.rs | crate::wheel | WheelDeltaMode::from_dom(mode) | para
 ambre-draw | src/wheel.rs | crate::wheel | WheelDeltaMode::is_step() | ret | bool	generic	predicate result
 ambre-logic | src/bin/ambre-fixtures.rs | crate | baseline(machine) | param | &str	free-text	free text: message, label, name or report
 ambre-logic | src/bin/ambre-fixtures.rs | crate | display() | ret | String	generic	generic byte/text API or codec
-ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | ClosedChannel::holds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | ClosedChannel::watch() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/channels/state.rs | crate::logic::runtime::channels::state | ClosedChannel::holds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/channels/state.rs | crate::logic::runtime::channels::state | ClosedChannel::watch() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/remote.rs | crate::logic::runtime::channels::remote | Runtime<D>::apply_channel_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/remote.rs | crate::logic::runtime::channels::remote | Runtime<D>::apply_channel_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::channels::opening | Runtime<D>::channel_document_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1381,15 +1381,15 @@ ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.container | 
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.deps | field | Vec<String>	generic	generic byte/text API or codec
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | registry_entry() | ret | Option<Vec<u8>>	generic	generic byte/text API or codec
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations() | ret | Option<bool>	generic	generic byte/text API or codec
-ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Runtime<D>::apply_space_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::apply_space_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::hand_off_before_leave() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::handed_off() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Runtime<D>::space_document_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Runtime<D>::space_document_ready() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_document_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_document_ready() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::space_members_changed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::space_peer_left() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::space_presence_heard() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Runtime<D>::space_peer_unclaimed() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_peer_unclaimed() | ret | bool	generic	predicate result
 ambre-logic | src/store_ledger.rs | crate::store_ledger | Meta::LEN | const | usize	generic	generic byte/text API or codec
 ambre-logic | src/store_ledger.rs | crate::store_ledger | Meta::decode(row) | param | &[u8]	generic	generic byte/text API or codec
 ambre-logic | src/store_ledger.rs | crate::store_ledger | Meta::encode() | ret | [u8;Self::LEN]	generic	generic byte/text API or codec
@@ -1403,8 +1403,8 @@ ambre-logic | src/waiting.rs | crate::waiting | Waiting.reported | field | bool	
 ambre-logic | src/waiting.rs | crate::waiting | Waiting::stalled() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/attachment.rs | crate::logic::attachment | fits() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/older.rs | crate::logic::channel::older | ChannelState::cancel_older() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/logic/channel.rs | crate::logic::channel | ChannelState::holds() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/logic/channel.rs | crate::logic::channel | ChannelState::identified() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/logic/channel/state.rs | crate::logic::channel::state | ChannelState::holds() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/logic/channel/state.rs | crate::logic::channel::state | ChannelState::identified() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/older.rs | crate::logic::channel::older | ChannelState::is_pending() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/older.rs | crate::logic::channel::older | ChannelState::lacks_closing() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/amending.rs | crate::logic::channel::amending | ChannelState::amendable() | ret | bool	generic	state flag/predicate
@@ -1427,11 +1427,11 @@ ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | Group
 ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | GroupWords.word | field | &'static str	free-text	text, label or user content
 ambre-murmure | src/chrome/handler.rs | crate::chrome::handler | MurmureHandler::run() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::has_members() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown is a public channel of a space
-ambre-murmure | src/chrome/relay.rs | crate::chrome::relay | MurmureRelay::shows_space_channel() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown lies in a space, which the header names after a #
+ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | MurmureRelay::shows_space_channel() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown lies in a space, which the header names after a #
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::in_channel() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | MurmureRelay::search_for(query) | param | String	free-text	the text of the search box as the DOM hands it, blank included; a SearchQuery parses from it inside
 ambre-murmure | src/chrome/relay/absorb.rs | crate::chrome::relay::absorb | Notice.title | field | String	free-text	text, label or user content
-ambre-murmure | src/chrome/relay.rs | crate::chrome::relay | PageVisibility::visible_if(visible) | param | bool	newtype-inner	the bool the one constructor of PageVisibility reads into its variant
+ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | PageVisibility::visible_if(visible) | param | bool	newtype-inner	the bool the one constructor of PageVisibility reads into its variant
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | SearchBox.query | field | String	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | SearchGroup.coverage | field | String	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | SearchGroup.matches | field | Vec<(MessageRef,String)>	free-text	text, label or user content
@@ -1445,52 +1445,52 @@ ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | Mu
 ambre-murmure | src/chrome/prompts.rs | crate::chrome::prompts | PromptControl(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
 ambre-murmure | src/chrome/prompts.rs | crate::chrome::prompts | PromptForm(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
 ambre-murmure | src/chrome/prompts.rs | crate::chrome::prompts | name_typed(text) | param | &str	free-text	the text of a name field as the DOM hands it; a Name parses from it inside
-ambre-murmure | src/ui/commands.rs | crate::ui::commands | KeyPlace::words() | ret | &'static str	free-text	the closed set's display label: the words the shortcut list shows for the place
-ambre-murmure | src/ui/commands.rs | crate::ui::commands | KeyRow.action | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/commands/registry.rs | crate::ui::commands::registry | KeyPlace::words() | ret | &'static str	free-text	the closed set's display label: the words the shortcut list shows for the place
+ambre-murmure | src/ui/commands/registry.rs | crate::ui::commands::registry | KeyRow.action | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/commands/message.rs | crate::ui::commands::message | MessageAction::Copy.0 | field | String	free-text	the text of a message a member wrote, as the clipboard takes it
 ambre-murmure | src/ui/commands/message.rs | crate::ui::commands::message | MessageTarget.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/commands/message.rs | crate::ui::commands::message | PendingEdit.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/commands/message.rs | crate::ui::commands::message | asked_all_title() | ret | String	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Asking.query | field | String	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer.said | field | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::blank() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Asking.query | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer.said | field | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::blank() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/marks.rs | crate::ui::composer::marks | Composer::close_with(found) | param | impl FnOnce(&str,&[Span<Char>])->Option<markers::Closed>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::compose(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::cut() | ret | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::draft() | ret | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::draft() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::editing() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::focused() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::has_files() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::on_also() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::focused() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::has_files() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::on_also() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | Composer::paint(typing) | param | Option<&str>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::restore() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::selected() | ret | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::show_chords() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::set_margins() | ret | bool	generic	a fact the view reads: whether the margins changed, so a frame repaints
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::take_said() | ret | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::take_typed() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::selected() | ret | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::show_chords() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::set_margins() | ret | bool	generic	a fact the view reads: whether the margins changed, so a frame repaints
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_said() | ret | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_typed() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::text(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Editing.original | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Editing.original | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.last | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.redo | field | Vec<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.undo | field | Vec<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History::record(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History::step() | ret | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Marks.text | field | String	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Marks::draft(text) | param | String	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Marks::follow(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | REMOVE_MARK | const | &str	free-text	UI text/label const
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | UPLOADING | const | &str	free-text	UI text/label const
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | also_said() | ret | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks.text | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks::draft(text) | param | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks::follow(text) | param | &str	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | REMOVE_MARK | const | &str	free-text	UI text/label const
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | UPLOADING | const | &str	free-text	UI text/label const
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | also_said() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | span_of(text) | param | &str	free-text	the draft text a style mark indexes; the mark range is a CharSpan and char_span_to_bytes turns it into a ByteSpan
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | typing_line() | ret | Option<String>	free-text	text, label or user content
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | also_words() | ret | String	free-text	the words beside the box of a thread, a display label
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Hint.also | field | &'a str	free-text	the words beside the box of a thread, a display label
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | channel_hint() | ret | String	free-text	the words an empty composer shows, a display label
-ambre-murmure | src/ui/composer.rs | crate::ui::composer | Hint.words | field | &'a str	free-text	the words an empty composer shows, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | typing_line() | ret | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | also_words() | ret | String	free-text	the words beside the box of a thread, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Hint.also | field | &'a str	free-text	the words beside the box of a thread, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | channel_hint() | ret | String	free-text	the words an empty composer shows, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Hint.words | field | &'a str	free-text	the words an empty composer shows, a display label
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | rounded::ARC | const | f64	math	a ratio: the handle length of a cubic curve over the radius it follows
-ambre-murmure | src/logic/delta.rs | crate::logic::delta | <JsonUpdate as VersionKind>::Repr | assoc | u8	newtype-inner	the number a version of this space holds
-ambre-murmure | src/logic/delta.rs | crate::logic::delta | Refusal::asks_update() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/logic/delta/update.rs | crate::logic::delta::update | <JsonUpdate as VersionKind>::Repr | assoc | u8	newtype-inner	the number a version of this space holds
+ambre-murmure | src/logic/delta/update.rs | crate::logic::delta::update | Refusal::asks_update() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | binary_by() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(reactions) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the reactions map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | is_root() | ret | bool	generic	state flag/predicate
@@ -1512,11 +1512,11 @@ ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | name_of() | ret | Option<&'
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | search(query) | param | &str	free-text	the words a user types in the picker's search box, matched against the English names
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::Crdt.0 | field | String	free-text	untrusted word / Loro error text (not Eq)
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::WrongKind.found | field | String	generic	the stored kind word a document carried where another kind was expected, echoed in the refusal
-ambre-murmure | src/ui/list.rs | crate::ui::list | Band::retries() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/list.rs | crate::ui::list | Conversations::absorb() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/list.rs | crate::ui::list | EDITED | const | &str	free-text	UI text/label const
-ambre-murmure | src/ui/list.rs | crate::ui::list | MessageList::is_empty() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/list.rs | crate::ui::list | MessageList::place() | ret | usize	local	the place of a segment in the private segments of the list, which the one caller indexes at once
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Band::retries() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Conversations::absorb() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | EDITED | const | &str	free-text	UI text/label const
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::is_empty() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::place() | ret | usize	local	the place of a segment in the private segments of the list, which the one caller indexes at once
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::announcement() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::announcement(time_of) | param | impl Fn(Instant<Authored>)->String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::words(time_of) | param | impl Fn(Instant<Authored>)->String	free-text	text, label or user content
@@ -1529,7 +1529,7 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | root_words(time_of) 
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | chip_label() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | file_label() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/window.rs | crate::ui::list::window | fill_down() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/list.rs | crate::ui::list | grouped() | ret | bool	generic	a fact, selects no mode: whether the next message joins the previous one's group
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | grouped() | ret | bool	generic	a fact, selects no mode: whether the next message joins the previous one's group
 ambre-murmure | src/ui/look.rs | crate::ui::look | margin(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/markers.rs | crate::ui::markers | Closed::apply(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/markers.rs | crate::ui::markers | Closed::range(text) | param | &str	free-text	the draft text the closed markers sit in; the spans are ByteSpan in, CharSpan out
@@ -1573,9 +1573,9 @@ ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | query_at(text
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | MentionList.entries | field | IdxVec<MentionEntry,String>	free-text	text, label or user content
 ambre-murmure | src/ui/notices.rs | crate::ui::notices | warning_of() | ret | Option<&'static str>	free-text	the fixed UI text of a warning toast
 ambre-murmure | src/logic/opening.rs | crate::logic::opening | OpeningChannel::expects() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | PLACEHOLDER_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width-to-height aspect of a picture not decoded yet
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | PLACEHOLDER_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width-to-height aspect of a picture not decoded yet
 ambre-murmure | src/ui/paint/hit.rs | crate::ui::paint::hit | chip_boxes(labels) | param | &[String]	free-text	text, label or user content
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | paint_list(time_of) | param | &dyn Fn(Instant<Authored>)->String	free-text	text, label or user content
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | paint_list(time_of) | param | &dyn Fn(Instant<Authored>)->String	free-text	text, label or user content
 ambre-murmure | src/ui/paint/row.rs | crate::ui::paint::row | shape(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/pictures.rs | crate::ui::pictures | Pictures::failed() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/pictures.rs | crate::ui::pictures | Pictures::land() | ret | bool	generic	state flag/predicate
@@ -1597,17 +1597,17 @@ ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | removed() | ret |
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | said() | ret | Option<String>	free-text	the words a screen reader says of a draft
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/read_aloud.rs | crate::ui::read_aloud | spoken(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | ChannelType::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | ChannelType::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | DeletedBy::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | DocumentKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | NoticeKind::as_str() | ret | &'static str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | NoticeKind::parse(word) | param | &str	newtype-inner	enum/newtype own accessor or constructor
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | flag() | ret | bool	generic	untyped CRDT flag read by a FieldKey of any schema: absent or not a bool reads false, and the key gives it its meaning
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | string() | ret | Option<String>	generic	the text the document stores under a key, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | string_value() | ret | Option<String>	generic	the text a read found, parsed into its role by the caller
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | ts_value() | ret | i64	generic	the store codec of an Instant<Authored>: the i64 a Loro map holds, since Loro has no unsigned integer
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | unsigned() | ret | Option<u64>	generic	a store reader: the non-negative integer under any FieldKey, which the caller types by the key's role
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query.words | field | Vec<String>	newtype-inner	the folded words of a search, the own representation of a Query
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/search.rs | crate::logic::search | Query::matches(text) | param | &str	free-text	text, label or user content
@@ -1625,10 +1625,10 @@ ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | FRAME_MAGIC | c
 ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | LoroBytes.0 | field | &'a[u8]	newtype-inner	the Loro bytes of a payload past the frame of a snapshot, which its own methods hand to LoroDoc::import and decode_import_blob_meta
 ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | Range::holds() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | RowTable.0 | field | &'a[u8]	newtype-inner	the raw sequence table of a framed snapshot, cut into fixed rows only by table
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Sidebar::is_direct() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Sidebar::is_member() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | SpaceHead::is_admin() | ret | bool	generic	predicate result
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | SpaceHead::is_owner() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_direct() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_member() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_admin() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_owner() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::identified() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/style.rs | crate::logic::style | fits() | ret | bool	generic	state flag/predicate
@@ -1643,25 +1643,25 @@ ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::busy() | ret |
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::uploading() | ret | Vec<&str>	free-text	text, label or user content
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | FALLBACK_STEM | const | &str	free-text	a stem the suite names itself
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | size_label() | ret | String	free-text	text, label or user content
-ambre-murmure | src/ui/view.rs | crate::ui::view | AT_FRACTION | const | f32	math	a scalar multiplier: a ratio, where in the viewport a named message rests, a fraction of the list height
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | AT_FRACTION | const | f32	math	a scalar multiplier: a ratio, where in the viewport a named message rests, a fraction of the list height
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::clipboard() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::close_thread() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::copy() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::drags_text() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::finger_down() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view.rs | crate::ui::view | MurmureView::in_composer() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::in_composer() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::mark_shown_read() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view.rs | crate::ui::view | MurmureView::on_jump() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::on_jump() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::paste(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_at() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_focus() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_row() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::scrolling() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::touch_move() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view.rs | crate::ui::view | PageReads.announce | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
-ambre-murmure | src/ui/view.rs | crate::ui::view | PageReads.time_of | field | Rc<dyn Fn(Instant<Authored>)->String>	free-text	text, label or user content
-ambre-murmure | src/ui/view.rs | crate::ui::view | PageReads.warn | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
-ambre-murmure | src/ui/view.rs | crate::ui::view | WindowWidth::desktop_if(desktop) | param | bool	newtype-inner	the bool the one constructor of WindowWidth reads into its variant
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.announce | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.time_of | field | Rc<dyn Fn(Instant<Authored>)->String>	free-text	text, label or user content
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.warn | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | WindowWidth::desktop_if(desktop) | param | bool	newtype-inner	the bool the one constructor of WindowWidth reads into its variant
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | Watchers::heard() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | Watchers::is_new() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | Watchers::left() | ret | bool	generic	state flag/predicate
@@ -2966,8 +2966,8 @@ ambre-server | src/db/decode.rs | crate::db::decode | decode_member_count(count)
 ambre-server | src/db/decode.rs | crate::db::decode | decode_salt(bytes) | param | Vec<u8>	foreign-api	the column bytes sqlx hands a decoder, read into a MasterKeySalt at once
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | HeaderWords.author | field | String	free-text	header text a message row draws
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | HeaderWords.time | field | String	free-text	header text a message row draws
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | LaidRow::holds() | ret | bool	generic	predicate result
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | RowBounds::holds() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | LaidRow::holds() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | RowBounds::holds() | ret | bool	generic	predicate result
 ambre-prose | src/message/band.rs | crate::message::band | BandState::is_on() | ret | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-prose | src/message/band.rs | crate::message::band | BandState::on_if(shown) | param | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-prose-form | src/kinds.rs | crate::kinds | DroppedElement::label() | ret | &'static str	free-text	the closed set's display label
@@ -3612,20 +3612,20 @@ ambre-logic | src/snapshot_check.rs | crate::snapshot_check | pieces(peer) | par
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | registry_entry(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(end) | param | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-murmure | src/ui/list.rs | crate::ui::list | MessageList::show_call() | ret | bool	generic	state flag/predicate: whether a message of the list changed
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::show_call() | ret | bool	generic	state flag/predicate: whether a message of the list changed
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words(name) | param | &impl Fn(Id<User>)->String	free-text	text, label or user content: the display name of a member
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <AmendmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <AttachmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <CategoryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <ChannelKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <EntryKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <HeaderKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <Mark as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <MessageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <SegmentKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <SpaceKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_field() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | bool_literal() | ret | Result<(),String>	free-text	error messages printed to the terminal
 ambre-primitives | src/allowlist.rs | crate::allowlist | claim() | ret | Result<(),String>	free-text	the refusal a reviewer reads beside the key
@@ -3912,7 +3912,7 @@ ambre-draw | src/list.rs | crate::list | DrawOp::Glyphs.text | field | String	fr
 ambre-draw | src/list.rs | crate::list | print_glyphs() | ret | (Vec<PrintGlyph>,String)	free-text	the glyphs of a run and the characters their clusters cut
 ambre-draw | src/testing.rs | crate::testing | SHIPPED_FACES | const | [&str;10]	foreign-api	the font file names under ambre-app/fonts, which std::fs::read opens
 ambre-draw | src/testing.rs | crate::testing | shipped_font_context::DIR | const | &str	foreign-api	the directory of the shipped fonts, which std::fs::read opens
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | draw(text) | param | &str	free-text	the text the layout was shaped from, which the PDF surface maps each glyph to
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | draw(text) | param | &str	free-text	the text the layout was shaped from, which the PDF surface maps each glyph to
 ambre-murmure | src/ui/paint/row.rs | crate::ui::paint::row | draw_body(text) | param | &str	free-text	the body a layout was shaped from, which the PDF surface maps each glyph to
 ambre-murmure | src/logic/call.rs | crate::logic::call | is_end_map() | ret | bool	generic	state flag/predicate: whether a container is the call_end map of a message
 ambre-murmure | src/logic/call.rs | crate::logic::call | is_own_end() | ret | bool	generic	state flag/predicate: the verdict on one write of an end
@@ -3931,14 +3931,14 @@ ambre-murmure | src/ui/call_controls.rs | crate::ui::call_controls | ShareRefusa
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Ring::rings_here() | ret | bool	generic	predicate result: whether a call rings on this page, which the tone and the alert read
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Unanswered::notice() | ret | &'static str	free-text	the words the header shows the caller when a ring ended with no answer
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_title() | ret | String	free-text	the title of the ring alert, which a person reads and a screen reader announces
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region the video band takes at most
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | TILE_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a video tile over its height, the aspect of a camera
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_STRIP_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a tile of the strip of a phone over its height
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_OWN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the own tile of a phone scene over its height
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_SCREEN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the screen of a phone scene over its height
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region the video band takes at most
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | TILE_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a video tile over its height, the aspect of a camera
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PHONE_STRIP_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a tile of the strip of a phone over its height
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PHONE_OWN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the own tile of a phone scene over its height
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PHONE_SCREEN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the screen of a phone scene over its height
 ambre-murmure | src/ui/call_videos/placing.rs | crate::ui::call_videos::placing | covers_composer() | ret | bool	generic	a predicate: whether a filled call of a phone takes the place of the composer, a fact that selects no mode
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | CAMERA_ROW_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of a band with a screen that the row of the cameras takes
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | SCREEN_BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region a band with a screen takes at most
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | CAMERA_ROW_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of a band with a screen that the row of the cameras takes
+ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | SCREEN_BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region a band with a screen takes at most
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Device::is_named() | ret | bool	generic	predicate result: whether the browser gives the device an identifier and a label
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Entry::label() | ret | &str	free-text	the words the device panel shows for one entry: the label of the browser, or the name of the default device
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Fallback::notice() | ret | &'static str	free-text	the words the header shows the user when a chosen device went away
@@ -4935,8 +4935,8 @@ ambre-xlsx | src/write.rs | crate::write | sheet_view_xml(out) | param | &mut St
 ambre-core | src/envelope.rs | crate::envelope | <SnapshotDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<SnapshotDigest>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<ObjectChecksum>, which states its width
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
-ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | blank() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | blank() | ret | bool	generic	predicate result
 ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http/transport.rs | crate::http::transport | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
@@ -5087,7 +5087,7 @@ ambre-prose | src/chrome/panel.rs | crate::chrome::panel | SWATCHES | const | [(
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
 ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for controls with no data-reach, which a test prints
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
-ambre-murmure | src/logic/runtime/spaces.rs | crate::logic::runtime::spaces | Runtime<D>::keep_space_signed() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::keep_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
@@ -5140,8 +5140,8 @@ ambre-murmure | src/ui/call_float.rs | crate::ui::call_float | clock() | ret | S
 ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Folding::expanded() | ret | &'static str	newtype-inner	the fieldless enum's own aria-expanded value, which the DOM attribute takes
 ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Kept<'_>::keeps() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Narrowing::pressed() | ret | &'static str	newtype-inner	the fieldless enum's own aria-pressed value, which the DOM attribute takes
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::keeps() | ret | bool	generic	predicate result
-ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::keeps() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
 ambre-chrome | src/command.rs | crate::command | digit_of_code(code) | param | &str	generic	the codec of a Key: the DOM KeyboardEvent.code name, which the caller reads and this parses into the digit it names
 ambre-core | src/call.rs | crate::call | FORWARDED | const | u32	generic	the one written figure of the call row of the budgets, which the forwarded count and the slots past it are built on
 ambre-chrome | src/controls/kinds.rs | crate::controls::kinds | ChoiceView.hint | field | Option<String>	free-text	the muted hint at the end of a row of a select, as a chord, display text
@@ -5241,15 +5241,15 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | face(name) | param |
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name() | ret | &str	free-text	the first word of a display name, a display label
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name(name) | param | &str	free-text	a display name
 ambre-murmure | src/ui/look.rs | crate::ui::look | chip() | ret | bool	generic	predicate result: whether a style draws its run on a chip
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | Above.day | field | Option<String>	free-text	the label of a day divider: today, yesterday or a date the page wrote
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | Day.written | field | String	free-text	a date as the reader's language writes it, from the page
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Above.day | field | Option<String>	free-text	the label of a day divider: today, yesterday or a date the page wrote
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Day.written | field | String	free-text	a date as the reader's language writes it, from the page
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | Days<'a>::divider() | ret | Option<String>	free-text	the label of a day divider, a display label
 ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | ago() | ret | String	free-text	how long ago a reply was sent, a display label
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | day_label() | ret | String	free-text	the label of a day divider, a display label
 ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | draw_day(label) | param | &str	free-text	the label of a day divider, a display label
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | label_tall(text) | param | &str	free-text	the words of a divider label, which the call shapes
 ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | last_reply_words() | ret | Option<String>	free-text	the last reply line of a thread summary, a display label
-ambre-murmure | src/ui/paint.rs | crate::ui::paint | PHONE_PATH | const | &str	foreign-api	the SVG path data of the phone icon, which BezPath::from_svg alone reads
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | PHONE_PATH | const | &str	foreign-api	the SVG path data of the phone icon, which BezPath::from_svg alone reads
 ambre-client-core | src/interop.rs | crate::interop | ConversionProgress::ratio() | ret | f64	math	a scalar multiplier: ratio of the steps done to the total, for a progress bar
 ambre-client-core | src/interop.rs | crate::interop | ConversionReport<C>::is_lossless() | ret | bool	generic	predicate
 ambre-client-core | src/interop.rs | crate::interop | InteropAnswer<C>::is_warning() | ret | bool	generic	predicate

@@ -1,4 +1,15 @@
-use super::folds::Hidden;
+use super::super::calls::LiveCall;
+use super::super::calls::LiveCalls;
+use super::super::calls::Seated;
+use super::super::folds::Folding;
+use super::super::folds::Folds;
+use super::super::folds::Hidden;
+use super::super::folds::HiddenMark;
+use super::super::folds::Kept;
+use super::super::folds::Narrowing;
+use super::super::folds::UnreadChannels;
+use super::super::folds::fold;
+use super::super::folds::unread_channels;
 use super::*;
 use crate::message::{CatalogueEntry, CategoryView};
 use ambre_bus::{

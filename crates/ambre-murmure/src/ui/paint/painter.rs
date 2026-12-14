@@ -1,15 +1,14 @@
-//! The painter of the message list (the Murmure message list spec).
-//!
-//! It lays out only the rows a viewport reaches from the bottom, with the
-//! text pipeline every application shares (`MURMURE-187`, `MURMURE-188`).
-//! It paints them on any drawing surface: the page's canvas, or the
-//! recording surface of a host test.
+//! The painter of the message list: the row bounds, the layout and the draw.
 
-use ambre_core::index::{IdxVec, Len, Pos};
-use ambre_core::{PageLoad, Validated};
-use std::collections::HashMap;
-
+use super::hit::Hit;
+use super::ink::{Inks, selection_tint};
+use super::place::{Days, place, text_column};
+use super::row::shape;
+use super::row::{draw_body_grounds, draw_row};
 use crate::message::Attachment;
+use crate::ui::list::{JUMP_TO_LATEST, ListRow, MessageList, OnScreen, RowWords, window};
+use crate::ui::pictures::Pictures;
+use crate::ui::select::{Selecting, TextSelection};
 use ambre_bus::{Authored, ContentHash, Emoji, Instant};
 use ambre_canvas::Theme;
 use ambre_canvas::theme::{
@@ -17,39 +16,19 @@ use ambre_canvas::theme::{
 };
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::id::{Id, Message, User};
+use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_core::{Byte, Px, Size, Surface, View};
+use ambre_core::{PageLoad, Validated};
 use ambre_draw::{
     Affine, Brush, Color, DrawSurface, FontContext, Layout, ParleyBrush, PositionedLayoutItem, Rect,
 };
-
-use crate::ui::list::{JUMP_TO_LATEST, ListRow, MessageList, OnScreen, RowWords, window};
-use crate::ui::pictures::Pictures;
-use crate::ui::select::{Selecting, TextSelection};
-
-/// The thread summaries, cards and bands of the list.
-mod cards;
-/// What a point on the list hits, and the boxes it reads.
-mod hit;
-/// The inks of the list, and its rounded shapes and faces.
-mod ink;
-/// The place and height of each row.
-mod place;
-/// The drawing of one row.
-mod row;
-
-use cards::{card_parts, card_texts, draw_card, draw_day, draw_new, draw_thread};
-use hit::{Hit, byte_boxes, file_chips, pill_boxes, preview_boxes};
-use ink::{CARD_BORDER, CARD_GROUND, Inks, MENTION_GROUND, draw_face, mix, selection_tint};
-pub(crate) use ink::{fill_rounded, rounded};
-use place::{Days, Placed, card_tall, place, text_column};
-pub(crate) use row::shape;
-use row::{body, draw_body_grounds, draw_row, previewed};
+use std::collections::HashMap;
 
 /// The height of the box an image previews in. A picture not decoded yet
 /// takes the same, so its row keeps its height when it lands.
 pub const PREVIEW_TALL: Px<View> = Px::<View>::new(160.0);
 /// The aspect of the box a picture not decoded yet holds.
-const PLACEHOLDER_ASPECT: f32 = 4.0 / 3.0;
+pub(super) const PLACEHOLDER_ASPECT: f32 = 4.0 / 3.0;
 
 /// The pictures a paint previews, and the clock that plays them.
 #[derive(Clone, Copy)]
@@ -73,9 +52,9 @@ impl std::fmt::Debug for Pictured<'_> {
 /// What the previews of one paint drew: the files they show, and when the
 /// next frame of one is due.
 #[derive(Debug, Default)]
-struct Played {
-    files: Vec<Validated<ContentHash>>,
-    next: Option<Instant<PageLoad>>,
+pub(super) struct Played {
+    pub(super) files: Vec<Validated<ContentHash>>,
+    pub(super) next: Option<Instant<PageLoad>>,
 }
 
 /// The top and the bottom of a row on screen.
@@ -101,15 +80,15 @@ pub struct PaintedRow {
 
 /// A row the paint laid out: its index in the list, its top and its height.
 #[derive(Debug, Clone, Copy)]
-struct LaidRow {
-    index: Pos<ListRow>,
-    top: Px<View>,
-    tall: Px<View>,
+pub(super) struct LaidRow {
+    pub(super) index: Pos<ListRow>,
+    pub(super) top: Px<View>,
+    pub(super) tall: Px<View>,
 }
 
 impl LaidRow {
     /// Whether the height `y` falls on the row, its bottom left out.
-    fn holds(self, y: Px<View>) -> bool {
+    pub(super) fn holds(self, y: Px<View>) -> bool {
         self.top <= y && y < self.top + self.tall
     }
 }
@@ -144,7 +123,7 @@ pub(crate) fn text_width(layout: &Layout<ParleyBrush>) -> Px<View> {
 }
 
 /// How far below the top of a shaped text its first baseline lies.
-fn first_baseline(layout: &Layout<ParleyBrush>) -> Px<View> {
+pub(super) fn first_baseline(layout: &Layout<ParleyBrush>) -> Px<View> {
     Px::<View>::new(
         layout
             .lines()
@@ -296,13 +275,13 @@ pub struct Shown<'a> {
 }
 
 /// The left edge of the avatars and of the dividers: the mockup's gutter.
-const EDGE: Px<View> = SPACE_8;
+pub(super) const EDGE: Px<View> = SPACE_8;
 /// The side of an avatar beside a header (`MURMURE-748`).
-const AVATAR: Px<View> = Px::<View>::new(36.0);
+pub(super) const AVATAR: Px<View> = Px::<View>::new(36.0);
 /// The corner of an avatar beside a header.
-const AVATAR_CORNER: Px<Surface> = Px::<Surface>::new(10.0);
+pub(super) const AVATAR_CORNER: Px<Surface> = Px::<Surface>::new(10.0);
 /// The size of the initials in an avatar beside a header.
-const AVATAR_FONT: Px<View> = FONT_UI;
+pub(super) const AVATAR_FONT: Px<View> = FONT_UI;
 /// The left edge of the text of a row: past the avatar and its gap.
 pub(crate) const TEXT_LEFT: Px<View> = Px::<View>::new(EDGE.get() + AVATAR.get() + SPACE_5.get());
 /// The space of the list above its oldest row.
@@ -310,69 +289,69 @@ const LIST_TOP: Px<View> = SPACE_4;
 /// The space above a row that opens a group, and below every row.
 pub(crate) const ROW_PAD: Px<View> = Px::<View>::new(5.0);
 /// The space above a row that joins the group above it.
-const JOINED_PAD: Px<View> = Px::<View>::new(1.0);
+pub(super) const JOINED_PAD: Px<View> = Px::<View>::new(1.0);
 /// The space between a body and what hangs under it: the pills, the thread
 /// summary, the call card.
-const UNDER: Px<View> = Px::<View>::new(5.0);
+pub(super) const UNDER: Px<View> = Px::<View>::new(5.0);
 /// The space above and below the label of a day divider.
-const DAY_MARGIN: Px<View> = SPACE_5;
+pub(super) const DAY_MARGIN: Px<View> = SPACE_5;
 /// The space above and below the unread separator.
-const NEW_MARGIN: Px<View> = SPACE_3;
+pub(super) const NEW_MARGIN: Px<View> = SPACE_3;
 /// The space between two pills.
 pub(crate) const PILL_GAP: Px<View> = Px::<View>::new(5.0);
 /// The side of a face in a thread summary.
-const THREAD_FACE: Px<View> = Px::<View>::new(20.0);
+pub(super) const THREAD_FACE: Px<View> = Px::<View>::new(20.0);
 /// The corner of a face in a thread summary.
-const THREAD_FACE_CORNER: Px<Surface> = Px::<Surface>::new(6.0);
+pub(super) const THREAD_FACE_CORNER: Px<Surface> = Px::<Surface>::new(6.0);
 /// The size of the initials of a small face.
-const FACE_FONT: Px<View> = Px::<View>::new(8.5);
+pub(super) const FACE_FONT: Px<View> = Px::<View>::new(8.5);
 /// The space around the faces of a thread summary.
-const THREAD_PAD: Px<View> = Px::<View>::new(3.0);
+pub(super) const THREAD_PAD: Px<View> = Px::<View>::new(3.0);
 /// The widest a call card grows.
-const CARD_MAX: Px<View> = Px::<View>::new(520.0);
+pub(super) const CARD_MAX: Px<View> = Px::<View>::new(520.0);
 /// The space inside a call card.
-const CARD_PAD_X: Px<View> = SPACE_6;
+pub(super) const CARD_PAD_X: Px<View> = SPACE_6;
 /// The space above and below the content of a call card.
-const CARD_PAD_Y: Px<View> = SPACE_5;
+pub(super) const CARD_PAD_Y: Px<View> = SPACE_5;
 /// The corner of a call card.
-const CARD_CORNER: Px<Surface> = Px::<Surface>::new(12.0);
+pub(super) const CARD_CORNER: Px<Surface> = Px::<Surface>::new(12.0);
 /// The side of the icon of a call card.
-const CARD_ICON: Px<View> = Px::<View>::new(34.0);
+pub(super) const CARD_ICON: Px<View> = Px::<View>::new(34.0);
 /// The side of a face in a call card.
-const CARD_FACE: Px<View> = SPACE_12;
+pub(super) const CARD_FACE: Px<View> = SPACE_12;
 /// How far a face in a call card slides over the one before it.
-const CARD_FACE_OVERLAP: Px<View> = Px::<View>::new(7.0);
+pub(super) const CARD_FACE_OVERLAP: Px<View> = Px::<View>::new(7.0);
 /// The size of the initials of a face in a call card.
-const CARD_FACE_FONT: Px<View> = Px::<View>::new(9.5);
+pub(super) const CARD_FACE_FONT: Px<View> = Px::<View>::new(9.5);
 /// The height of the `Join` button of a call card.
-const JOIN_TALL: Px<View> = Px::<View>::new(30.0);
+pub(super) const JOIN_TALL: Px<View> = Px::<View>::new(30.0);
 /// A card narrower than this drops its faces, as the phone mockup does.
-const CARD_FACES_FROM: Px<View> = Px::<View>::new(420.0);
+pub(super) const CARD_FACES_FROM: Px<View> = Px::<View>::new(420.0);
 
 /// The phone of the mockup's icon set, on a 24 px box.
-const PHONE_PATH: &str =
+pub(super) const PHONE_PATH: &str =
     "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2";
 
 /// What a row draws above its header: a day divider, the unread separator,
 /// or both.
 #[derive(Debug, Clone, PartialEq, Default)]
-struct Above {
+pub(super) struct Above {
     /// The label of the day divider, `None` inside a day (`MURMURE-749`).
-    day: Option<String>,
+    pub(super) day: Option<String>,
     /// The unread separator: the first unread message follows
     /// (`MURMURE-184`).
-    unread: Unread,
+    pub(super) unread: Unread,
     /// The space above the row: the padding of the list above its oldest
     /// row, nothing above any other.
-    lead: Px<View>,
+    pub(super) lead: Px<View>,
     /// The root of a thread over its first reply, whose divider then counts
     /// the replies (`MURMURE-806`, `MURMURE-807`).
-    root: Option<Box<RowWords>>,
+    pub(super) root: Option<Box<RowWords>>,
 }
 
 impl Above {
     /// Nothing above the row: no divider, no separator, no lead.
-    fn plain() -> Self {
+    pub(super) fn plain() -> Self {
         Self {
             day: None,
             unread: Unread::No,
@@ -384,7 +363,7 @@ impl Above {
 
 ambre_core::define_flag! {
     /// Whether the unread separator stands above a row.
-    enum Unread {
+    pub(super) enum Unread {
         /// It does not.
         No,
         /// The first unread message follows.
@@ -720,12 +699,11 @@ pub(crate) fn draw<S: DrawSurface>(
     }
 }
 
-/// The unit tests of this module.
-#[cfg(test)]
-#[path = "paint_tests.rs"]
-pub(crate) mod tests;
-
 /// The look of a row, beside the tests of the painter.
 #[cfg(test)]
-#[path = "paint_look_tests.rs"]
+#[path = "painter_look_tests.rs"]
 mod look_tests;
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "painter_tests.rs"]
+pub(crate) mod tests;
