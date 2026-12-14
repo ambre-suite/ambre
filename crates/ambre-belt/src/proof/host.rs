@@ -1,47 +1,27 @@
-//! The call proofs on a receiver of real hardware (`ambre-spec-call-proofs.md`).
-//!
-//! One run starts the relay and the SFU, and a proof host in front of them. The host serves the
-//! application, built under the cargo profile of the release, to the receiver under test. That
-//! receiver is a phone on the network, or a Chrome with its GPU on this desktop. It injects one
-//! probe script into the page, and starts the call worker through a timer script
-//! (`proof/probe.js`, `proof/call_shim.js`). The shipped code runs unchanged: the scripts read it
-//! and post what they read to the host.
-//!
-//! Headless Chrome pages on this machine are the senders. Each is a member of one channel,
-//! signed in through the relay, in one video call with a fake camera. They seal through their
-//! own call worker, so the receiver opens real sealed chunks.
-//!
-//! The run measures in phases, then prints each figure against its threshold with a verdict.
-//! No CI job runs it: `just call-proof-android`, `just call-proof-ios` and
-//! `just call-proof-desktop` run it by hand.
+//! The plan, the proof host and the probe it injects.
 
+use super::figures::{
+    Figure, Sizes, Verdict, Window, chunk_figures, date, echo_figure, paint_figures, seal_figures,
+    video_figures,
+};
+use super::threshold;
+use crate::serve;
+use axum::body::Body;
+use axum::extract::Request;
+use axum::extract::ws::WebSocketUpgrade;
+use axum::http::{HeaderValue, Response, StatusCode, Uri, header};
+use serde_json::{Value, json};
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::body::Body;
-use axum::extract::Request;
-use axum::extract::ws::WebSocketUpgrade;
-use axum::http::{HeaderValue, Response, StatusCode, Uri, header};
-use serde_json::{Value, json};
-
-use crate::serve;
-
-/// The figures a run measures, each judged against its threshold.
-mod figures;
-
-pub use figures::{
-    Figure, Sizes, Verdict, Window, chunk_figures, date, echo_figure, paint_figures, seal_figures,
-    table, video_figures,
-};
-
 /// The probe of the page, injected as its first script.
-const PROBE: &str = include_str!("proof/probe.js");
+const PROBE: &str = include_str!("../proof/probe.js");
 
 /// The timer of the call worker, imported before the shipped loader.
-const SHIM: &str = include_str!("proof/call_shim.js");
+const SHIM: &str = include_str!("../proof/call_shim.js");
 
 /// The script the probe starts as the call worker: the timer, then the shipped loader it names.
 /// It is served at the root, beside the loader, so the loader finds its files where Trunk put
@@ -50,27 +30,6 @@ const WRAPPER: &str = "importScripts('/proof/call-shim.js');\n\
 const loader = new URLSearchParams(self.location.search).get('loader') || '';\n\
 if (!loader.startsWith('/') || loader.startsWith('//')) throw new Error('loader: ' + loader);\n\
 importScripts(loader);\n";
-
-/// The thresholds a proof reads its figures against. Each comes from the budget register
-/// (`ambre-spec-budgets.md`) or from the roadmap row of the proof, never from this file alone.
-pub mod threshold {
-    /// `Call chunk, one seal or one open in the transform`: under 5 ms at the 99th percentile.
-    pub const CHUNK_P99_MS: f64 = 5.0;
-    /// `Call worker load`: under a quarter of one core.
-    pub const WORKER_SHARE: f64 = 0.25;
-    /// `Call video paint`: under 4 ms of UI thread per paint, at the 95th percentile.
-    pub const PAINT_P95_MS: f64 = 4.0;
-    /// `Call client proofs on Android`: nine videos reach the canvas at 30 fps.
-    pub const CANVAS_FPS: f64 = 30.0;
-    /// `Call client proofs on iOS`: the phone decodes the nine videos at 25 fps.
-    pub const DECODE_FPS: f64 = 25.0;
-    /// `Call videos forwarded to one receiver`: nine videos.
-    pub const VIDEOS: usize = 9;
-    /// The width of the top size of the call video row, 720p.
-    pub const TOP_WIDTH: u64 = 1280;
-    /// The width of the lowest size of the call video row, 180p.
-    pub const LOW_WIDTH: u64 = 320;
-}
 
 /// The receiver a run measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -504,10 +463,7 @@ impl Bound {
     }
 }
 
-#[cfg(test)]
-mod run;
-
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "proof_tests.rs"]
+#[path = "host_tests.rs"]
 mod tests;

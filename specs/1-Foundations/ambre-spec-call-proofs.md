@@ -19,7 +19,7 @@ this document alone. These rows hold the harnesses. The budgets the harnesses me
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROOF-001` | `INV` | The proof host MUST serve the page of the build with the probe as the first script of its head. | this spec section 2, the proof host | `ambre_belt::proof::tests::the_probe_is_the_first_script_of_the_head` | none | verified |
+| `PROOF-001` | `INV` | The proof host MUST serve the page of the build with the probe as the first script of its head. | this spec section 2, the proof host | `ambre_belt::proof::host::tests::the_probe_is_the_first_script_of_the_head` | none | verified |
 
 ### 1.2 Report a call
 
@@ -39,17 +39,17 @@ this document alone. These rows hold the harnesses. The budgets the harnesses me
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROOF-006` | `POST` | The proof MUST read the 99th percentile of one chunk from the chunks of its phase alone. | this spec section 2, the timer | `ambre_belt::proof::tests::the_99th_percentile_reads_the_chunks_of_the_phase_alone` | none | verified |
-| `PROOF-007` | `POST` | The proof MUST fail a phase whose 99th percentile of one chunk reaches 5 ms. | `ambre-spec-budgets.md section 1`, the call chunk row | `ambre_belt::proof::tests::a_chunk_below_five_ms_at_the_99th_percentile_passes_and_one_at_five_fails` -- the bin from 5.0 ms fails | none | verified |
-| `PROOF-008` | `POST` | The proof MUST fail a phase whose call worker holds a chunk over a quarter of the wall clock or more. | `ambre-spec-budgets.md section 1`, the call worker load row | `ambre_belt::proof::tests::a_chunk_below_five_ms_at_the_99th_percentile_passes_and_one_at_five_fails` -- 2 500 ms held over 10 000 ms fails | none | verified |
-| `PROOF-009` | `POST` | The proof MUST fail a paint phase whose 95th percentile of one paint reaches 4 ms. | `ambre-spec-budgets.md section 1`, the call video paint row | `ambre_belt::proof::tests::paints_read_their_rate_and_their_95th_percentile` -- a phase of paints at 4 ms fails | none | verified |
-| `PROOF-010` | `POST` | The proof MUST fail a paint phase with fewer than 30 paints a second. | `ambre-roadmap.md`, the `Call client proofs on Android` row | `ambre_belt::proof::tests::paints_read_their_rate_and_their_95th_percentile` -- 29 paints a second fail | none | verified |
-| `PROOF-011` | `POST` | The proof MUST fail a phase whose slowest received video decodes fewer pictures a second than the floor of the phase. | `ambre-roadmap.md`, the two rows of the call client proofs | `ambre_belt::proof::tests::nine_videos_at_one_top_and_eight_low_pass_the_decode_proof` -- 25 pictures a second pass a floor of 25 and fail one of 30 | none | verified |
-| `PROOF-012` | `POST` | The proof MUST fail a decode phase unless one video holds the top size and eight hold the lowest. | `ambre-roadmap.md`, the `Call client proofs on iOS` row | `ambre_belt::proof::tests::nine_videos_at_one_top_and_eight_low_pass_the_decode_proof`; `::a_video_that_decodes_nothing_in_the_phase_is_not_counted` | none | verified |
-| `PROOF-013` | `POST` | The proof MUST fail unless each microphone of the receiver reports its echo cancellation on. | `ambre-roadmap.md`, the `Call client proofs on iOS` row | `ambre_belt::proof::tests::echo_cancellation_passes_only_when_every_microphone_reports_it` | none | verified |
-| `PROOF-014` | `FRAME` | Judging a phase MUST NOT count a paint or a seal reported before the phase. | this spec section 2, the phases | `ambre_belt::proof::tests::paints_read_their_rate_and_their_95th_percentile` -- a paint of 50 ms before the phase counts for nothing; `::the_seals_of_the_phase_count_from_its_second_report` | none | verified |
-| `PROOF-015` | `FAIL` | Given a phase with no report of the call worker, the proof MUST fail the phase with a figure that names the absence. | this spec section 2, the timer | `ambre_belt::proof::tests::a_phase_with_no_report_of_the_call_worker_fails` | none | verified |
-| `PROOF-016` | `FAIL` | Given a phone run with no address or no certificate, the proof MUST refuse to start and name the variable it lacks. | this spec section 3 | `ambre_belt::proof::tests::a_plan_names_what_a_phone_lacks` | none | verified |
+| `PROOF-006` | `POST` | The proof MUST read the 99th percentile of one chunk from the chunks of its phase alone. | this spec section 2, the timer | `ambre_belt::proof::host::tests::the_99th_percentile_reads_the_chunks_of_the_phase_alone` | none | verified |
+| `PROOF-007` | `POST` | The proof MUST fail a phase whose 99th percentile of one chunk reaches 5 ms. | `ambre-spec-budgets.md section 1`, the call chunk row | `ambre_belt::proof::host::tests::a_chunk_below_five_ms_at_the_99th_percentile_passes_and_one_at_five_fails` -- the bin from 5.0 ms fails | none | verified |
+| `PROOF-008` | `POST` | The proof MUST fail a phase whose call worker holds a chunk over a quarter of the wall clock or more. | `ambre-spec-budgets.md section 1`, the call worker load row | `ambre_belt::proof::host::tests::a_chunk_below_five_ms_at_the_99th_percentile_passes_and_one_at_five_fails` -- 2 500 ms held over 10 000 ms fails | none | verified |
+| `PROOF-009` | `POST` | The proof MUST fail a paint phase whose 95th percentile of one paint reaches 4 ms. | `ambre-spec-budgets.md section 1`, the call video paint row | `ambre_belt::proof::host::tests::paints_read_their_rate_and_their_95th_percentile` -- a phase of paints at 4 ms fails | none | verified |
+| `PROOF-010` | `POST` | The proof MUST fail a paint phase with fewer than 30 paints a second. | `ambre-roadmap.md`, the `Call client proofs on Android` row | `ambre_belt::proof::host::tests::paints_read_their_rate_and_their_95th_percentile` -- 29 paints a second fail | none | verified |
+| `PROOF-011` | `POST` | The proof MUST fail a phase whose slowest received video decodes fewer pictures a second than the floor of the phase. | `ambre-roadmap.md`, the two rows of the call client proofs | `ambre_belt::proof::host::tests::nine_videos_at_one_top_and_eight_low_pass_the_decode_proof` -- 25 pictures a second pass a floor of 25 and fail one of 30 | none | verified |
+| `PROOF-012` | `POST` | The proof MUST fail a decode phase unless one video holds the top size and eight hold the lowest. | `ambre-roadmap.md`, the `Call client proofs on iOS` row | `ambre_belt::proof::host::tests::nine_videos_at_one_top_and_eight_low_pass_the_decode_proof`; `::a_video_that_decodes_nothing_in_the_phase_is_not_counted` | none | verified |
+| `PROOF-013` | `POST` | The proof MUST fail unless each microphone of the receiver reports its echo cancellation on. | `ambre-roadmap.md`, the `Call client proofs on iOS` row | `ambre_belt::proof::host::tests::echo_cancellation_passes_only_when_every_microphone_reports_it` | none | verified |
+| `PROOF-014` | `FRAME` | Judging a phase MUST NOT count a paint or a seal reported before the phase. | this spec section 2, the phases | `ambre_belt::proof::host::tests::paints_read_their_rate_and_their_95th_percentile` -- a paint of 50 ms before the phase counts for nothing; `::the_seals_of_the_phase_count_from_its_second_report` | none | verified |
+| `PROOF-015` | `FAIL` | Given a phase with no report of the call worker, the proof MUST fail the phase with a figure that names the absence. | this spec section 2, the timer | `ambre_belt::proof::host::tests::a_phase_with_no_report_of_the_call_worker_fails` | none | verified |
+| `PROOF-016` | `FAIL` | Given a phone run with no address or no certificate, the proof MUST refuse to start and name the variable it lacks. | this spec section 3 | `ambre_belt::proof::host::tests::a_plan_names_what_a_phone_lacks` | none | verified |
 
 ### 1.5 Judge the stall
 
@@ -184,7 +184,7 @@ Section 3 gives the procedure a person follows for each.
 
 | Path | Holds |
 |---|---|
-| `crates/ambre-belt/src/proof.rs` | the figures, the verdicts, the plan and the proof host |
+| `crates/ambre-belt/src/proof/host.rs` | the figures, the verdicts, the plan and the proof host |
 | `crates/ambre-belt/src/proof/run.rs` | the run: the services, the senders, the receiver and the phases |
 | `crates/ambre-belt/src/proof/probe.js`, `crates/ambre-belt/src/proof/call_shim.js` | the probe and the timer |
 | `crates/ambre-belt/src/provider.rs` | the identity provider of the belt, the sign-in of a page through it, and the sign-in page of a phone |

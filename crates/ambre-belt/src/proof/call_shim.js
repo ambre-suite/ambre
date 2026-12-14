@@ -1,4 +1,4 @@
-// The timer of the call worker in a call proof (crates/ambre-belt/src/proof.rs).
+// The timer of the call worker in a call proof (crates/ambre-belt/src/proof/host.rs).
 //
 // The proof host starts the call worker through a wrapper that imports this script, then the
 // shipped loader. So the shipped worker runs unchanged, and this script times what it does:
