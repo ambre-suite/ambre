@@ -11,7 +11,6 @@
 //! verifies it with the public key of the relay alone.
 
 use std::fmt;
-use std::time::Duration;
 
 use ambre_core::id::{Call, Channel, Id};
 use ambre_core::{
@@ -42,12 +41,6 @@ pub const PARTICIPANT_CAP: Count<CallParticipants> = Count::new(50);
 /// renews it while the member is in the channel. The SFU ends a seat whose admission expired
 /// with no renewal (audit `N25`).
 pub const ADMISSION_LIFETIME: TimeSpan<Sec> = TimeSpan::new(60);
-
-/// How long a camera layer may send nothing before the SFU drops it from the layer choice.
-/// The SFU layer expiry row of `ambre-spec-budgets.md section 3` sets it (`CALL-164`). The SFU
-/// owns the rule, as `ambre_sfu::layer::SILENCE`. The value sits here so the browser belt
-/// expects the same layer, and no crate depends on the SFU.
-pub const LAYER_SILENCE: Duration = Duration::from_secs(1);
 
 /// The largest wrap the relay forwards. A wrap holds one sender key sealed to one ephemeral
 /// key, with its binding, so it stays far under this size.

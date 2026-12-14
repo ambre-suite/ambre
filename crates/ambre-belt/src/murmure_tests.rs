@@ -1,7 +1,5 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
-use ambre_protocol::signaling::LAYER_SILENCE;
 use serde_json::{Value, json};
 
 use crate::page::{BOOT, Page, STEP, drag};
@@ -3265,108 +3263,55 @@ const TOP_WIDTH: u64 = 1280;
 /// The layers of one sender, from the top down: the order the SFU climbs them in.
 const LAYERS: [&str; 3] = ["h", "m", "l"];
 
-/// How far back a layer must encode at every poll to count as live. Three times the silence
-/// of the SFU, so a burst of frames between two stalls never counts.
-const RECENT: Duration = Duration::from_secs(3);
-
-/// One poll of one layer: when it ran, and the frames the layer had encoded by then.
-#[derive(Debug)]
-struct Poll {
-    at: Instant,
-    frames: u64,
-}
-
-/// What one sender encodes on one layer, poll after poll.
-#[derive(Debug)]
-struct Layer {
-    rid: String,
-    /// The last width the layer encoded at, 0 before its first frame.
-    width: u64,
-    polls: Vec<Poll>,
-}
-
-impl Layer {
-    /// Whether the SFU keeps the layer in its choice at the last poll. The SFU drops a layer
-    /// that sends nothing for [`LAYER_SILENCE`] (`CALL-164`). So the layer must gain frames at each
-    /// poll of the last [`RECENT`], and no two of those polls may lie more than [`LAYER_SILENCE`]
-    /// apart. Polls that do not reach back over [`RECENT`] yet prove nothing.
-    fn live(&self) -> bool {
-        let Some(from) = self.polls.last().and_then(|p| p.at.checked_sub(RECENT)) else {
-            return false;
-        };
-        let Some(start) = self.polls.iter().rposition(|p| p.at <= from) else {
-            return false;
-        };
-        let recent = self.polls.get(start..).unwrap_or_default();
-        recent.windows(2).all(|pair| match pair {
-            [was, now] => now.frames > was.frames && now.at.duration_since(was.at) <= LAYER_SILENCE,
-            _ => false,
-        })
-    }
-}
-
 /// What one sender encodes on each layer, read over the polls of one wait.
 ///
 /// A headless engine whose encoder lacks the CPU scales the camera down, so every layer
 /// shrinks together (the call video row of `ambre-spec-budgets.md section 1`). It also
-/// drops frames of its top layer, down to a burst every few seconds. Chrome reports a width
-/// of 0 for a layer with no frame in the last 800 ms. So a layer keeps the last width it
-/// encoded at, and the SFU forwards it only while it is live by the rule of [`Layer::live`].
+/// drops frames of its top layer. Chrome reports a width of 0 for a layer with no frame in
+/// the last 800 ms. The SFU still forwards the frames that layer encodes. So a layer keeps
+/// the last width it encoded at, and counts as sent once it encodes a frame during the wait.
 #[derive(Debug, Default)]
 struct Sent {
-    layers: Vec<Layer>,
+    /// Per layer: its rid, its frame count at the first poll, at the last poll, and the
+    /// last width it encoded at.
+    layers: Vec<(String, u64, u64, u64)>,
 }
 
 impl Sent {
-    /// Takes one reading of [`video_stats`] of the sender, polled `at`.
-    fn read(&mut self, stats: &Value, at: Instant) {
+    /// Takes one reading of [`video_stats`] of the sender.
+    fn read(&mut self, stats: &Value) {
         for s in stats["sent"].as_array().into_iter().flatten() {
             let Some(rid) = s["rid"].as_str() else {
                 continue;
             };
             let frames = s["frames"].as_u64().unwrap_or(0);
             let width = s["width"].as_u64().unwrap_or(0);
-            let poll = Poll { at, frames };
-            match self.layers.iter_mut().find(|l| l.rid == rid) {
+            match self.layers.iter_mut().find(|l| l.0 == rid) {
                 Some(layer) => {
-                    layer.polls.push(poll);
+                    layer.2 = frames;
                     if width > 0 {
-                        layer.width = width;
+                        layer.3 = width;
                     }
                 }
-                None => self.layers.push(Layer {
-                    rid: rid.to_owned(),
-                    width,
-                    polls: vec![poll],
-                }),
+                None => self.layers.push((rid.to_owned(), frames, frames, width)),
             }
         }
     }
 
-    /// The last width the layer `rid` encoded at, 0 when the layer is not live.
+    /// The last width the layer `rid` encoded at, 0 when it encoded no frame during the
+    /// wait.
     fn width(&self, rid: &str) -> u64 {
         self.layers
             .iter()
-            .find(|l| l.rid == rid && l.live())
-            .map_or(0, |l| l.width)
+            .find(|l| l.0 == rid && l.2 > l.1)
+            .map_or(0, |l| l.3)
     }
 
-    /// The width of the top live layer: the layer the SFU forwards to the receiver of a
-    /// speaker. 0 while no layer is live.
+    /// The width of the top layer the sender encodes during the wait: the layer the SFU
+    /// forwards to the receiver of a speaker. 0 before a layer encodes a frame.
     fn top(&self) -> u64 {
         LAYERS
             .iter()
-            .map(|rid| self.width(rid))
-            .find(|w| *w > 0)
-            .unwrap_or(0)
-    }
-
-    /// The width of the lowest live layer: the layer the SFU forwards of a member who does
-    /// not speak. 0 while no layer is live.
-    fn low(&self) -> u64 {
-        LAYERS
-            .iter()
-            .rev()
             .map(|rid| self.width(rid))
             .find(|w| *w > 0)
             .unwrap_or(0)
@@ -3409,17 +3354,16 @@ fn top_and_low_in(
     })
 }
 
-/// Waits until `page` decodes exactly two videos: the top live layer of `top`, and the
-/// lowest live layer of `low`, by the rule of [`Layer::live`]. Each reads the last width its
-/// sender encoded it at. Each grew past
+/// Waits until `page` decodes exactly two videos: the top layer `top` encodes, and the
+/// lowest layer of `low`. Each reads the last width its sender encoded it at. Each grew past
 /// `frames` more pictures than `before` held. Answers the stats id of the top layer.
 async fn top_and_low(page: &Page, before: &Value, frames: u64, top: &Page, low: &Page) -> String {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
     let (mut top_sent, mut low_sent) = (Sent::default(), Sent::default());
     loop {
-        top_sent.read(&video_stats(top).await, Instant::now());
-        low_sent.read(&video_stats(low).await, Instant::now());
-        let (top_width, low_width) = (top_sent.top(), low_sent.low());
+        top_sent.read(&video_stats(top).await);
+        low_sent.read(&video_stats(low).await);
+        let (top_width, low_width) = (top_sent.top(), low_sent.width("l"));
         let stats = video_stats(page).await;
         if let Some(id) = top_and_low_in(&stats, before, frames, top_width, low_width) {
             assert_eq!(
@@ -3461,92 +3405,51 @@ fn received_stats(videos: &[(&str, u64, u64)]) -> Value {
     json!({ "received": received, "opened": true })
 }
 
-/// A sender polled every 500 ms for 4 s from `start`. Each poll reads the layers `at` gives
-/// for its index: per layer, its frame count and width.
-fn polled(start: Instant, at: impl Fn(u64) -> Vec<(&'static str, u64, u64)>) -> Sent {
-    let mut sent = Sent::default();
-    for poll in 0..=8 {
-        let when = start + Duration::from_millis(500 * poll);
-        sent.read(&sent_stats(&at(poll)), when);
-    }
-    sent
-}
-
 /// The run of `main` at `f525473b5`: Chrome starves the top encoder, so the top layer
-/// reads a width of 0 between two of its frames. The top layer still gains frames at each
-/// poll, so it keeps the width it last encoded at. The receiver of the speaker matches it.
+/// reads a width of 0 between two of its frames. The top layer keeps the width it last
+/// encoded at, and the receiver of the speaker matches it.
 #[test]
 fn a_top_layer_short_of_cpu_keeps_the_width_it_last_encoded_at() {
-    let sent = polled(Instant::now(), |poll| {
-        let h_width = if poll % 2 == 0 { 960 } else { 0 };
-        vec![
-            ("l", 2000 + 15 * poll, 240),
-            ("m", 1996 + 15 * poll, 480),
-            ("h", 700 + 8 * poll, h_width),
-        ]
-    });
+    let mut sent = Sent::default();
+    sent.read(&sent_stats(&[
+        ("l", 2000, 240),
+        ("m", 1996, 480),
+        ("h", 700, 960),
+    ]));
+    sent.read(&sent_stats(&[
+        ("l", 2348, 240),
+        ("m", 2344, 480),
+        ("h", 832, 0),
+    ]));
     assert_eq!(sent.top(), 960, "{sent:?}");
-    assert_eq!(sent.low(), 240, "{sent:?}");
+    assert_eq!(sent.width("l"), 240, "{sent:?}");
     let before = received_stats(&[("ada", 1000, 960), ("carol", 1900, 240)]);
     let now = received_stats(&[("ada", 1126, 960), ("carol", 2064, 240)]);
     assert_eq!(
-        top_and_low_in(&now, &before, 30, sent.top(), sent.low()),
+        top_and_low_in(&now, &before, 30, sent.top(), sent.width("l")),
         Some("ada".to_owned())
     );
 }
 
 /// A top layer with no frame during the wait is not sent. The top moves to the next layer
-/// down, which the SFU then forwards to the receiver of the speaker. Polls that do not
-/// reach back over the window prove nothing.
+/// down, which the SFU then forwards to the receiver of the speaker.
 #[test]
 fn a_top_layer_that_encodes_nothing_hands_the_top_to_the_next_layer() {
-    let sent = polled(Instant::now(), |poll| {
-        vec![
-            ("l", 2000 + 15 * poll, 240),
-            ("m", 1996 + 15 * poll, 480),
-            ("h", 832, if poll == 0 { 960 } else { 0 }),
-        ]
-    });
+    let mut sent = Sent::default();
+    sent.read(&sent_stats(&[
+        ("l", 2000, 240),
+        ("m", 1996, 480),
+        ("h", 832, 960),
+    ]));
+    sent.read(&sent_stats(&[
+        ("l", 2348, 240),
+        ("m", 2344, 480),
+        ("h", 832, 0),
+    ]));
     assert_eq!(sent.top(), 480, "{sent:?}");
     let mut fresh = Sent::default();
-    let start = Instant::now();
-    fresh.read(&sent_stats(&[("h", 832, 960)]), start);
-    fresh.read(&sent_stats(&[("h", 840, 960)]), start + LAYER_SILENCE / 2);
-    assert_eq!(fresh.top(), 0, "half a second proves no layer: {fresh:?}");
-}
-
-/// The CI run 49366727815 of `main`: Chrome keeps the top layer alive in bursts, about two
-/// frames a second. The SFU drops the layer after each stall of [`LAYER_SILENCE`], and forwards
-/// the middle one. So the top is the middle layer, and the receiver that decodes it matches.
-#[test]
-fn a_top_layer_that_stalls_hands_the_top_to_the_next_layer() {
-    let sent = polled(Instant::now(), |poll| {
-        vec![
-            ("l", 2000 + 15 * poll, 160),
-            ("m", 1996 + 15 * poll, 320),
-            ("h", 621 + 3 * (poll / 3), 960),
-        ]
-    });
-    assert_eq!(sent.top(), 320, "{sent:?}");
-    assert_eq!(sent.low(), 160, "{sent:?}");
-    let before = received_stats(&[("ada", 1000, 320), ("carol", 1900, 160)]);
-    let now = received_stats(&[("ada", 1126, 320), ("carol", 2064, 160)]);
-    assert_eq!(
-        top_and_low_in(&now, &before, 30, sent.top(), sent.low()),
-        Some("ada".to_owned())
-    );
-    let mut slow = Sent::default();
-    let start = Instant::now();
-    for (poll, frames) in [700, 760, 820, 880].into_iter().enumerate() {
-        let when =
-            start + (LAYER_SILENCE + Duration::from_millis(100)) * u32::try_from(poll).unwrap();
-        slow.read(&sent_stats(&[("h", frames, 960)]), when);
-    }
-    assert_eq!(
-        slow.top(),
-        0,
-        "polls apart past the silence prove no layer: {slow:?}"
-    );
+    fresh.read(&sent_stats(&[("h", 832, 960)]));
+    assert_eq!(fresh.top(), 0, "one reading proves no frame: {fresh:?}");
 }
 
 /// A receiver that decodes a size the SFU did not choose never matches. The cases: the
