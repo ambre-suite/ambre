@@ -1025,6 +1025,13 @@ selfhost-test: selfhost-up
     for t in prose::tests::the_self_hosted_stack_serves_two_members_one_document murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_through_turn_on_443; do BELT_CHROME_ARGS=--ignore-certificate-errors SELFHOST_ORIGIN=https://localhost cargo test -p ambre-belt -- --ignored --exact "$t" || exit 1; sleep 61; done
     {{selfhost}} down -v
 
+# The state and the last log lines of each container of the self-hosted stack under test.
+# CI prints them when a step of the stack fails, so a refused connection names the
+# container that did not come up.
+selfhost-logs:
+    {{selfhost}} ps -a
+    {{selfhost}} logs --no-color --timestamps --tail=200
+
 # Stop the self-hosted stack under test and drop its volumes.
 selfhost-down:
     {{selfhost}} down -v

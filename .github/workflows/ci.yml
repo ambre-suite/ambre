@@ -836,6 +836,10 @@ jobs:
         env:
           CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
           BELT_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+      # On a failure of the stack, the state and the logs of its containers.
+      - name: Show the self-hosted stack
+        if: failure()
+        run: just selfhost-logs
       # The chart on a kind cluster, from the images the step above built
       # (`SRV-309`, `SRV-352`, `CALL-141`, `just chart-test`). The runner
       # image ships kind, kubectl and Helm.
