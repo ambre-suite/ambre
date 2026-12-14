@@ -1,30 +1,12 @@
-//! Trame (spreadsheet) command surface (UI Thread -> Logic thread).
-//!
-//! The full `TrameCommand` vocabulary plus its parameter value types, carried by
-//! move inside `AppCommand::Trame` of the Logic runtime. Value types (styles,
-//! clipboard, feature payloads) live in the sibling modules and arrive via glob.
+//! The command vocabulary of Trame and its parameter types.
 
-use super::*;
+use super::super::*;
+use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
+use super::names::{DefinedName, SheetName};
 use ambre_core::id::{CondFormat, FilterView, Sheet};
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Rank, Validated};
-
-/// How the bus classes a command: mutation, traffic and converter family.
-mod classify;
-/// The `Debug` form of a command, with the document content redacted.
-mod debug;
-/// The import, export and page-setup payloads of a command.
-mod interop;
-/// The defined name and the sheet name a command carries.
-mod names;
-
-pub use interop::{
-    CsvImport, FreezeIntent, FrozenPane, MergeLines, PageMargins, PageOrientation, PageSetup,
-    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport, TrameImport,
-    TrameInterop, WorkbookImport,
-};
-pub use names::{DefinedName, InvalidDefinedName, SheetName, SheetNameKey, SheetNameRefusal};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- commands (UI -> Logic)
@@ -40,10 +22,6 @@ impl ambre_bus::token::TokenKind for EditSession {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("EditSessionId");
 }
-
-/// The CSV separator and its refusal live with the converter module that reads
-/// and writes CSV, and the vocabulary names them from there.
-pub use ambre_convert::{CsvDelimiter, DelimiterByte};
 
 /// Shape of a Trame selection band (`trame-selection`), the bus-side mirror of
 /// `ambre_trame`'s `SelKind`. `Cells` is the ordinary rectangle; `Cols`/`Rows`
@@ -63,7 +41,7 @@ pub enum TrameCommand {
     ///
     /// The UI Thread computes the visible range (plus padding) from its scroll
     /// position and grid dimensions; the Logic thread replies with a
-    /// [`TrameEvent::ViewportData`](super::TrameEvent::ViewportData) covering
+    /// [`TrameEvent::ViewportData`](super::super::TrameEvent::ViewportData) covering
     /// `[row_start..=row_end] x [col_start..=col_end]`.
     ///
     /// `version` is a monotonic counter: the UI Thread drops any response
@@ -84,7 +62,7 @@ pub enum TrameCommand {
     /// Formatting ([`SetCellStyle`](TrameCommand::SetCellStyle)) targets whatever
     /// selection the Logic thread tracks, so the UI Thread must keep it informed
     /// when the cursor moves. The Logic thread replies with the active cell's
-    /// resolved style ([`TrameEvent::StyleApplied`](super::TrameEvent::StyleApplied))
+    /// resolved style ([`TrameEvent::StyleApplied`](super::super::TrameEvent::StyleApplied))
     /// so the formatting toolbar tracks the selection.
     ///
     /// The Logic thread normalizes the two corners into the live rectangle, and
@@ -137,7 +115,7 @@ pub enum TrameCommand {
 
     /// Commit session `session` with `text`, written to the cell it opened on.
     /// A session the Logic thread no longer holds writes nothing: its cell is
-    /// gone, and [`EditTargetGone`](super::TrameEvent::EditTargetGone) said so.
+    /// gone, and [`EditTargetGone`](super::super::TrameEvent::EditTargetGone) said so.
     /// Opens the undo group [`CommitEdit`](TrameCommand::CommitEdit) seals.
     CommitCellEdit {
         session: ambre_bus::token::Token<EditSession>,
@@ -178,11 +156,11 @@ pub enum TrameCommand {
     /// merges the patch into each cell's stored style. The result is persisted in
     /// the per-sheet style containers, a synchronised CRDT mutation, hence
     /// undoable. It reformats display text for any number-format change. It replies
-    /// with a [`TrameEvent::StyleApplied`](super::TrameEvent::StyleApplied)
+    /// with a [`TrameEvent::StyleApplied`](super::super::TrameEvent::StyleApplied)
     /// carrying the active cell's resulting style, plus a [`DataReset`] so the UI
     /// re-fetches the restyled viewport.
     ///
-    /// [`DataReset`]: super::TrameEvent::DataReset
+    /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
 
     /// Insert a blank row at grid position `at`, shifting existing rows at
@@ -244,8 +222,8 @@ pub enum TrameCommand {
     /// synchronised CRDT mutation, hence undoable; two peers resizing the same
     /// column converge by LWW, like any cell write.
     ///
-    /// [`DataReset`]: super::TrameEvent::DataReset
-    /// [`ViewportData`]: super::TrameEvent::ViewportData
+    /// [`DataReset`]: super::super::TrameEvent::DataReset
+    /// [`ViewportData`]: super::super::TrameEvent::ViewportData
     ResizeCol {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         sheet_id: Id<Sheet>,
@@ -300,7 +278,7 @@ pub enum TrameCommand {
     /// active sheet itself. Replies with [`TrameEvent::SortComplete`].
     ///
     /// [`SortRange`]: TrameCommand::SortRange
-    /// [`TrameEvent::SortComplete`]: super::TrameEvent::SortComplete
+    /// [`TrameEvent::SortComplete`]: super::super::TrameEvent::SortComplete
     SortSelectionAsc,
     /// Sort the current selection rectangle descending on its first column
     /// (see [`SortSelectionAsc`](TrameCommand::SortSelectionAsc)).
@@ -313,7 +291,7 @@ pub enum TrameCommand {
     /// [`TrameEvent::SortComplete`].
     ///
     /// [`SortRange`]: TrameCommand::SortRange
-    /// [`TrameEvent::SortComplete`]: super::TrameEvent::SortComplete
+    /// [`TrameEvent::SortComplete`]: super::super::TrameEvent::SortComplete
     SortSheetAsc,
     /// Sort the whole sheet descending on the active cell's column
     /// (see [`SortSheetAsc`](TrameCommand::SortSheetAsc)).
@@ -324,7 +302,7 @@ pub enum TrameCommand {
     /// range and the active sheet from the tracked selection, then sorts the rows
     /// lexicographically by `sort_keys`. Priority decreases along that list, and each `col`
     /// is an index within the selection (`0` = the selection's left column). Replies with
-    /// [`TrameEvent::SortComplete`](super::TrameEvent::SortComplete).
+    /// [`TrameEvent::SortComplete`](super::super::TrameEvent::SortComplete).
     SortSelectionMulti {
         sort_keys: Vec<SortKey>,
         header: HeaderRow,
@@ -334,7 +312,7 @@ pub enum TrameCommand {
     /// shared filter popover's "by values" checkbox list (`trame-shared-filter`).
     /// The Logic thread resolves the column and active sheet itself, evaluates every
     /// non-hidden materialized row through the formula cache, and replies with
-    /// [`TrameEvent::ColumnValues`](super::TrameEvent::ColumnValues)
+    /// [`TrameEvent::ColumnValues`](super::super::TrameEvent::ColumnValues)
     /// (deduplicated, sorted). A read-only query: no CRDT delta.
     RequestActiveColumnValues,
     /// Request the aggregates (Sum / Average / Count / Min / Max) of the tracked selection,
@@ -344,7 +322,7 @@ pub enum TrameCommand {
     /// convention as the sort / filter / [`RequestActiveColumnValues`] siblings. The spec
     /// sketch passed `sheet_id`/`range`, but this codebase resolves geometry Logic-side.
     ///
-    /// Replies with [`TrameEvent::SelectionStats`](super::TrameEvent::SelectionStats). A
+    /// Replies with [`TrameEvent::SelectionStats`](super::super::TrameEvent::SelectionStats). A
     /// read-only query: no CRDT delta. The UI sends it only on a multi-cell selection; a
     /// lone cell shows no aggregates.
     ///
@@ -354,38 +332,38 @@ pub enum TrameCommand {
     /// sort dialog offers exactly its columns (`TRAME-UI-101`). A band selection
     /// carries no extent across its other axis, and only the Logic thread knows
     /// the used range. Replies with
-    /// [`TrameEvent::SortRange`](super::TrameEvent::SortRange). A read-only query:
+    /// [`TrameEvent::SortRange`](super::super::TrameEvent::SortRange). A read-only query:
     /// no CRDT delta.
     RequestSortRange,
     /// Resolve the used range of the active sheet, for Fit to window of the
     /// grid (`CHROME-278`). Only the Logic thread knows the used range. Replies
-    /// with [`TrameEvent::UsedRange`](super::TrameEvent::UsedRange). A
+    /// with [`TrameEvent::UsedRange`](super::super::TrameEvent::UsedRange). A
     /// read-only query: no CRDT delta.
     RequestUsedRange,
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with
-    /// [`TrameEvent::ColumnContent`](super::TrameEvent::ColumnContent). A
+    /// [`TrameEvent::ColumnContent`](super::super::TrameEvent::ColumnContent). A
     /// read-only query: no CRDT delta.
     RequestColumnContent { col: Pos<Col> },
     /// Build the clipboard payload for the tracked selection (`trame-clipboard`). The
     /// parameterless-geometry sibling of copy. The Logic thread is the only holder of
     /// document data, so it serializes the selected cells (never culled to a viewport) into
     /// a [`ClipboardPayload`]. It replies with
-    /// [`TrameEvent::Clipboard`](super::TrameEvent::Clipboard). Non-mutating.
+    /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard). Non-mutating.
     CopyRange,
     /// Apply a shared filter to the active cell's column (`trame-shared-filter`).
     /// The parameterless-geometry sibling of [`ApplyFilter`]: the Logic thread
     /// resolves `sheet_id`/`col` from the tracked active cell, so the UI only
     /// supplies the user's chosen [`FilterKind`]. Replies with
-    /// [`TrameEvent::FilterApplied`](super::TrameEvent::FilterApplied).
+    /// [`TrameEvent::FilterApplied`](super::super::TrameEvent::FilterApplied).
     ///
     /// [`ApplyFilter`]: TrameCommand::ApplyFilter
     ApplyFilterToActiveColumn { kind: FilterKind },
     /// Clear the shared filter on the active sheet (`trame-shared-filter`). The
     /// parameterless sibling of [`ClearFilter`]: the Logic thread resolves the
     /// active sheet itself. Replies with
-    /// [`TrameEvent::FilterCleared`](super::TrameEvent::FilterCleared).
+    /// [`TrameEvent::FilterCleared`](super::super::TrameEvent::FilterCleared).
     ///
     /// [`ClearFilter`]: TrameCommand::ClearFilter
     ClearActiveFilter,
@@ -398,9 +376,9 @@ pub enum TrameCommand {
     /// src_col)`, and the carried [`CellStyle`] (plus bold/italic) is written verbatim. The
     /// whole paste is a single undo group. Replies with a [`DataReset`] so the UI
     /// re-fetches the pasted region; a paste blocked by a protected range (Post-MVP)
-    /// replies [`TrameEvent::PasteRejected`](super::TrameEvent::PasteRejected).
+    /// replies [`TrameEvent::PasteRejected`](super::super::TrameEvent::PasteRejected).
     ///
-    /// [`DataReset`]: super::TrameEvent::DataReset
+    /// [`DataReset`]: super::super::TrameEvent::DataReset
     PasteRange {
         target_row: Pos<Row>,
         target_col: Pos<Col>,
@@ -413,7 +391,7 @@ pub enum TrameCommand {
     /// [`SetActiveCell`](TrameCommand::SetActiveCell). A toolbar/menu Paste button reads
     /// the OS clipboard asynchronously and has no view state, so it pastes without knowing
     /// the cursor. Each field becomes a literal cell (no relative-formula reindexing, the
-    /// source is external). Replies with a [`DataReset`](super::TrameEvent::DataReset).
+    /// source is external). Replies with a [`DataReset`](super::super::TrameEvent::DataReset).
     PasteText { text: String },
 
     /// Paste a typed [`ClipboardPayload`] at the tracked active cell (`trame-clipboard`).
@@ -436,7 +414,7 @@ pub enum TrameCommand {
     ///
     /// The whole fill is a single undo group. With [`FillMode::Auto`] the thread picks
     /// Series when a line's source values form an arithmetic numeric progression, Copy
-    /// otherwise. Replies with a [`DataReset`](super::TrameEvent::DataReset). A no-op when
+    /// otherwise. Replies with a [`DataReset`](super::super::TrameEvent::DataReset). A no-op when
     /// `dest == src`.
     FillRange {
         sheet_id: Id<Sheet>,
@@ -449,27 +427,27 @@ pub enum TrameCommand {
     /// active cell and wrapping around the active sheet (`trame-find-replace`). Read-only:
     /// the Logic thread scans the materialized extent, comparing each cell's *displayed*
     /// value (formula results included). The scan reads only the case and the extent of
-    /// `options`: it is case-folded unless [`CaseMatch::Sensitive`](super::CaseMatch), by
-    /// exact equality for [`MatchExtent::WholeCell`](super::MatchExtent), else by substring.
+    /// `options`: it is case-folded unless [`CaseMatch::Sensitive`](super::super::CaseMatch), by
+    /// exact equality for [`MatchExtent::WholeCell`](super::super::MatchExtent), else by substring.
     /// Produces a [`FindResult`](crate::message::TrameEvent::FindResult) with every match on the
     /// sheet plus the index of the one to focus; no CRDT delta is emitted. The UI moves the
     /// active cell onto the focused match, so a repeated `FindNext` advances. `None` is the
     /// emptied field: the reply carries no match, which clears the highlight (`FIND-005`).
     FindNext {
-        query: Option<ambre_bus::app::find::FindQuery<super::FindOptions>>,
+        query: Option<ambre_bus::app::find::FindQuery<super::super::FindOptions>>,
     },
 
     /// Replace every match of `query` with `replacement` across the active sheet (or all
-    /// sheets for [`SheetScope::All`](super::SheetScope)) in a single undo group
+    /// sheets for [`SheetScope::All`](super::super::SheetScope)) in a single undo group
     /// (`trame-find-replace`). Matching tests the *displayed* value, by the case and the
     /// extent of `options`, but the rewrite edits the *raw* cell text. Cells whose raw text
     /// is a formula (`=...`) are skipped unless the scope is
-    /// [`SearchScope::Formulas`](super::SearchScope). Replies with
+    /// [`SearchScope::Formulas`](super::super::SearchScope). Replies with
     /// [`ReplaceDone`](crate::message::TrameEvent::ReplaceDone) and a
     /// [`DataReset`](crate::message::TrameEvent::DataReset) so the UI re-fetches. `None` replaces
     /// nothing.
     ReplaceAll {
-        query: Option<ambre_bus::app::find::FindQuery<super::FindOptions>>,
+        query: Option<ambre_bus::app::find::FindQuery<super::super::FindOptions>>,
         replacement: String,
     },
 
@@ -482,7 +460,7 @@ pub enum TrameCommand {
     /// following match. Replies with [`ReplaceDone`](crate::message::TrameEvent::ReplaceDone) (`0`
     /// or `1`). `None` replaces nothing.
     ReplaceOne {
-        query: Option<ambre_bus::app::find::FindQuery<super::FindOptions>>,
+        query: Option<ambre_bus::app::find::FindQuery<super::super::FindOptions>>,
         replacement: String,
     },
 
@@ -519,13 +497,13 @@ pub enum TrameCommand {
     /// replies with a [`DataReset`], so the UI re-fetches the new sheet's viewport
     /// (`trame-sheets`). A no-op if the id is unknown.
     ///
-    /// [`DataReset`]: super::TrameEvent::DataReset
+    /// [`DataReset`]: super::super::TrameEvent::DataReset
     ActivateSheet { sheet_id: Id<Sheet> },
 
     /// Add a new sheet named `name`. Mints a peer-scoped stable `sheet_id`
     /// (`{peer:016x}_{counter:08x}`), so concurrent creates on two peers never collide. The
     /// new sheet is registered in `sheets` and appended to `sheet_order`, and the reply is
-    /// a refreshed [`SheetList`](super::TrameEvent::SheetList) (`trame-sheets`). Cells are
+    /// a refreshed [`SheetList`](super::super::TrameEvent::SheetList) (`trame-sheets`). Cells are
     /// created lazily on first write.
     CreateSheet { name: SheetName },
 
@@ -586,7 +564,7 @@ pub enum TrameCommand {
     /// deterministically. A no-op when the range is empty/virtual. Replies with
     /// [`TrameEvent::SortComplete`].
     ///
-    /// [`TrameEvent::SortComplete`]: super::TrameEvent::SortComplete
+    /// [`TrameEvent::SortComplete`]: super::super::TrameEvent::SortComplete
     SortRange {
         sheet_id: Id<Sheet>,
         rect: CellRect,
@@ -598,7 +576,7 @@ pub enum TrameCommand {
     },
 
     /// Delete `sheet_id` and its per-sheet containers (`trame-sheets`). Rejected
-    /// locally with [`TrameEvent::Error`](super::TrameEvent::Error) if it is the last
+    /// locally with [`TrameEvent::Error`](super::super::TrameEvent::Error) if it is the last
     /// remaining sheet (a workbook always keeps >= 1). If the active sheet is
     /// deleted, the active sheet falls back to a neighbour. Cross-sheet formulas
     /// targeting the gone id resolve to `#REF!`.
@@ -614,10 +592,10 @@ pub enum TrameCommand {
     /// broadcast.
     ///
     /// Rows hidden by a filter are excluded from the viewport (flagged
-    /// [`DisplayCell::is_filtered`](super::DisplayCell::is_filtered)) but stay in
+    /// [`DisplayCell::is_filtered`](super::super::DisplayCell::is_filtered)) but stay in
     /// calculations (`=SUM` still totals them). A filter is a plain CRDT mutation, hence
     /// undoable. Replies with
-    /// [`TrameEvent::FilterApplied`](super::TrameEvent::FilterApplied). A no-op for a
+    /// [`TrameEvent::FilterApplied`](super::super::TrameEvent::FilterApplied). A no-op for a
     /// non-active sheet or a virtual (never-materialized) column.
     ApplyFilter {
         sheet_id: Id<Sheet>,
@@ -629,15 +607,15 @@ pub enum TrameCommand {
     /// Clear the shared filter on `sheet_id`: removes every `filter_hidden_{sheet}`
     /// entry and the stored `filters_{sheet}` definition, then broadcasts the
     /// delta (`trame-shared-filter`). Replies with
-    /// [`TrameEvent::FilterCleared`](super::TrameEvent::FilterCleared). A no-op
+    /// [`TrameEvent::FilterCleared`](super::super::TrameEvent::FilterCleared). A no-op
     /// when no filter is active.
     ClearFilter { sheet_id: Id<Sheet> },
 
     /// The shared import and export shape (`INTEROP-001`), answered by one
-    /// [`TrameEvent::Interop`](super::TrameEvent::Interop). All conversion
+    /// [`TrameEvent::Interop`](super::super::TrameEvent::Interop). All conversion
     /// happens in the Logic thread (Zero-Knowledge): the bytes never leave the
     /// client. An import is one undo group and rides with a
-    /// [`DataReset`](super::TrameEvent::DataReset). An export is read-only: no
+    /// [`DataReset`](super::super::TrameEvent::DataReset). An export is read-only: no
     /// CRDT delta.
     Interop(TrameInterop),
 
@@ -655,7 +633,7 @@ pub enum TrameCommand {
     /// Persist a personal (non-shared) filter view in local storage only
     /// (`trame-shared-filter`). Never touches the `LoroDoc`, so it
     /// emits no CRDT delta. Replies with
-    /// [`TrameEvent::FilterViewSaved`](super::TrameEvent::FilterViewSaved).
+    /// [`TrameEvent::FilterViewSaved`](super::super::TrameEvent::FilterViewSaved).
     SaveFilterView {
         name: String,
         sheet_id: Id<Sheet>,
@@ -690,7 +668,7 @@ pub enum TrameCommand {
     /// `DisplayCell.style` override (never mutates `styles_{sheet}`). `priority`
     /// orders evaluation (smaller = higher); the first matching rule wins.
     /// Replies with
-    /// [`TrameEvent::CondFormatsUpdated`](super::TrameEvent::CondFormatsUpdated).
+    /// [`TrameEvent::CondFormatsUpdated`](super::super::TrameEvent::CondFormatsUpdated).
     AddCondFormat {
         sheet_id: Id<Sheet>,
         range: CellRect,
@@ -762,5 +740,5 @@ pub enum TrameCommand {
 
 /// The unit tests of the command module.
 #[cfg(test)]
-#[path = "command_tests.rs"]
+#[path = "vocabulary_tests.rs"]
 mod tests;

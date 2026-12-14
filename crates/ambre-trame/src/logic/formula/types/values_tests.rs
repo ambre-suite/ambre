@@ -1,4 +1,9 @@
+use super::super::anchored::AxisId;
+use super::super::anchored::RangeEndpoint;
+use super::super::positional::ACTIVE_SHEET;
 use super::*;
+use crate::logic::document::columns::alpha_to_col;
+use crate::logic::document::columns::col_to_alpha;
 
 /// A cell's text, a string literal and the formula text a parse error
 /// quotes are document content: each Debug form holds a length alone.

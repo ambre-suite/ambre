@@ -33,7 +33,7 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-murmure/src/ui/view.rs", "KINETIC-001"),
     ("crates/ambre-toile/src/ui/view.rs", "KINETIC-001"),
     (
-        "crates/ambre-trame/src/logic/document/axis.rs",
+        "crates/ambre-trame/src/logic/document/axis/axes.rs",
         "ambre-spec-trame-schema.md section 5",
     ),
     (

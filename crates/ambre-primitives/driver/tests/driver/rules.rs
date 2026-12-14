@@ -394,7 +394,11 @@ fn an_axis_list_under_a_rename_or_a_concat_is_refused_outside_the_axis_module() 
          }\n",
     );
     ws.file(
-        "crates/ambre-trame/src/logic/document/axis.rs",
+        "crates/ambre-trame/src/logic/document/axis/mod.rs",
+        "pub mod axes;\n",
+    );
+    ws.file(
+        "crates/ambre-trame/src/logic/document/axis/axes.rs",
         "pub fn rows(d: &loro::LoroDoc) { d.get_movable_list(crate::logic::document::schema::SheetRoot::Rows.as_str()) }\n",
     );
     ws.file(
@@ -407,7 +411,7 @@ fn an_axis_list_under_a_rename_or_a_concat_is_refused_outside_the_axis_module() 
          pub fn lines(d: &loro::LoroDoc) { d.get_movable_list(NAMED) }\n",
     );
     let trame = ws.compile("ambre_trame", "ambre-trame", &["loro"], Build::Shipped);
-    let axis = "an axis list reached outside `logic/document/axis.rs`";
+    let axis = "an axis list reached outside `logic/document/axis/axes.rs`";
     assert_refused(
         &refused(&trame),
         &[

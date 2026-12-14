@@ -1,12 +1,7 @@
-// ambre-trame/src/logic/structural.rs.rs
-// Row/column insert/delete, axis purge, structural reseed
-//
-// Part of the `TrameState` impl, split out of the original logic.rs by concern.
-// Submodule of `logic`, so it reaches the private fields/helpers of the parent
-// module through the `use super::*` glob.
+//! The insert, the delete and the purge of a line, and the structural reseed.
 
-use super::line_cells;
-use super::*;
+use super::super::line_cells;
+use super::super::*;
 use crate::logic::document::{Axes, CellKey, Removed};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::SheetQualifier;
@@ -35,7 +30,12 @@ impl TrameState {
     ///
     /// Never inlined: `scripts/instructions.py` counts it by its name.
     #[inline(never)]
-    pub(super) fn reanchor_formulas(&self, edit: AxisEdit, gone: &[Uid], new: SheetIndex) -> Walk {
+    pub(in crate::logic) fn reanchor_formulas(
+        &self,
+        edit: AxisEdit,
+        gone: &[Uid],
+        new: SheetIndex,
+    ) -> Walk {
         if self.engine_needs_reseed() {
             self.reanchor_every_formula(edit, &new);
             return Walk {
@@ -130,7 +130,7 @@ impl TrameState {
     /// with no read of the lists. A reorder, or a view the derivation cannot
     /// follow, reads the lists. A delete derives its layout as it removes each
     /// line ([`Axes::delete`]).
-    pub(super) fn next_index(&self, edit: AxisEdit, inserted: Option<Uid>) -> SheetIndex {
+    pub(in crate::logic) fn next_index(&self, edit: AxisEdit, inserted: Option<Uid>) -> SheetIndex {
         let derived = match (edit, inserted) {
             (AxisEdit::Rows(LineEdit::Insert { at, .. }), Some(uid)) => {
                 self.index.clone().with_line::<Row>(at, uid)
@@ -146,7 +146,7 @@ impl TrameState {
     /// Take what the walk left once the edit commits. Its layout becomes the
     /// position cache. Its engine step goes back to the caller, which runs it
     /// after the merges are rebuilt.
-    pub(super) fn adopt_walk(&mut self, walk: Walk) -> EngineStep {
+    pub(in crate::logic) fn adopt_walk(&mut self, walk: Walk) -> EngineStep {
         self.adopt_index(walk.index);
         walk.step
     }
@@ -255,7 +255,7 @@ impl TrameState {
     /// Whether the engine holds what no dependency names: a formula refused
     /// for a cycle, a masked cell, or a cell the last reseed left out. Neither
     /// a structural edit nor a remote batch can carry such an engine.
-    pub(super) fn engine_holds_a_skip(&self) -> bool {
+    pub(in crate::logic) fn engine_holds_a_skip(&self) -> bool {
         self.engine.has_cyclic() || self.engine_skipped || !self.masked_cells.is_empty()
     }
 
@@ -292,7 +292,7 @@ impl TrameState {
     ///
     /// Never inlined: `scripts/instructions.py` counts it by its name.
     #[inline(never)]
-    pub(super) fn carry_engine(&mut self, step: EngineStep) {
+    pub(in crate::logic) fn carry_engine(&mut self, step: EngineStep) {
         let EngineStep::Carry { removed, reread } = step else {
             self.reseed_engine();
             return;
@@ -342,14 +342,14 @@ impl TrameState {
     /// down/right. One `LoroMovableList` op; cells keyed by stable id pairs
     /// follow their element automatically. A no-op past the materialized used
     /// range (those rows/columns are already virtual blanks, nothing to shift).
-    pub(super) fn insert_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
+    pub(in crate::logic) fn insert_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
         if at > L::len(&self.index).as_end() {
             return TrameOutcome::display_only(vec![]);
         }
         // The new line carries a freshly minted, move-invariant uid value
         // (`trame-rows-and-columns`).
         let Some(uid) = self.mint_uid() else {
-            return TrameOutcome::display_only(vec![super::cells::ids_exhausted()]);
+            return TrameOutcome::display_only(vec![super::super::cells::ids_exhausted()]);
         };
         if self.axes().insert(at, uid).is_none() {
             return TrameOutcome::display_only(vec![]);
@@ -366,7 +366,7 @@ impl TrameState {
     /// (`TRAME-008`). One below it follows its cell up, and a range shrinks
     /// ([`reanchor_formulas`](Self::reanchor_formulas)). A no-op in virtual
     /// space.
-    pub(super) fn delete_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
+    pub(in crate::logic) fn delete_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
         // The delete reads the layout it already holds, not the lists.
         let mut layout = Some(self.index.clone());
         let Some(removal) = self.remove_line(&mut layout, at) else {
@@ -393,7 +393,7 @@ impl TrameState {
     }
 
     /// The axes of the active sheet, the one door to its line order.
-    pub(super) fn axes(&self) -> Axes<'_> {
+    pub(in crate::logic) fn axes(&self) -> Axes<'_> {
         Axes::of(&self.doc, &self.active_sheet)
     }
 
@@ -431,7 +431,11 @@ impl TrameState {
     /// cell, while a range keeps its rectangle (`after_reorder`, `TRAME-227`). A no-op
     /// if `from == to` or either index is outside the materialized used range
     /// (virtual lines carry nothing to move).
-    pub(super) fn move_axis<L: SheetLine>(&mut self, from: Pos<L>, to: Pos<L>) -> TrameOutcome {
+    pub(in crate::logic) fn move_axis<L: SheetLine>(
+        &mut self,
+        from: Pos<L>,
+        to: Pos<L>,
+    ) -> TrameOutcome {
         let end = L::len(&self.index).as_end();
         if from == to || from >= end || to >= end {
             return TrameOutcome::display_only(vec![]);
@@ -451,7 +455,7 @@ impl TrameState {
     /// and one delta carrying every line to the peers (`TRAME-175`). The
     /// selection is left untouched -- the UI owns it and re-reports it on the
     /// next cursor move.
-    pub(super) fn delete_selected_axis<L: SheetLine>(&mut self) -> TrameOutcome {
+    pub(in crate::logic) fn delete_selected_axis<L: SheetLine>(&mut self) -> TrameOutcome {
         // The span of every selected rectangle across the axis (`TRAME-UI-129`).
         let Some((start, end)) = self
             .selection_rects()
@@ -485,7 +489,7 @@ impl TrameState {
     /// would order, for the sort dialog (`TRAME-UI-101`). It reads the same
     /// [`selection_bounds`](Self::selection_bounds), so the columns the dialog
     /// offers are the columns the sort orders.
-    pub(super) fn sort_range_query(&self) -> TrameOutcome {
+    pub(in crate::logic) fn sort_range_query(&self) -> TrameOutcome {
         let rect = self.selection_bounds();
         TrameOutcome::display_only(vec![TrameEvent::SortRange {
             r1: rect.top_left.row,
@@ -497,7 +501,7 @@ impl TrameState {
 
     /// The used range of the active sheet, for Fit to window of the grid
     /// (`CHROME-278`). A read-only query: no CRDT delta.
-    pub(super) fn used_range_query(&self) -> TrameOutcome {
+    pub(in crate::logic) fn used_range_query(&self) -> TrameOutcome {
         TrameOutcome::display_only(vec![TrameEvent::UsedRange {
             range: self.index.used_range(),
         }])
@@ -510,7 +514,7 @@ impl TrameState {
     /// range"). Delegates to [`sort_range`](Self::sort_range) on the active
     /// sheet, which guards the empty/single-row cases and replies with
     /// [`TrameEvent::SortComplete`].
-    pub(super) fn sort_selection(&mut self, order: SortOrder) -> TrameOutcome {
+    pub(in crate::logic) fn sort_selection(&mut self, order: SortOrder) -> TrameOutcome {
         let rect = self.selection_bounds();
         let sheet = self.active_sheet.clone();
         self.sort_range(&sheet, rect, Len::<Col>::ZERO, order, HeaderRow::Absent)
@@ -523,7 +527,7 @@ impl TrameState {
     /// column is passed as `sort_col` over a range anchored at column 0, with no
     /// header row. Delegates to [`sort_range`](Self::sort_range), which guards the
     /// empty range and replies with [`TrameEvent::SortComplete`].
-    pub(super) fn sort_sheet(&mut self, order: SortOrder) -> TrameOutcome {
+    pub(in crate::logic) fn sort_sheet(&mut self, order: SortOrder) -> TrameOutcome {
         let rect = CellRect::spanning(
             CellPos::ORIGIN,
             CellPos::new(
@@ -543,7 +547,7 @@ impl TrameState {
     /// [`sort_range_multi`](Self::sort_range_multi) on the active sheet. Keys are
     /// in decreasing priority; each `col` is range-relative (`0` = the selection's
     /// first column).
-    pub(super) fn sort_selection_multi(
+    pub(in crate::logic) fn sort_selection_multi(
         &mut self,
         sort_keys: &[SortKey],
         header: HeaderRow,
@@ -561,7 +565,7 @@ impl TrameState {
     /// (`TRAME-081`). Each test checks them against that walk. Every line of
     /// one delete goes in one pass: each map is reached once for the block,
     /// not once per line.
-    pub(super) fn purge_axis(&mut self, removed: &[Removed], axis: Axis) -> bool {
+    pub(in crate::logic) fn purge_axis(&mut self, removed: &[Removed], axis: Axis) -> bool {
         for root in line_cells::PURGED {
             let mut stale: Vec<CellKey> = line_cells::read(&self.lines).keys_on(
                 root,
@@ -666,7 +670,7 @@ impl TrameState {
     /// layout. It then flushes the CRDT delta and asks the UI to re-fetch its
     /// viewport. With no walk, as after an undo, it reads the lists and
     /// reseeds the engine.
-    pub(super) fn after_structural(&mut self, walk: Option<Walk>) -> TrameOutcome {
+    pub(in crate::logic) fn after_structural(&mut self, walk: Option<Walk>) -> TrameOutcome {
         let step = match walk {
             Some(walk) => self.adopt_walk(walk),
             None => {
@@ -696,7 +700,7 @@ impl TrameState {
 }
 
 /// What a structural edit leaves the engine to do once it commits.
-pub(super) enum EngineStep {
+pub(in crate::logic) enum EngineStep {
     /// Reseed the whole engine from the document.
     Reseed,
     /// Clear the cells of the gone lines, and compile the re-read formulas
@@ -708,7 +712,7 @@ pub(super) enum EngineStep {
 }
 
 /// What the walk leaves for the tail of a structural edit.
-pub(super) struct Walk {
+pub(in crate::logic) struct Walk {
     /// The layout of the active sheet after the edit.
     index: SheetIndex,
     /// What the engine does once the edit commits.
@@ -716,7 +720,7 @@ pub(super) struct Walk {
 }
 
 /// A formula the walk read, and where its text lives.
-pub(super) struct Reread {
+pub(in crate::logic) struct Reread {
     cell: CellId,
     sheet: Id<Sheet>,
     key: CellKey,
@@ -726,7 +730,7 @@ pub(super) struct Reread {
 /// engine against a full rebuild (`TRAME-280`).
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum StructuralPath {
+pub(in crate::logic) enum StructuralPath {
     /// The walk narrowed to the formulas the engine names, then a carried step.
     Carry,
     /// The reference model: the walk over every formula, then a full reseed.
@@ -750,4 +754,5 @@ fn may_qualify(body: &str) -> bool {
 
 /// The unit tests of the structural module.
 #[cfg(test)]
+#[path = "lines_tests.rs"]
 mod tests;

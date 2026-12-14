@@ -1,20 +1,14 @@
+//! The values, the errors and the operators of a formula.
+
+use super::anchored::{CellId, RangeId};
+use super::positional::{AxisSpan, CellRef, EngineSheet, RangeDep};
+use crate::logic::document::Element;
+use crate::message::{DefinedName, SheetName};
+use ambre_bus::{Col, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Axis, Len, Pos, Span};
 use ambre_core::{Displayed, Rule, Validated};
 use std::fmt;
-
-use crate::message::{DefinedName, SheetName};
-use ambre_bus::{Col, Row};
-
-use crate::logic::document::Element;
-
-/// The uid-anchored identities a compiled reference binds to.
-mod anchored;
-/// The positional references the parser produces.
-mod positional;
-
-pub use anchored::{AxisId, CellId, RangeEndpoint, RangeId};
-pub use positional::{ACTIVE_SHEET, AxisSpan, CellRef, EngineSheet, RangeDep, SpanLines};
 
 // -----------------------------------------------------------------------------
 // CellValue -- runtime value in the stack VM
@@ -212,7 +206,7 @@ impl fmt::Debug for ParseError {
 
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        use super::parser::{MAX_FORMULA_CHARS, MAX_FORMULA_NESTING, MAX_FORMULA_OPERATORS};
+        use super::super::parser::{MAX_FORMULA_CHARS, MAX_FORMULA_NESTING, MAX_FORMULA_OPERATORS};
         match self {
             Self::Empty => write!(f, "empty formula"),
             Self::TooLong => write!(
@@ -296,7 +290,7 @@ impl fmt::Display for FormulaError {
 pub enum Op {
     // -- Stack literals --------------------------------------------------------
     PushNum(f64),
-    PushStr(super::text::LiteralText),
+    PushStr(super::super::text::LiteralText),
     PushBool(bool),
     PushEmpty,
     /// Push a constant error onto the stack. Emitted for an error literal,
@@ -364,7 +358,7 @@ impl Axis for Value {
 // -----------------------------------------------------------------------------
 
 /// The compiled bytecode for a formula cell, plus its extracted dependencies
-/// (used to update the [`DependencyGraph`](super::dag::DependencyGraph)).
+/// (used to update the [`DependencyGraph`](super::super::dag::DependencyGraph)).
 #[derive(Debug, Clone)]
 pub struct CellBytecode {
     pub ops: Vec<Op>,
@@ -468,11 +462,11 @@ impl Displayed for FunctionName {}
 /// The abstract syntax tree of a parsed formula, fed into the compiler.
 ///
 /// [`Expr::SheetRef`] and [`Expr::Name`] are produced by the (context-free)
-/// parser and removed by [`resolve_refs`](super::parser::resolve_refs) before
+/// parser and removed by [`resolve_refs`](super::super::parser::resolve_refs) before
 /// compilation. The resolver rewrites them into [`Expr::CellRef`] /
 /// [`Expr::Range`] carrying the resolved sheet index. The compiler therefore
 /// never sees them. [`Expr::StoredCell`] and [`Expr::StoredRange`] are the
-/// stored text's references; [`unbind`](super::identity::unbind) turns them
+/// stored text's references; [`unbind`](super::super::identity::unbind) turns them
 /// back into positions before resolution.
 #[derive(Debug, Clone)]
 pub enum Expr {
@@ -609,16 +603,7 @@ impl BinOpKind {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Helpers
-// -----------------------------------------------------------------------------
-
-// Column-label conversions moved to the crate-level `columns` module (single
-// source of truth); re-exported here so existing `types::col_to_alpha` /
-// `types::alpha_to_col` call sites keep compiling.
-pub(crate) use crate::logic::document::columns::{alpha_to_col, col_to_alpha};
-
 /// The unit tests of the types module.
 #[cfg(test)]
-#[path = "types_tests.rs"]
+#[path = "values_tests.rs"]
 mod tests;

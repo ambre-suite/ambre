@@ -626,26 +626,26 @@ ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPa
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::grid() | ret | IdxVec<Row,IdxVec<Col,String>>	free-text	cell text laid out as a grid
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | escape_html(text) | param | &str	free-text	cell text escaped into the HTML table
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | escape_html(out) | param | &mut String	generic	the HTML table being built
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::AddValidation.message | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::CommitCellEdit.text | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::DefineName.reference | field | String	free-text	the A1 reference text the user typed; only the Trame engine parses it, against the live sheets, so no type holds its parse on the bus
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::PasteText.text | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::ReplaceAll.replacement | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::ReplaceOne.replacement | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::SetCellText.text | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
-ambre-trame | src/message/command.rs | crate::message::command | TrameCommand::SetProtection.description | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::AddValidation.message | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::CommitCellEdit.text | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::DefineName.reference | field | String	free-text	the A1 reference text the user typed; only the Trame engine parses it, against the live sheets, so no type holds its parse on the bus
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::PasteText.text | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceAll.replacement | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceOne.replacement | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellText.text | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetProtection.description | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::is_mutating() | ret | bool	generic	predicate
 ambre-trame | src/logic/print.rs | crate::logic::print | TrameState::is_printing() | ret | bool	generic	predicate
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::lets_print_run() | ret | bool	generic	predicate
-ambre-trame | src/message/event.rs | crate::message::event | DisplayCell.raw | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/event.rs | crate::message::event | DisplayCell.text | field | String	free-text	cell text / query / user message
-ambre-trame | src/message/event.rs | crate::message::event | TrameEvent::ColumnValues.values | field | Vec<String>	free-text	cell text / query / user message
-ambre-trame | src/message/event.rs | crate::message::event | TrameEvent::ProtectionDenied.description | field | String	free-text	user-facing message
-ambre-trame | src/message/event.rs | crate::message::event | TrameEvent::ProtectionViolationWarning.description | field | String	free-text	user-facing message
-ambre-trame | src/message/event.rs | crate::message::event | TrameEvent::ValidationError.message | field | String	free-text	user-facing message
-ambre-trame | src/message/event.rs | crate::message::event | TrameEvent::ValidationWarning.message | field | String	free-text	user-facing message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | DisplayCell.raw | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | DisplayCell.text | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::ColumnValues.values | field | Vec<String>	free-text	cell text / query / user message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::ProtectionDenied.description | field | String	free-text	user-facing message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::ProtectionViolationWarning.description | field | String	free-text	user-facing message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::ValidationError.message | field | String	free-text	user-facing message
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::ValidationWarning.message | field | String	free-text	user-facing message
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MAX | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MIN | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::Repr | assoc | f32	newtype-inner	the number a value of this quantity holds
@@ -2686,22 +2686,22 @@ ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_cha
 ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | fold_char_simple(ch) | param | char	generic	one char of a SEARCH argument, folded to one so positions stay aligned
 ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | BoundedText.text | field | String	free-text	the text a formula builds: cell content, with no rule but the bound its builder holds
 ambre-trame | src/logic/formula/text.rs | crate::logic::formula::text | BoundedText::push(piece) | param | &str	free-text	a piece of the text a formula builds: the display text of a cell or a literal
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Boolean.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Number.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::Text.0 | field | String	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::as_number() | ret | Result<f64,FormulaError>	math	a term inside a formula: the cell value read as a formula number
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | CellValue::to_display() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | Op::PushBool.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | Op::PushNum.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::Boolean.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::Number.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::Text.0 | field | String	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::as_number() | ret | Result<f64,FormulaError>	math	a term inside a formula: the cell value read as a formula number
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::to_display() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | Op::PushBool.0 | field | bool	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | Op::PushNum.0 | field | f64	newtype-inner	tuple-variant or newtype inner; the type or variant names the value
 ambre-trame | src/logic/formula/types/positional.rs | crate::logic::formula::types::positional | RangeDep::contains() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::contains() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | finite_number() | ret | Option<f64>	math	a term inside a formula: the finite number a cell's text spells, inside the formula engine
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | finite_number(text) | param | &str	generic	a cell text, the input of its parse into a finite number
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | finite_number() | ret | Option<f64>	math	a term inside a formula: the finite number a cell's text spells, inside the formula engine
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | finite_number(text) | param | &str	generic	a cell text, the input of its parse into a finite number
 ambre-trame | src/logic/packing.rs | crate::logic::packing | promote_general(shown) | param | Option<&str>	generic	a cell's computed text when it computes to a number, handed on to shown_decimals
 ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_decimals(text) | param | &str	generic	a cell's computed text, the input of the count of the places it shows, as finite_number reads it
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(x) | param | f64	math	a term inside a formula: one of the two formula numbers compared, the order of the two free
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | nearly_equal() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | nearly_equal(x) | param | f64	math	a term inside a formula: one of the two formula numbers compared, the order of the two free
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
 ambre-crdt | src/history.rs | crate::history | Chunk::is_empty() | ret | bool	generic	predicate
@@ -2772,10 +2772,10 @@ ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | Sh
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::canonical_name_reference(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | TrameState::hold_default_sheet() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::name_target(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::after_line_removal(filter_dropped) | param | bool	generic	fact passed in (state predicate), not a mode selector
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::purge_axis() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/structural.rs | crate::logic::structural | may_qualify() | ret | bool	generic	predicate
-ambre-trame | src/logic/structural.rs | crate::logic::structural | may_qualify(body) | param | &str	generic	the stored formula text the walk reads
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::after_line_removal(filter_dropped) | param | bool	generic	fact passed in (state predicate), not a mode selector
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::purge_axis() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify() | ret | bool	generic	predicate
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify(body) | param | &str	generic	the stored formula text the walk reads
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::cell_is_numeric() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::displayed_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::format_display() | ret | String	free-text	free text: user content, label, message or display string
@@ -2786,11 +2786,11 @@ ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::pa
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_element(input) | param | &str	generic	the stored formula text a nom parser reads
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_element() | ret | String	generic	the stored text of a line reference: the codec of a struct of two fields
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | line_elements_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Col as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the column root in the generation record: the codec of a closed set
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Col as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the column axis: hash input, a codec of a closed set
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Col as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the column root in the generation record: the codec of a closed set
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Col as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the column axis: hash input, a codec of a closed set
 ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | <LineGeneration as VersionKind>::Repr | assoc | u32	newtype-inner	the number a generation of a line holds
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Row as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the row root in the generation record: the codec of a closed set
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | <Row as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the row axis: hash input, a codec of a closed set
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Row as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the row root in the generation record: the codec of a closed set
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Row as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the row axis: hash input, a codec of a closed set
 ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | Before::key() | ret | String	generic	the key half of a generation key: the codec of an enum that carries data
 ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | DERIVATION_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-trame | src/logic/document/axis/index.rs | crate::logic::document::axis::index | SheetIndex::place(key) | param | &str	generic	the key a cell map stores, read back into its element pair: the codec of a struct of two fields
@@ -2930,8 +2930,8 @@ ambre-trame | src/ui/view/formula_bar.rs | crate::ui::view::formula_bar | Formul
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditMode::typed(first) | param | &str	free-text	the text a person types to open a cell editor, read only for its first character
 ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | ColumnParseError::Invalid.0 | field | String	generic	the column text it could not read, echoed in the message
 ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | ColumnParseError::Overflow.0 | field | String	generic	the column text past the last column, echoed in the message
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | ParseError::Near.0 | field | String	generic	the formula text where parsing stopped, echoed in the message
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | ParseError::TrailingInput.0 | field | String	generic	the formula text left unread, echoed in the message
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | ParseError::Near.0 | field | String	generic	the formula text where parsing stopped, echoed in the message
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | ParseError::TrailingInput.0 | field | String	generic	the formula text left unread, echoed in the message
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::FORBIDDEN | const | [char;7]	generic	the characters the SheetName parser refuses, which it reads one by one
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::as_str() | ret | &str	newtype-inner	enum/newtype own accessor or constructor
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName::free_variant(taken) | param | impl Fn(&SheetNameKey)->bool	generic	predicate over typed keys
@@ -3453,14 +3453,14 @@ ambre-core | src/media.rs | crate::media | <Octets as CountKind>::Repr | assoc |
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::admit() | ret | Result<String,Refused<CommitHash>>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | <FunctionName as Rule>::admit() | ret | Result<String,NotAFunctionName>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-trame | src/logic/formula/types.rs | crate::logic::formula::types | <FunctionName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | <FunctionName as Rule>::admit() | ret | Result<String,NotAFunctionName>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | <FunctionName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/message/block.rs | crate::message::block | stored_code_lang() | ret | &str	generic	the stored spelling of an optional tag, empty for plain, read back through the CodeLang rule
 ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whether a text has the shape of RFC 5646, the check of the LangTag rule
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
 ambre-core | src/lang.rs | crate::lang | primary_subtag() | ret | String	generic	the primary subtag of a tag, lowercased, which a caller matches against language codes
 ambre-murmure | src/message/space.rs | crate::message::space | <CatalogPosition as RankKind>::Repr | assoc | u32	newtype-inner	the number a rank of the catalogue holds, the inside of Rank
-ambre-trame | src/message/event.rs | crate::message::event | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
 ambre-core | src/rank.rs | crate::rank | <Rank<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/rank.rs | crate::rank | Rank<K>::from_stored(stored) | param | u64	newtype-inner	the inside of a Rank from zero, as the Loro map stores it; the Loro call is at the caller
 ambre-core | src/rank.rs | crate::rank | Rank<K>::to_stored() | ret | i64	newtype-inner	the inside of a Rank from zero, as the Loro map stores it; the Loro call is at the caller
@@ -3481,13 +3481,13 @@ ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | Form
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | follows_on() | ret | bool	generic	predicate
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.engine_skipped | field | bool	local	whether the last reseed left a stored cell out of the engine; only the impl of TrameState writes it, and it never leaves the Logic thread
-ambre-trame | src/logic/structural.rs | crate::logic::structural | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::reanchor_one(key) | param | &str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::reanchor_one(text) | param | &str	generic	the stored formula text the walk reads, before it is parsed
-ambre-trame | src/logic/remote.rs | crate::logic::remote | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(key) | param | &str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(text) | param | &str	generic	the stored formula text the walk reads, before it is parsed
+ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
 ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
@@ -4690,10 +4690,10 @@ ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	gener
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_lines_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::drop_filter_of() | ret | bool	generic	did-it-change return: whether the active filter went with a removed or hidden column
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::drop_filter_of() | ret | bool	generic	did-it-change return: whether the active filter went with a removed or hidden column
 ambre-trame | src/logic/sweep.rs | crate::logic::sweep | TrameState::sweeping() | ret | bool	generic	predicate: whether a sweep runs
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | Axes<'a>::hides_any() | ret | bool	generic	predicate: whether a hiding register of either axis remains
-ambre-trame | src/logic/document/axis.rs | crate::logic::document::axis | Axes<'a>::sweep(runs) | param | &dyn Fn(ambre_core::PeerId)->bool	generic	a predicate the caller passes: whether the session behind a PeerID runs
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | Axes<'a>::hides_any() | ret | bool	generic	predicate: whether a hiding register of either axis remains
+ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | Axes<'a>::sweep(runs) | param | &dyn Fn(ambre_core::PeerId)->bool	generic	a predicate the caller passes: whether the session behind a PeerID runs
 ambre-trame | src/logic/document/axis/view.rs | crate::logic::document::axis::view | AxisView<L>::is_concealed() | ret | bool	generic	predicate: whether a hiding register names an element
 ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | HidingKey::parse(key) | param | &str	generic	the key a hiding register is stored under, read back into an axis, a session and an element: the codec of a struct of three fields
 ambre-trame | src/logic/document/axis/element.rs | crate::logic::document::axis::element | HidingKey::spell() | ret | String	generic	the key a hiding register is stored under: the codec of a struct of three fields

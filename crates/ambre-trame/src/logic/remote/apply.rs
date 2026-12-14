@@ -1,27 +1,13 @@
-// ambre-trame/src/logic/remote.rs
-// The remote apply, carried by what the import changed (`TRAME-282`)
-//
-// Part of the `TrameState` impl. Submodule of `logic`, so it reaches the
-// private fields and helpers of the parent module through `use super::*`.
-//
-// A subscription notes what every import writes, container by container. The
-// tail of a remote batch reads that note and carries the engine. The cells the
-// batch wrote compile again. A structural edit of the sheet on screen goes
-// through the carried structural step. Whatever the note cannot place falls
-// back to the full reseed (`ambre-spec-trame-engine.md section 3.F`).
+//! The remote apply of a delta, carried by what its import changed.
 
-use crate::logic::hash::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError};
-
-use ambre_core::crdt::FoundationRoot;
-use ambre_core::id::{Id, Sheet};
-use loro::event::{ContainerDiff, Diff, DiffEvent};
-use loro::{ContainerID, EventTriggerKind, LoroDoc, Subscription};
-
-use super::line_cells::{self, KeyChange, LineSink};
-use super::repaint::{Repaint, whole_sheet};
-use super::sheets::is_formula;
-use super::*;
+use super::super::line_cells::{self, KeyChange, LineSink};
+use super::super::repaint::{Repaint, whole_sheet};
+use super::super::sheets::is_formula;
+use super::super::*;
+use super::batch::{
+    BatchLayout, added_cells, gone_cells, left_under, moved_cells, restored_texts, shown_text,
+    text_under,
+};
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
@@ -29,19 +15,17 @@ use crate::logic::document::{
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::engine::Removal;
 use crate::logic::formula::text::{CellText, StoredForm};
-
-/// The cells a remote batch moved, removed or added.
-mod batch;
-
-use batch::{
-    BatchLayout, added_cells, gone_cells, left_under, moved_cells, restored_texts, shown_text,
-    text_under,
-};
+use crate::logic::hash::{HashMap, HashSet};
+use ambre_core::crdt::FoundationRoot;
+use ambre_core::id::{Id, Sheet};
+use loro::event::{ContainerDiff, Diff, DiffEvent};
+use loro::{ContainerID, EventTriggerKind, LoroDoc, Subscription};
+use std::sync::{Arc, Mutex, PoisonError};
 
 ambre_core::define_flag! {
     /// Whether the imports since the last take wrote only where the carried
     /// path can follow.
-    pub(super) enum Reach {
+    pub(in crate::logic) enum Reach {
         /// Every change landed in a container the note places.
         Placed,
         /// A change landed where the note cannot follow it. That is the sheet
@@ -53,7 +37,7 @@ ambre_core::define_flag! {
 
 /// What the imports since the last take wrote, by container.
 #[derive(Debug)]
-pub(super) struct Imported {
+pub(in crate::logic) struct Imported {
     /// The cell keys each sheet's cell map gained, changed or lost.
     cells: HashMap<Id<Sheet>, HashSet<CellKey>>,
     /// The sheets whose row or column order changed.
@@ -105,7 +89,7 @@ impl Default for Imported {
 
 ambre_core::define_flag! {
     /// Whether the subscription notes a local commit as it notes an import.
-    pub(super) enum LocalNote {
+    pub(in crate::logic) enum LocalNote {
         /// A local commit keeps the caches on its own path.
         Ignored,
         /// An undo or a redo runs: its commit is noted, so the tail carries
@@ -116,13 +100,13 @@ ambre_core::define_flag! {
 
 /// What the subscription writes, and whether it notes a local commit.
 #[derive(Debug, Default)]
-pub(super) struct Note {
+pub(in crate::logic) struct Note {
     imported: Imported,
     local: LocalNote,
 }
 
 /// The shared note a document subscription writes into.
-pub(super) type ImportSink = Arc<Mutex<Note>>;
+pub(in crate::logic) type ImportSink = Arc<Mutex<Note>>;
 
 /// Subscribe to `doc` once for two notes. The import sink notes what every
 /// import writes. A local commit is noted only while an undo or a redo runs
@@ -135,7 +119,7 @@ pub(super) type ImportSink = Arc<Mutex<Note>>;
 /// returns. A write not yet committed is therefore absent from the line sink.
 /// A purge runs at the start of its command, after the commit of every
 /// earlier one, so that write is never one it must find.
-pub(super) fn watch(doc: &LoroDoc) -> (ImportSink, LineSink, Subscription) {
+pub(in crate::logic) fn watch(doc: &LoroDoc) -> (ImportSink, LineSink, Subscription) {
     let sink: ImportSink = Arc::default();
     let lines: LineSink = Arc::default();
     let into = Arc::clone(&sink);
@@ -321,7 +305,7 @@ fn note_lines(
 /// against a full rebuild (`TRAME-282`).
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum RemotePath {
+pub(in crate::logic) enum RemotePath {
     /// The engine carried by what the batch wrote.
     Carry,
     /// The reference model: a full reseed after every batch.
@@ -330,7 +314,7 @@ pub(super) enum RemotePath {
 
 ambre_core::define_flag! {
     /// When the carried step compiles again the formulas that read positions.
-    pub(super) enum Readers {
+    pub(in crate::logic) enum Readers {
         /// When the batch moved a line of the sheet on screen.
         OnMove,
         /// Always: an undo or a redo. A local write that adds a line leaves
@@ -360,7 +344,7 @@ struct RemoteStep {
 
 impl TrameState {
     /// Take what the imports since the last call wrote, the note cleared.
-    pub(super) fn take_imported(&self) -> Imported {
+    pub(in crate::logic) fn take_imported(&self) -> Imported {
         std::mem::take(
             &mut self
                 .imported
@@ -371,7 +355,7 @@ impl TrameState {
     }
 
     /// Note, or stop noting, the local commits, for an undo or a redo.
-    pub(super) fn note_local(&self, local: LocalNote) {
+    pub(in crate::logic) fn note_local(&self, local: LocalNote) {
         self.imported
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -388,7 +372,7 @@ impl TrameState {
     /// * a line order or a merge map of a sheet off the screen. Only the
     ///   active sheet keeps its layout before the batch, which the carried
     ///   step reads.
-    pub(super) fn carries(&self, imported: &Imported) -> bool {
+    pub(in crate::logic) fn carries(&self, imported: &Imported) -> bool {
         #[cfg(test)]
         if self.remote_path == RemotePath::Reseed {
             return false;
@@ -407,7 +391,7 @@ impl TrameState {
     /// of a full reseed. The repaint names the cells the batch changed, or the
     /// whole window when the engine reseeded after all (`TRAME-167`). `imported` is what the batch wrote, and
     /// [`carries`](Self::carries) accepted it.
-    pub(super) fn carry_after_merge(&mut self, imported: &Imported) -> Vec<TrameEvent> {
+    pub(in crate::logic) fn carry_after_merge(&mut self, imported: &Imported) -> Vec<TrameEvent> {
         self.adopt_imported_cursor();
         let (conflicts, repaint) = self.carry_imported(imported, Readers::OnMove, Removal::Drop);
         self.merge_events(conflicts, repaint)
@@ -418,7 +402,7 @@ impl TrameState {
     /// batch and an undo or a redo share it (`TRAME-285`). `removal` says
     /// whether the formulas of the lines the batch removed stay parked
     /// (`TRAME-300`).
-    pub(super) fn carry_imported(
+    pub(in crate::logic) fn carry_imported(
         &mut self,
         imported: &Imported,
         readers: Readers,
@@ -708,7 +692,7 @@ impl TrameState {
 
     /// The layout of every sheet but the active one, keyed by engine index,
     /// as [`engine_indices`](Self::engine_indices) builds them.
-    pub(super) fn other_engine_indices(&self) -> HashMap<Pos<EngineSheet>, SheetIndex> {
+    pub(in crate::logic) fn other_engine_indices(&self) -> HashMap<Pos<EngineSheet>, SheetIndex> {
         self.sheets_by_idx
             .iter()
             .enumerate()

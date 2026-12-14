@@ -1,28 +1,14 @@
-//! Trame (spreadsheet) event surface (Logic thread -> UI Thread).
-//!
-//! The `TrameEvent` family plus its display value type [`DisplayCell`], carried
-//! by move inside `AppEvent::Trame` of the Logic runtime. The command-side
-//! value types it reuses (`CellStyle`, `HAlign`, `VAlign`, `Borders`, ...) arrive
-//! by glob from the sibling command modules of `crate::message`.
+//! The event vocabulary of Trame and its display types.
 
-use super::{CellPos, CellRect, Col, EditSession, MergeSpan, Row, SheetName};
+use super::super::{CellPos, CellRect, Col, EditSession, MergeSpan, Row, SheetName};
+use super::construct::TrameConstruct;
+use super::refusal::TrameRefusal;
+use super::stats::NumericStats;
 use ambre_bus::token::Token;
+use ambre_core::Cells;
 use ambre_core::id::{FilterView, Id, Sheet, User};
 use ambre_core::index::{Axis, Len, Pos};
 use ambre_core::{Count, Doc, Px, RankKind, Rgb};
-
-/// The constructs a conversion report counts, and their words.
-mod construct;
-/// The `Debug` form of an event, with the document content redacted.
-mod debug;
-/// The refusals the Logic thread answers a command with.
-mod refusal;
-/// The numeric statistics of a selection.
-mod stats;
-
-pub use construct::{TrameConstruct, TrameReport};
-pub use refusal::TrameRefusal;
-pub use stats::{CellFloat, NumericStats};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- events (Logic -> UI)
@@ -34,7 +20,7 @@ pub use stats::{CellFloat, NumericStats};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FrozenView {
     /// The frozen rows and columns.
-    pub pane: super::FrozenPane,
+    pub pane: super::super::FrozenPane,
     /// The height of each frozen row above the window's first row, from the
     /// first row on.
     pub row_heights: Vec<Px<Doc>>,
@@ -51,7 +37,7 @@ pub enum TrameEvent {
     /// `row_start` / `col_start` are the top-left corner of the batch; `cells`
     /// holds all non-empty cells within the requested range. The UI Thread
     /// merges this batch into its local cache. `version` echoes the originating
-    /// [`TrameCommand::ScrollViewport`](super::TrameCommand::ScrollViewport)
+    /// [`TrameCommand::ScrollViewport`](super::super::TrameCommand::ScrollViewport)
     /// so stale responses can be dropped.
     ViewportData {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
@@ -76,23 +62,23 @@ pub enum TrameEvent {
     },
 
     /// The resolved formatting of the **active cell** after a
-    /// [`SetCellStyle`](super::TrameCommand::SetCellStyle) or a
-    /// [`SetActiveCell`](super::TrameCommand::SetActiveCell). It drives the whole
+    /// [`SetCellStyle`](super::super::TrameCommand::SetCellStyle) or a
+    /// [`SetActiveCell`](super::super::TrameCommand::SetActiveCell). It drives the whole
     /// formatting toolbar: bold/italic/underline toggles, font/size selects, colour
     /// swatches, align buttons, cell-format / border menus, wrap. Bold and italic ride
     /// alongside the [`CellStyle`]. They are part of the single style event, not a
     /// separate per-flag event (`trame-cell-styles`).
     ///
-    /// [`CellStyle`]: super::CellStyle
+    /// [`CellStyle`]: super::super::CellStyle
     StyleApplied {
-        style: super::CellStyle,
-        bold: super::Weight,
-        italic: super::Slant,
+        style: super::super::CellStyle,
+        bold: super::super::Weight,
+        italic: super::super::Slant,
         /// Whether the active cell is part of a merge (a master or a covered
         /// cell), driving the toolbar's merge/unmerge toggle pressed state.
         merged: Merge,
         /// Whether the active cell's display value parses as a number. Lets the toolbar
-        /// resolve [`HAlign::Auto`](super::HAlign::Auto) the same way the renderer does,
+        /// resolve [`HAlign::Auto`](super::super::HAlign::Auto) the same way the renderer does,
         /// numbers right and text left. The alignment control then reflects the de-facto
         /// alignment of an `Auto` cell.
         numeric: CellValueKind,
@@ -122,7 +108,7 @@ pub enum TrameEvent {
     /// The active cell collapses onto the top-left corner.
     SelectRange { rect: CellRect },
 
-    /// A local [`MergeCells`](super::TrameCommand::MergeCells) was refused
+    /// A local [`MergeCells`](super::super::TrameCommand::MergeCells) was refused
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.
     MergeRejected { at: CellPos },
@@ -139,8 +125,8 @@ pub enum TrameEvent {
     },
 
     /// Availability of undo/redo after a local
-    /// [`Undo`](super::TrameCommand::Undo) /
-    /// [`Redo`](super::TrameCommand::Redo). Drives the enabled state of the
+    /// [`Undo`](super::super::TrameCommand::Undo) /
+    /// [`Redo`](super::super::TrameCommand::Redo). Drives the enabled state of the
     /// chrome's Undo/Redo affordances. Reflects Loro's `UndoManager` stacks, whose
     /// scope is the current document session.
     UndoState {
@@ -150,10 +136,10 @@ pub enum TrameEvent {
 
     /// The workbook's sheets, in tab-strip order.
     /// Emitted after any sheet-lifecycle command
-    /// ([`CreateSheet`](super::TrameCommand::CreateSheet) /
-    /// [`RenameSheet`](super::TrameCommand::RenameSheet) /
-    /// [`MoveSheet`](super::TrameCommand::MoveSheet) /
-    /// [`DeleteSheet`](super::TrameCommand::DeleteSheet)) and on load, so
+    /// ([`CreateSheet`](super::super::TrameCommand::CreateSheet) /
+    /// [`RenameSheet`](super::super::TrameCommand::RenameSheet) /
+    /// [`MoveSheet`](super::super::TrameCommand::MoveSheet) /
+    /// [`DeleteSheet`](super::super::TrameCommand::DeleteSheet)) and on load, so
     /// the tab strip stays in sync (`trame-sheets`). `active`
     /// is the id of the sheet currently shown.
     SheetList {
@@ -161,10 +147,10 @@ pub enum TrameEvent {
         active: Id<Sheet>,
         /// The page setup of the active sheet, which the print group of the
         /// context panel shows.
-        page: super::PageSetup,
+        page: super::super::PageSetup,
         /// The frozen pane of the active sheet, which the freeze control of
         /// the context panel shows.
-        frozen: super::FrozenPane,
+        frozen: super::super::FrozenPane,
     },
 
     /// The workbook's locale and the reader's half it is read under. Sent on
@@ -208,7 +194,7 @@ pub enum TrameEvent {
     /// often the grid was rebuilt.
     UndecodableRecords,
 
-    /// A local [`SortRange`](super::TrameCommand::SortRange) finished
+    /// A local [`SortRange`](super::super::TrameCommand::SortRange) finished
     /// reordering the rows (`trame-sort`). The accompanying
     /// [`DataReset`](Self::DataReset) prompts the UI to re-fetch the viewport with
     /// the new ordering. This event is the explicit completion signal, which
@@ -216,7 +202,7 @@ pub enum TrameEvent {
     SortComplete,
 
     /// The range a parameterless sort would order, replying to
-    /// [`RequestSortRange`](super::TrameCommand::RequestSortRange): `(r1,c1)`-`(r2,c2)`,
+    /// [`RequestSortRange`](super::super::TrameCommand::RequestSortRange): `(r1,c1)`-`(r2,c2)`,
     /// inclusive, corners ordered. The sort dialog opens over it (`TRAME-UI-101`).
     SortRange {
         r1: Pos<Row>,
@@ -226,19 +212,19 @@ pub enum TrameEvent {
     },
 
     /// The used range of the active sheet, replying to
-    /// [`RequestUsedRange`](super::TrameCommand::RequestUsedRange). `None`
+    /// [`RequestUsedRange`](super::super::TrameCommand::RequestUsedRange). `None`
     /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
     UsedRange { range: Option<CellRect> },
 
     /// Every non-empty cell of grid column `col`, all rows, replying to
-    /// [`RequestColumnContent`](super::TrameCommand::RequestColumnContent). The
+    /// [`RequestColumnContent`](super::super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).
     ColumnContent {
         col: Pos<Col>,
         cells: Vec<DisplayCell>,
     },
 
-    /// A local [`ApplyFilter`](super::TrameCommand::ApplyFilter) finished
+    /// A local [`ApplyFilter`](super::super::TrameCommand::ApplyFilter) finished
     /// recomputing the hidden rows (`trame-shared-filter`).
     /// `hidden_row_count` is how many rows the filter hides. The accompanying
     /// [`DataReset`](Self::DataReset) prompts the UI to re-fetch the viewport,
@@ -252,14 +238,14 @@ pub enum TrameEvent {
     },
 
     /// The distinct visible values of a column, replying to
-    /// [`RequestActiveColumnValues`](super::TrameCommand::RequestActiveColumnValues).
+    /// [`RequestActiveColumnValues`](super::super::TrameCommand::RequestActiveColumnValues).
     /// Feeds the shared filter popover's "by values" checkbox list
     /// (`trame-shared-filter`). `col` is the grid column the values belong to;
     /// `values` is the deduplicated, sorted display text of every non-hidden row.
     ColumnValues { col: Pos<Col>, values: Vec<String> },
 
     /// Selection aggregates for the status bar (`trame-status-bar`), replying to
-    /// [`RequestSelectionStats`](super::TrameCommand::RequestSelectionStats). `count` is
+    /// [`RequestSelectionStats`](super::super::TrameCommand::RequestSelectionStats). `count` is
     /// the number of non-empty cells in the selection. `numbers` totals its numeric
     /// cells, and is `None` when it holds none: the UI then shows no numeric
     /// aggregate.
@@ -268,13 +254,13 @@ pub enum TrameEvent {
         numbers: Option<NumericStats>,
     },
 
-    /// A local [`ClearFilter`](super::TrameCommand::ClearFilter) removed the
+    /// A local [`ClearFilter`](super::super::TrameCommand::ClearFilter) removed the
     /// active shared filter (`trame-shared-filter`). The accompanying
     /// [`DataReset`](Self::DataReset) prompts a viewport re-fetch with every row
     /// visible again. A no-op clear (no active filter) emits nothing.
     FilterCleared,
 
-    /// The matches of a [`FindNext`](super::TrameCommand::FindNext) on the active sheet
+    /// The matches of a [`FindNext`](super::super::TrameCommand::FindNext) on the active sheet
     /// (`trame-find-replace`). `matches` lists every matching cell as a `(row, col)` grid
     /// pair in scan order. `active` is the index within `matches` of the cell to focus
     /// (`None` when there is no match). Local view state: the UI highlights the set and
@@ -285,7 +271,7 @@ pub enum TrameEvent {
         active: Option<Pos<ambre_bus::app::find::Match>>,
     },
 
-    /// A [`ReplaceAll`](super::TrameCommand::ReplaceAll) finished, having
+    /// A [`ReplaceAll`](super::super::TrameCommand::ReplaceAll) finished, having
     /// rewritten `replaced` cells (`trame-find-replace`). Paired with a
     /// [`DataReset`](Self::DataReset) that prompts the viewport re-fetch; the
     /// chrome surfaces the count as a toast.
@@ -293,17 +279,17 @@ pub enum TrameEvent {
         replaced: Len<ambre_bus::app::find::Match>,
     },
 
-    /// A local [`PasteRange`](super::TrameCommand::PasteRange) was refused
+    /// A local [`PasteRange`](super::super::TrameCommand::PasteRange) was refused
     /// because the destination overlaps a protected range the current user may
     /// not edit (`trame-clipboard`, range protection is Post-MVP). No CRDT
     /// mutation occurred; the chrome words it as a toast.
     PasteRejected,
 
     /// The authoritative clipboard payload for a
-    /// [`CopyRange`](super::TrameCommand::CopyRange) (`trame-clipboard`). Built
+    /// [`CopyRange`](super::super::TrameCommand::CopyRange) (`trame-clipboard`). Built
     /// Logic-side from the full document (no viewport limit); the UI stashes it in
     /// memory and mirrors it to the OS clipboard. Non-mutating, never synced.
-    Clipboard(super::ClipboardPayload),
+    Clipboard(super::super::ClipboardPayload),
 
     // -------------------------------------------------------------------------
     // Deferred feature surface (Phase 2+)
@@ -315,14 +301,14 @@ pub enum TrameEvent {
     // range protection -> Post-MVP).
     // -------------------------------------------------------------------------
     /// A personal filter view was persisted to local storage
-    /// ([`SaveFilterView`](super::TrameCommand::SaveFilterView),
+    /// ([`SaveFilterView`](super::super::TrameCommand::SaveFilterView),
     /// `trame-shared-filter`). `view_id` is its stable local id.
     FilterViewSaved { view_id: Id<FilterView> },
 
     /// The sheet's conditional-formatting rules changed
-    /// ([`AddCondFormat`](super::TrameCommand::AddCondFormat) /
-    /// [`UpdateCondFormat`](super::TrameCommand::UpdateCondFormat) /
-    /// [`RemoveCondFormat`](super::TrameCommand::RemoveCondFormat),
+    /// ([`AddCondFormat`](super::super::TrameCommand::AddCondFormat) /
+    /// [`UpdateCondFormat`](super::super::TrameCommand::UpdateCondFormat) /
+    /// [`RemoveCondFormat`](super::super::TrameCommand::RemoveCondFormat),
     /// `trame-cell-styles`).
     /// The accompanying [`DataReset`](Self::DataReset) prompts a viewport
     /// re-fetch with the new style overrides applied.
@@ -334,7 +320,7 @@ pub enum TrameEvent {
     /// (`trame-cell-editing`). No CRDT delta was produced; the
     /// chrome surfaces `message`. `version` echoes the originating edit.
     ///
-    /// [`ValidationOnInvalid::Reject`]: super::ValidationOnInvalid::Reject
+    /// [`ValidationOnInvalid::Reject`]: super::super::ValidationOnInvalid::Reject
     ValidationError {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         row: Pos<Row>,
@@ -346,7 +332,7 @@ pub enum TrameEvent {
     /// [`ValidationOnInvalid::Warn`] rule (`trame-cell-editing`). The mutation was
     /// applied; the chrome surfaces `message` as a non-blocking warning.
     ///
-    /// [`ValidationOnInvalid::Warn`]: super::ValidationOnInvalid::Warn
+    /// [`ValidationOnInvalid::Warn`]: super::super::ValidationOnInvalid::Warn
     ValidationWarning {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         row: Pos<Row>,
@@ -395,8 +381,6 @@ impl RankKind for CondFormatPriority {
         ambre_core::StaticKey::new("CondFormatPriority");
 }
 
-pub use ambre_core::Cells;
-
 /// A place in the sheet tab strip, 0-based from the left. It orders the
 /// tabs and names no sheet.
 #[derive(PartialEq, Eq)]
@@ -432,24 +416,24 @@ pub struct DisplayCell {
     /// not its computed result. Equals `text` for plain cells.
     pub raw: String,
     /// Bold run applied to this cell (pinned to the cell, not the selection).
-    pub bold: super::Weight,
+    pub bold: super::super::Weight,
     /// Italic run applied to this cell.
-    pub italic: super::Slant,
+    pub italic: super::super::Slant,
     /// Underline run applied to this cell (`trame-cell-styles`).
-    pub underline: super::Underline,
+    pub underline: super::super::Underline,
     /// Strikethrough run applied to this cell.
-    pub strikethrough: super::Strikethrough,
+    pub strikethrough: super::super::Strikethrough,
     /// Horizontal text alignment.
-    pub h_align: super::HAlign,
+    pub h_align: super::super::HAlign,
     /// The cell's computed value is a number, before any format renders it.
     /// `HAlign::Auto` aligns such a cell right. The Logic thread decides it
     /// once, and the toolbar reads the same test (`TRAME-UI-093`, `TRAME-186`).
     /// The formatted `text` of a currency or a fraction no longer parses as one.
     pub numeric: CellValueKind,
     /// Vertical text alignment.
-    pub v_align: super::VAlign,
+    pub v_align: super::super::VAlign,
     /// Whether a line wider than the cell overflows, wraps or is clipped.
-    pub wrap: super::Wrapping,
+    pub wrap: super::super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
@@ -459,7 +443,7 @@ pub struct DisplayCell {
     /// Font size (`None` = grid default).
     pub size: Option<ambre_core::FontSize>,
     /// Per-edge border (style + colour each); `None` edges are undrawn.
-    pub borders: super::Borders,
+    pub borders: super::super::Borders,
     /// Part of a merged range (`trame-cell-merges`). `true` for both
     /// the master cell and the cells it covers; the UI distinguishes them via
     /// [`merge_span`](DisplayCell::merge_span).
@@ -533,5 +517,5 @@ ambre_core::define_flag! {
 
 /// The unit tests of the event module.
 #[cfg(test)]
-#[path = "event_tests.rs"]
+#[path = "vocabulary_tests.rs"]
 mod tests;

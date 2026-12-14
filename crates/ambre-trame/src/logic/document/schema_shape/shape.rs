@@ -1,74 +1,38 @@
-//! The schema shape belt: the key set and the value types a build writes,
-//! frozen per `SCHEMA_VERSION` (`SCHEMA-018`).
-//!
-//! A shape is the workbook with every value removed: one line per reachable
-//! path, each naming the type the value under it holds. Adding a key, dropping
-//! one, or changing an `i64` into an `f64` moves a line; changing a cell from
-//! `"a"` to `"b"` does not. The frozen text is therefore a diff a reviewer
-//! reads, and a build that writes a new shape under an unchanged
-//! `SCHEMA_VERSION` turns red.
-//!
-//! **Two segments collapse.** A per-sheet container carries its sheet's id in
-//! its own name. A register keyed by a stable id pair carries peer ids in its
-//! keys. A shape that kept either would differ between two runs of the same
-//! build, so both become [`ANY`].
-//!
-//! **The binary registers.** Two of them hold a `postcard` blob rather than a
-//! scalar. `postcard` decodes a blob whole: a field added, dropped, reordered
-//! or retyped changes what the bytes mean. `binary` alone would say
-//! nothing about that, so the shape also carries the encoding of one canonical
-//! value per blob, as hex. The layout is then frozen with the rest, and a
-//! layout change moves a line.
-//!
-//! **What holds the freeze honest.** A shape is only as wide as the scenario
-//! that builds it. A key no command reaches leaves no line, so dropping it
-//! would go unnoticed. [`every_declared_key_appears_in_the_shape`] closes that
-//! gap: it walks the name enums of `schema.rs`, and demands a line for every key
-//! and every per-sheet container it declares.
-//!
-//! **What it cannot hold.** A value whose meaning moves under an unchanged key
-//! and an unchanged type leaves the shape identical (`SCHEMA-017`). That half
-//! is the reading belt's, in `schema_reading.rs`, over this same scenario.
-
-use ambre_core::Rgb;
-use ambre_core::crdt::CrdtName;
-use ambre_core::index::Pos;
-use std::collections::BTreeSet;
-
-use crate::message::{
-    BorderStyle, Borders, CellBorder, CellFormat, CellStyle, FilterKind, FilterOp, HAlign,
-    SelectionKind, StylePatch, TrameCommand, VAlign,
-};
-use ambre_core::schema::{migration_peer, step_fingerprint};
-use loro::{ExportMode, LoroDoc, LoroValue};
+//! The shape of a workbook, its frozen copies and its walk.
 
 use crate::logic::TrameState;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{
-    FilterKey, FilterRecord, FrozenKey, MIGRATIONS, PageSetupKey, Root, SCHEMA_VERSION,
-    SheetContainer, SheetRoot, default_sheet,
+    FilterKey, FilterRecord, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer,
+    SheetRoot, default_sheet,
 };
 use crate::logic::styles::StyleRecord;
+use crate::message::{
+    BorderStyle, Borders, CellBorder, CellFormat, CellStyle, FilterKind, FilterOp, HAlign,
+    SelectionKind, StylePatch, TrameCommand, VAlign,
+};
 use crate::{Col, Row};
-
-/// The steps of the schema migrations, checked against what each version froze.
-mod migration;
+use ambre_core::Rgb;
+use ambre_core::crdt::CrdtName;
+use ambre_core::index::Pos;
+use loro::{LoroDoc, LoroValue};
+use std::collections::BTreeSet;
 
 /// The frozen shapes, one section per `SCHEMA_VERSION`.
-const FROZEN: &str = include_str!("../../../schema/shapes.txt");
+const FROZEN: &str = include_str!("../../../../schema/shapes.txt");
 
 /// The frozen scaffolding identities, one section per `SCHEMA_VERSION`.
-const SCAFFOLD: &str = include_str!("../../../schema/scaffold.txt");
+const SCAFFOLD: &str = include_str!("../../../../schema/scaffold.txt");
 
 /// What each migration step writes, one section per `SCHEMA_VERSION`.
-const STEPS: &str = include_str!("../../../schema/migrations.txt");
+pub(super) const STEPS: &str = include_str!("../../../../schema/migrations.txt");
 
 /// The source the key declarations are read from, so the coverage assertion
 /// cannot drift from the module it guards.
-const SCHEMA_SOURCE: &str = include_str!("schema.rs");
+const SCHEMA_SOURCE: &str = include_str!("../schema.rs");
 
 /// The segment a sheet id or a stable id pair collapses to.
-pub(super) const ANY: &str = "*";
+pub(in crate::logic::document) const ANY: &str = "*";
 
 /// The declared `&str` constants that name something other than a schema key,
 /// and so carry no line of their own. `CommitOrigin::Materialize` is a Loro commit
@@ -78,7 +42,7 @@ const NOT_SCHEMA_KEYS: [&str; 1] = ["mat"];
 /// The roots whose keys are schema words rather than data. Every other map is
 /// a dictionary keyed by an id, a sheet name or a user-chosen name, so its
 /// keys collapse to [`ANY`].
-pub(super) fn keys_are_schema_words(root: &str) -> bool {
+pub(in crate::logic::document) fn keys_are_schema_words(root: &str) -> bool {
     Root::parse(root) == Some(Root::Meta)
         || SheetContainer::parse(root).is_some_and(|(family, _)| {
             matches!(
@@ -127,7 +91,7 @@ impl Shape {
 ///
 /// Walking [`SheetRoot::ALL`] rather than listing them is what makes a new
 /// per-sheet container fail the coverage assertion instead of passing unseen.
-pub(super) fn declared_sheet_prefixes() -> Vec<String> {
+pub(in crate::logic::document) fn declared_sheet_prefixes() -> Vec<String> {
     SheetRoot::ALL
         .iter()
         .map(|root| format!("{}_", root.as_str()))
@@ -136,7 +100,7 @@ pub(super) fn declared_sheet_prefixes() -> Vec<String> {
 
 /// Every fixed root and map key the schema declares. The enums are walked
 /// through their `ALL`, and the default sheet id is read from the source.
-pub(super) fn declared_keys() -> Vec<String> {
+pub(in crate::logic::document) fn declared_keys() -> Vec<String> {
     let mut found: Vec<String> = Root::ALL
         .iter()
         .map(|root| root.as_str().to_owned())
@@ -149,7 +113,7 @@ pub(super) fn declared_keys() -> Vec<String> {
 }
 
 /// The name a root is frozen under: a per-sheet container loses its sheet id.
-pub(super) fn canonical_root(name: &str) -> String {
+pub(in crate::logic::document) fn canonical_root(name: &str) -> String {
     match SheetContainer::parse(name) {
         Some((root, _)) => format!("{}_{ANY}", root.as_str()),
         None => name.to_owned(),
@@ -293,7 +257,7 @@ fn frozen_section(version: ambre_core::Version<ambre_core::schema::Schema>) -> O
 }
 
 /// The section of a frozen text that names this version.
-pub(super) fn section_of(
+pub(in crate::logic::document) fn section_of(
     frozen: &str,
     version: ambre_core::Version<ambre_core::schema::Schema>,
 ) -> Option<String> {
@@ -320,7 +284,7 @@ pub(super) fn section_of(
 ///
 /// The declarations are the schema's key vocabulary, and reading them here is
 /// what makes a new key fail the coverage assertion rather than pass unseen.
-pub(super) fn declared_string_consts(source: &str) -> Vec<String> {
+pub(in crate::logic::document) fn declared_string_consts(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     for line in source.lines() {
         let bare = line.trim_start();
@@ -350,7 +314,7 @@ pub(super) fn declared_string_consts(source: &str) -> Vec<String> {
 /// Every per-sheet container written, a second sheet, a named range, a filter
 /// and a styled cell. It is deliberately not a realistic workbook: its job is
 /// width, and the coverage assertion fails when it stops having it.
-pub(super) fn workbook_of_every_key() -> TrameState {
+pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(1));
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(0),
@@ -425,7 +389,7 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     {
         let _ = state
             .doc
-            .get_map(super::schema::Root::HiddenSheets.as_str())
+            .get_map(super::super::schema::Root::HiddenSheets.as_str())
             .insert(two.as_str(), true);
         state.doc.commit();
     }
@@ -436,8 +400,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     // (`TRAME-328`). The scenario writes the middle as the step writes it.
     let _ = state
         .doc
-        .get_map(super::schema::Root::Defaults.as_str())
-        .insert(super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
+        .get_map(super::super::schema::Root::Defaults.as_str())
+        .insert(super::super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
     state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
     state.handle_command(TrameCommand::SetCellText {
@@ -511,7 +475,7 @@ fn the_shape_a_build_writes_is_the_shape_frozen_for_its_version() {
 /// The identity hashes the scaffolding's bytes, so it moves with any of them.
 #[test]
 fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
-    let written = format!("{:016x}\n", super::super::scaffold_identity());
+    let written = format!("{:016x}\n", super::super::super::scaffold_identity());
     assert_eq!(
         section_of(SCAFFOLD, SCHEMA_VERSION).as_deref(),
         Some(written.as_str()),

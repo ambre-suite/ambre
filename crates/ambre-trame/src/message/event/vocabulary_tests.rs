@@ -1,3 +1,4 @@
+use super::super::stats::CellFloat;
 use super::*;
 use crate::message::CellText;
 use ambre_core::Bounded;
@@ -48,7 +49,7 @@ fn a_display_cell_prints_the_length_of_its_text_alone() {
 /// its length in `Debug`, and none of the text.
 #[test]
 fn an_authored_text_prints_its_length_alone() {
-    use super::super::{
+    use super::super::super::{
         CellFormat, ClipboardCell, ClipboardPayload, CondFormatKind, FilterKind, FilterOp,
         SourceForm, TrameCommand, ValidationKind,
     };
