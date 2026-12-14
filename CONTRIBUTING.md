@@ -166,3 +166,60 @@ stale. A new `human-review` row needs no edit here.
 | [`specs/ambre-spec-template.md`](specs/ambre-spec-template.md) | the contract every spec follows, and the grammar of a contract row |
 | [`specs/1-Foundations/ambre-spec-testing.md`](specs/1-Foundations/ambre-spec-testing.md) | how Ambre is verified, and the only place the method lives |
 | [`specs/ambre-roadmap.md`](specs/ambre-roadmap.md) | the only place anything is scheduled, one row per story |
+
+---
+
+## 6. BUILDING AND RUNNING
+
+### Prerequisites
+
+- `rustup`. The first `cargo` command installs the pinned nightly of `rust-toolchain.toml`, with its
+  `wasm32-unknown-unknown` target and `rust-src`. No other toolchain builds Ambre (`ARCH-075`).
+- `trunk` for building and serving the WASM frontend
+- Docker, for the server and the db tier. PostgreSQL, Redis and Garage run from the images
+  `docker-compose.yml` pins, never on the host, whatever version the host offers
+
+### Building
+
+```bash
+# Build all crates
+cargo build --release
+
+# Build the WASM application
+cd crates/ambre-app
+trunk build --release
+```
+
+### Running the Server
+
+```bash
+./run_server.sh
+```
+
+The script runs `just docker-up`, then `cargo run -p ambre-server` against the local stack.
+`just docker-up` starts the Docker daemon when it is down, as in a cloud session, then the backing
+services. It also creates the Garage layout, key and bucket, which `docker compose up -d` alone does
+not. A screenshot of the running application takes the same path: no backing service ever runs on
+the host.
+
+The script sets `DEV_MODE=1` unless the shell sets it, and `.cargo/config.toml` gives the
+addresses, so no `.env` is needed; an optional `.env` overrides them. Outside development mode, the
+server needs its signing seeds, its database address and its object store keys. The server starts
+on `http://localhost:3000`. The frontend is served by `./trunk_serve.sh` (default port `8080`).
+
+The script turns on the `dev-login` feature, the sign-in by a bare name that a development relay
+accepts. No release build carries it (`ZK-045`).
+
+### Running the Tests
+
+```bash
+./run_tests.sh            # lint + native + db + wasm
+./run_tests.sh db         # one tier: all | lint | native | db | wasm
+```
+
+The `justfile` holds the exact command lines CI runs, one recipe per tier. It does nothing else:
+the db tier fails when called through `just` alone, because the recipe does not start the backing
+services. `run_tests.sh` wraps the same recipes and runs `just docker-up` first, then tears them down
+on exit unless `KEEP_SERVICES=1`. The addresses of the services come from `.cargo/config.toml`, so
+no `.env` is necessary; a `.env` overrides them. Use the script locally and `just` to reproduce a
+CI job bit-for-bit.
