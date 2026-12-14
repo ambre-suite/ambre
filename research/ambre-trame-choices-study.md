@@ -7,7 +7,7 @@ rows quote a search excerpt, because the network of the session refused those ho
 says so.
 
 > A working note, and not a specification. It answers the three questions that
-> `specs/audits/product-choices-2026-12-10.md` section 4.2 files under the
+> `audits/product-choices-2026-12-10.md` section 4.2 files under the
 > `A study settles the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
 > The rows it settles cite it.
 

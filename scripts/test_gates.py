@@ -105,6 +105,7 @@ SCRIPTS = {
     "spec_read": TOOL,
     "spec_refs": GATE,
     "spec_shape": GATE,
+    "story": TOOL,
     "template_vocabulary": TOOL,
     "term_drift": TOOL,
     "toolchain_pin": GATE,

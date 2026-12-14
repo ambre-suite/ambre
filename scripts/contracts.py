@@ -1200,7 +1200,7 @@ def declared_findings() -> dict[str, int]:
     the dash is read, so `### H4 / H5 -- ...` declares two findings and the title
     beside them declares none.
     """
-    doc = corpus.read(SPECS / AUDIT)
+    doc = corpus.read(ROOT / AUDIT)
     declaring: list[tuple[int, list[str]]] = []
     for heading in doc.headings:
         if heading.level == 3:

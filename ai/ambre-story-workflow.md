@@ -5,8 +5,10 @@
 
 ## Before the first line
 
-* **Start at the name.** `just spec-context-story "<NAME>"` prints the closure of every row the
-  story lands.
+* **Start at the name.** `just story "<NAME>"` prints the roadmap row and how a story is ticked.
+  Read it instead of the head of `specs/ambre-roadmap.md`.
+* **Then compile the closure.** `just spec-context-story "<NAME>"` prints the closure of every row
+  the story lands.
 * **Read what it prints, and nothing else.** A document the closure leaves out is a document no row
   of this story cites.
 * **Read the documents whole when the closure costs more.** The measure on standard error names

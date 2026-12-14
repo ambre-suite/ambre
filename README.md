@@ -155,7 +155,7 @@ The `specs/` directory is the source of truth for behaviour. Layout:
 | `specs/<app>/features/` | One document per feature, always current: its contract, its model and its whole surface. A feature is the smallest thing a user can name, ship alone and specify end to end. |
 | `specs/Todo/` | Sketches of an application that has not started. None today. |
 | `research/` | Working notes that are not specs: the evidence a design decision rests on, such as the Murmure user research. |
-| [`specs/audits/security-audit.md`](specs/audits/security-audit.md) | Numbered audit findings. A contract row that closes a finding cites it. |
+| `audits/` | Dated audits, beside `specs/` and not under it, so a search of the specs reads none of them. [`security-audit.md`](audits/security-audit.md) holds the numbered findings, and a contract row that closes a finding cites it. |
 
 An application directory holds a schema document, a generated inventory and one document per
 feature. One of those feature documents is the **engine**. It takes what no single feature
