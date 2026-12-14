@@ -197,7 +197,7 @@ last claim, so one member taking back a file never breaks the copy another membe
 
 **Code.**
 
-* `crates/ambre-server/src/s3.rs` -- the three names, the two validators, the signing and the public
+* `crates/ambre-server/src/s3/store.rs` -- the three names, the two validators, the signing and the public
   endpoint;
 * `crates/ambre-server/src/routes/media.rs` -- the two media links, the confirmation and the erase;
 * `crates/ambre-server/src/routes/sync.rs` -- the two snapshot links and the record;

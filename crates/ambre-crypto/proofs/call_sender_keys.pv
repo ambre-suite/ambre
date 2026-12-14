@@ -1,6 +1,6 @@
 (* The sender keys of a call: a ProVerif model (`CALL-142`).
 
-   It models the design that `crates/ambre-crypto/src/call.rs` and
+   It models the design that `crates/ambre-crypto/src/call/chunk.rs` and
    `crates/ambre-sync/src/call.rs` build, as `ambre-spec-call-media.md section 3`
    states it: the signed join, the wrap of a sender key, the ratchet of a join,
    the fresh keys of a removal, and the seal and the open of a chunk.

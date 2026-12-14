@@ -65,7 +65,7 @@ sequence has already moved.
 | `SRV-152` | `POST` | A document with no write for the idle delay MUST have its inline deltas moved into one batch object. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::hot_tail::db_tests::an_idle_tail_moves_whole` -- a tail written a day ago moves whole, and one written since stays | none | verified |
 | `SRV-153` | `FRAME` | Moving deltas into a batch object MUST NOT change their numbers or their bytes. | this spec section 3 | `ambre_server::hot_tail::db_tests::a_move_takes_the_oldest_and_keeps_the_newest` -- the batch holds each number with its bytes unchanged; `ambre_server::hot_tail::tests::a_batch_keeps_each_number_and_frame` -- the encoding round trip; `ambre_server::ws::handler::message::hot_tail_tests::a_replay_reads_the_rows_and_each_batch_once` -- a replay after a move sends the bytes it sent before | none | verified |
 | `SRV-276` | `POST` | The move of an inline delta into its batch object MUST write no index entry. | this spec section 3; `SRV-151` | `ambre_server::hot_tail::db_tests::a_move_is_a_heap_only_update` -- of two hundred inline deltas of 256 bytes, the 136 moved count as 136 heap-only updates in the table statistics, and the tail count past the move reads the 64 kept | none | verified |
-| `SRV-259` | `POST` | Making one accepted delta durable, its move and its trim included, MUST write no more WAL than the ceiling of the delta index row of `ambre-spec-budgets.md section 3`. | this spec section 3; `ambre-spec-budgets.md section 3` | `ambre_server::hot_tail::write_cost::write_cost_short_run` -- 4 000 deltas over four documents of a steady index, the WAL of each step read through `pg_walinspect`, the records of another writer left out (`ambre_server::hot_tail::write_cost::a_record_of_another_writer_is_foreign`), under the ceiling of `scripts/write_cost.py` in the CI `test-db` job (`just write-cost`) | none | verified |
+| `SRV-259` | `POST` | Making one accepted delta durable, its move and its trim included, MUST write no more WAL than the ceiling of the delta index row of `ambre-spec-budgets.md section 3`. | this spec section 3; `ambre-spec-budgets.md section 3` | `ambre_server::hot_tail::write_cost::run::write_cost_short_run` -- 4 000 deltas over four documents of a steady index, the WAL of each step read through `pg_walinspect`, the records of another writer left out (`ambre_server::hot_tail::write_cost::a_record_of_another_writer_is_foreign`), under the ceiling of `scripts/write_cost.py` in the CI `test-db` job (`just write-cost`) | none | verified |
 
 ### 1.4 A history is folded and trimmed
 
@@ -524,9 +524,9 @@ paging: the earlier pages already released the client.
 
 **Code.**
 
-* `crates/ambre-server/src/redis_ops.rs` -- the ordering script and the rebuild;
+* `crates/ambre-server/src/redis_ops/clock.rs` -- the ordering script and the rebuild;
 * `crates/ambre-server/src/redis_ops/pending.rs` -- the queue and the dead-letter list;
-* `crates/ambre-server/src/ws/handler/message.rs` -- the write path;
+* `crates/ambre-server/src/ws/handler/message/handlers.rs` -- the write path;
 * `crates/ambre-server/src/ws/handler/replay.rs` -- the paged replay;
 * `crates/ambre-server/src/s3/flusher.rs` -- the flush, its lock and its front counter;
 * `crates/ambre-server/src/db/deltas.rs` -- the index and the trim;

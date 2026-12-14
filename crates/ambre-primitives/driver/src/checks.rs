@@ -51,28 +51,28 @@ const SFU_SECRETS: &str = "crates/ambre-sfu/src/secrets/";
 /// name it (`ARCH-049`). One file makes the call. A sink of the relay adds the
 /// file of `src/secrets/` that declares it.
 const SINKS: &[(&str, &[&str])] = &[
-    ("present_bearer", &["crates/ambre-sync/src/http.rs"]),
-    ("present_link", &["crates/ambre-sync/src/http.rs"]),
+    ("present_bearer", &["crates/ambre-sync/src/http/rows.rs"]),
+    ("present_link", &["crates/ambre-sync/src/http/rows.rs"]),
     ("present_state", &["crates/ambre-app/src/signin.rs"]),
     ("present_words", &["crates/ambre-app/src/account.rs"]),
     (
         "refresh_key",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/token.rs",
         ],
     ),
     (
         "oidc_state_key",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/token.rs",
         ],
     ),
     (
         "present_stored",
         &[
-            "crates/ambre-server/src/redis_ops.rs",
+            "crates/ambre-server/src/redis_ops/tokens.rs",
             "crates/ambre-server/src/secrets/oidc.rs",
         ],
     ),

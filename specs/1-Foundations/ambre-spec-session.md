@@ -324,7 +324,7 @@ code of its own, so a client renews rather than backs off (`ambre-spec-broadcast
 * `crates/ambre-server/src/jwt.rs` -- the signing key, the claims and the verification;
 * `crates/ambre-server/src/routes/keys.rs` -- the one-shot key write and the re-seal;
 * `crates/ambre-server/src/db/users.rs` -- the address namespace and the reclaim rule;
-* `crates/ambre-sync/src/kept.rs` -- the session the device keeps across a reload.
+* `crates/ambre-sync/src/kept/session.rs` -- the session the device keeps across a reload.
 
 ---
 

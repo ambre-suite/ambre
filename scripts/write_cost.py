@@ -9,7 +9,7 @@ per delta set how many writers a database node holds
 
 **A count of bytes, not a time.** A time on a shared runner moves by tens of
 percent, and the disk sets it. The short run of
-`ambre_server::hot_tail::write_cost::write_cost_short_run` writes the same
+`ambre_server::hot_tail::write_cost::run::write_cost_short_run` writes the same
 statements on every machine instead: unpaced, on one connection, compaction
 every 500 deltas, autovacuum off. It reads the WAL each step wrote through
 `pg_walinspect`, which no disk changes. It prints one line, a JSON object
@@ -65,7 +65,7 @@ CEILING = 1_680
 # is the dearest run plus the margin, rounded up to ten bytes.
 MARGIN = 0.02
 
-TEST = "hot_tail::write_cost::write_cost_short_run"
+TEST = "hot_tail::write_cost::run::write_cost_short_run"
 PREFIX = "WRITE_COST "
 
 # The build of the db tier, so the step reuses what `just test-db` compiled.

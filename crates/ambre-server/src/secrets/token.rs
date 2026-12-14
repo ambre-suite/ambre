@@ -21,7 +21,7 @@ pub fn decode_access<C: DeserializeOwned>(
 
 /// Lends the store key of a refresh-token record, `refresh:{SHA-256 of the
 /// token}`, to `send`, the one store call that takes it. Named in
-/// `src/redis_ops.rs` alone (`ARCH-049`).
+/// `src/redis_ops/tokens.rs` alone (`ARCH-049`).
 pub fn refresh_key<R>(token: &Credential<RefreshToken>, send: impl FnOnce(&str) -> R) -> R {
     // The hash, not the token: a copy of the store holds no token that signs
     // anyone in (`SRV-267`, audit `N10`).

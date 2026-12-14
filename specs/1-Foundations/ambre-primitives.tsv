@@ -140,64 +140,64 @@ ambre-client-core | src/export_file.rs | crate::export_file | is_deceptive_chara
 ambre-client-core | src/export_file.rs | crate::export_file | clean_stem() | ret | String	free-text	the user title the name is cleaned from
 ambre-client-core | src/export_file.rs | crate::export_file | clean_stem(text) | param | &str	free-text	the user title the name is cleaned from
 ambre-client-core | src/export_file.rs | crate::export_file | ExportFilename.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-client-core | src/locale.rs | crate::locale | <MonthDay as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-client-core | src/locale.rs | crate::locale | Affix.prefix | field | &'static str	local	the text CLDR writes before the digits of an amount, read by currency() alone
-ambre-client-core | src/locale.rs | crate::locale | Affix.suffix | field | &'static str	local	the text CLDR writes after the digits of an amount, read by currency() alone
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames.days | field | [&'static str;7]	free-text	the day names of one language, as CLDR spells them for a reader
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames.months | field | [&'static str;12]	free-text	the month names of one language, as CLDR spells them for a reader
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames::month() | ret | &'static str	free-text	a month name a reader reads, as CLDR spells it
-ambre-client-core | src/locale.rs | crate::locale | CalendarNames::weekday() | ret | &'static str	free-text	a day name a reader reads, as CLDR spells it
-ambre-client-core | src/locale.rs | crate::locale | Digits.exponent | field | &'a str	local	the exponent of one number text as written, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.fraction | field | Option<&'a str>	local	the fraction digits of one number text, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.sign | field | &'a str	local	the sign of one number text as written, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits.whole | field | String	local	the whole digits of one number text, group marks dropped, joined back by join()
-ambre-client-core | src/locale.rs | crate::locale | Digits<'_>::join() | ret | String	local	the canonical number text the parts spell, read by canonical() and in_forms()
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::as_str() | ret | Option<&str>	newtype-inner	the tag as written, the representation the meta register stores
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::from_register(text) | param | Option<&str>	newtype-inner	the text the meta register holds, parsed into Self at once; malformed reads as none
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::is_none() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::parse(text) | param | &str	newtype-inner	the text a picker or a register spells, parsed into Self at once
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.decimal | field | char	local	CLDR's decimal mark of one locale, read through NumberForms alone
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.group | field | char	local	CLDR's group mark of one locale, read through NumberForms alone
-ambre-client-core | src/locale.rs | crate::locale | LocaleData.tag | field | &'static str	local	the lowercased tag a record answers to, compared by NumberForms::of alone
-ambre-client-core | src/locale.rs | crate::locale | LongPart::Text.0 | field | &'static str	newtype-inner	the literal text of a CLDR long date pattern, written as it stands
-ambre-client-core | src/locale.rs | crate::locale | NO_BREAK_SPACES | const | [char;2]	generic	the two no-break spaces a CLDR group mark may be, which a typed space stands for
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::canonical() | ret | Option<String>	free-text	the canonical number text a cell stores, or none for a text that is no number
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::canonical(typed) | param | &str	free-text	what a reader typed in a cell
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency() | ret | String	free-text	an amount as a reader reads it, with its symbol
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency(amount) | param | &str	free-text	an amount already in the locale's marks, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::currency(symbol) | param | &str	free-text	the currency symbol a format prints
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::in_forms() | ret | Option<String>	local	the canonical number text, read by canonical() alone
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::in_forms(typed) | param | &str	local	what a reader typed, already trimmed by canonical(), its one caller
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::is_neutral() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::localize() | ret | String	free-text	a number as a reader reads it, in the locale's marks
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::localize(canonical) | param | &str	free-text	the text a cell shows before its marks; a word passes through unchanged
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::long_date() | ret | String	free-text	a date in words, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::numeric_date() | ret | String	free-text	a date in digits, as a reader reads it
-ambre-client-core | src/locale.rs | crate::locale | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
-ambre-client-core | src/locale.rs | crate::locale | Parts.exponent | field | &'a str	local	the exponent of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts.fraction | field | Option<&'a str>	local	the fraction of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts.sign | field | &'a str	local	the sign of one number text as written
-ambre-client-core | src/locale.rs | crate::locale | Parts.whole | field | &'a str	local	the whole part of one number text as written, checked by its caller
-ambre-client-core | src/locale.rs | crate::locale | Parts<'a>::of(decimal) | param | char	local	the decimal mark the text is cut at: the point, or the locale's
-ambre-client-core | src/locale.rs | crate::locale | Parts<'a>::of(text) | param | &'a str	local	the number text cut into its parts
-ambre-client-core | src/locale.rs | crate::locale | ReaderLocale::shows_another() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | SYMBOL | const | &str	generic	the CLDR currency placeholder an affix carries, replaced by the format's symbol
-ambre-client-core | src/locale.rs | crate::locale | ShortDate.mark | field | char	local	CLDR's mark between the parts of a numeric date, read by numeric_date() alone
-ambre-client-core | src/locale.rs | crate::locale | TYPOGRAPHIC_APOSTROPHE | const | char	generic	the apostrophe a reader may type where CLDR groups with the ASCII one
-ambre-client-core | src/locale.rs | crate::locale | group_digits() | ret | String	local	the digits with their group marks, read by localize() alone
-ambre-client-core | src/locale.rs | crate::locale | group_digits(digits) | param | &str	local	the whole digits of one canonical number
-ambre-client-core | src/locale.rs | crate::locale | group_digits(mark) | param | char	local	the group mark of the locale
-ambre-client-core | src/locale.rs | crate::locale | is_group_mark() | ret | bool	generic	predicate
-ambre-client-core | src/locale.rs | crate::locale | is_group_mark(c) | param | char	local	one character a reader typed
-ambre-client-core | src/locale.rs | crate::locale | region_subtag() | ret | Option<String>	local	the lowercased region of a tag, compared with a record by NumberForms::of alone
-ambre-client-core | src/locale.rs | crate::locale | split_canonical(text) | param | &str	local	a number text, cut and checked here
-ambre-client-core | src/locale.rs | crate::locale | ungroup() | ret | Option<String>	local	the whole digits with the group marks dropped, read by in_forms() alone
-ambre-client-core | src/locale.rs | crate::locale | ungroup(whole) | param | &str	local	the whole part of a typed number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | <MonthDay as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Affix.prefix | field | &'static str	local	the text CLDR writes before the digits of an amount, read by currency() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Affix.suffix | field | &'static str	local	the text CLDR writes after the digits of an amount, read by currency() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames.days | field | [&'static str;7]	free-text	the day names of one language, as CLDR spells them for a reader
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames.months | field | [&'static str;12]	free-text	the month names of one language, as CLDR spells them for a reader
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames::month() | ret | &'static str	free-text	a month name a reader reads, as CLDR spells it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | CalendarNames::weekday() | ret | &'static str	free-text	a day name a reader reads, as CLDR spells it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.exponent | field | &'a str	local	the exponent of one number text as written, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.fraction | field | Option<&'a str>	local	the fraction digits of one number text, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.sign | field | &'a str	local	the sign of one number text as written, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits.whole | field | String	local	the whole digits of one number text, group marks dropped, joined back by join()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Digits<'_>::join() | ret | String	local	the canonical number text the parts spell, read by canonical() and in_forms()
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::as_str() | ret | Option<&str>	newtype-inner	the tag as written, the representation the meta register stores
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::from_register(text) | param | Option<&str>	newtype-inner	the text the meta register holds, parsed into Self at once; malformed reads as none
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::is_none() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::parse(text) | param | &str	newtype-inner	the text a picker or a register spells, parsed into Self at once
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.decimal | field | char	local	CLDR's decimal mark of one locale, read through NumberForms alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.group | field | char	local	CLDR's group mark of one locale, read through NumberForms alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LocaleData.tag | field | &'static str	local	the lowercased tag a record answers to, compared by NumberForms::of alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LongPart::Text.0 | field | &'static str	newtype-inner	the literal text of a CLDR long date pattern, written as it stands
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NO_BREAK_SPACES | const | [char;2]	generic	the two no-break spaces a CLDR group mark may be, which a typed space stands for
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::canonical() | ret | Option<String>	free-text	the canonical number text a cell stores, or none for a text that is no number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::canonical(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency() | ret | String	free-text	an amount as a reader reads it, with its symbol
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency(amount) | param | &str	free-text	an amount already in the locale's marks, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::currency(symbol) | param | &str	free-text	the currency symbol a format prints
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::in_forms() | ret | Option<String>	local	the canonical number text, read by canonical() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::in_forms(typed) | param | &str	local	what a reader typed, already trimmed by canonical(), its one caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::is_neutral() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::localize() | ret | String	free-text	a number as a reader reads it, in the locale's marks
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::localize(canonical) | param | &str	free-text	the text a cell shows before its marks; a word passes through unchanged
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::long_date() | ret | String	free-text	a date in words, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::numeric_date() | ret | String	free-text	a date in digits, as a reader reads it
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.exponent | field | &'a str	local	the exponent of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.fraction | field | Option<&'a str>	local	the fraction of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.sign | field | &'a str	local	the sign of one number text as written
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.whole | field | &'a str	local	the whole part of one number text as written, checked by its caller
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts<'a>::of(decimal) | param | char	local	the decimal mark the text is cut at: the point, or the locale's
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts<'a>::of(text) | param | &'a str	local	the number text cut into its parts
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ReaderLocale::shows_another() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | SYMBOL | const | &str	generic	the CLDR currency placeholder an affix carries, replaced by the format's symbol
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ShortDate.mark | field | char	local	CLDR's mark between the parts of a numeric date, read by numeric_date() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | TYPOGRAPHIC_APOSTROPHE | const | char	generic	the apostrophe a reader may type where CLDR groups with the ASCII one
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits() | ret | String	local	the digits with their group marks, read by localize() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits(digits) | param | &str	local	the whole digits of one canonical number
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | group_digits(mark) | param | char	local	the group mark of the locale
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | is_group_mark() | ret | bool	generic	predicate
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | is_group_mark(c) | param | char	local	one character a reader typed
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | region_subtag() | ret | Option<String>	local	the lowercased region of a tag, compared with a record by NumberForms::of alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | split_canonical(text) | param | &str	local	a number text, cut and checked here
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ungroup() | ret | Option<String>	local	the whole digits with the group marks dropped, read by in_forms() alone
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | ungroup(whole) | param | &str	local	the whole part of a typed number
 ambre-docx | src/error.rs | crate::error | DocxError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
-ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
-ambre-client-core | src/locale.rs | crate::locale | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
@@ -1234,22 +1234,22 @@ ambre-crypto | src/hash.rs | crate::hash | HASH_LEN | const | usize	generic	gene
 ambre-crypto | src/hash.rs | crate::hash | SNAPSHOT_DIGEST_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | prefix() | ret | [u8;N]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | prefix(digest) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | EXCH_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | FILE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | FileKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | KEY_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | SEED_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | SEED_V1_LEN | const | usize	generic	crate-internal length of the versioned sealed-seed layout, which open_from_storage matches a length against; Encoded<WrappedMasterKey>::LENGTHS holds the same two lengths for other crates
-ambre-crypto | src/keys.rs | crate::keys | SeedVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a sealed seed
-ambre-crypto | src/keys.rs | crate::keys | SeedVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a sealed seed a fieldless enum reads its version from
-ambre-crypto | src/keys.rs | crate::keys | MasterSeed::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | SIGN_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | STORE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | StoreKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | derive32(domain) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | derive32(seed) | param | &[u8;32]	foreign-api	the seed bytes the Blake2b512 hasher absorbs; each caller passes a typed seed's bytes
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | EXCH_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FILE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FileKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | KEY_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | SEED_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | SEED_V1_LEN | const | usize	generic	crate-internal length of the versioned sealed-seed layout, which open_from_storage matches a length against; Encoded<WrappedMasterKey>::LENGTHS holds the same two lengths for other crates
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | SeedVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a sealed seed
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | SeedVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a sealed seed a fieldless enum reads its version from
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | MasterSeed::from_array(bytes) | param | [u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | SIGN_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreKey::as_bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32(domain) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32(seed) | param | &[u8;32]	foreign-api	the seed bytes the Blake2b512 hasher absorbs; each caller passes a typed seed's bytes
 ambre-crypto | src/passphrase.rs | crate::passphrase | USER_KEY_LEN | const | usize	generic	generic byte/text API or codec
 ambre-crypto | src/passphrase.rs | crate::passphrase | argon2id(salt) | param | &[u8]	generic	private Argon2id kernel over the bytes of either salt type; derive_user_key and FileKey::from_passphrase name the type
 ambre-crypto | src/peer.rs | crate::peer | ENTRY_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
@@ -1262,27 +1262,28 @@ ambre-crypto | src/signature.rs | crate::signature | message() | ret | Vec<u8>	g
 ambre-crypto | src/signature.rs | crate::signature | push_framed(field) | param | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/signature.rs | crate::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic byte/text API or codec
 ambre-crypto | src/call/join.rs | crate::call::join | <JoinTranscript as Transcript>::covered_bytes() | ret | &[u8]	newtype-inner	the bytes one join signature covers, through the door the signer and the verifier take
-ambre-crypto | src/call.rs | crate::call | <Openers as ambre_core::CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds
-ambre-crypto | src/call.rs | crate::call | AUDIO_BODY_LEN | const | usize	generic	module-private length of the padded body of a sealed audio chunk, a fixed field of the chunk format; other crates read AUDIO_CHUNK_SIZE
-ambre-crypto | src/call.rs | crate::call | AUDIO_CLEAR_CAP | const | usize	generic	module-private length of the largest clear audio chunk the fixed body holds; other crates read AUDIO_CHUNK_SIZE
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | <Openers as ambre_core::CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | AUDIO_BODY_LEN | const | usize	generic	module-private length of the padded body of a sealed audio chunk, a fixed field of the chunk format; other crates read AUDIO_CHUNK_SIZE
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | AUDIO_CLEAR_CAP | const | usize	generic	module-private length of the largest clear audio chunk the fixed body holds; other crates read AUDIO_CHUNK_SIZE
 ambre-core | src/call.rs | crate::call | CHUNK_CONFIG_BYTE | const | u8	generic	the config byte of the RFC 9605 header, a constant of the chunk format the seal writes and the SFU reads
-ambre-crypto | src/call.rs | crate::call | ChunkKey.0 | field | Secret<([u8;32],[u8;SALT_LEN])>	newtype-inner	newtype field: the key and the salt RFC 9605 derives for one key identifier, wiped on drop
-ambre-crypto | src/call.rs | crate::call | ChunkKey::nonce() | ret | chacha20poly1305::Nonce	foreign-api	the nonce type the in-place encrypt and decrypt of ChaCha20Poly1305 take, built for that one call
-ambre-crypto | src/call.rs | crate::call | HEADER_LEN | const | usize	generic	module-private length of the fixed header of a chunk, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | JOIN_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the signed transcript of a join
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ChunkKey.0 | field | Secret<([u8;32],[u8;SALT_LEN])>	newtype-inner	newtype field: the key and the salt RFC 9605 derives for one key identifier, wiped on drop
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ChunkKey::nonce() | ret | chacha20poly1305::Nonce	foreign-api	the nonce type the in-place encrypt and decrypt of ChaCha20Poly1305 take, built for that one call
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | HEADER_LEN | const | usize	generic	module-private length of the fixed header of a chunk, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | JOIN_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the signed transcript of a join
 ambre-crypto | src/call/join.rs | crate::call::join | JoinTranscript.0 | field | Vec<u8>	newtype-inner	the bytes one join signature covers
-ambre-crypto | src/call.rs | crate::call | RATCHET_LABEL | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF
-ambre-crypto | src/call.rs | crate::call | ReplayWindow.seen | field | u128	local	the bitmap of the counters a window saw below its highest; only the impl of ReplayWindow, a private struct, reads or writes it
-ambre-crypto | src/call.rs | crate::call | ReplayWindow::admits() | ret | bool	generic	predicate result
-ambre-crypto | src/call.rs | crate::call | SALT_LEN | const | usize	generic	module-private length of the [u8;N] salt and nonce of ChaCha20-Poly1305, for the layout this module derives itself
-ambre-crypto | src/call.rs | crate::call | SUITE | const | u16	generic	the cipher suite number RFC 9605 feeds the key schedule, a constant of the chunk format
-ambre-crypto | src/call.rs | crate::call | SenderKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/call.rs | crate::call | SenderKey::bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/call.rs | crate::call | TAG_LEN | const | usize	generic	module-private length of the Poly1305 tag, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | WRAP_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF and to the AEAD of a wrap
-ambre-crypto | src/call.rs | crate::call | expand_32() | ret | Secret<[u8;32]>	generic	HKDF output in a Secret; each caller wraps it in its typed key
-ambre-crypto | src/call.rs | crate::call | expand_32(ikm) | param | &[u8]	foreign-api	the input key bytes Hkdf::new takes; each caller passes a typed key's bytes
-ambre-crypto | src/call.rs | crate::call | expand_32(info) | param | &[u8]	generic	generic byte API of HKDF: the label each caller builds
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | RATCHET_LABEL | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ReplayWindow.seen | field | u128	local	the bitmap of the counters a window saw below its highest; only the impl of ReplayWindow, a private struct, reads or writes it
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ReplayWindow::admits() | ret | bool	generic	predicate result
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SALT_LEN | const | usize	generic	module-private length of the [u8;N] salt and nonce of ChaCha20-Poly1305, for the layout this module derives itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SUITE | const | u16	generic	the cipher suite number RFC 9605 feeds the key schedule, a constant of the chunk format
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SenderKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SenderKey::bytes() | ret | &[u8;32]	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SenderKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype constructor: the key a handoff or a wrap opened, already in its Secret; a tuple field stays private to its file, so the two doors of call/ that read a key back build it through this
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | TAG_LEN | const | usize	generic	module-private length of the Poly1305 tag, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to HKDF and to the AEAD of a wrap
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32() | ret | Secret<[u8;32]>	generic	HKDF output in a Secret; each caller wraps it in its typed key
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32(ikm) | param | &[u8]	foreign-api	the input key bytes Hkdf::new takes; each caller passes a typed key's bytes
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | expand_32(info) | param | &[u8]	generic	generic byte API of HKDF: the label each caller builds
 ambre-draw | src/consumed.rs | crate::consumed | Consumed::is_yes() | ret | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-draw | src/consumed.rs | crate::consumed | Consumed::yes_if(taken) | param | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-draw | src/face.rs | crate::face | FaceRegistry::holds() | ret | bool	generic	predicate result: whether a handle is the copy the registry holds
@@ -2048,7 +2049,7 @@ ambre-server | src/error.rs | crate::error | FaultText::redacted(text) | param |
 ambre-server | src/error.rs | crate::error | ErrorBody.message | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | ErrorBody::json(message) | param | impl Into<String>	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | Resource::as_str() | ret | &'static str	free-text	the words a refusal message names the resource by
-ambre-server | src/hot_tail.rs | crate::hot_tail | past_watermark() | ret | bool	generic	predicate result
+ambre-server | src/hot_tail/batch.rs | crate::hot_tail::batch | past_watermark() | ret | bool	generic	predicate result
 ambre-server | src/main.rs | crate | build_cors(allowed) | param | &str	generic	the configured list of allowed origins, before parse_cors_origins reads it into header values
 ambre-server | src/main.rs | crate | parse_cors_origins(allowed) | param | &str	generic	the configured list of allowed origins, the input of its parse into header values
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | Peer::forwarded(entry) | param | &str	generic	one X-Forwarded-For entry before its parse: an address, or a socket address whose port is dropped
@@ -2063,21 +2064,21 @@ ambre-server | src/payload.rs | crate::payload | StoredPayload.0 | field | Vec<u
 ambre-server | src/payload.rs | crate::payload | StoredPayload::expose_bytes() | ret | &[u8]	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/payload.rs | crate::payload | StoredPayload::len() | ret | usize	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/payload.rs | crate::payload | StoredPayload::new(bytes) | param | Vec<u8>	newtype-inner	newtype inner, accessor or constructor
-ambre-server | src/redis_ops.rs | crate::redis_ops | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken.0 | field | String	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
-ambre-server | src/redis_ops.rs | crate::redis_ops | REHYDRATE_CLOCK_LUA | const | &str	free-text	Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | ROTATION_OWED | const | &str	generic	refusal word shared with the Lua script text
-ambre-server | src/redis_ops.rs | crate::redis_ops | SEGMENT_LOCKED | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | REHYDRATE_CLOCK_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | ROTATION_OWED | const | &str	generic	refusal word shared with the Lua script text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | SEGMENT_LOCKED | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | StoreVersion.major | field | u16	generic	version component, compared as a pair
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | StoreVersion.minor | field | u16	generic	version component, compared as a pair
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | check_store_version(info) | param | &str	generic	parses a store reply text
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | primary_servers(nodes) | param | &str	generic	parses a store reply text, the CLUSTER NODES reply
-ambre-server | src/redis_ops.rs | crate::redis_ops | claim_snapshot_ask() | ret | Result<bool,AppError>	generic	predicate result
-ambre-server | src/redis_ops.rs | crate::redis_ops | clock_refusal(error) | param | &str	generic	parses a store error text
-ambre-server | src/redis_ops.rs | crate::redis_ops | clock_state_is_cold() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | claim_snapshot_ask() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | clock_refusal(error) | param | &str	generic	parses a store error text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | clock_state_is_cold() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_presence_update::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_session_close() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | doc_session_close::LUA | const | &str	foreign-api	Lua script text sent to Redis
@@ -2089,12 +2090,12 @@ ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | mark_d
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | mirror_rotation_owed::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/store_version.rs | crate::redis_ops::store_version | parse_store_version(info) | param | &str	generic	parses a store reply text
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | purge_document_state::LUA | const | &str	foreign-api	Lua script text sent to Redis
-ambre-server | src/redis_ops.rs | crate::redis_ops | refresh_claim() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | refresh_claim() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | release_flush_lock::LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | seal_folded() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/documents.rs | crate::redis_ops::documents | seal_folded::LUA | const | &str	foreign-api	Lua script text sent to Redis
-ambre-server | src/redis_ops.rs | crate::redis_ops | store_refusal(error) | param | &str	generic	parses a store error text
-ambre-server | src/redis_ops.rs | crate::redis_ops | store_refusal(what) | param | &str	free-text	context label
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | store_refusal(error) | param | &str	generic	parses a store error text
+ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | store_refusal(what) | param | &str	free-text	context label
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | try_acquire_flush_lock() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | ACQUIRE_LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_callback(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
@@ -2108,10 +2109,10 @@ ambre-server | src/routes/share.rs | crate::routes::share | space_admin_of_publi
 ambre-server | src/s3/flusher.rs | crate::s3::flusher | <S3Sink<'_> as DrainSink>::store() | ret | Result<(),String>	free-text	retryable error text, as the private DrainSink::store declares it
 ambre-server | src/s3/flusher.rs | crate::s3::flusher | DrainSink::store() | ret | impl Future<Output=Result<(),String>>+Send	free-text	retryable error text of a private trait
 ambre-server | src/supervise.rs | crate::supervise | contained(task) | param | &'static str	free-text	task label for logs
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | ClockFences::holds() | ret | bool	generic	predicate result
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | ClockFences::holds() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/access.rs | crate::ws::handler::access | membership_still_valid() | ret | bool	generic	predicate result
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | refuse(detail) | param | &str	free-text	refusal detail
-ambre-server | src/ws/handler/message.rs | crate::ws::handler::message | refuse_delta(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse_delta(detail) | param | &str	free-text	refusal detail
 ambre-server | src/ws/handler/state.rs | crate::ws::handler::state | WsConnectionState::watches_channel() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(field) | param | &[u8]	generic	generic codec/parser/bytes API
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic codec/parser/bytes API
@@ -2148,7 +2149,7 @@ ambre-sync | src/http/url.rs | crate::http::url | <Url<RoutePath> as From<String
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::Unreadable.reason | field | String	free-text	error message text
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::is() | ret | bool	generic	predicate
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::is_conflict() | ret | bool	generic	predicate
-ambre-sync | src/http.rs | crate::http | MasterKeyResponse::setup_owed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/http/rows.rs | crate::http::rows | MasterKeyResponse::setup_owed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | Method::as_str() | ret | &'static str	free-text	the method word an HTTP error message names; the request takes gloo_net's own Method
 ambre-sync | src/http/url.rs | crate::http::url | QueryKey::as_str() | ret | &'static str	newtype-inner	the parameter name of a closed-set key, as the query string spells it
 ambre-sync | src/http/failure.rs | crate::http::failure | Reported::at(step) | param | &str	free-text	error message text
@@ -2166,58 +2167,58 @@ ambre-sync | src/lifecycle.rs | crate::lifecycle | Lifecycle::closed(jitter) | p
 ambre-sync | src/light.rs | crate::light | LightSubscription.replays | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/light.rs | crate::light | SyncState::count_light() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/light.rs | crate::light | resumes() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Held.present | field | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | LinkSigners::signs() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log.anchored | field | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held.present | field | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LinkSigners::signs() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log.anchored | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::allows() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::vouches() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::vouches() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | allowed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | proves() | ret | bool	generic	predicate: does the entry prove the head against the members a walk holds
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::proves_past() | ret | bool	generic	predicate: does a head past the log carry an entry an allowed member signed
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::extends() | ret | bool	generic	predicate: does the log pass through the head of an earlier log
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::proves_past() | ret | bool	generic	predicate: does a head past the log carry an entry an allowed member signed
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::extends() | ret | bool	generic	predicate: does the log pass through the head of an earlier log
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | allowed(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::allows(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::creates() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | WriterSpan::covers() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Confirmers::admits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::grows_into() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | no_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | public_channel_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | no_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | public_channel_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | signed_by() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::holds() | ret | bool	generic	predicate: does the served log pass through the head
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::walked_through() | ret | bool	generic	predicate: does the valid walk pass through the head
-ambre-sync | src/membership_log.rs | crate::membership_log | SpaceWord::admits_joiner() | ret | bool	generic	predicate: does the space hold the joiner present under the keys the self-join names
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::holds() | ret | bool	generic	predicate: does the served log pass through the head
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::walked_through() | ret | bool	generic	predicate: does the valid walk pass through the head
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::admits_joiner() | ret | bool	generic	predicate: does the space hold the joiner present under the keys the self-join names
 ambre-sync | src/mock_relay.rs | crate::mock_relay | MockBlindRelay::handle_message() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | LINK_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | MAX_DECOMPRESS_RATIO | const | usize	math	a scalar multiplier: decompressed bytes allowed per compressed byte, a factor of the bomb bound
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | MAX_DECOMPRESS_RATIO | const | usize	math	a scalar multiplier: decompressed bytes allowed per compressed byte, a factor of the bomb bound
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | MEDIA_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | NAME_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | PipelineError::UnknownLayout.0 | field | u8	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | PipelineError::UnknownVersion.0 | field | u8	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | PipelineError::UnknownLayout.0 | field | u8	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | PipelineError::UnknownVersion.0 | field | u8	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/frame.rs | crate::pipeline::frame | SealedBlob.0 | field | Vec<u8>	newtype-inner	newtype field, constructor or accessor
 ambre-sync | src/pipeline/frame.rs | crate::pipeline::frame | SealedBlob::len() | ret | usize	newtype-inner	newtype field, constructor or accessor
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | check_layout(bytes) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | compress(data) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress(body) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress_zstd_bounded() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress_zstd_bounded(body) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | OpenedPayload.0 | field | Vec<u8>	newtype-inner	the opened and decompressed plaintext, moved without a copy into the payload role its caller names
-ambre-sync | src/pipeline.rs | crate::pipeline | seal_payload(payload) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | split_frame(body) | param | &[u8]	generic	generic byte/text API or codec: an update frame read in place before it is wiped
-ambre-sync | src/pipeline.rs | crate::pipeline | CompressionVersion::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | CompressionVersion::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | SummaryMarker::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | SummaryMarker::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | compress() | ret | (CompressionVersion,Vec<u8>)	generic	bytes of a codec: the plaintext body after its scheme
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame.0 | field | Vec<u8>	newtype-inner	UpdateFrame newtype: the framed update plaintext
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame::as_bytes() | ret | &[u8]	newtype-inner	UpdateFrame newtype, read by the seal
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame::into_bytes() | ret | Vec<u8>	newtype-inner	UpdateFrame newtype, handed back to a fuzz target
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | compress(data) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress_zstd_bounded() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress_zstd_bounded(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | OpenedPayload.0 | field | Vec<u8>	newtype-inner	the opened and decompressed plaintext, moved without a copy into the payload role its caller names
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_payload(payload) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | split_frame(body) | param | &[u8]	generic	generic byte/text API or codec: an update frame read in place before it is wiped
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | SummaryMarker::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | SummaryMarker::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | compress() | ret | (CompressionVersion,Vec<u8>)	generic	bytes of a codec: the plaintext body after its scheme
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame.0 | field | Vec<u8>	newtype-inner	UpdateFrame newtype: the framed update plaintext
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::as_bytes() | ret | &[u8]	newtype-inner	UpdateFrame newtype, read by the seal
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::into_bytes() | ret | Vec<u8>	newtype-inner	UpdateFrame newtype, handed back to a fuzz target
 ambre-sync | src/rekey.rs | crate::rekey | Rekey.refused | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::delta_refused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::hold() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -2229,9 +2230,9 @@ ambre-sync | src/rekey.rs | crate::rekey | Rekey::settled() | ret | bool	generic
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | SyncState::check_held_snapshot() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | SyncState::named_key_holds() | ret | Result<(),(OpenFailure,String)>	free-text	free text: message, label, name or report
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | SyncState::opened_from_members() | ret | Result<OpenedMembers,(OpenFailure,String)>	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
@@ -3028,18 +3029,18 @@ ambre-crypto | src/ecdh.rs | crate::ecdh | SharedSecret.0 | field | Secret<[u8;3
 ambre-crypto | src/ecdh.rs | crate::ecdh | WRAP_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a key wrap
 ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a key wrap a fieldless enum reads its version from
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | DocumentKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | FileKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | MasterSeed.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | StoreKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/keys.rs | crate::keys | derive32() | ret | Secret<[u8;32]>	generic	BLAKE2b output in a Secret; each caller wraps it in its typed key
-ambre-crypto | src/keys.rs | crate::keys | key_of() | ret | Option<Secret<[u8;32]>>	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | key_of(bytes) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys.rs | crate::keys | split_anchored(plain) | param | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | PHRASE_WORDS | const | usize	local	module-private count of the words of a recovery phrase, which bounds one loop and is compared with the word count of the phrase read back
-ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | WORD_BITS | const | usize	local	module-private shift width of the BIP39 codec: the bits one word carries, as the list holds 2^11 words
-ambre-crypto | src/keys/recovery.rs | crate::keys::recovery | WORD_LIST | const | &str	generic	the BIP39 English word list, the table of the codec between seed bits and words; a data file that recovery_words and from_recovery_words alone read
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FileKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | MasterSeed.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | derive32() | ret | Secret<[u8;32]>	generic	BLAKE2b output in a Secret; each caller wraps it in its typed key
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | key_of() | ret | Option<Secret<[u8;32]>>	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | key_of(bytes) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | split_anchored(plain) | param | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | PHRASE_WORDS | const | usize	local	module-private count of the words of a recovery phrase, which bounds one loop and is compared with the word count of the phrase read back
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_BITS | const | usize	local	module-private shift width of the BIP39 codec: the bits one word carries, as the list holds 2^11 words
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_LIST | const | &str	generic	the BIP39 English word list, the table of the codec between seed bits and words; a data file that recovery_words and from_recovery_words alone read
 ambre-crypto | src/passphrase.rs | crate::passphrase | UserKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/passphrase.rs | crate::passphrase | argon2id() | ret | Result<Secret<[u8;USER_KEY_LEN]>,CryptoError>	generic	Argon2id output in a Secret; its one caller wraps it in UserKey
 ambre-crypto | src/passphrase.rs | crate::passphrase | SealingKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field: the sealing key a chosen passphrase derives, as UserKey holds the unlock key
@@ -3074,8 +3075,8 @@ ambre-server | src/secrets/seed.rs | crate::secrets::seed | SeedText.0 | field |
 ambre-server | src/secrets/seed.rs | crate::secrets::seed | SeedText::new(text) | param | String	newtype-inner	the JWT_SIGNING_SEED text the newtype wraps
 ambre-server | src/secrets/token.rs | crate::secrets::token | oidc_state_key(send) | param | impl FnOnce(&str)->R	generic	lends the Redis key of a sign-in state to the one Redis call that takes it (ARCH-049)
 ambre-server | src/secrets/token.rs | crate::secrets::token | refresh_key(send) | param | impl FnOnce(&str)->R	generic	lends the Redis key of a refresh token to the one Redis call that takes it (ARCH-049)
-ambre-sync | src/http.rs | crate::http | ShownTarget.0 | field | String	newtype-inner	the address an error shows, with no signed query
-ambre-sync | src/http.rs | crate::http | Target::open(send) | param | impl FnOnce(&str)->R	generic	lends the full address to the one foreign call that fetches it
+ambre-sync | src/http/rows.rs | crate::http::rows | ShownTarget.0 | field | String	newtype-inner	the address an error shows, with no signed query
+ambre-sync | src/http/rows.rs | crate::http::rows | Target::open(send) | param | impl FnOnce(&str)->R	generic	lends the full address to the one foreign call that fetches it
 ambre-sync | src/http/url.rs | crate::http::url | Url.text | field | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<K>::as_str() | ret | &str	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<K>::at(text) | param | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
@@ -3399,10 +3400,10 @@ ambre-server | src/redis_keys.rs | crate::redis_keys | <SnapshotAsked as Slot>::
 ambre-server | src/redis_keys.rs | crate::redis_keys | <DocKey<S> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-server | src/redis_keys.rs | crate::redis_keys | DocKey.text | field | String	newtype-inner	the key text DocKey wraps, doc:{id}:{slot}
 ambre-server | src/redis_keys.rs | crate::redis_keys | DocKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
-ambre-server | src/s3.rs | crate::s3 | <StoreText<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-server | src/s3.rs | crate::s3 | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
-ambre-server | src/s3.rs | crate::s3 | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
-ambre-server | src/s3.rs | crate::s3 | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
+ambre-server | src/s3/store.rs | crate::s3::store | <StoreText<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
+ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
 ambre-server | src/state.rs | crate::state | limit_from_env(value) | param | u64	generic	the 64-bit value an environment variable parses to, refused past 32 bits
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevelCode as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes
@@ -3440,7 +3441,7 @@ ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::from_bytes(bytes) | para
 ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::new(text) | param | impl Into<String>	newtype-inner	Opaque newtype, a text the code carries and reads none of
 ambre-core | src/refused.rs | crate::refused | <Refused<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/refused.rs | crate::refused | Refused<K>::as_str() | ret | &str	generic	the refused text the error echoes
-ambre-sync | src/channels.rs | crate::channels | SyncState::space_on_its_way() | ret | bool	generic	predicate result: whether a space is open here and not on the relay yet
+ambre-sync | src/channels/open.rs | crate::channels::open | SyncState::space_on_its_way() | ret | bool	generic	predicate result: whether a space is open here and not on the relay yet
 ambre-prose-form | src/kinds.rs | crate::kinds | <CodeLang as Rule>::admit() | ret | Result<String,EmptyCodeLang>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose-form | src/kinds.rs | crate::kinds | <CodeLang as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-core | src/lang.rs | crate::lang | <LangTag as Rule>::admit() | ret | Result<String,NotALangTag>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -3490,14 +3491,14 @@ ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::histo
 ambre-trame | src/logic/structural.rs | crate::logic::structural | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
-ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
-ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
-ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-sfu | src/forward.rs | crate::forward | <Room as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-sfu | src/forward.rs | crate::forward | <Ufrag as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
-ambre-sfu | src/forward.rs | crate::forward | <Ufrag as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
-ambre-sfu | src/forward.rs | crate::forward | <Ufrag as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-sfu | src/forward.rs | crate::forward | <Ufrag as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Room as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Room as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Room as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Room as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Ufrag as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Ufrag as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Ufrag as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | <Ufrag as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-sfu | src/main.rs | crate | Setting::read() | ret | Result<SocketAddr,String>	free-text	the words of the error the binary prints when a variable holds no socket address
 ambre-sfu | src/main.rs | crate | Setting::variable() | ret | &'static str	newtype-inner	the fieldless enum's own spelling, the name of the environment variable std::env::var takes
 ambre-trame | src/logic/locale.rs | crate::logic::locale | canonical_formula() | ret | String	local	the formula text in the canonical separators, which typed_source() stores
@@ -3525,14 +3526,14 @@ ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Opti
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | spelled() | ret | &str	local	the tag or the words for none, read by locale_notice() alone
-ambre-sfu | src/forward.rs | crate::forward | Member.new_layer | field | bool	generic	fact flag: a track showed a layer the last choice did not know, selects no mode
-ambre-sfu | src/forward.rs | crate::forward | Member.touched | field | bool	generic	fact flag: the SFU wrote to the connection since its last drain, selects no mode
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Member.new_layer | field | bool	generic	fact flag: a track showed a layer the last choice did not know, selects no mode
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Member.touched | field | bool	generic	fact flag: the SFU wrote to the connection since its last drain, selects no mode
 ambre-sfu | src/forward/member.rs | crate::forward::member | Member::has_work() | ret | bool	generic	predicate
 ambre-sfu | src/forward/member.rs | crate::forward::member | leaves_its_seat() | ret | bool	generic	predicate
-ambre-sfu | src/forward.rs | crate::forward | SPEECH_LEVEL | const | i8	foreign-api	the audio level of RFC 6464 in -dBov, as the ExtensionValues of str0m hold it
-ambre-sfu | src/layer.rs | crate::layer | UPGRADE_MARGIN | const | f64	math	a scalar multiplier: the factor of the layer choice
-ambre-sfu | src/layer.rs | crate::layer | VIDEO_SHARE | const | f64	math	a scalar multiplier: ratio of the estimate the video may take
-ambre-sfu | src/rewrite.rs | crate::rewrite | PICTURE_ID_MASK | const | u16	foreign-api	the width of a 15-bit VP8 picture id, as the Vp8Descriptor of str0m reads it
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | SPEECH_LEVEL | const | i8	foreign-api	the audio level of RFC 6464 in -dBov, as the ExtensionValues of str0m hold it
+ambre-sfu | src/layer/choice.rs | crate::layer::choice | UPGRADE_MARGIN | const | f64	math	a scalar multiplier: the factor of the layer choice
+ambre-sfu | src/layer/choice.rs | crate::layer::choice | VIDEO_SHARE | const | f64	math	a scalar multiplier: ratio of the estimate the video may take
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | PICTURE_ID_MASK | const | u16	foreign-api	the width of a 15-bit VP8 picture id, as the Vp8Descriptor of str0m reads it
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | dropped_item(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | publish(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
 ambre-bus | src/conduit.rs | crate::conduit | Shared.receiver_alive | field | AtomicBool	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
@@ -3790,10 +3791,10 @@ ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::named(name) | param |
 ambre-prose | src/message/mark.rs | crate::message::mark | <MarkRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | <LeaseClock as sqlx::Type>::compatible() | ret | bool	trait	the sqlx Type signature that define_flag! writes for the BOOLEAN column
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | REQUEST_NONCE | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
-ambre-sync | src/pipeline.rs | crate::pipeline | ObjectLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-sync | src/pipeline.rs | crate::pipeline | ObjectLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-sync | src/pipeline.rs | crate::pipeline | update_signed() | ret | bool	generic	predicate: did the named author sign the update
-ambre-sync | src/pipeline.rs | crate::pipeline | ephemeral_signed() | ret | bool	generic	predicate: did the named sender sign the presence sample
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ObjectLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ObjectLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | update_signed() | ret | bool	generic	predicate: did the named author sign the update
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ephemeral_signed() | ret | bool	generic	predicate: did the named sender sign the presence sample
 ambre-toile | src/logic/redacted.rs | crate::logic::redacted | ByteLen<'a>::new(document) | param | &'a str	newtype-inner	the document text the debug form wraps, its own representation
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <BoardKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <ConfigKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -3812,11 +3813,11 @@ ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FilterKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <SheetRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-sfu | src/congestion.rs | crate::congestion | LOSS_CONFIDENCE | const | f64	math	a scalar multiplier: the factor of the standard error of the loss reading
-ambre-sfu | src/congestion.rs | crate::congestion | LOSS_GROWTH | const | f64	math	a scalar multiplier: growth factor per second of the loss bound
-ambre-sfu | src/congestion.rs | crate::congestion | LOSS_HIGH | const | f64	math	a scalar multiplier: ratio of lost packets above which the loss bound falls
-ambre-sfu | src/congestion.rs | crate::congestion | LOSS_LOW | const | f64	math	a scalar multiplier: ratio of lost packets under which the loss bound rises
-ambre-sfu | src/congestion.rs | crate::congestion | RTT_WEIGHT | const | f64	math	a scalar multiplier: smoothing weight of a round-trip sample
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | LOSS_CONFIDENCE | const | f64	math	a scalar multiplier: the factor of the standard error of the loss reading
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | LOSS_GROWTH | const | f64	math	a scalar multiplier: growth factor per second of the loss bound
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | LOSS_HIGH | const | f64	math	a scalar multiplier: ratio of lost packets above which the loss bound falls
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | LOSS_LOW | const | f64	math	a scalar multiplier: ratio of lost packets under which the loss bound rises
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | RTT_WEIGHT | const | f64	math	a scalar multiplier: smoothing weight of a round-trip sample
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | ACKED_RATIO | const | f64	math	a scalar multiplier: the factor of the acknowledged rate, the cap of an increase
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | BETA | const | f64	math	a scalar multiplier: ratio of the acknowledged rate a decrease keeps
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | CAPACITY_BAND | const | f64	math	a scalar multiplier: the factor of the standard deviation of the capacity
@@ -3834,15 +3835,15 @@ ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | TREND_GAIN | co
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | Trendline.previous_trend | field | f64	math	a term inside a formula: the slope of the previous least-squares fit, a ratio of delay to time
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | Trendline::detect(trend) | param | f64	math	a term inside a formula: the slope of the least-squares fit, a ratio of delay to time
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | Trendline::slope() | ret | Option<f64>	math	a term inside a formula: the slope of the least-squares fit, a ratio of delay to time, none on a degenerate history
-ambre-sfu | src/forward.rs | crate::forward | Member.wants_slots | field | bool	generic	fact flag: the room carries a track of another participant, selects no mode
-ambre-sfu | src/forward.rs | crate::forward | Feed::is_track() | ret | bool	generic	predicate
-ambre-sfu | src/forward.rs | crate::forward | Slot::carries() | ret | bool	generic	predicate
-ambre-sfu | src/congestion.rs | crate::congestion | Congestion::congested() | ret | bool	generic	predicate result
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Member.wants_slots | field | bool	generic	fact flag: the room carries a track of another participant, selects no mode
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Feed::is_track() | ret | bool	generic	predicate
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Slot::carries() | ret | bool	generic	predicate
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | Congestion::congested() | ret | bool	generic	predicate result
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | DelayControl::overusing() | ret | bool	generic	predicate result
-ambre-sfu | src/forward.rs | crate::forward | Member.rechoose | field | bool	generic	fact flag: the congestion control lowered its target or changed its overuse since the last choice, selects no mode
-ambre-sfu | src/congestion.rs | crate::congestion | Congestion::probing() | ret | bool	generic	predicate result
-ambre-sfu | src/congestion.rs | crate::congestion | PROBE_DELIVERED | const | f64	math	a scalar multiplier: ratio of the probed step the acknowledged rate reaches when the link carries the probe
-ambre-sfu | src/congestion.rs | crate::congestion | PROBE_PACE | const | f64	math	a scalar multiplier: the factor of the probed step, the pace of the probe padding
+ambre-sfu | src/forward/slots.rs | crate::forward::slots | Member.rechoose | field | bool	generic	fact flag: the congestion control lowered its target or changed its overuse since the last choice, selects no mode
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | Congestion::probing() | ret | bool	generic	predicate result
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | PROBE_DELIVERED | const | f64	math	a scalar multiplier: ratio of the probed step the acknowledged rate reaches when the link carries the probe
+ambre-sfu | src/congestion/control.rs | crate::congestion::control | PROBE_PACE | const | f64	math	a scalar multiplier: the factor of the probed step, the pace of the probe padding
 ambre-convert | src/exports.rs | crate::exports | INPUT | const | LocalKey<RefCell<Vec<u8>>>	foreign-api	the buffer the loader writes into the module's memory through JavaScript, read as a request by run
 ambre-convert | src/exports.rs | crate::exports | OUTPUT | const | LocalKey<RefCell<Vec<u8>>>	foreign-api	the buffer the loader reads out of the module's memory through JavaScript
 ambre-convert | src/exports.rs | crate::exports | input_reserve() | ret | u32	foreign-api	an address in the module's memory, the raw export the loader calls through a JavaScript number
@@ -3884,14 +3885,14 @@ ambre-sync | src/converter.rs | crate::converter | fetch(path) | param | &str	fo
 ambre-sync | src/converter.rs | crate::converter | module_path() | ret | String	foreign-api	the relative address handed to gloo_net::http::Request::get
 ambre-murmure | src/message/view.rs | crate::message::view | CallView::has_ended() | ret | bool	generic	predicate result
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | RateVariance.0 | field | f64	newtype-inner	the variance of a rate in square bit/s, the one field of its newtype
-ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
-ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::Repr | assoc | u16	newtype-inner	the number a VP8 picture id holds, at the 16 bits the Vp8Descriptor of str0m reads
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Sequence as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Sequence as Field>::Repr | assoc | u64	newtype-inner	the number an extended RTP sequence number holds, at the 64 bits a SeqNo of str0m holds
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Timestamp as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Timestamp as Field>::Repr | assoc | u32	newtype-inner	the number an RTP timestamp holds, at the 32 bits RFC 3550 fixes
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Tl0Index as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
-ambre-sfu | src/rewrite.rs | crate::rewrite | <Tl0Index as Field>::Repr | assoc | u8	newtype-inner	the number a VP8 TL0PICIDX holds, at the 8 bits RFC 7741 fixes
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <PictureId as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <PictureId as Field>::Repr | assoc | u16	newtype-inner	the number a VP8 picture id holds, at the 16 bits the Vp8Descriptor of str0m reads
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Sequence as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Sequence as Field>::Repr | assoc | u64	newtype-inner	the number an extended RTP sequence number holds, at the 64 bits a SeqNo of str0m holds
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Timestamp as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Timestamp as Field>::Repr | assoc | u32	newtype-inner	the number an RTP timestamp holds, at the 32 bits RFC 3550 fixes
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Tl0Index as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
+ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | <Tl0Index as Field>::Repr | assoc | u8	newtype-inner	the number a VP8 TL0PICIDX holds, at the 8 bits RFC 7741 fixes
 ambre-core | src/call.rs | crate::call | <ParticipantPseudonym as FixedRole>::Array | assoc | [u8;PSEUDONYM_LEN]	newtype-inner	the storage of FixedBytes<ParticipantPseudonym>, which states its width
 ambre-core | src/call.rs | crate::call | <RoomPseudonym as FixedRole>::Array | assoc | [u8;PSEUDONYM_LEN]	newtype-inner	the storage of FixedBytes<RoomPseudonym>, which states its width
 ambre-core | src/call.rs | crate::call | PSEUDONYM_LEN | const | usize	generic	length of the [u8;N] array of the two pseudonym roles, read as an array length in their signatures and by the relay's draw into such an array
@@ -4336,8 +4337,8 @@ ambre-opc | src/package/odf.rs | crate::package::odf | OdfType::as_str() | ret |
 ambre-opc | src/package/odf.rs | crate::package::odf | OdfType::picture(media_type) | param | &'static str	newtype-inner	the media type a picture part's manifest entry spells, which the type wraps as it is
 ambre-opc | src/package/odf.rs | crate::package::odf | manifest_root_type() | ret | Result<Option<String>,OpcError>	generic	the media type the manifest gives the package root, as the file spells it, compared once with the type a codec reads
 ambre-opc | src/package/odf.rs | crate::package::odf | open(bytes) | param | &[u8]	foreign-api	the file bytes the zip crate opens as an archive
-ambre-crypto | src/call.rs | crate::call | SIGNED_JOIN_LEN | const | usize	generic	module-private length of a signed join on the wire, for the layout this module writes and reads itself
-ambre-crypto | src/call.rs | crate::call | WRAP_LEN | const | usize	generic	module-private length of a wrap on the wire, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | SIGNED_JOIN_LEN | const | usize	generic	module-private length of a signed join on the wire, for the layout this module writes and reads itself
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_LEN | const | usize	generic	module-private length of a wrap on the wire, for the layout this module writes and reads itself
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
 ambre-protocol | src/signaling.rs | crate::signaling | <SessionDescription as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -4606,12 +4607,12 @@ ambre-core | src/call.rs | crate::call | PictureKind::from_word(word) | param | 
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HANDOFF_LEN | const | usize	generic	module-private length of a handoff on the port, a fixed layout this module writes and reads itself
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HandoffKind::from_byte(byte) | param | u8	newtype-inner	the kind byte of a handoff, the spelling of a fieldless enum this module writes and reads back
 ambre-crypto | src/call/receive.rs | crate::call::receive | ReceiveKeys::is_empty() | ret | bool	generic	predicate
-ambre-crypto | src/call.rs | crate::call | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::names_any() | ret | bool	generic	predicate result
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::read(bytes) | param | &[u8]	newtype-inner	the opened plaintext of a wrap the departures are parsed from
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::write(out) | param | &mut Vec<u8>	generic	the opaque plaintext buffer of a wrap, sealed whole after the write
-ambre-crypto | src/call.rs | crate::call | WRAP_PLAIN_LEN | const | usize	generic	wrap byte-layout constant
-ambre-crypto | src/call.rs | crate::call | DEPARTURES_LEN | const | usize	generic	wrap byte-layout constant
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | WRAP_PLAIN_LEN | const | usize	generic	wrap byte-layout constant
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURES_LEN | const | usize	generic	wrap byte-layout constant
 ambre-app | src/console_trace.rs | crate::console_trace | <ConsoleTrace as Subscriber>::enabled() | ret | bool	trait	signature fixed by foreign trait
 ambre-app | src/console_trace.rs | crate::console_trace | ConsoleLine.level_style | field | &'static str	foreign-api	a CSS declaration the browser console applies to the first segment of the line
 ambre-app | src/console_trace.rs | crate::console_trace | ConsoleLine.text | field | String	foreign-api	the console line with its %c directives, as console.log takes it
@@ -4789,8 +4790,8 @@ ambre-server | src/metrics.rs | crate::metrics | RelayMetrics::exposition() | re
 ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	the path the axum router serves the scrape on
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -4907,8 +4908,8 @@ ambre-logic | src/converting.rs | crate::converting | renews() | ret | bool	gene
 ambre-core | src/call.rs | crate::call | <MemberPseudonym as FixedRole>::Array | assoc | [u8;PSEUDONYM_LEN]	newtype-inner	the storage of FixedBytes<MemberPseudonym>, which states its width
 ambre-server | src/jwt.rs | crate::jwt | MEMBER_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sfu | src/forward/member.rs | crate::forward::member | names_its_seat() | ret | bool	generic	predicate
-ambre-sfu | src/serve.rs | crate::serve | Session::renewed_by() | ret | bool	generic	predicate
-ambre-sfu | src/serve.rs | crate::serve | send_wire() | ret | bool	generic	predicate result
+ambre-sfu | src/serve/process.rs | crate::serve::process | Session::renewed_by() | ret | bool	generic	predicate
+ambre-sfu | src/serve/process.rs | crate::serve::process | send_wire() | ret | bool	generic	predicate result
 ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	generic	predicate result
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -4937,7 +4938,7 @@ ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
 ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
 ambre-murmure | src/logic/document/schema.rs | crate::logic::document::schema | blank() | ret | bool	generic	predicate result
-ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
+ambre-server | src/s3/store.rs | crate::s3::store | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http/transport.rs | crate::http::transport | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::struct_variant(_fields) | param | &'static[&'static str]	trait	serde VariantAccess signature: the field names a map read does not take, so the wrapper drops them
@@ -4987,9 +4988,9 @@ ambre-sync | src/log.rs | crate::log::console | performance_measure(name) | para
 ambre-sync | src/log.rs | crate::log::console | performance_measure(start) | param | &str	foreign-api	the name of the mark a measure starts at, as the browser takes it
 ambre-sync | src/log.rs | crate::log::console | style() | ret | &'static str	foreign-api	a CSS declaration that console.log alone reads
 ambre-sync | src/log.rs | crate::log::console | word() | ret | &'static str	free-text	the level word that opens a log line, for a person
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | key_held_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_delta() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_snapshot() | ret | bool	generic	predicate result
@@ -5000,7 +5001,7 @@ ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | Trusted::holds() | 
 ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | confirmation_admitted() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | absent_opens_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | start_past_cap() | ret | bool	generic	predicate result: whether a start blob folds a delta past a cap, selects no mode
-ambre-sync | src/websocket.rs | crate::websocket | frame_fits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | frame_fits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/documents.rs | crate::documents | NameAuthors::admits() | ret | bool	generic	predicate result
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit() | ret | Result<String,SiteError>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -5188,10 +5189,10 @@ ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title(
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
-ambre-sync | src/membership_log.rs | crate::membership_log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | LINK_DOMAIN | const | &[u8]	generic	domain-separation tag of the link receipt transcript
 ambre-sync | src/erasure.rs | crate::erasure | holds() | ret | bool	generic	predicate answer: whether a signature verifies, selects no mode

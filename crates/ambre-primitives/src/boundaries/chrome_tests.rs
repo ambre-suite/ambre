@@ -98,7 +98,7 @@ fn an_open_time_create_no_unit_records_fails_closed() {
     assert_eq!(facts(&records).len(), 1);
     records.add(&format!(
         "unit\tambre-sync\tambre_sync\tbuild\n\
-         fact\t{LAZY_CREATE}\tNone\tcrates/ambre-sync/src/updates.rs:1470\n"
+         fact\t{LAZY_CREATE}\tNone\tcrates/ambre-sync/src/updates/document.rs:226\n"
     ));
     assert_eq!(facts(&records), Vec::<String>::new());
 }

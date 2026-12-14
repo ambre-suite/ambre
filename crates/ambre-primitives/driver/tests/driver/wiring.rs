@@ -516,8 +516,9 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
          #[automatically_derived]\n\
          impl Serialize for Login {}\n",
     );
+    ws.file("crates/ambre-sync/src/kept/mod.rs", "pub mod session;\n");
     ws.file(
-        "crates/ambre-sync/src/kept.rs",
+        "crates/ambre-sync/src/kept/session.rs",
         "pub struct Record { pub words: ambre_core::Key }\n\
          #[automatically_derived]\n\
          impl crate::Serialize for Record {}\n\
@@ -529,7 +530,7 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
     let sync = refused(&sync);
     assert_eq!(sync.len(), 2, "{sync:#?}");
     for start in [
-        "crates/ambre-sync/src/kept.rs:4: a serialized field names a passphrase: `passphrase`",
+        "crates/ambre-sync/src/kept/session.rs:4: a serialized field names a passphrase: `passphrase`",
         "crates/ambre-sync/src/lib.rs:3: a serialized field holds a secret: `key: Confidential`",
     ] {
         assert!(

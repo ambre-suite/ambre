@@ -31,7 +31,7 @@ pub trait OidcSecretSinks {
 
     /// Lends the text to `store`, the one call that writes it beside the
     /// sign-in state until the callback takes it back. Named in
-    /// `src/redis_ops.rs` alone (`ARCH-049`). No copy is kept here.
+    /// `src/redis_ops/tokens.rs` alone (`ARCH-049`). No copy is kept here.
     fn present_stored<R>(&self, store: impl FnOnce(&str) -> R) -> R;
 }
 

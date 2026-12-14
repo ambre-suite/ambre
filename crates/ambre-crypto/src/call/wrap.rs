@@ -256,6 +256,6 @@ pub fn unwrap_sender_key(
         generation: Seq::new(u64::from_be_bytes(*generation)),
         departures,
         heeded: Seq::new(u64::from_be_bytes(*heeded)),
-        key: SenderKey(Arc::new(key)),
+        key: SenderKey::from_secret(key),
     })
 }
