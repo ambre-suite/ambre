@@ -192,9 +192,12 @@ impl LocalStore {
 
     /// A session of `user` holds the key: the page's document comes back
     /// from its copy, if the store holds one. Before it, the copy cannot
-    /// open. A pin the session proves from now on is that user's.
+    /// open. A pin the session proves from now on is that user's, and the
+    /// home counts only the copies that user sealed (`CHROME-529`).
     pub(crate) fn signed_in(&self, user: Id<User>) {
         self.inner.user.set(Some(user));
+        self.inner.ledger.borrow_mut().signed_in(user);
+        self.publish_copies();
         self.restore_boot();
     }
 
