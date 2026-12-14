@@ -120,7 +120,7 @@ Either way, state the 64-bit margin in section 6 of the spec.
 
 ### W103 — info — The sealed Master Seed carries no layout or parameter version, and its additional data is a constant
 
-**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys/hierarchy.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth/sign_in.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
+**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys/seed.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth/sign_in.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
 
 **Rule.** None today. The module states that "the salt and version travel with the stored key material", and `Argon2Cost::V1` says the lane count "can be raised without breaking existing accounts". No version is stored, and the seal binds none. A local-store row has a layout byte (`RowLayout`) and a sealed file binds its header; the seed has neither.
 

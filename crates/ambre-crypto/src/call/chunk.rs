@@ -103,7 +103,7 @@ pub enum ChunkError {
 /// The Sync worker and the call worker share one key, so it holds one [`Secret`] behind an
 /// [`Arc`], wiped when the last owner drops it.
 #[derive(Clone, Debug)]
-pub struct SenderKey(pub(super) Arc<Secret<[u8; 32]>>);
+pub struct SenderKey(Arc<Secret<[u8; 32]>>);
 
 impl SenderKey {
     /// A fresh key from the generator of the OS.
@@ -119,6 +119,13 @@ impl SenderKey {
     #[must_use]
     pub fn ratcheted(&self) -> Self {
         Self(Arc::new(expand_32(self.0.expose(), RATCHET_LABEL)))
+    }
+
+    /// The key a handoff or a wrap opened, already in its [`Secret`]. Only the two doors of
+    /// `call/` that read a key back call it: [`KeyHandoff::from_port`] and
+    /// [`unwrap_sender_key`] (`CALL-002`).
+    pub(super) fn from_secret(key: Secret<[u8; 32]>) -> Self {
+        Self(Arc::new(key))
     }
 
     /// The raw key, for this module alone.

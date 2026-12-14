@@ -13,8 +13,9 @@
 //! Each one holds an [`ambre_core::Secret`]: its bytes sit on the heap, are
 //! wiped when the last owner drops them, and never print.
 
-/// The master seed and the keys it derives: signing, exchange, document, store and file.
+/// The derivations and the document and file keys.
 mod hierarchy;
 pub use hierarchy::*;
-/// The recovery phrase of a master seed, 24 words of the BIP39 English list.
-mod recovery;
+/// The master seed, the store key it derives, and its recovery phrase.
+mod seed;
+pub use seed::{MasterSeed, SeedVersion, StoreKey};

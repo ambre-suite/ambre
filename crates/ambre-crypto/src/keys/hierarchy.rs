@@ -1,32 +1,27 @@
 use std::sync::Arc;
 
-use ambre_core::{
-    Encoded, EntryDigest, FileSalt, FixedBytes, KeyId, MasterKeySalt, PublicKey, SALT_LEN, Secret,
-    WrappedMasterKey,
-};
+use ambre_core::{EntryDigest, FileSalt, FixedBytes, KeyId, SALT_LEN, Secret};
 use blake2::{Blake2b512, Digest};
 use ed25519_dalek::SigningKey;
-use x25519_dalek::StaticSecret;
 
-use crate::aead;
 use crate::error::CryptoError;
 use crate::random;
 
 /// Domain-separation tag for the Ed25519 signing key derivation.
-const SIGN_DOMAIN: &[u8] = b"ambre-sign-v1";
+pub(super) const SIGN_DOMAIN: &[u8] = b"ambre-sign-v1";
 /// Domain-separation tag for the X25519 exchange key derivation.
-const EXCH_DOMAIN: &[u8] = b"ambre-exch-v1";
+pub(super) const EXCH_DOMAIN: &[u8] = b"ambre-exch-v1";
 /// Domain-separation tag for the passphrase-sealed file key.
 const FILE_DOMAIN: &[u8] = b"ambre-file-v1";
 /// Domain-separation tag for the identifier of a document key.
 const KEY_ID_DOMAIN: &[u8] = b"ambre-key-id-v1";
 /// Domain-separation tag for the key that seals the local store.
-const STORE_DOMAIN: &[u8] = b"ambre-store-v1";
+pub(super) const STORE_DOMAIN: &[u8] = b"ambre-store-v1";
 
 /// Derives 32 bytes from `domain || seed` via BLAKE2b, truncating the 64-byte
 /// digest. Distinct domains yield independent keys from the same seed. The
 /// bytes are secret, so they are wiped when the caller drops them.
-fn derive32(domain: &[u8], seed: &[u8; 32]) -> Secret<[u8; 32]> {
+pub(super) fn derive32(domain: &[u8], seed: &[u8; 32]) -> Secret<[u8; 32]> {
     let mut hasher = Blake2b512::new();
     hasher.update(domain);
     hasher.update(seed);
@@ -35,7 +30,7 @@ fn derive32(domain: &[u8], seed: &[u8; 32]) -> Secret<[u8; 32]> {
 
 /// A 32-byte key copied out of `bytes` in place, or `None` when `bytes` is
 /// not 32 bytes long.
-fn key_of(bytes: &[u8]) -> Option<Secret<[u8; 32]>> {
+pub(super) fn key_of(bytes: &[u8]) -> Option<Secret<[u8; 32]>> {
     Secret::try_filled(|key: &mut [u8; 32]| {
         bytes
             .get(..32)
@@ -66,185 +61,6 @@ pub(crate) fn split_anchored(
         .and_then(|a| <[u8; 32]>::try_from(a).ok())
         .map(FixedBytes::from_array);
     Ok((DocumentKey::from_secret(key), anchor))
-}
-
-/// The root secret of a user, decrypted at login from the server-stored,
-/// passphrase-wrapped master key. Source of both keypairs.
-///
-/// Deliberately not `Clone`: the root seed is the single most sensitive secret
-/// (recovery-word equivalent), so silent duplication of copies to zeroize is
-/// disallowed. It is moved, never copied.
-#[derive(Debug)]
-pub struct MasterSeed(pub(super) Secret<[u8; 32]>);
-
-impl MasterSeed {
-    /// Generates a fresh master seed from the platform CSPRNG (account setup).
-    pub fn generate() -> Self {
-        Self(Secret::filled(|seed: &mut [u8; 32]| random::fill(seed)))
-    }
-
-    /// Reconstructs a master seed from raw bytes (for example after decryption).
-    pub fn from_array(bytes: [u8; 32]) -> Self {
-        Self(Secret::new(bytes))
-    }
-
-    /// Derives the Ed25519 signing key (deterministic for a given seed).
-    pub fn derive_signing_key(&self) -> SigningKey {
-        let sk = derive32(SIGN_DOMAIN, self.0.expose());
-        SigningKey::from_bytes(sk.expose())
-    }
-
-    /// Derives the X25519 exchange key (deterministic for a given seed).
-    pub fn derive_exchange_key(&self) -> StaticSecret {
-        let sk = derive32(EXCH_DOMAIN, self.0.expose());
-        StaticSecret::from(*sk.expose())
-    }
-
-    /// Derives the key that seals the rows of the local store
-    /// (`ambre-spec-residency.md`, `RESID-025`). The same seed derives it on
-    /// every device and every sign-in, so nothing of it is ever written down.
-    pub fn derive_store_key(&self) -> StoreKey {
-        StoreKey(derive32(STORE_DOMAIN, self.0.expose()))
-    }
-
-    /// Seals the raw seed under `key`, for storage as the server-side
-    /// passphrase-wrapped master key. The raw seed never leaves this crate on
-    /// this path.
-    ///
-    /// The key is a [`SealingKey`](crate::passphrase::SealingKey). A
-    /// passphrase derives one only once the strength floor admitted it. So
-    /// no seed is stored under a passphrase an offline guess finds (`ZK-035`).
-    ///
-    /// The result is the byte of [`SeedVersion::V1`], then the nonce and the
-    /// ciphertext.
-    /// The additional data binds that byte, `salt` and the signing key this
-    /// seed derives (`ZK-047`). So the relay can neither name other Argon2id
-    /// parameters for the seal nor serve it as the seed of another account.
-    ///
-    /// # Errors
-    ///
-    /// [`CryptoError::EncryptionFailed`] from the AEAD.
-    pub fn wrap_for_storage(
-        &self,
-        key: &crate::passphrase::SealingKey,
-        salt: &FixedBytes<MasterKeySalt>,
-    ) -> Result<Encoded<WrappedMasterKey>, CryptoError> {
-        let account = self.signing_public_key();
-        let aad = seed_aad(salt, &account);
-        let (nonce, ciphertext) = aead::seal(self.0.expose(), &aad, &key.document_key())?;
-        let mut wrapped = Vec::with_capacity(SEED_V1_LEN);
-        wrapped.push(SeedVersion::V1.byte());
-        wrapped.extend_from_slice(nonce.as_slice());
-        wrapped.extend_from_slice(ciphertext.as_bytes());
-        Ok(Encoded::new(wrapped))
-    }
-
-    /// Opens a seed that [`Self::wrap_for_storage`] sealed under `key`. The
-    /// seed opens into a [`Secret`] and is copied from there into its own, so
-    /// no bare copy of it is left behind.
-    ///
-    /// One layout opens: [`SeedVersion::V1`], its nonce and its ciphertext,
-    /// under the additional data of `salt` and `account` (`ZK-047`). The
-    /// opened seed must derive `account`. MVP has not shipped, so no reader
-    /// accepts the layout before the version byte (audit `P59`).
-    ///
-    /// # Errors
-    ///
-    /// * [`CryptoError::AeadFailed`] when `key`, `salt` or `account` is not
-    ///   the one that sealed the seed, or the bytes were changed.
-    /// * [`CryptoError::UnboundSeed`] when the seed comes with no `account`,
-    ///   or opens to a seed that derives another signing key.
-    /// * [`CryptoError::UnversionedWrap`] when the first byte names no
-    ///   version.
-    /// * [`CryptoError::InvalidKeyLength`] when `wrapped` is not the length
-    ///   of the versioned layout, or the opened seed is not 32 bytes long.
-    pub fn open_from_storage(
-        wrapped: &Encoded<WrappedMasterKey>,
-        key: &crate::passphrase::UserKey,
-        salt: &FixedBytes<MasterKeySalt>,
-        account: Option<&FixedBytes<PublicKey>>,
-    ) -> Result<Self, CryptoError> {
-        let bytes = wrapped.as_bytes();
-        if bytes.len() != SEED_V1_LEN {
-            return Err(CryptoError::InvalidKeyLength);
-        }
-        let (&byte, sealed) = bytes.split_first().ok_or(CryptoError::InvalidKeyLength)?;
-        match SeedVersion::from_byte(byte) {
-            Some(SeedVersion::V1) => {}
-            None => return Err(CryptoError::UnversionedWrap),
-        }
-        let account = account.ok_or(CryptoError::UnboundSeed)?;
-        let (nonce, ciphertext) = sealed
-            .split_first_chunk::<{ aead::NONCE_LEN }>()
-            .ok_or(CryptoError::InvalidKeyLength)?;
-        let opened = aead::open(
-            &FixedBytes::from_array(*nonce),
-            &ambre_core::Payload::<ambre_core::Ciphertext>::new(ciphertext.to_vec()),
-            &seed_aad(salt, account),
-            &key.document_key(),
-        )?;
-        let seed = key_of(opened.secret().expose())
-            .map(Self)
-            .ok_or(CryptoError::InvalidKeyLength)?;
-        if seed.signing_public_key() == *account {
-            Ok(seed)
-        } else {
-            Err(CryptoError::UnboundSeed)
-        }
-    }
-
-    /// The public half of the signing key this seed derives: the account the
-    /// seal binds.
-    fn signing_public_key(&self) -> FixedBytes<PublicKey> {
-        FixedBytes::from_array(self.derive_signing_key().verifying_key().to_bytes())
-    }
-}
-
-/// The version a sealed seed opens with, as its first byte (`ZK-047`). A
-/// second Argon2id cost takes a second variant, and the byte names the cost
-/// before any derivation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SeedVersion {
-    /// Argon2id under the v1 cost of `crate::passphrase`, and the additional
-    /// data of `seed_aad`.
-    V1,
-}
-
-impl SeedVersion {
-    /// The byte the sealed seed spells the version with.
-    #[must_use]
-    pub const fn byte(self) -> u8 {
-        match self {
-            Self::V1 => 1,
-        }
-    }
-
-    /// The version `byte` spells, or `None` for a byte no seal writes.
-    #[must_use]
-    pub const fn from_byte(byte: u8) -> Option<Self> {
-        match byte {
-            1 => Some(Self::V1),
-            _ => None,
-        }
-    }
-}
-
-/// The domain the additional data of a versioned seal opens with.
-const SEED_AAD_DOMAIN: &[u8] = b"ambre-sealed-seed";
-
-/// A versioned seed: the version byte, a nonce, the seed and the 16 bytes of
-/// the XChaCha20-Poly1305 tag.
-const SEED_V1_LEN: usize = 1 + aead::NONCE_LEN + 32 + 16;
-
-/// The additional data of a versioned seal: its domain, the version, the
-/// salt and the signing key of the account. Each field has a fixed width.
-fn seed_aad(salt: &FixedBytes<MasterKeySalt>, account: &FixedBytes<PublicKey>) -> ambre_core::Aad {
-    let mut aad = Vec::with_capacity(SEED_AAD_DOMAIN.len() + 1 + 32 + 32);
-    aad.extend_from_slice(SEED_AAD_DOMAIN);
-    aad.push(SeedVersion::V1.byte());
-    aad.extend_from_slice(salt.as_slice());
-    aad.extend_from_slice(account.as_slice());
-    ambre_core::Aad::new(aad)
 }
 
 /// A 32-byte symmetric key scoped to a single document. Used for AEAD encryption
@@ -329,22 +145,6 @@ impl DocumentKey {
         key_of(bytes.secret().expose())
             .map(Self::from_secret)
             .ok_or(CryptoError::InvalidKeyLength)
-    }
-}
-
-/// The 32-byte key that seals the rows of this user's local store, derived
-/// from the [`MasterSeed`] and never stored.
-///
-/// A type of its own, like [`FileKey`]. A row sealed under a document key
-/// would stop opening at the next rotation, and no AEAD entry point takes the
-/// other's key. It carries no [`Clone`], so the one copy is the one wiped.
-#[derive(Debug)]
-pub struct StoreKey(Secret<[u8; 32]>);
-
-impl StoreKey {
-    /// Returns the raw key bytes. Restricted to crate use (AEAD).
-    pub(crate) fn as_bytes(&self) -> &[u8; 32] {
-        self.0.expose()
     }
 }
 

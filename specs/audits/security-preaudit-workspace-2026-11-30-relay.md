@@ -561,7 +561,7 @@ First pass and passes A to D of 2026-11-19. The roadmap ticks each one; this tab
 | `W100` | fixed | by the tests at `ambre-crypto/src/strength.rs:715`-`:721`; the estimator was not traced by hand |
 | `W101` | fixed | `ambre-protocol/src/snapshot_confirm.rs:56`-`:85`; `ambre-sync/src/snapshot_trust.rs:54`-`:75` |
 | `W102` | not verified | the fix lives in `ambre-logic` (`AUTHOR-032`), the other auditor's scope |
-| `W103` | fixed | `ambre-crypto/src/keys/hierarchy.rs:178`-`:211` |
+| `W103` | fixed | `ambre-crypto/src/keys/seed.rs:178`-`:211` |
 | `W104` | fixed | `ambre-crypto/src/strength.rs:205`-`:211` |
 | `W200` | partly | fixed for a document open at the ask; open for one that is not (`W600`) |
 | `W201` | partly | fixed with a footing; without one the listing walks from the served anchor (`W612`) |
@@ -861,7 +861,7 @@ Read whole, by the lead: `aead.rs`, `signature.rs`, `passphrase.rs`, `envelope.r
 - `crates/ambre-crypto/src/signature.rs:28`-`:45`: the signed message of an envelope opens with a
   length prefix and carries no domain text of its own. Every other transcript opens with a domain
   text, so no two read as one another today. The margin is the first four bytes.
-- `crates/ambre-crypto/src/keys/recovery.rs:68`-`:95`: the reader of the recovery words scans the
+- `crates/ambre-crypto/src/keys/seed.rs:68`-`:95`: the reader of the recovery words scans the
   list for each word, so its time follows the index of the word. No remote party measures it.
 
 #### Checked and found sound, step 2

@@ -223,7 +223,7 @@ fn the_sealed_bytes_of_a_vp8_keyframe_follow_rfc_9605_with_the_prefix_in_the_add
     use hkdf::Hkdf;
     use sha2::Sha256;
 
-    let key = SenderKey(std::sync::Arc::new(ambre_core::Secret::new([7; 32])));
+    let key = SenderKey::from_secret(ambre_core::Secret::new([7; 32]));
     let mut sealer = ChunkSealer::new(&key, camera(5, 2)).unwrap_or_else(|e| panic!("{e}"));
     let clear = keyframe(b"vp8");
     let chunk = seal_video(&mut sealer, &clear, PictureKind::Keyframe);
@@ -608,7 +608,7 @@ fn the_sealed_bytes_of_a_known_key_follow_rfc_9605_and_stay_pinned() {
     use hkdf::Hkdf;
     use sha2::Sha256;
 
-    let key = SenderKey(std::sync::Arc::new(ambre_core::Secret::new([7; 32])));
+    let key = SenderKey::from_secret(ambre_core::Secret::new([7; 32]));
     let mut sealer = sealer(&key, 5, 2);
     let chunk = seal(&mut sealer, b"opus");
 
