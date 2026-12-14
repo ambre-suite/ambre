@@ -2,9 +2,49 @@
 
 > Applies to every line of Rust an agent writes or modifies.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+* Prefer iterators and combinators to manual loops ([General](#general)).
+* Prefer a closed `enum` and a `match` to a trait object ([General](#general)).
+* Give every domain value a newtype, inside a function too ([Newtypes](#newtypes)).
+* Make a closed set an `enum`, never a `String` ([Newtypes](#newtypes)).
+* Keep a bare primitive only in the four places the rule lists ([Newtypes](#newtypes)).
+* Add the newtype in the change that adds the concept, never later ([Newtypes](#newtypes)).
+* Keep a `local` primitive only when its four conditions hold; when unsure, type it ([Newtypes](#newtypes)).
+* Make a `bool` that a caller writes as a literal an `enum` of two variants ([Booleans](#booleans)).
+* Never let a caller unwrap a newtype: validate, bound the arithmetic, derive what holds ([Complete newtypes](#complete-newtypes)).
+* Wrap a key, a seed, a passphrase or a token in `ambre_core::Secret` ([Complete newtypes](#complete-newtypes)).
+* Never implement `From` both ways, nor `Deref` to a primitive ([Complete newtypes](#complete-newtypes)).
+* Reuse a generic family of `ambre-core` before you write a newtype ([Complete newtypes](#complete-newtypes)).
+* Reuse the type of a concept that exists, and never write a second copy ([The primitive gate](#the-primitive-gate)).
+* Run `just primitives`, and type a site before you add an allowlist line ([The primitive gate](#the-primitive-gate)).
+* Never add an allowlist line to make the gate pass ([The primitive gate](#the-primitive-gate)).
+* Lay out modules as an index, `ARCH-135` ([Module layout](#module-layout)):
+  * Put only `mod`, `use`, attributes and comments in a `lib.rs` or a `mod.rs` ([Module layout](#module-layout)).
+  * Give each `mod` declaration one `///` line ([Module layout](#module-layout)).
+  * Keep a production file to 800 lines outside its tests, or state a `layout-exception` ([Module layout](#module-layout)).
+  * Write `foo/mod.rs` for a module with children, never `foo.rs` beside `foo/` ([Module layout](#module-layout)).
+  * Put tests in a sibling file: `#[cfg(test)] #[path = "x_tests.rs"] mod tests;` ([Module layout](#module-layout)).
+  * Make what a sibling file reads `pub(super)`, never `pub(crate)` ([Module layout](#module-layout)).
+  * Run `just primitives-rekey` after a move ([Module layout](#module-layout)).
+  * Split along responsibilities, never a file per `fn` ([Module layout](#module-layout)).
+* Borrow before you clone, and never allocate on a hot path ([Hygiene](#hygiene)).
+* Write no `unsafe`, as the Security pillar of the Core of `README.md` states ([Hygiene](#hygiene)).
+* Never panic outside tests: no `unwrap`, `expect`, `panic!` or out-of-bounds index ([Hygiene](#hygiene)).
+* Ship code that compiles: every `use`, and no stub ([Hygiene](#hygiene)).
+* Justify a new dependency in the spec that pulls it in ([Hygiene](#hygiene)).
+* Comment every non-trivial item, per `ai/ambre-writing-style.md` ([Hygiene](#hygiene)).
+
+## General
+
 * **Idiomatic.** Prefer iterators and combinators over manual loops.
 * **Data-oriented design, no Java-like OOP.** A closed `enum` plus a `match` beats a trait object:
   the compiler proves the dispatch is exhaustive.
+
+## Newtypes
+
 * **A newtype for every domain value, inside a function too.** An identifier, a quantity with a
   unit, an index or offset, a secret and a validated value each get their own type. Examples:
   `Id<Message>`, `Instant<Authored>`, `Pos<Row>`, `Emoji(String)`. A closed set of values is
@@ -81,6 +121,9 @@
 
   A field of an enum variant is as private as its `enum`. A method of a trait impl is never
   private: the trait reaches it wherever the type goes.
+
+## Booleans
+
 * **A `bool` that a caller writes as a literal is an `enum`.** At `f(true)` the reader sees `true`,
   never what it picks. Such a parameter becomes an `enum` of two variants, each named for what it
   picks. Tests are callers too: a literal in a test makes the parameter an `enum`. This holds
@@ -109,6 +152,9 @@
     it an `enum` (`ARCH-040`).
   * Any other `bool` is a fact that selects no mode. Its allowlist line is `generic`, never
     `math`: a `bool` is not arithmetic.
+
+## Complete newtypes
+
 * **A newtype is complete, so its callers never unwrap it.**
   * **Validation.** A value with a rule has a fallible constructor, and no other way in.
     Deserialisation goes through that constructor.
@@ -150,6 +196,9 @@
     `specs/1-Foundations/ambre-newtypes.tsv` gives the reason. The families and the marker
     grammar are `specs/1-Foundations/ambre-spec-newtypes.md`, and the gate holds the rule
     (`ARCH-062`).
+
+## The primitive gate
+
 * **The primitive gate holds the rule.** `just primitives` finds every site outside a test whose
   type holds a primitive. Each site is typed, or `specs/1-Foundations/ambre-primitives.tsv` names
   it with a category and a reason (`ambre-spec-testing.md section 2`). A reviewer reads every new
@@ -242,6 +291,9 @@
   body can still unwrap a newtype early. `ARCH-073` states what `ambre-primitives unwrap` refuses,
   and how `specs/1-Foundations/ambre-unwrap.tsv` excuses a key. The driver reads each body with its
   types, so no site is ambiguous. CI runs the report with `--strict`, through `just primitives`.
+
+## Module layout
+
 * **The module layout is an index a reader descends** (`ARCH-135`). A person or a model opens
   `lib.rs`, picks a branch and reads only the file it needs. So:
   * A `lib.rs` or a `mod.rs` holds `mod`, `use`, `extern crate`, attributes and comments. It holds
@@ -262,6 +314,9 @@
     then settle by hand each key it reports as ambiguous.
   * Split along responsibilities, so a usual change touches one or two files. Never a file per
     `fn`, and never a split that makes one algorithm a walk across files.
+
+## Hygiene
+
 * **Minimal allocations.** Borrow before you clone. Never allocate on a hot path.
 * **No `unsafe` in our code.** A third-party crate with C or C++ bindings is allowed, but native
   Rust is preferred. The workspace lint table forbids `unsafe_code`, and every crate inherits it.
