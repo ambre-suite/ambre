@@ -59,7 +59,7 @@ glue may therefore carry the end of one line, the newline, and the comment or
 quote marker that opens the next.
 
 **The code path.** A document names a file of the workspace --
-`` `crates/ambre-sync/src/pipeline.rs` `` -- and such paths sit in the corpus and
+`` `crates/ambre-sync/src/pipeline/seal.rs` `` -- and such paths sit in the corpus and
 in the code alike. A path is not a *document*, and calling it "not a citation" on
 that ground leaves a rename walking the reader to a file that no longer exists.
 

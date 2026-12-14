@@ -130,7 +130,7 @@ class BudgetRow(unittest.TestCase):
         self.assertIn("just write-cost", row)
 
     def test_the_rust_test_prints_the_prefix_the_script_reads(self) -> None:
-        source = (write_cost.ROOT / "crates/ambre-server/src/hot_tail/write_cost.rs").read_text()
+        source = (write_cost.ROOT / "crates/ambre-server/src/hot_tail/write_cost/run.rs").read_text()
         self.assertIn(f'const SUMMARY_PREFIX: &str = "{write_cost.PREFIX}";', source)
         self.assertIn(f"async fn {write_cost.TEST.rsplit('::', 1)[1]}(", source)
 

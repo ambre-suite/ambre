@@ -214,7 +214,7 @@ that reads the negotiated group. The DTLS of the SFU can wait: each chunk is sea
 | Wrapped document key | `version, nonce, ct`; only 73 B or 105 B accepted (`ambre-core` `WRAPPED_DOC_KEY_LENGTHS`) | `WrapVersion::V1`, bound in the additional data |
 | Sealed Master Seed | `version, nonce, ct`, 73 B | `SeedVersion::V1` |
 | Standalone object: a name, a media blob, a key link | `layout, key_id, author_pk, sig, tag, nonce, ct` | `ObjectLayout::V1` |
-| Signed join of a call | exactly 192 B (`SIGNED_JOIN_LEN`, `ambre-crypto/src/call.rs:102`) | **none**: a domain string in the transcript alone |
+| Signed join of a call | exactly 192 B (`SIGNED_JOIN_LEN`, `ambre-crypto/src/call/chunk.rs:102`) | **none**: a domain string in the transcript alone |
 | Wrapped sender key of a call | exactly 217 B (`WRAP_LEN`, `call.rs:108`) | **none** |
 | Membership log entry | fixed keys of 32 B, a signature of 64 B with no length prefix | **none**: the domain `ambre-membership-entry-v3` alone |
 | Stored delta, snapshot blob | bare postcard | **none**: only the frame byte `Version::V5`, which needs an exact match |
@@ -528,7 +528,7 @@ code by the author of the analysis. The others rest on the reference the review 
 **Replaces** section 6.6 and the recommendation of `PQ-03`.
 
 **Evidence.** A sender key wrap carries no signature. Its only authentication is the X25519 exchange
-between two join keys, each signed by an identity (`crates/ambre-crypto/src/call.rs:1203`). The relay
+between two join keys, each signed by an identity (`crates/ambre-crypto/src/call/chunk.rs:1203`). The relay
 forwards every wrap.
 
 With a KEM, the relay encapsulates a sender key of its own to the join key of

@@ -134,7 +134,7 @@ mismatch.
 ### C5 -- Path traversal via unvalidated `content_hash` into S3 keys
 
 **Crate:** `ambre-server`
-**Files:** `crates/ambre-server/src/s3.rs:66-72`, `routes/media.rs` (all three handlers)
+**Files:** `crates/ambre-server/src/s3/store.rs:66-72`, `routes/media.rs` (all three handlers)
 
 ```rust
 pub fn format_s3_media_key(env_prefix, document_id, content_hash: &str) -> String { /* ... */ }
@@ -169,7 +169,7 @@ uploaded bytes rather than trusting the client's hash at all.
 ### H8 -- Revoked member retains write access on a live WebSocket
 
 **Crate:** `ambre-server`
-**File:** `crates/ambre-server/src/ws/handler/message.rs` (`handle_subscribe`, `handle_update`)
+**File:** `crates/ambre-server/src/ws/handler/message/handlers.rs` (`handle_subscribe`, `handle_update`)
 
 Membership is checked once, at `Subscribe` (`verify_document_access`). After that
 `handle_update` only checks the in-memory `conn.doc_subscriptions.contains(&doc_id)`
@@ -196,7 +196,7 @@ on a short TTL cache rather than trusting the subscription set indefinitely.
 ### H9 -- Unbounded zstd decompression on the peer-fed sync path (WASM OOM)
 
 **Crate:** `ambre-sync`
-**File:** `crates/ambre-sync/src/pipeline.rs:63-76`
+**File:** `crates/ambre-sync/src/pipeline/seal.rs:63-76`
 
 ```rust
 let mut decoder = ruzstd::decoding::StreamingDecoder::new(body)?;

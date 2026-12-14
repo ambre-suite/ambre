@@ -41,7 +41,7 @@ No finding closed by the earlier audits regressed on the paths I read. `N34` (th
 
 ### W68 — medium — After a reset of the ephemeral store, a fully trimmed document restarts its numbering and loses new deltas
 
-- **Where:** `ambre-server/src/redis_ops.rs:213`–`221` (`seed_clock_state` does nothing with no author clock), `:61`–`67`; `db/content.rs:598`–`609` (`get_clock_state` reads `updates` alone), `:654`–`662` (purge at or below the confirmed horizon); `ws/handler/message.rs:215`–`233`; `routes/sync.rs:311`–`317`.
+- **Where:** `ambre-server/src/redis_ops/clock.rs:213`–`221` (`seed_clock_state` does nothing with no author clock), `:61`–`67`; `db/content.rs:598`–`609` (`get_clock_state` reads `updates` alone), `:654`–`662` (purge at or below the confirmed horizon); `ws/handler/message.rs:215`–`233`; `routes/sync.rs:311`–`317`.
 - **Rule:** `SRV-032` (an edit after a reset is accepted, not refused for ever), `SRV-127` (the trim drops only what a confirmed snapshot folds in).
 - **Path:**
   1. A document has a confirmed snapshot at horizon N, and the compaction pass has trimmed every `updates` row at or below N.

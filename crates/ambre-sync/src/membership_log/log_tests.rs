@@ -1,0 +1,1741 @@
+use super::*;
+use ambre_core::Seq;
+use ambre_protocol::Elsewhere::Uncapped;
+use ambre_protocol::LogPlaces;
+
+/// One user of a test log: an identity and a signing key.
+pub(crate) struct Person {
+    pub id: Id<User>,
+    pub key: SigningKey,
+}
+
+impl Person {
+    pub(crate) fn new(seed: u8) -> Self {
+        Self {
+            id: Id::<User>::from_bytes([seed; 16]),
+            key: SigningKey::from_bytes(&[seed; 32]),
+        }
+    }
+
+    pub(crate) fn public(&self) -> FixedBytes<PublicKey> {
+        FixedBytes::from_array(self.key.verifying_key().to_bytes())
+    }
+
+    /// The exchange key of this person, from the same seed.
+    pub(crate) fn exchange(&self) -> FixedBytes<ExchangePublicKey> {
+        let secret = x25519_dalek::StaticSecret::from(*self.key.as_bytes());
+        FixedBytes::from_array(x25519_dalek::PublicKey::from(&secret).to_bytes())
+    }
+}
+
+pub(crate) const DOC: Id<Document> = Id::<Document>::from_bytes([7; 16]);
+
+/// Appends the entry `by` signs about `member` to `log`.
+pub(crate) fn append(
+    log: &mut Vec<MembershipEntry>,
+    by: &Person,
+    member: &Person,
+    act: MembershipAct,
+    role: Role,
+) {
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: member.id,
+        member_key: member.public(),
+        member_exchange_key: member.exchange(),
+        act,
+        role,
+        key: Some(FixedBytes::from_array([log.len() as u8; 16])),
+    };
+    log.push(sign(draft, next, by.id, &by.key).unwrap());
+}
+
+/// A walked log whose owner, seed 99, invites each of `members` as an
+/// editor, each under the exchange key given beside it. A rotation reads
+/// those keys as the ones the log signs (`SYNC-198`).
+pub(crate) fn signing(members: &[(Id<User>, FixedBytes<ExchangePublicKey>)]) -> Log {
+    let owner = Person::new(99);
+    let mut log = Vec::new();
+    append(&mut log, &owner, &owner, MembershipAct::Create, Role::Owner);
+    for (seed, (member, exchange)) in (100u8..).zip(members) {
+        let next = LogHead {
+            position: place_after(log.len()),
+            previous: log.last().and_then(digest),
+        };
+        // A key binds one member alone (audit `P58`).
+        let draft = Draft {
+            document: DOC,
+            member: *member,
+            member_key: Person::new(seed).public(),
+            member_exchange_key: *exchange,
+            act: MembershipAct::Invite,
+            role: Role::Editor,
+            key: None,
+        };
+        log.push(sign(draft, next, owner.id, &owner.key).unwrap());
+    }
+    Log::walk(DOC, anchor(&log), &log, no_self_join)
+}
+
+/// A log Alice created, where she invited Bob as an editor.
+pub(crate) fn created(alice: &Person, bob: &Person) -> Vec<MembershipEntry> {
+    let mut log = Vec::new();
+    append(&mut log, alice, alice, MembershipAct::Create, Role::Owner);
+    append(&mut log, alice, bob, MembershipAct::Invite, Role::Editor);
+    log
+}
+
+/// The bytes one entry signs, and its signature, as version 3 of the
+/// entry writes them, the exchange key and the cap included. A change of either
+/// breaks every log a relay stores.
+#[test]
+fn the_signed_bytes_and_the_signature_of_an_entry_stay_pinned() {
+    let alice = Person::new(1);
+    let log = created(&alice, &Person::new(2));
+    let first = log.first().unwrap();
+    let transcript = first.signed_bytes().unwrap();
+    assert_eq!(
+        hex::encode(transcript.as_bytes()),
+        "616d6272652d6d656d626572736869702d656e7472792d763307070707070707\
+         07070707070707070700010101010101010101010101010101018a88e3dd7409\
+         f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5ca4e09292b651\
+         c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209000001000000\
+         00000000000000000000000000000101010101010101010101010101010100"
+    );
+    assert_eq!(
+        hex::encode(first.signature.as_slice()),
+        "311ea066eea57e245c1fe970aca14e488d29cb279e2684b26d6beac9728a0019\
+         cb95d5cf65e7be8419d1aaa8afa6551c66545db4fc43b998f75d19dbdcfc0703"
+    );
+    assert!(signed_by(first, &alice.public()));
+}
+
+fn anchor(log: &[MembershipEntry]) -> Option<FixedBytes<EntryDigest>> {
+    log.first().and_then(digest)
+}
+
+/// The walk of `log`, a log of [`DOC`] rooted at its own first entry.
+pub(crate) fn walk(log: &[MembershipEntry]) -> Log {
+    Log::walk(DOC, anchor(log), log, no_self_join)
+}
+
+/// `AUTHOR-030`: an anchored log grants the confirmation of a snapshot
+/// to the keys it bound to a member, and to no other key. A log with no
+/// anchor checks no confirmer.
+#[test]
+fn an_anchored_log_grants_confirmation_to_its_members_alone() {
+    let (alice, bob, stranger) = (Person::new(1), Person::new(2), Person::new(9));
+    let entries = created(&alice, &bob);
+    let granted = Confirmers::of(&walk(&entries));
+    // The author is a member who bound no one.
+    let author = Person::new(5).public();
+    assert!(granted.admits(&alice.public(), &author));
+    assert!(granted.admits(&bob.public(), &author));
+    assert!(!granted.admits(&stranger.public(), &author));
+    let unanchored = Confirmers::of(&Log::walk(DOC, None, &entries, no_self_join));
+    assert_eq!(unanchored, Confirmers::Unchecked);
+}
+
+/// `SYNC-282`, audit `P58`: an editor signs an invite of a third user
+/// under the signing key of Alice. The walk stops at the entry, so
+/// Alice's key stays bound to Alice, and an invite under a key of its
+/// own still walks.
+#[test]
+fn a_key_bound_to_one_member_binds_no_other() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let entries = created(&alice, &bob);
+    let mut stolen = entries.clone();
+    let next = LogHead {
+        position: place_after(stolen.len()),
+        previous: stolen.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: carol.id,
+        member_key: alice.public(),
+        member_exchange_key: FixedBytes::from_array([3; 32]),
+        act: MembershipAct::Invite,
+        role: Role::Viewer,
+        key: None,
+    };
+    stolen.push(sign(draft, next, bob.id, &bob.key).unwrap());
+    let log = walk(&stolen);
+    assert_eq!(
+        log.walked_head(),
+        walk(&entries).walked_head(),
+        "the walk stops"
+    );
+    assert!(log.binds_elsewhere(carol.id, &alice.public()));
+    assert!(!log.binds_elsewhere(alice.id, &alice.public()));
+    let mut honest = entries;
+    append(
+        &mut honest,
+        &bob,
+        &carol,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    assert_ne!(
+        walk(&honest).walked_head(),
+        log.walked_head(),
+        "carol's own key walks"
+    );
+}
+
+/// `AUTHOR-034`, audit `W203`: Mallory, an editor, invites a second
+/// account of hers. Its key confirms no snapshot Mallory authored, and
+/// still confirms one Alice authored.
+#[test]
+fn a_confirmer_the_author_bound_does_not_count_for_that_author() {
+    let (alice, bob, mallory, guest) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+    );
+    let mut entries = created(&alice, &bob);
+    append(
+        &mut entries,
+        &alice,
+        &mallory,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(
+        &mut entries,
+        &mallory,
+        &guest,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    let granted = Confirmers::of(&walk(&entries));
+    assert!(!granted.admits(&guest.public(), &mallory.public()));
+    assert!(granted.admits(&guest.public(), &alice.public()));
+    assert!(granted.admits(&bob.public(), &mallory.public()));
+}
+
+/// `AUTHOR-036`, the owner's ruling of 2026-11-19: Alice, the owner,
+/// invited Bob, and Bob's key confirms a snapshot Alice authored. An
+/// owner demoted to editor loses the exemption.
+#[test]
+fn an_owner_counts_the_confirmers_the_owner_invited() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut entries = created(&alice, &bob);
+    append(
+        &mut entries,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Owner,
+    );
+    assert!(Confirmers::of(&walk(&entries)).admits(&bob.public(), &alice.public()));
+    append(
+        &mut entries,
+        &carol,
+        &alice,
+        MembershipAct::ChangeRole,
+        Role::Editor,
+    );
+    let demoted = Confirmers::of(&walk(&entries));
+    assert_eq!(walk(&entries).walked_head().position, place_after(4));
+    assert!(
+        !demoted.admits(&bob.public(), &alice.public()),
+        "Alice, an editor now, bound Bob"
+    );
+    assert!(demoted.admits(&bob.public(), &carol.public()));
+}
+
+/// `AUTHOR-035`: a member the log removed confirms no snapshot, whoever
+/// authored it. A member still present does.
+#[test]
+fn a_removed_member_confirms_nothing() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut entries = created(&alice, &bob);
+    append(
+        &mut entries,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(
+        &mut entries,
+        &alice,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Editor,
+    );
+    let log = walk(&entries);
+    assert_eq!(
+        log.walked_head().position,
+        place_after(4),
+        "the revoke walks"
+    );
+    let granted = Confirmers::of(&log);
+    assert!(!granted.admits(&bob.public(), &carol.public()));
+    assert!(granted.admits(&carol.public(), &alice.public()));
+}
+
+/// A present space writer signs a key link of a channel at each head the
+/// walk passes through, at no head past the walk. The empty head before
+/// the first entry counts as one.
+#[test]
+fn a_space_writer_signs_a_link_at_each_head_of_the_walk() {
+    let (alice, bob, governor) = (Person::new(1), Person::new(2), Person::new(9));
+    let entries = created(&alice, &bob);
+    let mut word = SpaceWord::default();
+    word.writers.insert(governor.public());
+    word.writing.insert(governor.public());
+    let rule = LogRule {
+        space: Some(word),
+        ..LogRule::document()
+    };
+    let log = Log::walk_under(DOC, anchor(&entries), &entries, &rule);
+    let signers = log.link_signers();
+    assert!(signers.signs(&governor.public(), LogHead::EMPTY));
+    assert!(signers.signs(&governor.public(), log.next()));
+    let past = LogHead {
+        position: log.next().position.next(),
+        previous: log.next().previous,
+    };
+    assert!(!signers.signs(&governor.public(), past));
+    assert!(!signers.signs(&bob.public(), LogHead::EMPTY));
+    assert_eq!(
+        signers.standing(&governor.public()),
+        LinkStanding::InForce,
+        "his stretch is open"
+    );
+}
+
+/// Holds `SYNC-103`: a row counts as verified only when valid entries
+/// link it to the first. A log rooted elsewhere, or one whose link is
+/// broken, leaves every row past the break unverified.
+#[test]
+fn a_row_is_verified_only_through_a_chain_to_the_first_entry() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &carol, MembershipAct::Invite, Role::Viewer);
+    let view = walk(&log);
+    for member in [alice.id, bob.id, carol.id] {
+        assert_eq!(view.standing(member).0, MemberStanding::Verified);
+    }
+    // Rooted at a creator the relay made: the anchor does not match.
+    let mallory = Person::new(9);
+    let forged = created(&mallory, &bob);
+    let view = Log::walk(DOC, anchor(&log), &forged, no_self_join);
+    assert_eq!(view.standing(bob.id).0, MemberStanding::Unverified);
+    // An entry whose previous digest is not the one before it.
+    let mut broken = log.clone();
+    if let Some(entry) = broken.get_mut(2) {
+        entry.previous = Some(FixedBytes::from_array([0; 32]));
+    }
+    let view = walk(&broken);
+    assert_eq!(view.standing(bob.id).0, MemberStanding::Verified);
+    assert_eq!(view.standing(carol.id).0, MemberStanding::Unverified);
+    // No anchor at all: nothing verifies.
+    let view = Log::walk(DOC, None, &log, no_self_join);
+    assert_eq!(view.standing(alice.id).0, MemberStanding::Unverified);
+}
+
+/// Appends the entry `by` signs over `draft`, at the next place of `log`.
+fn append_draft(log: &mut Vec<MembershipEntry>, by: &Person, draft: Draft) {
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    log.push(sign(draft, next, by.id, &by.key).unwrap());
+}
+
+/// The draft of `act` about `member` at `role`, in the test document.
+fn draft(member: &Person, act: MembershipAct, role: Role) -> Draft {
+    Draft {
+        document: DOC,
+        member: member.id,
+        member_key: member.public(),
+        member_exchange_key: member.exchange(),
+        act,
+        role,
+        key: Some(FixedBytes::from_array([0; 16])),
+    }
+}
+
+/// Holds `SYNC-103` at the first entry: only an owner creating the log
+/// for themselves, under their own key, roots it. Any other first entry
+/// verifies nothing, its own member included.
+#[test]
+fn only_an_owner_creating_for_themselves_roots_the_log() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let firsts = [
+        // Not a creation.
+        draft(&alice, MembershipAct::Invite, Role::Owner),
+        // Below the owning role.
+        draft(&alice, MembershipAct::Create, Role::Editor),
+        // For another member.
+        draft(&bob, MembershipAct::Create, Role::Owner),
+        // Under a key that is not the creator's.
+        Draft {
+            member_key: bob.public(),
+            ..draft(&alice, MembershipAct::Create, Role::Owner)
+        },
+    ];
+    for first in firsts {
+        let mut log = Vec::new();
+        append_draft(&mut log, &alice, first);
+        let view = walk(&log);
+        for member in [alice.id, bob.id] {
+            assert_eq!(view.standing(member).0, MemberStanding::Unverified);
+        }
+    }
+}
+
+/// Holds `SYNC-103` past the first entry: an entry signed for another
+/// document ends the chain, even at the right place and link.
+#[test]
+fn an_entry_signed_for_another_document_ends_the_chain() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append_draft(
+        &mut log,
+        &alice,
+        Draft {
+            document: Id::<Document>::from_bytes([8; 16]),
+            ..draft(&carol, MembershipAct::Invite, Role::Viewer)
+        },
+    );
+    assert_eq!(walk(&log).standing(carol.id).0, MemberStanding::Unverified);
+}
+
+/// Holds `SYNC-108` at the walk. An editor touches no member above their
+/// own rank. An owner revokes no one who is not a member. Each such entry
+/// ends the chain.
+#[test]
+fn an_entry_beyond_its_authors_standing_ends_the_chain() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &alice, MembershipAct::Invite, Role::Viewer);
+    assert_eq!(
+        walk(&log).standing(alice.id),
+        (MemberStanding::Verified, Some(Role::Owner)),
+        "the owner keeps the owning role"
+    );
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Revoke,
+        Role::Viewer,
+    );
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    assert_eq!(walk(&log).standing(carol.id).0, MemberStanding::Unverified);
+}
+
+/// Holds `SYNC-106` for a public channel: a member joins alone at no role
+/// above editor.
+#[test]
+fn a_public_channel_admits_a_self_join_up_to_editor() {
+    let dave = Person::new(4);
+    let joins = |role| public_channel_self_join(&draft_entry(&dave, role));
+    assert!(joins(Role::Viewer));
+    assert!(joins(Role::Editor));
+    assert!(!joins(Role::Owner));
+    assert!(!joins(Role::Admin));
+}
+
+/// The self-join `member` signs at `role`, as the first entry of a log.
+fn draft_entry(member: &Person, role: Role) -> MembershipEntry {
+    let mut log = Vec::new();
+    append_draft(
+        &mut log,
+        member,
+        draft(member, MembershipAct::SelfJoin, role),
+    );
+    log.remove(0)
+}
+
+/// Holds `SYNC-108` at the walk. An entry another key signed, or that the
+/// author's rank does not allow, ends the chain. The row it would add is
+/// then unverified.
+#[test]
+fn an_entry_its_author_did_not_sign_or_may_not_make_verifies_nothing() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &carol, MembershipAct::Invite, Role::Viewer);
+    if let Some(entry) = log.get_mut(2) {
+        entry.author = alice.id;
+    }
+    assert_eq!(walk(&log).standing(carol.id).0, MemberStanding::Unverified);
+
+    // An editor may not grant the owning role.
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &carol, MembershipAct::Invite, Role::Owner);
+    assert_eq!(walk(&log).standing(carol.id).0, MemberStanding::Unverified);
+
+    // A viewer may not invite at all.
+    let mut log = Vec::new();
+    append(&mut log, &alice, &alice, MembershipAct::Create, Role::Owner);
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Viewer);
+    append(&mut log, &bob, &carol, MembershipAct::Invite, Role::Viewer);
+    assert_eq!(walk(&log).standing(carol.id).0, MemberStanding::Unverified);
+}
+
+/// Holds `SYNC-106`: an entry a member signs to add themselves counts only
+/// under a rule of the owning application. Documents have none.
+#[test]
+fn a_self_join_counts_only_under_the_applications_rule() {
+    let (alice, bob, dave) = (Person::new(1), Person::new(2), Person::new(4));
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &dave,
+        &dave,
+        MembershipAct::SelfJoin,
+        Role::Viewer,
+    );
+    assert_eq!(walk(&log).standing(dave.id).0, MemberStanding::Unverified);
+    let view = Log::walk(DOC, anchor(&log), &log, |_| true);
+    assert_eq!(view.standing(dave.id).0, MemberStanding::Verified);
+}
+
+/// Holds `SYNC-200` in the log. A creation and an invite name their key,
+/// as their authors write. A self-join and a reader's own departure name
+/// none, and neither does an unanchored log.
+#[test]
+fn only_a_writers_entry_names_a_key() {
+    let (alice, bob, carol, dave) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+    );
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &carol, MembershipAct::Invite, Role::Viewer);
+    append(
+        &mut log,
+        &dave,
+        &dave,
+        MembershipAct::SelfJoin,
+        Role::Viewer,
+    );
+    append(
+        &mut log,
+        &carol,
+        &carol,
+        MembershipAct::Revoke,
+        Role::Viewer,
+    );
+    let view = Log::walk(DOC, anchor(&log), &log, |_| true);
+    assert_eq!(view.standing(carol.id).0, MemberStanding::Revoked);
+    let named: HashSet<_> = [0u8, 1, 2]
+        .into_iter()
+        .map(|n| FixedBytes::<KeyId>::from_array([n; 16]))
+        .collect();
+    let walked: Option<HashSet<_>> = view
+        .named_at()
+        .map(|named| named.iter().map(|n| n.key).collect());
+    assert_eq!(walked, Some(named));
+    assert_eq!(Log::walk(DOC, None, &log, |_| true).named_at(), None);
+}
+
+/// The owner leaves last and the log holds no member. A newcomer's
+/// self-join then extends it and counts, where the application allows
+/// one.
+#[test]
+fn a_log_its_last_member_left_admits_the_next_self_join() {
+    let (alice, dave) = (Person::new(1), Person::new(4));
+    let mut log = Vec::new();
+    append(&mut log, &alice, &alice, MembershipAct::Create, Role::Owner);
+    append(&mut log, &alice, &alice, MembershipAct::Revoke, Role::Owner);
+    append(
+        &mut log,
+        &dave,
+        &dave,
+        MembershipAct::SelfJoin,
+        Role::Editor,
+    );
+    let view = Log::walk(DOC, anchor(&log), &log, |_| true);
+    assert_eq!(
+        view.standing(dave.id),
+        (MemberStanding::Verified, Some(Role::Editor))
+    );
+    assert_eq!(view.standing(alice.id).0, MemberStanding::Revoked);
+}
+
+/// Holds `SYNC-109`: an invite served again after a revoke of the same
+/// member changes nothing. Appended at the end, it does not link, and the
+/// member stays revoked.
+#[test]
+fn an_invite_replayed_after_a_revoke_leaves_the_member_revoked() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let mut log = created(&alice, &bob);
+    append(&mut log, &alice, &bob, MembershipAct::Revoke, Role::Editor);
+    assert_eq!(walk(&log).standing(bob.id), (MemberStanding::Revoked, None));
+    let replayed = log.get(1).cloned().unwrap();
+    log.push(replayed);
+    assert_eq!(walk(&log).standing(bob.id), (MemberStanding::Revoked, None));
+    // A member who leaves signs their own revoke.
+    let mut log = created(&alice, &bob);
+    append(&mut log, &bob, &bob, MembershipAct::Revoke, Role::Editor);
+    assert_eq!(walk(&log).standing(bob.id).0, MemberStanding::Revoked);
+}
+
+/// Holds `SYNC-197` at the walk: the exchange key a member holds is the one
+/// the entry that added them signs. A role change keeps it, a revoke
+/// drops it, and an entry with a swapped key no longer checks.
+#[test]
+fn the_exchange_key_is_the_one_the_adding_entry_signs() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    let view = walk(&log);
+    assert_eq!(view.exchange_key(alice.id), Some(alice.exchange()));
+    assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()));
+    assert_eq!(view.exchange_key(carol.id), None, "a member never added");
+    append_draft(
+        &mut log,
+        &alice,
+        Draft {
+            member_exchange_key: carol.exchange(),
+            ..draft(&bob, MembershipAct::ChangeRole, Role::Viewer)
+        },
+    );
+    assert_eq!(walk(&log).exchange_key(bob.id), Some(bob.exchange()));
+    append(&mut log, &alice, &bob, MembershipAct::Revoke, Role::Viewer);
+    assert_eq!(walk(&log).exchange_key(bob.id), None);
+    // The key is under the signature: swapping it ends the chain there.
+    let mut swapped = created(&alice, &bob);
+    if let Some(entry) = swapped.get_mut(1) {
+        entry.member_exchange_key = carol.exchange();
+    }
+    assert_eq!(walk(&swapped).exchange_key(bob.id), None);
+}
+
+/// The entry `by` signs revoking `member`, capped at `cap`.
+pub(crate) fn revoke_capped(
+    log: &mut Vec<MembershipEntry>,
+    by: &Person,
+    member: &Person,
+    cap: u64,
+) {
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: member.id,
+        member_key: member.public(),
+        member_exchange_key: member.exchange(),
+        act: MembershipAct::Revoke,
+        role: Role::Editor,
+        key: Some(FixedBytes::from_array([log.len() as u8; 16])),
+    };
+    let cap = Some(Seq::<DeltaAuthor>::new(cap));
+    log.push(sign_capped(draft, cap, next, by.id, &by.key).unwrap());
+}
+
+/// Holds `SYNC-300` at the walk. A revoke another member signed caps the
+/// key it ends. A delta of it at the cap counts and one past it does not.
+/// A snapshot of it counts nowhere. A later invite lifts the cap.
+#[test]
+fn a_revoke_caps_the_clock_of_the_writer_it_ends() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    revoke_capped(&mut log, &alice, &bob, 4);
+    let writers = Writers::of(&walk(&log));
+    let at = Seq::<DeltaAuthor>::new;
+    let head = walk(&log).walked_head();
+    assert!(
+        writers.admits_delta(&bob.public(), at(4), head),
+        "at the cap"
+    );
+    assert!(
+        !writers.admits_delta(&bob.public(), at(5), head),
+        "past the cap"
+    );
+    assert!(!writers.admits_snapshot(&bob.public()));
+    assert!(
+        writers.admits_delta(&alice.public(), at(99), head),
+        "no cap on Alice"
+    );
+    assert!(writers.admits_snapshot(&alice.public()));
+
+    // Bob is invited back: his deltas count again from the invite on.
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let back = Writers::of(&walk(&log));
+    let head = walk(&log).walked_head();
+    assert!(back.admits_delta(&bob.public(), at(9), head));
+    assert_eq!(back.cap(&bob.public()), None);
+}
+
+/// Holds `SYNC-328` at the walk. Alice signs a change of Bob's role
+/// that carries a cap, which no client posts, then gives him his
+/// writing role back. The capped entry is malformed: the walk stops
+/// before it and takes nothing after it. The same two changes with no
+/// cap walk whole.
+#[test]
+fn a_cap_on_another_act_stops_the_walk() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let mut log = created(&alice, &bob);
+    let before = log.len();
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: bob.id,
+        member_key: bob.public(),
+        member_exchange_key: bob.exchange(),
+        act: MembershipAct::ChangeRole,
+        role: Role::Viewer,
+        key: None,
+    };
+    let cap = Some(Seq::<DeltaAuthor>::new(2));
+    log.push(sign_capped(draft, cap, next, alice.id, &alice.key).unwrap());
+    let back = |log: &mut Vec<MembershipEntry>| {
+        append(log, &alice, &bob, MembershipAct::ChangeRole, Role::Editor);
+    };
+    back(&mut log);
+    assert_eq!(walk(&log).walked_head().position, place_after(before));
+
+    let mut uncapped = created(&alice, &bob);
+    append(
+        &mut uncapped,
+        &alice,
+        &bob,
+        MembershipAct::ChangeRole,
+        Role::Viewer,
+    );
+    back(&mut uncapped);
+    let walked = walk(&uncapped);
+    assert_eq!(walked.walked_head().position, place_after(uncapped.len()));
+}
+
+/// Holds `SYNC-306` at the walk. Carol leaves on her own and names her
+/// last clock, 3, under her signature. A delta of hers at or below it
+/// counts, one past it does not, and her snapshot stands nowhere. A cap
+/// rewritten in transit breaks her signature, so the walk stops before
+/// the departure. A later invite readmits her from its own entry alone,
+/// as it readmits a revoked writer.
+#[test]
+fn a_departure_caps_the_clock_of_its_leaver() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let at = Seq::<DeltaAuthor>::new;
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: carol.id,
+        member_key: carol.public(),
+        member_exchange_key: carol.exchange(),
+        act: MembershipAct::Revoke,
+        role: Role::Editor,
+        key: None,
+    };
+    log.push(sign_capped(draft, Some(at(3)), next, carol.id, &carol.key).unwrap());
+    let walked = walk(&log);
+    assert_eq!(walked.departed_at(), Some(next.position), "a departure");
+    let left = walked.walked_head();
+    let writers = Writers::of(&walked);
+    assert!(
+        writers.admits_delta(&carol.public(), at(3), left),
+        "at the cap"
+    );
+    assert!(
+        writers.admits_delta(&carol.public(), at(1), LogHead::EMPTY),
+        "under the cap"
+    );
+    assert!(
+        !writers.admits_delta(&carol.public(), at(4), left),
+        "past the cap"
+    );
+    assert!(!writers.admits_snapshot(&carol.public()));
+    assert_eq!(writers.cap(&carol.public()), Some(at(3)));
+    assert!(
+        writers.admits_delta(&bob.public(), at(99), left),
+        "the departure caps its leaver alone"
+    );
+
+    // The relay raises the cap of the departure: the signature fails.
+    let mut raised = log.clone();
+    if let Some(entry) = raised.last_mut() {
+        entry.cap = Some(at(99));
+    }
+    assert_eq!(
+        walk(&raised).walked_head(),
+        next,
+        "the walk stops before it"
+    );
+
+    // Carol is invited back: only a write past the invite counts.
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let back = walk(&log).walked_head();
+    let writers = Writers::of(&walk(&log));
+    assert!(writers.readmits(&carol.public(), at(3), LogHead::EMPTY));
+    assert!(!writers.readmits(&carol.public(), at(4), left));
+    assert!(writers.admits_delta(&carol.public(), at(4), back));
+    assert!(!writers.admits_delta(&carol.public(), at(4), left));
+    assert!(!writers.admits_snapshot(&carol.public()));
+}
+
+/// Holds `SYNC-311` at the walk. A revoke on the log of a channel's
+/// `meta` caps Bob in the `meta` and in each document it names, each at
+/// its own clock. A later invite readmits him in each document past its
+/// own cap alone. A document cap on another act, or one naming the
+/// document of the log, stops the walk, and a raised one breaks the
+/// signature.
+#[test]
+fn a_channel_revoke_caps_each_document_at_its_own_clock() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let at = Seq::<DeltaAuthor>::new;
+    let (segment, thread) = (
+        Id::<Document>::from_bytes([0xd0; 16]),
+        Id::<Document>::from_bytes([0x10; 16]),
+    );
+    let named = |document, clock| ambre_protocol::DocumentCap {
+        document,
+        cap: at(clock),
+    };
+    let mut log = created(&alice, &bob);
+    let next = |log: &[MembershipEntry]| LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let revoke = Draft {
+        key: Some(FixedBytes::from_array([9; 16])),
+        ..draft(&bob, MembershipAct::Revoke, Role::Editor)
+    };
+    let caps = vec![named(segment, 30), named(thread, 0)];
+    let head = next(&log);
+    log.push(
+        sign_channel_capped(
+            revoke,
+            (Some(at(4)), Uncapped),
+            caps,
+            head,
+            alice.id,
+            &alice.key,
+        )
+        .unwrap()
+        .remove(0),
+    );
+    assert_eq!(walk(&log).walked_head().position, place_after(3), "walks");
+    let excluded = walk(&log).walked_head();
+    let admits = |log: &[MembershipEntry], document, clock, head| {
+        Writers::of_in(&walk(log), document).admits_delta(&bob.public(), at(clock), head)
+    };
+    assert!(admits(&log, DOC, 4, excluded) && !admits(&log, DOC, 5, excluded));
+    assert!(admits(&log, segment, 30, excluded) && !admits(&log, segment, 31, excluded));
+    assert!(
+        !admits(&log, thread, 1, excluded),
+        "no write past a zero cap"
+    );
+    assert!(!Writers::of_in(&walk(&log), segment).admits_snapshot(&bob.public()));
+
+    // A raised cap no longer verifies: the walk stops before it.
+    let mut raised = log.clone();
+    if let Some(entry) = raised.last_mut() {
+        entry.document_caps[1].cap = at(99);
+    }
+    assert!(admits(&raised, segment, 99, excluded), "no revoke stands");
+    assert_eq!(walk(&raised).walked_head().position, place_after(2));
+
+    // Alice invites Bob back: each document readmits past its own cap.
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let back = walk(&log).walked_head();
+    assert!(admits(&log, segment, 30, LogHead::EMPTY), "history");
+    assert!(
+        !admits(&log, segment, 31, excluded),
+        "a write of the exclusion"
+    );
+    assert!(admits(&log, segment, 31, back), "a write past the invite");
+    assert!(!admits(&log, thread, 1, excluded) && admits(&log, thread, 1, back));
+
+    // A document cap on an invite, or one naming the log's own document,
+    // makes an entry no log holds.
+    for (act, document) in [
+        (MembershipAct::Invite, segment),
+        (MembershipAct::Revoke, DOC),
+    ] {
+        let mut bad = created(&alice, &bob);
+        let head = next(&bad);
+        let draft = Draft {
+            key: Some(FixedBytes::from_array([9; 16])),
+            ..draft(&bob, act, Role::Editor)
+        };
+        let caps = vec![named(document, 1)];
+        bad.extend(
+            sign_channel_capped(draft, (None, Uncapped), caps, head, alice.id, &alice.key).unwrap(),
+        );
+        assert_eq!(walk(&bad).walked_head().position, place_after(2), "{act:?}");
+    }
+}
+
+/// Holds `SYNC-315` at the walk. A floored revoke caps Bob at zero in
+/// each document of the channel it names no cap for. A named document
+/// keeps its own cap. A revoke with no floor leaves such a document
+/// uncapped. A later invite readmits Bob past the floor alone.
+#[test]
+fn a_floored_revoke_caps_every_unnamed_document_at_zero() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let at = Seq::<DeltaAuthor>::new;
+    let (named, hidden) = (
+        Id::<Document>::from_bytes([0xd0; 16]),
+        Id::<Document>::from_bytes([0x10; 16]),
+    );
+    let caps = vec![ambre_protocol::DocumentCap {
+        document: named,
+        cap: at(30),
+    }];
+    let revoked = |elsewhere| {
+        let mut log = created(&alice, &bob);
+        let head = LogHead {
+            position: place_after(log.len()),
+            previous: log.last().and_then(digest),
+        };
+        let revoke = Draft {
+            key: Some(FixedBytes::from_array([9; 16])),
+            ..draft(&bob, MembershipAct::Revoke, Role::Editor)
+        };
+        log.extend(
+            sign_channel_capped(
+                revoke,
+                (Some(at(4)), elsewhere),
+                caps.clone(),
+                head,
+                alice.id,
+                &alice.key,
+            )
+            .unwrap(),
+        );
+        log
+    };
+    let mut log = revoked(ambre_protocol::Elsewhere::Zero);
+    let excluded = walk(&log).walked_head();
+    let admits = |log: &[MembershipEntry], document, clock, head| {
+        Writers::of_in(&walk(log), document).admits_delta(&bob.public(), at(clock), head)
+    };
+    assert!(
+        admits(&log, DOC, 4, excluded) && !admits(&log, DOC, 5, excluded),
+        "the meta"
+    );
+    assert!(admits(&log, named, 30, excluded) && !admits(&log, named, 31, excluded));
+    assert!(
+        !admits(&log, hidden, 1, excluded),
+        "a document the census missed"
+    );
+    let open = revoked(Uncapped);
+    assert!(admits(&open, hidden, 99, excluded), "no floor, no cap");
+
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let back = walk(&log).walked_head();
+    assert!(
+        !admits(&log, hidden, 1, excluded),
+        "a write of the exclusion"
+    );
+    assert!(admits(&log, hidden, 1, back), "a write past the invite");
+}
+
+/// Holds `SYNC-319` at the walk. A revoke past the caps of one entry
+/// takes continuations, and the walk caps Bob in each document of every
+/// run. Each of these continuations stops the walk:
+/// * one another member signs, or one that names another member;
+/// * one with a key or a cap of its own, or with no document cap;
+/// * one after an entry that is no capped revoke.
+#[test]
+fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let at = Seq::<DeltaAuthor>::new;
+    let documents: Vec<Id<Document>> = (0..40u8)
+        .map(|n| Id::<Document>::from_bytes([n.wrapping_add(0x40); 16]))
+        .collect();
+    let caps: Vec<ambre_protocol::DocumentCap> = documents
+        .iter()
+        .zip(1u64..)
+        .map(|(document, clock)| ambre_protocol::DocumentCap {
+            document: *document,
+            cap: at(clock),
+        })
+        .collect();
+    let mut base = created(&alice, &bob);
+    append(
+        &mut base,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let head = |log: &[MembershipEntry]| LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let revoke = Draft {
+        key: Some(FixedBytes::from_array([9; 16])),
+        ..draft(&bob, MembershipAct::Revoke, Role::Editor)
+    };
+    let run = sign_channel_capped(
+        revoke.clone(),
+        (Some(at(4)), Uncapped),
+        caps,
+        head(&base),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    assert_eq!(run.len(), 3, "16, 16, then 8 caps");
+    let mut log = base.clone();
+    log.extend(run.iter().cloned());
+    assert_eq!(
+        walk(&log).walked_head().position,
+        place_after(log.len()),
+        "walks"
+    );
+    let excluded = walk(&log).walked_head();
+    let admits = |log: &[MembershipEntry], document, clock| {
+        Writers::of_in(&walk(log), document).admits_delta(&bob.public(), at(clock), excluded)
+    };
+    for (document, clock) in documents.iter().zip(1u64..) {
+        assert!(admits(&log, *document, clock) && !admits(&log, *document, clock + 1));
+    }
+
+    // Each refused continuation, signed after the revoke alone.
+    let one_cap = vec![ambre_protocol::DocumentCap {
+        document: Id::<Document>::from_bytes([0xee; 16]),
+        cap: at(1),
+    }];
+    let after = |log: &[MembershipEntry], by: &Person, draft: Draft, cap| {
+        let mut log = log.to_vec();
+        let entry = sign_one(
+            &draft,
+            (cap, one_cap.clone(), Uncapped),
+            head(&log),
+            by.id,
+            &by.key,
+        )
+        .unwrap();
+        log.push(entry);
+        walk(&log).walked_head().position == place_after(log.len())
+    };
+    let first = base
+        .iter()
+        .cloned()
+        .chain(run.first().cloned())
+        .collect::<Vec<_>>();
+    let plain = Draft {
+        key: None,
+        ..revoke.clone()
+    };
+    assert!(
+        after(&first, &alice, plain.clone(), None),
+        "a continuation walks"
+    );
+    assert!(
+        !after(&first, &carol, plain.clone(), None),
+        "another author"
+    );
+    // Dave never joined: only a continuation could stand for him.
+    let dave = Person::new(4);
+    let other = Draft {
+        member: dave.id,
+        member_key: dave.public(),
+        member_exchange_key: dave.exchange(),
+        ..plain.clone()
+    };
+    assert!(!after(&first, &alice, other, None), "another member");
+    assert!(
+        !after(&first, &alice, revoke.clone(), None),
+        "a key of its own"
+    );
+    assert!(
+        !after(&first, &alice, plain.clone(), Some(at(9))),
+        "a cap of its own"
+    );
+    let mut empty = first.clone();
+    empty.push(
+        sign_one(
+            &plain,
+            (None, Vec::new(), Uncapped),
+            head(&first),
+            alice.id,
+            &alice.key,
+        )
+        .unwrap(),
+    );
+    assert_eq!(
+        walk(&empty).walked_head().position,
+        place_after(first.len()),
+        "no cap"
+    );
+    // After a revoke with no document cap, nothing continues.
+    let mut bare = base.clone();
+    revoke_capped(&mut bare, &alice, &bob, 4);
+    assert!(
+        !after(&bare, &alice, plain, None),
+        "no capped revoke before it"
+    );
+}
+
+/// Holds `SYNC-301` at the walk. Alice revokes Bob at cap 4, then
+/// invites him back. A delta at or below the cap counts under any head.
+/// A delta past it counts only under a head of the walk at or past the
+/// invite. A head of the exclusion refuses it, and so do a head the walk
+/// never passed and a head with a forged digest. A second exclusion stacks on
+/// the first, so each readmission holds on its own.
+#[test]
+fn a_re_invite_admits_only_the_writes_past_its_own_entry() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let at = Seq::<DeltaAuthor>::new;
+    let mut log = created(&alice, &bob);
+    revoke_capped(&mut log, &alice, &bob, 4);
+    let excluded = walk(&log).walked_head();
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let back = walk(&log).walked_head();
+    let writers = Writers::of(&walk(&log));
+    let admits = |writers: &Writers, clock: u64, head: LogHead| {
+        writers.admits_delta(&bob.public(), at(clock), head)
+    };
+    assert!(admits(&writers, 4, LogHead::EMPTY), "history under the cap");
+    assert!(
+        !admits(&writers, 5, excluded),
+        "a write of the exclusion counts nowhere"
+    );
+    assert!(!admits(&writers, 5, LogHead::EMPTY));
+    assert!(admits(&writers, 5, back), "a write past the invite counts");
+    let forged = LogHead {
+        position: back.position,
+        previous: Some(FixedBytes::from_array([0xEE; 32])),
+    };
+    assert!(!admits(&writers, 5, forged), "a forged digest");
+    let beyond = LogHead {
+        position: back.position.next(),
+        previous: back.previous,
+    };
+    assert!(!admits(&writers, 5, beyond), "a head the walk never passed");
+    assert!(
+        writers.admits_delta(&alice.public(), at(99), LogHead::EMPTY),
+        "no readmission binds Alice"
+    );
+
+    // A second exclusion at cap 7, then a second invite.
+    revoke_capped(&mut log, &alice, &bob, 7);
+    let again = walk(&log).walked_head();
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let back_again = walk(&log).walked_head();
+    let writers = Writers::of(&walk(&log));
+    assert!(admits(&writers, 7, back), "under the second cap");
+    assert!(!admits(&writers, 8, back), "past the second cap, before it");
+    assert!(!admits(&writers, 8, again));
+    assert!(admits(&writers, 8, back_again));
+    assert!(!admits(&writers, 5, excluded), "the first exclusion holds");
+    assert!(
+        !writers.admits_snapshot(&bob.public()),
+        "a snapshot names no head"
+    );
+    assert!(writers.admits_snapshot(&alice.public()));
+}
+
+/// Holds `SYNC-316` at the walk. A snapshot folds a clock of each author
+/// with no head. After two exclusions of Bob, at caps 4 and 7, each
+/// lifted by an invite, a fold of Bob counts at or below 4 alone. Every
+/// lifted cap holds, not the latest one alone, and Alice is bound by none.
+#[test]
+fn a_fold_past_any_lifted_cap_of_its_author_is_past_a_cap() {
+    let (alice, bob) = (Person::new(3), Person::new(4));
+    let at = Seq::<DeltaAuthor>::new;
+    let mut log = created(&alice, &bob);
+    revoke_capped(&mut log, &alice, &bob, 4);
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    revoke_capped(&mut log, &alice, &bob, 7);
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let writers = Writers::of(&walk(&log));
+    assert_eq!(
+        writers.cap(&bob.public()),
+        None,
+        "each invite lifts its cap"
+    );
+    let folds = |clock: u64| writers.folds_past_cap(&[(bob.public(), at(clock))]);
+    assert!(!folds(4), "under every lifted cap");
+    assert!(folds(5), "past the first lifted cap, under the second");
+    assert!(folds(8), "past both lifted caps");
+    assert!(!writers.folds_past_cap(&[(alice.public(), at(99))]));
+    assert!(!Writers::Unchecked.folds_past_cap(&[(bob.public(), at(99))]));
+}
+
+/// Holds `SYNC-317` at the walk. An invite lifts the cap 4 of Bob's
+/// exclusion. A fold of his clock 9 then stands under a confirmed head
+/// at or past the invite alone. The head of the exclusion, a head
+/// the walk never passed and no head leave it past the cap. A standing
+/// cap holds under any head. A walk that readmits nobody names no head
+/// to sign (`AUTHOR-038`).
+#[test]
+fn a_confirmed_head_past_the_grant_proves_a_fold_past_its_lifted_cap() {
+    let (alice, bob) = (Person::new(3), Person::new(4));
+    let at = Seq::<DeltaAuthor>::new;
+    let mut log = created(&alice, &bob);
+    assert_eq!(Writers::of(&walk(&log)).proof_head(), None);
+    revoke_capped(&mut log, &alice, &bob, 4);
+    let excluded = walk(&log).walked_head();
+    assert_eq!(Writers::of(&walk(&log)).proof_head(), None);
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let walked = walk(&log);
+    let readmitted = walked.walked_head();
+    let writers = Writers::of(&walked);
+    assert_eq!(writers.proof_head(), Some(readmitted));
+    let folded = [(bob.public(), at(9))];
+    let forged = LogHead {
+        previous: Some(FixedBytes::from_array([9; 32])),
+        ..readmitted
+    };
+    assert!(!writers.folds_past_cap_under(&folded, Some(readmitted)));
+    assert!(writers.folds_past_cap_under(&folded, Some(excluded)));
+    assert!(writers.folds_past_cap_under(&folded, Some(forged)));
+    assert!(writers.folds_past_cap_under(&folded, None));
+    assert!(!writers.folds_past_cap_under(&[(bob.public(), at(4))], Some(excluded)));
+
+    revoke_capped(&mut log, &alice, &bob, 9);
+    let walked = walk(&log);
+    let standing = Writers::of(&walked);
+    let head = walked.walked_head();
+    assert!(standing.folds_past_cap_under(&[(bob.public(), at(10))], Some(head)));
+    assert!(!standing.folds_past_cap_under(&folded, Some(head)));
+}
+
+/// Holds `SYNC-211` at the walk: the writers are the keys a valid entry
+/// granted a writing role, at any point. A viewer never is one, a writer
+/// removed or demoted stays one, and a log with no anchor checks nobody.
+#[test]
+fn a_writer_once_granted_stays_a_writer_and_a_viewer_never_is() {
+    let (alice, bob, carol, dave) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+    );
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    append(
+        &mut log,
+        &alice,
+        &bob,
+        MembershipAct::ChangeRole,
+        Role::Viewer,
+    );
+    append(&mut log, &alice, &bob, MembershipAct::Revoke, Role::Viewer);
+    let writers = Writers::of(&walk(&log));
+    assert!(writers.admits(&alice.public()), "the owner");
+    assert!(
+        writers.admits(&bob.public()),
+        "a writer demoted, then removed"
+    );
+    assert!(!writers.admits(&carol.public()), "a viewer");
+    assert!(!writers.admits(&dave.public()), "a key the log never named");
+    // An entry the walk refuses grants nothing: a viewer cannot raise
+    // themselves.
+    append(
+        &mut log,
+        &carol,
+        &carol,
+        MembershipAct::ChangeRole,
+        Role::Editor,
+    );
+    assert!(!Writers::of(&walk(&log)).admits(&carol.public()));
+    let unanchored = Log::walk(DOC, None, &log, no_self_join);
+    assert_eq!(Writers::of(&unanchored), Writers::Unchecked);
+    assert!(Writers::Unchecked.admits(&dave.public()));
+}
+
+/// Holds `SYNC-110`: the role shown is the one the latest valid entry
+/// gives, whatever the relay's row says.
+#[test]
+fn the_role_is_the_latest_valid_entrys() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let mut log = created(&alice, &bob);
+    assert_eq!(walk(&log).standing(bob.id).1, Some(Role::Editor));
+    append(
+        &mut log,
+        &alice,
+        &bob,
+        MembershipAct::ChangeRole,
+        Role::Viewer,
+    );
+    assert_eq!(walk(&log).standing(bob.id).1, Some(Role::Viewer));
+    // An editor may not change a role: the entry ends the chain.
+    append(&mut log, &bob, &bob, MembershipAct::ChangeRole, Role::Owner);
+    assert_eq!(walk(&log).standing(bob.id).1, Some(Role::Viewer));
+}
+
+/// The next entry follows every entry served, and the signers are the
+/// keys the log granted a writing role.
+#[test]
+fn the_next_entry_follows_the_served_log_and_writers_sign_links() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    let view = walk(&log);
+    assert_eq!(
+        view.next(),
+        LogHead {
+            position: Seq::<LogPlaces>::new(3),
+            previous: log.last().and_then(digest),
+        }
+    );
+    let signers = view.signers().unwrap();
+    assert!(signers.contains(&alice.public()) && signers.contains(&bob.public()));
+    assert!(!signers.contains(&carol.public()));
+    assert_eq!(view.wraps(bob.id), Some(FixedBytes::from_array([1; 16])));
+    assert!(Log::walk(DOC, None, &log, no_self_join).signers().is_none());
+    // The entries travel through their request form.
+    let texts: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>> =
+        log.iter().map(|e| encode(e).unwrap()).collect();
+    assert_eq!(decode(&texts), log);
+}
+
+/// A channel's log heeds its space (the Murmure spaces spec). A writer of
+/// the space signs a link of the channel without an entry in it. A member
+/// the space removed reads as removed in the channel.
+#[test]
+fn a_channel_log_heeds_the_word_of_its_space() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let mut space = created(&alice, &bob);
+    append(&mut space, &bob, &bob, MembershipAct::Revoke, Role::Editor);
+    let word = SpaceWord::of(&walk(&space));
+    assert!(word.writers.contains(&alice.public()));
+    assert_eq!(word.removed, HashSet::from([bob.id]));
+    let unanchored = Log::walk(DOC, None, &space, no_self_join);
+    assert_eq!(
+        SpaceWord::of(&unanchored),
+        SpaceWord::default(),
+        "it says nothing"
+    );
+
+    let channel = created(&carol, &bob);
+    let rule = LogRule {
+        self_join: public_channel_self_join,
+        space: Some(word),
+    };
+    let view = Log::walk_under(DOC, anchor(&channel), &channel, &rule);
+    assert_eq!(view.standing(bob.id).0, MemberStanding::Revoked);
+    assert_eq!(view.standing(carol.id).0, MemberStanding::Verified);
+    assert!(view.signers().unwrap().contains(&alice.public()));
+    let alone = Log::walk_under(DOC, anchor(&channel), &channel, &LogRule::document());
+    assert_eq!(alone.standing(bob.id).0, MemberStanding::Verified);
+    assert!(!alone.signers().unwrap().contains(&alice.public()));
+}
+
+/// The space speaks from its latest entries (the Murmure spaces spec). A
+/// removal a later join undid removes no one from a channel. A member of
+/// the space alone stays unverified in a channel that holds no entry of
+/// theirs.
+#[test]
+fn a_space_word_follows_its_latest_entries_and_adds_no_member() {
+    let (alice, bob, carol, dave) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+    );
+    let mut space = created(&alice, &bob);
+    append(
+        &mut space,
+        &alice,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Editor,
+    );
+    append(
+        &mut space,
+        &alice,
+        &bob,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    append(
+        &mut space,
+        &alice,
+        &dave,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let word = SpaceWord::of(&walk(&space));
+    assert!(word.removed.is_empty(), "the join undid the removal");
+
+    let channel = created(&carol, &bob);
+    let rule = LogRule {
+        self_join: public_channel_self_join,
+        space: Some(word),
+    };
+    let view = Log::walk_under(DOC, anchor(&channel), &channel, &rule);
+    assert_eq!(view.standing(bob.id).0, MemberStanding::Verified);
+    assert_eq!(view.standing(alice.id).0, MemberStanding::Unverified);
+    assert_eq!(view.standing(dave.id), (MemberStanding::Unverified, None));
+}
+
+/// Holds `SYNC-227` (audit `N24`). A channel self-join counts only for a
+/// present member of the space, under the signing key and the exchange
+/// key the space log binds. The relay can append a self-join under a key
+/// of its own. That self-join stops the walk: no rotation wraps for it,
+/// no call admits it, and the entries after it verify nothing.
+#[test]
+fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
+    let (alice, bob, carol, dave, mallory) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+        Person::new(9),
+    );
+    // The space: Alice created it, invited Dave and Bob, then removed Bob.
+    let mut space = Vec::new();
+    append(
+        &mut space,
+        &alice,
+        &alice,
+        MembershipAct::Create,
+        Role::Owner,
+    );
+    append(
+        &mut space,
+        &alice,
+        &dave,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    append(
+        &mut space,
+        &alice,
+        &bob,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    append(
+        &mut space,
+        &alice,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Viewer,
+    );
+    let word = SpaceWord::of(&walk(&space));
+    let rule = |space: Option<SpaceWord>| LogRule {
+        self_join: public_channel_self_join,
+        space,
+    };
+    // The channel: Carol created it, `member` joins under `keys`, signed
+    // by `signer`, then Carol invites Eve, whose row stands past the join.
+    let eve = Person::new(5);
+    let channel = |member: &Person, keys: MemberKeys, signer: &Person| {
+        let mut log = Vec::new();
+        append(&mut log, &carol, &carol, MembershipAct::Create, Role::Owner);
+        let mut joined = draft(member, MembershipAct::SelfJoin, Role::Editor);
+        joined.member_key = keys.key;
+        joined.member_exchange_key = keys.exchange;
+        let next = LogHead {
+            position: place_after(log.len()),
+            previous: log.last().and_then(digest),
+        };
+        log.push(sign(joined, next, member.id, &signer.key).unwrap());
+        append(&mut log, &carol, &eve, MembershipAct::Invite, Role::Viewer);
+        log
+    };
+    let own = |p: &Person| MemberKeys {
+        key: p.public(),
+        exchange: p.exchange(),
+    };
+
+    // Dave, present in the space under his own keys, joins.
+    let genuine = channel(&dave, own(&dave), &dave);
+    let view = Log::walk_under(DOC, anchor(&genuine), &genuine, &rule(Some(word.clone())));
+    assert_eq!(view.present_key(dave.id), Some(dave.public()));
+    assert_eq!(view.exchange_key(dave.id), Some(dave.exchange()));
+    assert_eq!(view.standing(eve.id).0, MemberStanding::Verified);
+
+    let refused = [
+        // The relay names Dave under its own keys.
+        (
+            "a key of the relay",
+            channel(&dave, own(&mallory), &mallory),
+            Some(word.clone()),
+            dave.id,
+        ),
+        // Dave's signing key, the relay's exchange key.
+        (
+            "a swapped exchange key",
+            channel(
+                &dave,
+                MemberKeys {
+                    key: dave.public(),
+                    exchange: mallory.exchange(),
+                },
+                &dave,
+            ),
+            Some(word.clone()),
+            dave.id,
+        ),
+        // A member of the relay's choice, whom the space never held.
+        (
+            "no member of the space",
+            channel(&mallory, own(&mallory), &mallory),
+            Some(word.clone()),
+            mallory.id,
+        ),
+        // Bob, whom the space removed, under his own keys.
+        (
+            "a removed member",
+            channel(&bob, own(&bob), &bob),
+            Some(word.clone()),
+            bob.id,
+        ),
+        // No space word at hand: the check fails closed.
+        ("no space word", genuine.clone(), None, dave.id),
+    ];
+    for (case, log, space, member) in refused {
+        let view = Log::walk_under(DOC, anchor(&log), &log, &rule(space));
+        assert_eq!(
+            view.standing(member).0,
+            MemberStanding::Unverified,
+            "{case}"
+        );
+        assert_eq!(view.present_key(member), None, "{case}: no call admits it");
+        assert_eq!(
+            view.exchange_key(member),
+            None,
+            "{case}: no rotation wraps for it"
+        );
+        assert_eq!(
+            view.standing(eve.id).0,
+            MemberStanding::Unverified,
+            "{case}"
+        );
+        // The relay appends at its own end, past every entry served.
+        assert_eq!(
+            view.next(),
+            Log::walk(DOC, anchor(&log), &log, no_self_join).next(),
+            "{case}"
+        );
+        assert!(view.heads().holds(view.next()), "{case}");
+    }
+}
+
+/// Holds `SYNC-325`: a revoke keeps the pair the log last bound to its
+/// member. Owner Alice revokes Bob. Each entry below adds Bob again under
+/// another pair. These are three owner's re-invites, an editor's
+/// re-invite and a self-join the rule admits. Each one stops the walk,
+/// and Bob stays revoked. An owner's
+/// re-invite under the pair the log last bound lands.
+#[test]
+fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
+    let (alice, bob, carol, mallory) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(9),
+    );
+    let mut base = created(&alice, &bob);
+    append(
+        &mut base,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(&mut base, &alice, &bob, MembershipAct::Revoke, Role::Editor);
+    let re_invite = |by: &Person, key, exchange| {
+        let mut log = base.clone();
+        let mut swapped = draft(&bob, MembershipAct::Invite, Role::Editor);
+        swapped.member_key = key;
+        swapped.member_exchange_key = exchange;
+        append_draft(&mut log, by, swapped);
+        log
+    };
+    let mut joined = base.clone();
+    let mut forged = draft(&bob, MembershipAct::SelfJoin, Role::Editor);
+    forged.member_key = mallory.public();
+    forged.member_exchange_key = mallory.exchange();
+    let next = LogHead {
+        position: place_after(joined.len()),
+        previous: joined.last().and_then(digest),
+    };
+    joined.push(sign(forged, next, bob.id, &mallory.key).unwrap());
+    let refused = [
+        (
+            "an owner's re-invite under another pair",
+            re_invite(&alice, mallory.public(), mallory.exchange()),
+        ),
+        (
+            "an owner's re-invite under another exchange key",
+            re_invite(&alice, bob.public(), mallory.exchange()),
+        ),
+        (
+            "an owner's re-invite under another signing key",
+            re_invite(&alice, mallory.public(), bob.exchange()),
+        ),
+        (
+            "an editor's re-invite under another pair",
+            re_invite(&carol, mallory.public(), mallory.exchange()),
+        ),
+        ("a self-join under another pair", joined),
+    ];
+    for (case, log) in &refused {
+        let view = Log::walk(DOC, anchor(log), log, |_| true);
+        assert_eq!(
+            view.walked_head().position,
+            place_after(base.len()),
+            "{case}: the walk stops"
+        );
+        assert_eq!(
+            view.standing(bob.id).0,
+            MemberStanding::Revoked,
+            "{case}: Bob stays revoked"
+        );
+        assert!(
+            view.holds_other_keys(bob.id, &mallory.public(), &mallory.exchange()),
+            "{case}"
+        );
+        assert!(
+            !view.signers().unwrap().contains(&mallory.public()),
+            "{case}"
+        );
+    }
+    let kept = re_invite(&alice, bob.public(), bob.exchange());
+    let view = walk(&kept);
+    assert_eq!(
+        view.walked_head().position,
+        place_after(kept.len()),
+        "the re-invite lands"
+    );
+    assert_eq!(view.present_key(bob.id), Some(bob.public()));
+    assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()));
+    assert!(!view.holds_other_keys(bob.id, &bob.public(), &bob.exchange()));
+}
+
+/// Holds `SYNC-217`: no entry replaces the keys of a present member.
+/// Each entry below names another pair for present Bob: an editor's
+/// re-invite, a self-join and an owner's re-invite. Each one stops the
+/// walk, and Bob keeps the keys his invite named. An owner's re-invite
+/// under those keys lands.
+#[test]
+fn no_entry_replaces_a_present_members_keys() {
+    let (alice, bob, carol, mallory) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(9),
+    );
+    let mut base = created(&alice, &bob);
+    append(
+        &mut base,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let re_invite = |by: &Person, key, exchange| {
+        let mut log = base.clone();
+        let mut swapped = draft(&bob, MembershipAct::Invite, Role::Editor);
+        swapped.member_key = key;
+        swapped.member_exchange_key = exchange;
+        append_draft(&mut log, by, swapped);
+        log
+    };
+    // A self-join for Bob, signed under the key it names itself.
+    let mut joined = base.clone();
+    let mut forged = draft(&bob, MembershipAct::SelfJoin, Role::Editor);
+    forged.member_key = mallory.public();
+    forged.member_exchange_key = mallory.exchange();
+    let next = LogHead {
+        position: place_after(joined.len()),
+        previous: joined.last().and_then(digest),
+    };
+    joined.push(sign(forged, next, bob.id, &mallory.key).unwrap());
+    let refused = [
+        (
+            "an editor's re-invite",
+            re_invite(&carol, mallory.public(), mallory.exchange()),
+        ),
+        ("a self-join", joined),
+        (
+            "an owner's re-invite under another pair",
+            re_invite(&alice, mallory.public(), mallory.exchange()),
+        ),
+        (
+            "an owner's re-invite under another exchange key",
+            re_invite(&alice, bob.public(), mallory.exchange()),
+        ),
+        (
+            "an owner's re-invite under another signing key",
+            re_invite(&alice, mallory.public(), bob.exchange()),
+        ),
+    ];
+    for (case, log) in &refused {
+        let view = Log::walk(DOC, anchor(log), log, |_| true);
+        assert_eq!(
+            view.walked_head().position,
+            place_after(base.len()),
+            "{case}: the walk stops"
+        );
+        assert_eq!(view.present_key(bob.id), Some(bob.public()), "{case}");
+        assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()), "{case}");
+        assert!(
+            view.holds_other_keys(bob.id, &mallory.public(), &mallory.exchange()),
+            "{case}"
+        );
+        assert!(
+            !view.signers().unwrap().contains(&mallory.public()),
+            "{case}"
+        );
+    }
+    let kept = re_invite(&alice, bob.public(), bob.exchange());
+    let view = walk(&kept);
+    assert_eq!(
+        view.walked_head().position,
+        place_after(kept.len()),
+        "the re-invite lands"
+    );
+    assert_eq!(view.present_key(bob.id), Some(bob.public()));
+    assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()));
+    assert!(!view.holds_other_keys(bob.id, &bob.public(), &bob.exchange()));
+}

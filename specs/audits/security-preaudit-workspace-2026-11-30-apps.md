@@ -364,7 +364,7 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 
 - **Where:** `crates/ambre-app/src/lib.rs:1339-1350`; `crates/ambre-app/src/signin.rs:159-163`
   (`leave_session`); `crates/ambre-logic/src/settings_flow.rs:170-176`;
-  `crates/ambre-sync/src/auth.rs:636-668`; the row keys of
+  `crates/ambre-sync/src/auth/sign_in.rs:636-668`; the row keys of
   `crates/ambre-logic/src/persistence/store.rs`.
 - **Rule:** section 3 of `ambre-spec-user-settings.md` states that a sign-out leaves nothing on
   the phone (`SETTINGS-014`, `SETTINGS-039`). `ZK-051` bounds the kept session alone.
@@ -406,8 +406,8 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 
 ### W419 -- low -- The erase of the kept session is queued, and a sign-out reaches one tab alone
 
-- **Where:** `crates/ambre-sync/src/auth.rs:636-668` (`handle_sign_out`);
-  `crates/ambre-sync/src/kept.rs:513-519`, `:615-618`, `:743-777`;
+- **Where:** `crates/ambre-sync/src/auth/sign_in.rs:636-668` (`handle_sign_out`);
+  `crates/ambre-sync/src/kept/session.rs:513-519`, `:615-618`, `:743-777`;
   `crates/ambre-app/src/lib.rs:1339-1350`.
 - **Rule:** `SRV-324` (a sign-out MUST erase the kept session from the device).
 - **Path, the order:** `handle_sign_out` enqueues the erase and does not await it. The worker
@@ -671,7 +671,7 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 
 - **Where:** `crates/ambre-logic/src/settings.rs:305-330` (`SettingsDoc::adopt_session`),
   `:482-491`, `:599-606`; `crates/ambre-logic/src/settings_flow.rs:57-85` (`settings_found`),
-  `:96-111` (`settings_identified`), `:170-176`; `crates/ambre-sync/src/updates.rs:724`.
+  `:96-111` (`settings_identified`), `:170-176`; `crates/ambre-sync/src/updates/document.rs:724`.
 - **Rule:** `SETTINGS-030`, which reads `verified`, and `SETTINGS-018`. Section 3 of
   `ambre-spec-user-settings.md` names this very case: the relay points a new phone at a
   document that is no settings document, and that document must stay unchanged.
@@ -736,7 +736,7 @@ In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_l
 
 - **Where:** `crates/ambre-logic/src/data/command.rs` (the one gate);
   `crates/ambre-logic/src/lib.rs:691-695` (a document starts as owner);
-  `crates/ambre-logic/src/dispatch.rs:752-764`; `crates/ambre-sync/src/updates.rs:1233-1234`.
+  `crates/ambre-logic/src/dispatch.rs:752-764`; `crates/ambre-sync/src/updates/document.rs:1233-1234`.
 - **Rule:** `BUS-007`, `BUS-008`, `SYNC-016`. The bus spec calls the gate a comfort, never a
   security rule.
 - **Facts:**
@@ -1155,10 +1155,10 @@ to 360), `key_vouch.rs` (355 to 495), `membership_log.rs` (640 to 700), `websock
 - **Where:** `crates/ambre-murmure/src/logic/runtime/spaces.rs:814-822` (`listing`),
   `:295-321` (`mark_listed_channels`), `:266-289` (`apply_space_remote`);
   `crates/ambre-murmure/src/logic/runtime/channels.rs:321-343` (`open_channel`), `:1054-1071`
-  (`end_rooted_outside`); `crates/ambre-sync/src/channels.rs:297-319` (`pin_catalogue`);
+  (`end_rooted_outside`); `crates/ambre-sync/src/channels/open.rs:297-319` (`pin_catalogue`);
   `crates/ambre-sync/src/key_vouch.rs:472-489`;
-  `crates/ambre-sync/src/membership_log.rs:675-686` (`root_of`);
-  `crates/ambre-sync/src/websocket.rs:1621-1626`.
+  `crates/ambre-sync/src/membership_log/log.rs:675-686` (`root_of`);
+  `crates/ambre-sync/src/websocket/socket.rs:1621-1626`.
 - **Rule:** `MURMURE-014` (the catalogue MUST list public channels alone) holds at the local
   write alone. `SYNC-231`, `SYNC-233` and `SYNC-299` are the rows whose refusal the attacker
   triggers. No row binds a channel to the one space that may list it.
@@ -1193,7 +1193,7 @@ to 360), `key_vouch.rs` (355 to 495), `membership_log.rs` (640 to 700), `websock
 - **Where:** `crates/ambre-murmure/src/logic/runtime/segments.rs:304-331` (`document_gone`);
   `crates/ambre-murmure/src/logic/channel/folding.rs:375-386` (`amendments_gone`), `:351-364`
   (`mark_folded`); `crates/ambre-murmure/src/logic/channel/amending.rs:593-599`;
-  `crates/ambre-sync/src/websocket.rs:2112-2123`.
+  `crates/ambre-sync/src/websocket/socket.rs:2112-2123`.
 - **Rule:** `MURMURE-483` and `SYNC-167` state the honest case. No row asks for a proof of
   the fold.
 - **Path:**

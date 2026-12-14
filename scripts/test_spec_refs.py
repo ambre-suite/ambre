@@ -254,8 +254,8 @@ class CodePaths(unittest.TestCase):
 
     def test_a_path_is_seen(self):
         self.assertEqual(
-            [("crates/ambre-sync/src/pipeline.rs", False)],
-            cited("held in `crates/ambre-sync/src/pipeline.rs` today"),
+            [("crates/ambre-sync/src/pipeline/seal.rs", False)],
+            cited("held in `crates/ambre-sync/src/pipeline/seal.rs` today"),
         )
 
     def test_a_path_outside_backticks_is_not_a_citation(self):
@@ -268,8 +268,8 @@ class CodePaths(unittest.TestCase):
         """Both halves are kept: the name resolves, and the range is refused on
         its own. Cutting one loses the other."""
         self.assertEqual(
-            [("crates/ambre-server/src/s3.rs", True)],
-            cited("`crates/ambre-server/src/s3.rs:66-72`"),
+            [("crates/ambre-server/src/s3/store.rs", True)],
+            cited("`crates/ambre-server/src/s3/store.rs:66-72`"),
         )
 
     def test_the_prose_after_a_range_is_cut_too(self):
