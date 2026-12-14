@@ -3,6 +3,30 @@
 > Governs every git operation an agent performs. When a rule and a task conflict, the rule wins:
 > stop and ask.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+* Ask for an explicit authorization before every git write ([Authorization](#authorization)).
+* Treat an authorization as one operation: it never covers the next one ([Authorization](#authorization)).
+* As a child session, write on the one branch your prompt names, never on `main` ([Authorization](#authorization)).
+* Run read-only commands freely: `status`, `log`, `diff`, `show`, `fetch` ([Authorization](#authorization)).
+* Never push to a branch the user did not name ([Authorization](#authorization)).
+* Author as the human of the working copy, never an agent, bot or model ([Authorship](#authorship)).
+* End with the trailer `Assisted-by: <tool name>`, and never write `Co-Authored-by` ([Authorship](#authorship)).
+* Rust touched: run `cargo fmt --all`, then clear every warning and every clippy warning ([Gates before a commit](#gates-before-a-commit)).
+* `specs/` touched: run the seven spec gates ([Gates before a commit](#gates-before-a-commit)).
+* `scripts/` touched: run `just test-scripts` and the gate the script holds ([Gates before a commit](#gates-before-a-commit)).
+* Run `just prose` before every commit ([Gates before a commit](#gates-before-a-commit)).
+* Mermaid block touched: render it locally before the commit ([Gates before a commit](#gates-before-a-commit)).
+* Write an imperative subject of 72 characters maximum, with no final period ([Commit message](#commit-message)).
+* Write a body that says why, in 1 000 characters maximum ([Commit message](#commit-message)).
+* Write the subject as `<type>(<scope>): <imperative summary>` ([Commit message](#commit-message)).
+* Land a child branch squashed, and a parent branch with `--no-ff` ([Landing on main](#landing-on-main)).
+* Run `git config core.hooksPath .githooks` once per clone ([The commit hook](#the-commit-hook)).
+
+## Authorization
+
 * **No write without an explicit authorization.** This covers `branch`, `checkout -b`, `add`,
   `commit`, `push`, `tag`, `push --force`, `rebase` and `reset --hard`.
 * **An authorization covers one operation and never carries over.** An approved commit does not
@@ -15,11 +39,17 @@
   decisions, and the child applies it within its scope without asking the user again.
 * **Read-only commands are free:** `status`, `log`, `diff`, `show`, `fetch`, `branch --list`.
 * **Never push to a branch the user did not name.**
+
+## Authorship
+
 * **The author is the human who owns the working copy**, read from the configured `user.name` and
   `user.email`. Never an agent identity, a bot account or a model name.
 * **`Co-Authored-by` is forbidden.** The last trailer names the tool that assisted, and the tool
   writes its own name: `Assisted-by: <tool name>`. **No rule of this repository names a vendor**, so
   a contributor picks the assistant they want and the repository stays portable between them.
+
+## Gates before a commit
+
 * **Pre-commit, mandatory when the commit touches Rust.** Run `cargo fmt --all`, then clear every
   compilation warning, then every `cargo clippy` warning. Commit only once the tree is clean.
   `./run_tests.sh lint` checks it.
@@ -35,6 +65,9 @@
   and commits only once each one parses. Use the mermaid CLI, for example
   `npx --yes @mermaid-js/mermaid-cli -i block.mmd -o /dev/null`. `just spec-code` checks the fence
   tag and not the diagram. A broken diagram passes the lint and fails only on the forge.
+
+## Commit message
+
 * **Commit message.** Imperative subject, 72 characters maximum, no final period. The body explains
   why, in 1 000 characters maximum, trailer excluded -- about four paragraphs. A body that needs
   more is a commit that does more than one thing: split it. Rest of the rules in
@@ -43,6 +76,9 @@
   `<type>(<scope>): <imperative summary>`. The type is one of `feat`, `fix`, `perf`, `refactor`,
   `test`, `docs`, `ci`, `build` or `chore`. The scope names a crate or a spec area when one fits.
   The 72 characters count the prefix. A child session writes its own commits the same way.
+
+## Landing on main
+
 * **A child branch lands on `main` as one squashed commit.** Run `git merge --squash`, then commit
   with a subject that states the change, never the merge. A child branch is deleted once merged, so
   its name and its own commits tell a reader of `main` nothing. Write
@@ -57,6 +93,9 @@
   commit takes a Conventional subject that states what the branch brings, so
   `git log --first-parent main` reads as it would after a squash. A branch with a commit that does
   not stand alone is squashed instead.
+
+## The commit hook
+
 * **A hook holds the two rules that carry a number**, because an author estimates a character count
   instead of measuring it. It holds the type prefix too, a closed list. Turn it on once per clone
   -- git never ships a hook inside a clone, so this is an adoption, not an imposition:
