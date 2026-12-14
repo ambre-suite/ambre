@@ -222,7 +222,7 @@ class CrateBoundaries(unittest.TestCase):
 
     def test_a_test_attribute_on_a_statement_does_not_end_the_read(self):
         text = 'fn f() {\n    #[cfg(test)]\n    let x = 1;\n}\nfn g() -> &str { "Untitled" }\n'
-        errors = self.breach("crates/ambre-toile/src/ui/view.rs", text)
+        errors = self.breach("crates/ambre-toile/src/ui/view/driver.rs", text)
         self.assertTrue(any("composed outside" in e for e in errors), errors)
 
     def test_a_fourth_artefact_on_the_page_is_refused(self):

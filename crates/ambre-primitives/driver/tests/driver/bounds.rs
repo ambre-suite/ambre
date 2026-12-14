@@ -478,7 +478,10 @@ fn a_logic_path_to_the_view_code_is_refused_unless_listed() {
     );
     ws.file(
         "crates/ambre-toile/src/ui/mod.rs",
-        "pub mod walk { pub struct Walk; pub fn paint(_: &ambre_canvas::Theme) {} }\n\
+        "pub mod walk {\n\
+             pub mod board { pub struct Walk; pub fn paint(_: &ambre_canvas::Theme) {} }\n\
+             pub use board::{Walk, paint};\n\
+         }\n\
          pub mod hit { pub fn hit() -> bool { crate::ui::walk::paint(&ambre_canvas::Theme); true } }\n",
     );
     ws.file(
@@ -516,7 +519,7 @@ fn a_logic_path_to_the_view_code_is_refused_unless_listed() {
     );
     let facts = of(&toile, "fact");
     let export = "crates/ambre-toile/src/logic/state/export.rs";
-    for module in ["ambre_toile::ui::walk", "ambre_canvas::theme"] {
+    for module in ["ambre_toile::ui::walk::board", "ambre_canvas::theme"] {
         let key = format!("{export} -> {module}");
         assert!(
             facts.contains(&format!("logic-view-reached\t{key}\t{export}:1")),

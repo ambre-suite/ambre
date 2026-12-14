@@ -424,7 +424,7 @@ pub const KINETIC_MODEL: &str = "crates/ambre-draw/src/kinetic.rs";
 
 /// The board's pointer handler, which alone builds a drag step
 /// (`KINETIC-001`).
-const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view.rs";
+const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view/driver.rs";
 
 /// The accumulator of the Trame grid, which alone pans it (`KINETIC-001`).
 pub const GRID_SCROLL: &str = "crates/ambre-trame/src/ui/view/scroll.rs";

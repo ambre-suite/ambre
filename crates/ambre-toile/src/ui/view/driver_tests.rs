@@ -3,18 +3,52 @@
 //! fed back through the inbound channel. No DOM and no GPU: the text pipe is
 //! detached, and a frame paints into a recording surface.
 
+use super::super::super::PanelState;
+use super::super::super::edit::EditIntent;
+use super::super::super::viewport::ViewportTransform;
+use super::super::wiring::ToileWiring;
 use super::*;
+use crate::message::ClipboardPayload as ToileClipboardPayload;
+use crate::message::CommentAnchor;
+use crate::message::DisplayConnector;
+use crate::message::DisplayElement;
+use crate::message::DisplayNode;
+use crate::message::DisplayViewport;
+use crate::message::ElementKind;
+use crate::message::LinkTarget;
+use crate::message::PresencePayload;
+use crate::message::StatsRequestKind;
+use crate::message::ToileEvent;
+use crate::message::Viewport;
 use crate::message::{Anchor, ElementStyle, PresenceUpdate, PresentMode, ShapeKind};
 use crate::ui::kinetic::FingerRole;
+use ambre_bus::PasteSource;
+use ambre_bus::UiEvent;
 use ambre_bus::conduit::Receiver;
 use ambre_bus::{Instant, PageLoad};
+use ambre_canvas::BusyPublisher;
+use ambre_canvas::ContentRepaint;
+use ambre_canvas::FrameStats;
+use ambre_canvas::InputEvent;
+use ambre_canvas::LayerRepaint;
+use ambre_canvas::NoticePublisher;
+use ambre_canvas::PerfPublisher;
+use ambre_canvas::TextCache;
+use ambre_canvas::TextInput;
+use ambre_canvas::ThemeControl;
+use ambre_commands::ClipboardWrite;
+use ambre_commands::Key;
 use ambre_commands::{FunctionKey, KeyChar};
 use ambre_core::Count;
 use ambre_core::Rgba;
+use ambre_core::id::Connector;
+use ambre_core::id::Document;
+use ambre_core::id::Thread;
 use ambre_core::id::User;
 use ambre_core::index::Len;
 use ambre_core::{Board, Px, StoredBoard};
 use ambre_core::{Commands, StaticKey};
+use ambre_draw::FontContext;
 use kurbo::Rect;
 
 /// A pointer at screen `(x, y)`, as the canvas hands it over.

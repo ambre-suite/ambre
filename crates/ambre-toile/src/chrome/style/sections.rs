@@ -1,41 +1,8 @@
-// ambre-toile/src/chrome/style.rs
-// ============================================================================
-// The board's sections of the context panel (`ambre-spec-shell.md` section 2,
-// `toile-styles`), wasm-only. The shell owns the frame; this module writes the
-// content of each section from the kit, and nothing else.
-//
-// The kind of the selection picks the sections (`ui::panel`). Nothing
-// selected shows the board. Elements show a shape's style, its text and its
-// arrangement: one element its position, folded, and two or more the Align
-// section. An arrow shows a connector's stroke.
-//
-// Style edits are DEBOUNCED and emitted as ONE `RestyleElements` over the whole
-// selection, the style register being written whole (`TOILE-018`). The panel
-// keeps a local working `ElementStyle` seeded from the published common style
-// and mutates one field per control. After a quiet interval it writes that
-// style to the shared `restyle` signal the canvas view drains. Each control
-// writes its one field through `StyleEdit`, so a field nobody touched keeps the
-// selection's value (`TOILE-UI-172`).
-//
-// The order, group, lock and align buttons are `StaticKey<Commands>`s the view
-// resolves against its selection. They reuse the shared `on_command` path, as
-// the context menu does.
-// ============================================================================
+//! The sections of the context panel and the fields of each.
 
-use std::time::Duration;
-
+use super::super::icon_of;
+use super::board::{css_of, grid_select, grounds, snap_select};
 use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
-use ambre_chrome::commands::Reading;
-use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, ChoiceRow, ChoiceView, ColourField, Debouncer, Field,
-    FontField, FontSizeSelect, JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
-    PropertyToggle, Select,
-};
-use ambre_core::Flag as _;
-use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
-use leptos::prelude::*;
-
-use super::icon_of;
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
 use crate::ui::floatbar::StyleEdit;
@@ -43,10 +10,15 @@ use crate::ui::menu;
 use crate::ui::menu::CtxScope;
 use crate::ui::panel::{self, PanelKind, PlaceEdit, PlaceField};
 use crate::ui::style::{Mix, StyleModel};
-
-/// The board section: its grounds, its grid and its snap.
-mod board;
-use board::{css_of, grid_select, grounds, snap_select};
+use ambre_chrome::commands::Reading;
+use ambre_chrome::{
+    ActionButton, ActionFace, ActionFlow, ColourField, Debouncer, Field, FontField, FontSizeSelect,
+    JoinedGroup, LengthField, PanelContent, PanelSection, Pressed, PropertyToggle,
+};
+use ambre_core::Flag as _;
+use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
+use leptos::prelude::*;
+use std::time::Duration;
 
 /// How long the panel waits after the last edit before emitting the coalesced
 /// `RestyleElements` (`toile-styles`, "edits are debounced"). Short enough to feel
@@ -54,7 +26,9 @@ use board::{css_of, grid_select, grounds, snap_select};
 const RESTYLE_DEBOUNCE: Duration = Duration::from_millis(120);
 
 /// The property of `id`. Every id this module names is in the table.
-fn prop(id: StaticKey<ambre_core::Properties>) -> &'static ambre_chrome::commands::Property {
+pub(super) fn prop(
+    id: StaticKey<ambre_core::Properties>,
+) -> &'static ambre_chrome::commands::Property {
     panel::property(id)
 }
 

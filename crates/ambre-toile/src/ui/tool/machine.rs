@@ -1,17 +1,10 @@
-// ambre-toile/src/ui/tool.rs
-// ============================================================================
-// Tool state machine (toile-tools). `SelectTool` implements the Select tool
-// fully (move / resize / rotate / marquee). `ToolMachine` wraps it and the
-// creation tools (Shape / Connector / Draw / Pen / Sticky / Text). It
-// dispatches each pointer event to the active tool and emits exactly one
-// `ToileCommand` on gesture end (or a local selection change for a marquee).
-//
-// The machine is pure: it maps (pointer event, current selection, DisplayViewport,
-// ViewportTransform) to an outcome, holding only in-flight draft state. Selection
-// itself is local UI state owned by the view. Host-tested with synthetic
-// pointer sequences.
-// ============================================================================
+//! The tool machine and the tools it dispatches a pointer event to.
 
+use super::super::hit::hit_topmost;
+use super::super::viewport::ViewportTransform;
+use super::geometry::{anchor_point, draw_style, map_select, pen_bezpath, stroke_point};
+use super::geometry::{element_bounds, nearest_anchor};
+use super::select::{GestureCursor, Handle, SelectTool};
 use crate::message::{
     Anchor, CommentAnchor, DisplayViewport, ElementKind, EndCaps, InitContent, PathType, ShapeKind,
     StrokePoint, ToileCommand,
@@ -20,28 +13,6 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px, Rgba};
 use ambre_draw::{BezPath, Point, Rect, Size};
 use kurbo::Shape;
-
-use super::hit::hit_topmost;
-use super::viewport::ViewportTransform;
-// The moved tool modules name these siblings of `ui` through `super::`.
-use super::{grid, hit, label};
-
-/// The geometry the tools share: bounds, handles, resize and rotation.
-mod geometry;
-/// The Select tool: move, resize, rotate and marquee.
-mod select;
-
-pub use geometry::{
-    DoubleClickEdit, double_click_edit, drop_missing, element_rotation, resize_handle_points,
-    rotate_handle_point, selection_bounds, world_rect_to_screen,
-};
-use geometry::{
-    anchor_point, draw_style, map_select, pen_bezpath, resize_rect_rotated, selection_handle_at,
-    stroke_point, unrotate_point,
-};
-pub(crate) use geometry::{element_bounds, is_group, nearest_anchor, resolve_group_target};
-use select::{EDGE_GRAB, HANDLE_PICK};
-pub use select::{GestureCursor, HANDLE_SIZE, Handle, ROTATE_OFFSET, SelectOutcome, SelectTool};
 
 /// The active tool. `Select` is the Phase-0 default; the creation tools (Pen,
 /// Shape, Connector, Draw, Sticky, Text) and `Hand` (pan-only) are driven by
@@ -128,13 +99,13 @@ pub enum Preview {
 /// control handle. The incoming handle is the reflection of `out` about `pt`
 /// (smooth node), or `pt` itself when there is no handle (a corner / line node).
 #[derive(Clone, Copy, Debug)]
-struct PenNode {
-    pt: Point,
-    out: Option<Point>,
+pub(super) struct PenNode {
+    pub(super) pt: Point,
+    pub(super) out: Option<Point>,
 }
 
 impl PenNode {
-    fn in_handle(&self) -> Point {
+    pub(super) fn in_handle(&self) -> Point {
         match self.out {
             Some(o) => Point::new(2.0 * self.pt.x - o.x, 2.0 * self.pt.y - o.y),
             None => self.pt,
@@ -199,13 +170,13 @@ pub struct ToolMachine {
 impl ToolMachine {
     /// Tell the select gestures whether this user shows the grid, which a
     /// snap needs (`TOILE-UI-025`).
-    pub fn set_grid(&mut self, grid: super::grid::GridShown) {
+    pub fn set_grid(&mut self, grid: super::super::grid::GridShown) {
         self.select.grid = grid;
     }
 
     /// Tell the select gestures whether this user keeps the snap on
     /// (`TOILE-UI-434`).
-    pub fn set_user_snap(&mut self, user_snap: super::grid::UserSnap) {
+    pub fn set_user_snap(&mut self, user_snap: super::super::grid::UserSnap) {
         self.select.user_snap = user_snap;
     }
 }
@@ -226,7 +197,7 @@ impl ToolMachine {
             pen_dragging: false,
             laser: None,
             cursor: Point::ZERO,
-            pick: super::hit::pick_floor(&ViewportTransform::default()),
+            pick: super::super::hit::pick_floor(&ViewportTransform::default()),
         }
     }
 
@@ -306,7 +277,7 @@ impl ToolMachine {
         scope: Option<&Id<Element>>,
     ) -> ToolOutcome {
         self.cursor = world;
-        self.pick = super::hit::pick_floor(cam);
+        self.pick = super::super::hit::pick_floor(cam);
         match self.tool {
             Tool::Select => map_select(
                 self.select
@@ -611,5 +582,5 @@ impl ToolMachine {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "tool_tests.rs"]
+#[path = "machine_tests.rs"]
 mod tests;

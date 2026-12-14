@@ -67,12 +67,12 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-toile/src/logic/interop/pdf_export.rs",
-        "ambre_toile::ui::walk",
+        "ambre_toile::ui::walk::board",
         "the one board walk the screen and the export share (CANVAS-074)",
     ),
     (
         "crates/ambre-toile/src/logic/interop/raster.rs",
-        "ambre_toile::ui::walk",
+        "ambre_toile::ui::walk::board",
         "the picture the walk paints: a stored thumbnail decodes, under its bound, into the type the screen and the export both draw",
     ),
     (
@@ -82,12 +82,12 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-toile/src/logic/interop/pptx_export.rs",
-        "ambre_toile::ui::walk",
+        "ambre_toile::ui::walk::board",
         "the size, the ink and the padding the board draws a shape label with, which the deck writes as the text of the shape",
     ),
     (
         "crates/ambre-toile/src/logic/state/boolean.rs",
-        "ambre_toile::ui::walk",
+        "ambre_toile::ui::walk::board",
         "the outline of a triangle, which a boolean operation takes as the shape the board draws",
     ),
     (
@@ -102,7 +102,7 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-toile/src/logic/state/export.rs",
-        "ambre_toile::ui::walk",
+        "ambre_toile::ui::walk::board",
         "the decoded image the board walk draws, which the image export decodes once per picture (CANVAS-074)",
     ),
     (

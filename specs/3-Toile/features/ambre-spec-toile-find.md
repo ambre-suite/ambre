@@ -38,7 +38,7 @@ nothing, that it wraps and that an empty query clears. This table owns what a To
 | `TOILE-143` | `POST` | A query MUST match without regard to case unless the user asks otherwise. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default` -- its hit vector names an element whose body differs from the query in case alone | none | verified |
 | `TOILE-144` | `POST` | With the case option set, a body MUST match only where the case agrees. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_honors_match_case_and_whole_word` -- it names the two hits, so the folded body cannot stand in for one | none | verified |
 | `TOILE-145` | `POST` | With the whole-word option set, a match MUST be bounded by a non-alphanumeric character on each side. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_honors_match_case_and_whole_word` -- its second half names the one surviving element rather than counting, so the body the query only prefixes is dropped | none | verified |
-| `TOILE-UI-118` | `FRAME` | A search MUST NOT change the selection: a match is outlined, never selected. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the selection reads the same after the answer and the recentre | none | verified |
+| `TOILE-UI-118` | `FRAME` | A search MUST NOT change the selection: a match is outlined, never selected. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the selection reads the same after the answer and the recentre | none | verified |
 
 ### 1.3 Step to the next match
 
@@ -46,9 +46,9 @@ Where the step lands is `ambre-spec-find.md`. What the camera does about it is T
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-115` | `POST` | Stepping MUST bring the camera onto the match it lands on. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the step asks for the focus box, and the reply centres the camera on it | none | verified |
+| `TOILE-UI-115` | `POST` | Stepping MUST bring the camera onto the match it lands on. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the step asks for the focus box, and the reply centres the camera on it | none | verified |
 | `TOILE-UI-117` | `POST` | The camera MUST recentre on the answer to its own request. | this spec section 4 | `ambre_toile::logic::convergence_tests::selection_stats_echoes_the_request_kind` -- the find focus tags its request, and the view recentres only on the reply that echoes that tag | none | verified |
-| `TOILE-UI-116` | `FRAME` | Recentring MUST NOT change the zoom: a match found far out MUST NOT change how much of the board is visible. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the zoom reads the same across a recentre onto a far match | none | verified |
+| `TOILE-UI-116` | `FRAME` | Recentring MUST NOT change the zoom: a match found far out MUST NOT change how much of the board is visible. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the zoom reads the same across a recentre onto a far match | none | verified |
 
 * **Budget.** none of its own: `ambre-spec-budgets.md` budgets no search on a board. The walk is
   linear in the element count and runs on every keystroke, and nobody has measured it on a board of

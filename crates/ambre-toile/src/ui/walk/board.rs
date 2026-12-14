@@ -1,41 +1,20 @@
-// ambre-toile/src/ui/walk.rs
-// ============================================================================
-// The board walk (`CANVAS-074`): what the screen and the page both draw.
-//
-// It walks the culled, z-ordered `DisplayViewport` in board units and emits
-// abstract `DrawSurface` calls. The shapes, paths, strokes and connectors come
-// first, then the sticky and text bodies, then the connector captions. The
-// screen pushes its camera before the call. The page pushes the transform that
-// fits its frame. So the walk never reads a zoom, a density or a pointer. The text is
-// laid out in board units too, and the surface scales the glyphs with the
-// transform it draws them under.
-//
-// Screen-only layers live in `render.rs`: the grid, the frame titles, the
-// selection and its handles. This module imports no screen module, which
-// `crate_boundaries.py` holds.
-// ============================================================================
+//! The board walk, its pictures and its ink.
 
-use ambre_core::hash::HashMap;
-use std::sync::LazyLock;
-
+use super::super::label::{LABEL_FONT_SIZE, label_rect};
+use super::paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+use crate::logic::animate::AnimatedElement;
 use crate::message::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle,
 };
 use ambre_canvas::{Palette, TextCache};
+use ambre_core::hash::HashMap;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::{Board, Doc, Px, Rgba, StoredBoard};
 use ambre_draw::{
     Affine, Alignment, BezPath, Brush, Color, DocumentWalk, DrawSurface, EncodedImage, FontContext,
     ImageKey, ImageSource, Point, PositionedLayoutItem, Rect, Size, Stroke,
 };
-
-use crate::logic::animate::AnimatedElement;
-
-use super::label::{LABEL_FONT_SIZE, label_rect};
-
-/// The paths of the shapes: rectangle, ellipse, rounded rectangle, polyline.
-mod paths;
-pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+use std::sync::LazyLock;
 
 /// A decoded raster image ready to paint: non-premultiplied RGBA8 pixels
 /// (row-major, `width * height * 4` bytes) plus native dimensions.

@@ -1,4 +1,15 @@
-use super::geometry::{edge_handle_at, resize_rect, rotate_about};
+use super::super::geometry::DoubleClickEdit;
+use super::super::geometry::double_click_edit;
+use super::super::geometry::drop_missing;
+use super::super::geometry::is_group;
+use super::super::geometry::resize_rect_rotated;
+use super::super::geometry::resolve_group_target;
+use super::super::geometry::rotate_handle_point;
+use super::super::geometry::selection_bounds;
+use super::super::geometry::world_rect_to_screen;
+use super::super::geometry::{edge_handle_at, resize_rect, rotate_about};
+use super::super::select::ROTATE_OFFSET;
+use super::super::select::SelectOutcome;
 use super::*;
 use crate::message::{DisplayElement, DisplayGeom, DisplayNode, ElementKind, ElementStyle};
 use ambre_core::StoredBoard;
@@ -231,16 +242,16 @@ fn a_press_on_a_frames_title_selects_the_frame() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "Agenda")]);
     let cam = cam();
-    let band = super::super::render::frame_title_box(
+    let band = super::super::super::render::frame_title_box(
         world_rect_to_screen(bounds, &cam),
-        super::super::render::FrameTitle::Named("Agenda"),
+        super::super::super::render::FrameTitle::Named("Agenda"),
     )
     .expect("a named frame has a title band");
     let screen = band.center();
     let world = cam.screen_to_world() * screen;
     // The press point is above the frame, so the board holds nothing there.
-    let pick = super::super::hit::pick_floor(&cam);
-    assert!(super::super::hit::hit_topmost(&disp.nodes, world, pick).is_none());
+    let pick = super::super::super::hit::pick_floor(&cam);
+    assert!(super::super::super::hit::hit_topmost(&disp.nodes, world, pick).is_none());
 
     let mut tool = SelectTool::new();
     let out = tool.pointer_down(world, screen, &[], &disp, &cam, None);
@@ -257,7 +268,7 @@ fn a_double_click_on_a_frames_title_edits_that_title() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "Agenda")]);
     let cam = cam();
-    let band = super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
         .next()
         .expect("a named frame has a band")
         .1;
@@ -284,12 +295,12 @@ fn an_unnamed_frame_can_still_be_pressed_by_its_band() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "")]);
     let cam = cam();
-    let band = super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
         .next()
         .expect("an unnamed frame still has a band")
         .1;
     assert_eq!(
-        super::super::hit::frame_title_at(&disp.nodes, band.center(), &cam),
+        super::super::super::hit::frame_title_at(&disp.nodes, band.center(), &cam),
         Some(Id::<Element>::from_text("f".into()))
     );
 }
@@ -373,7 +384,7 @@ fn a_drag_on_a_snapping_board_lands_the_box_on_the_grid() {
     let disp = snapping(vec![rect_elem("a", Rect::new(3.0, 7.0, 53.0, 47.0))]);
     let cam = cam();
     assert_eq!(
-        super::super::grid::grid_step(cam.zoom, super::super::grid::GridUnit::BASE),
+        super::super::super::grid::grid_step(cam.zoom, super::super::super::grid::GridUnit::BASE),
         Px::<Board>::new(40.0)
     );
     let mut tool = SelectTool::new();
@@ -417,11 +428,11 @@ fn a_resize_on_a_snapping_board_lands_its_edges_on_the_grid() {
         }
     };
     assert_eq!(
-        resize(super::super::grid::GridShown::Shown),
+        resize(super::super::super::grid::GridShown::Shown),
         Rect::new(0.0, 0.0, 160.0, 120.0)
     );
     assert_eq!(
-        resize(super::super::grid::GridShown::Hidden),
+        resize(super::super::super::grid::GridShown::Hidden),
         Rect::new(3.0, 0.0, 150.0, 131.0)
     );
 }

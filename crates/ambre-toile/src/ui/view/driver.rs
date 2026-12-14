@@ -1,152 +1,53 @@
-// ambre-toile/src/ui/view.rs
-// ============================================================================
-// ToileView: the Toile app's `AppView` variant. It owns the local view state
-// (camera, selection, active tool, last DisplayViewport) and the UI<->Logic
-// queues. It exposes the inherent driver methods the `FrameHost` dispatches
-// every frame (`ambre-app/src/host`). Those methods are update, plan_repaint,
-// paint_content, paint_overlay, resize, handle_input, clipboard and
-// set_document.
-//
-// Mirrors `ambre_trame::ui::TrameView` but with a true world<->screen camera
-// (`ViewportTransform`) instead of a virtual-scroll grid. Holds NO document data
-// -- every mutation leaves as a `ToileCommand`; the board lives in `LoroDoc` on
-// the Logic thread (`toile-board-rendering`).
-// ============================================================================
+//! The driver methods the frame host calls each frame, and their constants.
 
-use ambre_commands::{ClipboardWrite, FunctionKey, Key, KeyChar, ModifierKeys};
+use super::super::arrow;
+use super::super::comments;
+use super::super::label;
+use super::super::tool::{Preview, Tool, ToolOutcome, is_group, resolve_group_target};
+use super::state::ToileView;
+use crate::message::{End, ToileCommand};
+use ambre_bus::{LogicCommand, Outbox, SendOutcome};
+use ambre_canvas::{PointerButton, WheelDelta};
+use ambre_commands::ModifierKeys;
 use ambre_core::Flags;
-use ambre_core::hash::{HashMap, HashSet};
-#[cfg(any(test, target_arch = "wasm32"))]
-use ambre_core::{Commands, StaticKey};
-use std::cell::Cell;
-
-#[cfg(any(test, target_arch = "wasm32"))]
-use crate::message::CommentAnchor;
-use crate::message::{
-    ClipboardPayload as ToileClipboardPayload, DisplayConnector, DisplayElement, DisplayGeom,
-    DisplayNode, DisplayViewport, ElementCreation, ElementKind, End, LinkTarget, PresencePayload,
-    PresentMode, StatsRequestKind, ToileCommand, ToileError, ToileEvent, Viewport,
-};
-use ambre_core::id::{Connector, Document, Element, Id, Thread};
+use ambre_core::id::{Element, Id};
+use ambre_core::{Board, Css, Px, Vector};
+use ambre_core::{FracMs, TimeSpan};
+use ambre_draw::kinetic::ScrollStep;
+use ambre_draw::{Consumed, Point};
 
 /// What the user is told when an edit is lost with its target
 /// (`TOILE-UI-387`, `TOILE-UI-388`, `TOILE-UI-389`).
-const EDIT_LOST: ambre_commands::TitleWords = ambre_commands::words!(
+pub(super) const EDIT_LOST: ambre_commands::TitleWords = ambre_commands::words!(
     "Someone deleted what you were editing. Your edit was not saved.",
     "Quelqu'un a supprim\u{e9} ce que vous modifiiez. Votre modification n'a pas \u{e9}t\u{e9} enregistr\u{e9}e."
 );
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]
-const NO_FRAME_CONTAINS: ambre_commands::TitleWords = ambre_commands::words!(
+pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords = ambre_commands::words!(
     "No frame contains the selection, so nothing was added.",
     "Aucun cadre ne contient la s\u{e9}lection\u{a0}: rien n'a \u{e9}t\u{e9} ajout\u{e9}."
 );
 #[cfg(any(test, target_arch = "wasm32"))]
-const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
+pub(super) const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
     "The selection is in no frame, so nothing was removed.",
     "La s\u{e9}lection n'est dans aucun cadre\u{a0}: rien n'a \u{e9}t\u{e9} retir\u{e9}."
 );
 /// What the user is told when the Text entry finds no text to open: only a
 /// note and a text hold one (`CHROME-338`).
 #[cfg(any(test, target_arch = "wasm32"))]
-const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
+pub(super) const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
     "Only a note or a text holds text to edit.",
     "Seuls une note ou un texte ont un texte \u{e0} modifier."
 );
 /// What the user is told when a fit to the selection has nothing to fit
 /// (`TOILE-UI-160`).
 #[cfg(any(test, target_arch = "wasm32"))]
-const NOTHING_TO_ZOOM: ambre_commands::TitleWords = ambre_commands::words!(
+pub(super) const NOTHING_TO_ZOOM: ambre_commands::TitleWords = ambre_commands::words!(
     "Nothing is selected, so there is nothing to zoom to.",
     "Rien n'est s\u{e9}lectionn\u{e9}\u{a0}: il n'y a rien sur quoi zoomer."
 );
-use ambre_bus::interop::InteropAnswer;
-use ambre_bus::{Feed, LogicCommand, LossyOutcome, Outbox, Port, SendOutcome, UiEvent};
-use ambre_canvas::{
-    BusyLevel, BusyPublisher, ContentRepaint, FrameStats, InputEvent, LayerRepaint,
-    NoticePublisher, PerfPublisher, PerfSnapshot, PointerButton, RepaintPlan, TextCache, TextInput,
-    Theme, ThemeControl, WHEEL_LINE, WheelDelta,
-};
-use ambre_core::{Board, Css, Px, Vector, View};
-use ambre_draw::kinetic::{Release, ScrollStep};
-use ambre_draw::{Consumed, FontContext, Point, Rect, Vec2};
-
-use crate::logic::animate::AnimatedElement;
-use crate::logic::text_merge::merge_text;
-
-#[cfg(any(test, target_arch = "wasm32"))]
-use super::PanelState;
-use super::arrow;
-#[cfg(target_arch = "wasm32")]
-use super::comments::CommentIntent;
-use super::comments::{self, CommentDraft};
-#[cfg(target_arch = "wasm32")]
-use super::deck::{self, DeckIntent};
-use super::edit::{EditIntent, EditTarget, InlineEditor};
-use super::embed;
-use super::hit::hit_topmost;
-use super::kinetic::FingerRole;
-use super::label;
-use super::link::{self, LinkAction};
-use super::presence::{PeerCursors, PresenceSender};
-use super::present::Transition;
-use super::reactions;
-use super::render::{self, Marks, Scene};
-use super::tool::{
-    GestureCursor, Preview, Tool, ToolMachine, ToolOutcome, is_group, resolve_group_target,
-    world_rect_to_screen,
-};
-use super::viewport::ViewportTransform;
-use super::walk::BoardWalk;
-// The child modules reach these modules of `ui` as `super::grid` and the like.
-use super::{a11y, grid, hit, kinetic, menu, palette, present, tool, viewport, walk};
-#[cfg(any(test, target_arch = "wasm32"))]
-use super::{floatbar, menu_bar, style};
-#[cfg(target_arch = "wasm32")]
-use super::{interop, panel, status};
-#[cfg(target_arch = "wasm32")]
-use ambre_core::Authored;
-use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
-
-// Context-menu bridge (`toile-menus`): the DOM `ContextMenu` reads the
-// published selection scope and writes back the chosen `StaticKey<Commands>`. Both ends
-// are leptos signals, so the handles and their access traits are wasm-only.
-use ambre_bus::PasteSource;
-#[cfg(target_arch = "wasm32")]
-use leptos::prelude::{GetUntracked, RwSignal, Set};
-
-/// The bridges to the chrome: context menu, style surfaces and zoom.
-mod bridge;
-/// The commands of the context menu and the keyboard.
-mod commands;
-/// The inline text editor.
-mod editor;
-/// The nested documents and web pages on the board.
-mod embeds;
-/// The commands the view sends, and its presence.
-mod emit;
-/// The bridges of import, export, links, clipboard and document switch.
-mod exchange;
-/// The driver methods `AppView` dispatches every frame.
-mod frame;
-/// The wheel, touch and tool input.
-mod input;
-/// The intake of the Logic thread's events.
-mod intake;
-/// The keyboard input.
-mod keys;
-/// The bridges to the comments panel and the deck panel.
-mod panels;
-/// The fields of `ToileView`.
-mod state;
-/// The wiring of a view and its constructor.
-mod wiring;
-
-pub use state::ToileView;
-#[cfg(target_arch = "wasm32")]
-pub use wiring::ToileSignals;
-pub use wiring::ToileWiring;
 
 /// Hand one child-session control command to the outbox, and report whether
 /// it is on its way (`TOILE-UI-338`, `TOILE-UI-339`).
@@ -161,7 +62,11 @@ pub use wiring::ToileWiring;
 /// `fatal` reports success on a send nobody made. The view is tearing down and
 /// no later frame will retry. A `false` here would keep a dead registry asking
 /// for ever instead of letting it go.
-fn send_session(outbox: &mut Outbox<ToileCommand>, fatal: bool, cmd: LogicCommand) -> bool {
+pub(super) fn send_session(
+    outbox: &mut Outbox<ToileCommand>,
+    fatal: bool,
+    cmd: LogicCommand,
+) -> bool {
     if fatal {
         return true;
     }
@@ -189,7 +94,7 @@ fn send_session(outbox: &mut Outbox<ToileCommand>, fatal: bool, cmd: LogicComman
 const WHEEL_MOUSE_NOTCH: Px<Css> = Px::<Css>::new(40.0);
 
 /// A point of the canvas, as the shared kinetic model reads it.
-fn view_point(screen: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::View>> {
+pub(super) fn view_point(screen: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::View>> {
     ambre_core::Point::new(
         ambre_core::Px::<ambre_core::View>::new(screen.x as f32),
         ambre_core::Px::<ambre_core::View>::new(screen.y as f32),
@@ -197,7 +102,7 @@ fn view_point(screen: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::Vie
 }
 
 /// A point of the open editor's layout, from the `f64` the camera mapped it to.
-fn doc_point(local: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::Doc>> {
+pub(super) fn doc_point(local: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::Doc>> {
     ambre_core::Point::new(
         ambre_core::Px::<ambre_core::Doc>::new(local.x as f32),
         ambre_core::Px::<ambre_core::Doc>::new(local.y as f32),
@@ -205,13 +110,13 @@ fn doc_point(local: Point) -> ambre_core::Point<ambre_core::Px<ambre_core::Doc>>
 }
 
 /// The screen point a pointer event names, in the `f64` the camera maps.
-fn on_screen(at: ambre_core::Point<ambre_core::Px<ambre_core::View>>) -> Point {
+pub(super) fn on_screen(at: ambre_core::Point<ambre_core::Px<ambre_core::View>>) -> Point {
     Point::new(f64::from(at.x.get()), f64::from(at.y.get()))
 }
 
 /// The device a wheel event reads as (`toile-viewport`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum WheelDevice {
+pub(super) enum WheelDevice {
     /// A notched mouse wheel: the wheel zooms.
     Mouse,
     /// A trackpad: two fingers pan.
@@ -225,7 +130,7 @@ enum WheelDevice {
 /// large `|dy|` with no `dx` is a discrete mouse notch.
 ///
 /// The deltas are pixels, read from the event's own unit first.
-fn wheel_device(delta: WheelDelta, px: Vector<Px<Css>>) -> Option<WheelDevice> {
+pub(super) fn wheel_device(delta: WheelDelta, px: Vector<Px<Css>>) -> Option<WheelDevice> {
     if delta.is_step() {
         Some(WheelDevice::Mouse)
     } else if px.dx != Px::<Css>::ZERO {
@@ -261,12 +166,12 @@ pub enum PointerMode {
 
 /// Keyboard-nudge step in world units: a fine 1-unit tap, or a coarse 10-unit
 /// jump with Shift held (`toile-elements`).
-const NUDGE_SMALL: Px<Board> = Px::<Board>::new(1.0);
-const NUDGE_LARGE: Px<Board> = Px::<Board>::new(10.0);
+pub(super) const NUDGE_SMALL: Px<Board> = Px::<Board>::new(1.0);
+pub(super) const NUDGE_LARGE: Px<Board> = Px::<Board>::new(10.0);
 
 /// How far an arrow nudges the selection (`TOILE-UI-426`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum NudgeSize {
+pub(super) enum NudgeSize {
     /// A bare arrow: the next grid line, or one unit off the grid.
     Grid,
     /// `Shift`: ten grid lines, or ten units off the grid.
@@ -278,20 +183,20 @@ enum NudgeSize {
 /// Inline-edit caret blink half-period: the caret shows for one interval,
 /// hides for the next (`toile-tools`). ~530 ms is the familiar desktop
 /// cadence.
-const CARET_BLINK_PERIOD: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(530.0);
+pub(super) const CARET_BLINK_PERIOD: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(530.0);
 
 /// How many trailing samples of an in-flight freehand stroke ride a presence
 /// sample (`TOILE-UI-217`). The relay forwards presence and forgets it, and a
 /// stroke can run to thousands of samples. A peer needs to see where the pen
 /// is, and the finished stroke reaches them as a CRDT delta when it commits.
-const LIVE_STROKE_TAIL: usize = 64;
+pub(super) const LIVE_STROKE_TAIL: usize = 64;
 
 /// Hand `data` to the browser as a download named `filename`
 /// (`TOILE-IO-085`). A `Blob` behind an object URL, clicked through a detached
 /// anchor: the same path Trame's CSV export takes, because the browser offers no
 /// other. Best effort -- the view logs a blob the browser refuses, never fails.
 #[cfg(target_arch = "wasm32")]
-fn trigger_download(
+pub(super) fn trigger_download(
     filename: &ambre_client_core::ExportFilename,
     data: &ambre_core::Payload<ambre_client_core::FileBytes>,
 ) {
@@ -329,7 +234,7 @@ fn trigger_download(
 /// exhaustive event dispatch compiles in the headless tests. A host test reads
 /// back each file the view handed over (`PDF-014`).
 #[cfg(not(target_arch = "wasm32"))]
-fn trigger_download(
+pub(super) fn trigger_download(
     filename: &ambre_client_core::ExportFilename,
     data: &ambre_core::Payload<ambre_client_core::FileBytes>,
 ) {
@@ -348,12 +253,12 @@ thread_local! {
     pub(crate) static DOWNLOADS: std::cell::RefCell<Vec<(String, Vec<u8>)>> =
         const { std::cell::RefCell::new(Vec::new()) };
     /// The last point a key opened the context menu at, on the canvas.
-    pub(crate) static MENU_AT: Cell<Option<ambre_core::Point<Px<View>>>> =
-        const { Cell::new(None) };
+    pub(super) static MENU_AT: std::cell::Cell<Option<ambre_core::Point<Px<ambre_core::View>>>> =
+        const { std::cell::Cell::new(None) };
 }
 
 impl ToileView {
-    fn handle_pointer_down(
+    pub(super) fn handle_pointer_down(
         &mut self,
         screen: Point,
         button: PointerButton,
@@ -541,7 +446,7 @@ impl ToileView {
         self.find_element(id).is_some_and(|e| e.kind.carries_body())
     }
 
-    fn handle_pointer_move(&mut self, screen: Point) -> Consumed {
+    pub(super) fn handle_pointer_move(&mut self, screen: Point) -> Consumed {
         self.last_pointer = screen;
         if let Some(prev) = self.panning {
             // A mouse held on the board drags it one for one and leaves no
@@ -573,7 +478,7 @@ impl ToileView {
         Consumed::No
     }
 
-    fn handle_pointer_up(&mut self, screen: Point) -> Consumed {
+    pub(super) fn handle_pointer_up(&mut self, screen: Point) -> Consumed {
         self.last_pointer = screen;
         // Consume any click-to-edit arming this release, whatever path is taken.
         let edit_candidate = self.click_edit_candidate.take();
@@ -608,7 +513,7 @@ impl ToileView {
         if let Some((id, down)) = edit_candidate
             && self.editor.is_none()
             && self.selection.as_slice() == std::slice::from_ref(&id)
-            && (screen - down).hypot() <= f64::from(super::embed::CLICK_SLOP.get())
+            && (screen - down).hypot() <= f64::from(super::super::embed::CLICK_SLOP.get())
         {
             self.open_editor(id);
             self.needs_full = true;
@@ -617,7 +522,7 @@ impl ToileView {
         consumed
     }
 
-    fn handle_double_click(&mut self, screen: Point) -> Consumed {
+    pub(super) fn handle_double_click(&mut self, screen: Point) -> Consumed {
         self.last_pointer = screen;
         let world = self.cam.screen_to_world() * screen;
         // Select tool: a double-click on a Sticky / Text element opens the inline
@@ -627,22 +532,22 @@ impl ToileView {
             let nodes = &self.display.nodes;
             // A body inside a group the scope has not entered is not yet the
             // target: the double-click enters the group first (`TOILE-UI-444`).
-            let edit = super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
+            let edit = super::super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
                 self.find_element(hit)
                     .is_some_and(|e| e.kind.carries_body())
                     && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
                         == *hit
             });
             match edit {
-                Some(super::tool::DoubleClickEdit::FrameTitle(frame)) => {
+                Some(super::super::tool::DoubleClickEdit::FrameTitle(frame)) => {
                     self.open_frame_title_editor(frame);
                     return Consumed::Yes;
                 }
-                Some(super::tool::DoubleClickEdit::Body(hit)) => {
+                Some(super::super::tool::DoubleClickEdit::Body(hit)) => {
                     self.open_editor(hit);
                     return Consumed::Yes;
                 }
-                Some(super::tool::DoubleClickEdit::Caption(c)) => {
+                Some(super::super::tool::DoubleClickEdit::Caption(c)) => {
                     self.open_label_editor(c);
                     self.needs_full = true;
                     return Consumed::Yes;
@@ -677,9 +582,9 @@ impl ToileView {
 /// (`toile-comments` section 5). The Logic thread holds no clock, and nothing
 /// orders by this one (`TOILE-FEAT-012`): the reader sees it, and that is all.
 #[cfg(target_arch = "wasm32")]
-fn wall_clock() -> Instant<Authored> {
+pub(super) fn wall_clock() -> ambre_core::Instant<ambre_core::Authored> {
     // `Date.now()` is a whole, non-negative count of milliseconds.
-    Instant::<Authored>::new(js_sys::Date::now() as u64)
+    ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64)
 }
 
 /// The canvas element's top-left client offset (CSS px), so a canvas-local anchor
@@ -688,7 +593,7 @@ fn wall_clock() -> Instant<Authored> {
 /// The canvas sits below the header / toolbar chrome, so this offset is non-zero.
 /// Off the web, or before the canvas mounts, it is `(0, 0)`.
 #[cfg(target_arch = "wasm32")]
-fn canvas_client_offset() -> ambre_core::Point<ambre_core::Px<ambre_core::Css>> {
+pub(super) fn canvas_client_offset() -> ambre_core::Point<ambre_core::Px<ambre_core::Css>> {
     web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.query_selector(".ambre-canvas").ok().flatten())
@@ -708,10 +613,9 @@ fn canvas_client_offset() -> ambre_core::Point<ambre_core::Px<ambre_core::Css>> 
 // replaces by its DOM input elements.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "view_tests.rs"]
+#[path = "driver_tests.rs"]
 mod view_tests;
-
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "view_wheel_tests.rs"]
+#[path = "driver_wheel_tests.rs"]
 mod wheel_tests;

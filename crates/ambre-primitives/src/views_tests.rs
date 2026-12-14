@@ -49,7 +49,7 @@ fn a_view_field_or_a_view_arm_beside_a_signal_of_another_crate_is_refused() {
     copied.push((
         "view-state",
         "ToileView.zoom ambre_chrome::status::ZoomFactor",
-        "crates/ambre-toile/src/ui/view.rs:7",
+        "crates/ambre-toile/src/ui/view/driver.rs:7",
     ));
     copied.push((
         "relay-writes",
@@ -59,15 +59,15 @@ fn a_view_field_or_a_view_arm_beside_a_signal_of_another_crate_is_refused() {
     copied.push((
         "view-stores",
         "ToileEvent::Zoomed camera.zoom",
-        "crates/ambre-toile/src/ui/view.rs:90",
+        "crates/ambre-toile/src/ui/view/driver.rs:90",
     ));
     assert_eq!(
         views(&facts(&copied)),
         vec![
-            "crates/ambre-toile/src/ui/view.rs:7: `ToileView.zoom` holds a \
+            "crates/ambre-toile/src/ui/view/driver.rs:7: `ToileView.zoom` holds a \
              `ambre_chrome::status::ZoomFactor`, which the `zoom` signal already holds \
              (UI-THREAD-059)",
-            "crates/ambre-toile/src/ui/view.rs:90: `ToileEvent::Zoomed` sets `self.camera.zoom` \
+            "crates/ambre-toile/src/ui/view/driver.rs:90: `ToileEvent::Zoomed` sets `self.camera.zoom` \
              here, and crates/ambre-toile/src/chrome/relay.rs:30 writes the `zoom` signal off it \
              (UI-THREAD-003)",
         ]

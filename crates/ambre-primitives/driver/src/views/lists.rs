@@ -120,7 +120,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the host build holds no signal; the frame copies the signal into it and clears the signal once served",
     ),
     (
-        "crates/ambre-toile/src/ui/tool.rs:ToolMachine.tool",
+        "crates/ambre-toile/src/ui/tool/machine.rs:ToolMachine.tool",
         "the host build holds no signal; the frame reads the signal into it and publishes it back",
     ),
     (
@@ -246,5 +246,10 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
         "ambre-toile",
         "crate::ui::label",
         "the label geometry, in board units",
+    ),
+    (
+        "ambre-toile",
+        "crate::ui::walk::paths",
+        "the path geometry of the walk, in board units, beside the walk in its module",
     ),
 ];

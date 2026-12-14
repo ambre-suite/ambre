@@ -2483,14 +2483,14 @@ ambre-toile | src/ui/style.rs | crate::ui::style | Mix::when(differs) | param | 
 ambre-toile | src/ui/style.rs | crate::ui::style | MixedFlags::any() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/tool/select.rs | crate::ui::tool::select | SelectTool::is_dragging() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/tool/select.rs | crate::ui::tool::select | SelectTool::pressed_empty_board() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/tool.rs | crate::ui::tool | ToolMachine.pen_dragging | field | bool	local	private state of the tool machine: whether a pen drag is under way; the only bool field
-ambre-toile | src/ui/tool.rs | crate::ui::tool | ToolMachine::escape() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/tool.rs | crate::ui::tool | ToolMachine::is_active() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/tool.rs | crate::ui::tool | ToolMachine::pressed_empty_board() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine.pen_dragging | field | bool	local	private state of the tool machine: whether a pen drag is under way; the only bool field
+ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::escape() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::is_active() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::pressed_empty_board() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/tool/geometry.rs | crate::ui::tool::geometry | double_click_edit(editable) | param | impl Fn(&Id<Element>)->bool	generic	predicate over typed ids, the caller's filter
 ambre-toile | src/ui/tool/geometry.rs | crate::ui::tool::geometry | drop_missing() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/tool/geometry.rs | crate::ui::tool::geometry | is_group() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/view.rs | crate::ui::view | LIVE_STROKE_TAIL | const | usize	local	the trailing live-stroke points redrawn each frame, read once by its take
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | LIVE_STROKE_TAIL | const | usize	local	the trailing live-stroke points redrawn each frame, read once by its take
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.announce_next_data | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.board_count_stale | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.data_dirty | field | bool	generic	local state flag or value, not a mode selector
@@ -2511,24 +2511,24 @@ ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.selectio
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.space_down | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.viewport_changed | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view/embeds.rs | crate::ui::view::embeds | ToileView::blur_embed() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::drag_arrow_handle() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | ToileView::drag_arrow_handle() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/input.rs | crate::ui::view::input | ToileView::follow_link_under() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::grab_arrow_handle() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | ToileView::grab_arrow_handle() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/emit.rs | crate::ui::view::emit | ToileView::is_busy() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::is_text_editable() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | ToileView::is_text_editable() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::patch_connector_label(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::patch_connector_label(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::patch_element_text(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::patch_element_text(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::patch_frame_title(title) | param | &str	free-text	label, message or user text
-ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::release_arrow_handle() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | ToileView::release_arrow_handle() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/embeds.rs | crate::ui::view::embeds | ToileView::route_to_child() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/embeds.rs | crate::ui::view::embeds | ToileView::screen_in_focused_embed() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/emit.rs | crate::ui::view::emit | ToileView::send_edit() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/emit.rs | crate::ui::view::emit | ToileView::send_lossy() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view/emit.rs | crate::ui::view::emit | ToileView::signal_fatal(message) | param | &str	free-text	label, message or user text
-ambre-toile | src/ui/view.rs | crate::ui::view | send_session() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/ui/view.rs | crate::ui::view | send_session(fatal) | param | bool	generic	local state flag or value, not a mode selector
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | send_session() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/view/driver.rs | crate::ui::view::driver | send_session(fatal) | param | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | FIT_PAD | const | f64	math	a scalar multiplier: the padding fraction a fit scales the bounds by, as 1 + pad
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::clamp_zoom(z) | param | f64	math	a scalar multiplier: the raw product of a zoom and a relative factor, clamped into a Scale<Board, View>
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_bounds(pad_frac) | param | f64	math	a scalar multiplier: the padding fraction the bounds are scaled by, as 1 + pad_frac
@@ -2539,11 +2539,11 @@ ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_target_clear_of(pad_frac) | param | f64	math	a scalar multiplier: the padding fraction forwarded to the same 1 + pad_frac scale
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | ELLIPSE_FOUR_CUBICS_MAX_R | const | f64	generic	the widest radius four cubics draw within 0.1 of the ellipse, in the space of the rect ellipse_path fills: the board walk and the screen-space draft both call it, so no one length type fits
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | KAPPA | const | f64	math	a scalar multiplier: the multiplier a radius takes to place a quarter-circle Bezier control point
-ambre-toile | src/ui/walk.rs | crate::ui::walk | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
-ambre-toile | src/ui/walk.rs | crate::ui::walk | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
-ambre-toile | src/ui/walk.rs | crate::ui::walk | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
-ambre-toile | src/ui/walk.rs | crate::ui::walk | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
-ambre-toile | src/ui/walk.rs | crate::ui::walk | paint_text(text) | param | &str	free-text	label, message or user text
+ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
+ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
+ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
+ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
+ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | paint_text(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
@@ -5075,7 +5075,7 @@ ambre-core | src/zoom.rs | crate::zoom | <ZoomRange<S> as PartialEq>::eq() | ret
 ambre-core | src/zoom.rs | crate::zoom | STOPS | const | usize	generic	the length of the constant array of the zoom ladder
 ambre-core | src/zoom.rs | crate::zoom | WheelRate.0 | field | f64	newtype-inner	newtype inner
 ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a scalar multiplier: the ratio a wheel step applies to the zoom factor
-ambre-toile | src/chrome/style.rs | crate::chrome::style | pressed(on) | param | bool	generic	the state a style field reads, computed by the caller, never a literal
+ambre-toile | src/chrome/style/sections.rs | crate::chrome::style::sections | pressed(on) | param | bool	generic	the state a style field reads, computed by the caller, never a literal
 ambre-prose | src/doc/page.rs | crate::doc::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
 ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads

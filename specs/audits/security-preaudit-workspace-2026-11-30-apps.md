@@ -233,7 +233,7 @@ One reader read this scope by search, then by the modules the search named.
 
 - **Where:** `crates/ambre-app/src/host/pipe.rs:263-267` and `:327-349` (the paste listener);
   `crates/ambre-app/src/host/mod.rs:197-199` (`base64_decode`, with no size bound);
-  `crates/ambre-toile/src/ui/view.rs:4673-4695` (`paste_clipboard`);
+  `crates/ambre-toile/src/ui/view/driver.rs:4673-4695` (`paste_clipboard`);
   `crates/ambre-toile/src/logic/state/clipboard.rs:157-253` (`insert_clipboard`);
   `crates/ambre-toile/src/logic/state/codec.rs:117-160` (`write_clip_fields`);
   `crates/ambre-trame/src/logic/clipboard.rs:29-80` (`paste_range`).
@@ -1090,7 +1090,7 @@ gate, and W443 is a way around that gate.
 
 - **Where:** `crates/ambre-toile/src/logic/state/derive.rs:48-54`, `:326-340` (`stroke_of`
   clamps the pressure alone); `crates/ambre-toile/src/message/mod.rs:242-255`, `:432-439`;
-  `crates/ambre-toile/src/ui/walk.rs:381-388`, `:526-533`.
+  `crates/ambre-toile/src/ui/walk/board.rs:381-388`, `:526-533`.
 - **Rule:** `TOILE-274` in what it is for. No row covers a sample or a style length.
 - **Path:** a peer stores samples whose coordinates are not finite, or a stroke width that is
   infinite. The polyline carries them to the tessellation of the UI thread. Each derivation

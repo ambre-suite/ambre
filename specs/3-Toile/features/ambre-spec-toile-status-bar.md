@@ -40,10 +40,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-055` | `POST` | A change of selection MUST ask for fresh aggregates. | this spec section 2 | `ambre_toile::ui::view::view_tests::the_band_asks_once_per_selection_change` -- one request for each new selection, naming it | none | verified |
-| `TOILE-UI-109` | `POST` | A selection that becomes empty MUST clear the band and ask once for the count of the board. | this spec section 2 | `ambre_toile::ui::view::view_tests::the_band_asks_once_per_selection_change` -- an emptied selection sends no request for a selection, one request for the board, and clears the band's selection data | none | verified |
-| `TOILE-UI-435` | `POST` | A board change while nothing is selected MUST ask once for the count of the board. | this spec section 2 | `ambre_toile::ui::view::view_tests::a_board_change_with_nothing_selected_asks_for_the_board_count_once` -- two changes in one frame ask once, the next frame asks nothing, and a change under a selection asks for no count of the board | none | verified |
-| `TOILE-UI-110` | `FRAME` | A frame in which the selection did not change MUST ask for nothing. | this spec section 2 | `ambre_toile::ui::view::view_tests::the_band_asks_once_per_selection_change` -- a second frame on the same selection sends nothing | none | verified |
+| `TOILE-UI-055` | `POST` | A change of selection MUST ask for fresh aggregates. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::the_band_asks_once_per_selection_change` -- one request for each new selection, naming it | none | verified |
+| `TOILE-UI-109` | `POST` | A selection that becomes empty MUST clear the band and ask once for the count of the board. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::the_band_asks_once_per_selection_change` -- an emptied selection sends no request for a selection, one request for the board, and clears the band's selection data | none | verified |
+| `TOILE-UI-435` | `POST` | A board change while nothing is selected MUST ask once for the count of the board. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::a_board_change_with_nothing_selected_asks_for_the_board_count_once` -- two changes in one frame ask once, the next frame asks nothing, and a change under a selection asks for no count of the board | none | verified |
+| `TOILE-UI-110` | `FRAME` | A frame in which the selection did not change MUST ask for nothing. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::the_band_asks_once_per_selection_change` -- a second frame on the same selection sends nothing | none | verified |
 
 * **Budget.** none: the counts are one walk over the selection against a cache the engine already
   maintains, and `ambre-spec-budgets.md` budgets no aggregate. The band paints inside

@@ -31,7 +31,7 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-toile/src/ui/viewport.rs", "KINETIC-001"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "KINETIC-001"),
     ("crates/ambre-murmure/src/ui/view.rs", "KINETIC-001"),
-    ("crates/ambre-toile/src/ui/view.rs", "KINETIC-001"),
+    ("crates/ambre-toile/src/ui/view/driver.rs", "KINETIC-001"),
     (
         "crates/ambre-trame/src/logic/document/axis/axes.rs",
         "ambre-spec-trame-schema.md section 5",
@@ -42,7 +42,7 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ),
     ("crates/ambre-prose/src/view/walk.rs", "CANVAS-074"),
     ("crates/ambre-trame/src/render/walk.rs", "CANVAS-074"),
-    ("crates/ambre-toile/src/ui/walk.rs", "CANVAS-074"),
+    ("crates/ambre-toile/src/ui/walk/board.rs", "CANVAS-074"),
     (
         "crates/ambre-app/src/wiring.rs",
         "UI-THREAD-059, UI-THREAD-060",
