@@ -451,6 +451,9 @@ pub(crate) enum Effect<'e> {
     },
     /// Replace the landing's document list.
     ShowDocuments(&'e [DocumentSummary], ambre_bus::InstanceLimits),
+    /// The listing failed: a home with no list yet shows the failure and
+    /// Retry in place of the placeholder rows (`CHROME-587`).
+    ListFailed(ambre_core::ApiFailure),
     /// Drop one card from the landing's document list.
     DropDocument(Id<Document>),
     /// Leave the document the view is on for the launcher's home.
@@ -499,8 +502,9 @@ pub(crate) enum Effect<'e> {
     /// `CHROME-562`).
     Arrive(crate::keys_gate::Arrival),
     /// A sign-in with no face shown was refused: a provider return did not
-    /// finish (`CHROME-560`).
-    SignInRefused,
+    /// finish (`CHROME-560`), and any other sign-in names its failure
+    /// (`CHROME-589`).
+    SignInRefused(AuthFailure),
     /// Say on the keys gate why the worker refused its passphrase
     /// (`CHROME-131`).
     RefuseKeys(AuthFailure),
@@ -633,7 +637,7 @@ impl Switchboard {
                 effects.extend(face);
                 effects.extend(toast.map(Effect::Notice));
                 if unfaced {
-                    effects.push(Effect::SignInRefused);
+                    effects.push(Effect::SignInRefused(*cause));
                 }
             }
             // Chrome status indicator (`-chrome.md` 2.G): mirror the link
@@ -715,6 +719,13 @@ impl Switchboard {
             }
             // Relayed service failures (for example unknown invitee) surface as a
             // warning toast so the share action gives feedback.
+            // A failed listing is the home's to show, where the list waits
+            // (`CHROME-587`).
+            UiEvent::ApiError {
+                request: ambre_bus::ApiRequest::ListDocuments,
+                failure,
+                ..
+            } => effects.push(Effect::ListFailed(*failure)),
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
                 ambre_chrome::commands::failure::api(failure),

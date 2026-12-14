@@ -27,6 +27,8 @@ pub(crate) enum Listing {
     Waiting,
     /// The relay answered once.
     Arrived,
+    /// The first listing failed: the failure and Retry show (`CHROME-587`).
+    Failed(ambre_core::ApiFailure),
 }
 
 /// What the home keeps for the whole session, beside the list. It holds
@@ -531,6 +533,8 @@ enum Column {
     Welcome,
     /// The first listing has not arrived (`CHROME-520`).
     Waiting,
+    /// The first listing failed (`CHROME-587`).
+    Failed(ambre_core::ApiFailure),
     /// The list, or what a query found.
     List,
 }
@@ -554,6 +558,8 @@ fn main_column(
     let column = Memo::new(move |_| {
         if place.get() == Place::Murmure {
             Column::Spaces
+        } else if let Listing::Failed(failure) = listed.get() {
+            Column::Failed(failure)
         } else if listed.get() == Listing::Waiting {
             Column::Waiting
         } else if query.with(String::is_empty)
@@ -601,6 +607,7 @@ fn main_column(
                 return view! { <div class="ambre-home-spaces">{spaces(wiring.murmure)}</div> }.into_any();
             }
             Column::Welcome => return welcome(create, open_file, wiring.murmure).into_any(),
+            Column::Failed(failure) => super::failure::list_failed(failure, listed, rows.to_logic),
             Column::Waiting => (0..7)
                 .map(|_| view! { <div class="ambre-home-skel" aria-hidden="true"><i class="t"></i><i></i><i></i><i></i></div> })
                 .collect_view()
@@ -618,7 +625,7 @@ fn main_column(
         view! {
             <div class="ambre-home-mhead">
                 <h1>{title}</h1>
-                {(shown != Column::Waiting).then(|| view! { <span class="ambre-home-mcount">{counted}</span> })}
+                {matches!(shown, Column::List).then(|| view! { <span class="ambre-home-mcount">{counted}</span> })}
             </div>
             <Show when=move || place.get() == Place::Documents && !searching()>
                 {creation_row(create, open_file)}

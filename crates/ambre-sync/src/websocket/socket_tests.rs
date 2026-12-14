@@ -905,6 +905,33 @@ fn the_socket_reports_its_link_apart_from_any_document() {
     assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
 }
 
+/// `SYNC-343`: a failed listing reaches the Logic thread as a failure of
+/// the listing, and any other failed request as one of the service plane.
+#[test]
+fn a_failed_listing_reaches_logic_as_a_failure_of_the_listing() {
+    use ambre_bus::ApiRequest;
+    let (mut state, rx) = with_open_document();
+    for request in [ApiRequest::ListDocuments, ApiRequest::Rest] {
+        state.handle_sync_event(SyncEvent::HttpError {
+            id: ambre_bus::next_request(),
+            request,
+            failure: ambre_core::ApiFailure::NoAnswer,
+        });
+    }
+    let failed: Vec<ApiRequest> = rx
+        .try_iter()
+        .filter_map(|event| match event {
+            LogicEvent::ApiError {
+                request,
+                failure: ambre_core::ApiFailure::NoAnswer,
+                ..
+            } => Some(request),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(failed, [ApiRequest::ListDocuments, ApiRequest::Rest]);
+}
+
 /// `SYNC-070`: a dropped socket reports every open document disconnected.
 #[test]
 fn a_dropped_socket_reports_every_document_disconnected() {

@@ -520,9 +520,55 @@ pub(crate) struct MarkReadRequest {
     pub documents: Option<Vec<Id<Document>>>,
 }
 
+/// `GET /api/documents`. Each entry stays raw until [`Self::read`] reads it
+/// alone, so one entry that does not read fails no other (`SYNC-342`).
 #[derive(Deserialize)]
 pub(crate) struct DocumentListResponse {
-    pub documents: Vec<DocumentEntry>,
+    documents: Vec<Box<serde_json::value::RawValue>>,
+}
+
+/// A listing once each entry was read. It holds the entries that read, and
+/// the document of each entry that did not, which the console names. That
+/// document is `None` when its id did not read either.
+pub(crate) struct ReadListing {
+    pub read: Vec<DocumentEntry>,
+    pub unreadable: Vec<Option<Id<Document>>>,
+}
+
+/// The id of an entry that does not read whole. Every other field is left
+/// unread.
+#[derive(Deserialize)]
+struct EntryId {
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    id: Option<Id<Document>>,
+}
+
+impl DocumentListResponse {
+    /// Reads each entry alone. An entry that does not read is dropped and
+    /// named. Its refusal stands: a wrapped key of a refused layout is never
+    /// read as a key (`ZK-047`).
+    pub(crate) fn read(self) -> ReadListing {
+        let mut listing = ReadListing {
+            read: Vec::with_capacity(self.documents.len()),
+            unreadable: Vec::new(),
+        };
+        for raw in self.documents {
+            // The read every answer takes, so the entry links no decoder
+            // of its own.
+            let entry = || serde_json::Deserializer::from_slice(raw.get().as_bytes());
+            match crate::json::read_whole::<DocumentEntry>(entry()) {
+                Ok(entry) => listing.read.push(entry),
+                Err(error) => {
+                    let id = crate::json::read_whole::<EntryId>(entry())
+                        .ok()
+                        .and_then(|named| named.id);
+                    crate::log::warning!("Sync: listed document {id:?} dropped: {error}");
+                    listing.unreadable.push(id);
+                }
+            }
+        }
+        listing
+    }
 }
 
 #[derive(Deserialize)]

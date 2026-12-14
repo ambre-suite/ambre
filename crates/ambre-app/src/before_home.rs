@@ -451,24 +451,65 @@ enum Leaving {
 
 /// The sign-in face: the notice of the boot, the way in and the guarantee.
 fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> impl IntoView {
-    let notice = match arrived {
-        // A return the tab dropped, or one that carried an error
-        // (`CHROME-560`).
-        Arrival::Unfinished => Some(view! {
-            <div class="ambre-notice ambre-notice-bad ambre-signin-unfinished" role="alert">
-                <Icon icon=icondata::LuCircleAlert />
-                <div><b>{tr!("The sign-in did not finish.", "La connexion n'a pas abouti.")}</b>" "{tr!("Nobody is signed in on this device. Try again.", "Personne n'est connect\u{e9} sur cet appareil. R\u{e9}essayez.")}</div>
-            </div>
-        }.into_any()),
-        // A kept session the relay refused (`CHROME-561`).
-        Arrival::Ended => Some(view! {
-            <div class="ambre-notice ambre-notice-off ambre-signin-ended" role="status">
-                <Icon icon=icondata::LuClock />
-                <div><b>{tr!("Your session on this device ended.", "Votre session sur cet appareil a pris fin.")}</b>" "{tr!("Sign in again to open your documents.", "Reconnectez-vous pour ouvrir vos documents.")}</div>
-            </div>
-        }.into_any()),
-        Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
+    // Each failure of a sign-in reads in a notice of
+    // `research/mockups/signin.html`. A return did not finish (`CHROME-560`).
+    // A sign-in failed for its cause, in the same look, and the control below
+    // shows idle again (`CHROME-589`). A session ended (`CHROME-561`).
+    let unfinished = || {
+        tr!(
+            "Nobody is signed in on this device. Try again.",
+            "Personne n'est connect\u{e9} sur cet appareil. R\u{e9}essayez."
+        )
     };
+    let notice = match arrived {
+        Arrival::Unfinished => Some((
+            "ambre-notice ambre-notice-bad ambre-signin-unfinished",
+            "alert",
+            tr!(
+                "The sign-in did not finish.",
+                "La connexion n'a pas abouti."
+            )
+            .to_owned(),
+            unfinished(),
+        )),
+        Arrival::Failed(cause) => {
+            let mut head = ambre_chrome::commands::failure::auth(&cause);
+            head.push('.');
+            Some((
+                "ambre-notice ambre-notice-bad ambre-signin-failed",
+                "alert",
+                head,
+                unfinished(),
+            ))
+        }
+        Arrival::Ended => Some((
+            "ambre-notice ambre-notice-off ambre-signin-ended",
+            "status",
+            tr!(
+                "Your session on this device ended.",
+                "Votre session sur cet appareil a pris fin."
+            )
+            .to_owned(),
+            tr!(
+                "Sign in again to open your documents.",
+                "Reconnectez-vous pour ouvrir vos documents."
+            ),
+        )),
+        Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
+    }
+    .map(|(class, role, head, line)| {
+        let icon = if matches!(arrived, Arrival::Ended) {
+            icondata::LuClock
+        } else {
+            icondata::LuCircleAlert
+        };
+        view! {
+            <div class=class role=role>
+                <Icon icon=icon />
+                <div><b>{head}</b>" "{line}</div>
+            </div>
+        }
+    });
     let way_in = match mode {
         // The development field, and the band that says what it is
         // (`ZK-045`, `CHROME-548`).

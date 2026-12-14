@@ -25,8 +25,9 @@ impl SyncState {
                     .route("/documents");
                 match http::get_json_auth::<http::DocumentListResponse>(&url, auth.clone()).await {
                     Ok(resp) => {
-                        let mut docs = Vec::with_capacity(resp.documents.len());
-                        for e in resp.documents {
+                        let listing = resp.read();
+                        let mut docs = Vec::with_capacity(listing.read.len());
+                        for e in listing.read {
                             let document_id = e.id;
                             // E2EE: the name arrives as `name_enc`. Decrypt it
                             // here (Sync) so the Logic/UI threads only ever see
@@ -73,14 +74,24 @@ impl SyncState {
                             .await
                             .map(http::LimitsResponse::limits)
                             .unwrap_or_default();
+                        // The console names each entry the listing dropped; the
+                        // view shows the others (`SYNC-342`).
+                        if !listing.unreadable.is_empty() {
+                            crate::log::warning!(
+                                "Sync: ListDocuments dropped {:?}",
+                                listing.unreadable
+                            );
+                        }
                         let _ = tx.send(SyncEvent::DocumentList {
                             id,
                             documents: docs,
                             limits,
                         });
                     }
+                    // The view tells a failed listing from any other failure,
+                    // and shows it in place of the list (`SYNC-343`).
                     Err(e) => {
-                        let _ = tx.send(SyncEvent::http_error(id, e));
+                        let _ = tx.send(SyncEvent::http_error_of(id, ApiRequest::ListDocuments, e));
                     }
                 }
             });
@@ -349,6 +360,7 @@ impl SyncState {
                             Err(failed) => {
                                 let _ = tx.send(SyncEvent::HttpError {
                                     id,
+                                    request: ApiRequest::Rest,
                                     failure: failed.failure,
                                 });
                                 return;

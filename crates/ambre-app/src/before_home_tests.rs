@@ -524,3 +524,64 @@ async fn a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_no
     crate::platform::forget_boot_hint();
     ambre_chrome::set_language(Locale::En);
 }
+
+/// `CHROME-589`: a provider sign-in that gets no answer shows the
+/// provider control idle again, under a notice that names the failure.
+/// The development panel names its failure the same way.
+#[wasm_bindgen_test]
+async fn a_failed_sign_in_names_its_failure_and_shows_the_control_idle() {
+    let owner = Owner::new();
+    owner.set();
+    let (to_logic, rx) = outbox();
+    let arrival = RwSignal::new(Arrival::SignedOut);
+    let mode = RwSignal::new(Some(SignInMode::Oidc));
+    let container = mount_in_container(move || {
+        sign_in_panel(
+            mode,
+            RwSignal::new(None),
+            crate::account::KeysSignals::new(),
+            arrival,
+            to_logic,
+        )
+    });
+    tick().await;
+    let button = |c: &web_sys::Element| c.query_selector(".ambre-signin-btn").unwrap().unwrap();
+    click(&button(&container));
+    tick().await;
+    assert_eq!(rx.try_iter().count(), 1, "one request for the address");
+    assert!(
+        button(&container).has_attribute("disabled"),
+        "the control waits"
+    );
+    assert!(text(&button(&container)).contains("Opening"));
+
+    let cause = ambre_bus::AuthFailure::Api(ambre_core::ApiFailure::NoAnswer);
+    arrival.update(|arrived| *arrived = arrived.refused(cause));
+    tick().await;
+    let alert = container
+        .query_selector(".ambre-signin-failed[role=alert]")
+        .unwrap()
+        .expect("the failure is named");
+    let words = ambre_chrome::commands::failure::auth(&cause);
+    assert!(text(&alert).contains(&words), "{}", text(&alert));
+    assert!(
+        !button(&container).has_attribute("disabled"),
+        "the control is idle"
+    );
+    assert!(text(&button(&container)).contains("Sign in with"));
+    click(&button(&container));
+    tick().await;
+    assert_eq!(rx.try_iter().count(), 1, "the idle control asks again");
+
+    mode.set(Some(SignInMode::Dev));
+    arrival.update(|arrived| *arrived = arrived.refused(cause));
+    tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-signin-failed[role=alert]")
+            .unwrap()
+            .is_some_and(|alert| text(&alert).contains(&words)),
+        "the development panel names the failure"
+    );
+    container.remove();
+}

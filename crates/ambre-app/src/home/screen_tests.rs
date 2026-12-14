@@ -1772,3 +1772,70 @@ async fn the_rows_read_at_four_and_a_half_to_one_and_no_tile_takes_the_accent() 
         }
     }
 }
+
+/// `CHROME-587`: a first listing that failed shows a notice that names
+/// the failure and offers Retry, and no placeholder row. A listing that
+/// fails after one arrived keeps the list.
+#[wasm_bindgen_test]
+async fn a_failed_first_listing_shows_its_failure_and_retry_never_placeholders() {
+    let owner = Owner::new();
+    owner.set();
+    let failure = ambre_core::ApiFailure::NoAnswer;
+    let home = mount(Vec::new(), Listing::Waiting.failed(failure));
+    tick().await;
+    assert_eq!(count(&home.root, ".ambre-home-skel"), 0);
+    let alert = one(&home.root, ".ambre-home-list-failed[role=alert]");
+    let shown = alert.text_content().unwrap_or_default();
+    assert!(shown.contains("Your documents did not load"), "{shown}");
+    assert!(
+        shown.contains(&ambre_chrome::commands::failure::api(&failure)),
+        "{shown}"
+    );
+    assert_eq!(count(&alert, ".ambre-home-retry"), 1);
+    assert_eq!(texts(&home.root, ".ambre-home-status"), [""]);
+    assert_eq!(
+        Listing::Arrived.failed(failure),
+        Listing::Arrived,
+        "a list that arrived stays"
+    );
+    home.root.remove();
+}
+
+/// `CHROME-590`, `CHROME-591`: Retry asks the listing once, and nothing
+/// else, then shows the placeholder rows until the listing answers. The
+/// creation row stays usable throughout.
+#[wasm_bindgen_test]
+async fn retry_asks_the_listing_alone_and_waits_on_placeholders() {
+    let owner = Owner::new();
+    owner.set();
+    let home = mount(
+        Vec::new(),
+        Listing::Failed(ambre_core::ApiFailure::NoAnswer),
+    );
+    tick().await;
+    let _ = home.sent();
+    click(&one(&home.root, ".ambre-home-retry"));
+    tick().await;
+    let sent = home.sent();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Rest {
+                cmd: RestCommand::ListDocuments,
+                ..
+            }]
+        ),
+        "{} commands",
+        sent.len()
+    );
+    assert_eq!(home.wiring.state.listed.get_untracked(), Listing::Waiting);
+    assert_eq!(count(&home.root, ".ambre-home-skel"), 7);
+    assert_eq!(count(&home.root, ".ambre-home-list-failed"), 0);
+    click(&one(
+        &home.root,
+        ".ambre-home-create .ambre-home-create-btn",
+    ));
+    tick().await;
+    assert_eq!(home.created.get_untracked(), [DocType::creatable()[0]]);
+    home.root.remove();
+}

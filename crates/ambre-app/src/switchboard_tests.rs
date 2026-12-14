@@ -1346,6 +1346,31 @@ fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
     ));
 }
 
+/// `CHROME-587`: a failed listing reaches the home, never a toast. Any other
+/// failure stays a toast.
+#[test]
+fn a_failed_listing_reaches_the_home_never_a_toast() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let failed = UiEvent::ApiError {
+        id: None,
+        request: ambre_bus::ApiRequest::ListDocuments,
+        failure: ambre_core::ApiFailure::NoAnswer,
+    };
+    assert!(matches!(
+        switchboard.service(&failed, on(None), &nobody()).as_slice(),
+        [Effect::ListFailed(ambre_core::ApiFailure::NoAnswer)]
+    ));
+    let other = UiEvent::ApiError {
+        id: None,
+        request: ambre_bus::ApiRequest::Rest,
+        failure: ambre_core::ApiFailure::NoAnswer,
+    };
+    assert!(matches!(
+        switchboard.service(&other, on(None), &nobody()).as_slice(),
+        [Effect::Notice(_)]
+    ));
+}
+
 /// The landing reads the lists the switchboard hands it, and a sharing, a rename
 /// or a deletion asks the document list again.
 #[test]
@@ -1701,7 +1726,7 @@ fn a_refused_passphrase_reads_on_the_gate_that_asked() {
         "one toast with no gate shown"
     );
     // A sign-in on its way in was refused (`CHROME-560`).
-    assert!(matches!(shown.last(), Some(Effect::SignInRefused)));
+    assert!(matches!(shown.last(), Some(Effect::SignInRefused(refused)) if *refused == cause));
 }
 
 /// `CHROME-560` to `CHROME-562`: why the boot opened no session reaches
@@ -1725,11 +1750,20 @@ fn the_boot_says_why_it_opened_no_session() {
             "{arrived:?}"
         );
     }
-    // A refused return did not finish; a refused boot sign-in shows the
-    // panel; a refusal past the boot moves nothing.
-    assert_eq!(Arrival::Returning.refused(), Arrival::Unfinished);
-    assert_eq!(Arrival::Waiting.refused(), Arrival::SignedOut);
-    assert_eq!(Arrival::Ended.refused(), Arrival::Ended);
+    // A refused return did not finish; any other refused sign-in names its
+    // failure (`CHROME-589`); a relay out of reach keeps its face.
+    let cause = AuthFailure::Api(ambre_core::ApiFailure::NoAnswer);
+    assert_eq!(Arrival::Returning.refused(cause), Arrival::Unfinished);
+    for before in [
+        Arrival::Waiting,
+        Arrival::SignedOut,
+        Arrival::Unfinished,
+        Arrival::Ended,
+        Arrival::Failed(AuthFailure::NoDevSignIn),
+    ] {
+        assert_eq!(before.refused(cause), Arrival::Failed(cause), "{before:?}");
+    }
+    assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
 }
 
 /// `CHROME-136`: a refused passphrase raises an error toast in the words

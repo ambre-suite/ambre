@@ -418,6 +418,9 @@ pub(super) enum SyncEvent {
     },
     HttpError {
         id: Seq<Request>,
+        /// The request that failed, [`ApiRequest::Rest`] when no consumer
+        /// tells it from another.
+        request: ApiRequest,
         failure: ApiFailure,
     },
     /// TOFU phase 1 (`ambre-spec-key-verification.md`): the invitee was resolved and
@@ -618,9 +621,20 @@ impl SyncEvent {
     /// The failure of the service-plane request `id`, from a relay's answer
     /// or from this device.
     pub(super) fn http_error(id: Seq<Request>, error: impl http::Reported) -> Self {
+        Self::http_error_of(id, ApiRequest::Rest, error)
+    }
+
+    /// The failure of the request `id`, which a consumer tells from another
+    /// as `request`.
+    pub(super) fn http_error_of(
+        id: Seq<Request>,
+        request: ApiRequest,
+        error: impl http::Reported,
+    ) -> Self {
         crate::log::warning!("Sync: request {id} failed: {error}");
         Self::HttpError {
             id,
+            request,
             failure: error.failure(),
         }
     }

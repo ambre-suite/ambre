@@ -24,6 +24,8 @@ use leptos_icons::Icon;
 use leptos_router::hooks::use_navigate;
 use wasm_bindgen::JsCast;
 
+/// What the home shows of a listing that failed or dropped an entry.
+mod failure;
 /// The rail of the home: the Ambre menu, the navigation and the spaces.
 mod rail;
 /// A row of the list: its details, its menu, its rename and its delete.

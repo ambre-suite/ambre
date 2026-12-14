@@ -952,8 +952,9 @@ pub fn main() {
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
                     switchboard::Effect::Arrive(arrived) => gate.arrival.set(arrived),
-                    switchboard::Effect::SignInRefused => {
-                        gate.arrival.update(|arrival| *arrival = arrival.refused());
+                    switchboard::Effect::SignInRefused(cause) => {
+                        gate.arrival
+                            .update(|arrival| *arrival = arrival.refused(cause));
                     }
                     switchboard::Effect::RefuseKeys(cause) => {
                         gate.refusal
@@ -984,6 +985,13 @@ pub fn main() {
                                 .collect(),
                         );
                         home_state.listed.set(home::Listing::Arrived);
+                    }
+                    // A home with no list yet shows the failure in its place;
+                    // a list that arrived stays (`CHROME-587`).
+                    switchboard::Effect::ListFailed(failure) => {
+                        home_state
+                            .listed
+                            .update(|listed| *listed = listed.failed(failure));
                     }
                     switchboard::Effect::DropDocument(document_id) => {
                         docs.update(|list| list.retain(|d| d.document_id != document_id));

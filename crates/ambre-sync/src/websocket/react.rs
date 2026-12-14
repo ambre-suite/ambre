@@ -759,10 +759,14 @@ impl SyncState {
                 self.flush_pending_invites(document_id, Some(&failure));
                 self.refuse_creations(document_id);
             }
-            SyncEvent::HttpError { id: _id, failure } => {
+            SyncEvent::HttpError {
+                id: _id,
+                request,
+                failure,
+            } => {
                 self.send_to_logic(LogicEvent::ApiError {
                     id: None,
-                    request: ApiRequest::Rest,
+                    request,
                     failure,
                 });
             }
