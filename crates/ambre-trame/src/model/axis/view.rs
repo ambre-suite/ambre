@@ -49,25 +49,7 @@ impl<L: Axis> AxisView<L> {
         list: &LoroMovableList,
         registers: HashMap<HidingKey, Vec<Element>>,
     ) -> Self {
-        let LoroValue::List(items) = list.get_value() else {
-            return Self::build(IdxVec::default(), LineRead::Clean, registers);
-        };
-        let mut read = LineRead::Clean;
-        let elements = items
-            .iter()
-            .enumerate()
-            .filter_map(|(slot, item)| {
-                let element = match item {
-                    LoroValue::String(value) => Element::parse(value),
-                    _ => None,
-                };
-                if element.is_none() {
-                    tracing::error!("[AxisView] unreadable line element at slot {slot}");
-                    read = LineRead::Skipped;
-                }
-                element
-            })
-            .collect();
+        let (elements, read) = read_elements(list);
         Self::build(elements, read, registers)
     }
 
@@ -78,50 +60,22 @@ impl<L: Axis> AxisView<L> {
         read: LineRead,
         registers: HashMap<HidingKey, Vec<Element>>,
     ) -> Self {
-        let mut concealed: HashMap<ElementId, Len<Register>> = HashMap::default();
-        for element in registers.values().flatten() {
-            *concealed.entry(element.id).or_default() += Len::ONE;
-        }
-        let mut winners: Winners = HashMap::default();
-        let mut owner =
-            HashMap::with_capacity_and_hasher(elements.len().to_usize(), Default::default());
-        for (slot, element) in elements.iter_enumerated() {
-            if concealed.contains_key(&element.id) {
-                continue;
-            }
-            owner.insert(element.id, element.uid);
-            winners
-                .entry(element.uid)
-                .and_modify(|(id, at)| {
-                    if element.id < *id {
-                        *id = element.id;
-                        *at = slot;
-                    }
-                })
-                .or_insert((element.id, slot));
-        }
-        let mut lines = IdxVec::default();
-        let mut shown = IdxVec::default();
-        let mut at = HashMap::with_capacity_and_hasher(winners.len(), Default::default());
-        let mut hidden_of: HashMap<Uid, Vec<Element>> = HashMap::default();
-        for (slot, element) in elements.iter_enumerated() {
-            if concealed.contains_key(&element.id) {
-                continue;
-            }
-            if winners.get(&element.uid).map(|(_, s)| *s) == Some(slot) {
-                at.insert(element.uid, lines.push(element.uid));
-                shown.push(slot);
-            } else {
-                hidden_of.entry(element.uid).or_default().push(*element);
-            }
-        }
-        for hidden in hidden_of.values_mut() {
-            hidden.sort_unstable_by_key(|e| e.id);
-        }
+        let Built {
+            lines,
+            shown,
+            owner,
+            hidden_of,
+            concealed,
+        } = Built::of(&elements, &registers);
+        let lines: IdxVec<L, Uid> = lines.into();
+        let at = lines
+            .iter_enumerated()
+            .map(|(pos, uid)| (*uid, pos))
+            .collect();
         Self {
             elements,
             lines,
-            shown,
+            shown: shown.into(),
             at,
             owner,
             hidden_of,
@@ -253,26 +207,19 @@ impl<L: Axis> AxisView<L> {
     /// The view built again from its elements and its registers, and the
     /// lines that went and came back.
     fn recompute(&mut self) -> AxisChange<L> {
-        let before: HashSet<Uid> = self.lines.iter().copied().collect();
-        let old = self.lines.clone();
+        let old = self.lines.as_slice().to_vec();
         self.rebuilt();
-        let after: HashSet<Uid> = self.lines.iter().copied().collect();
+        let (gone, added) = line_diff(&old, self.lines.as_slice());
         let mut change = AxisChange::untouched();
-        change.gone = old.iter().filter(|u| !after.contains(u)).copied().collect();
-        change.added = self
-            .lines
-            .iter()
-            .filter(|u| !before.contains(u))
-            .copied()
-            .collect();
-        let differs = old
-            .iter()
-            .zip(self.lines.iter())
-            .position(|(a, b)| a != b)
-            .unwrap_or_else(|| old.len().to_usize().min(self.lines.len().to_usize()));
-        change.first = Pos::<L>::from_index(differs);
-        if old == self.lines {
-            change.first = None;
+        change.gone = gone;
+        change.added = added;
+        if old.as_slice() != self.lines.as_slice() {
+            let differs = old
+                .iter()
+                .zip(self.lines.iter())
+                .position(|(a, b)| a != b)
+                .unwrap_or_else(|| old.len().min(self.lines.len().to_usize()));
+            change.first = Pos::<L>::from_index(differs);
         }
         change
     }
@@ -670,4 +617,106 @@ impl<L: Axis> AxisView<L> {
             None => None,
         }
     }
+}
+
+/// The elements of `list`, read in order. An element no reader can parse is
+/// logged and skipped, so the view never holds a gap (`SCHEMA-003`). Apart
+/// from the axis, so the wasm holds one copy for rows and columns.
+fn read_elements(list: &LoroMovableList) -> (IdxVec<Slot, Element>, LineRead) {
+    let LoroValue::List(items) = list.get_value() else {
+        return (IdxVec::default(), LineRead::Clean);
+    };
+    let mut read = LineRead::Clean;
+    let elements = items
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, item)| {
+            let element = match item {
+                LoroValue::String(value) => Element::parse(value),
+                _ => None,
+            };
+            if element.is_none() {
+                tracing::error!("[AxisView] unreadable line element at slot {slot}");
+                read = LineRead::Skipped;
+            }
+            element
+        })
+        .collect();
+    (elements, read)
+}
+
+/// The parts of a view that hold no position on its axis, so the wasm
+/// builds them once for rows and columns.
+struct Built {
+    lines: Vec<Uid>,
+    shown: Vec<Pos<Slot>>,
+    owner: HashMap<ElementId, Uid>,
+    hidden_of: HashMap<Uid, Vec<Element>>,
+    concealed: HashMap<ElementId, Len<Register>>,
+}
+
+impl Built {
+    /// The lines the elements `elements` make, in list order, less every
+    /// element one of `registers` names.
+    fn of(elements: &IdxVec<Slot, Element>, registers: &HashMap<HidingKey, Vec<Element>>) -> Self {
+        let mut concealed: HashMap<ElementId, Len<Register>> = HashMap::default();
+        for element in registers.values().flatten() {
+            *concealed.entry(element.id).or_default() += Len::ONE;
+        }
+        let mut winners: Winners = HashMap::default();
+        let mut owner =
+            HashMap::with_capacity_and_hasher(elements.len().to_usize(), Default::default());
+        for (slot, element) in elements.iter_enumerated() {
+            if concealed.contains_key(&element.id) {
+                continue;
+            }
+            owner.insert(element.id, element.uid);
+            winners
+                .entry(element.uid)
+                .and_modify(|(id, at)| {
+                    if element.id < *id {
+                        *id = element.id;
+                        *at = slot;
+                    }
+                })
+                .or_insert((element.id, slot));
+        }
+        let mut lines = Vec::with_capacity(winners.len());
+        let mut shown = Vec::with_capacity(winners.len());
+        let mut hidden_of: HashMap<Uid, Vec<Element>> = HashMap::default();
+        for (slot, element) in elements.iter_enumerated() {
+            if concealed.contains_key(&element.id) {
+                continue;
+            }
+            if winners.get(&element.uid).map(|(_, s)| *s) == Some(slot) {
+                lines.push(element.uid);
+                shown.push(slot);
+            } else {
+                hidden_of.entry(element.uid).or_default().push(*element);
+            }
+        }
+        for hidden in hidden_of.values_mut() {
+            hidden.sort_unstable_by_key(|e| e.id);
+        }
+        Self {
+            lines,
+            shown,
+            owner,
+            hidden_of,
+            concealed,
+        }
+    }
+}
+
+/// The lines of `old` gone from `new`, and the lines of `new` not in `old`.
+fn line_diff(old: &[Uid], new: &[Uid]) -> (Vec<Uid>, Vec<Uid>) {
+    let before: HashSet<Uid> = old.iter().copied().collect();
+    let after: HashSet<Uid> = new.iter().copied().collect();
+    let gone = old.iter().filter(|u| !after.contains(u)).copied().collect();
+    let added = new
+        .iter()
+        .filter(|u| !before.contains(u))
+        .copied()
+        .collect();
+    (gone, added)
 }
