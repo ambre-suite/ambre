@@ -172,7 +172,28 @@ where
     /// commands in the order of the calls, and an overtaking command would
     /// reorder them.
     fn send(&self, cmd: LogicCommand<A, P>) -> SendOutcome {
-        let cmd = cmd.embed_into::<S, Q>();
+        self.send_embedded(cmd.embed_into::<S, Q>())
+    }
+
+    /// A lossy command does not wait behind the held ones, and does not pass
+    /// them either: it drops, and its sender offers it again (`BUS-024`).
+    fn send_now(&self, cmd: LogicCommand<A, P>) -> LossyOutcome {
+        self.send_now_embedded(cmd.embed_into::<S, Q>())
+    }
+
+    fn flush(&self) -> SendOutcome {
+        self.flush_held()
+    }
+
+    fn held(&self) -> Count<HeldCommands> {
+        self.held_count()
+    }
+}
+
+/// The bodies of [`Queue`] for [`Held`]. They read the queue's own command
+/// type alone, so the wasm holds one copy per queue, not one per port.
+impl<S, Q: ChannelPlane> Held<S, Q> {
+    fn send_embedded(&self, cmd: LogicCommand<S, Q>) -> SendOutcome {
         self.with_queue(|queue| {
             if !queue.is_empty() {
                 return self.hold(queue, cmd);
@@ -185,20 +206,18 @@ where
         })
     }
 
-    /// A lossy command does not wait behind the held ones, and does not pass
-    /// them either: it drops, and its sender offers it again (`BUS-024`).
-    fn send_now(&self, cmd: LogicCommand<A, P>) -> LossyOutcome {
-        if !self.held().is_zero() {
+    fn send_now_embedded(&self, cmd: LogicCommand<S, Q>) -> LossyOutcome {
+        if !self.held_count().is_zero() {
             return LossyOutcome::Dropped;
         }
-        match self.to_logic.try_send(cmd.embed_into::<S, Q>()) {
+        match self.to_logic.try_send(cmd) {
             Ok(()) => LossyOutcome::Sent,
             Err(TrySendError::Full(_)) => LossyOutcome::Dropped,
             Err(TrySendError::Disconnected(_)) => LossyOutcome::Disconnected,
         }
     }
 
-    fn flush(&self) -> SendOutcome {
+    fn flush_held(&self) -> SendOutcome {
         self.with_queue(|queue| {
             while let Some(cmd) = queue.pop_front() {
                 match self.to_logic.try_send(cmd) {
@@ -214,7 +233,7 @@ where
         })
     }
 
-    fn held(&self) -> Count<HeldCommands> {
+    fn held_count(&self) -> Count<HeldCommands> {
         self.with_queue(|queue| Count::of(queue.len()))
     }
 }
