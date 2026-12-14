@@ -372,10 +372,11 @@ TERM_EXEMPT = {
 
 # `specs/reviews/` and `specs/Todo/` are local working notes, excluded from the
 # repository. A gate cannot hold a file no commit carries, so they are out,
-# for the same reason `spec_shape.py` skips them. `specs/audits/` is tracked and
-# still out: an audit quotes what it found, in the words of whoever wrote the
-# code, and a style gate rewriting the evidence is a gate rewriting the finding.
-SKIPPED_DIRS = ("/reviews/", "/Todo/", "/audits/")
+# for the same reason `spec_shape.py` skips them. `audits/` is tracked and still
+# out, as no root above names it: an audit quotes what it found, in the words of
+# whoever wrote the code, and a style gate rewriting the evidence is a gate
+# rewriting the finding.
+SKIPPED_DIRS = ("/reviews/", "/Todo/")
 
 
 def tracked(path: Path) -> bool:

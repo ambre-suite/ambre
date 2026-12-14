@@ -3,10 +3,29 @@
 > The order of the moves between `specs/ambre-roadmap.md` and the specs it points into. Read it
 > before the first line. Nothing here is normative: every fact lives in the file it names.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+* Start a story with `just story "<NAME>"`, then `just spec-context-story "<NAME>"`, and read what they print alone ([Before the first line](#before-the-first-line)).
+* On an empty output, write the rows first, `unimplemented`, bound to the story ([A story that lands no row](#a-story-that-lands-no-row)).
+* Make code answer a row, never a `Touches` cell ([A story that lands no row](#a-story-that-lands-no-row)).
+* Write the question and the time box of a spike before its first line ([A spike before the rows](#a-spike-before-the-rows)).
+* Never spike in place of a row on security or convergence ([A spike before the rows](#a-spike-before-the-rows)).
+* Never merge spike code: its output lands in the corpus ([A spike before the rows](#a-spike-before-the-rows)).
+* Fix the spec first when a row cannot be built as written ([Building, and finishing](#building-and-finishing)).
+* Ship a row with its mechanism, as the Core of `ai/ambre-testing.md` states ([Building, and finishing](#building-and-finishing)).
+* Regenerate `just contracts-write` and `just inventory-write`, and never recount by hand ([Building, and finishing](#building-and-finishing)).
+* Name each allowlist line the story adds, with its reason, in the report ([Building, and finishing](#building-and-finishing)).
+* Compare each touched state with its mockup, light and dark, before you report done ([Building, and finishing](#building-and-finishing)).
+* Tick the box of the story in `specs/ambre-roadmap.md` ([Building, and finishing](#building-and-finishing)).
+
 ## Before the first line
 
-* **Start at the name.** `just spec-context-story "<NAME>"` prints the closure of every row the
-  story lands.
+* **Start at the name.** `just story "<NAME>"` prints the roadmap row and how a story is ticked.
+  Read it instead of the head of `specs/ambre-roadmap.md`.
+* **Then compile the closure.** `just spec-context-story "<NAME>"` prints the closure of every row
+  the story lands.
 * **Read what it prints, and nothing else.** A document the closure leaves out is a document no row
   of this story cites.
 * **Read the documents whole when the closure costs more.** The measure on standard error names

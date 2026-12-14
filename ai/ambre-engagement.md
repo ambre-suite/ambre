@@ -2,6 +2,28 @@
 
 > Strict rules to save the user's quota and time. They bind every answer.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+* Solve only the requested problem, and redesign nothing else unless asked ([Rules](#rules)).
+* Propose the simple sequential fix first, before any async race ([Rules](#rules)).
+* Give the code or the diff, not a theory of the architecture ([Rules](#rules)).
+* Treat the spec as the only source of truth, and refactor no working divergence at once ([Rules](#rules)).
+* Never copy a spec fact into agent memory: put it in the spec ([Rules](#rules)).
+* Prefer a targeted block or a diff to a rewritten file ([Rules](#rules)).
+* Give one recommendation, never "it depends" ([Rules](#rules)).
+* Never re-propose a rejected alternative of `README.md` or of a spec ([Rules](#rules)).
+* Never accept your own output because it reads correctly: run something that goes red ([Reading discipline](#reading-discipline)).
+* Reproduce a failure with a test first ([Reading discipline](#reading-discipline)).
+* Make your work checkable without reading bodies ([Reading discipline](#reading-discipline)).
+* Leave the acceptance of a snapshot or a golden file to a human ([Reading discipline](#reading-discipline)).
+* Keep a chat answer to 10 lines maximum, and never restate the question ([Verbosity budgets](#verbosity-budgets)).
+* Keep a spec section to one page per concern ([Verbosity budgets](#verbosity-budgets)).
+* Never meet a budget with dense bullets, and write long form only on request ([Verbosity budgets](#verbosity-budgets)).
+
+## Rules
+
 * **SURGICAL FOCUS.** Only solve the requested problem. Given a UI or cache bug, do not rewrite the
   Web Workers architecture, the GPU lifecycle or the network handshake unless explicitly asked.
 * **NO OVER-ANALYSIS.** A bug may look like a simple algorithmic or data update issue, such as a

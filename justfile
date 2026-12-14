@@ -716,6 +716,12 @@ spec-context ID:
 spec-context-cost:
     python3 scripts/spec_context.py --all
 
+# The roadmap rows of one story, by part of its name in any case, under their
+# headings, then the items of section 1 that say how a story is ticked. A session
+# reads this before the closure below, instead of the first screens of the file.
+story NAME:
+    python3 scripts/story.py "{{NAME}}"
+
 # Work starts at a story, and the closure above starts at an id. The join is
 # already written: a gap that can close names the Story it lands with, and the
 # graph carries that citation as an edge. This takes the name, by its wording or

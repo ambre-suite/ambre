@@ -6,7 +6,7 @@
 could not open that page. A claim with no source is marked "no source".
 
 > A working note, and not a specification. It answers section 4.4 of
-> `specs/audits/product-choices-2026-12-10.md`, for the
+> `audits/product-choices-2026-12-10.md`, for the
 > `A study settles the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 > Where this note and a spec disagree, the spec wins.
 
