@@ -16,8 +16,8 @@ use loro::LoroDoc;
 
 use super::{ChannelState, amending, threading};
 use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::document::schema::{self, DocumentKind, HeaderKey};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind, HeaderKey};
 
 /// The read of the threads a removal names, while it runs.
 #[derive(Debug, Default)]

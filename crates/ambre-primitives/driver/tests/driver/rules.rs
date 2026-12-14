@@ -226,12 +226,12 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
     let ws = draw("kinetic");
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod view { pub mod scroll; }\n\
+        "pub mod ui { pub mod scroll; }\n\
          pub fn fade() -> ambre_draw::Fade { ambre_draw::Fade }\n\
          pub fn drag() -> ambre_draw::Step { ambre_draw::Step::dragged(1.0, 0.0) }\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view/scroll.rs",
+        "crates/ambre-prose/src/ui/scroll.rs",
         "pub struct ScrollStep(pub f64);\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\
@@ -246,8 +246,8 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
         &[
             "crates/ambre-prose/src/lib.rs:2: a kinetic model outside `kinetic.rs`: `Decay`",
             "crates/ambre-prose/src/lib.rs:3: a drag step built away",
-            "crates/ambre-prose/src/view/scroll.rs: the scroll setter `scroll_by` takes no model step",
-            "crates/ambre-prose/src/view/scroll.rs:5: an offset moved by a distance outside its setter",
+            "crates/ambre-prose/src/ui/scroll.rs: the scroll setter `scroll_by` takes no model step",
+            "crates/ambre-prose/src/ui/scroll.rs:5: an offset moved by a distance outside its setter",
         ],
     );
 }
@@ -259,10 +259,10 @@ fn a_setter_that_takes_the_model_step_under_a_rename_moves_its_offset() {
     let ws = draw("setter");
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod view { pub mod scroll; }\n",
+        "pub mod ui { pub mod scroll; }\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view/scroll.rs",
+        "crates/ambre-prose/src/ui/scroll.rs",
         "use ambre_draw::Step as Move;\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\
@@ -322,8 +322,8 @@ fn a_walk_that_reaches_screen_state_through_a_listed_re_export_is_refused() {
         "crates/ambre-trame/src/lib.rs",
         "pub mod render;\n\
          pub mod ui { pub struct Camera; pub struct GridUiState; }\n\
-         pub mod dimensions { pub const TOTAL_ROWS: u32 = 1; }\n\
-         pub use dimensions::TOTAL_ROWS;\n",
+         pub mod logic { pub mod document { pub mod dimensions { pub const TOTAL_ROWS: u32 = 1; } } }\n\
+         pub use logic::document::dimensions::TOTAL_ROWS;\n",
     );
     ws.file(
         "crates/ambre-trame/src/render/mod.rs",
@@ -373,11 +373,15 @@ fn an_axis_list_under_a_rename_or_a_concat_is_refused_outside_the_axis_module() 
     ws.compile("loro", "loro", &[], Build::Shipped);
     ws.file(
         "crates/ambre-trame/src/lib.rs",
-        "pub mod logic;\npub mod model;\npub mod sheets;\n",
+        "pub mod logic;\npub mod sheets;\n",
     );
-    ws.file("crates/ambre-trame/src/logic/mod.rs", "pub mod schema;\n");
+    ws.file("crates/ambre-trame/src/logic/mod.rs", "pub mod document;\n");
     ws.file(
-        "crates/ambre-trame/src/logic/schema.rs",
+        "crates/ambre-trame/src/logic/document.rs",
+        "pub mod axis;\npub mod schema;\n",
+    );
+    ws.file(
+        "crates/ambre-trame/src/logic/document/schema.rs",
         "macro_rules! roots {\n\
              ($($v:ident = $s:literal,)*) => {\n\
                  pub enum SheetRoot { $($v,)* }\n\
@@ -389,14 +393,17 @@ fn an_axis_list_under_a_rename_or_a_concat_is_refused_outside_the_axis_module() 
              SheetOrder = \"sheet_order\",\n\
          }\n",
     );
-    ws.file("crates/ambre-trame/src/model.rs", "pub mod axis;\n");
     ws.file(
-        "crates/ambre-trame/src/model/axis.rs",
-        "pub fn rows(d: &loro::LoroDoc) { d.get_movable_list(crate::logic::schema::SheetRoot::Rows.as_str()) }\n",
+        "crates/ambre-trame/src/logic/document/axis/mod.rs",
+        "pub mod axes;\n",
+    );
+    ws.file(
+        "crates/ambre-trame/src/logic/document/axis/axes.rs",
+        "pub fn rows(d: &loro::LoroDoc) { d.get_movable_list(crate::logic::document::schema::SheetRoot::Rows.as_str()) }\n",
     );
     ws.file(
         "crates/ambre-trame/src/sheets.rs",
-        "use crate::logic::schema::SheetRoot as R;\n\
+        "use crate::logic::document::schema::SheetRoot as R;\n\
          pub fn root() -> R { R::Rows }\n\
          pub const NAMED: &str = concat!(\"ro\", \"ws\");\n\
          pub fn label() -> &'static str { \"rows\" }\n\
@@ -404,7 +411,7 @@ fn an_axis_list_under_a_rename_or_a_concat_is_refused_outside_the_axis_module() 
          pub fn lines(d: &loro::LoroDoc) { d.get_movable_list(NAMED) }\n",
     );
     let trame = ws.compile("ambre_trame", "ambre-trame", &["loro"], Build::Shipped);
-    let axis = "an axis list reached outside `model/axis.rs`";
+    let axis = "an axis list reached outside `logic/document/axis/axes.rs`";
     assert_refused(
         &refused(&trame),
         &[

@@ -21,7 +21,7 @@ use base64::Engine as _;
 use kurbo::Rect;
 
 use super::ExportElement;
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::message::{ToileConstruct, ToileReport};
 use ambre_bus::interop::{Direction, FileFormat, Outcome};
 

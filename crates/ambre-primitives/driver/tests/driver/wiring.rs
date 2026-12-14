@@ -154,7 +154,7 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
     ws.compile("ambre_crdt", "ambre-crdt", &["loro"], Build::Shipped);
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod logic;\npub mod view;\n",
+        "pub mod logic;\npub mod ui;\n",
     );
     ws.file(
         "crates/ambre-prose/src/logic.rs",
@@ -162,7 +162,7 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
          pub fn hold(_: ambre_crdt::Fields<u8>, _: &ambre_crdt::Hide) {}\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view.rs",
+        "crates/ambre-prose/src/ui.rs",
         "pub fn steps(_: Option<ambre_crdt::Steps>) {}\n\
          pub fn runs() -> bool { let _ = ambre_crdt::session_runs; true }\n\
          pub fn fields(_: &ambre_crdt::Fields<u8>) {}\n\
@@ -178,10 +178,10 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
     assert_refused(
         &refused(&prose),
         &[
-            "crates/ambre-prose/src/view.rs:1: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:2: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:3: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:4: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:1: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:2: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:3: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:4: the UI thread holds the document",
         ],
     );
 }
@@ -221,7 +221,11 @@ fn a_murmure_view_that_takes_an_engine_state_is_refused() {
          pub fn mark(_: crate::logic::style::Mark) -> bool { crate::logic::style::linkable(\"\") }\n",
     );
     ws.file(
-        "crates/ambre-murmure/src/ui/paint.rs",
+        "crates/ambre-murmure/src/ui/paint/mod.rs",
+        "pub mod painter;\n",
+    );
+    ws.file(
+        "crates/ambre-murmure/src/ui/paint/painter.rs",
         "pub fn badge() -> u32 { crate::logic::space::open(); 0 }\n\
          pub fn count(c: &crate::logic::channel::ChannelState) -> u32 { c.unread() }\n",
     );
@@ -240,8 +244,8 @@ fn a_murmure_view_that_takes_an_engine_state_is_refused() {
         &[
             "crates/ambre-murmure/src/chrome.rs:2: the UI thread holds the document",
             "crates/ambre-murmure/src/ui/mod.rs:2: the UI thread holds the document",
-            "crates/ambre-murmure/src/ui/paint.rs:1: the UI thread holds the document",
-            "crates/ambre-murmure/src/ui/paint.rs:2: the UI thread holds the document",
+            "crates/ambre-murmure/src/ui/paint/painter.rs:1: the UI thread holds the document",
+            "crates/ambre-murmure/src/ui/paint/painter.rs:2: the UI thread holds the document",
         ],
     );
 }
@@ -381,7 +385,11 @@ fn a_generator_reading_a_file_through_a_re_export_or_a_macro_is_refused() {
     // The corpus driver reads and writes the corpus by design.
     ws.file("crates/ambre-logic/src/lib.rs", "pub mod fixtures;\n");
     ws.file(
-        "crates/ambre-logic/src/fixtures.rs",
+        "crates/ambre-logic/src/fixtures/mod.rs",
+        "mod driver;\npub use driver::load;\n",
+    );
+    ws.file(
+        "crates/ambre-logic/src/fixtures/driver.rs",
         "pub fn load() -> usize { ambre_core::load(\"corpus\").map_or(0, |b| b.len()) }\n",
     );
     let logic = ws.compile("ambre_logic", "ambre-logic", &externs, Build::Shipped);
@@ -516,8 +524,9 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
          #[automatically_derived]\n\
          impl Serialize for Login {}\n",
     );
+    ws.file("crates/ambre-sync/src/kept/mod.rs", "pub mod session;\n");
     ws.file(
-        "crates/ambre-sync/src/kept.rs",
+        "crates/ambre-sync/src/kept/session.rs",
         "pub struct Record { pub words: ambre_core::Key }\n\
          #[automatically_derived]\n\
          impl crate::Serialize for Record {}\n\
@@ -529,7 +538,7 @@ fn the_kept_session_alone_serializes_a_secret_in_the_worker() {
     let sync = refused(&sync);
     assert_eq!(sync.len(), 2, "{sync:#?}");
     for start in [
-        "crates/ambre-sync/src/kept.rs:4: a serialized field names a passphrase: `passphrase`",
+        "crates/ambre-sync/src/kept/session.rs:4: a serialized field names a passphrase: `passphrase`",
         "crates/ambre-sync/src/lib.rs:3: a serialized field holds a secret: `key: Confidential`",
     ] {
         assert!(

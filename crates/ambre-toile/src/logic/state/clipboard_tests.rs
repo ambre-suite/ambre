@@ -2,7 +2,7 @@ use ambre_core::crdt::CrdtName as _;
 use kurbo::{Point, Size};
 
 use crate::logic::command::{ClipValue, ClipboardPayload, InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
 
 /// `TOILE-281`: a pasted payload is read through the schema of the map it lands in. A

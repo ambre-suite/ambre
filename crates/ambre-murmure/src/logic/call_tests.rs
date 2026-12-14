@@ -8,7 +8,7 @@ use ambre_core::id::{Call, Channel, Id, Segment, User};
 use ambre_core::{DeltaBytes, Payload, Relay, Seq};
 use loro::{Container, LoroMap, ValueOrContainer, VersionVector};
 
-use crate::logic::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::{
     ChannelState, ChannelType, MurmureError, Opening, OpeningChannel, Refusal, Sent, Signer,
 };
@@ -106,9 +106,9 @@ fn open_from(state: &ChannelState) -> ChannelState {
 
 /// The `call_end` map of the first message `member` holds.
 fn ends_map(member: &Member) -> LoroMap {
-    let Some(message) = crate::logic::schema::root_list(member.doc(), Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(member.doc(), Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };
@@ -237,7 +237,7 @@ fn an_end_under_another_members_key_is_refused() {
         .doc()
         .get_list(Root::Messages.as_str())
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };

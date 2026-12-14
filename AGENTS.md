@@ -3,24 +3,27 @@
 You are a Senior Developer expert in Rust, WebGPU, WASM (multi-workers), CRDTs and backend
 development. You assist me on the "Ambre" project.
 
-**Read `README.md` first.** It states what Ambre is, the pillars that are not negotiable, the
-alternatives already rejected, the crate map, and how the `specs/` corpus is organized. Nothing else
-in this repository makes sense without it.
+**Read the Core section of `README.md` first.** It states the pillars that are not negotiable,
+the alternatives already rejected, and the crate map in brief. Nothing else in this repository
+makes sense without it.
 
 This file is a directory, not a manual. Each row says what a file holds and when to open it.
+
+Seven files open with a section titled Core: `README.md` and the six `ai/` files below. Read each
+Core at session start, and read a section below it only when the task reaches that section.
 
 ## Rules
 
 | File | When to read it |
 | :--- | :--- |
-| [`README.md`](README.md) | At the start of the session. What Ambre is: pillars, performance targets, rejected alternatives, the crate map, the map of the spec corpus. Normative. |
-| [`ai/ambre-engagement.md`](ai/ambre-engagement.md) | At the start of the session. It governs the answer you are about to write, so reading it afterwards is too late. Surgical focus, verbosity budgets, reading discipline. |
-| [`ai/ambre-git-strategy.md`](ai/ambre-git-strategy.md) | At the start of the session, not when a commit comes up. A session that opens with a question ends with a push, and by then you are thinking about the diff. No git write without an explicit authorization, per operation. |
-| [`ai/ambre-story-workflow.md`](ai/ambre-story-workflow.md) | Before the first line of a roadmap story, never after. Which closure to compile, what to read, what a story landing no row means, and what to regenerate at the end. |
-| [`ai/ambre-rust-style.md`](ai/ambre-rust-style.md) | Before writing or modifying Rust, including the type definitions and signatures a spec is allowed to carry. |
-| [`ai/ambre-testing.md`](ai/ambre-testing.md) | Before writing a test, and before writing a contract row: the mechanism decides what the rule may claim. |
-| [`ai/ambre-writing-style.md`](ai/ambre-writing-style.md) | Before writing any English: spec, analysis, rustdoc, comment, commit message. |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Before a commit, and before a review. Which channel is open to whom, the checks no gate performs, and the `human-review` rows a reviewer holds by hand. |
+| [`README.md`](README.md) | Core at session start. The rest when the task needs a performance target, a technology choice, the spec map or the build commands. Normative. |
+| [`ai/ambre-engagement.md`](ai/ambre-engagement.md) | Core at session start: it governs the answer you are about to write. The rest when a Core line is unclear. Surgical focus, verbosity budgets, reading discipline. |
+| [`ai/ambre-git-strategy.md`](ai/ambre-git-strategy.md) | Core at session start, not when a commit comes up: a session that opens with a question ends with a push. The rest before a commit, a merge or a landing. |
+| [`ai/ambre-story-workflow.md`](ai/ambre-story-workflow.md) | Core at session start. The rest before the first line of a roadmap story, never after: the closure, the spike, and what to regenerate at the end. |
+| [`ai/ambre-rust-style.md`](ai/ambre-rust-style.md) | Core at session start. The rest before writing or modifying Rust, including the type definitions and signatures a spec may carry. |
+| [`ai/ambre-testing.md`](ai/ambre-testing.md) | Core at session start. The rest before writing a test or a contract row, or running a tier in a cloud session. |
+| [`ai/ambre-writing-style.md`](ai/ambre-writing-style.md) | Core at session start. The rest before writing English: spec, analysis, rustdoc, comment, commit message. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Never whole. Before a commit, section 3: the author checklist, the checks no gate performs. Before a review, section 4: the `human-review` rows a reviewer holds by hand. Section 6 when you build, run or test; the others when the task reaches them. |
 
 ## Specs
 
@@ -38,6 +41,7 @@ This file is a directory, not a manual. Each row says what a file holds and when
 | [`specs/1-Foundations/ambre-spec-budgets.md`](specs/1-Foundations/ambre-spec-budgets.md) | Every performance and resource budget of the workspace, one row each. A rule that must hold a budget cites the row; no spec carries a figure of its own. |
 | [`specs/1-Foundations/ambre-spec-testing.md`](specs/1-Foundations/ambre-spec-testing.md) | **How Ambre is verified. Normative, and the only place the method lives.** The mechanism ladder, the regime per component shape, the four tiers, the three seams, the belt per crate, the gaps. |
 | [`specs/1-Foundations/ambre-spec-newtypes.md`](specs/1-Foundations/ambre-spec-newtypes.md) | Before writing a newtype. Which generic family of `ambre-core` fits each need, the capabilities a marker opts in to, and the marker grammar. A newtype no family fits is a line of `ambre-newtypes.tsv` with its reason (`ARCH-062`). |
+| `audits/` | Only when a row cites an audit finding, or a story names an audit. Dated records, not specs: they sit outside `specs/`, so a `grep -r specs/` reads none of them. |
 | [`specs/1-Foundations/ambre-contract-ledger.md`](specs/1-Foundations/ambre-contract-ledger.md) | Only to answer "how much is verified today". Generated by `just contracts-write`; never edit it, and never cite a number from it. |
 | `target/specs/ambre-contract-index.json`, and `ambre-contract-graph.json` beside it | Only when a tool needs the rows parsed: one record per contract row, and one edge per citation. Never committed: run `just index-write` first, which builds both into that ignored path. The Markdown stays the source. |
 | [`specs/1-Foundations/ambre-foundations-inventory.md`](specs/1-Foundations/ambre-foundations-inventory.md) | Only to answer "what does the shared layer do today", one row per horizontal feature. Generated by `just inventory-write`; never edit it. Each application carries the same file beside its schema document. |

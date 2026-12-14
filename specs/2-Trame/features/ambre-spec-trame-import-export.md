@@ -44,7 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-IO-035` | `POST` | The detection MUST try the comma, the semicolon, the tab and the pipe, and keep the one that splits the first lines into equal counts of fields. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
-| `TRAME-IO-049` | `PRE` | A separator a command names MUST be an ASCII byte other than the double quote, CR and LF. | this spec section 3 | `ambre_trame::message::command::tests::a_separator_is_an_ascii_byte_that_neither_quotes_nor_ends_a_record` -- `CsvDelimiter::new` is the only way to build one | none | verified |
+| `TRAME-IO-049` | `PRE` | A separator a command names MUST be an ASCII byte other than the double quote, CR and LF. | this spec section 3 | `ambre_trame::message::command::vocabulary::tests::a_separator_is_an_ascii_byte_that_neither_quotes_nor_ends_a_record` -- `CsvDelimiter::new` is the only way to build one | none | verified |
 | `TRAME-IO-006` | `POST` | An import that names no separator MUST show the detected separator and a preview of the rows before it writes. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-IO-036` | `POST` | A header row MUST be dropped when the command declares one. | this spec section 3 | `ambre_trame::logic::tests::group6::csv_import_skips_header` | none | verified |
 | `TRAME-IO-037` | `POST` | An import MUST make the sheet it wrote the active one, so the user lands on what arrived. | this spec section 3 | `ambre_trame::logic::tests::group6::csv_import_creates_sheet_and_cells` -- it asserts the active sheet is the imported one before reading its cells | none | verified |
@@ -402,7 +402,7 @@ report (`INTEROP-003`):
 * `crates/ambre-trame/src/logic/interop.rs` -- `import_csv`, `export_csv`, `detect_csv_delimiter`;
 * `crates/ambre-trame/src/logic/docfile.rs` -- the native pair, over the container
   `ambre-spec-docfile.md` owns;
-* `crates/ambre-app/src/platform.rs` -- `open_csv_picker`, the file picker;
+* `crates/ambre-app/src/platform/browser.rs` -- `open_csv_picker`, the file picker;
 * `crates/ambre-trame/src/ui/view/browser.rs` -- `trigger_download`, the browser side.
 
 ---

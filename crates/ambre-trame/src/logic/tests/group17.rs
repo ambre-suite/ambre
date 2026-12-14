@@ -4,7 +4,7 @@
 // (`ambre-spec-trame-number-formats.md`).
 
 use super::*;
-use crate::logic::schema::{SheetContainer, SheetRoot};
+use crate::logic::document::schema::{SheetContainer, SheetRoot};
 use crate::message::Grouping;
 use crate::{CellFormat, DecimalsStep, StylePatch};
 use ambre_client_core::{DocumentLocale, NumberConvention, ReaderLocale};

@@ -13,8 +13,8 @@ use ambre_core::Count;
 use ambre_core::Validated;
 use loro::{Container, LoroList, LoroMap, ValueOrContainer};
 
+use crate::logic::document::schema::{self, AttachmentKey, Fields, MessageKey};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, AttachmentKey, Fields, MessageKey};
 
 /// Whether each attachment names a file: a name that is not blank.
 pub(crate) fn fits(attachments: &[Attachment]) -> bool {

@@ -109,8 +109,9 @@ fn a_worker_spawned_through_an_alias_or_shared_through_a_re_export_is_refused() 
          pub fn spawn() { let _ = Spawn::new(\"sync.js\"); }\n\
          pub fn tab(_: helpers::Shared) {}\n",
     );
+    ws.file("crates/ambre-app/src/platform/mod.rs", "pub mod browser;\n");
     ws.file(
-        "crates/ambre-app/src/platform.rs",
+        "crates/ambre-app/src/platform/browser.rs",
         "pub fn spawn() { let _ = web_sys::Worker::new(\"sync.js\"); }\n",
     );
     let app = ws.compile(
@@ -164,8 +165,9 @@ fn the_kept_session_alone_reaches_the_browser_database_in_the_worker() {
         "pub mod kept;\n\
          pub fn other(_: Option<web_sys::IdbFactory>) {}\n",
     );
+    ws.file("crates/ambre-sync/src/kept/mod.rs", "pub mod session;\n");
     ws.file(
-        "crates/ambre-sync/src/kept.rs",
+        "crates/ambre-sync/src/kept/session.rs",
         "pub fn keep(_: Option<web_sys::IdbFactory>) {}\n\
          pub fn plain(_: Option<helpers::Store>) {}\n",
     );
@@ -178,9 +180,9 @@ fn the_kept_session_alone_reaches_the_browser_database_in_the_worker() {
     let sync = refused(&sync);
     assert_eq!(sync.len(), 2, "{sync:#?}");
     assert!(
-        sync.iter()
-            .any(|r| r
-                .starts_with("crates/ambre-sync/src/kept.rs:2: the kept session reaches browser")),
+        sync.iter().any(|r| r.starts_with(
+            "crates/ambre-sync/src/kept/session.rs:2: the kept session reaches browser"
+        )),
         "{sync:#?}"
     );
     assert!(
@@ -478,7 +480,10 @@ fn a_logic_path_to_the_view_code_is_refused_unless_listed() {
     );
     ws.file(
         "crates/ambre-toile/src/ui/mod.rs",
-        "pub mod walk { pub struct Walk; pub fn paint(_: &ambre_canvas::Theme) {} }\n\
+        "pub mod walk {\n\
+             pub mod board { pub struct Walk; pub fn paint(_: &ambre_canvas::Theme) {} }\n\
+             pub use board::{Walk, paint};\n\
+         }\n\
          pub mod hit { pub fn hit() -> bool { crate::ui::walk::paint(&ambre_canvas::Theme); true } }\n",
     );
     ws.file(
@@ -516,7 +521,7 @@ fn a_logic_path_to_the_view_code_is_refused_unless_listed() {
     );
     let facts = of(&toile, "fact");
     let export = "crates/ambre-toile/src/logic/state/export.rs";
-    for module in ["ambre_toile::ui::walk", "ambre_canvas::theme"] {
+    for module in ["ambre_toile::ui::walk::board", "ambre_canvas::theme"] {
         let key = format!("{export} -> {module}");
         assert!(
             facts.contains(&format!("logic-view-reached\t{key}\t{export}:1")),

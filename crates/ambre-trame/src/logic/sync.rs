@@ -227,7 +227,7 @@ impl TrameState {
         // Before a single container is used (`SCHEMA-006`). What comes back is
         // the payload itself at the current version, or a migrated snapshot.
         // A gate that keeps the bytes hands back the payload itself.
-        let snapshot = schema::gate(payload)?;
+        let snapshot = document::schema::gate(payload)?;
         Ok(self.import_and_reseed(LoroPayloadRef::Snapshot(&snapshot), MergeOrigin::Import))
     }
 
@@ -439,12 +439,13 @@ impl TrameState {
     ///
     /// A register this build cannot read comes back as
     /// [`SCHEMA_VERSION_ABSENT`](ambre_core::schema::SCHEMA_VERSION_ABSENT) here.
-    /// Every path that *decides* anything goes through `schema::gate`, which
+    /// Every path that *decides* anything goes through `document::schema::gate`, which
     /// refuses it instead (`SCHEMA-013`). This one is called on a document the
     /// caller just generated, where the case cannot arise.
     #[must_use]
     pub fn schema_version(&self) -> ambre_core::Version<ambre_core::schema::Schema> {
-        schema::read_version(&self.doc).unwrap_or(ambre_core::schema::SCHEMA_VERSION_ABSENT)
+        document::schema::read_version(&self.doc)
+            .unwrap_or(ambre_core::schema::SCHEMA_VERSION_ABSENT)
     }
 
     /// Record that a register could not be decoded (`SCHEMA-003`).
@@ -466,7 +467,7 @@ impl TrameState {
 
     /// Record an index build that skipped a line element (`SCHEMA-003`).
     pub(super) fn note_index_read(&self, index: &SheetIndex) {
-        if index.read() == crate::model::LineRead::Skipped {
+        if index.read() == crate::logic::document::LineRead::Skipped {
             self.note_unreadable_key();
         }
     }

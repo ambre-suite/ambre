@@ -2,7 +2,7 @@
 // Renderer unit tests (moved verbatim out of render.rs).
 
 use super::*;
-use crate::test_support::at;
+use crate::logic::test_support::at;
 use ambre_canvas::{TextCache, Theme};
 use ambre_core::Rgb;
 use ambre_core::index::{Delta, Len, Pos};
@@ -11,19 +11,21 @@ use ambre_draw::FontContext;
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 
 /// A shared empty column-width map for uniform-layout fixtures.
-fn empty_widths() -> &'static crate::hash::HashMap<Pos<Col>, ambre_core::Px<ambre_core::Doc>> {
+fn empty_widths() -> &'static crate::logic::hash::HashMap<Pos<Col>, ambre_core::Px<ambre_core::Doc>>
+{
     use std::sync::OnceLock;
-    static EMPTY: OnceLock<crate::hash::HashMap<Pos<Col>, ambre_core::Px<ambre_core::Doc>>> =
+    static EMPTY: OnceLock<crate::logic::hash::HashMap<Pos<Col>, ambre_core::Px<ambre_core::Doc>>> =
         OnceLock::new();
-    EMPTY.get_or_init(crate::hash::HashMap::default)
+    EMPTY.get_or_init(crate::logic::hash::HashMap::default)
 }
 
 /// A shared empty row-height map for uniform-layout fixtures.
-fn empty_heights() -> &'static crate::hash::HashMap<Pos<Row>, ambre_core::Px<ambre_core::Doc>> {
+fn empty_heights() -> &'static crate::logic::hash::HashMap<Pos<Row>, ambre_core::Px<ambre_core::Doc>>
+{
     use std::sync::OnceLock;
-    static EMPTY: OnceLock<crate::hash::HashMap<Pos<Row>, ambre_core::Px<ambre_core::Doc>>> =
+    static EMPTY: OnceLock<crate::logic::hash::HashMap<Pos<Row>, ambre_core::Px<ambre_core::Doc>>> =
         OnceLock::new();
-    EMPTY.get_or_init(crate::hash::HashMap::default)
+    EMPTY.get_or_init(crate::logic::hash::HashMap::default)
 }
 
 /// 800x600 surface, uniform 80x20 cells, 50x24 headers, origin at (0,0).
@@ -70,11 +72,11 @@ fn cell_rect_maps_index_to_pixels() {
 fn variable_metrics_shift_cells_and_hit_test() {
     let mut l = layout();
     // Column 1 widened to 200, row 0 heightened to 50 (absolute keys).
-    let cols = crate::hash::HashMap::from_iter([(
+    let cols = crate::logic::hash::HashMap::from_iter([(
         Pos::<Col>::new(1),
         ambre_core::Px::<ambre_core::Doc>::new(200.0),
     )]);
-    let rows = crate::hash::HashMap::from_iter([(
+    let rows = crate::logic::hash::HashMap::from_iter([(
         Pos::<Row>::new(0),
         ambre_core::Px::<ambre_core::Doc>::new(50.0),
     )]);

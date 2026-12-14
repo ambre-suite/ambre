@@ -4,7 +4,7 @@ use ambre_core::{Count, Elements};
 use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
 use crate::message::{ToileExport, ToileImportFormat};
 

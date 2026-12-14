@@ -6,7 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
-use crate::formula::identity::{AxisEdit, LineEdit};
+use crate::logic::formula::identity::{AxisEdit, LineEdit};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos, Span};
 

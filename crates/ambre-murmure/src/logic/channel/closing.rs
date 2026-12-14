@@ -16,8 +16,8 @@ use super::{
     read_messages,
 };
 use crate::logic::delta::{self, Arrival};
+use crate::logic::document::schema::{self, DocumentKind, Root, SegmentKey, SegmentState};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind, Root, SegmentKey, SegmentState};
 use crate::logic::session::Session;
 
 /// The messages past which an active segment asks to close: the segment size
@@ -90,7 +90,7 @@ impl ChannelState {
             return None;
         }
         let messages = Count::<Messages>::of(
-            crate::logic::schema::root_list(&self.active.doc, Root::Messages).len(),
+            crate::logic::document::schema::root_list(&self.active.doc, Root::Messages).len(),
         );
         if self.key_rotated == Rotation::Settled
             && messages < self.segment_size
@@ -343,10 +343,13 @@ fn record_close(
     active: Id<Segment>,
     now: Instant<Authored>,
 ) -> Result<(), MurmureError> {
-    let list = crate::logic::schema::root_list(meta, Root::Segments);
+    let list = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut listed = false;
     for index in 0..list.len() {
-        let Some(entry) = list.get(index).and_then(crate::logic::schema::fields_of) else {
+        let Some(entry) = list
+            .get(index)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
         let id = schema::string(&entry, SegmentKey::Document)

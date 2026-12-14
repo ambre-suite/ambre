@@ -135,7 +135,7 @@ impl KeyHandoff {
                     out.copy_from_slice(slot.get(..32).ok_or(CryptoError::InvalidKeyLength)?);
                     Ok::<(), CryptoError>(())
                 })
-                .map(|secret| SenderKey(Arc::new(secret)))
+                .map(SenderKey::from_secret)
             };
             Ok(match kind {
                 HandoffKind::Seal => Self::Seal {

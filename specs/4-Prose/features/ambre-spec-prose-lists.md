@@ -16,10 +16,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-005` | `INV` | A list item's depth MUST be derived from its ancestors; it MUST NOT be stored in the document. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::numbering::tests::a_nested_run_is_numbered_and_measured_on_its_own_level` -- the depth is read from the parent chain; structural -- no key of `ambre-spec-prose-schema.md section 3` names a depth, and the freeze `crates/ambre-prose/schema/shapes.txt` carries none | none | verified |
-| `PROSE-FEAT-002` | `INV` | List ordinals MUST be derived when the list is read; they MUST NOT be stored in the document. | this spec section 3 | `ambre_prose::numbering::tests::reading_the_ordinals_leaves_the_document_untouched`; `::an_inserted_item_renumbers_the_ones_after_it` -- the items after it are not written to; structural -- no key of `ambre-spec-prose-schema.md section 3` names an ordinal, and the freeze `crates/ambre-prose/schema/shapes.txt` carries none | none | verified |
-| `PROSE-FEAT-026` | `OBS` | The ordinal drawn on an ordered item MUST count only the unbroken run of neighbouring items that share one parent and one numbering style. | this spec section 3 | `ambre_prose::numbering::tests::an_ordinal_counts_the_unbroken_run_of_one_style`; `::a_nested_run_is_numbered_and_measured_on_its_own_level` | none | verified |
-| `PROSE-FEAT-136` | `OBS` | A run that resumes after an interruption MUST be drawn starting at one. | this spec section 5 | `ambre_prose::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` | none | verified |
+| `PROSE-005` | `INV` | A list item's depth MUST be derived from its ancestors; it MUST NOT be stored in the document. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::document::numbering::tests::a_nested_run_is_numbered_and_measured_on_its_own_level` -- the depth is read from the parent chain; structural -- no key of `ambre-spec-prose-schema.md section 3` names a depth, and the freeze `crates/ambre-prose/schema/shapes.txt` carries none | none | verified |
+| `PROSE-FEAT-002` | `INV` | List ordinals MUST be derived when the list is read; they MUST NOT be stored in the document. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::reading_the_ordinals_leaves_the_document_untouched`; `::an_inserted_item_renumbers_the_ones_after_it` -- the items after it are not written to; structural -- no key of `ambre-spec-prose-schema.md section 3` names an ordinal, and the freeze `crates/ambre-prose/schema/shapes.txt` carries none | none | verified |
+| `PROSE-FEAT-026` | `OBS` | The ordinal drawn on an ordered item MUST count only the unbroken run of neighbouring items that share one parent and one numbering style. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::an_ordinal_counts_the_unbroken_run_of_one_style`; `::a_nested_run_is_numbered_and_measured_on_its_own_level` | none | verified |
+| `PROSE-FEAT-136` | `OBS` | A run that resumes after an interruption MUST be drawn starting at one. | this spec section 5 | `ambre_prose::logic::document::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` | none | verified |
 | `PROSE-FEAT-137` | `CONC` | Two peers whose block trees have converged MUST draw the same ordinal on every item of a list. | this spec section 5 | `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` | none | verified |
 
 ### 1.2 Add an item
@@ -27,7 +27,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-138` | `POST` | The new item MUST be a child of the given parent, placed after the given sibling, and carry the requested style. | this spec section 3 | `ambre_prose::logic::lists::tests::a_new_item_takes_its_place_and_its_style_and_writes_nothing_else` | none | verified |
-| `PROSE-FEAT-139` | `FRAME` | Adding an item MUST NOT write to any other block: no ordinal, no depth and no text is written on the items that follow it. | derived | `ambre_prose::logic::lists::tests::a_new_item_takes_its_place_and_its_style_and_writes_nothing_else` -- every other block is as it was; `ambre_prose::numbering::tests::an_inserted_item_renumbers_the_ones_after_it` -- the numbers that follow move with no write | none | verified |
+| `PROSE-FEAT-139` | `FRAME` | Adding an item MUST NOT write to any other block: no ordinal, no depth and no text is written on the items that follow it. | derived | `ambre_prose::logic::lists::tests::a_new_item_takes_its_place_and_its_style_and_writes_nothing_else` -- every other block is as it was; `ambre_prose::logic::document::numbering::tests::an_inserted_item_renumbers_the_ones_after_it` -- the numbers that follow move with no write | none | verified |
 
 ### 1.3 Change an item's style
 
@@ -74,11 +74,11 @@ Two peers in one list. The last column names the test each row rests on.
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | adds an item at the end | adds an item at the end at the same moment | both items, in the order the tree converged on | the same two items, numbered one after the other | `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` |
-| inserts an item in the middle | -- | one more child, no number anywhere | every following item renumbered, on both screens `ambre_prose::numbering::tests::an_inserted_item_renumbers_the_ones_after_it` |
+| inserts an item in the middle | -- | one more child, no number anywhere | every following item renumbered, on both screens `ambre_prose::logic::document::numbering::tests::an_inserted_item_renumbers_the_ones_after_it` |
 | indents item three | indents item three at the same moment | one move, applied once | one nesting level deeper, and the same depth on both screens | none -- `PROSE-005` holds where the depth is read from, not what two moves settle on: section 6 |
 | indents item four | outdents item four | one of the two moves | the item at one depth, the same for both | none -- as above: section 6 |
 | outdents a top-level item | -- | a paragraph where the item was | the bullet gone, the text kept `ambre_prose::logic::lists::tests::outdenting_a_top_level_item_leaves_the_list` |
-| turns item two into a bullet in a numbered list | -- | the item, with its style changed | two runs of numbers, the second restarting at one `ambre_prose::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` |
+| turns item two into a bullet in a numbered list | -- | the item, with its style changed | two runs of numbers, the second restarting at one `ambre_prose::logic::document::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` |
 
 ---
 
@@ -144,8 +144,8 @@ ordinary paragraph and loses its style (`PROSE-FEAT-027`). That is the gesture b
 leaves a list from the keyboard.
 
 **Code:** `crates/ambre-prose/src/logic/lists.rs` for the three gestures, and
-`crates/ambre-prose/src/numbering.rs` for the ordinal and the depth, beside the heading numbering
-that reads the same tree.
+`crates/ambre-prose/src/logic/document/numbering.rs` for the ordinal and the depth, beside the
+heading numbering that reads the same tree.
 
 ---
 

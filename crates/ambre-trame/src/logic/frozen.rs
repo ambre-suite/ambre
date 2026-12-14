@@ -9,7 +9,7 @@
 
 use loro::LoroValue;
 
-use super::schema::{Fields, FrozenKey, SheetContainer, SheetRoot};
+use super::document::schema::{Fields, FrozenKey, SheetContainer, SheetRoot};
 use super::*;
 use crate::message::{FreezeIntent, FrozenPane};
 use crate::{TOTAL_COLS, TOTAL_ROWS};

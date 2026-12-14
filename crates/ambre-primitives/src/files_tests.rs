@@ -130,9 +130,9 @@ fn a_renamed_zeroize_crate_is_refused() {
 fn a_murmure_file_outside_its_thread_directories_is_refused() {
     let placed = [
         "crates/ambre-murmure/src/lib.rs",
-        "crates/ambre-murmure/src/logic/channel.rs",
+        "crates/ambre-murmure/src/logic/channel/state.rs",
         "crates/ambre-murmure/src/logic/channel/closing.rs",
-        "crates/ambre-murmure/src/ui/view.rs",
+        "crates/ambre-murmure/src/ui/view/state.rs",
         "crates/ambre-murmure/src/chrome/mod.rs",
         "crates/ambre-murmure/src/message/mod.rs",
         "crates/ambre-murmure/tests/message.rs",
@@ -157,6 +157,39 @@ fn a_murmure_file_outside_its_thread_directories_is_refused() {
             refusals.iter().any(|r| r.starts_with(&format!(
                 "{path}: sits outside every thread directory of crates/ambre-murmure/src"
             ))),
+            "{path}: {refusals:?}"
+        );
+    }
+}
+
+#[test]
+fn each_split_crate_reads_its_own_thread_directories() {
+    let placed = [
+        "crates/ambre-trame/src/lib.rs",
+        "crates/ambre-trame/src/render/cells.rs",
+        "crates/ambre-prose/src/logic/document/schema.rs",
+        "crates/ambre-toile/src/ui/view/driver.rs",
+    ];
+    let stray = [
+        "crates/ambre-prose/src/render/page.rs",
+        "crates/ambre-toile/src/walk.rs",
+    ];
+    let mut files = NESTED.to_vec();
+    files.push(("Cargo.toml", "[workspace]\n"));
+    files.extend(placed.iter().chain(&stray).map(|path| (*path, "")));
+    let tree = tree(&files);
+    let read: BTreeSet<PathBuf> = placed
+        .iter()
+        .chain(&stray)
+        .map(|path| tree.0.join(path))
+        .collect();
+    let refusals = check(&tree.0, &read);
+    assert_eq!(refusals.len(), stray.len(), "{refusals:?}");
+    for path in stray {
+        assert!(
+            refusals
+                .iter()
+                .any(|r| r.starts_with(&format!("{path}: sits outside"))),
             "{path}: {refusals:?}"
         );
     }

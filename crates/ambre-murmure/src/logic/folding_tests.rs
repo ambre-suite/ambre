@@ -12,8 +12,8 @@ use ambre_core::id::{Channel, Document, Id, Lease, Message, Segment, User};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes};
 use loro::{Container, ExportMode, LoroDoc, ValueOrContainer};
 
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{MessageKey, Root};
 use crate::logic::session::next_peer;
 use crate::{ChangeTarget, ChannelState, ChannelType, FINALIZE_RETRY, FOLD_DELAY, Replay, Signer};
 use ambre_core::{Ms, TimeSpan};
@@ -466,9 +466,9 @@ fn another_member_checks_the_fold_by_folding_its_own_copy() {
 
     let forged = LoroDoc::new();
     crate::logic::sequence::import(&forged, (&fold.payload).into()).expect("import");
-    let Some(message) = crate::logic::schema::root_list(&forged, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(&forged, Root::Messages)
         .get(2)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message");
     };

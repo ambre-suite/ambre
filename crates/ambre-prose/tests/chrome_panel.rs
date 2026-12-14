@@ -17,10 +17,10 @@ use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Comment, Document, Id, Reply, User};
 use ambre_core::index::Pos;
 use ambre_prose::chrome::{self, ProseCommentsPanel, ProseSignals};
-use ambre_prose::events::{CommentReply, CommentThread, ProseEvent};
+use ambre_prose::message::{CommentReply, CommentThread, ProseEvent};
 use ambre_prose::message::{DocChar, ProseError, ProseRefusal};
-use ambre_prose::ui::ProseUiState;
-use ambre_prose::view::annotate::{LostReply, PanelThread};
+use ambre_prose::ui::annotate::{LostReply, PanelThread};
+use ambre_prose::ui::state::ProseUiState;
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -263,7 +263,7 @@ fn an_interop_report_reaches_the_user() {
 async fn the_ruler_element_sits_on_the_column_it_was_given() {
     use ambre_core::{Css, Point, Px, View};
     use ambre_core::{PrintLength, Pt};
-    use ambre_prose::view::ruler::{RulerHandle, RulerHandles, RulerShown, RulerState};
+    use ambre_prose::ui::ruler::{RulerHandle, RulerHandles, RulerShown, RulerState};
     let origin = Point::new(Px::<Css>::new(40.0), Px::<Css>::new(30.0));
     for zoom in [0.5_f32, 1.0, 2.0] {
         let signals = ProseSignals::new();
@@ -322,26 +322,24 @@ async fn the_ruler_element_sits_on_the_column_it_was_given() {
 #[wasm_bindgen_test]
 async fn the_format_bar_announces_the_registry_labels() {
     let signals = ProseSignals::new();
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::new(
-                ambre_core::Px::<ambre_core::View>::new(200.0),
-                ambre_core::Px::<ambre_core::View>::new(100.0),
-            )),
-            active: None,
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::View>::new(200.0),
+            ambre_core::Px::<ambre_core::View>::new(100.0),
+        )),
+        active: None,
+    });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
     );
     leptos::task::tick().await;
 
-    let ids = ambre_prose::commands::BAR_MARKS
+    let ids = ambre_prose::ui::commands::BAR_MARKS
         .map(|(id, _)| id)
         .into_iter()
-        .chain([ambre_prose::commands::LINK]);
+        .chain([ambre_prose::ui::commands::LINK]);
     for id in ids {
-        let command = ambre_commands::find(ambre_prose::commands::COMMANDS, id)
+        let command = ambre_commands::find(ambre_prose::ui::commands::COMMANDS, id)
             .expect("the control is described");
         let expected = command.title.pick(&ambre_commands::Locale::En);
         let found = root
@@ -352,7 +350,7 @@ async fn the_format_bar_announces_the_registry_labels() {
     // `CHROME-185`, `CHROME-186`: each icon names itself in a tooltip, with
     // the chord and the description its command declares.
     assert_eq!(
-        ambre_chrome::untipped_icons(&root, ambre_prose::commands::COMMANDS),
+        ambre_chrome::untipped_icons(&root, ambre_prose::ui::commands::COMMANDS),
         Vec::<String>::new()
     );
     // `CHROME-187`: the keyboard focus shows the tooltip of an icon.
@@ -429,8 +427,8 @@ fn mount_prose_panel(signals: ProseSignals) -> web_sys::Element {
 #[wasm_bindgen_test]
 async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
     use ambre_core::{Mm, PrintLength};
-    use ambre_prose::doc::PageFormat;
-    use ambre_prose::view::panel;
+    use ambre_prose::logic::document::PageFormat;
+    use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     let wide = PageFormat {
         width: PrintLength::<Mm>::new(297.0),
@@ -518,7 +516,7 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
 #[wasm_bindgen_test]
 async fn a_page_control_hands_the_whole_format_to_the_view() {
     use ambre_core::{Mm, PrintLength};
-    use ambre_prose::doc::PageFormat;
+    use ambre_prose::logic::document::PageFormat;
     let signals = ProseSignals::new();
     signals.page.set(Some(PageFormat::default()));
     let root = mount_prose_panel(signals);
@@ -562,15 +560,13 @@ async fn a_page_control_hands_the_whole_format_to_the_view() {
 /// (`PROSE-UI-191`).
 #[wasm_bindgen_test]
 async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
-    use ambre_prose::commands::{CLEAR_FORMATTING, SUBSCRIPT, SUPERSCRIPT};
-    use ambre_prose::view::panel::{PanelKind, TEXT_COMMANDS};
+    use ambre_prose::ui::commands::{CLEAR_FORMATTING, SUBSCRIPT, SUPERSCRIPT};
+    use ambre_prose::ui::panel::{PanelKind, TEXT_COMMANDS};
     let signals = ProseSignals::new();
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::default()),
-            active: None,
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::default()),
+        active: None,
+    });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     assert_eq!(
@@ -621,18 +617,16 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
 /// alignment and the list icons, the indents, and the three actions.
 #[wasm_bindgen_test]
 async fn the_sections_of_a_selection_follow_the_mockup() {
-    use ambre_prose::commands::{
+    use ambre_prose::ui::commands::{
         BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, ITALIC, LINK, STRIKETHROUGH, SUBSCRIPT,
         SUPERSCRIPT, UNDERLINE,
     };
-    use ambre_prose::view::panel::{self, TextValue};
+    use ambre_prose::ui::panel::{self, TextValue};
     let signals = ProseSignals::new();
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::default()),
-            active: None,
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::default()),
+        active: None,
+    });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     assert_eq!(
@@ -864,9 +858,9 @@ fn face_text(button: &web_sys::Element) -> String {
 async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
-    use ambre_prose::events::SuggestionKind;
-    use ambre_prose::view::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
+    use ambre_prose::message::SuggestionKind;
+    use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
+    use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -928,7 +922,7 @@ async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
 /// names the caret and its paragraph.
 #[wasm_bindgen_test]
 async fn a_caret_shows_the_text_sections_then_a_folded_page() {
-    use ambre_prose::view::panel;
+    use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     signals.caret.set(Some(ambre_core::index::Pos::new(1)));
     let root = mount_prose_panel_with_subtitle(signals);
@@ -959,9 +953,9 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
 async fn the_suggestion_section_comes_first_with_two_text_actions() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
-    use ambre_prose::events::SuggestionKind;
-    use ambre_prose::view::annotate::{HoveredSuggestion, ScreenRect};
+    use ambre_prose::message::SuggestionKind;
+    use ambre_prose::ui::annotate::{HoveredSuggestion, ScreenRect};
+    use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
     signals.caret.set(Some(ambre_core::index::Pos::new(0)));
     let at = |x: f32| Px::<View>::new(x);
@@ -1003,7 +997,7 @@ async fn the_suggestion_section_comes_first_with_two_text_actions() {
 /// default styles follow.
 #[wasm_bindgen_test]
 async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles() {
-    use ambre_prose::doc::PageFormat;
+    use ambre_prose::logic::document::PageFormat;
     let signals = ProseSignals::new();
     signals.page.set(Some(PageFormat::default()));
     let root = mount_prose_panel_with_subtitle(signals);
@@ -1046,13 +1040,13 @@ async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles(
 #[wasm_bindgen_test]
 async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     use ambre_chrome::CommandHandler;
-    use ambre_prose::commands::{FILE_MENU, PAGE_SETUP};
-    use ambre_prose::view::panel::{self, PageSetup};
+    use ambre_prose::ui::commands::{FILE_MENU, PAGE_SETUP};
+    use ambre_prose::ui::panel::{self, PageSetup};
     assert_eq!(FILE_MENU.setup_rows, [PAGE_SETUP]);
     let signals = ProseSignals::new();
     signals
         .page
-        .set(Some(ambre_prose::doc::PageFormat::default()));
+        .set(Some(ambre_prose::logic::document::PageFormat::default()));
     let caret = Some(ambre_core::index::Pos::new(2));
     signals.caret.set(caret);
     let root = mount_prose_panel(signals);
@@ -1136,15 +1130,13 @@ fn head_text(root: &web_sys::Element, selector: &str) -> String {
 async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
     use ambre_prose::chrome::{MenuSelection, context_entries};
     let signals = ProseSignals::new();
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::new(
-                ambre_core::Px::<ambre_core::View>::new(200.0),
-                ambre_core::Px::<ambre_core::View>::new(100.0),
-            )),
-            active: None,
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::View>::new(200.0),
+            ambre_core::Px::<ambre_core::View>::new(100.0),
+        )),
+        active: None,
+    });
     let panel = mount_prose_panel(signals);
     let bar = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -1206,8 +1198,8 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
 #[wasm_bindgen_test]
 async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_palette() {
     use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
-    use ambre_prose::commands::SUGGEST_CHANGES;
-    use ambre_prose::view::annotate::AnnotationIntent;
+    use ambre_prose::ui::annotate::AnnotationIntent;
+    use ambre_prose::ui::commands::SUGGEST_CHANGES;
     let signals = ProseSignals::new();
     let root = mount_prose_panel(signals);
     let marker = ambre_chrome::commands::Reach::Command(SUGGEST_CHANGES).marker();
@@ -1221,12 +1213,10 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
     signals.caret.set(Some(ambre_core::index::Pos::new(0)));
     leptos::task::tick().await;
     assert!(!in_panel(), "a caret");
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::default()),
-            active: None,
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::default()),
+        active: None,
+    });
     leptos::task::tick().await;
     assert!(!in_panel(), "a selection");
     root.remove();
@@ -1281,7 +1271,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
 #[wasm_bindgen_test]
 fn the_alignment_chords_take_the_key_from_the_browser() {
     use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
-    use ambre_prose::commands::ALIGNMENTS;
+    use ambre_prose::ui::commands::ALIGNMENTS;
     let signals = ProseSignals::new();
     let handler = chrome::ProseHandler {
         format: signals.format,
@@ -1322,8 +1312,8 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
 /// region, so a folded panel never hides the mode.
 #[wasm_bindgen_test]
 async fn the_mode_chip_reads_editing_or_suggesting() {
-    use ambre_prose::commands::SUGGEST_CHANGES;
-    use ambre_prose::events::EditMode;
+    use ambre_prose::message::EditMode;
+    use ambre_prose::ui::commands::SUGGEST_CHANGES;
     let signals = ProseSignals::new();
     let root = mount_in_container(move || view! { <chrome::ProseModeChip signals=signals /> });
     leptos::task::tick().await;
@@ -1354,15 +1344,13 @@ async fn the_mode_chip_reads_editing_or_suggesting() {
 /// The selection the panel tests raise: an anchor, and the values `values`
 /// the Logic thread read for it.
 fn selection_with(signals: ProseSignals, values: ambre_prose::message::SelectionValues) {
-    signals
-        .toolbar
-        .set(ambre_prose::view::toolbar::ToolbarState {
-            anchor: Some(ambre_core::Point::default()),
-            active: Some(ambre_prose::message::ActiveMarks {
-                values,
-                ..ambre_prose::message::ActiveMarks::default()
-            }),
-        });
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: Some(ambre_core::Point::default()),
+        active: Some(ambre_prose::message::ActiveMarks {
+            values,
+            ..ambre_prose::message::ActiveMarks::default()
+        }),
+    });
 }
 
 /// The radio of a segmented control labelled `label`.
@@ -1381,9 +1369,9 @@ fn radio(root: &web_sys::Element, label: &str) -> web_sys::HtmlElement {
 #[wasm_bindgen_test]
 async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     use ambre_chrome::commands::Reading;
-    use ambre_prose::events::{Align, ListStyle, ParagraphStyle};
+    use ambre_prose::message::{Align, ListStyle, ParagraphStyle};
     use ambre_prose::message::{HeadingLevel, ParagraphKind, SelectionValues};
-    use ambre_prose::view::panel::{self, PickedSelection, TextValue};
+    use ambre_prose::ui::panel::{self, PickedSelection, TextValue};
     let signals = ProseSignals::new();
     selection_with(
         signals,
@@ -1445,7 +1433,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     );
 
     // A pick carries the selection the view published (`PROSE-UI-281`).
-    let block = ambre_prose::events::BlockId::new(
+    let block = ambre_prose::message::BlockId::new(
         ambre_core::PeerId::new(1),
         ambre_core::OpCounter::new(0),
     );
@@ -1508,7 +1496,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     );
     // The link opens the field of the bar; nothing is written yet.
     signals.text_write.set(None);
-    let link = ambre_chrome::commands::Reach::Command(ambre_prose::commands::LINK).marker();
+    let link = ambre_chrome::commands::Reach::Command(ambre_prose::ui::commands::LINK).marker();
     let button: web_sys::HtmlElement = root
         .query_selector(&format!("[data-reach=\"{link}\"]"))
         .unwrap()
@@ -1518,7 +1506,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     button.click();
     assert_eq!(
         signals.prompt.get_untracked(),
-        Some(ambre_prose::view::toolbar::BarPrompt::Link)
+        Some(ambre_prose::ui::toolbar::BarPrompt::Link)
     );
     assert_eq!(signals.text_write.get_untracked().map(|w| w.value), None);
     root.remove();
@@ -1556,12 +1544,14 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
 /// swatches, so no row of its own pushes the sections below.
 #[wasm_bindgen_test]
 async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
-    use ambre_prose::view::panel;
+    use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::Other("Noto Serif".to_owned()),
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::Other("Noto Serif".to_owned()),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     selection_with(signals, ambre_prose::message::SelectionValues::default());
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1606,13 +1596,15 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
 /// (`PROSE-UI-261`).
 #[wasm_bindgen_test]
 async fn with_no_selection_the_panel_shows_the_default_fonts() {
-    use ambre_prose::view::panel;
+    use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: None,
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: None,
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     let markers = ambre_chrome::reach_markers(&root);
@@ -1645,13 +1637,15 @@ async fn with_no_selection_the_panel_shows_the_default_fonts() {
 #[wasm_bindgen_test]
 async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
     use ambre_prose::message::DefaultFont;
-    use ambre_prose::view::panel::TextValue;
+    use ambre_prose::ui::panel::TextValue;
     let signals = ProseSignals::new();
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: None,
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: None,
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
     let field = "[aria-label=\"Heading font\"]";
@@ -1679,11 +1673,13 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
             ambre_core::FontFamily::Serif
         ))))
     );
-    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
-        body: ambre_core::FontFamily::from_label("Lora"),
-        heading: Some(ambre_core::FontFamily::Serif),
-        ..ambre_prose::doc::DocFonts::default()
-    }));
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Lora"),
+            heading: Some(ambre_core::FontFamily::Serif),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
     leptos::task::tick().await;
     assert_eq!(
         option(3).get_attribute("aria-selected").as_deref(),
@@ -1703,7 +1699,7 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
 #[wasm_bindgen_test]
 fn the_comment_of_the_creation_bar_reaches_the_view() {
     use ambre_chrome::CommandHandler;
-    use ambre_prose::commands::COMMENT;
+    use ambre_prose::ui::commands::COMMENT;
     let signals = ProseSignals::new();
     let handler = chrome::ProseHandler {
         format: signals.format,
@@ -1723,8 +1719,8 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
 #[wasm_bindgen_test]
 fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
     use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, KeyTarget, ShellAction};
-    use ambre_prose::commands::IMPORT;
     use ambre_prose::message::{ImportFormat, ProseCommand};
+    use ambre_prose::ui::commands::IMPORT;
     let signals = ProseSignals::new();
     let handler = chrome::ProseHandler {
         format: signals.format,
@@ -1775,7 +1771,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
 #[wasm_bindgen_test]
 fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     use ambre_chrome::{MenuEntry, MenuNote};
-    use ambre_prose::commands as c;
+    use ambre_prose::ui::commands as c;
     let entries = chrome::context_entries(chrome::MenuSelection::Text);
     let rows: Vec<Option<ambre_core::StaticKey<ambre_core::Commands>>> = entries
         .iter()
@@ -1836,7 +1832,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
 /// one line, and the superscript and the subscript one joined group.
 #[wasm_bindgen_test]
 async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
-    use ambre_prose::view::panel;
+    use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     selection_with(signals, ambre_prose::message::SelectionValues::default());
     let root = mount_prose_panel(signals);
@@ -1867,7 +1863,9 @@ async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
 /// on Link, in the key cap where a chord sits.
 #[wasm_bindgen_test]
 fn the_palette_shows_the_slash_word_of_an_insert_and_the_two_steps_of_link() {
-    use ambre_prose::commands::{COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR, INSERT_TABLE, LINK};
+    use ambre_prose::ui::commands::{
+        COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR, INSERT_TABLE, LINK,
+    };
     let owner = Owner::new();
     owner.set();
     let open = RwSignal::new(ambre_chrome::Openness::Open);

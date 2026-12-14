@@ -1,4 +1,4 @@
-// The probe of a call proof (crates/ambre-belt/src/proof.rs, specs/1-Foundations/ambre-spec-call-proofs.md).
+// The probe of a call proof (crates/ambre-belt/src/proof/host.rs, specs/1-Foundations/ambre-spec-call-proofs.md).
 //
 // The proof host injects this script as the first script of the page, so it runs before the
 // application boots. It reads what the shipped page already exposes and changes no behaviour:

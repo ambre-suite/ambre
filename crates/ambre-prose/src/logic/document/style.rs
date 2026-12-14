@@ -1,0 +1,384 @@
+//! The cascade: what one run of text finally looks like
+//! (`features/ambre-spec-prose-inline-styles.md section 3`).
+//!
+//! A property is taken from the first level that carries it. The inline mark on
+//! the character comes first, then the built-in settings of the block type,
+//! then the document defaults (`PROSE-FEAT-311`). Every field of [`ResolvedStyle`] is a
+//! decided value, so a caller draws from it and never looks further up
+//! (`PROSE-FEAT-177`).
+//!
+//! Nothing here writes. The resolution runs once per run per layout, which is
+//! the row the budget pays for (`ambre-spec-budgets.md section 1`).
+//!
+//! The built-in paragraph styles follow the cascade, with the paragraph style of
+//! a block, read and written one key per property (`PROSE-030`).
+
+use super::Fields;
+use super::containers::{fields_of, map_at};
+use super::error::{RefusalCause, WriteError};
+use super::keys::{LineHeightKey, NodeKey};
+use super::tree::{BlockRef, block_fields};
+use super::values::{read_bool, read_f64, read_i64, read_pt};
+use crate::logic::document::DocDefaults;
+use crate::logic::document::mark::{self, InlineCode, MarkRoot, Script};
+use crate::message::BlockType;
+use crate::message::MarkKey;
+use crate::message::{
+    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, ParagraphStyle,
+    StyleId,
+};
+use ambre_core::Flag as _;
+use ambre_core::crdt::CrdtName as _;
+use ambre_core::{
+    FontSize, Opaque, OpaqueKind, OpaqueLength, Rgba, Slant, Strikethrough, Underline, Weight,
+};
+use ambre_core::{PrintLength, Pt};
+use loro::LoroTree;
+use std::collections::BTreeMap;
+
+/// The kind of a mark value as the document holds it, never checked:
+/// `Opaque<StoredMarkValues>`. A peer on another build may have written any
+/// text, and [`resolve`] parses each one it reads and drops what fails. A
+/// value may be a link or a family the user typed, so `Debug` prints its
+/// length alone.
+pub enum StoredMarkValues {}
+
+impl OpaqueKind for StoredMarkValues {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("StoredMarkValue");
+    const LENGTH: OpaqueLength = OpaqueLength::Chars;
+}
+
+/// The block a run sits in, which is the level between the mark and the
+/// document defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlockContext {
+    pub block_type: BlockType,
+    /// The heading's level, when the block is one.
+    pub heading_level: Option<HeadingLevel>,
+}
+
+/// The result of the cascade for one run of text.
+///
+/// Every field is decided: a flag is on or off, and the two colours are a
+/// decided presence or a decided absence (`PROSE-FEAT-177`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedStyle {
+    pub bold: Weight,
+    pub italic: Slant,
+    pub underline: Underline,
+    pub strikethrough: Strikethrough,
+    /// Raised, lowered or neither: never both (`PROSE-FEAT-174`).
+    pub script: Script,
+    pub code_inline: InlineCode,
+    pub color: Option<Rgba>,
+    pub background: Option<Rgba>,
+    pub font_size: FontSize,
+    pub font_family: Option<ambre_core::FontFamily>,
+    pub link: Option<ambre_core::LinkUrl>,
+}
+
+/// How much larger than the body a heading of `level` is drawn.
+///
+/// The built-in level of the cascade, and the one a named style would sit above
+/// once one can be written (section 6 of the feature).
+const fn heading_scale(level: HeadingLevel) -> f32 {
+    match level {
+        HeadingLevel::H1 => 2.0,
+        HeadingLevel::H2 => 1.5,
+        HeadingLevel::H3 => 1.25,
+        HeadingLevel::H4 => 1.1,
+        HeadingLevel::H5 => 1.0,
+        HeadingLevel::H6 => 0.9,
+    }
+}
+
+/// The size a heading of `level` is set in. It is the body size at the
+/// scale of its level, held under the largest size a mark may name. The cascade and
+/// the layout read it alike, so a heading is measured at the size it is
+/// drawn at (`PROSE-UI-287`).
+#[must_use]
+pub fn heading_size(level: HeadingLevel, defaults: &DocDefaults) -> FontSize {
+    FontSize::new(defaults.font_size.points() * heading_scale(level))
+        .map_or(defaults.font_size, |size| size.at_most(mark::FONT_SIZE_MAX))
+}
+
+/// The family a code block and an inline code run are drawn in.
+const MONOSPACE: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
+
+/// The bold a heading is drawn in, and the monospace of a code block, live here
+/// rather than in the caller. The cascade is the one reader of the block type.
+fn block_defaults(context: BlockContext, defaults: &DocDefaults) -> ResolvedStyle {
+    let mut resolved = ResolvedStyle {
+        bold: Weight::Regular,
+        italic: Slant::Upright,
+        underline: Underline::Plain,
+        strikethrough: Strikethrough::Plain,
+        script: Script::Baseline,
+        code_inline: InlineCode::Prose,
+        color: None,
+        background: None,
+        font_size: defaults.font_size,
+        font_family: Some(defaults.font_family.clone()),
+        link: None,
+    };
+    match context.block_type {
+        BlockType::Heading => {
+            resolved.bold = Weight::Bold;
+            // Absent, the heading keeps the body font: the version 1 rule,
+            // so a migrated document moves no heading (`PROSE-UI-266`).
+            if let Some(family) = &defaults.heading_font_family {
+                resolved.font_family = Some(family.clone());
+            }
+            let level = context.heading_level.unwrap_or(HeadingLevel::H1);
+            resolved.font_size = heading_size(level, defaults);
+        }
+        BlockType::CodeBlock => {
+            resolved.code_inline = InlineCode::Code;
+            resolved.font_family = Some(MONOSPACE);
+        }
+        _ => {}
+    }
+    resolved
+}
+
+/// Resolve one run against its block and the document defaults
+/// (`PROSE-FEAT-311`).
+///
+/// A mark the run carries wins over the block, which wins over the defaults.
+/// A colour that fails its grammar is dropped rather than resolved to a wrong
+/// one. The write path refused it already (`PROSE-FEAT-022`), so a malformed
+/// value here came from a document this build did not write.
+#[must_use]
+pub fn resolve(
+    marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>,
+    context: BlockContext,
+    defaults: &DocDefaults,
+) -> ResolvedStyle {
+    let mut resolved = block_defaults(context, defaults);
+    let has = |root: MarkRoot| marks.contains_key(root.as_str());
+    let get = |root: MarkRoot| marks.get(root.as_str()).map(Opaque::as_str);
+    if has(MarkRoot::Bold) {
+        resolved.bold = Weight::Bold;
+    }
+    if has(MarkRoot::Italic) {
+        resolved.italic = Slant::Italic;
+    }
+    resolved.underline = Underline::from_bool(has(MarkRoot::Underline));
+    resolved.strikethrough = Strikethrough::from_bool(has(MarkRoot::Strike));
+    if has(MarkRoot::Code) {
+        resolved.code_inline = InlineCode::Code;
+    }
+    // Both marks are storable on one range, and neither write clears the other
+    // (`PROSE-FEAT-173`). The raised one wins, by a priority fixed here rather
+    // than by which mark arrived last (`PROSE-FEAT-174`).
+    resolved.script = if has(MarkRoot::Superscript) {
+        Script::Raised
+    } else if has(MarkRoot::Subscript) {
+        Script::Lowered
+    } else {
+        Script::Baseline
+    };
+    if let Some(raw) = get(MarkRoot::Ink) {
+        resolved.color = mark::parse_color(raw).ok();
+    }
+    if let Some(raw) = get(MarkRoot::Highlight) {
+        resolved.background = mark::parse_color(raw).ok();
+    }
+    if let Some(points) = get(MarkRoot::FontSize).and_then(mark::read_font_size) {
+        resolved.font_size = points;
+    }
+    if let Some(family) = get(MarkRoot::FontFamily).filter(|family| !family.is_empty()) {
+        resolved.font_family = Some(ambre_core::FontFamily::from_label(family));
+    }
+    resolved.link = get(MarkRoot::Link)
+        .filter(|url| !url.is_empty())
+        .map(|url| ambre_core::LinkUrl::new(url.to_owned()));
+    resolved
+}
+
+/// How far the built-in quote sets a paragraph in from the left, when the
+/// paragraph names no left indent of its own.
+pub const QUOTE_INDENT: PrintLength<Pt> = PrintLength::<Pt>::new(24.0);
+
+/// The nine built-in styles. A document written by an older client renders
+/// them from the client rather than from stale copies of its own
+/// (`PROSE-093`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BuiltInStyle {
+    Body,
+    Heading(HeadingLevel),
+    Code,
+    Quote,
+}
+
+impl BuiltInStyle {
+    /// The nine, body first.
+    pub const ALL: [Self; 9] = [
+        Self::Body,
+        Self::Heading(HeadingLevel::H1),
+        Self::Heading(HeadingLevel::H2),
+        Self::Heading(HeadingLevel::H3),
+        Self::Heading(HeadingLevel::H4),
+        Self::Heading(HeadingLevel::H5),
+        Self::Heading(HeadingLevel::H6),
+        Self::Code,
+        Self::Quote,
+    ];
+
+    /// The name the tree stores for it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Body => "body",
+            Self::Heading(HeadingLevel::H1) => "heading-1",
+            Self::Heading(HeadingLevel::H2) => "heading-2",
+            Self::Heading(HeadingLevel::H3) => "heading-3",
+            Self::Heading(HeadingLevel::H4) => "heading-4",
+            Self::Heading(HeadingLevel::H5) => "heading-5",
+            Self::Heading(HeadingLevel::H6) => "heading-6",
+            Self::Code => "code",
+            Self::Quote => "quote",
+        }
+    }
+
+    /// The built-in style a style id names, or `None` for a user's own.
+    #[must_use]
+    pub fn of(style_id: &StyleId) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|style| style.name() == style_id.as_str())
+    }
+}
+
+/// Whether `style_id` is one of the nine names every build compiles in.
+#[must_use]
+pub fn is_built_in_style(style_id: &StyleId) -> bool {
+    BuiltInStyle::of(style_id).is_some()
+}
+
+// -----------------------------------------------------------------------------
+// The paragraph style, one key per property (`PROSE-030`)
+// -----------------------------------------------------------------------------
+
+/// Write the properties the caller named, and no other key (`PROSE-096`).
+///
+/// `None` is "leave this property alone". Two peers writing two different
+/// properties therefore touch two different keys, and the merge keeps both
+/// (`PROSE-092`).
+///
+/// # Errors
+/// [`RefusalCause::NonFiniteLength`] when a length is not a finite number,
+/// before any key is written. The CRDT engine's own refusal of a write.
+pub(crate) fn write_paragraph_style(
+    node: &Fields<NodeKey>,
+    style: &ParagraphStyle,
+) -> Result<(), WriteError> {
+    let lengths = [
+        (NodeKey::IndentFirst, style.indent_first),
+        (NodeKey::IndentLeft, style.indent_left),
+        (NodeKey::IndentRight, style.indent_right),
+        (NodeKey::SpaceBefore, style.space_before),
+        (NodeKey::SpaceAfter, style.space_after),
+    ];
+    // A reader takes a non-finite length for an absent one, so the store
+    // never receives one.
+    let line_height = style.line_height.map(LineHeight::stored_value);
+    if lengths
+        .iter()
+        .any(|(_, value)| value.is_some_and(|points| !points.is_finite()))
+        || line_height.is_some_and(|value| !value.is_finite())
+    {
+        return Err(WriteError::Refused(RefusalCause::NonFiniteLength));
+    }
+    if let Some(align) = style.align {
+        node.insert(NodeKey::Align, i64::from(align.code()))?;
+    }
+    for (key, value) in lengths {
+        if let Some(points) = value {
+            node.insert(key, f64::from(points.get()))?;
+        }
+    }
+    // The store keeps a `bool` per key (`PROSE-030`).
+    if let Some(keep) = style.keep_together {
+        node.insert(NodeKey::KeepTogether, keep.as_bool())?;
+    }
+    if let Some(keep) = style.keep_with_next {
+        node.insert(NodeKey::KeepWithNext, keep.as_bool())?;
+    }
+    if let Some(line_height) = style.line_height {
+        let Some(map) = map_at(node, NodeKey::LineHeight).map(Fields::<LineHeightKey>::new) else {
+            return Err(WriteError::Engine(loro::LoroError::NotFoundError(
+                "the line-height register refused a container".into(),
+            )));
+        };
+        map.insert(LineHeightKey::Mode, i64::from(line_height.mode().code()))?;
+        map.insert(LineHeightKey::Value, f64::from(line_height.stored_value()))?;
+    }
+    Ok(())
+}
+
+/// The properties of `wanted` whose value is not the one already stored
+/// (`PROSE-FEAT-025`).
+///
+/// A property the command did not carry stays absent, and so does one whose
+/// value is already in the document. The command is coarse and the storage is
+/// per key, which is what lets two authors change two properties of one
+/// paragraph at once (`PROSE-FEAT-176`).
+#[must_use]
+pub(crate) fn changed_paragraph_style(
+    stored: &ParagraphStyle,
+    wanted: &ParagraphStyle,
+) -> ParagraphStyle {
+    /// A property survives the diff when it was asked for and differs.
+    fn kept<T: PartialEq + Copy>(stored: Option<T>, wanted: Option<T>) -> Option<T> {
+        wanted.filter(|value| stored != Some(*value))
+    }
+    ParagraphStyle {
+        align: kept(stored.align, wanted.align),
+        indent_first: kept(stored.indent_first, wanted.indent_first),
+        indent_left: kept(stored.indent_left, wanted.indent_left),
+        indent_right: kept(stored.indent_right, wanted.indent_right),
+        space_before: kept(stored.space_before, wanted.space_before),
+        space_after: kept(stored.space_after, wanted.space_after),
+        line_height: kept(stored.line_height, wanted.line_height),
+        keep_together: kept(stored.keep_together, wanted.keep_together),
+        keep_with_next: kept(stored.keep_with_next, wanted.keep_with_next),
+    }
+}
+
+/// The paragraph style a block carries. An absent key is an unset property, and
+/// the default is what the cascade resolves (`PROSE-096`).
+#[must_use]
+pub fn read_paragraph_style(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
+    let Some(node) = block_fields(tree, id) else {
+        return ParagraphStyle::default();
+    };
+    ParagraphStyle {
+        align: read_i64(&node, NodeKey::Align)
+            .and_then(|n| u8::try_from(n).ok())
+            .and_then(Align::from_code),
+        indent_first: read_pt(&node, NodeKey::IndentFirst),
+        indent_left: read_pt(&node, NodeKey::IndentLeft),
+        indent_right: read_pt(&node, NodeKey::IndentRight),
+        space_before: read_pt(&node, NodeKey::SpaceBefore),
+        space_after: read_pt(&node, NodeKey::SpaceAfter),
+        line_height: read_line_height(&node),
+        keep_together: read_bool(&node, NodeKey::KeepTogether).map(KeepTogether::from_bool),
+        keep_with_next: read_bool(&node, NodeKey::KeepWithNext).map(KeepWithNext::from_bool),
+    }
+}
+
+fn read_line_height(node: &Fields<NodeKey>) -> Option<LineHeight> {
+    let map: Fields<LineHeightKey> = node.get(NodeKey::LineHeight).and_then(fields_of)?;
+    let mode = u8::try_from(read_i64(&map, LineHeightKey::Mode)?)
+        .ok()
+        .and_then(LineHeightMode::from_code)?;
+    let value = read_f64(&map, LineHeightKey::Value)?;
+    LineHeight::from_stored(mode, value as f32)
+}
+
+/// The unit tests of the `style` module.
+#[cfg(test)]
+#[path = "style_tests.rs"]
+mod tests;

@@ -10,7 +10,7 @@ use ambre_core::id::{Channel, Id, Lease, Segment, User};
 use ambre_core::{Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes};
 use loro::{Container, ExportMode, LoroDoc, ValueOrContainer};
 
-use crate::logic::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::logic::session::next_peer;
 use crate::{ChannelState, ChannelType, FINALIZE_RETRY, Order, Signer};
 use ambre_core::{Ms, TimeSpan};
@@ -77,9 +77,9 @@ fn peer_of(state: &ChannelState) -> ChannelState {
 /// before the finalization would.
 fn erase_body(state: &ChannelState, segment: Id<Segment>, index: usize) {
     let doc = state.doc(segment.document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(index)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("no message at {index}");
     };
@@ -507,7 +507,7 @@ fn a_final_snapshot_at_odds_with_the_deltas_is_refused() {
     let document_id = closing.document_id();
     let added = forged(&alice, closing, |doc| {
         doc.set_peer_id(next_peer().get()).expect("peer");
-        crate::logic::schema::root_list(doc, Root::Messages)
+        crate::logic::document::schema::root_list(doc, Root::Messages)
             .push("planted")
             .expect("push");
     });

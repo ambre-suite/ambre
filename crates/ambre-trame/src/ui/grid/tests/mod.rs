@@ -17,7 +17,7 @@ mod viewport;
 
 use super::{AxisPos, CellEditor, HeaderHit, SelKind, Selection, TrameUiState};
 
-use crate::test_support::{at, rect, span};
+use crate::logic::test_support::{at, rect, span};
 use crate::{CellPos, CellRect, Col, MergeSpan, Row};
 use crate::{DisplayCell, TrameEvent};
 

@@ -9,8 +9,8 @@
 // `use super::*`.
 
 use super::*;
-use crate::formula::shift::shift_formula;
-use crate::formula::text::CellText;
+use crate::logic::formula::shift::shift_formula;
+use crate::logic::formula::text::CellText;
 use ambre_core::Flag as _;
 use ambre_core::index::Len;
 

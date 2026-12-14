@@ -10,10 +10,10 @@
 // send to the Logic thread whenever the visible range changes.
 // ============================================================================
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::{Doc, Px, Surface};
 
-use crate::formula::text::DisplayForm;
+use crate::logic::formula::text::DisplayForm;
 use crate::{
     CellPos, CellRect, Col, LAST_COL, LAST_ROW, MergeSpan, Row, TOTAL_COLS, TOTAL_ROWS,
     TrameCommand, TrameEvent,

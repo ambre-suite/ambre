@@ -8,7 +8,7 @@ use ambre_core::id::{Channel, Id, Segment, User};
 use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
 use loro::{Container, ValueOrContainer};
 
-use crate::logic::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::{
     ChannelState, ChannelType, MurmureError, Opening, OpeningChannel, Order, Position, Signer,
 };
@@ -314,9 +314,9 @@ fn an_edit_creates_no_message_and_never_counts() {
 
     let doc = alice.doc(segment.document_id()).expect("segment");
     let before = doc.oplog_vv();
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map container");
     };

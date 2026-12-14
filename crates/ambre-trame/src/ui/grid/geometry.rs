@@ -2,7 +2,7 @@
 // TrameUiState: pixel/axis geometry, hit-testing, merge and fill-handle rectangles.
 
 use super::*;
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 use crate::{COL_WIDTH, ROW_HEIGHT};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, Surface, View};
@@ -44,7 +44,7 @@ impl TrameUiState {
         // A literal the engine would read as a number aligns as one until the
         // pack confirms it.
         entry.numeric = crate::message::CellValueKind::from_bool(
-            !is_formula && crate::formula::types::finite_number(&text).is_some(),
+            !is_formula && crate::logic::formula::types::finite_number(&text).is_some(),
         );
         entry.text = if is_formula { String::new() } else { text };
         // The shown value is now optimistic: a formula awaits recompute, and a
@@ -92,7 +92,7 @@ impl TrameUiState {
     pub fn header_w(&self) -> Px<Surface> {
         match self.headers {
             HeaderStrips::Shown => (self.scaled(crate::HEADER_DIGIT)
-                * crate::columns::row_label(self.lowest_shown_row()).len() as f64
+                * crate::logic::document::columns::row_label(self.lowest_shown_row()).len() as f64
                 + self.scaled(HEADER_PAD_X) * 2.0)
                 .max(HEADER_WIDTH * self.zoom.get()),
             HeaderStrips::Hidden => Px::<Surface>::ZERO,

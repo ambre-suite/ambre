@@ -314,7 +314,7 @@ fn a_remote_batch_that_reseeds_repaints_the_whole_window_once() {
     let rename = author
         .handle_command(TrameCommand::RenameSheet {
             sheet_id: default_sheet(),
-            name: crate::test_support::sheet("Data"),
+            name: crate::logic::test_support::sheet("Data"),
         })
         .update
         .expect("a rename sends a delta");

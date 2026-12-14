@@ -7,7 +7,7 @@ the session could not open that page. A quote marked "community" comes from a fo
 vendor's help. A claim with no source is marked "no source".
 
 > A working note, and not a specification. It answers section 4.9 of
-> `specs/audits/product-choices-2026-12-10.md`, for the
+> `audits/product-choices-2026-12-10.md`, for the
 > `A study settles the open product choices of Prose` Story (`ambre-roadmap.md` V1).
 > Where this note and a spec disagree, the spec wins.
 

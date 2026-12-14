@@ -17,7 +17,7 @@ use loro::{
     VersionVector,
 };
 
-use crate::logic::schema::{self, MessageKey, Root};
+use crate::logic::document::schema::{self, MessageKey, Root};
 
 /// The four bytes a framed snapshot opens with. A Loro blob opens with
 /// `loro`, so the two never read as each other.
@@ -285,10 +285,10 @@ impl Sequence {
 /// Each message of `doc` with the operation that created it. A message with
 /// no readable identifier is skipped: the view skips it too.
 pub(crate) fn created(doc: &LoroDoc) -> Vec<(Id<Message>, ID)> {
-    let list = crate::logic::schema::root_list(doc, Root::Messages);
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
     let mut out = Vec::with_capacity(list.len());
     list.for_each(|item| {
-        let Some(map) = crate::logic::schema::fields_of(item) else {
+        let Some(map) = crate::logic::document::schema::fields_of(item) else {
             return;
         };
         let ContainerID::Normal { peer, counter, .. } = map.map().id() else {

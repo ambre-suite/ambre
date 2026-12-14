@@ -1,5 +1,5 @@
 use crate::logic::command::{ToileCommand, ToileError};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Element, Id};
 

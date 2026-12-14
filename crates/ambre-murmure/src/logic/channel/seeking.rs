@@ -4,8 +4,8 @@ use super::threading::header_root;
 use super::threading::{Pending, Seek, SeekStep, Trail, named_threads};
 use super::{ChannelState, amending, segment_entries};
 use crate::logic::delta::{self, Rules};
+use crate::logic::document::schema::{self, DocumentKind};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, DocumentKind};
 use ambre_core::id::{Document, Id, Message, Segment};
 
 impl ChannelState {

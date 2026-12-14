@@ -433,7 +433,7 @@ something, not that it serves what a client produces.
 ```
 
 **Code:** `crates/ambre-core/src/fixtures.rs` holds the trait and the manifest types;
-`crates/ambre-logic/src/fixtures.rs` the loader and the driver; `crates/ambre-trame/src/logic/fixtures.rs`
+`crates/ambre-logic/src/fixtures/` the loader and the driver; `crates/ambre-trame/src/logic/fixtures.rs`
 and `crates/ambre-toile/src/logic/state/fixtures.rs` the generators and the shape decoders. The belt
 is `crates/ambre-logic/tests/fixture_determinism.rs` and `tests/fixtures_corpus.rs`.
 

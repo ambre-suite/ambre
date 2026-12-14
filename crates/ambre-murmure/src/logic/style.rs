@@ -11,8 +11,8 @@ use ambre_core::index::{Pos, Span};
 use ambre_core::{Char, char_len};
 use loro::{ExpandType, LoroDoc, LoroText, LoroValue, StyleConfig, StyleConfigMap, TextDelta};
 
+use crate::logic::document::schema::Mark;
 use crate::logic::error::MurmureError;
-use crate::logic::schema::Mark;
 use ambre_core::crdt::CrdtName as _;
 
 /// Every key a style mark takes, in the order a read lists them.

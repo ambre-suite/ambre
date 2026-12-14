@@ -18,9 +18,9 @@ use ambre_chrome::Show;
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, ActionGroup, Availability, ChoiceRow, ChoiceView,
-    ColourField, ColourLayout, CommandButton, Field, FontSizeSelect, IconButton, JoinedGroup,
-    PanelContent, PanelSection, Pressed, SegmentBar, Select,
+    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, ColourField, ColourLayout,
+    CommandButton, Field, FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection,
+    Pressed, SegmentBar, Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -37,9 +37,7 @@ use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
 
-/// The groups of the rows and columns section, each a caption over its buttons.
-mod axis;
-use axis::axis_group;
+use super::panel_axis::axis_group;
 
 /// What the sheet's panel reads and where its controls write.
 #[derive(Clone, Copy)]

@@ -19,6 +19,7 @@ Run: `just test-scripts`, or `python3 -m unittest discover -s scripts`.
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -254,8 +255,8 @@ class CodePaths(unittest.TestCase):
 
     def test_a_path_is_seen(self):
         self.assertEqual(
-            [("crates/ambre-sync/src/pipeline.rs", False)],
-            cited("held in `crates/ambre-sync/src/pipeline.rs` today"),
+            [("crates/ambre-sync/src/pipeline/seal.rs", False)],
+            cited("held in `crates/ambre-sync/src/pipeline/seal.rs` today"),
         )
 
     def test_a_path_outside_backticks_is_not_a_citation(self):
@@ -268,8 +269,8 @@ class CodePaths(unittest.TestCase):
         """Both halves are kept: the name resolves, and the range is refused on
         its own. Cutting one loses the other."""
         self.assertEqual(
-            [("crates/ambre-server/src/s3.rs", True)],
-            cited("`crates/ambre-server/src/s3.rs:66-72`"),
+            [("crates/ambre-server/src/s3/store.rs", True)],
+            cited("`crates/ambre-server/src/s3/store.rs:66-72`"),
         )
 
     def test_the_prose_after_a_range_is_cut_too(self):
@@ -313,7 +314,7 @@ class Records(unittest.TestCase):
 
     def test_an_audit_is_a_record_by_directory(self):
         """So the next audit is a record the day it lands, with no script edit."""
-        self.assertTrue(spec_refs.is_record(spec_refs.SPECS / "audits" / "security-audit.md"))
+        self.assertTrue(spec_refs.is_record(spec_refs.AUDITS / "security-audit.md"))
 
     def test_a_spec_is_not_a_record(self):
         self.assertFalse(spec_refs.is_record(spec_refs.SPECS / "1-Foundations" / "ambre-spec-sync.md"))
@@ -326,6 +327,71 @@ class Records(unittest.TestCase):
         self.assertIn("ambre-spec-canvas.md", spec_refs.RETIRED)
         self.assertIn("canvas.md", spec_refs.RETIRED_SHORTS)
         self.assertEqual("canvas.md", claimed("canvas", coordinated=True, in_span=True))
+
+
+class AnchorTest(unittest.TestCase):
+    """A link to a heading resolves, or the gate goes red.
+
+    The Core sections of `ai/` point to their own headings by anchor, so a
+    renamed heading must fail the gate rather than land the reader at the top.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, name: str, text: str) -> Path:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def dead(self, *paths: Path) -> list[str]:
+        return spec_refs.dead_anchors(paths, self.root)
+
+    def test_a_dead_anchor_fails(self):
+        path = self.write("a.md", doc("## Core", "", "* Ask first ([Rules](#rulez)).", "## Rules"))
+        self.assertEqual(["a.md:3: #rulez"], self.dead(path))
+
+    def test_a_live_anchor_passes(self):
+        path = self.write("a.md", doc("## Core", "", "* Ask first ([Rules](#rules)).", "## Rules"))
+        self.assertEqual([], self.dead(path))
+
+    def test_a_cross_file_anchor_resolves_against_the_target(self):
+        self.write("b/c.md", doc("## 6. BUILDING AND RUNNING"))
+        live = self.write("a.md", doc("[x](b/c.md#6-building-and-running)"))
+        dead = self.write("d.md", doc("[x](b/c.md#building)", "[y](b/gone.md#x)"))
+        self.assertEqual([], self.dead(live))
+        self.assertEqual(["d.md:1: b/c.md#building", "d.md:2: b/gone.md#x"], self.dead(dead))
+
+    def test_the_slug_follows_the_forge(self):
+        """Each space is one hyphen, punctuation drops, code and emphasis render."""
+        self.assertEqual("vision--identity", spec_refs.slug("Vision & Identity"))
+        self.assertEqual("core-principles-non-negotiable-pillars",
+                         spec_refs.slug("Core Principles (Non-Negotiable Pillars)"))
+        self.assertEqual("the-ambre-core-family", spec_refs.slug("The `ambre-core` **family**"))
+        self.assertEqual("what-you-just-wrote-and-what-proves-it",
+                         spec_refs.slug("What you just wrote, and what proves it"))
+
+    def test_a_repeated_heading_takes_a_suffix(self):
+        self.assertEqual({"rules", "rules-1"}, spec_refs.anchors(doc("## Rules", "## Rules")))
+
+    def test_a_link_in_code_is_an_example(self):
+        """A fenced block or a code span shows a link; it does not follow one."""
+        path = self.write("a.md", doc("```", "[x](#nowhere)", "```", "`[y](#nowhere)`"))
+        self.assertEqual([], self.dead(path))
+
+    def test_a_link_without_an_anchor_is_out_of_scope(self):
+        path = self.write("a.md", doc("[x](gone.md)", "[y](https://example.org/#top)"))
+        self.assertEqual([], self.dead(path))
+
+    def test_the_rule_documents_are_held(self):
+        held = {p.relative_to(spec_refs.ROOT).as_posix() for p in spec_refs.anchor_sources()}
+        for name in ("README.md", "AGENTS.md", "CONTRIBUTING.md", "ai/ambre-rust-style.md"):
+            self.assertIn(name, held)
 
 
 if __name__ == "__main__":

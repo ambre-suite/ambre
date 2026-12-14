@@ -6,7 +6,7 @@ use loro::ExportMode;
 
 use super::ToileState;
 use crate::logic::command::{ToileError, ToileEvent};
-use crate::logic::schema;
+use crate::logic::document::schema;
 
 impl ToileState {
     // -- remote / persistence --------------------------------------------

@@ -18,7 +18,7 @@ use kurbo::{Point, Rect, Shape, Size};
 
 use super::*;
 use crate::logic::command::{InitContent, ToileCommand};
-use crate::logic::model::{ElementKind, ShapeKind};
+use crate::logic::document::values::{ElementKind, ShapeKind};
 
 const RECT_SVG: &str = include_str!("fixtures/rect.svg");
 const ELLIPSE_SVG: &str = include_str!("fixtures/ellipse.svg");

@@ -46,9 +46,9 @@ Where the step lands is `ambre-spec-find.md`. What the camera does about it is T
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-115` | `POST` | Stepping MUST bring the camera onto the match it lands on. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the step asks for the focus box, and the reply centres the camera on it | none | verified |
+| `TOILE-UI-115` | `POST` | Stepping MUST bring the camera onto the match it lands on. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the step asks for the focus box, and the reply centres the camera on it | none | verified |
 | `TOILE-UI-117` | `POST` | The camera MUST recentre on the answer to its own request. | this spec section 4 | `ambre_toile::logic::convergence_tests::selection_stats_echoes_the_request_kind` -- the find focus tags its request, and the view recentres only on the reply that echoes that tag | none | verified |
-| `TOILE-UI-116` | `FRAME` | Recentring MUST NOT change the zoom: a match found far out MUST NOT change how much of the board is visible. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the zoom reads the same across a recentre onto a far match | none | verified |
+| `TOILE-UI-116` | `FRAME` | Recentring MUST NOT change the zoom: a match found far out MUST NOT change how much of the board is visible. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the zoom reads the same across a recentre onto a far match | none | verified |
 
 * **Budget.** none of its own: `ambre-spec-budgets.md` budgets no search on a board. The walk is
   linear in the element count and runs on every keystroke, and nobody has measured it on a board of

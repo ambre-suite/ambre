@@ -27,22 +27,22 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
         "crates/ambre-draw/src/kinetic.rs",
         "KINETIC-001, KINETIC-012",
     ),
-    ("crates/ambre-prose/src/view/scroll.rs", "KINETIC-001"),
+    ("crates/ambre-prose/src/ui/scroll.rs", "KINETIC-001"),
     ("crates/ambre-toile/src/ui/viewport.rs", "KINETIC-001"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "KINETIC-001"),
-    ("crates/ambre-murmure/src/ui/view.rs", "KINETIC-001"),
-    ("crates/ambre-toile/src/ui/view.rs", "KINETIC-001"),
+    ("crates/ambre-murmure/src/ui/view/state.rs", "KINETIC-001"),
+    ("crates/ambre-toile/src/ui/view/driver.rs", "KINETIC-001"),
     (
-        "crates/ambre-trame/src/model/axis.rs",
+        "crates/ambre-trame/src/logic/document/axis/axes.rs",
         "ambre-spec-trame-schema.md section 5",
     ),
     (
-        "crates/ambre-trame/src/logic/schema.rs",
+        "crates/ambre-trame/src/logic/document/schema.rs",
         "ambre-spec-trame-schema.md section 5",
     ),
-    ("crates/ambre-prose/src/view/walk.rs", "CANVAS-074"),
+    ("crates/ambre-prose/src/ui/walk.rs", "CANVAS-074"),
     ("crates/ambre-trame/src/render/walk.rs", "CANVAS-074"),
-    ("crates/ambre-toile/src/ui/walk.rs", "CANVAS-074"),
+    ("crates/ambre-toile/src/ui/walk/board.rs", "CANVAS-074"),
     (
         "crates/ambre-app/src/wiring.rs",
         "UI-THREAD-059, UI-THREAD-060",
@@ -61,7 +61,10 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
         "SRV-179, SRV-180, SRV-181",
     ),
     ("crates/ambre-server/src/error.rs", "SRV-181, SRV-182"),
-    ("crates/ambre-sync/src/http.rs", "SRV-179, SRV-180, SRV-182"),
+    (
+        "crates/ambre-sync/src/http/rows.rs",
+        "SRV-179, SRV-180, SRV-182",
+    ),
     ("crates/ambre-logic/src/lib.rs", "ARCH-015"),
 ];
 

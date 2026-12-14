@@ -54,17 +54,17 @@ const SCROLL_OFFSETS: &[&str] = &["scroll_y", "center", "anchor_y"];
 /// Each view's scroll setter: its file, its name, and the one body that
 /// moves the offset by a step of the model (`KINETIC-001`).
 pub const SCROLL_SETTERS: &[(&str, &str)] = &[
-    ("crates/ambre-prose/src/view/scroll.rs", "scroll_by"),
+    ("crates/ambre-prose/src/ui/scroll.rs", "scroll_by"),
     ("crates/ambre-toile/src/ui/viewport.rs", "pan_by_screen"),
     ("crates/ambre-trame/src/ui/view/scroll.rs", "accumulate"),
-    ("crates/ambre-murmure/src/ui/view.rs", "scroll_by"),
+    ("crates/ambre-murmure/src/ui/view/state.rs", "scroll_by"),
 ];
 
 /// The Trame sources, the axis module, and the registry that declares each
 /// container name once (`ambre-spec-trame-schema.md` section 5).
 const TRAME_SOURCES: &str = "crates/ambre-trame/src/";
-pub const AXIS_MODULE: &str = "crates/ambre-trame/src/model/axis.rs";
-const AXIS_REGISTRY: &str = "crates/ambre-trame/src/logic/schema.rs";
+pub const AXIS_MODULE: &str = "crates/ambre-trame/src/logic/document/axis/axes.rs";
+const AXIS_REGISTRY: &str = "crates/ambre-trame/src/logic/document/schema.rs";
 
 /// The axis containers, by variant and by stored name (`ambre-spec-trame-schema.md` section 5).
 const AXIS_VARIANTS: &[&str] = &["Rows", "Cols", "LineGen", "LineHidden"];
@@ -263,7 +263,8 @@ impl Gate {
         };
         let registry = self.in_file(tcx, span, |f| f == AXIS_REGISTRY) && macro_owned(cx);
         if reaches && !registry && self.in_file(tcx, span, trame_outside_axis) {
-            let what = format!("an axis list reached outside `model/axis.rs`: \"{text}\"");
+            let what =
+                format!("an axis list reached outside `logic/document/axis/axes.rs`: \"{text}\"");
             self.wired(tcx, span, AXIS_RULE, &what);
         }
     }
@@ -297,7 +298,10 @@ impl Gate {
         let registry = self.in_file(tcx, span, |f| f == AXIS_REGISTRY)
             && (span.from_expansion() || macro_owned(cx));
         if !registry && self.in_file(tcx, span, trame_outside_axis) {
-            let what = format!("an axis list reached outside `model/axis.rs`: `{}`", r.name);
+            let what = format!(
+                "an axis list reached outside `logic/document/axis/axes.rs`: `{}`",
+                r.name
+            );
             self.wired(tcx, span, AXIS_RULE, &what);
         }
     }

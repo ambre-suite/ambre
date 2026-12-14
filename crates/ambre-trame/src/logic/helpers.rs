@@ -3,7 +3,7 @@
 // ordering, filter predicates, and filter-op string round-trips.
 
 use super::*;
-use crate::formula::text::{fold_char, fold_cmp};
+use crate::logic::formula::text::{fold_char, fold_cmp};
 
 /// Convert a resolved name-definition expression into a [`NameTarget`]. Only a
 /// bare cell or range is a valid named-range body; anything else (an arithmetic
@@ -93,7 +93,7 @@ pub(crate) fn condition_pass(op: FilterOp, value: &CellValue, operand: &str) -> 
     // A numeric comparison applies only when *both* operands are numeric.
     let nums = match (
         value.as_number(),
-        crate::formula::types::finite_number(operand),
+        crate::logic::formula::types::finite_number(operand),
     ) {
         (Ok(a), Some(b)) => Some((a, b)),
         _ => None,

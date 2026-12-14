@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::LAST_COL;
-use crate::model::Line;
+use crate::logic::document::Line;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px};
 

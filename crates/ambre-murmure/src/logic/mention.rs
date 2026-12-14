@@ -11,8 +11,8 @@ use ambre_core::index::{Pos, Span};
 use ambre_core::{Char, Count, Members, char_len};
 use loro::{LoroDoc, LoroText, LoroValue, TextDelta};
 
+use crate::logic::document::schema::Mark;
 use crate::logic::error::MurmureError;
-use crate::logic::schema::Mark;
 
 use crate::logic::style;
 use ambre_core::crdt::CrdtName as _;

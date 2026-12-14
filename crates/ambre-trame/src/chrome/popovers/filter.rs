@@ -38,7 +38,7 @@ const FILTER_OPS: &[(FilterOp, &str)] = &[
 
 /// A1-style column label for a grid column (0 -> "A", 26 -> "AA").
 fn col_label(col: Pos<Col>) -> String {
-    crate::columns::col_to_alpha(col)
+    crate::logic::document::columns::col_to_alpha(col)
 }
 
 /// The shared filter popover (`trame-shared-filter`), anchored under the active

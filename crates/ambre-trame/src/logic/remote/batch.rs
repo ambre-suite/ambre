@@ -1,12 +1,12 @@
 //! The cells of the active sheet a remote batch moved, removed or added, read
 //! from the layout change of the batch (`TRAME-282`).
 
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::text::{CellText, StoredForm};
-use crate::hash::HashSet;
+use crate::logic::document::{AxisChange, CellKey, Element, LayoutChange};
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::text::{CellText, StoredForm};
+use crate::logic::hash::HashSet;
 use crate::logic::line_cells::{self};
 use crate::logic::*;
-use crate::model::{AxisChange, CellKey, Element, LayoutChange};
 use ambre_core::index::{Axis, Len};
 
 /// The cells a layout change moved. A row edit moves the rows from the first

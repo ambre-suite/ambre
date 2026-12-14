@@ -313,8 +313,8 @@ impl TrameView {
         let corner = |at: CellPos| {
             format!(
                 "{}{}",
-                crate::columns::col_to_alpha(at.col),
-                crate::columns::row_label(at.row)
+                crate::logic::document::columns::col_to_alpha(at.col),
+                crate::logic::document::columns::row_label(at.row)
             )
         };
         let reference = ambre_core::Validated::new(if bounds.is_single_cell() {

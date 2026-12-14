@@ -4,6 +4,30 @@
 > included. The doctrine, the verification regimes and the mechanism ladder are normative in
 > `specs/1-Foundations/ambre-spec-testing.md`. This file routes you to a mechanism.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+* Write the contract row before the code, as `unimplemented` ([Contract rows](#contract-rows)).
+* Ship code with a mechanism that runs in CI, or not at all ([Contract rows](#contract-rows)).
+* Turn a row `failing` when a gap shows after the code shipped ([Contract rows](#contract-rows)).
+* Pick the mechanism by the shape of the code you wrote ([What you just wrote, and what proves it](#what-you-just-wrote-and-what-proves-it)).
+* Name a test after the behaviour it proves, and cite its full path ([Rules](#rules)).
+* Freeze a bug into a named regression test, never into a property ([Rules](#rules)).
+* Write the test that reproduces a bug before the fix ([Rules](#rules)).
+* Put a test in a sibling file, as the module layout in the Core of `ai/ambre-rust-style.md` states.
+* Run the tier that matches the code: `just test-native`, `just test-db`, `just test-wasm` ([Rules](#rules)).
+* Gate a database test by the Cargo feature `db`, never by a bare `#[ignore]` ([Rules](#rules)).
+* Run Postgres, Redis and Garage under Docker, never on the host ([Rules](#rules)).
+* Never stub a backing service to get green ([Rules](#rules)).
+* Never mock the database in a server test ([What you just wrote, and what proves it](#what-you-just-wrote-and-what-proves-it)).
+* Never skip the db tier for "no Docker": run `just docker-up` ([The db tier in a cloud session](#the-db-tier-in-a-cloud-session)).
+* Cite no bench as a `Mechanism` ([Rules](#rules)).
+* Set up a fresh cloud session with `bash scripts/cloud_session_setup.sh` ([A fresh cloud session](#a-fresh-cloud-session)).
+* Run `just test-wasm` with no variable set by hand ([The wasm tier in a cloud session](#the-wasm-tier-in-a-cloud-session)).
+
+## Contract rows
+
 A contract row is written before the code, as `unimplemented`. Its `Mechanism` cell reads
 `not built`, and its `Gap` cell lands with the roadmap Story that will build it. The day that code
 ships, the row names a `Mechanism` that runs in CI: code ships with its mechanism, or not at all.

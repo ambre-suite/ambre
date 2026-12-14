@@ -37,7 +37,7 @@ The user flips the theme control. One act must move both halves, and it must mov
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `UI-THREAD-032` | `POST` | A theme switch MUST reach the browser half and the drawing half together, from one act. | this spec section 2 | `ambre_app::platform::tests::a_theme_switch_reaches_both_halves` -- one switch, read back from the control and the document attribute, in the browser tier | none | verified |
+| `UI-THREAD-032` | `POST` | A theme switch MUST reach the browser half and the drawing half together, from one act. | this spec section 2 | `ambre_app::platform::browser::tests::a_theme_switch_reaches_both_halves` -- one switch, read back from the control and the document attribute, in the browser tier | none | verified |
 | `UI-THREAD-034` | `FRAME` | A theme switch MUST NOT change a spacing, a radius or a type size. | this spec section 2; section 4, row 5 | `ambre_canvas::theme::stylesheet_tests::a_theme_switch_changes_no_scale` -- the dark block declares colours and effects alone | none | verified |
 
 ### 1.3 Boot the theme
@@ -46,8 +46,8 @@ A page opens. It takes the theme the system asks for, before the first frame.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `UI-THREAD-065` | `POST` | A page whose boot hint names no theme MUST boot in the theme the system asks for, and in the light theme when the system answers nothing. | this spec section 2; `ambre-spec-user-settings.md section 3` (`SETTINGS-032`) | `ambre_app::platform::tests::a_page_boots_in_the_theme_the_system_asks_for` -- wasm tier, each scheme maps to its theme, and the scheme read matches the media query of the browser; `ambre_app::settings_view::tests::a_page_boots_in_the_theme_of_its_boot_hint` -- no hint, and a hint at `system`, take the system's theme | none | verified |
-| `UI-THREAD-066` | `FRAME` | The boot MUST NOT read a theme from any store but the boot hint of the user settings. | this spec section 2; `UI-THREAD-004`; `ambre-spec-user-settings.md section 3` (`SETTINGS-028`) | type-level -- `platform::boot_theme` takes the system scheme as its one argument, and `settings_view::boot_theme` takes the boot hint and that theme alone, so no other stored value reaches the boot; `ambre_app::platform::tests::a_page_boots_in_the_theme_the_system_asks_for` | none | verified |
+| `UI-THREAD-065` | `POST` | A page whose boot hint names no theme MUST boot in the theme the system asks for, and in the light theme when the system answers nothing. | this spec section 2; `ambre-spec-user-settings.md section 3` (`SETTINGS-032`) | `ambre_app::platform::browser::tests::a_page_boots_in_the_theme_the_system_asks_for` -- wasm tier, each scheme maps to its theme, and the scheme read matches the media query of the browser; `ambre_app::settings_view::tests::a_page_boots_in_the_theme_of_its_boot_hint` -- no hint, and a hint at `system`, take the system's theme | none | verified |
+| `UI-THREAD-066` | `FRAME` | The boot MUST NOT read a theme from any store but the boot hint of the user settings. | this spec section 2; `UI-THREAD-004`; `ambre-spec-user-settings.md section 3` (`SETTINGS-028`) | type-level -- `platform::boot_theme` takes the system scheme as its one argument, and `settings_view::boot_theme` takes the boot hint and that theme alone, so no other stored value reaches the boot; `ambre_app::platform::browser::tests::a_page_boots_in_the_theme_the_system_asks_for` | none | verified |
 
 * **Budget.** none: a token is a constant compiled into the binary, so it costs nothing at run time.
   A theme switch repaints the content once, which is the frame budget of
@@ -134,7 +134,7 @@ the browser half. The light set is the unmarked default (`UI-THREAD-033`).
 * `crates/ambre-canvas/src/theme_gen.rs` and `src/theme.css` -- the two generated files;
 * `crates/ambre-canvas/src/theme.rs` -- the re-export, the sheet, the theme value and the shared
   control;
-* `crates/ambre-app/src/platform.rs` -- the injection of the generated sheet into the page;
+* `crates/ambre-app/src/platform/browser.rs` -- the injection of the generated sheet into the page;
 * `crates/ambre-app/styles.css` -- the shell layout, which reads the properties and spells out
   none of its own.
 

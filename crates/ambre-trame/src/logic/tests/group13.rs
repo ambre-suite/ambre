@@ -4,7 +4,7 @@
 // `use super::*`.
 
 use super::*;
-use crate::logic::schema::{SheetContainer, SheetRoot};
+use crate::logic::document::schema::{SheetContainer, SheetRoot};
 use crate::{BorderEdit, BorderPreset, BorderStyle, CellFormat, StylePatch};
 use ambre_core::Rgb;
 use ambre_core::index::{Len, Pos};

@@ -6,7 +6,7 @@
 quotes a search excerpt, because the network of the session refused the host or the page moved.
 
 > A working note, and not a specification. It answers the questions that
-> `specs/audits/product-choices-2026-12-10.md` section 4.7 files under the
+> `audits/product-choices-2026-12-10.md` section 4.7 files under the
 > `A study settles the open product choices of Trame` Story (`ambre-roadmap.md` V1).
 > A settled answer lands in the row it names. An open answer goes to the owner.
 

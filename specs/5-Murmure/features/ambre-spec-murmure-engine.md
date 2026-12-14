@@ -162,10 +162,10 @@ asked it. The logout drops each one, with the erases still owed (`MURMURE-638`).
 asks its own previews and call rosters anew (`MURMURE-639`). A late answer finds no request and
 does nothing (`MURMURE-640`).
 
-**Code.** `crates/ambre-murmure/src/logic/channel.rs`, `crates/ambre-murmure/src/logic/delta.rs`,
-`crates/ambre-murmure/src/logic/schema.rs`,
+**Code.** `crates/ambre-murmure/src/logic/channel/state.rs`, `crates/ambre-murmure/src/logic/delta/update.rs`,
+`crates/ambre-murmure/src/logic/document/schema/containers.rs`,
 `crates/ambre-murmure/src/logic/opening.rs`, `crates/ambre-bus/src/app/murmure.rs`,
-`crates/ambre-murmure/src/logic/runtime/channels.rs`.
+`crates/ambre-murmure/src/logic/runtime/channels/state.rs`.
 
 ---
 

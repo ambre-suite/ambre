@@ -36,7 +36,9 @@ use super::{
     ImportGroup, ImportGroupRank, ImportRef, Limits,
 };
 use crate::logic::command::{InitContent, ToileCommand};
-use crate::logic::model::{Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind};
+use crate::logic::document::values::{
+    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+};
 use crate::message::{Cap, FontSizeChoice, TEXT_FONT_SIZE_MAX, ToileConstruct};
 
 /// The gap left between two Figma pages laid side by side, in board units.

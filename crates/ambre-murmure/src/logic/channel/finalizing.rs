@@ -13,8 +13,8 @@ use ambre_core::{Count, DeltaBytes, Failures, Ms, Payload, Relay, Seq, SnapshotB
 use loro::{ExportMode, LoroDoc};
 
 use super::ChannelState;
+use crate::logic::document::schema::{self, Root, SegmentKey, SegmentState};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, Root, SegmentKey, SegmentState};
 
 /// The delay before a failed lease request or commit is asked again,
 /// doubled at each failure: the row of `ambre-spec-budgets.md section 8`.
@@ -316,9 +316,12 @@ impl ChannelState {
 /// # Errors
 /// [`MurmureError::Crdt`] when Loro refuses a write.
 fn record_final(meta: &LoroDoc, segment: Id<Segment>) -> Result<(), MurmureError> {
-    let list = crate::logic::schema::root_list(meta, Root::Segments);
+    let list = crate::logic::document::schema::root_list(meta, Root::Segments);
     for index in 0..list.len() {
-        let Some(entry) = list.get(index).and_then(crate::logic::schema::fields_of) else {
+        let Some(entry) = list
+            .get(index)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
         let id = schema::string(&entry, SegmentKey::Document)

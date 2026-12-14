@@ -12,9 +12,9 @@ use loro::{ExportMode, LoroDoc, VersionVector};
 
 use super::{BoardKey, caches, connectors, file_jobs, import, names, presentation};
 use crate::logic::command::{Broadcast, PresencePayload, PresentMode, ToileError};
+use crate::logic::document::schema;
+use crate::logic::document::values::{NodeId, PlaybackState};
 use crate::logic::index::{SpatialIndex, Viewport};
-use crate::logic::model::{NodeId, PlaybackState};
-use crate::logic::schema;
 use crate::logic::text_merge::Edit;
 use crate::message::IdCounter;
 

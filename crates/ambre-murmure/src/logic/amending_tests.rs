@@ -13,7 +13,7 @@ use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes}
 use loro::{LoroDoc, LoroMap, VersionVector};
 
 use crate::logic::channel::read_messages;
-use crate::logic::schema::{AmendmentKey, Root, SegmentKey};
+use crate::logic::document::schema::{AmendmentKey, Root, SegmentKey};
 use crate::logic::session::next_peer;
 use crate::{
     ChangeTarget, ChannelState, ChannelType, MurmureError, Refusal, Replay, Sent, Signer,
@@ -259,14 +259,14 @@ fn an_edit_and_a_delete_of_a_locked_segment_write_amendments() {
 
     // `MURMURE-088`: the delete names its author.
     let doc = alice.doc(amendments).expect("held");
-    let Some(entry) = crate::logic::schema::root_map(doc, Root::Amendments)
+    let Some(entry) = crate::logic::document::schema::root_map(doc, Root::Amendments)
         .get(&ids[1].to_string())
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("an entry per message");
     };
     assert_eq!(
-        crate::logic::schema::string(&entry, AmendmentKey::By).as_deref(),
+        crate::logic::document::schema::string(&entry, AmendmentKey::By).as_deref(),
         Some("author")
     );
     let raw = read_messages(
@@ -356,7 +356,7 @@ fn an_amendment_of_another_authors_message_is_refused() {
 
     let doc = bob.doc(amendments).expect("held");
     let before = doc.oplog_vv();
-    crate::logic::schema::root_map(doc, Root::Amendments)
+    crate::logic::document::schema::root_map(doc, Root::Amendments)
         .insert_container(&message.to_string(), LoroMap::new())
         .expect("forge");
     let forged = json_since(doc, &before);
@@ -381,14 +381,14 @@ fn an_amendment_of_another_authors_message_is_refused() {
     .expect("the author's amendment");
     let doc = bob.doc(amendments).expect("held");
     let before = doc.oplog_vv();
-    let Some(entry) = crate::logic::schema::root_map(doc, Root::Amendments)
+    let Some(entry) = crate::logic::document::schema::root_map(doc, Root::Amendments)
         .get(&message.to_string())
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("the author's entry");
     };
     entry
-        .insert(crate::logic::schema::AmendmentKey::Deleted, true)
+        .insert(crate::logic::document::schema::AmendmentKey::Deleted, true)
         .expect("forge");
     let forged = json_since(doc, &before);
     assert_eq!(
@@ -421,7 +421,7 @@ fn an_amendment_outside_its_segment_is_refused() {
 
     let doc = bob.doc(amendments).expect("held");
     let before = doc.oplog_vv();
-    crate::logic::schema::root_map(doc, Root::Amendments)
+    crate::logic::document::schema::root_map(doc, Root::Amendments)
         .insert_container(&Id::<Message>::mint().to_string(), LoroMap::new())
         .expect("forge");
     let forged = json_since(doc, &before);
@@ -442,10 +442,15 @@ fn an_amendment_outside_its_segment_is_refused() {
         .expect("meta")
         .get_list(Root::Segments.as_str());
     for index in 0..list.len() {
-        let Some(entry) = list.get(index).and_then(crate::logic::schema::fields_of) else {
+        let Some(entry) = list
+            .get(index)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
-        if crate::logic::schema::string(&entry, SegmentKey::Document) == Some(active.to_string()) {
+        if crate::logic::document::schema::string(&entry, SegmentKey::Document)
+            == Some(active.to_string())
+        {
             entry
                 .insert(SegmentKey::Amendments, amendments.to_string())
                 .expect("forge");
@@ -598,7 +603,10 @@ fn a_thread_record_outside_the_rule_is_refused() {
     let forge = |write: &dyn Fn(&LoroMap)| {
         let doc = bob.doc(amendments).expect("held");
         let before = doc.oplog_vv();
-        write(&crate::logic::schema::root_map(doc, Root::Threads));
+        write(&crate::logic::document::schema::root_map(
+            doc,
+            Root::Threads,
+        ));
         json_since(doc, &before)
     };
     type Write<'a> = &'a dyn Fn(&LoroMap);
@@ -703,7 +711,7 @@ fn a_locked_record_carries_its_receipt_and_a_fold_keeps_it() {
     let forge = |value: &str| {
         let doc = bob.doc(amendments).expect("held");
         let before = doc.oplog_vv();
-        crate::logic::schema::root_map(doc, Root::Receipts)
+        crate::logic::document::schema::root_map(doc, Root::Receipts)
             .insert(&root.to_string(), value)
             .expect("forge");
         json_since(doc, &before)
@@ -783,9 +791,9 @@ fn a_fresh_receipt_of_a_locked_root_rides_in_the_amendments_and_a_fold_keeps_it(
 
     let doc = bob.doc(amendments).expect("held");
     let before = doc.oplog_vv();
-    crate::logic::schema::root_map(doc, Root::ThreadReceipts)
+    crate::logic::document::schema::root_map(doc, Root::ThreadReceipts)
         .insert(
-            &crate::logic::schema::FreshKey {
+            &crate::logic::document::schema::FreshKey {
                 thread: Id::<Document>::mint(),
                 by: bob_user,
             }
@@ -994,7 +1002,7 @@ fn amendment_entry(
     amendments: Id<Document>,
     message: Id<Message>,
 ) -> Option<loro::ContainerID> {
-    match crate::logic::schema::root_map(state.doc(amendments)?, Root::Amendments)
+    match crate::logic::document::schema::root_map(state.doc(amendments)?, Root::Amendments)
         .get(&message.to_string())?
     {
         loro::ValueOrContainer::Container(loro::Container::Map(entry)) => {
@@ -1121,8 +1129,8 @@ fn a_write_to_the_header_of_amendments_is_refused() {
 
     let doc = bob.doc(amendments).expect("held");
     let before = doc.oplog_vv();
-    crate::logic::schema::header(doc)
-        .delete(crate::logic::schema::HeaderKey::Segment)
+    crate::logic::document::schema::header(doc)
+        .delete(crate::logic::document::schema::HeaderKey::Segment)
         .expect("forge");
     let unnamed = json_since(doc, &before);
     let before = doc.oplog_vv();
@@ -1162,10 +1170,15 @@ fn the_meta_names_each_segment_and_the_amendments_no_fold_erased() {
         .expect("meta")
         .get_list(Root::Segments.as_str());
     for index in 0..list.len() {
-        let Some(entry) = list.get(index).and_then(crate::logic::schema::fields_of) else {
+        let Some(entry) = list
+            .get(index)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
-        if crate::logic::schema::string(&entry, SegmentKey::Document) == Some(segment.to_string()) {
+        if crate::logic::document::schema::string(&entry, SegmentKey::Document)
+            == Some(segment.to_string())
+        {
             entry
                 .insert(SegmentKey::Folded, amendments.to_string())
                 .expect("fold");

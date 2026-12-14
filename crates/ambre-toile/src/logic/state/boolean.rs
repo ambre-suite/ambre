@@ -16,7 +16,7 @@ use crate::logic::boolean::{FLATTEN_TOL, boolean_op};
 use crate::logic::command::{BoolOp, Sources, ToileError, ToileEvent, ToileOutcome};
 use ambre_core::id::{Element, Id};
 
-use crate::logic::model::{ElementKind, ElementStyle, NodeId, ShapeKind};
+use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind};
 
 use super::ToileState;
 use super::codec::has_type;

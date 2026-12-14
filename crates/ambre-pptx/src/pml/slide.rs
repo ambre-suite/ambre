@@ -10,6 +10,7 @@ use crate::model::{
     Shape, Site, Slide, SlideItems, SlidePoint, TextAlign, TextAnchor, TextBody,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
+use crate::pml::names::rel;
 use crate::pml::{MAX_TEXT_SIZE, MIN_TEXT_SIZE, Media, NS_A, NS_P, NS_R, ONE_EMU, emu};
 use crate::xml::Xml;
 

@@ -13,6 +13,8 @@ pub mod call;
 pub(crate) mod channel;
 /// The check and the import of a segment delta.
 pub(crate) mod delta;
+/// The persisted shape of a Murmure document and its version gate.
+pub mod document;
 /// The refusals of the engine.
 pub(crate) mod error;
 /// The roster of an open space, and the presence of its members.
@@ -25,8 +27,6 @@ pub(crate) mod opening;
 pub(crate) mod reaction;
 /// The Murmure runtime of one session.
 pub mod runtime;
-/// The persisted shape of a Murmure document.
-pub mod schema;
 /// The query of a message search and its fold.
 pub(crate) mod search;
 /// The relay's order of the messages of a segment.
@@ -81,14 +81,6 @@ mod mention_tests;
 /// The tests of the reactions of a message.
 #[cfg(test)]
 mod reaction_tests;
-/// The frozen readings of each stored value, per schema version.
-#[cfg(test)]
-#[path = "schema_reading_tests.rs"]
-mod schema_reading;
-/// The frozen key set and value types, per schema version.
-#[cfg(test)]
-#[path = "schema_shape_tests.rs"]
-mod schema_shape;
 /// The tests of the space document and its catalogue.
 #[cfg(test)]
 mod space_tests;

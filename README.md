@@ -6,6 +6,37 @@ AMBRE is a next-generation collaborative office suite built entirely in Rust, fe
 collaboration with CRDTs, end-to-end encryption (E2EE), and GPU-accelerated rendering via wgpu
 (WebGL2/WebGPU). It runs as a single-page WebAssembly application with a Rust-native server backend.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+Never bend a pillar ([Core Principles](#core-principles-non-negotiable-pillars)):
+
+* Rust-first: 100% Rust client and server, pure Rust over C bindings ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Pure CSR: one WASM single-page application, all computation on the client ([Core Principles](#core-principles-non-negotiable-pillars)).
+* E2EE: the server is a blind relay and never sees plaintext ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Security: no `unsafe` in our code, and TOFU with out-of-band verification ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Performance: hold the mobile-first targets, and never block the render thread ([Performance Targets](#performance-targets-mobile-first)).
+* Zero-Knowledge: the server knows routing metadata alone, no content and no key ([Core Principles](#core-principles-non-negotiable-pillars)).
+
+Never re-propose a rejected alternative ([Rejected Alternatives](#rejected-alternatives)):
+
+* JavaScript or TypeScript, a DOM UI, raw WebGL, Electron or Tauri ([Rejected Alternatives](#rejected-alternatives)).
+* OnlyOffice, CryptPad, and Matrix or XMPP for Murmure ([Rejected Alternatives](#rejected-alternatives)).
+* The architectural rejections are in `ambre-spec-architecture.md` section 4.
+
+Find a crate by its layer ([Project Structure](#project-structure)):
+
+* Shared: `ambre-core`, `ambre-client-core`, `ambre-crypto`, `ambre-protocol`, `ambre-bus`, `ambre-crdt`.
+* Drawing and chrome: `ambre-draw`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
+* Threads: `ambre-logic`, `ambre-sync`, `ambre-call`, and `ambre-app` for the shell alone (`ARCH-018`).
+* Conversion: `ambre-convert`, `ambre-opc`, `ambre-pptx`, `ambre-xlsx`, `ambre-docx`, `ambre-odt`, `ambre-prose-form`.
+* Applications: `ambre-trame`, `ambre-prose`, `ambre-toile`, `ambre-murmure`.
+* Server: `ambre-server`, `ambre-sfu`, `ambre-metrics`.
+* Gates and belt, never a product dependency: `ambre-belt`, `ambre-primitives`.
+
+Treat `specs/` as the source of truth, and start a rule with `just spec-context <ID>` ([Specifications](#specifications)).
+
 ## Vision & Identity
 
 AMBRE is a collaborative office suite that is:
@@ -143,110 +174,35 @@ AMBRE is organized as a Cargo workspace with the following crates:
 
 ## Specifications
 
-The `specs/` directory is the source of truth for behaviour. Layout:
+The `specs/` directory is the source of truth for behaviour. The Specs table of
+[`AGENTS.md`](AGENTS.md#specs) names each top-level document and when to open it. This section
+holds the rest of the map.
 
 | Path | Content |
 |------|---------|
-| [`specs/ambre-roadmap.md`](specs/ambre-roadmap.md) | The only place anything is scheduled: every epic and every story, one row each. No spec carries a backlog. |
-| [`specs/ambre-roadmap-journal.md`](specs/ambre-roadmap-journal.md) | Closed epics, cut here verbatim the day they closed. What shipped, and under which epic. |
-| [`specs/ambre-spec-template.md`](specs/ambre-spec-template.md) | The contract every spec follows: the header fields, the contract table, the rule that keeps implementation out, and the section order of the two document kinds. |
-| `specs/1-Foundations/` | Horizontal specs: the three-thread stack, the message bus, the zero-knowledge boundary, the persisted schema and testing, then one document per shared subsystem -- client side, the Sync worker, the sealed envelope, delta order, membership, key rotation, the media transfer; relay side, the blind relay, the session, the sequencer, the broadcast, the blob store, organizations -- and one per shared feature: the UI thread, the frame, the render assets, the drawing surface, the inline text editor, high density, the chrome shell, the shell anatomy, the text input pipe, accessibility, the adaptive layout, the launcher, key verification, the command model, the design tokens, the clipboard, presence, the native file, the fixtures, the user settings. It also holds three things that are not specs: the budget register, the generated inventory of the layer and the generated contract ledger. |
+| `specs/1-Foundations/` | Horizontal specs: the three-thread stack, one document per shared subsystem and one per shared feature. It also holds the budget register, the generated inventory and the generated contract ledger. |
 | `specs/2-Trame/`, `specs/3-Toile/`, `specs/4-Prose/`, `specs/5-Murmure/` | Vertical specs, one directory per application. |
-| `specs/<app>/features/` | One document per feature, always current: its contract, its model and its whole surface. A feature is the smallest thing a user can name, ship alone and specify end to end. |
-| `specs/Todo/` | Sketches of an application that has not started. None today. |
-| `research/` | Working notes that are not specs: the evidence a design decision rests on, such as the Murmure user research. |
-| [`specs/audits/security-audit.md`](specs/audits/security-audit.md) | Numbered audit findings. A contract row that closes a finding cites it. |
+| `specs/<app>/features/` | One document per feature, always current: its contract, its model and its whole surface. |
+| `research/` | Working notes that are not specs: the evidence a design decision rests on. |
+| `audits/` | Dated audits, beside `specs/` and not under it, so a search of the specs reads none of them. [`security-audit.md`](audits/security-audit.md) holds the numbered findings, and a contract row that closes a finding cites it. |
 
 An application directory holds a schema document, a generated inventory and one document per
-feature. One of those feature documents is the **engine**. It takes what no single feature
-owns: the CRDT state, the command and event planes, and the convergence rules of the document tree. The
-three started applications all follow this shape.
+feature. One feature document is the **engine**: it owns the CRDT state, the command and event
+planes, and the convergence rules of the document tree.
 
-Every spec declares its rules as a contract table, one falsifiable rule per row. Three documents
-govern them, and each answers one question:
+Every spec declares its rules as a contract table, one falsifiable row per rule. Four commands read
+them, and none writes a spec:
 
-* **What a rule looks like** -- the grammar, the four status values, the binding of an unbuilt row
-  to a story: [`specs/ambre-spec-template.md`](specs/ambre-spec-template.md). Normative. The four
-  are `verified`, `failing`, `unimplemented` and `human-review`.
-* **How a rule is verified** -- the mechanism ladder, the four tiers, the regime per component
-  shape: [`specs/1-Foundations/ambre-spec-testing.md`](specs/1-Foundations/ambre-spec-testing.md).
-  Normative.
-* **What every rule's status is today** --
-  [`specs/1-Foundations/ambre-contract-ledger.md`](specs/1-Foundations/ambre-contract-ledger.md),
-  generated by `just contracts-write` and never edited by hand.
+* `just spec-context <ID>` compiles what building one rule takes, in the order of
+  `ambre-spec-template.md section 1.H`.
+* `just spec-context-story "<NAME>"` compiles the same closure for every row one story lands.
+* `just spec-read <file>` prints the rules of one document alone.
+* `just contracts`, `just index` and `just spec-code` gate the corpus in the CI `lint` job.
 
-A tool reading a rule reads neither the corpus nor that ledger. `ambre-contract-index.json` carries
-every row as written, sources parsed; `ambre-contract-graph.json` carries the edges those rows
-assert. Neither is committed: `just index-write` builds both into `target/specs/`, which git
-ignores, and `just index` holds their edges. Neither is authoritative: the Markdown is.
+## Developing
 
-`just spec-context <ID>` compiles what building one rule takes. The row, the frame conditions beside
-it, its operation, the design sections it cites, the rules it depends on, its mechanism, its gap.
-The order is `ambre-spec-template.md section 1.H`. At the median it is a third of a full read.
-
-`just spec-context-story "<NAME>"` compiles the same closure for every row one story lands, because
-work starts at a story and the closure starts at an id. A block two rows share is quoted once and
-named after. A story landing no row says so: the rules it writes do not exist yet.
-
-The CI `lint` job runs `just contracts`, `just index` and `just spec-code` over the corpus.
-
-`just spec-read <file>` prints one document's rules alone -- the id, the kind and the statement,
-without the four columns a review reads. It writes nothing, and the file stays the only source.
-
-## Getting Started
-
-### Prerequisites
-
-- `rustup`. The first `cargo` command installs the pinned nightly of `rust-toolchain.toml`, with its
-  `wasm32-unknown-unknown` target and `rust-src`. No other toolchain builds Ambre (`ARCH-075`).
-- `trunk` for building and serving the WASM frontend
-- Docker, for the server and the db tier. PostgreSQL, Redis and Garage run from the images
-  `docker-compose.yml` pins, never on the host, whatever version the host offers
-
-### Building
-
-```bash
-# Build all crates
-cargo build --release
-
-# Build the WASM application
-cd crates/ambre-app
-trunk build --release
-```
-
-### Running the Server
-
-```bash
-./run_server.sh
-```
-
-The script runs `just docker-up`, then `cargo run -p ambre-server` against the local stack.
-`just docker-up` starts the Docker daemon when it is down, as in a cloud session, then the backing
-services. It also creates the Garage layout, key and bucket, which `docker compose up -d` alone does
-not. A screenshot of the running application takes the same path: no backing service ever runs on
-the host.
-
-The script sets `DEV_MODE=1` unless the shell sets it, and `.cargo/config.toml` gives the
-addresses, so no `.env` is needed; an optional `.env` overrides them. Outside development mode, the
-server needs its signing seeds, its database address and its object store keys. The server starts
-on `http://localhost:3000`. The frontend is served by `./trunk_serve.sh` (default port `8080`).
-
-The script turns on the `dev-login` feature, the sign-in by a bare name that a development relay
-accepts. No release build carries it (`ZK-045`).
-
-### Running the Tests
-
-```bash
-./run_tests.sh            # lint + native + db + wasm
-./run_tests.sh db         # one tier: all | lint | native | db | wasm
-```
-
-The `justfile` holds the exact command lines CI runs, one recipe per tier. It does nothing else:
-the db tier fails when called through `just` alone, because the recipe does not start the backing
-services. `run_tests.sh` wraps the same recipes and runs `just docker-up` first, then tears them down
-on exit unless `KEEP_SERVICES=1`. The addresses of the services come from `.cargo/config.toml`, so
-no `.env` is necessary; a `.env` overrides them. Use the script locally and `just` to reproduce a
-CI job bit-for-bit.
+The prerequisites, the build, the server and the test tiers are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#6-building-and-running), section 6.
 
 ## Roadmap
 

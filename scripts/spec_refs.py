@@ -59,7 +59,7 @@ glue may therefore carry the end of one line, the newline, and the comment or
 quote marker that opens the next.
 
 **The code path.** A document names a file of the workspace --
-`` `crates/ambre-sync/src/pipeline.rs` `` -- and such paths sit in the corpus and
+`` `crates/ambre-sync/src/pipeline/seal.rs` `` -- and such paths sit in the corpus and
 in the code alike. A path is not a *document*, and calling it "not a citation" on
 that ground leaves a rename walking the reader to a file that no longer exists.
 
@@ -82,7 +82,7 @@ This resolves three namespaces, checks the form of a Story name, and nothing els
 citation, rewrite it into a rule id, or read what the target says.
 
 `specs/reviews/` is out of the corpus, exactly as in `spec_code.py`. A dated
-record is out of the *coordinate* namespace: `specs/audits/` and its kin state
+record is out of the *coordinate* namespace: `audits/` and its kin state
 what the corpus held the day they were written, and a finding that quotes a
 since-deleted heading is doing its job. Their document names are still resolved,
 less the names the corpus has deliberately deleted -- `RETIRED`, which is that
@@ -103,6 +103,9 @@ SPECS = ROOT / "specs"
 CRATES = ROOT / "crates"
 RULES = ROOT / "ai"
 RESEARCH = ROOT / "research"
+# The audits sit beside `specs/`, not under it, so a search of the specs reads
+# none of them. They are still a source and a target here.
+AUDITS = ROOT / "audits"
 
 # The four applications. A document of an application is named
 # `ambre-spec-<app>-<rest>.md`; a citation may drop the fixed halves.
@@ -163,15 +166,13 @@ MARKER = re.compile(r"^\s*(?://[/!]?|[*>|-]+|#+)?\s*")
 
 # Dated records. Their coordinates are quotations of a past state, so they are
 # not resolved; their document names are, except for the names below. Everything
-# under `specs/audits/` is one, by directory rather than by name, so the next
-# audit is a record the day it lands.
+# under `audits/` is one, by directory rather than by name, so the next audit is
+# a record the day it lands.
 RECORDS = ("ambre-roadmap-journal.md",)
-RECORD_DIRS = ("audits/",)
 
 
 def is_record(path: Path) -> bool:
-    rel = str(path.relative_to(SPECS)) if SPECS in path.parents else path.name
-    return path.name in RECORDS or any(d in rel for d in RECORD_DIRS)
+    return path.name in RECORDS or AUDITS in path.parents
 
 
 # A code path, always backticked and always rooted at `crates/`: the corpus names
@@ -269,13 +270,15 @@ RETIRED_SHORTS = {name[len("ambre-spec-"):] for name in RETIRED}
 def corpus_files() -> list[Path]:
     """Every file `documents` reads, before the file name becomes the key.
 
-    `specs/` is the corpus. `ai/` holds the rules a spec legitimately cites --
-    `ambre-spec-template.md` names the writing style -- and `research/` the
-    evidence a design decision rests on, so those files are resolved as
-    targets. They are not `sources()`: nothing checks a citation they carry.
+    `specs/` is the corpus, and `audits/` the dated records beside it. `ai/`
+    holds the rules a spec legitimately cites -- `ambre-spec-template.md` names
+    the writing style -- and `research/` the evidence a design decision rests
+    on, so those files are resolved as targets. They are not `sources()`:
+    nothing checks a citation they carry.
     """
     return (
         corpus.markdown(SPECS)
+        + corpus.markdown(AUDITS)
         + sorted(RULES.glob("*.md"))
         + sorted(RESEARCH.glob("*.md"))
     )
@@ -335,13 +338,14 @@ def sections(path: Path) -> set[str]:
 
 
 def sources():
-    """Yield every file that may carry a citation: the code and the corpus."""
+    """Yield every file that may carry a citation: the code, the corpus and the audits."""
     yield from sorted(CRATES.rglob("*.rs"))
     for path in corpus.markdown(SPECS):
         # A past review is an archive, not corpus content. Same exclusion as
         # `spec_code.py`: it cites what the corpus held on the day it was written.
         if "reviews/" not in str(path.relative_to(SPECS)):
             yield path
+    yield from corpus.markdown(AUDITS)
 
 
 def resolve(candidate: str, shorts: dict[str, str], coordinated: bool,
@@ -474,6 +478,111 @@ def citations(text: str, own: str | None, shorts: dict[str, str]):
         trailing = line[cursor:]
 
 
+# --- Markdown anchors -------------------------------------------------------
+#
+# A link `[text](#anchor)` or `[text](file.md#anchor)` names a heading by its
+# slug. Renaming the heading kills the link, and nothing says so: the forge
+# lands the reader at the top of the file. The Core sections of `ai/` and of
+# the root documents point to their own headings this way, so a renamed
+# heading would cut a Core line from the rule it summarises.
+
+# The documents whose links are held. `specs/` joins them: its links are few,
+# and the check found no dead one there on the day it landed.
+ANCHOR_ROOTS = ("README.md", "AGENTS.md", "CONTRIBUTING.md")
+
+FENCE = re.compile(r"^\s*(```|~~~)")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"")
+MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+INLINE_CODE = re.compile(r"`[^`]*`")
+# What GitHub drops from a heading before it makes the slug: every character
+# that is not a letter, a digit, a space, a hyphen or an underscore.
+SLUG_DROP = re.compile(r"[^\w\- ]")
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: the rendered text, lowercased.
+
+    Each space becomes one hyphen and is never merged with its neighbours, so
+    `Vision & Identity` gives `vision--identity`, as the forge writes it.
+    """
+    text = MD_LINK.sub(lambda m: m.group(0)[1:m.group(0).index("]")], heading)
+    text = text.replace("`", "").replace("**", "").replace("*", "")
+    return SLUG_DROP.sub("", text.lower()).replace(" ", "-")
+
+
+def prose_lines(text: str):
+    """Each `(lineno, line)` outside a fenced block."""
+    fenced = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if FENCE.match(line):
+            fenced = not fenced
+            continue
+        if not fenced:
+            yield lineno, line
+
+
+def anchors(text: str) -> set[str]:
+    """Every anchor a document defines: one per heading, and each HTML anchor.
+
+    A second heading of the same slug takes `-1`, a third `-2`, as on the forge.
+    """
+    found: set[str] = set()
+    seen: dict[str, int] = {}
+    for _, line in prose_lines(text):
+        found.update(HTML_ANCHOR.findall(line))
+        match = HEADING.match(line)
+        if not match:
+            continue
+        base = slug(match.group(2))
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        found.add(base if count == 0 else f"{base}-{count}")
+    return found
+
+
+def anchor_links(text: str):
+    """Each `(lineno, file, anchor)` a document links to; `file` is "" for itself.
+
+    A link inside a code span or a fenced block is an example, never a link.
+    """
+    for lineno, line in prose_lines(text):
+        for target in MD_LINK.findall(INLINE_CODE.sub("", line)):
+            if "#" not in target or "://" in target or target.startswith("mailto:"):
+                continue
+            file, anchor = target.split("#", 1)
+            yield lineno, file, anchor
+
+
+def dead_anchors(paths, root: Path) -> list[str]:
+    """One `path:line: link` per link whose anchor no heading defines."""
+    cache: dict[Path, set[str] | None] = {}
+
+    def defined(path: Path) -> set[str] | None:
+        if path not in cache:
+            cache[path] = anchors(path.read_text()) if path.is_file() else None
+        return cache[path]
+
+    dead = []
+    for path in paths:
+        for lineno, file, anchor in anchor_links(path.read_text()):
+            target = (path.parent / file).resolve() if file else path
+            known = defined(target)
+            if known is None or anchor not in known:
+                where = path.relative_to(root)
+                dead.append(f"{where}:{lineno}: {file}#{anchor}")
+    return dead
+
+
+def anchor_sources() -> list[Path]:
+    """The documents whose anchors the gate holds."""
+    return (
+        [ROOT / name for name in ANCHOR_ROOTS]
+        + sorted(RULES.glob("*.md"))
+        + list(corpus.markdown(SPECS))
+    )
+
+
 def main() -> int:
     files = corpus_files()
     shared = duplicates(files)
@@ -545,6 +654,10 @@ def main() -> int:
     report(dead_paths, "no such file")
     report(ranged_paths, "a line range outside a record")
     report(quoted, "a Story name in double quotes")
+    sources_of_anchors = anchor_sources()
+    dead_links = dead_anchors(sources_of_anchors, ROOT)
+    for site in dead_links:
+        print(f"\n{site} -- no heading defines that anchor")
     for name in sorted(shared):
         print(f"\n`{name}` -- one file name, {len(shared[name])} documents")
         for path in shared[name]:
@@ -553,7 +666,8 @@ def main() -> int:
           f"{paths} code paths, {len(known)} documents, "
           f"{len(dead_names)} dead names, {len(dead_coords)} dead coordinates, "
           f"{len(dead_paths)} dead paths, {len(ranged_paths)} line ranges, "
-          f"{len(quoted)} quoted Story names, {len(shared)} shared file names")
+          f"{len(quoted)} quoted Story names, {len(shared)} shared file names, "
+          f"{len(dead_links)} dead anchors in {len(sources_of_anchors)} documents")
     if shared:
         print(
             "\nERROR: two documents carry one file name, and a citation carries "
@@ -584,6 +698,13 @@ def main() -> int:
             "coordinate (ambre-spec-template.md section 1.G). A range is exact "
             "the day it is written and wrong at the next edit: name the file, and "
             "the symbol where the citation needs one.",
+            file=sys.stderr,
+        )
+        return 1
+    if dead_links:
+        print(
+            "\nERROR: a Markdown link names an anchor that no heading defines. "
+            "A renamed heading cut it: point the link at the heading's new slug.",
             file=sys.stderr,
         )
         return 1

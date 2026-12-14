@@ -1,8 +1,10 @@
 //! How a message, a reaction and a segment entry sit in their Loro
 //! containers: the reads and the writes the channel states share.
 use super::threading;
+use crate::logic::document::schema::{
+    self, Fields, MessageKey, NoticeKind, Root, SegmentKey, SegmentState,
+};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, Fields, MessageKey, NoticeKind, Root, SegmentKey, SegmentState};
 use crate::logic::{attachment, mention, reaction, style};
 use crate::message::{
     Attachment, Deletion, Mention, MentionTarget, MessageDraft, MessageView, Notice, Revision,
@@ -61,8 +63,9 @@ pub(crate) fn push_segment_entry(
     from: Instant<Authored>,
     state: SegmentState,
 ) -> Result<(), MurmureError> {
-    let entry = crate::logic::schema::Fields::new(
-        crate::logic::schema::root_list(meta, Root::Segments).push_container(LoroMap::new())?,
+    let entry = crate::logic::document::schema::Fields::new(
+        crate::logic::document::schema::root_list(meta, Root::Segments)
+            .push_container(LoroMap::new())?,
     );
     entry.insert(SegmentKey::Document, id.to_string())?;
     entry.insert(SegmentKey::From, schema::ts_value(from))?;
@@ -75,10 +78,10 @@ pub(crate) fn push_segment_entry(
 /// twice reads as its first entry: two clients writing one close may both
 /// list the successor (`MURMURE-010`).
 pub(super) fn segment_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, SegmentState)> {
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut entries = Vec::with_capacity(list.len());
     list.for_each(|item| {
-        let Some(entry) = crate::logic::schema::fields_of(item) else {
+        let Some(entry) = crate::logic::document::schema::fields_of(item) else {
             tracing::warn!("[Murmure] a segments entry is not a map; skipped");
             return;
         };
@@ -101,10 +104,10 @@ pub(super) fn segment_span(
     meta: &LoroDoc,
     segment: Id<Segment>,
 ) -> Option<(Instant<Authored>, Option<Instant<Authored>>)> {
-    let list: LoroList = crate::logic::schema::root_list(meta, Root::Segments);
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut spans: Vec<(Id<Segment>, SegmentState, Option<u64>)> = Vec::with_capacity(list.len());
     list.for_each(|item| {
-        let Some(entry) = crate::logic::schema::fields_of(item) else {
+        let Some(entry) = crate::logic::document::schema::fields_of(item) else {
             return;
         };
         let id = schema::string(&entry, SegmentKey::Document)
@@ -131,7 +134,7 @@ pub(super) fn segment_span(
 /// The messages of a segment, in list order. A malformed message is skipped
 /// with a warn rather than failing the whole segment.
 pub(crate) fn read_messages(doc: &LoroDoc, channel: Id<Channel>) -> Vec<MessageView> {
-    let list = crate::logic::schema::root_list(doc, Root::Messages);
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
     let mut messages = Vec::with_capacity(list.len());
     list.for_each(|item| match read_message(item, channel) {
         Some(view) => messages.push(view),
@@ -168,7 +171,7 @@ pub(super) fn content_of(map: &Fields<MessageKey>) -> Option<LoroText> {
 
 /// One message, or `None` when a field is absent or unreadable.
 fn read_message(item: ValueOrContainer, channel: Id<Channel>) -> Option<MessageView> {
-    let map = crate::logic::schema::fields_of(item)?;
+    let map = crate::logic::document::schema::fields_of(item)?;
     let (id, author) = identity_of(&map)?;
     let ts = Instant::<Authored>::new(schema::unsigned(&map, MessageKey::Ts)?);
     let content = content_of(&map)?;
@@ -234,8 +237,9 @@ pub(super) fn write_message(
     copy: Option<(Id<Document>, Id<Message>)>,
 ) -> Result<(Id<Message>, Vec<Mention>, Vec<StyleMark>), MurmureError> {
     let id = copy.map_or_else(Id::<Message>::mint, |(_, reply)| threading::copy_id(reply));
-    let message = crate::logic::schema::Fields::new(
-        crate::logic::schema::root_list(doc, Root::Messages).push_container(LoroMap::new())?,
+    let message = crate::logic::document::schema::Fields::new(
+        crate::logic::document::schema::root_list(doc, Root::Messages)
+            .push_container(LoroMap::new())?,
     );
     message.insert(MessageKey::Id, id.to_string())?;
     message.insert(MessageKey::Author, author.to_string())?;
@@ -274,7 +278,7 @@ fn notice_of(map: &Fields<MessageKey>) -> Option<Option<Notice>> {
 /// The message of `doc` that names `call`, `None` when the segment holds none.
 pub(super) fn call_message(doc: &LoroDoc, call: Id<ambre_core::id::Call>) -> Option<Id<Message>> {
     let wanted = call.to_string();
-    let list = crate::logic::schema::root_list(doc, Root::Messages);
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
     (0..list.len()).find_map(|index| {
         let map = list.get(index).and_then(schema::fields_of::<MessageKey>)?;
         if schema::string(&map, MessageKey::Call).as_deref() != Some(wanted.as_str()) {
@@ -287,7 +291,7 @@ pub(super) fn call_message(doc: &LoroDoc, call: Id<ambre_core::id::Call>) -> Opt
 /// The map of the message `id` in `doc`, `None` when the segment holds none.
 pub(super) fn message_map(doc: &LoroDoc, id: Id<Message>) -> Option<Fields<MessageKey>> {
     let wanted = id.to_string();
-    let list = crate::logic::schema::root_list(doc, Root::Messages);
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
     (0..list.len()).find_map(|index| {
         let map = list.get(index).and_then(schema::fields_of::<MessageKey>)?;
         (schema::string(&map, MessageKey::Id).as_deref() == Some(wanted.as_str())).then_some(map)

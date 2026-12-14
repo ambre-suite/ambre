@@ -13,7 +13,7 @@ use crate::logic::command::{End, ToileError, ToileEvent, ToileOutcome};
 use crate::logic::connector::Connector;
 use ambre_core::id::{self, Element, Id};
 
-use crate::logic::model::{Anchor, ElementStyle, EndCaps, NodeId, PathType};
+use crate::logic::document::values::{Anchor, ElementStyle, EndCaps, NodeId, PathType};
 
 use crate::logic::text_merge::merge_edits;
 use crate::ui::label::LABEL_W;

@@ -8,7 +8,7 @@ use ambre_core::id::{Channel, Id, Message, Segment, User};
 use ambre_core::{DeltaBytes, Payload, Relay, Seq};
 use loro::{Container, LoroMap, ValueOrContainer, VersionVector};
 
-use crate::logic::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root};
 use crate::{
     ChannelState, ChannelType, MurmureError, Opening, OpeningChannel, Refusal, Sent, Signer,
 };
@@ -241,9 +241,9 @@ fn reactions_map(member: &Member) -> LoroMap {
         .state
         .doc(member.segment().document_id())
         .expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };
@@ -340,7 +340,7 @@ fn a_reaction_under_another_members_key_is_refused() {
         .expect("held")
         .get_list(Root::Messages.as_str())
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };

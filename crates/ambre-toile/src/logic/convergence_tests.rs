@@ -21,7 +21,7 @@ use crate::logic::command::{
     PresentFocus, PresentMode, Reaction, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
     ThreadMessage, ToileCommand, ToileError, ToileEvent, ZTarget,
 };
-use crate::logic::model::{
+use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, LinkTarget, NodeId, PathType, ShapeKind,
     StrokePoint,
 };

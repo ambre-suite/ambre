@@ -2,7 +2,7 @@
 //!
 //! Groups every logic-side module of the crate: the CRDT-backed [`state`]
 //! machine ([`ToileState`]), the command / event surface ([`command`]), and the
-//! CRDT [`model`]. It also groups the `rstar` spatial [`index`], the
+//! CRDT [`document`]. It also groups the `rstar` spatial [`index`], the
 //! [`connector`] geometry and [`stroke`] smoothing. The UI renderer,
 //! presentation mode and interop paths arrive in later crates / slices (Epic
 //! `E4`).
@@ -19,14 +19,12 @@ pub mod boolean;
 pub mod command;
 /// The geometry of a connector between two elements.
 pub mod connector;
+/// The CRDT document of a board: its value types and its schema.
+pub mod document;
 /// The spatial index for viewport culling and hit pre-filtering.
 pub mod index;
 /// The import and export converters of foreign formats.
 pub mod interop;
-/// The value types of the CRDT model.
-pub mod model;
-/// The persisted schema version and its migration registry.
-pub mod schema;
 /// The per-document engine, `ToileState`.
 pub mod state;
 /// The smoothing of a freehand stroke.
@@ -42,11 +40,11 @@ pub use command::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, End, InitContent,
     SelectionStats, ToileCommand, ToileError, ToileEvent, ToileOutcome, ZTarget,
 };
-pub use index::{ElementBounds, SpatialIndex, Viewport};
-pub use model::{
+pub use document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, NodeId, PathType, Shadow, ShapeKind,
     StrokePoint,
 };
+pub use index::{ElementBounds, SpatialIndex, Viewport};
 pub use state::ToileState;
 
 /// The `Debug` forms that print the size of board content alone.

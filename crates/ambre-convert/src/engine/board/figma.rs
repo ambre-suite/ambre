@@ -5,14 +5,14 @@ use std::collections::BTreeMap;
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, Opacity, Px, Rgb, Validated};
 
-use super::json::Json;
 use crate::boards::{
     BoardDepth, BoardFormat, BoardItem, BoardKind, BoardLine, BoardLink, BoardLoss, BoardNode,
     BoardPaint, BoardRect, BoardShape, BoardStroke, BoardText, BoardTree, FrameTitleText, LinkCap,
     LinkCaption, TextStyling,
 };
+use crate::engine::board::read::{Build, MAX_DEPTH};
 use crate::engine::board::values::{length, opacity, points, rect, unit_color};
-use crate::engine::board::{Build, MAX_DEPTH};
+use crate::engine::json::Json;
 
 /// The board of a Figma file answer, from its `document` node.
 pub(super) fn figma(document: &Json<'_>) -> BoardTree {

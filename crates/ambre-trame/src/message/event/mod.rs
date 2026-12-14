@@ -1,0 +1,25 @@
+//! Trame (spreadsheet) event surface (Logic thread -> UI Thread).
+//!
+//! The `TrameEvent` family plus its display value type [`DisplayCell`], carried
+//! by move inside `AppEvent::Trame` of the Logic runtime. The command-side
+//! value types it reuses (`CellStyle`, `HAlign`, `VAlign`, `Borders`, ...) arrive
+//! by glob from the sibling command modules of `crate::message`.
+
+pub use ambre_core::Cells;
+pub use construct::{TrameConstruct, TrameReport};
+pub use refusal::TrameRefusal;
+pub use stats::{CellFloat, NumericStats};
+
+/// The constructs a conversion report counts, and their words.
+mod construct;
+/// The `Debug` form of an event, with the document content redacted.
+mod debug;
+/// The refusals the Logic thread answers a command with.
+mod refusal;
+/// The numeric statistics of a selection.
+mod stats;
+/// The event vocabulary of Trame and its display types.
+mod vocabulary;
+
+pub use vocabulary::{CellValueKind, Merge, RowFilter};
+pub use vocabulary::{CondFormatPriority, DisplayCell, FrozenView, SheetTab, TabStrip, TrameEvent};

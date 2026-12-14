@@ -1,0 +1,21 @@
+//! What a key, a press or a run of typed text does to the view, and which
+//! command it sends (`features/ambre-spec-prose-text-editing.md section 3`,
+//! `features/ambre-spec-prose-selection.md section 2`).
+//!
+//! The host translates its own events into [`ProseInput`] and hands a send
+//! function in. Every mutation leaves through that function (`PROSE-UI-004`);
+//! the view writes its draft and its caret, and nothing else.
+
+pub use press::MULTI_PRESS_WINDOW;
+pub(crate) use press::Press;
+
+/// The copy, the paste and the drop of text, through the clipboard of the host.
+mod clipboard;
+/// The keys and the inputs the host hands in, and the command each sends.
+mod dispatch;
+/// The keys and the text the slash menu watches, and the pick that ends it.
+mod menu;
+/// A press on the canvas, counted in a run of presses in one place.
+mod press;
+
+pub use dispatch::{ProseInput, ProseKey};

@@ -20,7 +20,7 @@ use super::{Root, ToileState, codec, elements, import};
 use crate::logic::command::{
     SelectionStats, StatsRequestKind, ToileCommand, ToileError, ToileEvent, ToileOutcome,
 };
-use crate::logic::model::ElementKind;
+use crate::logic::document::values::ElementKind;
 use crate::message::{Elements, ToileExport, ToileImport, ToileImportFormat};
 
 impl ToileState {

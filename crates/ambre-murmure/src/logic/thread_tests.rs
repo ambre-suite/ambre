@@ -15,7 +15,7 @@ use loro::json::{JsonOpContent, MapOp};
 use loro::{ExportMode, LoroDoc, VersionVector};
 
 use crate::logic::channel::push_segment_entry;
-use crate::logic::schema::{self, DocumentKind, MessageKey, Root, SegmentState};
+use crate::logic::document::schema::{self, DocumentKind, MessageKey, Root, SegmentState};
 use crate::logic::session::next_peer;
 use crate::{
     ChannelState, ChannelType, MurmureError, Refusal, SeekStep, Sent, Signer, ThreadTarget,
@@ -256,13 +256,13 @@ fn the_root_reads_its_reply_count_and_last_replier_from_its_thread() {
     assert_eq!((head.replies.get(), head.last_replier), (2, Some(bob)));
     // A reply deleted in the thread no longer counts.
     let doc = state.doc(thread).expect("held");
-    let Some(last) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(last) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(1)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a reply");
     };
-    last.insert(crate::logic::schema::MessageKey::Deleted, true)
+    last.insert(crate::logic::document::schema::MessageKey::Deleted, true)
         .expect("delete");
     doc.commit();
     let head = message_at(&state, 0).thread.clone().expect("a head");
@@ -539,9 +539,9 @@ fn the_check_lets_another_member_set_an_absent_thread_field_alone() {
     // Bob writes another field of Alice's message.
     let bob_doc = bob.doc(doc).expect("held");
     let before = bob_doc.oplog_vv();
-    let Some(map) = crate::logic::schema::root_list(bob_doc, Root::Messages)
+    let Some(map) = crate::logic::document::schema::root_list(bob_doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("the root");
     };
@@ -604,9 +604,9 @@ fn a_link_writes_its_receipt_with_the_thread_field_alone() {
     let carol = peer_of(&alice);
     let carol_doc = carol.doc(doc).expect("held");
     let message = |at: u32| {
-        crate::logic::schema::root_list(carol_doc, Root::Messages)
+        crate::logic::document::schema::root_list(carol_doc, Root::Messages)
             .get(at as usize)
-            .and_then(crate::logic::schema::fields_of)
+            .and_then(crate::logic::document::schema::fields_of)
             .expect("a message")
     };
     let late = Receipt::from_array([1; 64]).to_hex();
@@ -729,7 +729,7 @@ fn a_member_adds_a_fresh_receipt_under_their_own_key_alone() {
     // Carol copies Alice, every entry included, then forges.
     let carol = peer_of(&alice);
     let carol_doc = carol.doc(doc).expect("held");
-    let fresh_root = || crate::logic::schema::root_map(carol_doc, Root::ThreadReceipts);
+    let fresh_root = || crate::logic::document::schema::root_map(carol_doc, Root::ThreadReceipts);
     let key = |thread, by| schema::FreshKey { thread, by }.spell();
     let hex = garbage.to_hex();
     let forged: [&dyn Fn(); 5] = [
@@ -817,9 +817,9 @@ fn a_reply_takes_no_thread_field_from_another_member() {
     .expect("adopt");
     let bob_doc = bob.doc(thread).expect("held");
     let before = bob_doc.oplog_vv();
-    let Some(map) = crate::logic::schema::root_list(bob_doc, Root::Messages)
+    let Some(map) = crate::logic::document::schema::root_list(bob_doc, Root::Messages)
         .get(0)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("the reply");
     };

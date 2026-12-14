@@ -13,8 +13,8 @@ fuzz_target!(|data: &[u8]| {
     };
     let file = Payload::<ambre_client_core::FileBytes>::new(data.to_vec());
     // The request and the answer the host runs, in place.
-    let Ok(request) = ambre_prose::interop::markdown::read_request(&file) else {
+    let Ok(request) = ambre_prose::logic::interop::markdown::read_request(&file) else {
         return;
     };
-    let _ = ambre_prose::interop::markdown::read_answer(converter.convert(&request));
+    let _ = ambre_prose::logic::interop::markdown::read_answer(converter.convert(&request));
 });

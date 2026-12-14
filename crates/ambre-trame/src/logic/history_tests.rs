@@ -11,7 +11,7 @@
 // every delta the first sends, and must store what the first stores.
 // ============================================================================
 
-use crate::hash::HashMap;
+use crate::logic::hash::HashMap;
 use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::crdt::FoundationRoot;

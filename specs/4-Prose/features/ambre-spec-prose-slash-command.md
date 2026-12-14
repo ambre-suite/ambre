@@ -20,41 +20,41 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-059` | `INV` | The slash and the text typed after it MUST reach the document like any other text, so a peer reading the block sees what the author typed. | this spec section 3 | `ambre_prose::input_tests::the_slash_and_the_query_reach_the_document_as_text`; `::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-087` | `INV` | No state of the menu -- its origin, its query, its selection -- MUST be written to the document. | this spec section 3 | `ambre_prose::input_tests::moving_through_the_menu_sends_nothing` | none | verified |
-| `PROSE-UI-062` | `INV` | Every item MUST resolve to a command the plane already declares. | this spec section 3; `features/ambre-spec-prose-engine.md section 3` | `ambre_prose::input_tests::every_item_is_a_command_the_plane_carries_out` | none | verified |
-| `PROSE-UI-088` | `INV` | The menu MUST NOT carry a command of its own. | this spec section 5 | `ambre_prose::input_tests::every_item_is_a_command_the_plane_carries_out` | none | verified |
-| `PROSE-UI-089` | `INV` | The menu MUST send a command only when an item is confirmed; no other key and no pointer gesture inside it MUST send one. | this spec section 3 | `ambre_prose::input_tests::moving_through_the_menu_sends_nothing`; `ambre_prose::tests::chrome_ui::the_slash_menu_hands_back_the_item_clicked` -- wasm tier: a press inside the menu picks nothing and keeps the focus, and a click hands back the item's place | none | verified |
-| `PROSE-UI-090` | `OBS` | The menu MUST be drawn only for the author who opened it; a peer MUST see the typed text and nothing else. | this spec section 3 | `ambre_prose::input_tests::a_peer_sees_the_slash_and_no_menu` | none | verified |
-| `PROSE-UI-194` | `OBS` | The query MUST keep the items whose label holds it, case folded, in the order of the item table. | this spec section 3 | `ambre_prose::input_tests::the_query_narrows_the_items_in_order` | none | verified |
+| `PROSE-UI-059` | `INV` | The slash and the text typed after it MUST reach the document like any other text, so a peer reading the block sees what the author typed. | this spec section 3 | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text`; `::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-087` | `INV` | No state of the menu -- its origin, its query, its selection -- MUST be written to the document. | this spec section 3 | `ambre_prose::ui::input_tests::moving_through_the_menu_sends_nothing` | none | verified |
+| `PROSE-UI-062` | `INV` | Every item MUST resolve to a command the plane already declares. | this spec section 3; `features/ambre-spec-prose-engine.md section 3` | `ambre_prose::ui::input_tests::every_item_is_a_command_the_plane_carries_out` | none | verified |
+| `PROSE-UI-088` | `INV` | The menu MUST NOT carry a command of its own. | this spec section 5 | `ambre_prose::ui::input_tests::every_item_is_a_command_the_plane_carries_out` | none | verified |
+| `PROSE-UI-089` | `INV` | The menu MUST send a command only when an item is confirmed; no other key and no pointer gesture inside it MUST send one. | this spec section 3 | `ambre_prose::ui::input_tests::moving_through_the_menu_sends_nothing`; `ambre_prose::tests::chrome_ui::the_slash_menu_hands_back_the_item_clicked` -- wasm tier: a press inside the menu picks nothing and keeps the focus, and a click hands back the item's place | none | verified |
+| `PROSE-UI-090` | `OBS` | The menu MUST be drawn only for the author who opened it; a peer MUST see the typed text and nothing else. | this spec section 3 | `ambre_prose::ui::input_tests::a_peer_sees_the_slash_and_no_menu` | none | verified |
+| `PROSE-UI-194` | `OBS` | The query MUST keep the items whose label holds it, case folded, in the order of the item table. | this spec section 3 | `ambre_prose::ui::input_tests::the_query_narrows_the_items_in_order` | none | verified |
 
 ### 1.2 Open the menu
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-058` | `POST` | The menu MUST open only where a block command is legal: at the start of a block, on an empty block or before its first character. | this spec section 3 | `ambre_prose::input_tests::a_slash_opens_the_menu_only_at_the_start_of_a_block` | none | verified |
-| `PROSE-UI-091` | `POST` | Opening the menu MUST record the block the slash was typed in and the offset of the slash. | this spec section 3 | `ambre_prose::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
-| `PROSE-UI-174` | `POST` | The chosen command MUST be addressed to the block the menu recorded. | this spec section 3 | `ambre_prose::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-092` | `FRAME` | Opening the menu MUST NOT write to the document: the slash reaches it through the ordinary input path, and nothing else does. | derived | `ambre_prose::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
+| `PROSE-UI-058` | `POST` | The menu MUST open only where a block command is legal: at the start of a block, on an empty block or before its first character. | this spec section 3 | `ambre_prose::ui::input_tests::a_slash_opens_the_menu_only_at_the_start_of_a_block` | none | verified |
+| `PROSE-UI-091` | `POST` | Opening the menu MUST record the block the slash was typed in and the offset of the slash. | this spec section 3 | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
+| `PROSE-UI-174` | `POST` | The chosen command MUST be addressed to the block the menu recorded. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-092` | `FRAME` | Opening the menu MUST NOT write to the document: the slash reaches it through the ordinary input path, and nothing else does. | derived | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
 
 ### 1.3 Insert the chosen block
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-060` | `POST` | The slash and the query MUST be removed from the block before the chosen block command is sent. | this spec section 3 | `ambre_prose::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-093` | `POST` | The command the chosen item resolves to MUST be sent once. | this spec section 3 | `ambre_prose::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-175` | `POST` | Choosing an item MUST close the menu. | this spec section 3 | `ambre_prose::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-193` | `POST` | A remote edit before the slash MUST move the recorded offset with the text, so the deletion takes the slash and the query and nothing else. | this spec section 3; `PROSE-UI-060` | `ambre_prose::input_tests::a_remote_insertion_before_the_slash_moves_the_origin` | none | verified |
+| `PROSE-UI-060` | `POST` | The slash and the query MUST be removed from the block before the chosen block command is sent. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-093` | `POST` | The command the chosen item resolves to MUST be sent once. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-175` | `POST` | Choosing an item MUST close the menu. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-193` | `POST` | A remote edit before the slash MUST move the recorded offset with the text, so the deletion takes the slash and the query and nothing else. | this spec section 3; `PROSE-UI-060` | `ambre_prose::ui::input_tests::a_remote_insertion_before_the_slash_moves_the_origin` | none | verified |
 | `PROSE-UI-195` | `POST` | A picture, a footnote, a cross reference, a comment and an equation MUST each be reachable from an item. | `features/ambre-spec-prose-images.md section 4` | not built | unbuilt -- lands with the `The slash menu's other items` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `PROSE-UI-196` | `POST` | Every heading level the document model carries MUST be reachable from an item. | `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `The slash menu's other items` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `PROSE-UI-094` | `FRAME` | Inserting MUST NOT touch any block other than the origin, and MUST NOT remove text the author typed before the slash. | derived | `ambre_prose::input_tests::an_item_touches_the_origin_block_alone` | none | verified |
+| `PROSE-UI-094` | `FRAME` | Inserting MUST NOT touch any block other than the origin, and MUST NOT remove text the author typed before the slash. | derived | `ambre_prose::ui::input_tests::an_item_touches_the_origin_block_alone` | none | verified |
 
 ### 1.4 Close the menu
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space no item holds after the query, on Escape and on a pointer press outside it. | this spec section 3, what closes it | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed`; `ambre_prose::input_tests::a_space_stays_in_the_query_while_an_item_holds_it` -- `/heading 1` keeps its item, and `/text ` and `/ ` close | none | verified |
-| `PROSE-UI-095` | `FRAME` | Closing the menu MUST NOT write to the document: the slash and the query stay exactly as the author typed them. | this spec section 5 | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
+| `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space no item holds after the query, on Escape and on a pointer press outside it. | this spec section 3, what closes it | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed`; `ambre_prose::ui::input_tests::a_space_stays_in_the_query_while_an_item_holds_it` -- `/heading 1` keeps its item, and `/text ` and `/ ` close | none | verified |
+| `PROSE-UI-095` | `FRAME` | Closing the menu MUST NOT write to the document: the slash and the query stay exactly as the author typed them. | this spec section 5 | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
 
 * **Budget.** none of its own. Filtering runs over a list of twelve items on a keystroke, inside
   the keystroke budget the draft buffer already owns
@@ -74,10 +74,10 @@ The last column names the test, or the row a scenario rests on when no test reso
 
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
-| types `/` on an empty block | watches | the slash, as text | Alice's menu; Bob sees a slash | `ambre_prose::input_tests::a_peer_sees_the_slash_and_no_menu` |
-| types `tab` after it | watches | `/tab` | Alice's menu narrowed; Bob sees `/tab` | `ambre_prose::input_tests::the_slash_and_the_query_reach_the_document_as_text` |
-| presses Enter on "Table" | watches | the block emptied, then a table | a table on both screens, and no leftover slash | `ambre_prose::input_tests::enter_erases_the_query_then_sends_one_command` |
-| presses Escape | watches | `/tab`, untouched | the menu gone, the text still there | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed` |
+| types `/` on an empty block | watches | the slash, as text | Alice's menu; Bob sees a slash | `ambre_prose::ui::input_tests::a_peer_sees_the_slash_and_no_menu` |
+| types `tab` after it | watches | `/tab` | Alice's menu narrowed; Bob sees `/tab` | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` |
+| presses Enter on "Table" | watches | the block emptied, then a table | a table on both screens, and no leftover slash | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` |
+| presses Escape | watches | `/tab`, untouched | the menu gone, the text still there | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed` |
 | types `/` and picks a heading | types in the same block at the same moment | both edits, converged by the text CRDT | a heading holding both authors' text | none -- `PROSE-089` |
 
 ---
@@ -92,7 +92,7 @@ canvas view is what knows where the caret is. The view publishes a state, and th
 it (`ambre-spec-ui.md section 2`).
 
 ```rust
-// ambre-prose/src/view/slash.rs -- published to the chrome component, never drawn on the canvas
+// ambre-prose/src/ui/slash.rs -- published to the chrome component, never drawn on the canvas
 
 /// The query is what the user typed, so `Debug` prints its length alone.
 #[derive(Clone, Default, PartialEq)]  // Debug by hand, the query redacted
@@ -181,8 +181,8 @@ to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
 | Separator, Page break | `InsertBlock` with the rule and the break initializers, after the origin block |
 | Table of contents | `InsertToc`, three levels, unnumbered, after the origin block |
 
-**Code:** `crates/ambre-prose/src/view/slash.rs` holds the items, the filter and the state.
-`crates/ambre-prose/src/input/menu.rs` holds the keys and the text the menu watches.
+**Code:** `crates/ambre-prose/src/ui/slash.rs` holds the items, the filter and the state.
+`crates/ambre-prose/src/ui/input/menu.rs` holds the keys and the text the menu watches.
 `ProseSlashMenu` in `crates/ambre-prose/src/chrome/slash.rs` is the element.
 
 ---

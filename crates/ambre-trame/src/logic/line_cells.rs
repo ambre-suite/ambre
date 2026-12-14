@@ -8,7 +8,7 @@
 // import, an undo and a checkout alike. No write path updates it by hand, so
 // none can forget to.
 
-use crate::hash::{HashMap, HashSet};
+use crate::logic::hash::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ambre_core::id::{Id, Sheet};
@@ -18,7 +18,7 @@ use loro::event::{ContainerDiff, Diff};
 use loro::{ContainerID, LoroValue, ValueOrContainer};
 
 use super::{Axis, SheetContainer, SheetRoot};
-use crate::model::{CellKey, Element, parse_cell_key};
+use crate::logic::document::{CellKey, Element, parse_cell_key};
 
 /// The two maps a line purge reads: the cells and their styles.
 pub(super) const PURGED: [SheetRoot; 2] = [SheetRoot::Cells, SheetRoot::CellStyle];

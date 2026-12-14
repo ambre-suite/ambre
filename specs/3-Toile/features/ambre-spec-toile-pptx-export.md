@@ -134,7 +134,7 @@ does not hold. It reads a package back under the bounds of `ambre-spec-budgets.m
 **Code:**
 
 * `crates/ambre-pptx/src/model.rs` -- the deck;
-* `crates/ambre-pptx/src/pml.rs` -- the writer of the presentation parts;
+* `crates/ambre-pptx/src/pml/` -- the writer of the presentation parts;
 * `crates/ambre-opc/src/lib.rs` -- the package layer;
 * `crates/ambre-pptx/src/xml.rs` -- the escaping writer every part goes through;
 * `crates/ambre-toile/src/logic/interop/pptx_export.rs` -- the map and the report;

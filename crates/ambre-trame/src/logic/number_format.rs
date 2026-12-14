@@ -11,7 +11,7 @@
 // stands, so no pattern is refused. A mistyped pattern still renders, and the
 // result shows the mistake.
 
-use crate::formula::text::LiteralText;
+use crate::logic::formula::text::LiteralText;
 use crate::message::DateParts;
 use ambre_client_core::{Grouping, MonthDay, NumberForms};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};

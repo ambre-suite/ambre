@@ -1,6 +1,6 @@
 //! The view model of one element on the SVG export path.
 
-use crate::logic::model::{ElementKind, ElementStyle};
+use crate::logic::document::values::{ElementKind, ElementStyle};
 use kurbo::{BezPath, Rect};
 
 /// A single element to serialize on the **export** path (high-res SVG). A

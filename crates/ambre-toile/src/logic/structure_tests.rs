@@ -12,10 +12,10 @@ use loro::LoroValue;
 use crate::logic::command::{
     DisplayNode, InitContent, ToileCommand, ToileError, ToileEvent, ToileOutcome, ZOrder, ZTarget,
 };
-use crate::logic::index::Viewport;
-use crate::logic::model::{
+use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, NodeId, PathType, ShapeKind, StrokePoint,
 };
+use crate::logic::index::Viewport;
 use crate::logic::state::{Root, ToileState};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Connector, Element, Id};

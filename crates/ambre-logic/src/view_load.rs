@@ -168,8 +168,8 @@ impl Author {
             Self::Toile(state) => {
                 state
                     .handle_command(ToileCommand::CreateElement {
-                        kind: ambre_toile::logic::model::ElementKind::Shape(
-                            ambre_toile::logic::model::ShapeKind::Rect,
+                        kind: ambre_toile::logic::document::values::ElementKind::Shape(
+                            ambre_toile::logic::document::values::ShapeKind::Rect,
                         ),
                         at: kurbo::Point::new(f64::from(i) * 10.0, 0.0),
                         size: kurbo::Size::new(100.0, 60.0),

@@ -4,7 +4,7 @@
 # the version it leaves, the version it reaches, and, as hex, the fingerprint
 # of the operations it writes on the canonical workbook of the version it leaves.
 #
-# Read by `logic::schema_shape`, which fails when a build's step writes other
+# Read by `logic::document::schema_shape`, which fails when a build's step writes other
 # operations than a section froze for it. Two peers on two builds then migrate
 # one workbook two ways. A step that must change is a new step under a raised
 # `SCHEMA_VERSION` and a new section below, never an edit to a published section.

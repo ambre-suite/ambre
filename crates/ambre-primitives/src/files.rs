@@ -33,11 +33,26 @@ pub const VENDORED: &[&str] = &["vendor"];
 /// directory, and the directories under it that each file sits in
 /// (`UI-THREAD-062`). The driver reads `logic` as an engine's handlers.
 /// `ui` and `chrome` take the shape of its UI-thread list, and `message`
-/// holds the vocabulary both threads read.
-pub const THREAD_LAYOUTS: &[(&str, &[&str])] = &[(
-    "crates/ambre-murmure/src",
-    &["logic", "ui", "chrome", "message"],
-)];
+/// holds the vocabulary both threads read. Trame adds `render`, the
+/// painters the screen and the print share.
+pub const THREAD_LAYOUTS: &[(&str, &[&str])] = &[
+    (
+        "crates/ambre-murmure/src",
+        &["logic", "ui", "chrome", "message"],
+    ),
+    (
+        "crates/ambre-prose/src",
+        &["logic", "ui", "chrome", "message"],
+    ),
+    (
+        "crates/ambre-toile/src",
+        &["logic", "ui", "chrome", "message"],
+    ),
+    (
+        "crates/ambre-trame/src",
+        &["logic", "ui", "chrome", "message", "render"],
+    ),
+];
 
 /// The directories of the root no listing reads.
 const SKIPPED: &[&str] = &[".git", "target"];

@@ -11,7 +11,7 @@ use loro::LoroValue;
 use loro::VersionVector;
 
 use super::{BoardWalks, ElementKey, Root, ToileState, codec};
-use crate::logic::model::{ElementStyle, NodeId};
+use crate::logic::document::values::{ElementStyle, NodeId};
 
 impl ToileState {
     // -- test / integration accessors -----------------------------------------

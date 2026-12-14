@@ -3,8 +3,8 @@
 
 use super::threading::{Replied, RootProof, copy_id, named_receipts};
 use super::{ChannelState, Sent, amending, message_map, summary_of};
+use crate::logic::document::schema::{self, MessageKey, Root};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, MessageKey, Root};
 use crate::logic::{mention, style};
 use crate::message::{Attachment, MessageDraft, MurmureEvent, ReplyEcho};
 use ambre_bus::{Authored, Instant};
@@ -117,7 +117,7 @@ impl ChannelState {
         let amendments = self.amendments.get(&segment).map(|held| &held.doc);
         let recorded = amendments.is_some_and(|doc| {
             schema::string_value(
-                crate::logic::schema::root_map(doc, Root::Threads).get(&root.to_string()),
+                crate::logic::document::schema::root_map(doc, Root::Threads).get(&root.to_string()),
             )
             .is_some_and(|named| named == wanted)
         });
@@ -167,7 +167,7 @@ impl ChannelState {
         let key = schema::FreshKey { thread, by }.spell();
         let hex = receipt.to_hex();
         let write = |doc: &LoroDoc| -> Result<bool, MurmureError> {
-            let fresh = crate::logic::schema::root_map(doc, Root::ThreadReceipts);
+            let fresh = crate::logic::document::schema::root_map(doc, Root::ThreadReceipts);
             if schema::string_value(fresh.get(&key)).as_deref() == Some(hex.as_str()) {
                 return Ok(false);
             }

@@ -4,7 +4,7 @@
 
 use kurbo::Point;
 
-use crate::logic::model::StrokePoint;
+use crate::logic::document::values::StrokePoint;
 
 /// Number of interpolated segments per Catmull-Rom span at derivation time. The
 /// GPU path in `toile-board-rendering` picks its own subdivision from the zoom; the Logic

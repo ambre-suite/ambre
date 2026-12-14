@@ -7,7 +7,7 @@ excerpt is the summary a search engine gives of the official page, read where th
 the host.
 
 > A working note, and not a specification. It declares no contract row. It answers the questions
-> that section 4.1 and section 4.5 of `specs/audits/product-choices-2026-12-10.md` file under MVP.
+> that section 4.1 and section 4.5 of `audits/product-choices-2026-12-10.md` file under MVP.
 > A row the survey settles cites the section that settles it. A question the survey leaves open goes
 > to the owner, with the evidence below.
 

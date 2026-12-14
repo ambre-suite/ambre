@@ -9,8 +9,8 @@
 // fields/helpers through `use super::*`.
 
 use super::*;
-use crate::formula::shift::shift_formula;
-use crate::formula::text::CellText;
+use crate::logic::formula::shift::shift_formula;
+use crate::logic::formula::text::CellText;
 use crate::message::CellFloat;
 use crate::message::FillMode;
 use ambre_bus::{Col, Row};
@@ -508,7 +508,7 @@ fn parse_num(raw: &CellText<SourceForm>) -> Option<Bounded<CellFloat>> {
     if t.is_empty() || t.starts_with('=') {
         return None;
     }
-    crate::formula::types::finite_number(t).and_then(Bounded::<CellFloat>::new)
+    crate::logic::formula::types::finite_number(t).and_then(Bounded::<CellFloat>::new)
 }
 
 /// Render an extrapolated series value as cell text: an integral value drops the

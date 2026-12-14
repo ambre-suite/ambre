@@ -49,7 +49,7 @@ pub enum MurmureError {
     )]
     WrongKind {
         document_id: Id<Document>,
-        expected: crate::logic::schema::DocumentKind,
+        expected: crate::logic::document::schema::DocumentKind,
         found: String,
     },
 
@@ -57,7 +57,7 @@ pub enum MurmureError {
     #[error("the header of document {document_id} has no readable `{}`", .key.as_str())]
     HeaderMalformed {
         document_id: Id<Document>,
-        key: crate::logic::schema::HeaderKey,
+        key: crate::logic::document::schema::HeaderKey,
     },
 
     /// The `meta` document lists no active segment, so no message can go

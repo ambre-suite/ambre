@@ -20,8 +20,10 @@ use super::amending::{entry_content, folded_amendments, segment_entry};
 use super::finalizing::{FINALIZE_RETRY, RETRY_DOUBLINGS};
 use super::relocating::replay_of;
 use super::{ChannelState, Replay, content_of};
+use crate::logic::document::schema::{
+    self, AmendmentKey, HeaderKey, Mark, MessageKey, Root, SegmentKey,
+};
 use crate::logic::error::MurmureError;
-use crate::logic::schema::{self, AmendmentKey, HeaderKey, Mark, MessageKey, Root, SegmentKey};
 use crate::logic::sequence::Sequence;
 use crate::logic::{mention, style};
 use ambre_core::crdt::CrdtName as _;
@@ -473,7 +475,7 @@ fn unsequenced(
 /// The amendments document and the number a snapshot header names, `None`
 /// for a snapshot that folds nothing.
 pub(crate) fn header_fold(doc: &LoroDoc) -> Option<(Id<Document>, Seq<Relay>)> {
-    let header = crate::logic::schema::header(doc);
+    let header = crate::logic::document::schema::header(doc);
     let amendments =
         Id::<Document>::parse_str(&schema::string(&header, HeaderKey::Folded)?).ok()?;
     Some((
@@ -500,12 +502,15 @@ fn fold_into(
     amendments_id: Id<Document>,
     reached: Seq<Relay>,
 ) -> Result<(), MurmureError> {
-    let root = crate::logic::schema::root_map(amendments, Root::Amendments);
-    let threads = crate::logic::schema::root_map(amendments, Root::Threads);
-    let receipts = crate::logic::schema::root_map(amendments, Root::Receipts);
-    let list = crate::logic::schema::root_list(segment, Root::Messages);
+    let root = crate::logic::document::schema::root_map(amendments, Root::Amendments);
+    let threads = crate::logic::document::schema::root_map(amendments, Root::Threads);
+    let receipts = crate::logic::document::schema::root_map(amendments, Root::Receipts);
+    let list = crate::logic::document::schema::root_list(segment, Root::Messages);
     for index in 0..list.len() {
-        let Some(message) = list.get(index).and_then(crate::logic::schema::fields_of) else {
+        let Some(message) = list
+            .get(index)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
         let Some(id) = schema::string(&message, MessageKey::Id) else {
@@ -524,7 +529,10 @@ fn fold_into(
         if schema::flag(&message, MessageKey::Deleted) {
             continue;
         }
-        let Some(entry) = root.get(&id).and_then(crate::logic::schema::fields_of) else {
+        let Some(entry) = root
+            .get(&id)
+            .and_then(crate::logic::document::schema::fields_of)
+        else {
             continue;
         };
         let Some(content) = content_of(&message) else {
@@ -562,14 +570,14 @@ fn fold_into(
             }
         });
         entries.sort_unstable();
-        let target = crate::logic::schema::root_map(segment, Root::ThreadReceipts);
+        let target = crate::logic::document::schema::root_map(segment, Root::ThreadReceipts);
         for (key, hex) in entries {
             if schema::string_value(target.get(&key)).as_deref() != Some(hex.as_str()) {
                 target.insert(&key, hex)?;
             }
         }
     }
-    let header = crate::logic::schema::header(segment);
+    let header = crate::logic::document::schema::header(segment);
     header.insert(HeaderKey::Folded, amendments_id.to_string())?;
     header.insert(
         HeaderKey::FoldedSeq,

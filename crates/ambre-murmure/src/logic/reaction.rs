@@ -16,7 +16,7 @@ use ambre_core::index::Len;
 use loro::{Container, ContainerID, Index, LoroDoc, ValueOrContainer};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::logic::schema::{Fields, MessageKey, Root};
+use crate::logic::document::schema::{Fields, MessageKey, Root};
 
 /// The longest emoji a key takes, in UTF-8 bytes. A family or a flag
 /// sequence of Unicode stays well below it.

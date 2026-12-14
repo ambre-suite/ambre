@@ -204,7 +204,7 @@ The map is capped so a peer minting keys cannot grow it without bound
 
 **Code.**
 
-* `crates/ambre-sync/src/pipeline.rs` -- the compression, the three seals and the three opens;
+* `crates/ambre-sync/src/pipeline/seal.rs` -- the compression, the three seals and the three opens;
 * `crates/ambre-crypto/src/envelope.rs` -- the seal and the open of the envelope itself;
 * `crates/ambre-crypto/src/commitment.rs` -- the commitment tag;
 * `crates/ambre-protocol/src/messages.rs` -- the three message shapes and their wire checks.

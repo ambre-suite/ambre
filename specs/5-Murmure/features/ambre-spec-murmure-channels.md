@@ -271,7 +271,7 @@ who writes its key into the catalogue.
 
 **Code.**
 
-* `ambre-server/src/routes/channels.rs` -- the `public` flag at creation, the owner's delete, and
+* `ambre-server/src/routes/channels/handlers.rs` -- the `public` flag at creation, the owner's delete, and
   the direct message route with the log it checks.
 * `ambre-server/src/routes/share.rs` -- an invite into a channel, taken on its `meta` alone.
 * `ambre-server/src/db/channel_membership.rs` -- deleting a channel with every document it
@@ -282,7 +282,7 @@ who writes its key into the catalogue.
   write; the owner's delete, which drops the channel and its catalogue entry once the relay answers.
 * `ambre-murmure/src/logic/runtime/direct.rs` -- a direct message request, and the created or
   existing channel it opens.
-* `ambre-murmure/src/logic/channel.rs` -- the name a member sets on a direct message.
+* `ambre-murmure/src/logic/channel/state.rs` -- the name a member sets on a direct message.
 * `ambre-sync/src/channels/create.rs` -- registering a channel, with a sealed key for a public one
   only.
 * `ambre-sync/src/channels/join.rs` -- the log, the wraps and the key check of a direct message.

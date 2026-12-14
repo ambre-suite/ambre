@@ -42,6 +42,8 @@ mod handler;
 mod icons;
 /// The sections of the context panel of the sheet.
 mod panel;
+/// The groups of the rows and columns section of the panel, each a caption over its buttons.
+mod panel_axis;
 /// The borders, colour and filter popovers.
 mod popovers;
 /// The format bar over a range.

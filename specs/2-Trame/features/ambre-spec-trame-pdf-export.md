@@ -169,7 +169,7 @@ Its text is laid out over the whole block, so a label on a break prints cut on b
 * `crates/ambre-trame/src/render/` -- the surface-generic primitives and the sheet walk;
 * `crates/ambre-trame/src/logic/print.rs` -- the pagination, the slices and the page assembly;
 * `crates/ambre-trame/src/logic/page_setup.rs` -- the stored format, its read and its write;
-* `crates/ambre-logic/src/data.rs` -- the slices of the loop, the export context and the landing
+* `crates/ambre-logic/src/data/` -- the slices of the loop, the export context and the landing
   before a command.
 
 ---

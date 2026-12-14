@@ -6,7 +6,7 @@
 # reading is taken by a second workbook that reopened the first one's
 # snapshot, in absolute units: px, pt, `#rrggbb`, one-based rows and columns.
 #
-# Written by `logic::schema_reading`, which fails when a build stores or reads
+# Written by `logic::document::schema_reading`, which fails when a build stores or reads
 # a value otherwise than the section frozen for its version. A reading that
 # moves needs a raised `SCHEMA_VERSION` and a new section below, never an edit
 # to the section above: a section is the record of what that version meant.

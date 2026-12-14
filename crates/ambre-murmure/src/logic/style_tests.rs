@@ -10,7 +10,7 @@ use ambre_core::index::Span;
 use ambre_core::{Relay, Seq};
 use loro::{Container, LoroText, LoroValue, TextDelta, ValueOrContainer};
 
-use crate::logic::schema::{Mark, MessageKey, Root};
+use crate::logic::document::schema::{Mark, MessageKey, Root};
 use crate::{ChannelState, ChannelType, MurmureError, Opening, OpeningChannel, Sent, Signer};
 use ambre_core::crdt::CrdtName as _;
 
@@ -84,9 +84,9 @@ fn messages(state: &ChannelState) -> Vec<MessageView> {
 /// The body of message `n`, as the segment holds it.
 fn body(state: &ChannelState, n: usize) -> LoroText {
     let doc = state.doc(state.active_id().document_id()).expect("held");
-    let Some(message) = crate::logic::schema::root_list(doc, Root::Messages)
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(n)
-        .and_then(crate::logic::schema::fields_of)
+        .and_then(crate::logic::document::schema::fields_of)
     else {
         panic!("a message is a map");
     };

@@ -11,7 +11,7 @@ use kurbo::{BezPath, Point, Rect};
 
 use ambre_core::id::{self, Element, Id};
 
-use crate::logic::model::{Anchor, EndCaps, PathType};
+use crate::logic::document::values::{Anchor, EndCaps, PathType};
 
 /// A resolved connector, materialized from its CRDT `LoroMap` for routing.
 #[derive(Clone, Debug, PartialEq)]
