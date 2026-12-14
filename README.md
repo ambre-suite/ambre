@@ -6,6 +6,37 @@ AMBRE is a next-generation collaborative office suite built entirely in Rust, fe
 collaboration with CRDTs, end-to-end encryption (E2EE), and GPU-accelerated rendering via wgpu
 (WebGL2/WebGPU). It runs as a single-page WebAssembly application with a Rust-native server backend.
 
+## Core
+
+Read this section at session start. Each line points to the section below that details it.
+
+Never bend a pillar ([Core Principles](#core-principles-non-negotiable-pillars)):
+
+* Rust-first: 100% Rust client and server, pure Rust over C bindings ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Pure CSR: one WASM single-page application, all computation on the client ([Core Principles](#core-principles-non-negotiable-pillars)).
+* E2EE: the server is a blind relay and never sees plaintext ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Security: no `unsafe` in our code, and TOFU with out-of-band verification ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Performance: hold the mobile-first targets, and never block the render thread ([Performance Targets](#performance-targets-mobile-first)).
+* Zero-Knowledge: the server knows routing metadata alone, no content and no key ([Core Principles](#core-principles-non-negotiable-pillars)).
+
+Never re-propose a rejected alternative ([Rejected Alternatives](#rejected-alternatives)):
+
+* JavaScript or TypeScript, a DOM UI, raw WebGL, Electron or Tauri ([Rejected Alternatives](#rejected-alternatives)).
+* OnlyOffice, CryptPad, and Matrix or XMPP for Murmure ([Rejected Alternatives](#rejected-alternatives)).
+* The architectural rejections are in `ambre-spec-architecture.md` section 4.
+
+Find a crate by its layer ([Project Structure](#project-structure)):
+
+* Shared: `ambre-core`, `ambre-client-core`, `ambre-crypto`, `ambre-protocol`, `ambre-bus`, `ambre-crdt`.
+* Drawing and chrome: `ambre-draw`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
+* Threads: `ambre-logic`, `ambre-sync`, `ambre-call`, and `ambre-app` for the shell alone (`ARCH-018`).
+* Conversion: `ambre-convert`, `ambre-opc`, `ambre-pptx`, `ambre-xlsx`, `ambre-docx`, `ambre-odt`, `ambre-prose-form`.
+* Applications: `ambre-trame`, `ambre-prose`, `ambre-toile`, `ambre-murmure`.
+* Server: `ambre-server`, `ambre-sfu`, `ambre-metrics`.
+* Gates and belt, never a product dependency: `ambre-belt`, `ambre-primitives`.
+
+Treat `specs/` as the source of truth, and start a rule with `just spec-context <ID>` ([Specifications](#specifications)).
+
 ## Vision & Identity
 
 AMBRE is a collaborative office suite that is:
