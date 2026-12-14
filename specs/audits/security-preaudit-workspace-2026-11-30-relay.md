@@ -53,10 +53,10 @@ networks of its host (`W602`).
 
 ### W600 -- high -- A rotation fetched while a document is closed runs no check, and its key lands once the document opens
 
-- **Where:** `crates/ambre-sync/src/websocket.rs:2018` (the `KeyRotationRequired` arm asks for any
+- **Where:** `crates/ambre-sync/src/websocket/socket.rs:2018` (the `KeyRotationRequired` arm asks for any
   document), `:2154`-`:2164` (`doc_type`, `roots` and the footing are read at the ask), `:2231`
   (`checked = roots.is_some()`), `:2241` (the check runs only when `checked`);
-  `crates/ambre-sync/src/updates.rs:1836`-`:1883` (`install_key` does not know whether the checks ran).
+  `crates/ambre-sync/src/updates/document.rs:1836`-`:1883` (`install_key` does not know whether the checks ran).
 - **Rule:** `SYNC-200`, `SYNC-201`, `SYNC-202` (a key becomes current only under the checks of an
   open), `ZK-001`. The fix of `W200` holds for a document that is open at the ask, and for no other.
 - **Path:** the attacker is the relay alone.
@@ -164,7 +164,7 @@ networks of its host (`W602`).
   the key `(channel_id, thread_id)`); `crates/ambre-server/src/routes/channels/handlers.rs:869`-`:871` (the
   route answers the thread as erased either way); `crates/ambre-sync/src/erasure.rs:235`-`:252`
   (an erasure counts under a present owner alone), `:339`-`:349` (a posted erasure is taken as
-  cleared, and the listing is not read again); `crates/ambre-sync/src/membership_log.rs:1221`.
+  cleared, and the listing is not read again); `crates/ambre-sync/src/membership_log/log.rs:1221`.
 - **Rule:** `SYNC-322` (a present owner's erasure), against the storage of `SRV-347`.
 - **Path:** the attacker is an owner who later leaves or is removed. An honest owner who leaves
   triggers it too.
@@ -208,9 +208,9 @@ networks of its host (`W602`).
 
 ### W606 -- medium -- A revoke whose target row the relay omits signs no entry, rotates, and reports the removal done
 
-- **Where:** `crates/ambre-sync/src/sharing.rs:1056`-`:1103` (`removed.first()` is `None`, so
+- **Where:** `crates/ambre-sync/src/sharing/directory.rs:1056`-`:1103` (`removed.first()` is `None`, so
   `RemovalEntries::default()`, under the comment "No row for the member: the relay refuses the
-  removal itself"); the completion at `crates/ambre-sync/src/websocket.rs:1485`-`:1496`.
+  removal itself"); the completion at `crates/ambre-sync/src/websocket/socket.rs:1485`-`:1496`.
 - **Rule:** `SYNC-041` (the member removed opens nothing written after), `SYNC-126`.
 - **Path:** the attacker is the relay with the member to remove, Eve.
   1. Alice, an owner, revokes Eve. The relay serves the members without the row of Eve, and the
@@ -228,7 +228,7 @@ networks of its host (`W602`).
 
 ### W607 -- medium -- The guard on snapshot confirmers reads one direction of the binding
 
-- **Where:** `crates/ambre-sync/src/membership_log.rs:533`-`:545` (`Confirmers::admits` refuses a
+- **Where:** `crates/ambre-sync/src/membership_log/log.rs:533`-`:545` (`Confirmers::admits` refuses a
   confirmer whose binding the author signed, and nothing else).
 - **Rule:** `AUTHOR-034` is met as written. The closure of `W203` and of `N31` is not.
 - **Path:** the attacker is one editor, Mallory, under an honest relay.
@@ -328,8 +328,8 @@ networks of its host (`W602`).
 
 ### W612 -- low -- A light subscription takes its writers and its key from the relay
 
-- **Where:** `crates/ambre-sync/src/light.rs:285`-`:357`; `crates/ambre-sync/src/sharing.rs:2010`-`:2015`
-  (a listing with no footing walks from the served anchor); `crates/ambre-sync/src/websocket.rs:2231`.
+- **Where:** `crates/ambre-sync/src/light.rs:285`-`:357`; `crates/ambre-sync/src/sharing/directory.rs:2010`-`:2015`
+  (a listing with no footing walks from the served anchor); `crates/ambre-sync/src/websocket/socket.rs:2231`.
 - **Rule:** `RESID-032`, audit `P23`.
 - **Path:** the relay serves, for a channel never opened, a row wrapped under its own key and a log
   it signed. It then sends one update under an unknown key identifier, which starts the unchecked
@@ -339,7 +339,7 @@ networks of its host (`W602`).
 
 ### W613 -- low -- A departure signs after the log the relay serves
 
-- **Where:** `crates/ambre-sync/src/sharing.rs:1227`-`:1252`.
+- **Where:** `crates/ambre-sync/src/sharing/directory.rs:1227`-`:1252`.
 - **Rule:** `SYNC-266` and `SYNC-267` name four acts, and the departure is not among them.
 - **Path:** the relay serves a cut or forked log to the leaver, who signs its own removal at the
   head the relay chose, with the role the served row names.
@@ -467,11 +467,11 @@ Link key, receipts and erasures:
 
 Sync worker:
 
-- `crates/ambre-sync/src/updates.rs:871`, `:2430`: a 404 on the members read still opens a local
+- `crates/ambre-sync/src/updates/document.rs:871`, `:2430`: a 404 on the members read still opens a local
   owner copy for a document whose footing the session holds, when no catalogue pin names it.
 - `crates/ambre-logic/src/persistence.rs:583`-`:607`: the kept log is a plain row with no seal. A
   missing or unreadable row reads as a first open, in silence. `P43` stays open for those cases.
-- `crates/ambre-sync/src/auth.rs:572`-`:580`: a task that holds a clone of the Logic sink still
+- `crates/ambre-sync/src/auth/sign_in.rs:572`-`:580`: a task that holds a clone of the Logic sink still
   reaches the Logic thread after a sign-out. No key travels that way.
 
 Relay:
@@ -527,7 +527,7 @@ Blind pass of 2026-11-17:
 | `P41` | fixed | `ambre-server/src/error.rs:228`-`:281` (`FaultText`) |
 | `P42` | not verified | the cited call code changed; it is out of this scope |
 | `P43` | partly | a footing and a key identifier outlive the session; a first open, a lost row and the missing compare stay open |
-| `P44` | fixed | `ambre-crypto/src/hash.rs:46`-`:51`; `ambre-sync/src/sharing.rs:655`-`:665` |
+| `P44` | fixed | `ambre-crypto/src/hash.rs:46`-`:51`; `ambre-sync/src/sharing/directory.rs:655`-`:665` |
 | `P45` | fixed | `ambre-sync/src/documents.rs:278`-`:335`, `:413`-`:429` |
 | `P46` | partly | a revoke caps its member; a light subscription reads no cap, and `W606` signs no cap |
 | `P48` | fixed | `ambre-toile/src/logic/state/groups.rs:881`-`:905`; `TOILE-306` |
@@ -540,7 +540,7 @@ Blind pass of 2026-11-17:
 | `P55` | fixed | `ambre-server/src/middleware/rate_limit.rs:177`-`:192`; the setup route is gone |
 | `P56` | fixed | migration `20261119000200`; `ambre-server/src/routes/orgs.rs:441`-`:446` |
 | `P57` | fixed | `ambre-sync/src/key_vouch.rs:175`-`:188` |
-| `P58` | fixed | `ambre-sync/src/membership_log.rs:1506`-`:1513` |
+| `P58` | fixed | `ambre-sync/src/membership_log/log.rs:1506`-`:1513` |
 | `P59` | partly | the wrap binds its document and a domain; the additional data of an update, a snapshot and an ephemeral still carry no domain (`pipeline.rs:495`-`:499`) |
 | `P60` | partly | the credential lives 300 s (`ambre-sfu/src/turn.rs:21`); an open allocation outlives it, as the spec states |
 | `P63` | fixed | each label ends on the handle of the resolved user; `PRESENCE-017` |
@@ -567,10 +567,10 @@ First pass and passes A to D of 2026-11-19. The roadmap ticks each one; this tab
 | `W201` | partly | fixed with a footing; without one the listing walks from the served anchor (`W612`) |
 | `W202` | fixed | `ambre-sync/src/withheld.rs:182`-`:190`, `:246` |
 | `W203` | partly | the author-bound confirmer is refused; the reverse and the two-hop forms pass (`W607`) |
-| `W204` | fixed | `ambre-sync/src/auth.rs:566`-`:630`; one residue under Info |
-| `W205` | fixed | `ambre-sync/src/updates.rs:2156`-`:2158` |
-| `W206` | fixed | `ambre-sync/src/websocket.rs:213`-`:222`; `http.rs:836`-`:885` |
-| `W207` | fixed | `ambre-sync/src/updates.rs:83`-`:85` |
+| `W204` | fixed | `ambre-sync/src/auth/sign_in.rs:566`-`:630`; one residue under Info |
+| `W205` | fixed | `ambre-sync/src/updates/document.rs:2156`-`:2158` |
+| `W206` | fixed | `ambre-sync/src/websocket/socket.rs:213`-`:222`; `http.rs:836`-`:885` |
+| `W207` | fixed | `ambre-sync/src/updates/document.rs:83`-`:85` |
 | `W208` | partly | a 404 is refused for a pinned document alone; see Info |
 | `W209` | not verified | scripts and recipes this pass did not read |
 | `W300` to `W304` | fixed | `ambre-odt/src/read.rs:299`-`:303`, `:49`-`:79`; `ambre-pptx/src/read/mod.rs:108`; `ambre-prose-form/src/word_read.rs:431` |
@@ -642,10 +642,10 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W626 -- medium -- A renewal in flight at a sign-out writes the kept session back, seed included
 
-- **Where:** `crates/ambre-sync/src/kept.rs:219`-`:265` (`rotate_under` loads the record, awaits
+- **Where:** `crates/ambre-sync/src/kept/session.rs:219`-`:265` (`rotate_under` loads the record, awaits
   the relay, then writes the record with the new refresh token), `:510`-`:518` (the erase is
   queued, and marks nothing), `:758`-`:770` (a write with no key held draws a fresh key);
-  `crates/ambre-sync/src/auth.rs:636`-`:641` (the sign-out).
+  `crates/ambre-sync/src/auth/sign_in.rs:636`-`:641` (the sign-out).
 - **Rule:** `SRV-324` (a sign-out erases the kept session), `ZK-051`. The spec table of the kept
   session names the sign-out as the one act that ends access for a person at the device.
 - **Path:** no attacker is needed. A relay that delays its answer widens the window to 30 s.
@@ -668,9 +668,9 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W627 -- medium -- A snapshot is sealed under the current key while the edits it folds are held back from that key
 
-- **Where:** `crates/ambre-sync/src/updates.rs:2084`-`:2097` (`snapshot_upload` reads
+- **Where:** `crates/ambre-sync/src/updates/document.rs:2084`-`:2097` (`snapshot_upload` reads
   `sealing_key()` alone); `crates/ambre-sync/src/lib.rs:1390`-`:1396` (`sealing_key` reads the log
-  gate, not the debt); `crates/ambre-sync/src/websocket.rs:2004`-`:2006` (`SnapshotRequired` asks
+  gate, not the debt); `crates/ambre-sync/src/websocket/socket.rs:2004`-`:2006` (`SnapshotRequired` asks
   the Logic thread with no condition). The edit path and the presence path both test
   `rekey.owes()` and `head_watch.holds_edits()` (`updates.rs:2157`, the fix of `W205`).
 - **Rule:** `SYNC-041`, `SYNC-224`, `SYNC-274`. `SYNC-274` names presence, and no row names the
@@ -693,7 +693,7 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W628 -- medium -- A rotation that is tried again wraps the same new key for each member set it read
 
-- **Where:** `crates/ambre-sync/src/sharing.rs:1728` (the new key is drawn before the loop),
+- **Where:** `crates/ambre-sync/src/sharing/directory.rs:1728` (the new key is drawn before the loop),
   `:1762`-`:1768` (each try wraps it for the members of that read), `:1798` (a `MembersChanged`
   answer starts another try); the same shape in the channel rotation at `:1861` and `:1933`.
 - **Rule:** `SYNC-143` (build again from a fresh read), `SYNC-041`.
@@ -713,9 +713,9 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W629 -- low -- A presigned link is any address the relay names
 
-- **Where:** `crates/ambre-sync/src/http.rs:1436`-`:1450`, `:1550`-`:1569` (`fetch_bytes` takes the
+- **Where:** `crates/ambre-sync/src/http/rows.rs:1436`-`:1450`, `:1550`-`:1569` (`fetch_bytes` takes the
   link as served), `:914`-`:926` (no redirect, credentials or referrer mode is set);
-  `crates/ambre-sync/src/websocket.rs:2008`-`:2016`.
+  `crates/ambre-sync/src/websocket/socket.rs:2008`-`:2016`.
 - **Rule:** no row. `ZK-008` and `ZK-014` bind the relay side alone.
 - **Path:** the relay pushes `SnapshotAvailable` for an open document, then answers the download
   link with a loopback, intranet or third-party address. The worker fetches it from the network
@@ -727,10 +727,10 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W630 -- low -- Frames the relay pushes start work and state with no bound
 
-- **Where:** `crates/ambre-sync/src/websocket.rs:375`-`:402` (`ReplayStopped` adds a map entry and
-  a timer for any document identifier, held or not); `crates/ambre-sync/src/updates.rs:238`-`:278`
+- **Where:** `crates/ambre-sync/src/websocket/socket.rs:375`-`:402` (`ReplayStopped` adds a map entry and
+  a timer for any document identifier, held or not); `crates/ambre-sync/src/updates/document.rs:238`-`:278`
   (one fetch per announce, up to 128 MiB each, with no cap in flight);
-  `crates/ambre-sync/src/websocket.rs:2053`-`:2102` (a members read or a listing per frame).
+  `crates/ambre-sync/src/websocket/socket.rs:2053`-`:2102` (a members read or a listing per frame).
 - **Rule:** `SYNC-277` bounds one answer. No row bounds the answers in flight.
 - **Path:** the relay pushes frames with fresh identifiers, and the worker grows until it aborts.
 - **Impact:** the worker and its unsent edits are lost. A relay can refuse service anyway.
@@ -740,7 +740,7 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 #### W631 -- low -- Each log line of the worker leaves a mark and a measure that nothing clears
 
 - **Where:** `crates/ambre-sync/src/log.rs:40`-`:48` (no level gate in a release worker),
-  `:151`-`:157` (one mark and one measure per line); `crates/ambre-sync/src/http.rs:1241`-`:1253`
+  `:151`-`:157` (one mark and one measure per line); `crates/ambre-sync/src/http/rows.rs:1241`-`:1253`
   (an error text of the relay, up to the answer ceiling, goes into the line).
 - **Rule:** `SYNC-305` asks for the mark and the measure. No row bounds them.
 - **Path:** each update received adds two entries for the life of the worker. A relay speeds the
@@ -763,7 +763,7 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W633 -- low -- The relay names the snapshot identifier an author confirms and adopts
 
-- **Where:** `crates/ambre-sync/src/updates.rs:2291`-`:2292` (the blob seals the minted
+- **Where:** `crates/ambre-sync/src/updates/document.rs:2291`-`:2292` (the blob seals the minted
   identifier), `:2323`-`:2325` (the confirmation signs the identifier the relay answered).
 - **Rule:** `SYNC-258`, `SYNC-030`, `AUTHOR-031`.
 - **Path:** the relay answers the record of a snapshot with another identifier. The author signs a
@@ -774,7 +774,7 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### W634 -- low -- The relay sets the author clock to any value
 
-- **Where:** `crates/ambre-sync/src/updates.rs:1658`-`:1685`; `crates/ambre-sync/src/websocket.rs:2033`-`:2045`.
+- **Where:** `crates/ambre-sync/src/updates/document.rs:1658`-`:1685`; `crates/ambre-sync/src/websocket/socket.rs:2033`-`:2045`.
 - **Rule:** `SYNC-147`; `SYNC-306` reads the clock as the cap of a departure.
 - **Path:** the relay sends `ClockRefused` with an expected clock of its choice. A low value makes
   the author sign two frames at one clock. The largest value pins every later delta there.
@@ -794,15 +794,15 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 
 #### Info, step 1
 
-- `crates/ambre-sync/src/websocket.rs:2081`-`:2123`: a `DocumentRevoked` frame, or a refusal of
+- `crates/ambre-sync/src/websocket/socket.rs:2081`-`:2123`: a `DocumentRevoked` frame, or a refusal of
   the relay, drops the state of a document and tells the Logic thread that the user was removed,
   on the word of the relay alone. `SYNC-160` and `SYNC-167` ask for it. What the applications
   erase afterwards was not read.
-- `crates/ambre-sync/src/websocket.rs:1885`-`:1936`: `PeerLeft` and `SnapshotDropped` carry no
+- `crates/ambre-sync/src/websocket/socket.rs:1885`-`:1936`: `PeerLeft` and `SnapshotDropped` carry no
   signature, so the relay shows a member as gone, or makes a client finalize a segment again.
-- `crates/ambre-sync/src/auth.rs:1005`-`:1010`: a recovery compares the signing key of the words
+- `crates/ambre-sync/src/auth/sign_in.rs:1005`-`:1010`: a recovery compares the signing key of the words
   with the key the relay served, not with the key the session holds. No gain was found.
-- `crates/ambre-sync/src/auth.rs:316`, `:1175`-`:1179`: the account a first key store signs for
+- `crates/ambre-sync/src/auth/sign_in.rs:316`, `:1175`-`:1179`: the account a first key store signs for
   is the one the sign-in answer named. An unlock then adopts the account `/auth/me` names with
   no compare. Only a resume compares the two.
 - `crates/ambre-sync/src/settings.rs:39`-`:54`: on a device that kept no pointer, a relay that

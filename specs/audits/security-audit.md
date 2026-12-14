@@ -196,7 +196,7 @@ on a short TTL cache rather than trusting the subscription set indefinitely.
 ### H9 -- Unbounded zstd decompression on the peer-fed sync path (WASM OOM)
 
 **Crate:** `ambre-sync`
-**File:** `crates/ambre-sync/src/pipeline.rs:63-76`
+**File:** `crates/ambre-sync/src/pipeline/seal.rs:63-76`
 
 ```rust
 let mut decoder = ruzstd::decoding::StreamingDecoder::new(body)?;

@@ -35,7 +35,7 @@ Tree: `main` at `ed31f88`, read on 2026-11-19. Read-only: nothing was built, run
 
 ### W101 — high — A confirmation signs no byte of the snapshot it confirms
 
-**Where.** `crates/ambre-protocol/src/snapshot_confirm.rs:20-35` (`confirm_transcript`); `crates/ambre-sync/src/snapshot_trust.rs:80-100` (`confirmation_holds`) and `:56-60`; `crates/ambre-sync/src/pipeline.rs:947-956` (`SnapshotDraft::seal`).
+**Where.** `crates/ambre-protocol/src/snapshot_confirm.rs:20-35` (`confirm_transcript`); `crates/ambre-sync/src/snapshot_trust.rs:80-100` (`confirmation_holds`) and `:56-60`; `crates/ambre-sync/src/pipeline/seal.rs:947-956` (`SnapshotDraft::seal`).
 
 **Rule broken.** `AUTHOR-030` and `AUTHOR-031`, and the closure of audit `N31`. `ambre-spec-op-authorship.md` section 5 rejects "the relay's status alone" because "the relay and one writer would make a forged snapshot read as checked, and every cold open would adopt it". That pair of attackers still succeeds.
 
@@ -120,7 +120,7 @@ Either way, state the 64-bit margin in section 6 of the spec.
 
 ### W103 — info — The sealed Master Seed carries no layout or parameter version, and its additional data is a constant
 
-**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys/hierarchy.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
+**Where.** `crates/ambre-crypto/src/passphrase.rs:3-5` and `:21-23` (the claim); `crates/ambre-crypto/src/keys/hierarchy.rs:137-146` (`wrap_for_storage` writes `nonce || ciphertext`); `crates/ambre-protocol/src/master_rotation.rs:20-24` (`SealedSeed` holds the sealed seed and the salt alone); `crates/ambre-sync/src/auth/sign_in.rs:872` and `:907` (`Aad::of(b"ambre-master-seed")`).
 
 **Rule.** None today. The module states that "the salt and version travel with the stored key material", and `Argon2Cost::V1` says the lane count "can be raised without breaking existing accounts". No version is stored, and the seal binds none. A local-store row has a layout byte (`RowLayout`) and a sealed file binds its header; the seed has neither.
 

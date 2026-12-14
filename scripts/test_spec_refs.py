@@ -254,8 +254,8 @@ class CodePaths(unittest.TestCase):
 
     def test_a_path_is_seen(self):
         self.assertEqual(
-            [("crates/ambre-sync/src/pipeline.rs", False)],
-            cited("held in `crates/ambre-sync/src/pipeline.rs` today"),
+            [("crates/ambre-sync/src/pipeline/seal.rs", False)],
+            cited("held in `crates/ambre-sync/src/pipeline/seal.rs` today"),
         )
 
     def test_a_path_outside_backticks_is_not_a_citation(self):

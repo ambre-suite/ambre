@@ -2148,7 +2148,7 @@ ambre-sync | src/http/url.rs | crate::http::url | <Url<RoutePath> as From<String
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::Unreadable.reason | field | String	free-text	error message text
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::is() | ret | bool	generic	predicate
 ambre-sync | src/http/failure.rs | crate::http::failure | HttpError::is_conflict() | ret | bool	generic	predicate
-ambre-sync | src/http.rs | crate::http | MasterKeyResponse::setup_owed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/http/rows.rs | crate::http::rows | MasterKeyResponse::setup_owed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/transport.rs | crate::http::transport | Method::as_str() | ret | &'static str	free-text	the method word an HTTP error message names; the request takes gloo_net's own Method
 ambre-sync | src/http/url.rs | crate::http::url | QueryKey::as_str() | ret | &'static str	newtype-inner	the parameter name of a closed-set key, as the query string spells it
 ambre-sync | src/http/failure.rs | crate::http::failure | Reported::at(step) | param | &str	free-text	error message text
@@ -2166,58 +2166,58 @@ ambre-sync | src/lifecycle.rs | crate::lifecycle | Lifecycle::closed(jitter) | p
 ambre-sync | src/light.rs | crate::light | LightSubscription.replays | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/light.rs | crate::light | SyncState::count_light() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/light.rs | crate::light | resumes() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Held.present | field | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | LinkSigners::signs() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log.anchored | field | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held.present | field | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LinkSigners::signs() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log.anchored | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::allows() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::vouches() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::vouches() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | allowed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | proves() | ret | bool	generic	predicate: does the entry prove the head against the members a walk holds
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::proves_past() | ret | bool	generic	predicate: does a head past the log carry an entry an allowed member signed
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::extends() | ret | bool	generic	predicate: does the log pass through the head of an earlier log
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::proves_past() | ret | bool	generic	predicate: does a head past the log carry an entry an allowed member signed
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::extends() | ret | bool	generic	predicate: does the log pass through the head of an earlier log
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | allowed(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::allows(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::creates() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
-ambre-sync | src/membership_log.rs | crate::membership_log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | WriterSpan::covers() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Confirmers::admits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::grows_into() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | no_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | public_channel_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | no_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | public_channel_self_join() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | signed_by() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::holds() | ret | bool	generic	predicate: does the served log pass through the head
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::walked_through() | ret | bool	generic	predicate: does the valid walk pass through the head
-ambre-sync | src/membership_log.rs | crate::membership_log | SpaceWord::admits_joiner() | ret | bool	generic	predicate: does the space hold the joiner present under the keys the self-join names
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::holds() | ret | bool	generic	predicate: does the served log pass through the head
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::walked_through() | ret | bool	generic	predicate: does the valid walk pass through the head
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::admits_joiner() | ret | bool	generic	predicate: does the space hold the joiner present under the keys the self-join names
 ambre-sync | src/mock_relay.rs | crate::mock_relay | MockBlindRelay::handle_message() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | LINK_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | MAX_DECOMPRESS_RATIO | const | usize	math	a scalar multiplier: decompressed bytes allowed per compressed byte, a factor of the bomb bound
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | MAX_DECOMPRESS_RATIO | const | usize	math	a scalar multiplier: decompressed bytes allowed per compressed byte, a factor of the bomb bound
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | MEDIA_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | NAME_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | PipelineError::UnknownLayout.0 | field | u8	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | PipelineError::UnknownVersion.0 | field | u8	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | PipelineError::UnknownLayout.0 | field | u8	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | PipelineError::UnknownVersion.0 | field | u8	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/frame.rs | crate::pipeline::frame | SealedBlob.0 | field | Vec<u8>	newtype-inner	newtype field, constructor or accessor
 ambre-sync | src/pipeline/frame.rs | crate::pipeline::frame | SealedBlob::len() | ret | usize	newtype-inner	newtype field, constructor or accessor
 ambre-sync | src/pipeline/object.rs | crate::pipeline::object | check_layout(bytes) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | compress(data) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress(body) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress_zstd_bounded() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | decompress_zstd_bounded(body) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | OpenedPayload.0 | field | Vec<u8>	newtype-inner	the opened and decompressed plaintext, moved without a copy into the payload role its caller names
-ambre-sync | src/pipeline.rs | crate::pipeline | seal_payload(payload) | param | &[u8]	generic	generic byte/text API or codec
-ambre-sync | src/pipeline.rs | crate::pipeline | split_frame(body) | param | &[u8]	generic	generic byte/text API or codec: an update frame read in place before it is wiped
-ambre-sync | src/pipeline.rs | crate::pipeline | CompressionVersion::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | CompressionVersion::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | SummaryMarker::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | SummaryMarker::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
-ambre-sync | src/pipeline.rs | crate::pipeline | compress() | ret | (CompressionVersion,Vec<u8>)	generic	bytes of a codec: the plaintext body after its scheme
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame.0 | field | Vec<u8>	newtype-inner	UpdateFrame newtype: the framed update plaintext
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame::as_bytes() | ret | &[u8]	newtype-inner	UpdateFrame newtype, read by the seal
-ambre-sync | src/pipeline.rs | crate::pipeline | UpdateFrame::into_bytes() | ret | Vec<u8>	newtype-inner	UpdateFrame newtype, handed back to a fuzz target
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | compress(data) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress_zstd_bounded() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | decompress_zstd_bounded(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | OpenedPayload.0 | field | Vec<u8>	newtype-inner	the opened and decompressed plaintext, moved without a copy into the payload role its caller names
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_payload(payload) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | split_frame(body) | param | &[u8]	generic	generic byte/text API or codec: an update frame read in place before it is wiped
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | SummaryMarker::byte() | ret | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | SummaryMarker::from_byte(byte) | param | u8	newtype-inner	CompressionVersion/SummaryMarker byte codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | compress() | ret | (CompressionVersion,Vec<u8>)	generic	bytes of a codec: the plaintext body after its scheme
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame.0 | field | Vec<u8>	newtype-inner	UpdateFrame newtype: the framed update plaintext
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::as_bytes() | ret | &[u8]	newtype-inner	UpdateFrame newtype, read by the seal
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::into_bytes() | ret | Vec<u8>	newtype-inner	UpdateFrame newtype, handed back to a fuzz target
 ambre-sync | src/rekey.rs | crate::rekey | Rekey.refused | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::delta_refused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::hold() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -2229,9 +2229,9 @@ ambre-sync | src/rekey.rs | crate::rekey | Rekey::settled() | ret | bool	generic
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | SyncState::check_held_snapshot() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | SyncState::named_key_holds() | ret | Result<(),(OpenFailure,String)>	free-text	free text: message, label, name or report
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | SyncState::opened_from_members() | ret | Result<OpenedMembers,(OpenFailure,String)>	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
-ambre-sync | src/websocket.rs | crate::websocket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
@@ -3074,8 +3074,8 @@ ambre-server | src/secrets/seed.rs | crate::secrets::seed | SeedText.0 | field |
 ambre-server | src/secrets/seed.rs | crate::secrets::seed | SeedText::new(text) | param | String	newtype-inner	the JWT_SIGNING_SEED text the newtype wraps
 ambre-server | src/secrets/token.rs | crate::secrets::token | oidc_state_key(send) | param | impl FnOnce(&str)->R	generic	lends the Redis key of a sign-in state to the one Redis call that takes it (ARCH-049)
 ambre-server | src/secrets/token.rs | crate::secrets::token | refresh_key(send) | param | impl FnOnce(&str)->R	generic	lends the Redis key of a refresh token to the one Redis call that takes it (ARCH-049)
-ambre-sync | src/http.rs | crate::http | ShownTarget.0 | field | String	newtype-inner	the address an error shows, with no signed query
-ambre-sync | src/http.rs | crate::http | Target::open(send) | param | impl FnOnce(&str)->R	generic	lends the full address to the one foreign call that fetches it
+ambre-sync | src/http/rows.rs | crate::http::rows | ShownTarget.0 | field | String	newtype-inner	the address an error shows, with no signed query
+ambre-sync | src/http/rows.rs | crate::http::rows | Target::open(send) | param | impl FnOnce(&str)->R	generic	lends the full address to the one foreign call that fetches it
 ambre-sync | src/http/url.rs | crate::http::url | Url.text | field | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<K>::as_str() | ret | &str	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<K>::at(text) | param | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
@@ -3440,7 +3440,7 @@ ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::from_bytes(bytes) | para
 ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::new(text) | param | impl Into<String>	newtype-inner	Opaque newtype, a text the code carries and reads none of
 ambre-core | src/refused.rs | crate::refused | <Refused<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/refused.rs | crate::refused | Refused<K>::as_str() | ret | &str	generic	the refused text the error echoes
-ambre-sync | src/channels.rs | crate::channels | SyncState::space_on_its_way() | ret | bool	generic	predicate result: whether a space is open here and not on the relay yet
+ambre-sync | src/channels/open.rs | crate::channels::open | SyncState::space_on_its_way() | ret | bool	generic	predicate result: whether a space is open here and not on the relay yet
 ambre-prose-form | src/kinds.rs | crate::kinds | <CodeLang as Rule>::admit() | ret | Result<String,EmptyCodeLang>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose-form | src/kinds.rs | crate::kinds | <CodeLang as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-core | src/lang.rs | crate::lang | <LangTag as Rule>::admit() | ret | Result<String,NotALangTag>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -3790,10 +3790,10 @@ ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::named(name) | param |
 ambre-prose | src/message/mark.rs | crate::message::mark | <MarkRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | <LeaseClock as sqlx::Type>::compatible() | ret | bool	trait	the sqlx Type signature that define_flag! writes for the BOOLEAN column
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | REQUEST_NONCE | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
-ambre-sync | src/pipeline.rs | crate::pipeline | ObjectLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-sync | src/pipeline.rs | crate::pipeline | ObjectLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
-ambre-sync | src/pipeline.rs | crate::pipeline | update_signed() | ret | bool	generic	predicate: did the named author sign the update
-ambre-sync | src/pipeline.rs | crate::pipeline | ephemeral_signed() | ret | bool	generic	predicate: did the named sender sign the presence sample
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ObjectLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ObjectLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | update_signed() | ret | bool	generic	predicate: did the named author sign the update
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | ephemeral_signed() | ret | bool	generic	predicate: did the named sender sign the presence sample
 ambre-toile | src/logic/redacted.rs | crate::logic::redacted | ByteLen<'a>::new(document) | param | &'a str	newtype-inner	the document text the debug form wraps, its own representation
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <BoardKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <ConfigKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -4789,8 +4789,8 @@ ambre-server | src/metrics.rs | crate::metrics | RelayMetrics::exposition() | re
 ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	the path the axum router serves the scrape on
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -4987,9 +4987,9 @@ ambre-sync | src/log.rs | crate::log::console | performance_measure(name) | para
 ambre-sync | src/log.rs | crate::log::console | performance_measure(start) | param | &str	foreign-api	the name of the mark a measure starts at, as the browser takes it
 ambre-sync | src/log.rs | crate::log::console | style() | ret | &'static str	foreign-api	a CSS declaration that console.log alone reads
 ambre-sync | src/log.rs | crate::log::console | word() | ret | &'static str	free-text	the level word that opens a log line, for a person
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | key_held_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_delta() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_snapshot() | ret | bool	generic	predicate result
@@ -5000,7 +5000,7 @@ ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | Trusted::holds() | 
 ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | confirmation_admitted() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | absent_opens_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | start_past_cap() | ret | bool	generic	predicate result: whether a start blob folds a delta past a cap, selects no mode
-ambre-sync | src/websocket.rs | crate::websocket | frame_fits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/websocket/socket.rs | crate::websocket::socket | frame_fits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/documents.rs | crate::documents | NameAuthors::admits() | ret | bool	generic	predicate result
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit() | ret | Result<String,SiteError>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-toile | src/ui/embed.rs | crate::ui::embed | <SiteHost as ambre_core::Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -5188,10 +5188,10 @@ ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title(
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
-ambre-sync | src/membership_log.rs | crate::membership_log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
-ambre-sync | src/membership_log.rs | crate::membership_log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | LINK_DOMAIN | const | &[u8]	generic	domain-separation tag of the link receipt transcript
 ambre-sync | src/erasure.rs | crate::erasure | holds() | ret | bool	generic	predicate answer: whether a signature verifies, selects no mode

@@ -122,8 +122,9 @@ fn a_sink_is_named_in_the_file_that_makes_its_call_alone() {
         "crates/ambre-sync/src/lib.rs",
         "pub mod http;\npub fn elsewhere(s: &ambre_core::secret::Secret) { s.present_bearer(|_| ()) }\n",
     );
+    ws.file("crates/ambre-sync/src/http/mod.rs", "pub mod rows;\n");
     ws.file(
-        "crates/ambre-sync/src/http.rs",
+        "crates/ambre-sync/src/http/rows.rs",
         "pub fn send(s: &ambre_core::secret::Secret) { s.present_bearer(|_| ()) }\n",
     );
     ws.compile("ambre_core", "ambre-core", &[], Build::Shipped);
