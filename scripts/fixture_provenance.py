@@ -6,8 +6,8 @@ a DOCX, an xlsx. `ambre-spec-interop.md section 1.4` states where such a file
 may come from, and this gate holds the half a script can read. An input file is
 any file under a directory named `fixtures` inside `crates/`, except an
 `.expected` file and a generator script a provenance line names. A
-directory of Rust files alone beside a `fixtures.rs` is a Rust module, and
-the gate skips it. The gate fails
+directory of Rust files alone beside a `fixtures.rs`, or holding a
+`mod.rs`, is a Rust module, and the gate skips it. The gate fails
 on each of these:
 
 * an input file with no provenance line, or with more than one
@@ -279,10 +279,12 @@ def scan(third: str, authored: str) -> Tree:
     for directory in sorted((ROOT / "crates").glob("**/fixtures")):
         if not directory.is_dir() or "target" in directory.relative_to(ROOT).parts:
             continue
-        # A `fixtures.rs` beside a directory of Rust files alone makes it the
-        # folder of a Rust module (`ARCH-135`): code, and no input file of a
-        # converter test. An integration test `fixtures.rs` sits beside inputs.
-        if (directory.parent / "fixtures.rs").is_file() and all(
+        # A `fixtures.rs` beside a directory of Rust files alone, or a
+        # `mod.rs` inside one, makes it the folder of a Rust module
+        # (`ARCH-135`): code, and no input file of a converter test. An
+        # integration test `fixtures.rs` sits beside inputs.
+        module = (directory.parent / "fixtures.rs").is_file() or (directory / "mod.rs").is_file()
+        if module and all(
             f.suffix == ".rs" for f in directory.rglob("*") if f.is_file()
         ):
             continue
