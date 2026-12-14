@@ -257,7 +257,7 @@ const PAGE_CRATES: &[&str] = &[
 /// name under `src/` (`UI-THREAD-020`). They hold the views, the painters
 /// and the page elements. Read off the path, so a view a crate adds under one of
 /// them is read without anyone naming it here.
-pub const VIEW_MODULES: &[&str] = &["ui", "view", "render", "chrome"];
+pub const VIEW_MODULES: &[&str] = &["ui", "render", "chrome"];
 
 /// Whether a crate, as the compiler names it, is an application crate:
 /// `ambre_toile`.

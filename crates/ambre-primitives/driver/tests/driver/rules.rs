@@ -226,12 +226,12 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
     let ws = draw("kinetic");
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod view { pub mod scroll; }\n\
+        "pub mod ui { pub mod scroll; }\n\
          pub fn fade() -> ambre_draw::Fade { ambre_draw::Fade }\n\
          pub fn drag() -> ambre_draw::Step { ambre_draw::Step::dragged(1.0, 0.0) }\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view/scroll.rs",
+        "crates/ambre-prose/src/ui/scroll.rs",
         "pub struct ScrollStep(pub f64);\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\
@@ -246,8 +246,8 @@ fn a_kinetic_name_a_drag_step_and_an_offset_under_a_re_export_or_a_macro_are_ref
         &[
             "crates/ambre-prose/src/lib.rs:2: a kinetic model outside `kinetic.rs`: `Decay`",
             "crates/ambre-prose/src/lib.rs:3: a drag step built away",
-            "crates/ambre-prose/src/view/scroll.rs: the scroll setter `scroll_by` takes no model step",
-            "crates/ambre-prose/src/view/scroll.rs:5: an offset moved by a distance outside its setter",
+            "crates/ambre-prose/src/ui/scroll.rs: the scroll setter `scroll_by` takes no model step",
+            "crates/ambre-prose/src/ui/scroll.rs:5: an offset moved by a distance outside its setter",
         ],
     );
 }
@@ -259,10 +259,10 @@ fn a_setter_that_takes_the_model_step_under_a_rename_moves_its_offset() {
     let ws = draw("setter");
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod view { pub mod scroll; }\n",
+        "pub mod ui { pub mod scroll; }\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view/scroll.rs",
+        "crates/ambre-prose/src/ui/scroll.rs",
         "use ambre_draw::Step as Move;\n\
          pub struct View { scroll_y: f64 }\n\
          impl View {\n\

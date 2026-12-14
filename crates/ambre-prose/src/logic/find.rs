@@ -13,10 +13,9 @@ use ambre_core::index::Delta;
 use ambre_core::index::{Len, Pos, Span};
 use loro::TreeID;
 
-use crate::doc;
-use crate::events::{
-    FindMatch, FindOptions, ProseEvent, ProseOutcome, ProseRefusal, block_id, tree_id,
-};
+use crate::logic::document;
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
+use crate::message::{FindMatch, FindOptions, ProseEvent, ProseRefusal};
 
 use super::ProseState;
 
@@ -80,12 +79,12 @@ impl ProseState {
     /// Every match in the document, in block order: body blocks only
     /// (`PROSE-FEAT-033`, `PROSE-FEAT-150`).
     pub(super) fn find_all(&self, query: &FindQuery<FindOptions>) -> Vec<FindMatch> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         self.document_order()
             .into_iter()
-            .filter(|id| doc::block_type_of(&tree, id).is_some_and(|t| t.has_body()))
+            .filter(|id| document::block_type_of(&tree, id).is_some_and(|t| t.has_body()))
             .flat_map(|id| {
-                let text = doc::get_block_text(&self.doc, &id).to_string();
+                let text = document::get_block_text(&self.doc, &id).to_string();
                 match_offsets(&text, query)
                     .into_iter()
                     .map(move |range| FindMatch {
@@ -104,7 +103,7 @@ impl ProseState {
         let Some(query) = query else {
             return self.find_close();
         };
-        if query.options.pattern == crate::events::PatternKind::Regex {
+        if query.options.pattern == crate::message::PatternKind::Regex {
             return ProseOutcome::refused(ProseRefusal::FindRefused(FindRefusal::RegexUnbuilt));
         }
         let matches = self.find_all(&query);

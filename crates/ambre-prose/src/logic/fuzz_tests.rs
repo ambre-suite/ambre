@@ -1,5 +1,5 @@
 use super::*;
-use crate::interop::{IrListStyle, IrRun};
+use crate::logic::interop::{IrListStyle, IrRun};
 
 fn paragraph(text: &str) -> IrBlock {
     IrBlock::Paragraph {

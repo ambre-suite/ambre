@@ -2,8 +2,8 @@
 //! to them (`features/ambre-spec-prose-clipboard.md`).
 
 use super::payload::{checked, clip_value};
+use crate::logic::document::mark::{FORMATTING_KEYS, MarkRoot};
 use crate::logic::text::MarkedRun;
-use crate::mark::{FORMATTING_KEYS, MarkRoot};
 use crate::message::{BlockInit, DocChar, ListStyle};
 use ambre_core::index::Len;
 use ambre_prose_form::clip::{ClipBlock, ClipKind, ClipRun};

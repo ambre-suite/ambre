@@ -1,0 +1,102 @@
+//! The Prose document format: the containers, the keys, the schema version,
+//! and the reads and pure rules derived from the document
+//! (`ambre-spec-prose-schema.md`).
+//!
+//! Nothing here holds state. Every function takes a `LoroDoc`, one of its
+//! containers or a value read off them, and answers a value. The engine of [`crate::logic`] is therefore
+//! the one place a document is mutated (`PROSE-FEAT-005`).
+
+/// The anchors in a body: a footnote call and a cross reference.
+mod anchors;
+/// The header and footer configuration, and the text a band shows on one page.
+pub mod band;
+/// The comment threads as the view lists them.
+pub mod comment;
+/// The containers a read or a write opens, and the body key of a block.
+mod containers;
+/// The four text counts of the word count.
+pub mod count;
+/// The write errors and the refusal cause each one reads as.
+mod error;
+/// The container names and the keys of every register.
+mod keys;
+/// The links of the document as the view lists them.
+pub mod link;
+/// The inline mark registry: the expansion policy and the canonical value.
+pub mod mark;
+/// The footnotes as the view lists them, each one numbered or orphaned.
+pub mod note;
+/// The number in front of a heading, read from the document order.
+pub mod numbering;
+/// The page format and the document defaults.
+mod page;
+/// The pure rules of a picture: bounds, size, decode and cache.
+pub mod picture;
+/// The rewrite of two concurrent edits of one text.
+pub(crate) mod rebase;
+/// The persisted version register and the migration registry.
+pub mod schema;
+/// The built-in and paragraph styles, and the cascade that resolves the look of a run.
+pub mod style;
+/// The pending suggestions, read off their marks and entries.
+pub mod suggest;
+/// The column widths and the merged regions of a table.
+mod table;
+/// The entries of a table of contents, read off the headings and a layout.
+pub mod toc;
+/// The block reads, the nesting rules and the construction of blocks.
+mod tree;
+/// The typed reads of a field, and the reads of the document register.
+mod values;
+/// The stored record of a cross reference and the value it shows.
+pub mod xref;
+
+// The stored heading level lives with the intermediate form, which names it.
+pub(crate) use ambre_crdt::{FieldValues, Fields};
+pub use ambre_prose_form::StoredLevel;
+
+pub use anchors::CARRIER;
+pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
+pub use band::{Band, Bands, read_bands};
+pub(crate) use band::{BandAlign, is_aside, is_band, is_note};
+#[cfg(any(test, feature = "fixtures"))]
+pub(crate) use containers::root_map_read;
+pub use containers::{BodyKey, get_block_text, parse_body_key};
+pub(crate) use containers::{
+    annots, annots_read, blocks, blocks_read, map_at, meta, movable_list_at,
+};
+#[cfg(test)]
+pub(crate) use containers::{map_read, meta_read, root_map};
+pub(crate) use error::{RefusalCause, WriteError};
+#[cfg(test)]
+pub(crate) use keys::UNWRITTEN_ATTRS;
+pub(crate) use keys::{
+    AnnotKey, AnnotKind, AttrKey, BandKey, MetaKey, NodeKey, RegionKey, ReplyKey, Root, kind_of,
+};
+#[cfg(test)]
+pub(crate) use keys::{DefaultsKey, LineHeightKey, PageKey};
+pub use page::{DocDefaults, DocFonts, Orientation, PageFormat, read_defaults, read_page_format};
+pub(crate) use page::{
+    read_orientation, write_default_font, write_heading_font, write_whole_page_format,
+};
+pub use style::{BuiltInStyle, QUOTE_INDENT, is_built_in_style, read_paragraph_style};
+pub(crate) use style::{changed_paragraph_style, write_paragraph_style};
+pub use table::DEFAULT_COLUMN_WIDTH;
+#[cfg(test)]
+pub(crate) use table::merged_read;
+pub(crate) use table::{Region, col_widths, col_widths_read, regions};
+#[cfg(test)]
+pub(crate) use tree::is_hidden;
+pub use tree::{BlockRef, block_type_of, style_of};
+pub(crate) use tree::{Live, block_id, live, live_children, live_roots};
+pub(crate) use tree::{
+    TocSettings, attrs_at, attrs_read, children_of, create_block, grow_root, grown_empty_roots,
+    heading_level_of, hide_block, hiding, is_ancestor_of, list_style_of, nesting_allows, node_of,
+    roots, seed, toc_settings,
+};
+pub(crate) use values::{read_bool, read_i64, read_string};
+pub use values::{read_locale, read_title, read_updated_at};
+
+/// The format tests: keys, reads and writes over a live document.
+#[cfg(test)]
+mod tests;

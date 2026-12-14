@@ -1,6 +1,6 @@
 use super::*;
-use crate::events::BlockId;
 use crate::logic::tests::{arrive, arrive_decoded, hash_of, png, serve_decodes};
+use crate::message::BlockId;
 use crate::message::{PictureShown, ProseCommand};
 use ambre_core::{Px, Size};
 
@@ -35,7 +35,7 @@ fn with_picture(peer: u64, address: &Validated<ContentHash>) -> (ProseState, Blo
 
 fn record(state: &ProseState, block: BlockId) -> ImageRecord {
     state
-        .image_record(&crate::events::tree_id(block))
+        .image_record(&crate::logic::outcome::tree_id(block))
         .expect("a picture block")
 }
 
@@ -81,7 +81,7 @@ fn an_insertion_under_a_cell_or_a_list_item_is_refused_and_named() {
         crate::logic::tables::tests::document_with_table(ambre_core::PeerId::new(1), 1, 1);
     let cell = crate::logic::tables::tests::cell_at(&state, table, 0, 0);
     let outcome = state.handle_command(ProseCommand::InsertImage {
-        parent_id: Some(crate::events::block_id(cell)),
+        parent_id: Some(crate::logic::outcome::block_id(cell)),
         after_id: None,
         content_hash: hash_of('a'),
         alt: ambre_core::Validated::default(),
@@ -93,7 +93,7 @@ fn an_insertion_under_a_cell_or_a_list_item_is_refused_and_named() {
     state.handle_command(ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(first),
-        init: crate::events::BlockInit::ListItem {
+        init: crate::message::BlockInit::ListItem {
             style: crate::message::ListStyle::Bullet,
         },
         style_id: None,
@@ -261,7 +261,7 @@ fn a_text_lands_on_its_field_alone() {
         .root_blocks()
         .into_iter()
         .filter(|id| *id != image)
-        .find_map(|id| state.image_record(&crate::events::tree_id(id)))
+        .find_map(|id| state.image_record(&crate::logic::outcome::tree_id(id)))
         .expect("the other picture");
     assert_eq!(
         (untouched.alt.as_str(), untouched.caption.as_str()),
@@ -786,7 +786,7 @@ fn a_picture_past_the_export_cap_is_let_go() {
 /// worker without the location, the camera and the comment it held.
 #[test]
 fn a_picture_from_a_file_is_stored_without_its_metadata() {
-    use crate::picture::tests::{contains, jpeg_with_metadata};
+    use crate::logic::document::picture::tests::{contains, jpeg_with_metadata};
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     state.handle_command(ProseCommand::InsertImageFile {
         parent_id: None,

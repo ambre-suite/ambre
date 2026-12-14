@@ -1,9 +1,9 @@
 use super::*;
 
 /// A page of `width` by `height`, margins of `margin`, in millimetres.
-fn page(width: f32, height: f32, margin: f32) -> doc::PageFormat {
+fn page(width: f32, height: f32, margin: f32) -> document::PageFormat {
     use ambre_core::{Mm, PrintLength};
-    doc::PageFormat {
+    document::PageFormat {
         width: PrintLength::<Mm>::new(width),
         height: PrintLength::<Mm>::new(height),
         margin_top: PrintLength::<Mm>::new(margin),
@@ -25,7 +25,7 @@ fn a_page_write_sets_the_whole_format_and_one_undo_takes_it_back() {
         panic!("the page is laid out again");
     };
     let laid = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout")
         .layout
         .format;
@@ -49,8 +49,8 @@ fn a_page_with_no_room_for_text_is_refused_and_writes_nothing() {
         assert_eq!(state.page_format(), before);
     }
 }
-use crate::events::{BlockId, DateFieldFormat, Page, ProseCommand};
 use crate::message::DocChar;
+use crate::message::{BlockId, DateFieldFormat, Page, ProseCommand};
 use ambre_core::index::{Len, Span};
 use ambre_core::{Authored, Instant};
 use ambre_core::{Doc, Px};
@@ -58,14 +58,14 @@ use ambre_core::{Doc, Px};
 pub(crate) fn with_header() -> (ProseState, BlockId) {
     let mut state = ProseState::new().expect("a fresh document");
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header block");
     (state, header)
 }
 
 fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
-    let text = doc::get_block_text(state.document(), &crate::events::tree_id(*id));
+    let text = document::get_block_text(state.document(), &crate::logic::outcome::tree_id(*id));
     let mut found = Vec::new();
     for span in text.to_delta() {
         if let loro::TextDelta::Insert {
@@ -152,12 +152,12 @@ fn the_configuration_names_the_block_and_holds_no_text() {
         pos: Pos::<DocChar>::ZERO,
         text: "Secret title".to_owned(),
     });
-    let meta = doc::meta(state.document()).map().get_deep_value();
+    let meta = document::meta(state.document()).map().get_deep_value();
     let dump = format!("{meta:?}");
-    assert!(dump.contains(&crate::events::tree_id(header).to_string()));
-    assert!(dump.contains("enabled") && dump.contains(doc::BandKey::Block.as_str()));
+    assert!(dump.contains(&crate::logic::outcome::tree_id(header).to_string()));
+    assert!(dump.contains("enabled") && dump.contains(document::BandKey::Block.as_str()));
     assert!(!dump.contains("Secret title"));
-    let bands = doc::read_bands(state.document(), state.roots());
+    let bands = document::read_bands(state.document(), state.roots());
     assert_eq!(bands.header.align, Align::Left);
 }
 
@@ -165,17 +165,17 @@ fn the_configuration_names_the_block_and_holds_no_text() {
 fn showing_one_side_changes_that_side_alone() {
     let mut state = ProseState::new().expect("a fresh document");
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let before = state.bands();
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let after = state.bands();
     assert_eq!(after.header_shown, BandState::On);
     assert_eq!(after.footer_shown, before.footer_shown);
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::Off,
+        shown: crate::message::BandState::Off,
     });
     assert_eq!(state.bands().header_shown, BandState::Off);
     assert_eq!(state.bands().footer_shown, BandState::On);
@@ -190,11 +190,11 @@ fn hiding_a_side_keeps_its_text_for_when_it_returns() {
         text: "Kept".to_owned(),
     });
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::Off,
+        shown: crate::message::BandState::Off,
     });
     assert_eq!(state.text_of(&header).as_deref(), Some("Kept"));
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     assert_eq!(state.bands().header, Some(header));
     assert_eq!(state.text_of(&header).as_deref(), Some("Kept"));
@@ -204,7 +204,7 @@ fn hiding_a_side_keeps_its_text_for_when_it_returns() {
 fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
     let (mut state, _) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let first = state.bands().header_first.expect("minted with the side");
     state.handle_command(ProseCommand::InsertText {
@@ -214,7 +214,7 @@ fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
     });
     let before = state.bands();
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let on = state.bands();
     assert_eq!(on.first_page, FirstPage::OwnBands);
@@ -232,13 +232,15 @@ fn one_setting_governs_both_first_page_bands_and_touches_nothing_else() {
         (before.header_shown, before.footer_shown)
     );
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::SameAsRest,
+        first_page: crate::message::FirstPage::SameAsRest,
     });
     assert_eq!(state.text_of(&first).as_deref(), Some("Cover"));
-    let meta = doc::meta(state.document());
+    let meta = document::meta(state.document());
     // A key of `meta` looked for in a band register, so the raw map.
-    let per_side = doc::map_read(&meta, doc::MetaKey::Header)
-        .is_some_and(|map| map.get(doc::MetaKey::DifferentFirstPage.as_str()).is_some());
+    let per_side = document::map_read(&meta, document::MetaKey::Header).is_some_and(|map| {
+        map.get(document::MetaKey::DifferentFirstPage.as_str())
+            .is_some()
+    });
     assert!(!per_side, "the setting is the document's, not a side's");
 }
 
@@ -251,7 +253,7 @@ fn a_field_lands_in_the_target_block_as_one_marked_character() {
         text: "Page ".to_owned(),
     });
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let before = state.bands();
     state.handle_command(ProseCommand::InsertHeaderField {
@@ -346,7 +348,7 @@ fn typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole() {
 fn an_alignment_lands_on_the_band_named_and_on_no_other() {
     let (mut state, header) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     state.handle_command(ProseCommand::InsertText {
         block_id: header,
@@ -358,7 +360,7 @@ fn an_alignment_lands_on_the_band_named_and_on_no_other() {
         block_id: header,
         align: Align::Right,
     });
-    let bands = doc::read_bands(state.document(), state.roots());
+    let bands = document::read_bands(state.document(), state.roots());
     assert_eq!(bands.header.align, Align::Right);
     assert_eq!(bands.footer.align, Align::Left);
     assert_eq!(bands.header_first.align, Align::Left);
@@ -384,7 +386,7 @@ fn a_stamp_dates_this_peers_writes_and_never_undoes() {
     });
     assert!(stamped.update.is_some());
     assert_eq!(
-        doc::read_updated_at(state.document(), state.roots()),
+        document::read_updated_at(state.document(), state.roots()),
         Some(Instant::<Authored>::new(42))
     );
     let again = state.handle_command(ProseCommand::StampModified {
@@ -394,7 +396,7 @@ fn a_stamp_dates_this_peers_writes_and_never_undoes() {
     state.handle_command(ProseCommand::Undo);
     assert_eq!(state.text_of(&header).as_deref(), Some(""));
     assert_eq!(
-        doc::read_updated_at(state.document(), state.roots()),
+        document::read_updated_at(state.document(), state.roots()),
         Some(Instant::<Authored>::new(42))
     );
 }
@@ -421,7 +423,7 @@ fn send(from: &ProseOutcome, to: &mut ProseState) {
 fn two_peers_typing_in_one_band_converge_as_a_paragraph_would() {
     let (mut alice, mut bob) = two_peers();
     let shown = alice.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     send(&shown, &mut bob);
     let header = alice.bands().header.expect("the header");
@@ -448,7 +450,7 @@ fn two_peers_typing_in_one_band_converge_as_a_paragraph_would() {
 fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
     let (mut alice, mut bob) = two_peers();
     let shown = alice.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     send(&shown, &mut bob);
     let field = alice.handle_command(ProseCommand::InsertHeaderField {
@@ -461,15 +463,15 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
     send(&stamp, &mut bob);
-    let header = crate::events::tree_id(alice.bands().header.expect("the header"));
-    let seen_by_alice = crate::band::resolve(
+    let header = crate::logic::outcome::tree_id(alice.bands().header.expect("the header"));
+    let seen_by_alice = crate::logic::document::band::resolve(
         alice.document(),
         alice.roots(),
         &header,
         Pos::<Page>::ZERO,
         Len::<Page>::ONE,
     );
-    let seen_by_bob = crate::band::resolve(
+    let seen_by_bob = crate::logic::document::band::resolve(
         bob.document(),
         bob.roots(),
         &header,
@@ -491,10 +493,10 @@ fn the_date_is_drawn_in_the_document_language() {
     state.handle_command(ProseCommand::StampModified {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
-    let header = crate::events::tree_id(header);
+    let header = crate::logic::outcome::tree_id(header);
     // A new document carries no language, so the date takes the neutral
     // form rather than a fixed language (`LOCALE-013`).
-    let seeded = crate::band::resolve(
+    let seeded = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -502,8 +504,8 @@ fn the_date_is_drawn_in_the_document_language() {
         Len::<Page>::ONE,
     );
     assert_eq!(seeded, "2026-03-05");
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "en");
-    let english = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "en");
+    let english = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -511,8 +513,8 @@ fn the_date_is_drawn_in_the_document_language() {
         Len::<Page>::ONE,
     );
     assert_eq!(english, "March 5, 2026");
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "fr");
-    let french = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr");
+    let french = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -521,8 +523,8 @@ fn the_date_is_drawn_in_the_document_language() {
     );
     assert_eq!(french, "5 mars 2026");
     // A peer's malformed tag is no language, not French nor English.
-    let _ = doc::meta(state.document()).insert(doc::MetaKey::Locale, "fr_FR");
-    let unnamed = crate::band::resolve(
+    let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr_FR");
+    let unnamed = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -545,8 +547,8 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
     state.handle_command(ProseCommand::StampModified {
         now: Instant::<Authored>::new(1_772_712_000_000),
     });
-    let header = crate::events::tree_id(header);
-    let before = crate::doc::read_bands(state.document(), state.roots());
+    let header = crate::logic::outcome::tree_id(header);
+    let before = crate::logic::document::read_bands(state.document(), state.roots());
     let out = state.handle_command(ProseCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").unwrap(),
     });
@@ -557,7 +559,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
             .any(|e| matches!(e, ProseEvent::BandsUpdated { .. })),
         "the bands redraw"
     );
-    let drawn = crate::band::resolve(
+    let drawn = crate::logic::document::band::resolve(
         state.document(),
         state.roots(),
         &header,
@@ -566,7 +568,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
     );
     assert_eq!(drawn, "5 mars 2026");
     assert_eq!(
-        crate::doc::read_bands(state.document(), state.roots()),
+        crate::logic::document::read_bands(state.document(), state.roots()),
         before
     );
     let again = state.handle_command(ProseCommand::SetDocumentLocale {
@@ -593,15 +595,15 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
             pos,
         });
     }
-    let header = crate::events::tree_id(header);
+    let header = crate::logic::outcome::tree_id(header);
     let drawn: Vec<String> = (0..3)
         .map(|page| {
-            crate::band::resolve(
+            crate::logic::document::band::resolve(
                 state.document(),
                 state.roots(),
                 &header,
-                Pos::<crate::events::Page>::new(page),
-                Len::<crate::events::Page>::new(3),
+                Pos::<crate::message::Page>::new(page),
+                Len::<crate::message::Page>::new(3),
             )
         })
         .collect();
@@ -612,17 +614,17 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
 fn the_first_page_draws_its_own_bands_only_while_the_setting_is_on() {
     let (mut state, _) = with_header();
     state.handle_command(ProseCommand::SetFooterEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let set = state.bands();
-    let block = |band: Option<doc::Band>| band.and_then(|b| b.block).map(block_id);
+    let block = |band: Option<document::Band>| band.and_then(|b| b.block).map(block_id);
     let off = state.paginate(&[]).clone();
     for page in (0..2).map(Pos::<Page>::new) {
         let (header, footer) = off.bands_on_page(page);
         assert_eq!((block(header), block(footer)), (set.header, set.footer));
     }
     state.handle_command(ProseCommand::SetDifferentFirstPage {
-        first_page: crate::events::FirstPage::OwnBands,
+        first_page: crate::message::FirstPage::OwnBands,
     });
     let on = state.paginate(&[]).clone();
     let (header, footer) = on.bands_on_page(Pos::<Page>::new(0));
@@ -651,11 +653,11 @@ fn an_alignment_applies_on_every_page_its_band_is_drawn_on() {
 #[test]
 fn a_shown_band_is_measured_before_the_body_is_placed() {
     let mut state = ProseState::new().expect("a fresh document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let bare = state.paginate(&[]).clone();
     assert_eq!(bare.header_height, Px::<Doc>::new(0.0));
     state.handle_command(ProseCommand::SetHeaderEnabled {
-        shown: crate::events::BandState::On,
+        shown: crate::message::BandState::On,
     });
     let header = state.bands().header.expect("the header");
     state.handle_command(ProseCommand::InsertText {
@@ -671,15 +673,15 @@ fn a_shown_band_is_measured_before_the_body_is_placed() {
 #[test]
 fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
     let (mut state, header) = with_header();
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     state.handle_command(ProseCommand::InsertText {
         block_id: header,
         pos: Pos::<DocChar>::ZERO,
         text: "a very long header line ".repeat(400),
     });
     let layout = state.paginate(&[]).clone();
-    let cap = layout.content_height * crate::layout::geometry::BAND_SHARE;
+    let cap = layout.content_height * crate::logic::layout::geometry::BAND_SHARE;
     assert!((layout.header_height - cap).abs() < Px::<Doc>::new(0.01));
     assert!(layout.body_height() >= layout.content_height * 0.5);
-    assert_eq!(layout.page_count, Len::<crate::events::Page>::new(1));
+    assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
 }

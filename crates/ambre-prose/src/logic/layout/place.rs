@@ -1,0 +1,758 @@
+//! Placement: measured blocks laid onto pages
+//! (`features/ambre-spec-prose-pagination.md section 2`, pass 2).
+//!
+//! Placement is sequential and never revisits a page it has emitted
+//! (`PROSE-078`). A constraint it cannot meet is resolved by moving forward,
+//! and the constraint order of section 2 decides which one gives way.
+
+use crate::logic::layout::measure::{Block, BlockLine, TextMetrics};
+use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
+use crate::message::{BlockType, FootnoteCall, KeepTogether, KeepWithNext, Page};
+use ambre_core::id::{Footnote, Id};
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Doc, Ordinal, Px};
+use loro::TreeID;
+use std::sync::Arc;
+
+/// The lines a break leaves behind, and the lines it carries over
+/// (`PROSE-072`, `PROSE-073`).
+const MIN_LINES_AT_BREAK: Len<BlockLine> = Len::<BlockLine>::new(2);
+
+/// The band drawn once above the notes of a page, rule and gap together.
+pub const NOTE_SEPARATOR: Px<Doc> = Px::<Doc>::new(8.0);
+
+/// One footnote a block calls, as pass 0 numbered and measured it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NoteCall {
+    pub footnote_id: Id<Footnote>,
+    /// The block holding the note's text (`PROSE-FEAT-305`).
+    pub block_id: TreeID,
+    /// Counted before placement, from the calls in document order
+    /// (`PROSE-117`).
+    pub ordinal: Ordinal<FootnoteCall>,
+    /// The line of the block the call sits on: a table's row, a text's line.
+    pub line: Pos<BlockLine>,
+    /// The note's shaped text, or its number when that is taller.
+    pub height: Px<Doc>,
+}
+
+/// A footnote placed at the foot of a page (`PROSE-015`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FootnoteLayout {
+    pub footnote_id: Id<Footnote>,
+    /// The block holding the note's text, the caret's address in it.
+    pub block_id: TreeID,
+    pub ordinal: Ordinal<FootnoteCall>,
+    pub page: Pos<Page>,
+    pub height: Px<Doc>,
+    /// The top of the note from the top of `page`, in a flow, which draws it
+    /// under the block that calls it (`PROSE-UI-362`). `None` on a page,
+    /// whose foot stacks its notes (`PROSE-015`).
+    pub flow_top: Option<Px<Doc>>,
+}
+
+/// What one block costs, as pass 1 measured it.
+///
+/// Placement reads heights and flags alone: the text is already shaped and no
+/// glyph reaches this far.
+#[derive(Clone, Debug)]
+pub struct MeasuredBlock {
+    pub block_id: TreeID,
+    pub block_type: BlockType,
+    /// The content height, both margins excluded.
+    pub height: Px<Doc>,
+    pub space_before: Px<Doc>,
+    pub space_after: Px<Doc>,
+    pub keep_together: KeepTogether,
+    pub keep_with_next: KeepWithNext,
+    /// The line tops a split may be taken at (`PROSE-071`). Empty for a block
+    /// that has no line structure, which is a block that cannot split.
+    pub metrics: Option<TextMetrics>,
+    /// The notes this block calls, in the order of their calls.
+    pub notes: Vec<NoteCall>,
+    /// The text as it was shaped, for the view to draw. `None` for a block
+    /// that draws no text of its own: a rule, a break, an image, a table.
+    /// The Logic thread drops it once the block leaves the pages it holds
+    /// runs for (`PROSE-136`).
+    pub run: Option<ShapedRun>,
+    /// The length of the text as it was shaped, in code points. `None` for a
+    /// block that draws no text of its own. It outlives a dropped run, so a
+    /// block with a length and no run is one whose run waits to be shaped
+    /// again (`PROSE-137`).
+    pub text_len: Option<Len<RunChar>>,
+    /// The cells of a table, for the view to draw. `None` for any other block.
+    pub table: Option<Arc<TableShape>>,
+    /// The box and the texts of a picture, for the view to draw. `None` for
+    /// any other block.
+    pub picture: Option<Arc<crate::logic::layout::run::PictureShape>>,
+}
+
+/// Two measurements are equal when placement would treat them alike. The run
+/// is left out: text edited to the same lines moves no block, and a reflow
+/// must not replace the tail for it (`PROSE-083`).
+impl PartialEq for MeasuredBlock {
+    fn eq(&self, other: &Self) -> bool {
+        self.block_id == other.block_id
+            && self.block_type == other.block_type
+            && self.height == other.height
+            && self.space_before == other.space_before
+            && self.space_after == other.space_after
+            && self.keep_together == other.keep_together
+            && self.keep_with_next == other.keep_with_next
+            && self.metrics == other.metrics
+            && self.notes == other.notes
+    }
+}
+
+impl MeasuredBlock {
+    /// Whether this block may be cut at all.
+    ///
+    /// A heading and an image never split (`PROSE-013`, `PROSE-014`), and a
+    /// block with no line structure has no boundary to cut at (`PROSE-071`).
+    #[must_use]
+    pub fn splittable(&self) -> bool {
+        if matches!(
+            self.block_type,
+            BlockType::Heading | BlockType::Image | BlockType::PageBreak | BlockType::HRule
+        ) {
+            return false;
+        }
+        self.metrics
+            .as_ref()
+            .is_some_and(|metrics| metrics.line_count > Len::<BlockLine>::ONE)
+    }
+
+    /// The height the first `lines` lines take, or the whole block when it has
+    /// no line structure.
+    fn height_of_first(&self, lines: Len<BlockLine>) -> Px<Doc> {
+        match &self.metrics {
+            Some(metrics) => metrics.height_of_first(lines),
+            None => self.height,
+        }
+    }
+
+    /// How many whole lines fit in a height.
+    fn lines_fitting_in(&self, height: Px<Doc>) -> Len<BlockLine> {
+        match &self.metrics {
+            Some(metrics) => metrics.lines_fitting_in(height),
+            None if height >= self.height => Len::<BlockLine>::ONE,
+            None => Len::<BlockLine>::ZERO,
+        }
+    }
+
+    fn line_count(&self) -> Len<BlockLine> {
+        match &self.metrics {
+            Some(metrics) => metrics.line_count,
+            None => Len::<BlockLine>::ONE,
+        }
+    }
+}
+
+/// Where one block, or one fragment of it, sits.
+///
+/// A split block is one entry: `page_start` carries the first fragment, and
+/// each later page carries the next. The whole height of a split block is
+/// never in `height` (`PROSE-066`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlockLayout {
+    pub block_id: TreeID,
+    pub block_type: BlockType,
+    /// The height of the portion on `page_start` alone. In a flow, the
+    /// fragments hold the notes the block calls below its text, so the block
+    /// shows on each slice they reach (`PROSE-UI-362`).
+    pub height: Px<Doc>,
+    pub page_start: Pos<Page>,
+    pub y_in_page: Px<Doc>,
+    /// Index of the first line carried by each page after `page_start`.
+    pub split_points: Vec<Pos<BlockLine>>,
+    /// The height of each fragment after `page_start`, one per split point. A
+    /// continuation starts at y = 0 (`PROSE-018`) and carries no leading
+    /// margin (`PROSE-070`).
+    pub continuation_heights: Vec<Px<Doc>>,
+    /// Where each fragment after `page_start` starts in the block's run, one
+    /// per split point. Empty in a paged layout, where the line of the split
+    /// point decides it. A flow layout cuts a block at the edge of a slice,
+    /// inside a line or not, so the cut is a distance (`PROSE-UI-355`).
+    pub run_cuts: Vec<Px<Doc>>,
+    /// The notes this block calls, each on the page its calling line took.
+    pub notes: Vec<FootnoteLayout>,
+    /// The height the notes take at the foot of the block's last page once
+    /// this block is placed. Earlier blocks' notes on that page count too.
+    pub foot_height: Px<Doc>,
+}
+
+impl BlockLayout {
+    /// Whether the block is cut across pages: it carries a split point.
+    #[must_use]
+    pub fn is_split(&self) -> bool {
+        !self.split_points.is_empty()
+    }
+
+    /// The pages this block has a fragment on, `page_start` included.
+    #[must_use]
+    pub fn page_span(&self) -> Span<Page> {
+        self.page_start.through(self.last_page())
+    }
+
+    /// The last page this block has a fragment on.
+    #[must_use]
+    pub fn last_page(&self) -> Pos<Page> {
+        self.page_start + Len::<Page>::of(self.continuation_heights.len())
+    }
+
+    /// Whether a fragment of this block shows on a page.
+    #[must_use]
+    pub fn shows_on(&self, page: Pos<Page>) -> bool {
+        self.page_span().contains(page)
+    }
+}
+
+/// Every block placed, and the pages they took.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Placement {
+    pub blocks: Vec<BlockLayout>,
+    /// Always at least one: an empty document is one blank page
+    /// (`PROSE-011`).
+    pub page_count: Len<Page>,
+}
+
+impl Placement {
+    /// Every fragment visible on a page, continuations of split blocks
+    /// included.
+    pub fn blocks_on_page(&self, page: Pos<Page>) -> impl Iterator<Item = &BlockLayout> {
+        self.blocks.iter().filter(move |block| block.shows_on(page))
+    }
+}
+
+/// The cursor placement walks the document with.
+///
+/// It is the whole of the state placement carries forward. That is what lets
+/// a reflow resume at a block rather than at the first one (`PROSE-081`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Cursor {
+    pub(crate) page: Pos<Page>,
+    /// The next free y in the body area of the current page.
+    pub(crate) y: Px<Doc>,
+    /// The trailing margin of the block just placed, not yet spent
+    /// (`PROSE-069`).
+    pub(crate) pending_margin: Px<Doc>,
+    pub(crate) body_height: Px<Doc>,
+    /// The height the current page's notes hold at its foot, separator
+    /// included.
+    pub(crate) foot_height: Px<Doc>,
+}
+
+impl Cursor {
+    pub(crate) fn new(body_height: Px<Doc>) -> Self {
+        Self {
+            page: Pos::<Page>::ZERO,
+            y: Px::<Doc>::ZERO,
+            pending_margin: Px::<Doc>::ZERO,
+            body_height,
+            foot_height: Px::<Doc>::ZERO,
+        }
+    }
+
+    fn at_page_top(&self) -> bool {
+        self.y <= Px::<Doc>::ZERO
+    }
+
+    /// The gap before a block: the collapse of its leading margin against the
+    /// previous trailing one, dropped entirely at a page top (`PROSE-069`).
+    fn gap_before(&self, block: &MeasuredBlock) -> Px<Doc> {
+        if self.at_page_top() {
+            Px::<Doc>::ZERO
+        } else {
+            self.pending_margin.max(block.space_before)
+        }
+    }
+
+    /// What is left on this page once the gap and the notes are spent.
+    fn room_after_gap(&self, block: &MeasuredBlock) -> Px<Doc> {
+        self.body_height - self.foot_height - self.y - self.gap_before(block)
+    }
+
+    /// The height `notes` would add to this page's foot, the separator
+    /// counted when they are the page's first.
+    fn foot_cost<'a>(&self, notes: impl Iterator<Item = &'a NoteCall>) -> Px<Doc> {
+        let height: Px<Doc> = notes.map(|note| note.height).sum();
+        if height > Px::<Doc>::ZERO && self.foot_height <= Px::<Doc>::ZERO {
+            height + NOTE_SEPARATOR
+        } else {
+            height
+        }
+    }
+
+    /// Reserve `notes` at this page's foot (`PROSE-015`).
+    fn reserve<'a>(
+        &mut self,
+        notes: impl Iterator<Item = &'a NoteCall> + Clone,
+        out: &mut Vec<FootnoteLayout>,
+    ) {
+        self.foot_height += self.foot_cost(notes.clone());
+        out.extend(notes.map(|note| FootnoteLayout {
+            footnote_id: note.footnote_id,
+            block_id: note.block_id,
+            ordinal: note.ordinal,
+            page: self.page,
+            height: note.height,
+            flow_top: None,
+        }));
+    }
+
+    fn open_new_page(&mut self) {
+        self.page = self.page.next();
+        self.y = Px::<Doc>::ZERO;
+        self.pending_margin = Px::<Doc>::ZERO;
+        self.foot_height = Px::<Doc>::ZERO;
+    }
+}
+
+/// Lay measured blocks onto pages.
+///
+/// `body_height` is what the two bands left, which the page box already
+/// capped (`PROSE-016`). It is treated as positive. A body of zero would take
+/// no block at all, so one line is forced onto each page rather than looping
+/// (`PROSE-017`).
+#[must_use]
+pub fn place(blocks: &[MeasuredBlock], body_height: Px<Doc>) -> Placement {
+    let mut cursor = Cursor::new(body_height.max(Px::<Doc>::ZERO));
+    let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
+    place_tail(blocks, Pos::<Block>::ZERO, &mut cursor, &mut placed);
+    Placement {
+        blocks: placed,
+        page_count: Len::<Page>::through(cursor.page),
+    }
+}
+
+/// Place the blocks from `from` onward, carrying the cursor forward.
+///
+/// The one loop of pass 2. A full placement enters it at zero, a reflow at the
+/// first block whose measurement moved (`PROSE-081`).
+pub(crate) fn place_tail(
+    blocks: &[MeasuredBlock],
+    from: Pos<Block>,
+    cursor: &mut Cursor,
+    placed: &mut Vec<BlockLayout>,
+) {
+    place_tail_until(blocks, from, cursor, placed, |_, _| false);
+}
+
+/// Place from `from` onward, stopping before the first block `stop` accepts.
+///
+/// The index it stops at is returned, and `None` when it placed the whole
+/// tail. A reflow stops where the cursor rejoins what it was, because from
+/// there the rest of the layout is what it already is (`PROSE-100`).
+pub(crate) fn place_tail_until(
+    blocks: &[MeasuredBlock],
+    from: Pos<Block>,
+    cursor: &mut Cursor,
+    placed: &mut Vec<BlockLayout>,
+    stop: impl Fn(Pos<Block>, &Cursor) -> bool,
+) -> Option<Pos<Block>> {
+    for (at, block) in blocks.iter().enumerate().skip(from.to_usize()) {
+        let index = Pos::<Block>::from_usize(at);
+        if index > from && stop(index, cursor) {
+            return Some(index);
+        }
+        if block.block_type == BlockType::PageBreak {
+            // A manual break is never relaxed (`PROSE-012`). It emits a
+            // zero-height entry so a reader can still find it on its page.
+            placed.push(zero_height_at(block, cursor));
+            cursor.open_new_page();
+            continue;
+        }
+        let successor = blocks.get(at + 1);
+        place_one(block, successor, cursor, placed);
+    }
+    None
+}
+
+/// The cursor a block leaves behind, read back from where it was placed.
+///
+/// It mirrors what `emit_whole`, `split` and the manual break write, and a
+/// property confronts it with the cursor placement actually carried.
+#[must_use]
+pub(crate) fn cursor_after(
+    entry: &BlockLayout,
+    block: &MeasuredBlock,
+    body_height: Px<Doc>,
+) -> Cursor {
+    if entry.block_type == BlockType::PageBreak {
+        let mut cursor = Cursor::new(body_height);
+        cursor.page = entry.page_start.next();
+        return cursor;
+    }
+    let last_page = entry.last_page();
+    let y = match entry.continuation_heights.last() {
+        Some(height) => *height,
+        None => entry.y_in_page + entry.height,
+    };
+    Cursor {
+        page: last_page,
+        y,
+        pending_margin: block.space_after,
+        body_height,
+        foot_height: entry.foot_height,
+    }
+}
+
+/// Place one block, opening pages and splitting it as the constraint order
+/// allows.
+fn place_one(
+    block: &MeasuredBlock,
+    successor: Option<&MeasuredBlock>,
+    cursor: &mut Cursor,
+    placed: &mut Vec<BlockLayout>,
+) {
+    let room = cursor.room_after_gap(block);
+    if block.height + cursor.foot_cost(block.notes.iter()) <= room {
+        if moves_to_keep_with_successor(block, successor, room, cursor) {
+            cursor.open_new_page();
+        }
+        emit_whole(block, cursor, placed);
+        return;
+    }
+    // It does not fit. A block a whole page holds moves rather than splits
+    // (`PROSE-075`), and so does one that may not be cut at all. Its notes
+    // move with it.
+    let whole = block.height + Cursor::new(Px::<Doc>::ZERO).foot_cost(block.notes.iter());
+    let whole_page_holds_it = whole <= cursor.body_height;
+    let together = block.keep_together == KeepTogether::Together;
+    if (whole_page_holds_it || together || !block.splittable()) && !cursor.at_page_top() {
+        cursor.open_new_page();
+        // On a fresh page it is placed whether or not it fits: the page it
+        // would move to is no larger (`PROSE-017`).
+        if whole <= cursor.body_height || !block.splittable() {
+            emit_whole(block, cursor, placed);
+            return;
+        }
+    }
+    if !block.splittable() {
+        emit_whole(block, cursor, placed);
+        return;
+    }
+    // A cut that would leave fewer than two lines behind is not taken here:
+    // the block starts on the next page instead (`PROSE-072`). On a fresh page
+    // there is nowhere further to go, and the rule gives way (`PROSE-017`).
+    let room = cursor.room_after_gap(block);
+    let wanted = MIN_LINES_AT_BREAK.min(block.line_count());
+    if lines_fitting_from(block, room, Pos::<BlockLine>::ZERO) < wanted && !cursor.at_page_top() {
+        cursor.open_new_page();
+    }
+    split(block, cursor, placed);
+}
+
+/// Whether a heading, or a block that asks to stay with its successor, moves
+/// to the next page (`PROSE-074`).
+///
+/// It moves when what follows it cannot place two lines under it. A block
+/// already at a page top never moves: the next page is no roomier, and moving
+/// would not terminate.
+fn moves_to_keep_with_successor(
+    block: &MeasuredBlock,
+    successor: Option<&MeasuredBlock>,
+    room: Px<Doc>,
+    cursor: &Cursor,
+) -> bool {
+    if cursor.at_page_top() {
+        return false;
+    }
+    if !(block.keep_with_next == KeepWithNext::WithNext || block.block_type == BlockType::Heading) {
+        return false;
+    }
+    let Some(next) = successor else {
+        return false;
+    };
+    if next.block_type == BlockType::PageBreak {
+        return false;
+    }
+    let after_block = room - block.height - next.space_before.max(block.space_after);
+    let wanted = next.line_count().min(MIN_LINES_AT_BREAK);
+    next.height_of_first(wanted) > after_block
+}
+
+/// Emit a block whole on the current page, and move the cursor past it.
+fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayout>) {
+    let gap = cursor.gap_before(block);
+    let y = cursor.y + gap;
+    let mut notes = Vec::with_capacity(block.notes.len());
+    cursor.reserve(block.notes.iter(), &mut notes);
+    placed.push(BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: block.height,
+        page_start: cursor.page,
+        y_in_page: y,
+        split_points: Vec::new(),
+        continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
+        notes,
+        foot_height: cursor.foot_height,
+    });
+    cursor.y = y + block.height;
+    cursor.pending_margin = block.space_after;
+}
+
+/// Cut a block across pages, at a line and never inside one (`PROSE-071`).
+///
+/// Each page takes as many whole lines as it holds. Two are kept on either
+/// side of the break, where the block has the lines to spare (`PROSE-072`,
+/// `PROSE-073`). A page that cannot hold two lines takes one, which is what
+/// makes the walk terminate (`PROSE-017`).
+fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayout>) {
+    let total_lines = block.line_count();
+    let gap = cursor.gap_before(block);
+    let first_y = cursor.y + gap;
+    let page_start = cursor.page;
+    let mut notes = Vec::with_capacity(block.notes.len());
+    let mut taken = Pos::<BlockLine>::ZERO
+        + fragment(block, cursor, first_y, Pos::<BlockLine>::ZERO, &mut notes);
+    let mut split_points = Vec::new();
+    let mut continuation_heights = Vec::new();
+    let first_height = height_between(block, Pos::<BlockLine>::ZERO, taken);
+    while taken < total_lines.as_end() {
+        cursor.open_new_page();
+        let next = fragment(block, cursor, Px::<Doc>::ZERO, taken, &mut notes);
+        split_points.push(taken);
+        continuation_heights.push(height_between(block, taken, taken + next));
+        taken += next;
+    }
+    cursor.y = if split_points.is_empty() {
+        first_y + first_height
+    } else {
+        continuation_heights
+            .last()
+            .copied()
+            .unwrap_or(Px::<Doc>::ZERO)
+    };
+    cursor.pending_margin = block.space_after;
+    placed.push(BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: first_height,
+        page_start,
+        y_in_page: first_y,
+        split_points,
+        continuation_heights,
+        run_cuts: Vec::new(),
+        notes,
+        foot_height: cursor.foot_height,
+    });
+}
+
+/// The lines one fragment takes from `from`, at `y` on the cursor's page, and
+/// the notes those lines call reserved on that page (`PROSE-015`).
+///
+/// The fragment is first cut to the room the page's foot leaves. When its own
+/// notes do not fit beside it, it is cut again to the room they leave. The
+/// second cut calls no more notes than the first, so it fits.
+fn fragment(
+    block: &MeasuredBlock,
+    cursor: &mut Cursor,
+    y: Px<Doc>,
+    from: Pos<BlockLine>,
+    notes: &mut Vec<FootnoteLayout>,
+) -> Len<BlockLine> {
+    let total = block.line_count();
+    let room = cursor.body_height - cursor.foot_height - y;
+    let calls = |lines: Len<BlockLine>| {
+        block
+            .notes
+            .iter()
+            .filter(move |note| note.line >= from && note.line < from + lines)
+    };
+    let mut lines = lines_for(block, room, from, total);
+    let cost = cursor.foot_cost(calls(lines));
+    if height_between(block, from, from + lines) + cost > room {
+        lines = lines_for(block, room - cost, from, total);
+    }
+    cursor.reserve(calls(lines), notes);
+    lines
+}
+
+/// How many lines one fragment takes, starting at `from`.
+///
+/// It is what the height holds, trimmed so the far side of the cut is not left
+/// with a single line (`PROSE-073`). A fragment is never empty: a zero would
+/// place no line on a fresh page and the walk would not terminate
+/// (`PROSE-017`).
+fn lines_for(
+    block: &MeasuredBlock,
+    height: Px<Doc>,
+    from: Pos<BlockLine>,
+    total: Len<BlockLine>,
+) -> Len<BlockLine> {
+    let remaining = total.saturating_sub(from.len_from(Pos::ZERO));
+    let fitting = lines_fitting_from(block, height, from).min(remaining);
+    if fitting >= remaining {
+        return remaining;
+    }
+    // Two lines must survive on the far side of the cut (`PROSE-073`). The
+    // fragment only ever shrinks to honour it, never grows past what the page
+    // holds.
+    let carried = remaining.saturating_sub(fitting);
+    let trimmed = if carried < MIN_LINES_AT_BREAK {
+        fitting.saturating_sub(MIN_LINES_AT_BREAK.saturating_sub(carried))
+    } else {
+        fitting
+    };
+    trimmed.clamp(Len::<BlockLine>::ONE, remaining)
+}
+
+/// How many lines fit in a height, counting from line `from`.
+fn lines_fitting_from(
+    block: &MeasuredBlock,
+    height: Px<Doc>,
+    from: Pos<BlockLine>,
+) -> Len<BlockLine> {
+    let offset = block.height_of_first(from.len_from(Pos::ZERO));
+    block
+        .lines_fitting_in(height + offset)
+        .saturating_sub(from.len_from(Pos::ZERO))
+}
+
+/// The height of the lines in `from..to`.
+fn height_between(block: &MeasuredBlock, from: Pos<BlockLine>, to: Pos<BlockLine>) -> Px<Doc> {
+    (block.height_of_first(to.len_from(Pos::ZERO))
+        - block.height_of_first(from.len_from(Pos::ZERO)))
+    .max(Px::<Doc>::ZERO)
+}
+
+/// The zero-height entry a manual break leaves on its page (`PROSE-012`).
+fn zero_height_at(block: &MeasuredBlock, cursor: &Cursor) -> BlockLayout {
+    BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: Px::<Doc>::ZERO,
+        page_start: cursor.page,
+        y_in_page: cursor.y,
+        split_points: Vec::new(),
+        continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
+        notes: Vec::new(),
+        foot_height: cursor.foot_height,
+    }
+}
+
+/// Lay measured blocks down one continuous column, cut into slices of
+/// `slice` (`PROSE-UI-355`).
+///
+/// A reflow has no page. Each block sits under the one before it, at the
+/// collapse of their two margins, and no block moves to a later slice. The
+/// slices exist for the window the view asks for (`PROSE-125`). So a cut
+/// falls at the edge of a slice, inside a line or not.
+///
+/// The view draws the slices edge to edge, which joins the two halves of the
+/// line. `pad` is
+/// the paper above the first block and below the last. A reflow has no foot:
+/// the notes a block calls follow it below a separator, and the next block
+/// follows them (`PROSE-UI-362`).
+#[must_use]
+pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement {
+    let slice = slice.max(Px::<Doc>::new(1.0));
+    let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
+    let mut y = pad;
+    let mut pending: Option<Px<Doc>> = None;
+    for block in blocks {
+        let height = if block.block_type == BlockType::PageBreak {
+            // A manual break is a print rule: the flow keeps its entry, so
+            // a reader still finds it, and takes no room for it.
+            Px::<Doc>::ZERO
+        } else {
+            block.height
+        };
+        let top = y + pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before));
+        let notes = flowed_notes(block, top + height, slice);
+        let foot = if notes.is_empty() {
+            Px::<Doc>::ZERO
+        } else {
+            NOTE_SEPARATOR + notes.iter().map(|note| note.height).sum()
+        };
+        let mut entry = flowed(block, top, height + foot, slice);
+        entry.notes = notes;
+        placed.push(entry);
+        y = top + height + foot;
+        if block.block_type != BlockType::PageBreak {
+            pending = Some(block.space_after);
+        }
+    }
+    let end = y + pad;
+    Placement {
+        blocks: placed,
+        page_count: Len::<Page>::through(slice_of(end - Px::<Doc>::new(0.5), slice)),
+    }
+}
+
+/// The notes `block` calls, one under the other, below a separator that
+/// starts at `bottom` down the flow (`PROSE-UI-362`). Each takes the slice its
+/// top falls on, and a note the edge of a slice cuts shows on both.
+fn flowed_notes(block: &MeasuredBlock, bottom: Px<Doc>, slice: Px<Doc>) -> Vec<FootnoteLayout> {
+    let mut top = bottom + NOTE_SEPARATOR;
+    block
+        .notes
+        .iter()
+        .map(|note| {
+            let page = slice_of(top, slice);
+            let placed = FootnoteLayout {
+                footnote_id: note.footnote_id,
+                block_id: note.block_id,
+                ordinal: note.ordinal,
+                page,
+                height: note.height,
+                flow_top: Some(top - slice * page.get() as f32),
+            };
+            top += note.height;
+            placed
+        })
+        .collect()
+}
+
+/// The slice a distance down the flow falls on.
+fn slice_of(y: Px<Doc>, slice: Px<Doc>) -> Pos<Page> {
+    // Not negative, and floored: a slice index, saturated past `u32::MAX`.
+    let index = (y.get().max(0.0) / slice.get()).floor();
+    Pos::<Page>::new(index as u32)
+}
+
+/// One block of a flow, from `top` down the column, cut at the edge of each
+/// slice it crosses.
+fn flowed(block: &MeasuredBlock, top: Px<Doc>, height: Px<Doc>, slice: Px<Doc>) -> BlockLayout {
+    let page_start = slice_of(top, slice);
+    let start = slice * page_start.get() as f32;
+    let bottom = top + height;
+    let mut split_points = Vec::new();
+    let mut continuation_heights = Vec::new();
+    let mut run_cuts = Vec::new();
+    let mut edge = start + slice;
+    while edge < bottom {
+        let cut = edge - top;
+        run_cuts.push(cut);
+        split_points.push(Pos::<BlockLine>::ZERO + block.lines_fitting_in(cut));
+        continuation_heights.push((bottom - edge).min(slice));
+        edge += slice;
+    }
+    BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: (bottom.min(start + slice) - top).max(Px::<Doc>::ZERO),
+        page_start,
+        y_in_page: top - start,
+        split_points,
+        continuation_heights,
+        run_cuts,
+        notes: Vec::new(),
+        foot_height: Px::<Doc>::ZERO,
+    }
+}
+
+/// The unit tests of the `place` module.
+#[cfg(test)]
+#[path = "place_tests.rs"]
+mod tests;
+
+/// The `properties` tests of the `place` module.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "place_properties_tests.rs"]
+mod properties;

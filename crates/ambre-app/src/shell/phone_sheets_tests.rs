@@ -682,7 +682,7 @@ async fn the_open_sheet_takes_the_focus_off_the_page() {
 #[wasm_bindgen_test]
 async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
     use super::prose_phone::HEIGHT;
-    use ambre_prose::view::toolbar::ToolbarState;
+    use ambre_prose::ui::toolbar::ToolbarState;
     let selection_y = 120.0_f32;
     let (frame, inner) = styled_frame(370);
     let signals = ambre_prose::chrome::ProseSignals::new();
