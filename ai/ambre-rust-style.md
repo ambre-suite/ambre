@@ -251,6 +251,8 @@
     the module itself carries the detail, and never repeats that line.
   * A production file holds at most 800 lines outside its test modules. A unit that must be read
     whole states why on a line `// layout-exception: <reason>`.
+  * A module with children is `foo/mod.rs` plus its child files, never a `foo.rs` beside a `foo/`
+    folder. One shape for every module, and its index sits in its folder.
   * Tests live in a sibling file: `#[cfg(test)] #[path = "x_tests.rs"] mod tests;`. The module path
     stays `x::tests`, so the contract rows that cite a test keep their path.
   * A field or a method a sibling file reads is `pub(super)`, never `pub(crate)`. Below a module of

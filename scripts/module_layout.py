@@ -4,14 +4,16 @@
 A reader, a person or a model, descends the module tree from `lib.rs` and
 opens only the file it needs. So each `lib.rs` and `mod.rs` is a table of
 contents and nothing else, and no production file grows past what one read
-takes in. Three rules:
+takes in. Four rules:
 
 * a `lib.rs` or a `mod.rs` declares and holds nothing: a `mod`, a `use`, an
   `extern crate`, an attribute and a comment, and no other item;
 * each `mod` it declares carries one `///` line, its purpose;
 * a production file holds at most `BUDGET` lines outside its test modules,
   unless a line `// layout-exception: <reason>` in it states why the unit
-  stays whole.
+  stays whole;
+* a module with children is a `foo/mod.rs`, never a `foo.rs` beside a `foo/`
+  folder, so a module has one shape and its index sits inside its folder.
 
 A crate listed in `HELD` fails the run on a breach. Every other crate is
 reported and passes, until its conversion lands and the change adds it."""
@@ -170,6 +172,17 @@ def declaration_breaches(path: Path) -> list[str]:
     return found
 
 
+def hybrid_breach(path: Path) -> str | None:
+    """The breach of a `foo.rs` that sits beside a `foo/` folder of modules."""
+    if path.name in ("lib.rs", "main.rs", "mod.rs"):
+        return None
+    folder = path.with_suffix("")
+    if not folder.is_dir() or not any(folder.glob("*.rs")):
+        return None
+    rel = path.relative_to(ROOT)
+    return f"{rel}: sits beside the folder {folder.name}/; move it to {folder.name}/mod.rs"
+
+
 def production_lines(text: str) -> int:
     """The lines of `text` outside its `#[cfg(test)]` modules."""
     lines = text.splitlines()
@@ -216,9 +229,9 @@ def breaches() -> dict[str, list[str]]:
         crate = crate_of(path)
         if path.name in ("lib.rs", "mod.rs"):
             found.setdefault(crate, []).extend(declaration_breaches(path))
-        breach = budget_breach(path)
-        if breach:
-            found.setdefault(crate, []).append(breach)
+        for breach in (budget_breach(path), hybrid_breach(path)):
+            if breach:
+                found.setdefault(crate, []).append(breach)
     return {crate: items for crate, items in found.items() if items}
 
 

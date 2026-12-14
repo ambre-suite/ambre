@@ -96,6 +96,18 @@ class ModuleLayout(unittest.TestCase):
         body = "fn t() {}\n" * 900
         self.assertEqual(self.run_on({"crates/ambre-demo/src/state_tests.rs": body}), {})
 
+    def test_a_file_beside_its_folder_of_modules_is_refused(self):
+        found = self.run_on(
+            {"crates/ambre-demo/src/state.rs": "fn f() {}\n", "crates/ambre-demo/src/state/part.rs": "fn g() {}\n"}
+        )
+        self.assertIn("move it to state/mod.rs", found["ambre-demo"][0])
+
+    def test_a_folder_of_data_beside_a_file_passes(self):
+        found = self.run_on(
+            {"crates/ambre-demo/src/state.rs": "fn f() {}\n", "crates/ambre-demo/src/state/case.json": "{}\n"}
+        )
+        self.assertEqual(found, {})
+
 
 if __name__ == "__main__":
     unittest.main()
