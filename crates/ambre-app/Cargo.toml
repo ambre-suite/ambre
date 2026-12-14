@@ -107,6 +107,10 @@ js-sys = { workspace = true }
 leptos_router = { workspace = true }
 wasm_thread  = { workspace = true }
 console_error_panic_hook = { workspace = true }
+# A release subscriber prints nothing under INFO (`console_trace.rs`), so a
+# release wasm compiles the debug and trace callsites of every crate out. The
+# relay and the host builds keep them: this table is the wasm target's alone.
+tracing      = { workspace = true, features = ["release_max_level_info"] }
 
 # The subscriber a switchboard test counts errors with.
 [dev-dependencies]
