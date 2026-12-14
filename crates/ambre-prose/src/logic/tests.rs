@@ -1,10 +1,11 @@
 use super::*;
-use crate::events::{
-    BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
-    ProseOutcome, ProseRefusal, RefusedAction,
-};
+use crate::logic::outcome::ProseOutcome;
 use crate::message::DocChar;
-use crate::{doc, schema};
+use crate::message::{
+    BlockId, BlockInit, CursorPosition, HeadingLevel, Page, ProseCommand, ProseError, ProseEvent,
+    ProseRefusal, RefusedAction,
+};
+use crate::{logic::document, logic::document::schema};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::{Len, Pos, Span};
 use loro::{ExportMode, LoroDoc};
@@ -83,7 +84,7 @@ fn a_mark_value_the_grammar_refuses_is_not_a_range_failure() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..4),
         key: "fs".into(),
-        value: Some(crate::mark::test_value("huge")),
+        value: Some(crate::logic::document::mark::test_value("huge")),
     });
     let error = refusal(&outcome);
     assert!(matches!(error.refused, RefusedAction::Command(_)));
@@ -132,10 +133,10 @@ fn a_second_export_from_the_same_vector_yields_the_same_bytes() {
 fn a_document_with_its_own_scaffolding(text: &str) -> Vec<u8> {
     let doc = LoroDoc::new();
     ProseState::prepare(&doc);
-    let root = doc::seed(&doc).expect("the scaffolding is written");
+    let root = document::seed(&doc).expect("the scaffolding is written");
     schema::stamp(&doc);
     doc.commit();
-    doc::get_block_text(&doc, &root)
+    document::get_block_text(&doc, &root)
         .insert(0, text)
         .expect("the text is written");
     doc.commit();
@@ -246,7 +247,7 @@ fn the_layout_is_derived_and_the_document_is_left_alone() {
 #[test]
 fn a_snapshot_import_lays_the_document_out_again() {
     let mut source = ProseState::new().expect("a document is built");
-    source.load_faces(&crate::layout::fonts::shipped_faces());
+    source.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let block = source.root_blocks()[0];
     source.handle_command(ProseCommand::InsertText {
         block_id: block,
@@ -255,7 +256,7 @@ fn a_snapshot_import_lays_the_document_out_again() {
     });
     let snapshot = source.export_snapshot();
     let mut target = ProseState::new().expect("a document is built");
-    target.load_faces(&crate::layout::fonts::shipped_faces());
+    target.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let empty = target.paginate(&[]).page_count;
     target
         .import_snapshot(&snapshot)
@@ -435,7 +436,7 @@ fn a_stored_traversal_reads_as_no_address() {
         .image_for_test("../documents/X")
         .expect("an image block");
     let record = state
-        .image_record(&crate::events::tree_id(image))
+        .image_record(&crate::logic::outcome::tree_id(image))
         .expect("an image record");
     assert_eq!(record.address, None);
 }

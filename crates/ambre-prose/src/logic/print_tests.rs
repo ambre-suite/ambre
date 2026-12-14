@@ -1,8 +1,9 @@
 use super::*;
-use crate::events::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::logic::outcome::ProseOutcome;
+use crate::message::ProseEvent;
+use crate::message::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
 use crate::message::{ExportFormat, TocNumbering};
-use crate::view::tests::append;
+use crate::ui::tests::append;
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::interop::InteropRequest;
 use ambre_client_core::FileBytes;
@@ -12,7 +13,7 @@ use ambre_core::Payload;
 /// A document on the faces the application ships.
 fn state() -> ProseState {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     state
 }
 
@@ -64,7 +65,7 @@ fn paragraphs(state: &mut ProseState, count: usize) -> Vec<(BlockId, String)> {
 
 /// The page the layout starts `block` on.
 fn page_of(state: &mut ProseState, block: BlockId) -> Pos<Page> {
-    let id = crate::events::tree_id(block);
+    let id = crate::logic::outcome::tree_id(block);
     state
         .paginate(&[])
         .blocks
@@ -236,7 +237,7 @@ fn every_link_the_document_carries_reaches_the_file_live() {
             block_id: block,
             range: Span::<DocChar>::new(Pos::<DocChar>::new(4), Pos::<DocChar>::new(end)),
             key: "a".into(),
-            value: Some(crate::mark::test_value(url)),
+            value: Some(crate::logic::document::mark::test_value(url)),
         });
     }
     state.handle_command(ProseCommand::InsertCrossRef {
@@ -370,7 +371,7 @@ fn embedded_fonts(bytes: &Payload<FileBytes>) -> Vec<String> {
 fn a_metric_family_exports_with_its_face_embedded() {
     let mut state = state();
     let _ = paragraphs(&mut state, 2);
-    crate::doc::write_default_font(
+    crate::logic::document::write_default_font(
         state.document(),
         &ambre_core::FontFamily::from_label("Georgia"),
     )
@@ -600,10 +601,11 @@ fn a_printed_page_draws_a_fetched_picture() {
 fn a_printed_picture_stands_as_it_was_taken() {
     use ambre_draw::list::DrawOp;
     let mut state = with_picture(&address());
-    let stored = crate::picture::stripped(&crate::picture::tests::media(
-        &crate::picture::tests::jpeg_with_metadata(),
-    ))
-    .expect("a JPEG strips");
+    let stored =
+        crate::logic::document::picture::stripped(&crate::logic::document::picture::tests::media(
+            &crate::logic::document::picture::tests::jpeg_with_metadata(),
+        ))
+        .expect("a JPEG strips");
     let fetched = [(address(), stored)].into_iter().collect();
     let (document, _) = printed(&mut state, fetched);
     let ops: Vec<&DrawOp> = document.pages.iter().flatten().collect();

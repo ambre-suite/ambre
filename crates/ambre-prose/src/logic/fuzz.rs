@@ -11,9 +11,10 @@ use ambre_bus::interop::{Direction, FileFormat, InteropAnswer};
 use ambre_core::{Count, Octets, Payload};
 
 use super::ProseState;
-use crate::events::{ProseEvent, ProseOutcome};
-use crate::interop::{IrBlock, ProseIr};
+use crate::logic::interop::{IrBlock, ProseIr};
+use crate::logic::outcome::ProseOutcome;
 use crate::message::ConversionReport;
+use crate::message::ProseEvent;
 use ambre_prose_form::FormBytes;
 
 /// The longest input decoded. Postcard recurses once per nesting level of
@@ -173,12 +174,12 @@ impl Shape {
 impl ProseState {
     /// The [`Shape`] of the document, which two peers compare.
     pub(super) fn shape(&self) -> Shape {
-        let tree = crate::doc::blocks(&self.doc);
+        let tree = crate::logic::document::blocks(&self.doc);
         Shape(
-            crate::doc::flow(&tree)
+            crate::logic::document::flow(&tree)
                 .into_iter()
                 .map(|id| Seen {
-                    kind: crate::doc::block_type_of(&tree, &id),
+                    kind: crate::logic::document::block_type_of(&tree, &id),
                     text: self
                         .body_of(&id)
                         .map(|body| body.to_string())

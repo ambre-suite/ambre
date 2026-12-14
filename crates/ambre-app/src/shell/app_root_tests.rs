@@ -209,7 +209,10 @@ fn the_palette_is_fed_the_whole_declared_table() {
         fed(DocType::Toile),
         ids(ambre_toile::ui::commands::COMMANDS)
     );
-    assert_eq!(fed(DocType::Prose), ids(ambre_prose::commands::COMMANDS));
+    assert_eq!(
+        fed(DocType::Prose),
+        ids(ambre_prose::ui::commands::COMMANDS)
+    );
     assert_eq!(fed(DocType::Trame), ids(trame_chrome::COMMANDS));
     assert_eq!(
         fed(DocType::Murmure),
@@ -224,7 +227,7 @@ fn the_palette_is_fed_the_whole_declared_table() {
     );
     assert_eq!(
         palette(DocType::Prose),
-        Some(ambre_prose::commands::PALETTE)
+        Some(ambre_prose::ui::commands::PALETTE)
     );
     assert_eq!(palette(DocType::Trame), Some(trame_chrome::PALETTE));
     assert_eq!(
@@ -364,7 +367,7 @@ async fn the_header_links_home_and_names_the_open_document() {
                     docs=docs
                     current_doc=current_doc
                     palette=palette_command(DocType::Prose)
-                    table=ambre_prose::commands::COMMANDS
+                    table=ambre_prose::ui::commands::COMMANDS
                     on_command=Callback::new(move |id| ran.set(Some(id)))
                     about_open=about_open
                     file_menu=file_menu(DocType::Prose)
@@ -459,7 +462,7 @@ async fn the_header_links_home_and_names_the_open_document() {
     leptos::task::tick().await;
     click(".ambre-menu-import");
     leptos::task::tick().await;
-    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::IMPORT));
+    assert_eq!(ran.get_untracked(), Some(ambre_prose::ui::commands::IMPORT));
 
     // Export opens its rows in place: the menu stays open, and each row
     // names its format and its extension.
@@ -479,7 +482,10 @@ async fn the_header_links_home_and_names_the_open_document() {
         .filter_map(|i| rows.item(i)?.text_content())
         .map(|t| t.trim().to_owned())
         .collect();
-    assert_eq!(labels.len(), ambre_prose::commands::FILE_MENU.exports.len());
+    assert_eq!(
+        labels.len(),
+        ambre_prose::ui::commands::FILE_MENU.exports.len()
+    );
     assert_eq!(
         labels[..3],
         ["PDF (.pdf)...", "Microsoft Word (.docx)", "Markdown (.md)"]
@@ -504,7 +510,10 @@ async fn the_header_links_home_and_names_the_open_document() {
     );
     click(".ambre-export-menu .ambre-export-row");
     leptos::task::tick().await;
-    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_prose::ui::commands::EXPORT_PDF)
+    );
     assert!(
         query("a.ambre-menu-home").is_none(),
         "a row closes the menu"
@@ -514,7 +523,10 @@ async fn the_header_links_home_and_names_the_open_document() {
     leptos::task::tick().await;
     click(".ambre-menu-search");
     leptos::task::tick().await;
-    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::PALETTE));
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_prose::ui::commands::PALETTE)
+    );
     click(brand);
     leptos::task::tick().await;
     click(".ambre-menu-help");
@@ -599,7 +611,7 @@ async fn the_chords_of_the_ambre_menu_run_their_entries() {
                     docs=docs
                     current_doc=current_doc
                     palette=palette_command(DocType::Prose)
-                    table=ambre_prose::commands::COMMANDS
+                    table=ambre_prose::ui::commands::COMMANDS
                     on_command=Callback::new(move |id| ran.set(Some(id)))
                     about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                     on_rename=Some(Callback::new(|_| {}))
@@ -638,7 +650,10 @@ async fn the_chords_of_the_ambre_menu_run_their_entries() {
 
     // Ctrl+P runs the PDF row of Export, and the browser prints nothing.
     assert!(press(&body, "p", "KeyP", true), "the chord is the page's");
-    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_prose::ui::commands::EXPORT_PDF)
+    );
 
     // F2 puts the keys in the name, all of it selected.
     assert!(press(&body, "F2", "F2", false));
@@ -743,7 +758,7 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
                     docs=docs
                     current_doc=current_doc
                     palette=palette_command(DocType::Prose)
-                    table=ambre_prose::commands::COMMANDS
+                    table=ambre_prose::ui::commands::COMMANDS
                     on_command=Callback::new(move |id| ran.set(Some(id)))
                     about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                     on_rename=Some(Callback::new(|_| {}))
@@ -768,7 +783,10 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
     leptos::task::tick().await;
     click(".ambre-menu-print");
     leptos::task::tick().await;
-    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_prose::ui::commands::EXPORT_PDF)
+    );
     assert!(
         query("a.ambre-menu-home").is_none(),
         "Print closes the menu"
@@ -803,7 +821,7 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
         .dyn_into()
         .expect("a dialog");
     assert!(dialog.open(), "the list opens");
-    let chorded: Vec<&ambre_chrome::commands::Command> = ambre_prose::commands::COMMANDS
+    let chorded: Vec<&ambre_chrome::commands::Command> = ambre_prose::ui::commands::COMMANDS
         .iter()
         .filter(|c| !c.keybindings.is_empty())
         .collect();
@@ -1284,7 +1302,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
                             members=members
                             docs=docs
                             palette=palette_command(DocType::Prose)
-                            table=ambre_prose::commands::COMMANDS
+                            table=ambre_prose::ui::commands::COMMANDS
                             on_command=Callback::new(|_| {})
                             properties=Some((selection.into(), fold))
                         />

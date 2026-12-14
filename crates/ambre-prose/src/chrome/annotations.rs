@@ -3,8 +3,8 @@
 //! (`features/ambre-spec-prose-comments.md section 4`,
 //! `features/ambre-spec-prose-track-changes.md section 4`).
 
-use crate::events::SuggestionKind;
-use crate::view::annotate::{AnnotationIntent, Offered};
+use crate::message::SuggestionKind;
+use crate::ui::annotate::{AnnotationIntent, Offered};
 use ambre_core::id::{Comment, Id};
 use ambre_core::{Css, Px};
 use leptos::prelude::*;

@@ -2,7 +2,7 @@
 //! (`ambre-spec-prose-schema.md section 3`).
 //!
 //! A handler never states an expansion policy. The document was configured from
-//! [`crate::mark::expand_type_for`] at construction, so the policy has one
+//! [`crate::logic::document::mark::expand_type_for`] at construction, so the policy has one
 //! author and one place (`PROSE-007`). A key the registry does not declare is
 //! refused here rather than left to the CRDT engine, so the refusal names the
 //! registry.
@@ -16,13 +16,12 @@ use loro::TreeID;
 
 use loro::LoroValue;
 
-use crate::doc;
-use crate::events::{
-    ActiveMarks, BlockId, BlockType, ProseEvent, ProseOutcome, ProseRefusal, TriState, tree_id,
-};
-use crate::mark::{self, MarkRoot};
+use crate::logic::document;
+use crate::logic::document::mark::{self, MarkRoot};
+use crate::logic::document::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
+use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::SelectionValues;
-use crate::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
+use crate::message::{ActiveMarks, BlockId, BlockType, ProseEvent, ProseRefusal, TriState};
 use ambre_commands::Reading;
 use ambre_core::{PrintLength, Pt};
 
@@ -74,7 +73,7 @@ impl ProseState {
             return Vec::new();
         }
         vec![ProseEvent::LinksUpdated {
-            links: crate::link::links(&self.doc, &self.roots),
+            links: crate::logic::document::link::links(&self.doc, &self.roots),
         }]
     }
 
@@ -136,13 +135,14 @@ impl ProseState {
     /// document defaults.
     #[must_use]
     pub fn resolved_runs(&self, id: &BlockId) -> Vec<(String, ResolvedStyle)> {
-        let tree = doc::blocks(&self.doc);
+        let tree = document::blocks(&self.doc);
         let context = BlockContext {
-            block_type: doc::block_type_of(&tree, &tree_id(*id)).unwrap_or(BlockType::Paragraph),
-            heading_level: doc::heading_level_of(&tree, &tree_id(*id))
-                .map(doc::StoredLevel::clamped),
+            block_type: document::block_type_of(&tree, &tree_id(*id))
+                .unwrap_or(BlockType::Paragraph),
+            heading_level: document::heading_level_of(&tree, &tree_id(*id))
+                .map(document::StoredLevel::clamped),
         };
-        let defaults = doc::read_defaults(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
         let Some(LoroValue::List(runs)) = self.marks_of(id) else {
             return Vec::new();
         };
@@ -221,14 +221,16 @@ impl ProseState {
     fn paragraph_kind_of(&self, block: &BlockId) -> Option<crate::message::ParagraphKind> {
         use crate::message::ParagraphKind;
         Some(match self.block_type_of(block)? {
-            BlockType::Heading => ParagraphKind::Heading(
-                self.heading_level_of(block)
-                    .map_or(crate::message::HeadingLevel::H1, doc::StoredLevel::clamped),
-            ),
+            BlockType::Heading => ParagraphKind::Heading(self.heading_level_of(block).map_or(
+                crate::message::HeadingLevel::H1,
+                document::StoredLevel::clamped,
+            )),
             BlockType::ListItem => ParagraphKind::List(self.list_style_of(block)?),
             BlockType::Paragraph => {
-                if self.style_of(block).and_then(|s| doc::BuiltInStyle::of(&s))
-                    == Some(doc::BuiltInStyle::Quote)
+                if self
+                    .style_of(block)
+                    .and_then(|s| document::BuiltInStyle::of(&s))
+                    == Some(document::BuiltInStyle::Quote)
                 {
                     ParagraphKind::Quote
                 } else {
@@ -357,7 +359,7 @@ impl ProseState {
             .iter()
             .filter_map(|id| {
                 let len = Len::<DocChar>::of(self.body_of(id)?.len_unicode()).as_end();
-                let block = crate::events::block_id(*id);
+                let block = crate::logic::outcome::block_id(*id);
                 let start = if block == head.0 {
                     head.1
                 } else {
@@ -419,8 +421,8 @@ struct ValueFold {
     font_size: Fold<Option<ambre_core::FontSize>>,
     color: Fold<Option<ambre_core::Rgba>>,
     highlight: Fold<Option<ambre_core::Rgba>>,
-    align: Fold<crate::events::Align>,
-    line_height: Fold<Option<crate::events::LineHeight>>,
+    align: Fold<crate::message::Align>,
+    line_height: Fold<Option<crate::message::LineHeight>>,
     indent_left: Fold<PrintLength<Pt>>,
     indent_first: Fold<PrintLength<Pt>>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
@@ -434,7 +436,7 @@ impl ValueFold {
             font_size: self.font_size.reading(None),
             color: self.color.reading(None),
             highlight: self.highlight.reading(None),
-            align: self.align.reading(crate::events::Align::Left),
+            align: self.align.reading(crate::message::Align::Left),
             line_height: self.line_height.reading(None),
             indent_left: self.indent_left.reading(PrintLength::<Pt>::ZERO),
             indent_first: self.indent_first.reading(PrintLength::<Pt>::ZERO),
@@ -499,12 +501,12 @@ impl MarkFold {
     /// its kind.
     fn take_block(
         &mut self,
-        paragraph: &crate::events::ParagraphStyle,
+        paragraph: &crate::message::ParagraphStyle,
         kind: Option<crate::message::ParagraphKind>,
     ) {
         let v = &mut self.values;
         v.align = std::mem::take(&mut v.align)
-            .with(paragraph.align.unwrap_or(crate::events::Align::Left));
+            .with(paragraph.align.unwrap_or(crate::message::Align::Left));
         v.line_height = std::mem::take(&mut v.line_height).with(paragraph.line_height);
         v.indent_left = std::mem::take(&mut v.indent_left)
             .with(paragraph.indent_left.unwrap_or(PrintLength::<Pt>::ZERO));

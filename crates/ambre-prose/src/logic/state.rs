@@ -19,12 +19,11 @@
 
 use super::roots::Roots;
 use super::{catchup, conversion, find, ids, pictures, sliced, spelling, suggestions, touched};
-use crate::events::{
-    Page, ProseError, ProseEvent, ProseOutcome, ProseRefusal, RefusedAction, block_id,
-};
-use crate::layout::reflow::Paginator;
-use crate::layout::run::LayoutVersion;
-use crate::{doc, mark, schema};
+use crate::logic::layout::reflow::Paginator;
+use crate::logic::layout::run::LayoutVersion;
+use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::message::{Page, ProseError, ProseEvent, ProseRefusal, RefusedAction};
+use crate::{logic::document, logic::document::mark, logic::document::schema};
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, User};
@@ -100,7 +99,7 @@ pub struct ProseState {
     /// The decoded pictures, by address, under a cap in decoded bytes.
     /// Session state: it never enters the document (`PROSE-044`) and it dies
     /// with the tab.
-    pub(super) pictures: crate::picture::PictureCache,
+    pub(super) pictures: crate::logic::document::picture::PictureCache,
     /// The requests the media flow owes the Sync worker, until the Logic
     /// dispatcher drains them.
     pub(super) media_outbox: Vec<crate::message::MediaRequest>,
@@ -140,7 +139,7 @@ pub struct ProseState {
     pub(super) orphans: std::collections::HashSet<Id<ambre_core::id::Comment>>,
     /// Whether this session turns typing and deleting into suggestions.
     /// Per session, never shared (`features/ambre-spec-prose-engine.md`).
-    pub(super) edit_mode: crate::events::EditMode,
+    pub(super) edit_mode: crate::message::EditMode,
     /// The suggestion the next adjacent edit joins (`PROSE-FEAT-085`).
     pub(super) burst: Option<suggestions::Burst>,
     /// Every remote peer's latest caret and self-asserted name, keyed by the
@@ -150,7 +149,7 @@ pub struct ProseState {
     pub(super) presence: HashMap<
         Id<User>,
         (
-            crate::events::CursorPosition,
+            crate::message::CursorPosition,
             Option<ambre_core::Validated<ambre_core::DisplayName>>,
         ),
     >,
@@ -199,14 +198,14 @@ pub struct ProseState {
     /// The layouts handed over that the view may still hold. This thread
     /// frees each one once the view has let go of it, so the view never
     /// pays for freeing a whole layout (`PROSE-UI-205`).
-    pub(super) in_view: Vec<std::sync::Arc<crate::layout::run::ShapedLayout>>,
+    pub(super) in_view: Vec<std::sync::Arc<crate::logic::layout::run::ShapedLayout>>,
     /// Where the ids of notes, threads, replies and suggestions come from:
     /// fresh on a live document, a sequence on a pinned one (`FIXTURE-002`).
     pub(super) ids: ids::IdSource,
     /// The five figures as last answered (`PROSE-FEAT-018`). Session state:
     /// the counts move on a recount and the page count on a layout, and
     /// neither ever reaches the document.
-    pub(super) word_count: crate::events::WordCount,
+    pub(super) word_count: crate::message::WordCount,
     /// The open search, if any. Session state: it never enters the document
     /// and no other peer sees it (`FIND-001`, `PROSE-FEAT-148`).
     pub(super) find: Option<find::FindSession>,
@@ -247,7 +246,7 @@ pub struct ProseState {
 /// The document scaffolding, which every peer writes on open, before any edit.
 /// `None` when the CRDT engine refused a write.
 fn write_scaffold(doc: &LoroDoc) -> Option<()> {
-    doc::seed(doc)?;
+    document::seed(doc)?;
     // The version is scaffolding too, and rides the same commit, so no
     // document ever persists without it (`SCHEMA-004`, `PROSE-028`).
     schema::stamp(doc);
@@ -337,7 +336,7 @@ impl ProseState {
                 ambre_core::crdt::CommitOrigin::Comment,
                 ambre_core::crdt::CommitOrigin::Sweep,
             ],
-            Some(doc::hiding()),
+            Some(document::hiding()),
         );
         let stamped_counter =
             ambre_core::OpCounter::new(doc.oplog_vv().get(&peer).copied().unwrap_or(0));
@@ -346,7 +345,7 @@ impl ProseState {
         Some(Self {
             doc,
             history,
-            pictures: crate::picture::PictureCache::default(),
+            pictures: crate::logic::document::picture::PictureCache::default(),
             media_outbox: Vec::new(),
             caret: None,
             in_flight: HashMap::new(),
@@ -358,7 +357,7 @@ impl ProseState {
             my_user_id: None,
             my_name: None,
             orphans: std::collections::HashSet::new(),
-            edit_mode: crate::events::EditMode::Editing,
+            edit_mode: crate::message::EditMode::Editing,
             burst: None,
             presence: HashMap::new(),
             live: std::collections::HashSet::new(),
@@ -375,7 +374,7 @@ impl ProseState {
             handed_version: ambre_core::Seq::ZERO,
             in_view: Vec::new(),
             ids,
-            word_count: crate::events::WordCount::default(),
+            word_count: crate::message::WordCount::default(),
             find: None,
             stamped_counter,
             touched,
@@ -401,7 +400,7 @@ impl ProseState {
         // A move addresses a sibling position, which Loro answers only with the
         // fractional index enabled. Without it `MoveBlock` could not place a
         // block after another one.
-        doc::blocks(doc).enable_fractional_index(0);
+        document::blocks(doc).enable_fractional_index(0);
     }
 
     // -- session identity --------------------------------------------------
@@ -487,7 +486,7 @@ impl ProseState {
     /// structural command may delete, move, or place a block beside one
     /// (`PROSE-006`, `PROSE-FEAT-305`).
     pub(super) fn names_a_band(tree: &loro::LoroTree, ids: &[Option<TreeID>]) -> bool {
-        ids.iter().flatten().any(|id| doc::is_aside(tree, id))
+        ids.iter().flatten().any(|id| document::is_aside(tree, id))
     }
 
     /// The refusal a command that names no live block answers with.
@@ -518,7 +517,7 @@ impl ProseState {
     }
 
     /// The refusal a write that did not land answers with.
-    pub(super) fn err_write(error: impl Into<doc::WriteError>) -> ProseOutcome {
+    pub(super) fn err_write(error: impl Into<document::WriteError>) -> ProseOutcome {
         ProseOutcome::refused(ProseRefusal::from(error.into()))
     }
 }

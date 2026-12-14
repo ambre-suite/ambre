@@ -1,6 +1,6 @@
-use crate::events::{Align, ParagraphStyle, ProseCommand, ProseEvent};
 use crate::logic::ProseState;
 use crate::message::DocChar;
+use crate::message::{Align, ParagraphStyle, ProseCommand, ProseEvent};
 use ambre_core::Flag as _;
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -29,7 +29,7 @@ fn a_folded_key_reads_as_the_counts_of_its_runs() {
     }
 }
 
-fn document_with_text(text: &str) -> (ProseState, crate::events::BlockId) {
+fn document_with_text(text: &str) -> (ProseState, crate::message::BlockId) {
     let mut state = ProseState::new().expect("a document is built");
     let block = state.root_blocks()[0];
     state.handle_command(ProseCommand::InsertText {
@@ -56,7 +56,10 @@ fn clearing_a_selection_over_two_blocks_is_one_undo_item() {
     });
     let anchor = (first, Pos::<DocChar>::ZERO);
     let focus = (second, Pos::<DocChar>::new(5));
-    for key in [crate::mark::MarkRoot::Bold, crate::mark::MarkRoot::Italic] {
+    for key in [
+        crate::logic::document::mark::MarkRoot::Bold,
+        crate::logic::document::mark::MarkRoot::Italic,
+    ] {
         state.handle_command(ProseCommand::FormatSelection {
             anchor,
             focus,
@@ -88,7 +91,7 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
     let out = state.handle_command(ProseCommand::FormatSelection {
         anchor,
         focus,
-        key: crate::mark::MarkRoot::Superscript.key(),
+        key: crate::logic::document::mark::MarkRoot::Superscript.key(),
         action: crate::message::MarkAction::Apply,
     });
     assert!(out.update.is_some(), "the panel's mark is accepted");
@@ -101,26 +104,26 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
             _ => None,
         })
         .expect("the marks are read");
-    assert_eq!(marks.superscript, crate::events::TriState::On);
-    assert_eq!(marks.subscript, crate::events::TriState::Off);
+    assert_eq!(marks.superscript, crate::message::TriState::On);
+    assert_eq!(marks.subscript, crate::message::TriState::Off);
 }
 
-fn carries_mark(state: &ProseState, block: &crate::events::BlockId, key: &str) -> bool {
+fn carries_mark(state: &ProseState, block: &crate::message::BlockId, key: &str) -> bool {
     format!("{:?}", state.marks_of(block)).contains(key)
 }
 
 /// The width of the first line `block` is laid out in, on the layout
 /// the view is handed.
-fn laid_width(state: &mut ProseState, block: crate::events::BlockId) -> f32 {
+fn laid_width(state: &mut ProseState, block: crate::message::BlockId) -> f32 {
     let Some(ProseEvent::LayoutShaped { layout }) = state.layout_event() else {
         panic!("the edit is laid out");
     };
     let shaped = layout
-        .get::<crate::layout::run::ShapedLayout>()
+        .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout");
     let run = shaped
         .blocks
-        .get(&crate::events::tree_id(block))
+        .get(&crate::logic::outcome::tree_id(block))
         .expect("the run");
     (run.data().full_width()).get()
 }
@@ -130,7 +133,7 @@ fn laid_width(state: &mut ProseState, block: crate::events::BlockId) -> f32 {
 #[test]
 fn a_bold_or_italic_mark_reaches_the_glyphs() {
     let (mut state, block) = document_with_text("mmmm mmmm");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for key in ["b", "i"] {
         state.handle_command(ProseCommand::ApplyMark {
@@ -156,14 +159,14 @@ fn a_bold_or_italic_mark_reaches_the_glyphs() {
 #[test]
 fn a_size_or_font_mark_reaches_the_glyphs() {
     let (mut state, block) = document_with_text("mmmm mmmm");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for (key, value) in [("fs", "24"), ("ff", "Serif"), ("ff", "Monospace")] {
         state.handle_command(ProseCommand::ApplyMark {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..4),
             key: key.into(),
-            value: Some(crate::mark::test_value(value)),
+            value: Some(crate::logic::document::mark::test_value(value)),
         });
         let marked = laid_width(&mut state, block);
         assert!(
@@ -187,7 +190,7 @@ fn a_size_reaches_the_document_in_its_canonical_spelling() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "fs".into(),
-        value: Some(crate::mark::test_value("11.0")),
+        value: Some(crate::logic::document::mark::test_value("11.0")),
     });
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("\"11\""), "{rendered}");
@@ -236,7 +239,7 @@ fn an_empty_range_is_refused() {
 }
 
 /// Whether an outcome is the refusal rather than a change.
-fn refused(outcome: &crate::events::ProseOutcome) -> bool {
+fn refused(outcome: &crate::logic::outcome::ProseOutcome) -> bool {
     matches!(outcome.display.as_slice(), [ProseEvent::Error(_)])
 }
 
@@ -244,17 +247,18 @@ fn refused(outcome: &crate::events::ProseOutcome) -> bool {
 /// on the text, since a style command refuses the key.
 pub(crate) fn anchor(
     state: &mut ProseState,
-    block: &crate::events::BlockId,
+    block: &crate::message::BlockId,
     range: std::ops::Range<usize>,
 ) {
-    let text = crate::doc::get_block_text(&state.doc, &crate::events::tree_id(*block));
+    let text =
+        crate::logic::document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(*block));
     text.mark(range, "cm", "a-comment-id")
         .expect("the anchor lands");
     state.doc.commit();
 }
 
 /// The reason an outcome was refused for, when it was.
-fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::events::ProseRefusal> {
+fn refusal(outcome: &crate::logic::outcome::ProseOutcome) -> Option<crate::message::ProseRefusal> {
     outcome.display.iter().find_map(|event| match event {
         ProseEvent::Error(error) => Some(error.reason.clone()),
         _ => None,
@@ -264,8 +268,8 @@ fn refusal(outcome: &crate::events::ProseOutcome) -> Option<crate::events::Prose
 /// The runs of one block, as text and resolved style.
 fn runs(
     state: &ProseState,
-    block: &crate::events::BlockId,
-) -> Vec<(String, crate::style::ResolvedStyle)> {
+    block: &crate::message::BlockId,
+) -> Vec<(String, crate::logic::document::style::ResolvedStyle)> {
     state.resolved_runs(block)
 }
 
@@ -298,7 +302,7 @@ fn a_colour_reaches_the_document_in_one_spelling() {
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "fg".into(),
         // The opaque eight-digit spelling of the same colour.
-        value: Some(crate::mark::test_value("#3366CCFF")),
+        value: Some(crate::logic::document::mark::test_value("#3366CCFF")),
     });
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("#3366cc\""), "{rendered}");
@@ -309,10 +313,12 @@ fn a_colour_reaches_the_document_in_one_spelling() {
 #[test]
 fn a_stored_colour_written_back_leaves_the_bytes_unchanged() {
     for spelling in ["#3366cc", "#3366cc80", "#000000"] {
-        let parsed = crate::mark::parse_color(spelling).expect("a colour");
-        let canonical = crate::mark::canonical_color(parsed);
+        let parsed = crate::logic::document::mark::parse_color(spelling).expect("a colour");
+        let canonical = crate::logic::document::mark::canonical_color(parsed);
         assert_eq!(
-            crate::mark::canonical_color(crate::mark::parse_color(&canonical).expect("a colour")),
+            crate::logic::document::mark::canonical_color(
+                crate::logic::document::mark::parse_color(&canonical).expect("a colour")
+            ),
             canonical,
             "{spelling}"
         );
@@ -339,7 +345,7 @@ fn a_value_the_grammar_refuses_never_reaches_the_document() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
         assert!(refused(&outcome), "{key} took {value:?}");
         assert!(outcome.update.is_none(), "{key} took {value:?}");
@@ -359,12 +365,12 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: Some(crate::mark::test_value("x")),
+            value: Some(crate::logic::document::mark::test_value("x")),
         });
         assert!(
             matches!(
                 refusal(&outcome),
-                Some(crate::events::ProseRefusal::AnchorKey(_))
+                Some(crate::message::ProseRefusal::AnchorKey(_))
             ),
             "{key} was written"
         );
@@ -374,7 +380,9 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
         block_id: block,
         range: Span::<DocChar>::from_usize_range(0..5),
         key: "a".into(),
-        value: Some(crate::mark::test_value("https://example.org")),
+        value: Some(crate::logic::document::mark::test_value(
+            "https://example.org",
+        )),
     });
     assert!(link.update.is_some(), "the link is a style command's");
 }
@@ -397,7 +405,7 @@ fn a_style_command_never_removes_an_anchor_it_does_not_own() {
     });
     assert!(matches!(
         refusal(&outcome),
-        Some(crate::events::ProseRefusal::AnchorKey(_))
+        Some(crate::message::ProseRefusal::AnchorKey(_))
     ));
     assert_eq!(state.export_snapshot(), before);
 }
@@ -486,7 +494,7 @@ fn clearing_strips_the_formatting_and_spares_the_anchors() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..5),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
     }
 
@@ -531,7 +539,7 @@ fn setting_a_paragraph_writes_only_what_differs() {
     state.handle_command(ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(block),
-        init: crate::events::BlockInit::Paragraph,
+        init: crate::message::BlockInit::Paragraph,
         style_id: None,
     });
     let other = *state.root_blocks().last().expect("the paragraph landed");
@@ -569,7 +577,7 @@ fn typing_at_a_span_edge_follows_the_registry() {
             block_id: block,
             range: Span::<DocChar>::from_usize_range(0..3),
             key: key.into(),
-            value: value.map(crate::mark::test_value),
+            value: value.map(crate::logic::document::mark::test_value),
         });
         state.handle_command(ProseCommand::InsertText {
             block_id: block,
