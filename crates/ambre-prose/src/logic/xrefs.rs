@@ -10,9 +10,10 @@ use loro::TreeID;
 
 use crate::message::DocChar;
 
-use crate::doc;
-use crate::events::{CrossRefKind, ProseEvent, ProseOutcome, ProseRefusal, block_id};
-use crate::xref;
+use crate::logic::document;
+use crate::logic::document::xref;
+use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::message::{CrossRefKind, ProseEvent, ProseRefusal};
 
 use super::ProseState;
 
@@ -25,7 +26,7 @@ impl ProseState {
         target: &TreeID,
         kind: &CrossRefKind,
     ) -> ProseOutcome {
-        if doc::node_of(&doc::blocks(&self.doc), target).is_none() {
+        if document::node_of(&document::blocks(&self.doc), target).is_none() {
             return Self::err_no_block(target);
         }
         let Some(body) = self.body_of(block) else {
@@ -48,10 +49,10 @@ impl ProseState {
     /// Bring the target of the reference at `pos` in `block` into view
     /// (`PROSE-UI-085`). A broken reference has nowhere to go and says so.
     pub(super) fn follow_cross_ref(&mut self, block: &TreeID, pos: Pos<DocChar>) -> ProseOutcome {
-        let found = doc::anchors(
+        let found = document::anchors(
             &self.doc,
             &self.roots,
-            crate::mark::MarkRoot::CrossRef,
+            crate::logic::document::mark::MarkRoot::CrossRef,
             xref::decode,
         )
         .into_iter()
@@ -60,7 +61,7 @@ impl ProseState {
         let Some((target, _)) = found else {
             return ProseOutcome::refused(ProseRefusal::NoCrossRef);
         };
-        if doc::node_of(&doc::blocks(&self.doc), &target).is_none() {
+        if document::node_of(&document::blocks(&self.doc), &target).is_none() {
             return Self::err_no_block(&target);
         }
         let page = self
@@ -68,7 +69,9 @@ impl ProseState {
             .blocks
             .iter()
             .find(|placed| placed.block_id == target)
-            .map_or(Pos::<crate::events::Page>::ZERO, |placed| placed.page_start);
+            .map_or(Pos::<crate::message::Page>::ZERO, |placed| {
+                placed.page_start
+            });
         ProseOutcome::display_only(vec![ProseEvent::RevealBlock {
             block: block_id(target),
             page,

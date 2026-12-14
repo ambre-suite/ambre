@@ -18,7 +18,7 @@ is one undo item. Prose's own turn is what a document match is, and how a replac
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-148` | `OBS` | The matches of a search MUST be highlighted for the peer that started it and for no other peer. | this spec section 5 | `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing`; `ambre_prose::ui::tests::a_closed_search_leaves_nothing_highlighted` | none | verified |
+| `PROSE-FEAT-148` | `OBS` | The matches of a search MUST be highlighted for the peer that started it and for no other peer. | this spec section 5 | `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing`; `ambre_prose::ui::state::tests::a_closed_search_leaves_nothing_highlighted` | none | verified |
 | `PROSE-FEAT-033` | `INV` | A search MUST match text in the body blocks and nothing else: comment and reply bodies, suggestion metadata, footnote bodies and the text of headers and footers MUST NOT be matched. | this spec section 3 | `ambre_prose::logic::find::tests::a_table_cell_is_body_text_and_is_searched`; `::every_match_is_reported_in_document_order` | none | verified |
 | `PROSE-FEAT-034` | `INV` | A match MUST lie inside one block; a query spanning a block boundary MUST NOT match. | this spec section 3 | `ambre_prose::logic::find::tests::a_query_across_a_block_boundary_never_matches` | none | verified |
 | `PROSE-FEAT-035` | `INV` | Matches MUST NOT overlap: after one match, the search MUST resume past its end. | this spec section 3 | `ambre_prose::logic::find::tests::matches_never_overlap_and_resume_past_the_end` | none | verified |
@@ -61,7 +61,7 @@ walk may not disturb is Prose's.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-158` | `POST` | Closing the search MUST end the session: the query, the match list and the index MUST be dropped. | this spec section 4 | `ambre_prose::logic::find::tests::closing_drops_the_session_and_clears_the_highlight` | none | verified |
-| `PROSE-FEAT-289` | `POST` | After the search closes, no match MUST remain highlighted. | this spec section 4 | `ambre_prose::logic::find::tests::closing_drops_the_session_and_clears_the_highlight`; `ambre_prose::ui::tests::a_closed_search_leaves_nothing_highlighted` | none | verified |
+| `PROSE-FEAT-289` | `POST` | After the search closes, no match MUST remain highlighted. | this spec section 4 | `ambre_prose::logic::find::tests::closing_drops_the_session_and_clears_the_highlight`; `ambre_prose::ui::state::tests::a_closed_search_leaves_nothing_highlighted` | none | verified |
 | `PROSE-FEAT-159` | `FRAME` | Closing the search MUST NOT write to the document, MUST NOT move the caret and MUST NOT change the selection. | derived | `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing` | none | verified |
 
 * **Budget.** the search over the document and the replace-all, two rows of

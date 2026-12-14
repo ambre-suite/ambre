@@ -154,7 +154,7 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
     ws.compile("ambre_crdt", "ambre-crdt", &["loro"], Build::Shipped);
     ws.file(
         "crates/ambre-prose/src/lib.rs",
-        "pub mod logic;\npub mod view;\n",
+        "pub mod logic;\npub mod ui;\n",
     );
     ws.file(
         "crates/ambre-prose/src/logic.rs",
@@ -162,7 +162,7 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
          pub fn hold(_: ambre_crdt::Fields<u8>, _: &ambre_crdt::Hide) {}\n",
     );
     ws.file(
-        "crates/ambre-prose/src/view.rs",
+        "crates/ambre-prose/src/ui.rs",
         "pub fn steps(_: Option<ambre_crdt::Steps>) {}\n\
          pub fn runs() -> bool { let _ = ambre_crdt::session_runs; true }\n\
          pub fn fields(_: &ambre_crdt::Fields<u8>) {}\n\
@@ -178,10 +178,10 @@ fn each_type_of_ambre_crdt_is_refused_in_a_view() {
     assert_refused(
         &refused(&prose),
         &[
-            "crates/ambre-prose/src/view.rs:1: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:2: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:3: the UI thread holds the document",
-            "crates/ambre-prose/src/view.rs:4: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:1: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:2: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:3: the UI thread holds the document",
+            "crates/ambre-prose/src/ui.rs:4: the UI thread holds the document",
         ],
     );
 }

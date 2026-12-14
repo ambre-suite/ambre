@@ -1,7 +1,7 @@
-use crate::doc::StoredLevel;
-use crate::events::{BlockInit, BlockType, HeadingLevel, ProseCommand};
 use crate::logic::ProseState;
+use crate::logic::document::StoredLevel;
 use crate::message::DocChar;
+use crate::message::{BlockInit, BlockType, HeadingLevel, ProseCommand};
 use ambre_core::index::Pos;
 
 #[test]
@@ -82,7 +82,7 @@ fn a_reference_survives_an_indent_and_a_move_into_a_table_cell() {
 
     // An indent: the paragraph becomes a child of a list item.
     let item = state
-        .insert_for_test(None, crate::events::BlockType::ListItem)
+        .insert_for_test(None, crate::message::BlockType::ListItem)
         .expect("a list item");
     state.handle_command(ProseCommand::MoveBlock {
         block_id: carried,
@@ -94,13 +94,13 @@ fn a_reference_survives_an_indent_and_a_move_into_a_table_cell() {
 
     // And a move into a table cell, through the parentages of section 4.
     let table = state
-        .insert_for_test(None, crate::events::BlockType::Table)
+        .insert_for_test(None, crate::message::BlockType::Table)
         .expect("a table");
     let row = state
-        .insert_for_test(Some(table), crate::events::BlockType::TableRow)
+        .insert_for_test(Some(table), crate::message::BlockType::TableRow)
         .expect("a row");
     let cell = state
-        .insert_for_test(Some(row), crate::events::BlockType::TableCell)
+        .insert_for_test(Some(row), crate::message::BlockType::TableCell)
         .expect("a cell");
     state.handle_command(ProseCommand::MoveBlock {
         block_id: carried,
@@ -201,7 +201,7 @@ fn a_level_is_refused_on_a_block_that_is_neither() {
     assert!(
         matches!(
             outcome.display.as_slice(),
-            [crate::events::ProseEvent::Error(_)]
+            [crate::message::ProseEvent::Error(_)]
         ),
         "a table takes no heading level"
     );
@@ -214,7 +214,7 @@ fn a_paragraph_style_naming_no_property_writes_nothing() {
     let root = state.root_blocks()[0];
     let outcome = state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: root,
-        style: crate::events::ParagraphStyle::default(),
+        style: crate::message::ParagraphStyle::default(),
     });
     assert!(outcome.update.is_none());
 }
@@ -230,7 +230,7 @@ fn every_parentage_of_a_fresh_document_is_declared() {
 /// to guard a parentage the write never used (`PROSE-095`).
 #[test]
 fn an_insert_after_a_table_row_does_not_land_a_paragraph_under_the_table() {
-    use crate::events::BlockType;
+    use crate::message::BlockType;
     let mut state = ProseState::new().expect("a document is built");
     let table = state
         .insert_for_test(None, BlockType::Table)
@@ -252,7 +252,7 @@ fn an_insert_after_a_table_row_does_not_land_a_paragraph_under_the_table() {
 /// the check was made against the one the command named.
 #[test]
 fn a_move_after_a_table_row_does_not_land_a_paragraph_under_the_table() {
-    use crate::events::BlockType;
+    use crate::message::BlockType;
     let mut state = ProseState::new().expect("a document is built");
     let paragraph = state.root_blocks()[0];
     let table = state
@@ -306,14 +306,16 @@ fn a_deleted_block_keeps_its_node_and_names_the_session_that_hid_it() {
     let second = state.root_blocks()[1];
     state.handle_command(ProseCommand::DeleteBlock { block_id: second });
 
-    let tree = crate::doc::blocks(state.document());
-    let id = crate::events::tree_id(second);
+    let tree = crate::logic::document::blocks(state.document());
+    let id = crate::logic::outcome::tree_id(second);
     assert!(tree.contains(id), "the node stays in the tree");
     assert_eq!(tree.is_node_deleted(&id).ok(), Some(false));
     let marker = tree
         .get_meta(id)
         .ok()
-        .and_then(|node| crate::doc::Fields::new(node).value(crate::doc::NodeKey::Hidden))
+        .and_then(|node| {
+            crate::logic::document::Fields::new(node).value(crate::logic::document::NodeKey::Hidden)
+        })
         .and_then(|value| value.into_string().ok())
         .map(|value| value.to_string());
     assert_eq!(marker.as_deref(), Some("7"), "the marker names the session");
@@ -327,14 +329,20 @@ fn a_hidden_table_hides_every_block_under_it() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
     let cell = cell_at(&state, table, 1, 1);
     let paragraph = first_block_of(&state, cell);
-    let table_id = crate::events::block_id(table);
+    let table_id = crate::logic::outcome::block_id(table);
     state.handle_command(ProseCommand::DeleteBlock { block_id: table_id });
 
     assert!(!state.root_blocks().contains(&table_id));
     for id in [table, cell, paragraph] {
-        assert_eq!(state.block_type_of(&crate::events::block_id(id)), None);
+        assert_eq!(
+            state.block_type_of(&crate::logic::outcome::block_id(id)),
+            None
+        );
     }
-    assert_eq!(state.text_of(&crate::events::block_id(paragraph)), None);
+    assert_eq!(
+        state.text_of(&crate::logic::outcome::block_id(paragraph)),
+        None
+    );
 }
 
 #[test]

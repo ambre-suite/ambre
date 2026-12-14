@@ -10,8 +10,7 @@
 //! `ambre-canvas`, or an item of an application module under one of
 //! [`VIEW_MODULES`]. The Logic side is every
 //! other source file of an application crate, and the runtime crate
-//! `ambre-logic`. The crate root and the files of [`UI_OUTSIDE_VIEW`] are
-//! set aside.
+//! `ambre-logic`. The crate root is set aside.
 //!
 //! The driver refuses an unlisted path in the unit that writes it. It also
 //! records each listed path it meets, and each entry of the list, as facts.
@@ -112,17 +111,17 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-prose/src/logic/print.rs",
-        "ambre_prose::ui",
+        "ambre_prose::ui::state",
         "the print export holds a view state of its own, which lays out and paints the printed pages as the screen does",
     ),
     (
         "crates/ambre-prose/src/logic/print.rs",
-        "ambre_prose::view::highlight",
+        "ambre_prose::ui::highlight",
         "the span a link answers, which the print export turns into a link area of the PDF",
     ),
     (
         "crates/ambre-prose/src/logic/print.rs",
-        "ambre_prose::view::print",
+        "ambre_prose::ui::print",
         "the printed pages and their link areas, which the view's print path builds for the PDF export",
     ),
     (
@@ -162,41 +161,12 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// The source files of an application that run on the UI thread outside
-/// its view modules, and why. Prose holds its modules side by side under
-/// `src/`, so its path names no thread. Such a file is no Logic code. The
-/// view gate does not read it either.
-pub const UI_OUTSIDE_VIEW: &[(&str, &str)] = &[
-    (
-        "crates/ambre-prose/src/input.rs",
-        "what a key, a press or typed text does to the view: the host calls it on the UI thread",
-    ),
-    (
-        "crates/ambre-prose/src/input/clipboard.rs",
-        "what a copy, a cut, a paste or a drop does to the view: the host calls it on the UI thread",
-    ),
-    (
-        "crates/ambre-prose/src/input/menu.rs",
-        "what a key does in the slash menu of the view: the host calls it on the UI thread",
-    ),
-    (
-        "crates/ambre-prose/src/input/press.rs",
-        "what a press does to the view: the host calls it on the UI thread",
-    ),
-    (
-        "crates/ambre-prose/src/probe.rs",
-        "the keystroke latency probes, which read the draft buffer of the view on the UI thread",
-    ),
-];
-
 /// Whether a file, from the workspace root, is Logic code: an application
 /// source file outside its view modules, or the runtime crate. The crate
 /// root serves both threads, as `UI-THREAD-062` sets it aside too.
 pub fn logic_file(f: &str) -> bool {
     f.starts_with(LOGIC_RUNTIME)
-        || application_source(f).is_some_and(|rest| {
-            rest != "lib.rs" && !view_module(f) && !UI_OUTSIDE_VIEW.iter().any(|(u, _)| *u == f)
-        })
+        || application_source(f).is_some_and(|rest| rest != "lib.rs" && !view_module(f))
 }
 
 /// The module `def` is declared in, named the same way from every crate:

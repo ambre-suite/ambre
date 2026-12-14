@@ -13,7 +13,7 @@ use ambre_core::id::{Document, Id};
 use ambre_core::schema::SchemaError;
 use loro::{ExportMode, LoroDoc};
 
-use crate::events::ProseEvent;
+use crate::message::ProseEvent;
 
 use super::ProseState;
 

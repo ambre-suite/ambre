@@ -6,8 +6,8 @@ use ambre_chrome::commands::ModifierKeys;
 use ambre_core::Count;
 use ambre_core::index::Len;
 use ambre_core::{Px, Size};
-use ambre_prose::input::ProseKey;
 use ambre_prose::message::{Graphemes, Page, Paragraphs, Words};
+use ambre_prose::ui::input::ProseKey;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// A pointer at canvas `(x, y)`, as the host hands it over.
@@ -91,8 +91,8 @@ fn a_press_in_the_page_focuses_the_pipe() {
 /// there. The event is consumed, so the browser does not zoom the tab.
 #[wasm_bindgen_test]
 fn a_ctrl_wheel_zooms_the_page_about_the_pointer() {
-    use ambre_prose::layout::pass::PageLayout;
-    use ambre_prose::view::column::{DocPos, PageColumn};
+    use ambre_prose::logic::layout::pass::PageLayout;
+    use ambre_prose::ui::column::{DocPos, PageColumn};
     let document = web_sys::window()
         .and_then(|w| w.document())
         .expect("a page");
@@ -376,7 +376,7 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     leptos::task::tick().await;
     assert_eq!(
         signals.ruler_shown.get_untracked(),
-        ambre_prose::view::ruler::RulerShown::Shown
+        ambre_prose::ui::ruler::RulerShown::Shown
     );
     assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
 
@@ -405,7 +405,7 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     leptos::task::tick().await;
     assert_eq!(
         signals.page_breaks.get_untracked(),
-        ambre_prose::view::column::PageBreaks::Hidden
+        ambre_prose::ui::column::PageBreaks::Hidden
     );
     assert_eq!(
         breaks.get_attribute("aria-pressed").as_deref(),
@@ -495,13 +495,13 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     click(".statusbar-zoom-fit");
     assert_eq!(
         signals.format.get_untracked(),
-        Some(ambre_prose::commands::FIT_WINDOW)
+        Some(ambre_prose::ui::commands::FIT_WINDOW)
     );
     // The view drains the row as view state: no command leaves, and a
     // page with no layout yet keeps its zoom.
     view.annotations
         .format
-        .set(Some(ambre_prose::commands::FIT_WINDOW));
+        .set(Some(ambre_prose::ui::commands::FIT_WINDOW));
     view.update();
     assert_eq!(view.annotations.format.get_untracked(), None);
     assert_eq!(view.state.viewport.zoom.get(), 2.0);
@@ -516,11 +516,11 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     // The view takes the page breaks of its signal, and sends nothing.
     view.annotations
         .page_breaks
-        .set(ambre_prose::view::column::PageBreaks::Hidden);
+        .set(ambre_prose::ui::column::PageBreaks::Hidden);
     view.update();
     assert_eq!(
         view.state.page_breaks,
-        ambre_prose::view::column::PageBreaks::Hidden
+        ambre_prose::ui::column::PageBreaks::Hidden
     );
     let shown = slot
         .query_selector(".statusbar-zoom-btn")

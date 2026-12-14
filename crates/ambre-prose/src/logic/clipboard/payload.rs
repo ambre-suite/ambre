@@ -2,7 +2,7 @@
 //! pasted mark value passes before it reaches the document
 //! (`features/ambre-spec-prose-clipboard.md`).
 
-use crate::mark::{self, FORMATTING_KEYS, MarkRoot};
+use crate::logic::document::mark::{self, FORMATTING_KEYS, MarkRoot};
 use crate::message::MarkKey;
 use ambre_prose_form::clip::{ClipBlock, ClipValue, safe_family, safe_link};
 use loro::LoroValue;

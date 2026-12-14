@@ -1,13 +1,14 @@
 use super::*;
-use crate::events::HeadingLevel;
-use crate::events::{BlockId, BlockInit, ProseCommand, ResolvedCrossRef, tree_id};
+use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
+use crate::message::HeadingLevel;
+use crate::message::{BlockId, BlockInit, ProseCommand, ResolvedCrossRef};
 use ambre_core::index::Span;
 
 /// A heading "Intro", a paragraph, and a second heading "Details".
 fn document() -> (ProseState, Vec<BlockId>) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
-    state.load_faces(&crate::layout::fonts::shipped_faces());
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let mut ids = state.root_blocks();
     for init in [
         BlockInit::Paragraph,
@@ -58,12 +59,12 @@ fn shown(state: &mut ProseState) -> Vec<Option<String>> {
 fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     let (mut state, ids) = document();
     let heading_text = state.text_of(&ids[2]);
-    let heading_marks = doc::get_block_text(state.document(), &tree_id(ids[2])).to_delta();
+    let heading_marks = document::get_block_text(state.document(), &tree_id(ids[2])).to_delta();
     refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
-    let anchors = doc::anchors(
+    let anchors = document::anchors(
         state.document(),
         state.roots(),
-        crate::mark::MarkRoot::CrossRef,
+        crate::logic::document::mark::MarkRoot::CrossRef,
         |value| Some(value.to_owned()),
     );
     assert_eq!(anchors.len(), 1);
@@ -71,7 +72,7 @@ fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     assert_eq!(named, tree_id(ids[2]));
     assert_eq!(state.text_of(&ids[2]), heading_text);
     assert_eq!(
-        doc::get_block_text(state.document(), &tree_id(ids[2])).to_delta(),
+        document::get_block_text(state.document(), &tree_id(ids[2])).to_delta(),
         heading_marks
     );
     state.handle_command(ProseCommand::InsertText {
@@ -129,7 +130,7 @@ fn a_target_an_undo_restores_resolves_again_on_the_other_peer() {
     let (mut alice, ids) = document();
     refer(&mut alice, ids[1], ids[2], CrossRefKind::HeadingNumber);
     let mut bob = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
-    bob.load_faces(&crate::layout::fonts::shipped_faces());
+    bob.load_faces(&crate::logic::layout::fonts::shipped_faces());
     bob.import_snapshot(&alice.export_snapshot())
         .expect("the seed imports");
     assert_eq!(shown(&mut bob), vec![Some("2".to_owned())]);
@@ -172,10 +173,10 @@ fn a_gone_target_breaks_the_reference_and_the_reference_stays() {
         "the label survives, the number breaks and resolves to no neighbour"
     );
     assert_eq!(
-        doc::anchors(
+        document::anchors(
             state.document(),
             state.roots(),
-            crate::mark::MarkRoot::CrossRef,
+            crate::logic::document::mark::MarkRoot::CrossRef,
             xref::decode
         )
         .len(),
@@ -199,10 +200,10 @@ fn a_reference_is_one_character_to_the_caret() {
         range: Span::<DocChar>::from_usize_range(4..5),
     });
     assert!(
-        doc::anchors(
+        document::anchors(
             state.document(),
             state.roots(),
-            crate::mark::MarkRoot::CrossRef,
+            crate::logic::document::mark::MarkRoot::CrossRef,
             xref::decode
         )
         .is_empty()
@@ -222,7 +223,7 @@ fn following_a_reference_reveals_its_target_and_writes_nothing() {
         outcome.display,
         vec![ProseEvent::RevealBlock {
             block: ids[2],
-            page: Pos::<crate::events::Page>::ZERO,
+            page: Pos::<crate::message::Page>::ZERO,
         }]
     );
     assert!(outcome.update.is_none());

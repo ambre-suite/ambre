@@ -22,9 +22,10 @@ use ambre_core::{Count, LangTag, NarrowCount, Seq, Validated};
 use loro::TreeID;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::doc;
-use crate::events::{BlockId, ProseEvent, ProseOutcome, block_id, tree_id};
+use crate::logic::document;
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::DocChar;
+use crate::message::{BlockId, ProseEvent};
 
 use super::ProseState;
 
@@ -157,7 +158,7 @@ impl ProseState {
     /// The dictionary the document's language names, else the reader's
     /// (`PROSE-FEAT-111`).
     fn spelling_dictionary(&self) -> Option<Dictionary> {
-        doc::read_locale(&self.doc, &self.roots)
+        document::read_locale(&self.doc, &self.roots)
             .or_else(|| self.spelling.reader.clone())
             .and_then(|tag| Dictionary::of_language(&tag))
     }

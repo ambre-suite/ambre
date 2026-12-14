@@ -51,8 +51,7 @@ pub(super) const VIEW_STATE: &[&str] = &[
     "crates/ambre-trame/src/ui/",
     "crates/ambre-trame/src/render/",
     "crates/ambre-toile/src/ui/",
-    "crates/ambre-prose/src/ui.rs",
-    "crates/ambre-prose/src/view/",
+    "crates/ambre-prose/src/ui/",
 ];
 
 /// Each application's relay, which writes signals off its events
@@ -152,7 +151,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "a copy the walk borrows for one paint, built from the grid state and dropped with the frame",
     ),
     (
-        "crates/ambre-prose/src/view/column.rs:Viewport.zoom",
+        "crates/ambre-prose/src/ui/column.rs:Viewport.zoom",
         "Prose trades no zoom signal: the zoom signal is the canvas apps' status chip",
     ),
 ];
@@ -164,17 +163,17 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     (
         "ambre-prose",
-        "crate::layout::run",
+        "crate::logic::layout::run",
         "the shaped runs the page lays out",
     ),
     (
         "ambre-prose",
-        "crate::view::cache",
+        "crate::ui::cache",
         "the run cache, keyed by block and holding no camera",
     ),
     (
         "ambre-prose",
-        "crate::view::highlight",
+        "crate::ui::highlight",
         "the highlight types the block paints carry",
     ),
     (

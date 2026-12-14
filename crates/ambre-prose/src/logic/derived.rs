@@ -10,12 +10,11 @@
 
 use loro::{LoroValue, TreeID};
 
-use crate::count;
-use crate::doc;
-use crate::events::{
-    BlockType, HeadingLevel, ProseEvent, ProseOutcome, TableOfContents, TocNumbering, block_id,
-};
-use crate::toc;
+use crate::logic::document;
+use crate::logic::document::count;
+use crate::logic::document::toc;
+use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::message::{BlockType, HeadingLevel, ProseEvent, TableOfContents, TocNumbering};
 
 use super::ProseState;
 
@@ -50,8 +49,8 @@ impl ProseState {
         max_level: HeadingLevel,
         numbered: TocNumbering,
     ) -> ProseOutcome {
-        let tree = doc::blocks_read(&self.doc, &self.roots);
-        if tree.and_then(|tree| doc::block_type_of(&tree, id)) != Some(BlockType::Toc) {
+        let tree = document::blocks_read(&self.doc, &self.roots);
+        if tree.and_then(|tree| document::block_type_of(&tree, id)) != Some(BlockType::Toc) {
             return Self::err_no_block(id);
         }
         self.write_toc_settings(id, max_level, numbered)
@@ -65,19 +64,19 @@ impl ProseState {
         max_level: HeadingLevel,
         numbered: TocNumbering,
     ) -> ProseOutcome {
-        let tree = doc::blocks(&self.doc);
-        let attrs = doc::node_of(&tree, id).and_then(|node| doc::attrs_at(&node));
+        let tree = document::blocks(&self.doc);
+        let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));
         let Some(attrs) = attrs else {
-            return Self::err_write(doc::WriteError::Refused(
-                doc::RefusalCause::BlockAttrsRefused,
+            return Self::err_write(document::WriteError::Refused(
+                document::RefusalCause::BlockAttrsRefused,
             ));
         };
         let level = i64::from(max_level.get());
         let written = attrs
-            .insert(doc::AttrKey::MaxLevel, LoroValue::I64(level))
+            .insert(document::AttrKey::MaxLevel, LoroValue::I64(level))
             .and_then(|()| {
                 attrs.insert(
-                    doc::AttrKey::Numbered,
+                    document::AttrKey::Numbered,
                     LoroValue::Bool(numbered.is_numbered()),
                 )
             });
@@ -117,13 +116,18 @@ impl ProseState {
     /// The entries one table of contents lists in the layout on hand, for a
     /// test and for the view's own reads (`PROSE-FEAT-003`).
     #[must_use]
-    pub fn table_of_contents(&self, id: &crate::events::BlockId) -> Option<TableOfContents> {
+    pub fn table_of_contents(&self, id: &crate::message::BlockId) -> Option<TableOfContents> {
         let blocks = self
             .paginator
             .as_ref()
             .map(|paginator| paginator.layout().blocks.as_slice())
             .unwrap_or_default();
-        toc::one(&self.doc, &self.roots, blocks, &crate::events::tree_id(*id))
+        toc::one(
+            &self.doc,
+            &self.roots,
+            blocks,
+            &crate::logic::outcome::tree_id(*id),
+        )
     }
 
     /// Recount the four text counts and answer the five figures
@@ -145,15 +149,15 @@ impl ProseState {
         // A deletion orphans a note or a thread, and a reference's target
         // moves. One walk per pause, never one per keystroke.
         display.push(ProseEvent::FootnotesUpdated {
-            notes: crate::note::entries(&self.doc, &self.roots),
+            notes: crate::logic::document::note::entries(&self.doc, &self.roots),
         });
         display.push(ProseEvent::CommentsUpdated {
-            threads: crate::comment::threads(&self.doc, &self.roots),
+            threads: crate::logic::document::comment::threads(&self.doc, &self.roots),
         });
         display.push(self.cross_refs_event());
         display.push(self.suggestions_event());
         display.push(ProseEvent::LinksUpdated {
-            links: crate::link::links(&self.doc, &self.roots),
+            links: crate::logic::document::link::links(&self.doc, &self.roots),
         });
         ProseOutcome::display_only(display)
     }
@@ -168,7 +172,7 @@ impl ProseState {
 
     /// The five figures as they stand.
     #[must_use]
-    pub fn word_count(&self) -> crate::events::WordCount {
+    pub fn word_count(&self) -> crate::message::WordCount {
         self.word_count
     }
 }

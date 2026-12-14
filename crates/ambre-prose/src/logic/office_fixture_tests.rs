@@ -20,7 +20,7 @@ use ambre_core::{Authored, ContentHash, ConverterFamily, Instant, Payload, Valid
 use ambre_prose_form::{IrBlock, IrRun, ProseIr};
 
 use super::ProseState;
-use crate::events::ProseEvent;
+use crate::message::ProseEvent;
 use crate::message::{
     ConversionReport, ExportFormat, ImportFormat, MediaRequest, ProseCommand, ProseConstruct,
     ProseImport, ReviewExport, TimeZone, WordExport,

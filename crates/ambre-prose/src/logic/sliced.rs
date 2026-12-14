@@ -27,7 +27,8 @@ use ambre_core::Count;
 use super::ProseState;
 use super::interop::{ImportAnnotations, ImportOp, ImportWriter, Walk};
 use super::print::PrintJob;
-use crate::events::{ProseEvent, ProseOutcome};
+use crate::logic::outcome::ProseOutcome;
+use crate::message::ProseEvent;
 use crate::message::{ConversionReport, ExportFormat};
 
 /// The steps one pass of a running import takes: one operation written into
@@ -299,7 +300,7 @@ impl ProseState {
                 return self.withdraw_import(flush, &writer, Some(annotations));
             }
             display.push(ProseEvent::CommentsUpdated {
-                threads: crate::comment::threads(&self.doc, &self.roots),
+                threads: crate::logic::document::comment::threads(&self.doc, &self.roots),
             });
             display.push(self.suggestions_event());
         }

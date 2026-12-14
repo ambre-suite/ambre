@@ -2,7 +2,7 @@
 // ============================================================================
 // The Prose view on the canvas (`features/ambre-spec-prose-page-rendering.md`).
 //
-// A thin host over `ambre_prose::ui::ProseUiState`. It drains the Logic->UI
+// A thin host over `ambre_prose::ui::state::ProseUiState`. It drains the Logic->UI
 // channel into that state, fills the page palette from the theme tokens, and
 // paints the pages. The layout arrives computed and shaped (`PROSE-UI-006`):
 // nothing here lays text out. The five figures go to the shared status bar
@@ -28,9 +28,9 @@ use ambre_core::{Instant, PageLoad};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 pub use ambre_prose::chrome::ProseSignals;
-use ambre_prose::input::{ProseInput, ProseKey};
-use ambre_prose::probe::Dispatch;
-use ambre_prose::ui::send_edit;
+use ambre_prose::ui::input::{ProseInput, ProseKey};
+use ambre_prose::ui::probe::Dispatch;
+use ambre_prose::ui::state::send_edit;
 use leptos::prelude::*;
 
 /// The input of the view: keys, presses, typed text, the clipboard, a drop.

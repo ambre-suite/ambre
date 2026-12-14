@@ -1,5 +1,5 @@
 use super::*;
-use crate::events::BlockId;
+use crate::message::BlockId;
 
 const A: BlockId = BlockId::new(ambre_core::PeerId::new(1), ambre_core::OpCounter::new(0));
 
@@ -15,7 +15,7 @@ fn run(at: u32, delta: i64) -> TextEdit {
 fn a_change_the_view_did_not_draw_is_numbered_and_queued() {
     let mut sync = CatchUp::default();
     let (origin, seq, _, _) = sync.stamp(ChangeSource::Import, vec![run(0, 3)]);
-    assert_eq!(origin, crate::events::ChangeOrigin::Remote);
+    assert_eq!(origin, crate::message::ChangeOrigin::Remote);
     assert_eq!(seq, ambre_core::Seq::nth(1));
     assert_eq!(sync.rebase(run(2, 1)), Some(run(5, 1)));
 }
@@ -35,7 +35,7 @@ fn a_drawing_the_document_did_not_follow_is_taken_back() {
         ..CatchUp::default()
     };
     let (origin, seq, _, edits) = sync.stamp(ChangeSource::Command, Vec::new());
-    assert_eq!(origin, crate::events::ChangeOrigin::Remote);
+    assert_eq!(origin, crate::message::ChangeOrigin::Remote);
     assert_eq!(seq, ambre_core::Seq::nth(1));
     assert_eq!(edits, vec![run(4, -2)]);
 }
