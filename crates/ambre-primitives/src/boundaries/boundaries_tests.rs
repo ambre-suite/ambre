@@ -1,3 +1,4 @@
+use super::graph::ANCHORS;
 use super::*;
 
 /// One dependency of a fixture package: the package, its kind, its features.

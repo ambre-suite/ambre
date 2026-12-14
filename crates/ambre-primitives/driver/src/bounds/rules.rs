@@ -1,71 +1,7 @@
-//! The crate boundaries read with types (`ambre-spec-architecture.md`
-//! section 2).
-//!
-//! A boundary names what a part of the workspace must not reach: a browser
-//! API, a crate, a variant of an application's command. The driver reads each
-//! path, method call and type-relative path once it resolves. So an alias, a
-//! re-export, a glob import and the code a macro writes name the item they
-//! reach, and the boundary sees it. The text of the line does not matter.
-//!
-//! | Check | Rows |
-//! | :--- | :--- |
-//! | a network call outside the Sync worker, the relay, the SFU and the belt | `ARCH-005` |
-//! | a worker spawned outside the launcher's spawner | `ARCH-001`, `ARCH-011` |
-//! | a worker that two tabs would share | `ARCH-011` |
-//! | browser storage named by the Sync worker, the database of its kept session aside | `SYNC-054`, `SYNC-060` |
-//! | the PDF back end named outside a `src/logic/` directory and the converter module | `CANVAS-028` |
-//! | the display density read outside `density.rs` | `CANVAS-031`, `CANVAS-043` |
-//! | an application's command, event or command id named by the launcher | `ARCH-018` |
-//! | Murmure named by the Logic runtime outside its content sums and its dispatch | `ARCH-121` |
-//! | an application message named by the Sync worker | `BUS-021` |
-//! | a command or event enum of `ambre-bus` other than the envelopes | `BUS-032`, `ARCH-070` |
-//! | a type declared by the worker, the relay or the protocol | `ARCH-006` |
-//! | a browser API, the interface toolkit or a clock in the switchboard's decisions | `ARCH-072` |
-//! | a CRDT path or type in an application's message vocabulary, which reaches the UI thread | `UI-THREAD-020` |
-//! | a CRDT type, an export mode or an engine state in UI-thread code | `UI-THREAD-020`, `UI-THREAD-051` |
-//! | a queue or a send in an engine's command handlers | `BUS-010` |
-//! | a port or a lane over the Logic queue outside the launcher's outbox | `BUS-035`, `BUS-037` |
-//! | a file, the host or an embedded file read by a generator module | `FIXTURE-032` |
-//! | a browser storage name outside the persistence paths of the client | `UI-THREAD-004` |
-//! | a compute pass, a compute pipeline, a storage buffer or a storage texture | `UI-THREAD-005` |
-//! | a canvas or a drawing context outside the surface | `UI-THREAD-058` |
-//! | a wait on the UI thread | `UI-THREAD-002` |
-//! | a file converter on the UI thread | `ambre-spec-trame-import-export.md` section 3 |
-//! | a canvas point read off the host, a content hit-test in an interface | `UI-THREAD-001` |
-//! | a colour of the paint crates in the renderer | `CANVAS-060` |
-//! | a parley layout builder called outside `ambre_draw::text_builder` | `CANVAS-090` |
-//! | a drag step built away from the board, the grid panned outside its accumulator | `KINETIC-001` |
-//! | a Logic path to a view module or to `ambre-canvas` that no list names, in `logic.rs` | `UI-THREAD-064` |
-//!
-//! The chrome rules are `chrome.rs`, its path rules beside [`BOUNDS`]. The
-//! checks that read a type, a body or a fact of the whole unit are
-//! `wiring.rs`, `names.rs`, `views.rs` and `wire.rs`. A new path rule is one
-//! more row of [`BOUNDS`]. A rule over a name, a literal or an item shape is
-//! one more method of those modules. The hooks of `main.rs` call it.
-//!
-//! A refusal names the file and the line of the call site, each macro call
-//! followed back to the source. The judge prints it as it prints the other
-//! refusals the code alone settles.
+//! The lists and the predicates each boundary reads, and the check of each
+//! name a file writes.
 
-use rustc_data_structures::fx::FxHashSet;
-use rustc_hir as hir;
-use rustc_hir::def::{CtorOf, DefKind};
-use rustc_hir::def_id::{DefId, LocalDefId};
-use rustc_middle::ty::{self, TyCtxt};
-use rustc_span::Span;
-
-use crate::Gate;
-use crate::checks::shown_paths;
-use crate::place;
-
-/// What a definition reaches, read off the compiler.
-mod resolve;
-/// The boundaries, one row each.
-mod table;
-
-pub use resolve::reached;
-use resolve::{holds_document, host_macro, named_type};
-use table::BOUNDS;
+use super::*;
 
 /// What a resolved path reaches, as a boundary reads it.
 pub struct Reached {
@@ -92,7 +28,7 @@ pub struct Reached {
 
 impl Reached {
     /// Whether the item or its owner carries `name`.
-    fn named(&self, name: &str) -> bool {
+    pub(super) fn named(&self, name: &str) -> bool {
         self.name == name || self.owner.as_deref() == Some(name)
     }
 
@@ -134,7 +70,7 @@ pub(crate) struct Bound {
 
 /// The crates a network call may leave from. The relay and the SFU are
 /// servers, and the belt is a test harness that ships nothing.
-const NETWORK_CRATES: &[&str] = &[
+pub(super) const NETWORK_CRATES: &[&str] = &[
     "crates/ambre-sync/",
     "crates/ambre-server/",
     "crates/ambre-sfu/",
@@ -146,14 +82,14 @@ const NETWORK_CRATES: &[&str] = &[
 ///
 /// The call client of the UI thread holds the peer connection of a call, which carries
 /// sealed chunks alone (`ARCH-005`, `CALL-001`).
-const NETWORK_EXCEPTIONS: &[&str] = &[
+pub(super) const NETWORK_EXCEPTIONS: &[&str] = &[
     "crates/ambre-canvas/src/host.rs",
     "crates/ambre-app/src/platform.rs",
     "crates/ambre-app/src/call.rs",
 ];
 
 /// The crates that open a connection, whole.
-const TRANSPORT_CRATES: &[&str] = &[
+pub(super) const TRANSPORT_CRATES: &[&str] = &[
     "gloo_net",
     "reqwest",
     "tungstenite",
@@ -163,7 +99,7 @@ const TRANSPORT_CRATES: &[&str] = &[
 ];
 
 /// The browser types that open a connection, whole.
-const NETWORK_TYPES: &[&str] = &["XmlHttpRequest", "EventSource", "RtcPeerConnection"];
+pub(super) const NETWORK_TYPES: &[&str] = &["XmlHttpRequest", "EventSource", "RtcPeerConnection"];
 
 /// The crates that reach the browser's storage, whole.
 const STORAGE_CRATES: &[&str] = &["gloo_storage", "indexed_db_futures", "rexie", "idb"];
@@ -192,30 +128,30 @@ pub const BUS_ENVELOPES: &[&str] = &[
 ];
 
 /// The applications whose messages and command ids stay in their crate.
-const APPLICATIONS: &[&str] = &["Trame", "Toile", "Prose", "Murmure"];
+pub(super) const APPLICATIONS: &[&str] = &["Trame", "Toile", "Prose", "Murmure"];
 
 /// The two files of the Logic runtime that may name Murmure: the content
 /// sums, and the dispatch that routes to Murmure's runtime (`ARCH-121`).
-const LOGIC_ROUTES: &[&str] = &[
+pub(super) const LOGIC_ROUTES: &[&str] = &[
     "crates/ambre-logic/src/app.rs",
     "crates/ambre-logic/src/dispatch.rs",
 ];
 
 /// The file that may read the display density.
-const DENSITY: &str = "crates/ambre-canvas/src/density.rs";
+pub(super) const DENSITY: &str = "crates/ambre-canvas/src/density.rs";
 
 /// The JavaScript property of the density, read by name through `Reflect`.
 pub const DENSITY_PROPERTY: &str = "devicePixelRatio";
 
 /// The file that spawns the Sync worker.
-const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform.rs";
+pub(super) const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform.rs";
 
 /// The file where the switchboard decides (`ARCH-072`).
-const SWITCHBOARD: &str = "crates/ambre-app/src/switchboard.rs";
+pub(super) const SWITCHBOARD: &str = "crates/ambre-app/src/switchboard.rs";
 
 /// The crates of the browser and of the interface toolkit, by prefix: a
 /// binding, a signal, a component, a helper (`ARCH-072`).
-const BROWSER_CRATES: &[&str] = &[
+pub(super) const BROWSER_CRATES: &[&str] = &[
     "web_sys",
     "js_sys",
     "wasm_bindgen",
@@ -229,7 +165,7 @@ const BROWSER_CRATES: &[&str] = &[
 /// Whether an item reads a clock. A `now` of any crate reads one, and so does
 /// a clock type of the standard library or of a crate in its place
 /// (`ARCH-072`).
-fn clock(r: &Reached) -> bool {
+pub(super) fn clock(r: &Reached) -> bool {
     r.name == "now"
         || (["std", "core"].contains(&r.krate.as_str())
             && r.named_by(|n| n == "SystemTime" || n == "Instant"))
@@ -238,7 +174,7 @@ fn clock(r: &Reached) -> bool {
 
 /// The message vocabulary of each application. The views read it, so a CRDT
 /// handle there reaches the UI thread (`UI-THREAD-020`).
-const MESSAGES: &[&str] = &[
+pub(super) const MESSAGES: &[&str] = &[
     "crates/ambre-trame/src/message",
     "crates/ambre-toile/src/message",
     "crates/ambre-prose/src/message",
@@ -305,7 +241,7 @@ pub fn crdt(r: &Reached) -> bool {
 
 /// Whether a file sits in the `src/logic` directory of a crate: an engine's
 /// command handlers (`BUS-010`).
-fn engine_logic(f: &str) -> bool {
+pub(super) fn engine_logic(f: &str) -> bool {
     f.strip_prefix("crates/")
         .and_then(|rest| rest.split_once('/'))
         .is_some_and(|(_, rest)| rest.starts_with("src/logic/"))
@@ -330,11 +266,11 @@ pub fn generator_module(f: &str) -> bool {
 
 /// The modules of the standard library that read a file or the host
 /// (`FIXTURE-032`).
-const HOST_MODULES: &[&str] = &["fs", "env", "process", "net"];
+pub(super) const HOST_MODULES: &[&str] = &["fs", "env", "process", "net"];
 
 /// Whether `name` is the command or the event enum of an application, or of
 /// the application family when `family` is set.
-fn app_message(name: &str, family: bool) -> bool {
+pub(super) fn app_message(name: &str, family: bool) -> bool {
     ["Command", "Event"].iter().any(|kind| {
         APPLICATIONS
             .iter()
@@ -345,7 +281,7 @@ fn app_message(name: &str, family: bool) -> bool {
 
 /// The surface itself: the drawing crate, the host that boots it, and the
 /// shell cell that holds the element (`UI-THREAD-058`).
-const DRAWING_OWNERS: &[&str] = &[
+pub(super) const DRAWING_OWNERS: &[&str] = &[
     "crates/ambre-canvas/src/",
     "crates/ambre-app/src/host/",
     "crates/ambre-chrome/src/app_shell.rs",
@@ -371,7 +307,7 @@ pub fn interface(f: &str) -> bool {
 /// The names that resolve a point to content: the shared trait, each view's
 /// own resolver, and the camera inverse a resolver starts from
 /// (`UI-THREAD-001`).
-const HIT_NAMES: &[&str] = &[
+pub(super) const HIT_NAMES: &[&str] = &[
     "hit_test",
     "hit",
     "cell_at",
@@ -387,7 +323,7 @@ const HIT_NAMES: &[&str] = &[
 
 /// The crates that are no client instance: the Sync worker, the relay, the
 /// SFU, the browser belt and the primitive gate (`UI-THREAD-004`).
-const NON_CLIENT_CRATES: &[&str] = &[
+pub(super) const NON_CLIENT_CRATES: &[&str] = &[
     "crates/ambre-sync/",
     "crates/ambre-server/",
     "crates/ambre-sfu/",
@@ -402,7 +338,7 @@ pub const KEPT_SESSION: &str = "crates/ambre-sync/src/kept.rs";
 
 /// The persistence paths `UI-THREAD-004` names: the local store, the sign-in
 /// state and the site choice of a web embed.
-const STORAGE_OWNERS: &[&str] = &[
+pub(super) const STORAGE_OWNERS: &[&str] = &[
     "crates/ambre-logic/src/persistence/store.rs",
     "crates/ambre-app/src/signin.rs",
     "crates/ambre-app/src/platform.rs",
@@ -410,21 +346,22 @@ const STORAGE_OWNERS: &[&str] = &[
 ];
 
 /// The renderer, which holds no colour of its own (`CANVAS-060`).
-const RENDERER: &str = "crates/ambre-canvas/src/render/";
+pub(super) const RENDERER: &str = "crates/ambre-canvas/src/render/";
 
 /// The one constructor of a text layout, which gives an emoji sequence the
 /// emoji family before its base family (`CANVAS-090`).
-const TEXT_BUILDER: &str = "crates/ambre-draw/src/shaping.rs";
+pub(super) const TEXT_BUILDER: &str = "crates/ambre-draw/src/shaping.rs";
 
 /// The parley builders a layout starts from (`CANVAS-090`).
-const LAYOUT_BUILDERS: &[&str] = &["ranged_builder", "style_run_builder", "tree_builder"];
+pub(super) const LAYOUT_BUILDERS: &[&str] =
+    &["ranged_builder", "style_run_builder", "tree_builder"];
 
 /// The one shared kinetic model (`KINETIC-001`, `KINETIC-012`).
 pub const KINETIC_MODEL: &str = "crates/ambre-draw/src/kinetic.rs";
 
 /// The board's pointer handler, which alone builds a drag step
 /// (`KINETIC-001`).
-const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view.rs";
+pub(super) const DRAG_CALLER: &str = "crates/ambre-toile/src/ui/view.rs";
 
 /// The accumulator of the Trame grid, which alone pans it (`KINETIC-001`).
 pub const GRID_SCROLL: &str = "crates/ambre-trame/src/ui/view/scroll.rs";
@@ -437,7 +374,7 @@ pub fn ui_thread(f: &str) -> bool {
 /// Whether an item reaches the browser's storage (`SYNC-054`,
 /// `UI-THREAD-004`). Storage is a storage crate, web storage, the cache, the
 /// storage manager, the private file system, a database or a cookie.
-fn browser_storage(r: &Reached) -> bool {
+pub(super) fn browser_storage(r: &Reached) -> bool {
     // A module of the workspace or a type of the toolchain may share a name
     // with the browser's storage. The `caches` of a view is no cache storage.
     // The slot of a `thread_local!` is no web storage.
@@ -450,14 +387,14 @@ fn browser_storage(r: &Reached) -> bool {
 
 /// Whether an item reaches the browser's database, where the kept session
 /// lives (`SYNC-060`, `ambre-spec-session.md` `SRV-323`).
-fn browser_database(r: &Reached) -> bool {
+pub(super) fn browser_database(r: &Reached) -> bool {
     r.named("indexed_db") || r.named_by(|n| n.starts_with("Idb"))
 }
 
 /// Whether an item is a colour of the paint crates (`CANVAS-060`). That is
 /// a named constant of a colour type or of the palette, or a colour built
 /// from its components.
-fn colour(r: &Reached) -> bool {
+pub(super) fn colour(r: &Reached) -> bool {
     if !["color", "peniko"].contains(&r.krate.as_str()) {
         return false;
     }
@@ -484,7 +421,7 @@ fn colour(r: &Reached) -> bool {
 /// Whether an item leaves the subset both graphics back ends share: a
 /// compute pass or pipeline, a storage buffer or a storage texture
 /// (`UI-THREAD-005`).
-fn compute(r: &Reached) -> bool {
+pub(super) fn compute(r: &Reached) -> bool {
     r.krate.starts_with("wgpu")
         && (r.named_by(|n| {
             n.starts_with("ComputePass")
@@ -498,7 +435,7 @@ fn compute(r: &Reached) -> bool {
 /// Whether an item waits (`UI-THREAD-002`). That is the conduit's parking
 /// handle or its parking send, a parked thread, a futex, a condition, or an
 /// executor run to completion.
-fn blocking(r: &Reached) -> bool {
+pub(super) fn blocking(r: &Reached) -> bool {
     ["Waiter", "WorkerSender", "Condvar"]
         .iter()
         .any(|n| r.named(n))
@@ -513,7 +450,7 @@ fn blocking(r: &Reached) -> bool {
 /// Whether an item draws from a page element: a canvas, a drawing context
 /// on one, or the `<canvas>` element of the interface toolkit
 /// (`UI-THREAD-058`).
-fn drawing(r: &Reached) -> bool {
+pub(super) fn drawing(r: &Reached) -> bool {
     (r.krate == "web_sys"
         && (r.named_by(|n| {
             n.starts_with("HtmlCanvasElement")
@@ -528,7 +465,7 @@ fn drawing(r: &Reached) -> bool {
 
 /// Whether an item of the CRDT engine is an address and not the document: a
 /// tree node's identifier (`UI-THREAD-020`).
-fn address(r: &Reached) -> bool {
+pub(super) fn address(r: &Reached) -> bool {
     r.named("TreeID")
 }
 

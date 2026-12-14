@@ -1,50 +1,7 @@
-//! The boundaries that read a type, a body or a fact of the whole unit
-//! (`ambre-spec-architecture.md` section 2).
-//!
-//! `bounds.rs` refuses a name by what it resolves to. The checks here need
-//! more than the name. They read the type of an expression, the closure a
-//! call is handed or the instance of a generic. Some read what every file
-//! of a unit holds. Each
-//! reads what rustc resolved, so an alias, a re-export, a glob import, an
-//! inferred type and the code a macro writes hide nothing.
-//!
-//! | Check | Rows |
-//! | :--- | :--- |
-//! | a generator that reaches a CRDT container | `FIXTURE-004` |
-//! | a request id the worker allocates | `BUS-004` |
-//! | the raw sender of the Logic queue used past the launcher's outbox | `BUS-035`, `BUS-036` |
-//! | a passphrase in a field or a key of a request of the worker | `ZK-012` |
-//! | a payload, a blob or its bytes in a log line or a span of the relay | `SRV-170` |
-//! | a file of the relay that reads a payload's bytes and logs | `SRV-001` |
-//! | an identifier in a log line of the relay or the SFU at the info level or above | `ZK-030` |
-//! | a client address in a log line of the relay or the SFU | `ZK-031` |
-//! | the frame loop, its relay and the Logic to Sync drain | `ARCH-007` |
-//! | the start of the Logic runtime | `ARCH-010` |
-//! | a panic hook or a worker error that does not latch the fatal screen | `ARCH-014` |
-//!
-//! A fact of the whole workspace -- one start, one hook, a relay that
-//! drains -- is a `fact` record. The judge counts the facts of every unit,
-//! since the host build and the wasm build each compile a part of the
-//! launcher.
+//! The wiring checks: the lists they read, and each check of a fixture module
+//! or a call.
 
-use std::collections::BTreeMap;
-
-use rustc_hir as hir;
-use rustc_hir::def::{DefKind, Res};
-use rustc_hir::def_id::{DefId, LocalDefId};
-use rustc_lint::LateContext;
-use rustc_middle::ty::{self, Ty, TyCtxt, TypeckResults};
-use rustc_span::Span;
-
-use crate::Gate;
-use crate::bounds::{SHELL_OUTBOX, reached};
-use crate::checks::shown_paths;
-use crate::place;
-
-/// The checks of the launcher: its start, its frame loop, its latch and its outbox.
-mod launcher;
-/// The checks of the relay's logs.
-mod relay;
+use super::*;
 
 /// The fixture modules whose generators drive commands (`FIXTURE-004`).
 const FIXTURE_MODULES: &[&str] = &[
@@ -130,7 +87,7 @@ const FIELD_DEPTH: usize = 4;
 
 /// The level a log macro writes at, as far as `ZK-030` reads it.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Level {
+pub(super) enum Level {
     /// `debug` or `trace`.
     Quiet,
     /// `info` or above, or a level the check does not read.
@@ -158,24 +115,24 @@ const DEPTH: usize = 4;
 #[derive(Default)]
 pub struct RelayFile {
     /// The first read of a payload's bytes: the line and what it names.
-    reads: Option<(String, String)>,
+    pub(super) reads: Option<(String, String)>,
     /// Whether a log line or a span sits in the file.
-    logs: bool,
+    pub(super) logs: bool,
 }
 
 /// A frame loop that runs its relay from a parameter of the function around
 /// it (`ARCH-007`).
 pub struct FrameLoop {
     /// The function that holds the loop.
-    function: DefId,
+    pub(super) function: DefId,
     /// The parameter of that function the relay calls.
-    parameter: usize,
+    pub(super) parameter: usize,
     /// Where the loop calls `drive_frame`.
-    at: String,
+    pub(super) at: String,
 }
 
 /// The type under each reference and each wrapper of [`WRAPPERS`].
-fn peeled<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Ty<'tcx> {
+pub(super) fn peeled<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Ty<'tcx> {
     let mut ty = ty;
     loop {
         match ty.kind() {
@@ -192,7 +149,7 @@ fn peeled<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Ty<'tcx> {
 }
 
 /// The name and the crate of the type at the head of `ty`, if it is an ADT.
-fn head(tcx: TyCtxt<'_>, ty: Ty<'_>) -> Option<(String, String)> {
+pub(super) fn head(tcx: TyCtxt<'_>, ty: Ty<'_>) -> Option<(String, String)> {
     match ty.kind() {
         ty::Adt(adt, _) => Some((
             tcx.item_name(adt.did()).to_string(),
@@ -204,7 +161,7 @@ fn head(tcx: TyCtxt<'_>, ty: Ty<'_>) -> Option<(String, String)> {
 
 /// Whether `ty` is the ADT `name` of the crate `krate` with a first type
 /// argument named `arg`: `Sender<LogicCommand>`.
-fn instance(tcx: TyCtxt<'_>, ty: Ty<'_>, krate: &str, name: &str, arg: &str) -> bool {
+pub(super) fn instance(tcx: TyCtxt<'_>, ty: Ty<'_>, krate: &str, name: &str, arg: &str) -> bool {
     let ty::Adt(adt, args) = ty.kind() else {
         return false;
     };
@@ -220,7 +177,7 @@ fn instance(tcx: TyCtxt<'_>, ty: Ty<'_>, krate: &str, name: &str, arg: &str) -> 
 /// Whether a value of `ty` holds a payload or its bytes. A byte buffer does,
 /// and so does a type named for a payload, a blob or a body. A length or an
 /// identifier holds neither, whatever it counts (`SRV-170`).
-fn payload<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
+pub(super) fn payload<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
     let ty = peeled(tcx, ty);
     let bytes = |t: Ty<'_>| matches!(t.kind(), ty::Uint(ty::UintTy::U8));
     match ty.kind() {
@@ -239,14 +196,14 @@ fn payload<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
 
 /// Whether a macro of [`LOG_MACROS`] wrote `span`, followed through every
 /// macro call between it and the source.
-fn logged(span: Span) -> bool {
+pub(super) fn logged(span: Span) -> bool {
     log_level(span).is_some()
 }
 
 /// The level of the macro of [`LOG_MACROS`] that wrote `span`, if one did.
 /// The outermost one decides: the source writes `debug!`, which expands to
 /// an `event!` of its own level.
-fn log_level(span: Span) -> Option<Level> {
+pub(super) fn log_level(span: Span) -> Option<Level> {
     let mut span = span;
     let mut level = None;
     while span.from_expansion() {
@@ -271,7 +228,11 @@ fn log_level(span: Span) -> Option<Level> {
 /// reference, enters each type argument, and each field of a type of the
 /// workspace to the depth [`FIELD_DEPTH`]. So an error that holds an
 /// identifier, or an `Option` of one, holds it here too.
-fn holds<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>, found: &dyn Fn(Ty<'tcx>) -> bool) -> bool {
+pub(super) fn holds<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    ty: Ty<'tcx>,
+    found: &dyn Fn(Ty<'tcx>) -> bool,
+) -> bool {
     fn walk<'tcx>(
         tcx: TyCtxt<'tcx>,
         ty: Ty<'tcx>,
@@ -303,7 +264,7 @@ fn holds<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>, found: &dyn Fn(Ty<'tcx>) -> bool
 }
 
 /// Whether `ty` is a network address of the toolchain (`ZK-031`).
-fn address(tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+pub(super) fn address(tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
     head(tcx, ty).is_some_and(|(name, krate)| {
         crate::types::TOOLCHAIN.contains(&krate.as_str()) && ADDRESSES.contains(&name.as_str())
     })
@@ -311,7 +272,7 @@ fn address(tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
 
 /// Whether `ty` names a document, a user or a call (`ZK-030`). It is an
 /// identifier of the core, a UUID, a pseudonym, or a store key of the relay.
-fn identifier(tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+pub(super) fn identifier(tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
     let ty::Adt(adt, _) = ty.kind() else {
         return false;
     };
@@ -339,7 +300,7 @@ fn secret_name(name: &str) -> bool {
 }
 
 /// The function `def` resolves to, when an expression calls it by path.
-fn path_callee(typeck: &TypeckResults<'_>, expr: &hir::Expr<'_>) -> Option<DefId> {
+pub(super) fn path_callee(typeck: &TypeckResults<'_>, expr: &hir::Expr<'_>) -> Option<DefId> {
     let hir::ExprKind::Path(ref qpath) = expr.kind else {
         return None;
     };
@@ -361,7 +322,7 @@ fn binding_init<'tcx>(tcx: TyCtxt<'tcx>, id: hir::HirId) -> Option<&'tcx hir::Ex
 /// Whether `expr` calls, by a resolved path, an item for which `target`
 /// holds. The walk enters each closure, and each binding the expression
 /// reads, to the depth [`DEPTH`].
-fn calls<'tcx>(
+pub(super) fn calls<'tcx>(
     tcx: TyCtxt<'tcx>,
     expr: &'tcx hir::Expr<'tcx>,
     target: &dyn Fn(DefId) -> bool,
@@ -405,7 +366,7 @@ fn calls<'tcx>(
 }
 
 /// The closure `expr` is, or the closure the binding it reads was made from.
-fn closure_of<'tcx>(
+pub(super) fn closure_of<'tcx>(
     tcx: TyCtxt<'tcx>,
     expr: &'tcx hir::Expr<'tcx>,
 ) -> Option<&'tcx hir::Body<'tcx>> {
@@ -461,7 +422,7 @@ fn drains<'tcx>(
 impl Gate {
     /// The files of the workspace that hold `span`, as a boundary names
     /// them, read once per source file.
-    fn files_of(&mut self, tcx: TyCtxt<'_>, span: Span) -> Vec<String> {
+    pub(super) fn files_of(&mut self, tcx: TyCtxt<'_>, span: Span) -> Vec<String> {
         let file = tcx
             .sess
             .source_map()
@@ -490,7 +451,7 @@ impl Gate {
     }
 
     /// Writes one fact of the workspace, for the judge to count.
-    fn fact(&mut self, tcx: TyCtxt<'_>, name: &str, value: &str, span: Span) {
+    pub(super) fn fact(&mut self, tcx: TyCtxt<'_>, name: &str, value: &str, span: Span) {
         let at = place::position(tcx, &self.unit, span).at();
         self.record(&["fact", name, value, &at]);
     }
@@ -673,7 +634,10 @@ impl Gate {
 
 /// The type parameters whose value a closure body calls: `relay()`, or
 /// `(relay.borrow_mut())()`.
-fn called_params<'tcx>(typeck: &TypeckResults<'tcx>, body: &hir::Body<'tcx>) -> Vec<u32> {
+pub(super) fn called_params<'tcx>(
+    typeck: &TypeckResults<'tcx>,
+    body: &hir::Body<'tcx>,
+) -> Vec<u32> {
     struct Seek<'a, 'tcx> {
         typeck: &'a TypeckResults<'tcx>,
         found: Vec<u32>,
@@ -701,7 +665,7 @@ fn called_params<'tcx>(typeck: &TypeckResults<'tcx>, body: &hir::Body<'tcx>) -> 
 
 /// Each call in `expr` of a frame loop's function, with whether the relay
 /// it passes drains the Logic to Sync queue. The walk enters each closure.
-fn collect_calls<'tcx>(
+pub(super) fn collect_calls<'tcx>(
     tcx: TyCtxt<'tcx>,
     typeck: &'tcx TypeckResults<'tcx>,
     expr: &'tcx hir::Expr<'tcx>,
@@ -771,7 +735,7 @@ fn generator(tcx: TyCtxt<'_>, def: LocalDefId) -> bool {
 }
 
 /// Whether `def` is `ambre_canvas::signal_fatal` (`ARCH-014`).
-fn fatal(tcx: TyCtxt<'_>, def: DefId) -> bool {
+pub(super) fn fatal(tcx: TyCtxt<'_>, def: DefId) -> bool {
     tcx.crate_name(def.krate).as_str() == "ambre_canvas"
         && tcx
             .opt_item_name(def)
@@ -779,7 +743,7 @@ fn fatal(tcx: TyCtxt<'_>, def: DefId) -> bool {
 }
 
 /// Whether `def` is `ShellOutbox::new` (`BUS-035`).
-fn outbox_new(tcx: TyCtxt<'_>, def: DefId) -> bool {
+pub(super) fn outbox_new(tcx: TyCtxt<'_>, def: DefId) -> bool {
     let reach = reached(tcx, def);
     reach.name == "new" && reach.owner.as_deref() == Some("ShellOutbox")
 }

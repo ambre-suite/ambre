@@ -1,44 +1,10 @@
-//! The crate boundaries a manifest holds, read from `cargo metadata`, and the
-//! one wire definition, read from the declarations the driver records
-//! (`ambre-spec-architecture.md` section 2).
-//!
-//! cargo resolves the graph. A renamed dependency, a target table and a
-//! member a glob lists read as cargo reads them. An edge through a crate of
-//! the ecosystem counts too. The check never parses a manifest line.
-//!
-//! | Check | Rows |
-//! | :--- | :--- |
-//! | the client turns on no fixture feature, and no crate makes it a default | `FIXTURE-007` |
-//! | the client that links the ICU data provider turns on its `logging` feature | `ARCH-120` |
-//! | the shared chrome reaches no application crate | `SCHEMA-002` |
-//! | the Sync worker builds an artefact of its own, and no crate depends on it | `ARCH-001`, `SYNC-056` |
-//! | the Logic runtime declares no render runtime and no toolkit | `ARCH-003` |
-//! | the Sync worker reaches no rendering and no application | `SYNC-096`, `ARCH-070` |
-//! | the renderer reaches no protocol between the threads | `ARCH-071` |
-//! | the relay, the wire and the SFU reach no client-only module of the core | `ARCH-117` |
-//! | a transport crate is declared by the network crates alone | `ARCH-005` |
-//! | every member inherits the workspace lint table | `ARCH-032` |
-//! | the SFU links no C cryptography library | `CALL-013` |
-//! | no crate depends on the SFU, which alone holds the TURN secret | `CALL-014` |
-//! | the worker and the relay redeclare no wire type | `ARCH-006` |
-//! | the launcher starts the Logic runtime once | `ARCH-010` |
-//! | a frame loop runs a relay that drains the Logic to Sync queue | `ARCH-007` |
-//! | a panic and a failed worker each latch the fatal screen | `ARCH-014` |
-//! | the raw Logic sender moves into the outbox, which the relay flushes | `BUS-035`, `BUS-036` |
-//! | the chrome rules: who declares the crypto crate, the open-time create | `chrome.rs` |
+//! The crate graph cargo resolves, and the crate boundaries read off it and
+//! off the records of the driver.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
-use std::process::Command;
-
-use serde_json::Value;
-
-use crate::records::Records;
-
-pub(crate) mod chrome;
+use super::*;
 
 /// The feature that carries the fixture machinery (`FIXTURE-007`).
-const FIXTURES: &str = "fixtures";
+pub(super) const FIXTURES: &str = "fixtures";
 
 /// The crate built into the wasm artefact of the launcher.
 const CLIENT: &str = "ambre-app";
@@ -130,40 +96,40 @@ enum Edges {
 }
 
 /// One dependency a manifest declares, as cargo reads it.
-struct Declared {
+pub(super) struct Declared {
     /// The package it names, a rename undone.
-    name: String,
+    pub(super) name: String,
     /// `None` for a normal dependency, `dev` or `build`.
-    kind: Option<String>,
+    pub(super) kind: Option<String>,
     features: Vec<String>,
     /// Whether the dependency is linked always or only when a feature turns
     /// it on.
-    activation: Activation,
+    pub(super) activation: Activation,
 }
 
 /// When a declared dependency is linked, as cargo metadata writes it.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Activation {
+pub(super) enum Activation {
     Always,
     /// The entry carries `optional = true`.
     Feature,
 }
 
 /// One package of the graph.
-struct Package {
-    name: String,
-    manifest: String,
-    declared: Vec<Declared>,
-    features: BTreeMap<String, Vec<String>>,
+pub(super) struct Package {
+    pub(super) name: String,
+    pub(super) manifest: String,
+    pub(super) declared: Vec<Declared>,
+    pub(super) features: BTreeMap<String, Vec<String>>,
     /// The crate types of each target.
     crate_types: Vec<String>,
 }
 
 /// The graph cargo resolved, read from its metadata.
 pub(crate) struct Graph {
-    packages: BTreeMap<String, Package>,
+    pub(super) packages: BTreeMap<String, Package>,
     /// The ids of the workspace members.
-    members: Vec<String>,
+    pub(super) members: Vec<String>,
     /// The root manifest of the workspace.
     root: String,
     /// Each resolved edge: the target id and whether it is linked.
@@ -681,7 +647,7 @@ const LAUNCHER_LIB: &str = "crates/ambre-app/src/launcher.rs";
 /// A file each boundary of the driver closes, and the rows it holds. A
 /// boundary over a file that moved reads nothing, so a file no compile reads
 /// fails closed.
-const ANCHORS: &[(&str, &str)] = &[
+pub(super) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-app/src/switchboard.rs", "ARCH-072"),
     ("crates/ambre-app/src/outbox.rs", "BUS-035"),
     (
@@ -771,7 +737,3 @@ pub(crate) fn wiring(records: &Records) -> Vec<String> {
     }
     refusals
 }
-
-#[cfg(test)]
-#[path = "boundaries_tests.rs"]
-mod tests;
