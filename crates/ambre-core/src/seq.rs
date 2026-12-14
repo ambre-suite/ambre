@@ -312,7 +312,7 @@ impl<K: SeqKind> Default for Seq<K> {
 /// `NAME(n)`, as the hand-written counter printed itself.
 impl<K: SeqKind> fmt::Debug for Seq<K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple(K::NAME.as_str()).field(&self.raw).finish()
+        crate::debug_named::tuple(K::NAME, &self.raw, f)
     }
 }
 

@@ -192,7 +192,8 @@ subscription, and the open fetches the whole document (`RESID-012`).
 **The ledger of the local store.** The Main thread counts what each write costs, by document. Logic
 tells it which document a view shows and when the relay holds every change. Any write marks its
 document unsent, and only that acknowledgement clears it. One row per document keeps its bytes,
-its last view and its flags, so a reload restores the order (`RESID-008`).
+its last view, its flags and the account whose session sealed the copy. A reload restores the order
+(`RESID-008`), and the launcher counts a copy for its account alone (`CHROME-529`).
 
 **At rest.** Every content row is sealed: snapshots, deltas and drafts. The key derives from the
 session's master seed and is never written down (`RESID-025`). The Sync worker seals and opens on

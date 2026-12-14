@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use ambre_core::Seq;
-use ambre_core::id::{Document, Id};
+use ambre_core::id::{Document, Id, User};
 use ambre_core::residency::{Delivery, Held, Mutability, Residency, ViewTick};
 use ambre_core::{Count, Octets};
 
@@ -20,13 +20,19 @@ use ambre_core::Flag as _;
 /// per client" of `ambre-spec-budgets.md` section 6.
 pub const LOCAL_STORE_BUDGET: Count<Octets> = Count::<Octets>::new(500 << 20);
 
-/// What one document costs in the store, by kind of row.
+/// What one document costs in the store, by kind of row, and whose seal
+/// its rows carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 struct Cost {
     /// The bytes of its snapshot.
     snapshot: Count<Octets>,
     /// The bytes of the deltas logged since that snapshot.
     deltas: Count<Octets>,
+    /// The account whose session sealed every row. `None` for a copy no
+    /// session named, or one two accounts sealed, which opens for neither.
+    /// A browser two accounts sign in to in turn keeps the copies of both,
+    /// under one budget (`CHROME-529`).
+    owner: Option<Id<User>>,
 }
 
 impl Cost {
@@ -73,8 +79,13 @@ pub struct Meta {
 }
 
 impl Meta {
-    /// The length of an encoded row: three little-endian `u64` and a flag byte.
-    pub const LEN: usize = 25;
+    /// The length of an encoded row: three little-endian `u64`, a flag
+    /// byte and the owner's 16 bytes.
+    pub const LEN: usize = 41;
+
+    /// The length of a row written before the owner was kept. It reads back
+    /// with no owner, so its copy stays counted against the budget.
+    const UNOWNED_LEN: usize = 25;
 
     /// The row the store keeps.
     #[must_use]
@@ -88,9 +99,14 @@ impl Meta {
         for (chunk, field) in row.as_chunks_mut::<8>().0.iter_mut().zip(fields) {
             *chunk = field.to_le_bytes();
         }
-        if let Some(flags) = row.get_mut(24) {
+        let (head, owner) = row.split_at_mut(Self::UNOWNED_LEN);
+        if let Some(flags) = head.last_mut() {
             *flags = u8::from(self.immutable == Mutability::Immutable)
-                | (u8::from(self.unsent == Delivery::Unsent) << 1);
+                | (u8::from(self.unsent == Delivery::Unsent) << 1)
+                | (u8::from(self.cost.owner.is_some()) << 2);
+        }
+        if let Some(user) = self.cost.owner {
+            owner.copy_from_slice(user.as_bytes());
         }
         row
     }
@@ -109,7 +125,11 @@ impl Meta {
     /// Read a row back. `None` for a row of another length.
     #[must_use]
     pub fn decode(row: &[u8]) -> Option<Self> {
-        let row: &[u8; Self::LEN] = row.try_into().ok()?;
+        let (row, owner) = match row.len() {
+            Self::LEN => row.split_at(Self::UNOWNED_LEN),
+            Self::UNOWNED_LEN => (row, [].as_slice()),
+            _ => return None,
+        };
         let (fields, flags) = row.split_at(24);
         let mut words = fields
             .as_chunks::<8>()
@@ -123,6 +143,9 @@ impl Meta {
             cost: Cost {
                 snapshot: Count::<Octets>::new(snapshot),
                 deltas: Count::<Octets>::new(deltas),
+                owner: (flags & 4 != 0)
+                    .then(|| owner.try_into().ok().map(Id::from_bytes))
+                    .flatten(),
             },
             viewed: Seq::new(viewed),
             immutable: if flags & 1 == 0 {
@@ -165,6 +188,9 @@ ambre_core::define_flag! {
 pub struct StoreLedger {
     residency: Residency<Id<Document>>,
     costs: HashMap<Id<Document>, Cost>,
+    /// The account of the session that seals the writes from now on.
+    /// `None` before a session.
+    sealer: Option<Id<User>>,
     budget: Count<Octets>,
 }
 
@@ -181,6 +207,7 @@ impl StoreLedger {
         Self {
             residency: Residency::new(),
             costs: HashMap::new(),
+            sealer: None,
             budget,
         }
     }
@@ -194,13 +221,22 @@ impl StoreLedger {
         let mut cost = self.costs.get(&id).copied().unwrap_or_default();
         match write {
             SealedWrite::Snapshot(bytes) => {
+                // A snapshot starts the copy: its sealer owns the whole.
                 cost = Cost {
                     snapshot: bytes.len(),
                     deltas: Count::<Octets>::new(0),
+                    owner: self.sealer,
                 };
                 self.charge(id, cost, Delivery::Unsent);
             }
             SealedWrite::Delta(bytes) => {
+                // A delta on rows another account sealed leaves a copy that
+                // opens for neither.
+                if cost.total().is_zero() {
+                    cost.owner = self.sealer;
+                } else if cost.owner != self.sealer {
+                    cost.owner = None;
+                }
                 cost.deltas = cost.deltas.plus(bytes.len());
                 self.charge(id, cost, Delivery::Unsent);
             }
@@ -240,6 +276,12 @@ impl StoreLedger {
         if unsent == Delivery::Unsent {
             self.residency.set_unsent(id, Delivery::Unsent);
         }
+    }
+
+    /// Name the account whose session seals the writes from now on. Only
+    /// the copies it sealed count as its own (`CHROME-529`).
+    pub fn signed_in(&mut self, user: Id<User>) {
+        self.sealer = Some(user);
     }
 
     /// Decide what a write of `need` bytes on `id`, refused for the quota,
@@ -302,13 +344,16 @@ impl StoreLedger {
         self.residency.bytes()
     }
 
-    /// The documents whose copy holds bytes in the store: a snapshot, or
-    /// deltas. A document only shown, with nothing written, holds no copy
-    /// (`CHROME-529`).
+    /// The documents whose copy holds bytes in the store, sealed for the
+    /// account signed in: a snapshot, or deltas. A document only shown, with
+    /// nothing written, holds no copy. A copy another account sealed cannot
+    /// open in this session, so it holds none either (`CHROME-529`).
     pub fn copies(&self) -> impl Iterator<Item = Id<Document>> + '_ {
         self.costs
             .iter()
-            .filter(|(_, cost)| !cost.total().is_zero())
+            .filter(|(_, cost)| {
+                !cost.total().is_zero() && cost.owner.is_some() && cost.owner == self.sealer
+            })
             .map(|(id, _)| *id)
     }
 

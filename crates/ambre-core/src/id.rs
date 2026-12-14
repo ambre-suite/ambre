@@ -189,10 +189,20 @@ where
 
 impl<E: Entity> fmt::Debug for Id<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}(", E::NAME.as_str())?;
-        self.raw.fmt_debug(f)?;
-        f.write_str(")")
+        fmt_debug_named(E::NAME, &self.raw, f)
     }
+}
+
+/// The body of `Id::fmt` for every entity of one representation. A body per
+/// entity weighed about 150 bytes of the Main wasm each, forty times over.
+fn fmt_debug_named<R: IdRepr>(
+    name: crate::StaticKey<crate::DebugNames>,
+    raw: &R,
+    f: &mut fmt::Formatter<'_>,
+) -> fmt::Result {
+    write!(f, "{}(", name.as_str())?;
+    raw.fmt_debug(f)?;
+    f.write_str(")")
 }
 
 impl<E: Entity> fmt::Display for Id<E> {

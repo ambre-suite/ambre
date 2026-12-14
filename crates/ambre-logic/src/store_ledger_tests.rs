@@ -19,11 +19,16 @@ fn settled(ledger: &mut StoreLedger, id: Id<Document>, bytes: usize) -> Vec<Id<D
     .collect()
 }
 
+fn user(n: u8) -> Id<User> {
+    Id::from_bytes([n; 16])
+}
+
 /// `CHROME-529`: a copy is a document with bytes in the store. A shown
 /// document with nothing written holds none, and an erased copy leaves.
 #[test]
 fn a_copy_is_a_document_with_bytes_in_the_store() {
     let mut ledger = StoreLedger::default();
+    ledger.signed_in(user(1));
     ledger.observe(doc(1), &SealedWrite::Shown);
     settled(&mut ledger, doc(2), 10);
     ledger.restore(doc(3), ledger.meta(doc(2)).expect("a row"));
@@ -32,6 +37,53 @@ fn a_copy_is_a_document_with_bytes_in_the_store() {
 
     ledger.observe(doc(2), &SealedWrite::Erase);
     assert_eq!(ledger.copies().collect::<Vec<_>>(), [doc(3)]);
+}
+
+/// `CHROME-529`: a copy counts for the account whose session sealed it.
+/// A delta on rows another account sealed leaves a copy for neither,
+/// and the owner survives a reload. A row with no owner counts for none.
+#[test]
+fn a_copy_counts_for_the_account_that_sealed_it() {
+    let snapshot = SealedWrite::Snapshot(Payload::<SealedRowBytes>::new(vec![0; 10]));
+    let delta = SealedWrite::Delta(Payload::<SealedRowBytes>::new(vec![0; 4]));
+    let mut ledger = StoreLedger::default();
+    assert!(ledger.observe(doc(9), &snapshot).evict.is_empty());
+    ledger.signed_in(user(1));
+    ledger.observe(doc(1), &snapshot);
+    ledger.observe(doc(1), &delta);
+    ledger.observe(doc(2), &snapshot);
+    ledger.observe(doc(4), &delta);
+    let held: std::collections::HashSet<Id<Document>> = ledger.copies().collect();
+    assert_eq!(
+        held,
+        [doc(1), doc(2), doc(4)].into(),
+        "no session sealed doc(9)"
+    );
+
+    ledger.signed_in(user(2));
+    assert_eq!(ledger.copies().count(), 0, "user 1 sealed every copy");
+    ledger.observe(doc(3), &snapshot);
+    ledger.observe(doc(2), &delta);
+    assert_eq!(ledger.copies().collect::<Vec<_>>(), [doc(3)]);
+
+    let mut reloaded = StoreLedger::default();
+    for id in [doc(1), doc(2), doc(3), doc(9)] {
+        let row = ledger.meta(id).expect("a row").encode();
+        reloaded.restore(id, Meta::decode(&row).expect("the row decodes"));
+    }
+    reloaded.signed_in(user(1));
+    assert_eq!(reloaded.copies().collect::<Vec<_>>(), [doc(1)]);
+    reloaded.signed_in(user(2));
+    assert_eq!(reloaded.copies().collect::<Vec<_>>(), [doc(3)]);
+
+    let unowned = ledger.meta(doc(3)).expect("a row").encode();
+    let unowned = unowned.get(..25).expect("the head");
+    let legacy = Meta::decode(unowned).expect("a row without an owner");
+    assert_eq!(legacy.cost.owner, None);
+    assert_eq!(
+        legacy.cost.total(),
+        ledger.meta(doc(3)).expect("a row").cost.total()
+    );
 }
 
 /// `RESID-002`: past its budget, the store names the copies to delete

@@ -52,6 +52,8 @@ pub mod count;
 pub mod crdt;
 /// The address of an identity provider's sign-in page.
 pub mod credential;
+/// The `Debug` bodies the generic newtypes share.
+mod debug_named;
 /// The four document types: [`DocType`].
 pub mod doc_type;
 /// An email address: [`Email`].
