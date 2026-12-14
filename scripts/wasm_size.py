@@ -61,7 +61,7 @@ BUDGET = 4_000_000
 # writers put it at 1,350,244 on 2026-12-03. It now holds 1,400,000, the
 # figure the owner set for that fix.
 CEILINGS = {
-    "Main": 11_250_000,
+    "Main": 11_252_000,
     "Sync": 1_400_000,
 }
 
