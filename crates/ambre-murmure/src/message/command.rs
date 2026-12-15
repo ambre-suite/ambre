@@ -9,7 +9,7 @@ use ambre_core::{Authored, Instant};
 
 /// A command for an open channel, UI thread -> Logic thread.
 ///
-/// Carried by [`LogicCommand::Channel`](crate::LogicCommand::Channel). The
+/// Carried by [`LogicCommand::Channel`](crate::message::LogicCommand::Channel). The
 /// variants are the ones the engine builds today. The spec lists the others,
 /// each with the Story that brings it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,6 +141,8 @@ pub enum MurmureCommand {
     Retry { segment: Id<Segment> },
     /// Find the root of `thread`, which a copy names, down the older
     /// segments, and answer [`MurmureEvent::RootFound`] once it is loaded.
+    ///
+    /// [`MurmureEvent::RootFound`]: crate::message::MurmureEvent::RootFound
     SeekRoot { thread: Id<Document> },
     /// Upload a file for the composer, under the channel's `meta`, through
     /// the shared media flow (`MURMURE-132`). The answer is the
@@ -157,7 +159,7 @@ pub enum MurmureCommand {
         media_ref: Validated<ContentHash>,
     },
     /// Fetch the image `media_ref` of a message and decode it for its
-    /// preview. The answer is [`MurmureEvent::Picture`].
+    /// preview. The answer is [`MurmureEvent::Picture`](crate::message::MurmureEvent::Picture).
     ShowPicture { media_ref: Validated<ContentHash> },
     /// The owner confirmed the erasure of `threads`, which a removal from the
     /// channel set apart (`MURMURE-738`). The Logic thread runs that removal
@@ -173,7 +175,7 @@ pub enum MurmureCommand {
 impl MurmureCommand {
     /// Whether the command can change a document of the channel.
     ///
-    /// The same question [`Mutation::is_mutating`](crate::Mutation::is_mutating)
+    /// The same question [`Mutation::is_mutating`](ambre_bus::Mutation::is_mutating)
     /// answers for a document. A load reads, and a cursor is no document.
     pub fn is_mutating(&self) -> bool {
         match self {

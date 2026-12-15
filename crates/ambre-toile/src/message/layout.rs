@@ -29,6 +29,8 @@ pub enum Direction {
 /// equalize the gaps between the rest. Distinct from [`Align`], which is a
 /// persisted auto-layout rule on a frame. This one is a one-shot batch of
 /// coordinates, and the document keeps no trace of it.
+///
+/// [`ToileCommand::AlignElements`]: super::ToileCommand::AlignElements
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AlignOp {
     Left,

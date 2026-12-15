@@ -398,7 +398,7 @@ fn push_text(
 
 /// A writer of one XML part, into a string.
 ///
-/// Every text and attribute value passes through [`escape`], which drops a
+/// Every text and attribute value passes through `escape`, which drops a
 /// character XML 1.0 cannot carry, so the part stays well-formed whatever
 /// the model holds.
 pub struct XmlWriter {

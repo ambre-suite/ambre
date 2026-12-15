@@ -49,7 +49,7 @@ pub fn within_href_max(size: ambre_core::Count<ambre_core::Octets>) -> bool {
 /// Whether a link's target may be handed to the host (`PROSE-UI-186`).
 ///
 /// Nothing rules on a target when a peer writes it, so a hostile one may
-/// carry `javascript:` or `data:`. Only an [`OpenableScheme`] passes.
+/// carry `javascript:` or `data:`. Only an `OpenableScheme` passes.
 /// The scheme is read the way a browser reads it: leading spaces and control
 /// characters skipped, tabs and newlines inside dropped, case folded.
 #[must_use]

@@ -114,7 +114,7 @@ pub(super) fn wrap_key(
 /// was never wrapped to. The wrap carries them, so a receiver tells a key drawn after a
 /// removal from one drawn before it, without the fresh wrap (`CALL-157`).
 ///
-/// It keeps the [`DEPARTURE_SLOTS`] newest indexes. A receiver reads an index that fell out
+/// It keeps the `DEPARTURE_SLOTS` newest indexes. A receiver reads an index that fell out
 /// as one the sender did not depart. A long call fails toward silence, never toward an
 /// older key.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

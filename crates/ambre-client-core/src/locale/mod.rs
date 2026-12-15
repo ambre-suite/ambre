@@ -6,7 +6,7 @@
 //! through [`resolve`]. It takes the request and the register alone, so no
 //! resolution can read the machine (`LOCALE-012`).
 //!
-//! The forms are a table generated from CLDR, in [`table`]. A language the
+//! The forms are a table generated from CLDR, in `table`. A language the
 //! table lacks formats in the neutral forms, as a document with no tag does
 //! (`LOCALE-013`). No fixed language stands in for it.
 

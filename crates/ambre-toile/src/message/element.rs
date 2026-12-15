@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Discriminant of a board node. Also tags a [`DisplayElement`].
+/// Discriminant of a board node. Also tags a [`DisplayElement`](super::DisplayElement).
 ///
 /// `Drawing` and `Group` are valid *types* but are **not** creatable via
 /// `CreateElement` (`toile-elements`): only `CommitStroke` creates a stroke, and
@@ -29,7 +29,7 @@ pub enum ShapeKind {
     Path,
 }
 
-/// Vector boolean rule for [`ToileCommand::BooleanOp`]
+/// Vector boolean rule for [`ToileCommand::BooleanOp`](super::ToileCommand::BooleanOp)
 /// (`toile-vector-paths`), run over the selected shape / path elements.
 /// `Subtract` treats the first element as the subject and removes the union of
 /// the rest; the others fold left to right over all selected elements.
@@ -42,6 +42,8 @@ pub enum BoolOp {
 }
 
 /// What a [`ToileCommand::BooleanOp`] does to the elements it combines.
+///
+/// [`ToileCommand::BooleanOp`]: super::ToileCommand::BooleanOp
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Sources {
     /// The inputs are deleted in the same commit as the result.

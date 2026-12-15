@@ -8,6 +8,8 @@
 //! server. An import is turned into a batch of [`ToileCommand`]s the dispatcher
 //! applies in one undo group (Phase 1 wiring). Media plaintext is handed up for
 //! the Sync thread to encrypt: interop never hashes or encrypts.
+//!
+//! [`ToileCommand`]: crate::message::ToileCommand
 
 /// What one import produces: commands, media and a report.
 mod batch;

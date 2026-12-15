@@ -68,7 +68,7 @@ impl Live {
 }
 
 /// A reference to a block that a read accepts. A bare [`TreeID`] is checked
-/// against the tree. A [`Live`] block was checked by its walk.
+/// against the tree. A `Live` block was checked by its walk.
 pub trait BlockRef: sealed::Sealed {}
 
 impl BlockRef for TreeID {}

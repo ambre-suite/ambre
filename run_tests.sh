@@ -13,7 +13,7 @@
 #   ./run_tests.sh native     # host tier only (no docker)
 #   ./run_tests.sh db         # db tier only (starts the services)
 #   ./run_tests.sh wasm       # wasm tier only (needs wasm-bindgen-test-runner + Chrome)
-#   ./run_tests.sh lint       # fmt + clippy only
+#   ./run_tests.sh lint       # fmt + clippy + rustdoc only
 #   KEEP_SERVICES=1 ./run_tests.sh   # leave the docker services running at the end
 #
 # The wasm tier (`cfg(target_arch = "wasm32")` chrome tests, Epic ET) runs the
@@ -44,8 +44,9 @@ services_down() {
 }
 
 run_lint() {
-    echo ">> lint (fmt + clippy)"
+    echo ">> lint (fmt + clippy + rustdoc)"
     just lint
+    just doc
 }
 
 run_native() {

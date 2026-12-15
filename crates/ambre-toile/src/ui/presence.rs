@@ -158,7 +158,7 @@ impl PeerCursors {
     /// signal (`TOILE-UI-075`, `TOILE-185`).
     ///
     /// A laser point extends the peer's trail, a ring buffer capped at
-    /// [`LASER_TRAIL_MAX`] whose samples each carry `now`. `laser = None`
+    /// `LASER_TRAIL_MAX` whose samples each carry `now`. `laser = None`
     /// clears it, so the trail vanishes as soon as the peer lifts the
     /// highlighter.
     pub fn adopt(&mut self, peers: Vec<PresenceUpdate>, now: Instant<PageLoad>) {
@@ -316,7 +316,7 @@ fn paint_laser<S: DrawSurface>(
 }
 
 /// The alpha of a laser segment that arrived at `sampled_at`, read at `now`:
-/// opaque when fresh, zero once [`LASER_FADE`] has passed. A sample from the
+/// opaque when fresh, zero once `LASER_FADE` has passed. A sample from the
 /// future (a clock that stepped back) reads as fresh rather than as invisible.
 pub fn laser_alpha(
     sampled_at: Instant<PageLoad>,

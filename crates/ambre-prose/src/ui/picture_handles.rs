@@ -167,7 +167,7 @@ pub fn handle_at(frame: PictureBox, at: Point<Px<Doc>>, reach: Px<Doc>) -> Optio
 ///
 /// A corner keeps the ratio of `from`: the side that moved most drives, as
 /// the engine's own rule does (`PROSE-FEAT-214`). No side goes under
-/// [`MIN_SIDE`], so a drag past the opposite edge stops there. Each side
+/// `MIN_SIDE`, so a drag past the opposite edge stops there. Each side
 /// is a whole pixel, as the document stores it.
 #[must_use]
 pub fn resized(from: PictureBox, handle: PictureHandle, moved: Size<Px<Doc>>) -> PictureBox {

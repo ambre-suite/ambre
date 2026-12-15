@@ -97,7 +97,7 @@ pub enum EditIntent {
 /// The pinned visual style of an edit, captured by the host at open and re-applied
 /// to the editor's default style each frame. The in-edit body then matches the
 /// committed look. `base_size` is in world units (zoom is applied per paint);
-/// `family` resolves to a face through [`registered_face`].
+/// `family` resolves to a face through [`registered_face`](crate::text_cache::registered_face).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextEditorStyle {
     pub weight: ambre_core::Bounded<ambre_core::FontWeight>,

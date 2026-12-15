@@ -62,7 +62,7 @@ pub struct Formula {
 pub enum FormulaError {
     /// A Trame text that does not start with `=`, or an empty one.
     NotAFormula,
-    /// A text past [`MAX_FORMULA_CHARS`].
+    /// A text past `MAX_FORMULA_CHARS`.
     TooLong,
 }
 

@@ -9,7 +9,7 @@ use ambre_core::{Count, Validated};
 
 /// An event from an open channel, Logic thread -> UI thread.
 ///
-/// Carried by [`UiEvent::Channel`](crate::UiEvent::Channel).
+/// Carried by [`UiEvent::Channel`](crate::message::UiEvent::Channel).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MurmureEvent {
     /// Who is in `call`, as the relay answered an ask (`MURMURE-409`). The view shows it on

@@ -23,7 +23,7 @@ use super::viewport::{MIN_ZOOM, ViewportTransform};
 /// outline. Keeps hair-thin lines and open paths clickable (`TOILE-UI-225`).
 pub(crate) const PICK_REACH: Px<View> = Px::<View>::new(4.0);
 
-/// [`PICK_REACH`] in world units under `cam`: the reach of a pointer at this
+/// `PICK_REACH` in world units under `cam`: the reach of a pointer at this
 /// zoom. Every pointer hit test takes it, so the reach holds on screen. A zoom
 /// below the camera's floor reads as the floor.
 pub fn pick_floor(cam: &ViewportTransform) -> Px<Board> {

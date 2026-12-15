@@ -173,7 +173,7 @@ where
 }
 
 /// The `const` door of a quantity outside this crate, which cannot call
-/// [`Bounded::at`]. A bound check in a `const` block compares a concrete
+/// `Bounded::at`. A bound check in a `const` block compares a concrete
 /// integer only. Rust refuses two inherent impls that differ by an
 /// associated type alone (rust-lang/rust#20400). So each representation
 /// that carries a door names it apart: `of` for `u32`, `of_u8` for `u8`.

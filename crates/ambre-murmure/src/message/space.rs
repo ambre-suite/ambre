@@ -93,7 +93,7 @@ pub struct DirectMessageDraft {
 
 /// The outcome of a direct message request, Logic thread -> UI thread.
 ///
-/// Carried by [`UiEvent::DirectMessage`](crate::UiEvent::DirectMessage).
+/// Carried by [`UiEvent::DirectMessage`](crate::message::UiEvent::DirectMessage).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DirectMessageEvent {
     /// The direct message of these members, created or found
@@ -107,7 +107,7 @@ pub enum DirectMessageEvent {
 
 /// A command for an open space, UI thread -> Logic thread.
 ///
-/// Carried by [`LogicCommand::Space`](crate::LogicCommand::Space). A space is
+/// Carried by [`LogicCommand::Space`](crate::message::LogicCommand::Space). A space is
 /// one document, and its catalogue lists its public channels.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SpaceCommand {
@@ -157,7 +157,7 @@ pub enum SpaceCommand {
 
 /// An event from an open space, Logic thread -> UI thread.
 ///
-/// Carried by [`UiEvent::Space`](crate::UiEvent::Space).
+/// Carried by [`UiEvent::Space`](crate::message::UiEvent::Space).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SpaceEvent {
     /// The space and its catalogue, whole, after an open or any change.

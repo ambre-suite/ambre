@@ -14,7 +14,7 @@ use ambre_protocol::ws::{WireDecodeError, WsClientMsg, WsServerMsg, decode_clien
 
 /// Bidirectional in-memory WebSocket transport for host tests.
 ///
-/// ```
+/// ```text
 /// // ---- client side (SyncState) ----
 /// //   sends via `transport.client_tx`
 /// //   reads  via `transport.client_rx`

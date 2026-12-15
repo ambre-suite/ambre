@@ -69,7 +69,7 @@ pub use ambre_core::container::{Container, FileDigest, FileSalt, SALT_LEN, SEALE
 pub const AMBRE_MAGIC: [u8; 4] = *b"AMBR";
 
 /// The container version this build writes, and the only one it parses without
-/// migrating first. Bumping it obliges a [`MIGRATIONS`] row and a fixture freeze
+/// migrating first. Bumping it obliges a `MIGRATIONS` row and a fixture freeze
 /// (`ambre-spec-fixtures.md`).
 pub const AMBRE_VERSION: Version<Container> = Version::CURRENT;
 

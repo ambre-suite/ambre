@@ -4,7 +4,7 @@
 //!
 //! The crate holds pure functions over bytes. It links no browser binding and
 //! no thread protocol, so the converter module and the host tests call the
-//! same two entries: [`read`] and [`write`]. Each one answers what it did as
+//! same two entries: [`read`] and [`write`](fn@write). Each one answers what it did as
 //! a [`Report`] in the words of the interop vocabulary.
 //!
 //! The model speaks Trame's style vocabulary, and the reader brings the file

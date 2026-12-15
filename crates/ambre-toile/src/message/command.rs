@@ -204,7 +204,7 @@ pub enum ToileCommand {
     /// Set the shared slide sequence: the frames, in playback order
     /// (`toile-presentation`). CRDT (a `LoroMovableList<Id<Frame>>`),
     /// convergent and undoable (`toile-undo`). Repeated ids are
-    /// de-duplicated; a dangling Id<Frame> is skipped at derivation like a dangling
+    /// de-duplicated; a dangling `Id<Frame>` is skipped at derivation like a dangling
     /// connector (`toile-z-order`), so no frame-existence check happens
     /// here.
     SetSlideOrder {
@@ -315,15 +315,15 @@ pub enum ToileCommand {
     },
     /// Read comments back for the panel, which holds no state of its own
     /// (`TOILE-UI-023`). `Some(thread)` reads that one thread whole and answers
-    /// [`CommentThreadData`](ToileEvent::CommentThreadData); `None` reads the
-    /// board-wide list and answers [`CommentList`](ToileEvent::CommentList).
+    /// [`CommentThreadData`](super::ToileEvent::CommentThreadData); `None` reads the
+    /// board-wide list and answers [`CommentList`](super::ToileEvent::CommentList).
     /// A pure read: no commit, no delta, no undo item.
     ReadComments {
         thread: Option<Id<Thread>>,
     },
     /// Read the board's frames back for the deck panel, which holds no state of
     /// its own (`toile-presentation`). Answers
-    /// [`DeckData`](ToileEvent::DeckData). A pure read: no commit, no delta, no
+    /// [`DeckData`](super::ToileEvent::DeckData). A pure read: no commit, no delta, no
     /// undo item.
     ReadDeck,
 
@@ -447,7 +447,7 @@ pub enum ToileCommand {
 
     // -- Interop import (`toile-import-export`) --
     /// The shared import and export shape (`INTEROP-001`), answered by one
-    /// [`ToileEvent::Interop`]. An import converts the bytes to an
+    /// [`ToileEvent::Interop`](super::ToileEvent::Interop). An import converts the bytes to an
     /// `ImportBatch` and applies it as one undo group; embedded raster media
     /// is encrypted and uploaded through the Sync media plane before the batch
     /// lands (`toile-import-export`). An export only reads: no commit, no

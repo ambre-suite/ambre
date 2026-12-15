@@ -178,7 +178,7 @@ impl ChannelState {
     ///
     /// # Errors
     /// [`MurmureError::NotEmoji`] for a value that is not one emoji, and
-    /// every refusal of [`ChannelState::reactions_of`].
+    /// every refusal of `ChannelState::reactions_of`.
     pub fn react(
         &mut self,
         at: impl Into<MessageAt>,
@@ -205,7 +205,7 @@ impl ChannelState {
     /// entry alone (`MURMURE-096`, `MURMURE-097`). `None` when there is none.
     ///
     /// # Errors
-    /// Every refusal of [`ChannelState::reactions_of`].
+    /// Every refusal of `ChannelState::reactions_of`.
     pub fn unreact(
         &mut self,
         at: impl Into<MessageAt>,
@@ -316,8 +316,8 @@ impl ChannelState {
     ///
     /// # Errors
     /// [`MurmureError::BadMention`] for a mention past the draft, and every
-    /// refusal of [`ChannelState::own_message`]. A locked segment refuses as
-    /// [`ChannelState::amend`] does.
+    /// refusal of `ChannelState::own_message`. A locked segment refuses as
+    /// `ChannelState::amend` does.
     pub fn edit(
         &mut self,
         at: impl Into<MessageAt>,
@@ -373,9 +373,9 @@ impl ChannelState {
     /// (`MURMURE-485`).
     ///
     /// # Errors
-    /// Every refusal of [`ChannelState::own_message`]. A deleted message is
+    /// Every refusal of `ChannelState::own_message`. A deleted message is
     /// [`MurmureError::Deleted`], so a second delete writes nothing. A locked
-    /// segment refuses as [`ChannelState::amend`] does.
+    /// segment refuses as `ChannelState::amend` does.
     pub fn delete(
         &mut self,
         at: impl Into<MessageAt>,

@@ -18,13 +18,15 @@ use std::fmt;
 ///
 /// A command names itself through [`ProseCommand::name`]. The other variants
 /// name what the engine refused when no command of the author was the cause.
+///
+/// [`ProseCommand::name`]: super::ProseCommand::name
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RefusedAction {
     /// A refusal built deep in a handler, before the entry point names the
     /// command it came from. It reaches a screen only if a handler refuses
     /// where no command drives the engine, and no such path exists today.
     Unnamed,
-    /// A command, under the name [`ProseCommand::name`] gives it.
+    /// A command, under the name [`ProseCommand::name`](super::ProseCommand::name) gives it.
     Command(StaticKey<CommandNames>),
     /// Growing a block back into a document that a command left empty.
     KeepingBlock,

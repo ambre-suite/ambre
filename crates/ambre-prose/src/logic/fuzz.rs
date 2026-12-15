@@ -25,7 +25,7 @@ const MAX_INPUT: Count<Octets> = Count::new(1024);
 /// list at 16 levels, so a deeper form is one no module answers.
 const MAX_NESTING: Count<Level> = Count::new(32);
 
-/// The unit of [`MAX_NESTING`]: one list item or one table cell.
+/// The unit of `MAX_NESTING`: one list item or one table cell.
 pub enum Level {}
 
 impl ambre_core::NarrowCount for Level {
@@ -37,7 +37,7 @@ impl ambre_core::NarrowCount for Level {
 /// writes one slice, and an input of [`MAX_INPUT`] holds fewer operations.
 const MAX_RESUMES: Count<Resume> = Count::new(4096);
 
-/// The unit of [`MAX_RESUMES`]: one pass of the Logic thread over the
+/// The unit of `MAX_RESUMES`: one pass of the Logic thread over the
 /// running import.
 pub enum Resume {}
 
@@ -65,7 +65,7 @@ pub enum Breach {
     PeerDiverged,
     /// The author received a refusal, and a peer kept part of the import.
     RefusalLeftWrites,
-    /// The import ended with no answer, or ran past [`MAX_RESUMES`].
+    /// The import ended with no answer, or ran past `MAX_RESUMES`.
     NoAnswer,
 }
 

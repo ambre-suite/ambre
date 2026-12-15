@@ -27,7 +27,7 @@ impl ControlSize {
     }
 }
 
-/// How an [`IconButton`] draws its box.
+/// How an [`IconButton`](crate::IconButton) draws its box.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconLook {
     /// A border on a sunken ground: a toggle or an action of a panel section.
@@ -49,6 +49,9 @@ impl IconLook {
 }
 
 /// The choices of a [`Select`] or a [`SegmentBar`], in the order they show.
+///
+/// [`Select`]: crate::Select
+/// [`SegmentBar`]: crate::SegmentBar
 #[derive(PartialEq, Eq)]
 pub enum ChoiceRow {}
 
@@ -69,6 +72,9 @@ impl ambre_core::index::MapsTo<ambre_commands::options::Choices> for ChoiceRow {
 
 /// One choice a [`Select`] or a [`SegmentBar`] shows: a label, and an icon
 /// a segment shows in place of its label.
+///
+/// [`Select`]: crate::Select
+/// [`SegmentBar`]: crate::SegmentBar
 #[derive(Clone)]
 pub struct ChoiceView {
     /// The label a person reads, and the tooltip of an icon.
@@ -82,7 +88,7 @@ pub struct ChoiceView {
     /// The CSS `font-family` stack the choice shows in, so a list of fonts
     /// previews each one. `None` keeps the face of the control.
     pub face: Option<&'static str>,
-    /// A muted hint at the end of the row of a [`Select`], as the chord that
+    /// A muted hint at the end of the row of a [`Select`](crate::Select), as the chord that
     /// picks the choice. The list of keys announces it, so a screen reader
     /// skips it here.
     pub hint: Option<String>,
