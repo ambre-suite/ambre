@@ -22,6 +22,7 @@ Read this section at session start. Each line points to the section below that d
 * Run `just primitives`, and type a site before you add an allowlist line ([The primitive gate](#the-primitive-gate)).
 * Never add an allowlist line to make the gate pass ([Before a line](#before-a-line)).
 * Give an allowlist line the one category its site takes, and a true note ([Categories](#categories)).
+* Run `just map <crate>` before you open code, and `just find <term>` before you grep `specs/` ([Module layout](#module-layout)).
 * Lay out modules as an index, `ARCH-135` ([Module layout](#module-layout)):
   * Put only `mod`, `use`, attributes and comments in a `lib.rs` or a `mod.rs` ([Module layout](#module-layout)).
   * Give each `mod` declaration one `///` line ([Module layout](#module-layout)).
@@ -345,6 +346,8 @@ has no line, so the gate fails until the change types it.
     the private item of the old `mod.rs` was (`ARCH-038`).
   * A move changes the keys of the allowlists, never their lines: run `just primitives-rekey`,
     then settle by hand each key it reports as ambiguous.
+  * `just map <crate> [path]` prints this index whole: each module, its file and its `///` line.
+    Read it before you open a file of the crate.
   * Split along responsibilities, so a usual change touches one or two files. Never a file per
     `fn`, and never a split that makes one algorithm a walk across files.
 

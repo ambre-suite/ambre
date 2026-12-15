@@ -182,7 +182,7 @@ class Fixture(unittest.TestCase):
 # Rust doc comment on its own: a comment is not a document of the corpus.
 GATES = (
     "contract_index", "contracts", "feature_inventory", "glossary", "spec_answers",
-    "spec_code", "spec_context", "spec_read", "spec_refs", "spec_shape",
+    "spec_code", "spec_context", "spec_find", "spec_read", "spec_refs", "spec_shape",
     "template_vocabulary", "term_drift",
 )
 # What a gate reading the Markdown on its own writes: a fence test, a table
