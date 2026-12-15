@@ -124,7 +124,7 @@ impl TrameState {
         let cells = self.selected_cells();
         // A cell given the Currency format keeps the workbook's currency of
         // this moment, and any other format drops it (`TRAME-338`).
-        let currency = (patch.format == Some(CellFormat::Currency))
+        let currency = matches!(patch.format, Some(CellFormat::Currency))
             .then(|| self.document_locale().currency())
             .flatten();
         // A cell with no line to key its style by is refused whole, never
@@ -176,7 +176,7 @@ impl TrameState {
             promote_general(&mut style, &patch, shown.as_deref());
             apply_patch_to_style(&mut style, &patch);
             if patch.format.is_some() {
-                style.currency.clone_from(&currency);
+                style.currency = currency.clone();
             }
             // Resolve the selection-level border edit into this cell's edges.
             // Merge-aware: a master's perimeter follows its full span, and
@@ -404,13 +404,24 @@ impl TrameState {
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
             _ => match crate::logic::formula::types::finite_number(&text) {
                 Some(v) => {
-                    // Only a currency with no kept code reads the register,
-                    // so a viewport of numbers pays nothing for it.
+                    // Only a currency with no kept code reads the registers,
+                    // so a viewport of numbers pays nothing for them. A
+                    // workbook of version 10 keeps its code in the defaults
+                    // (`TRAME-339`).
+                    let base;
                     let currency = match (&style.format, &style.currency) {
                         (CellFormat::Currency, Some(code)) => {
                             ambre_client_core::currency_symbol_of(code)
                         }
-                        (CellFormat::Currency, None) => self.document_locale().currency_symbol(),
+                        (CellFormat::Currency, None) => {
+                            match super::document::schema::base_currency(&self.doc) {
+                                Some(code) => {
+                                    base = code;
+                                    ambre_client_core::currency_symbol_of(&base)
+                                }
+                                None => self.document_locale().currency_symbol(),
+                            }
+                        }
                         _ => "",
                     };
                     format_number(v, style, forms, currency)

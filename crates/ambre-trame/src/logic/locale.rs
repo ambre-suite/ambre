@@ -15,20 +15,25 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::schema::MetaKey;
 use loro::LoroValue;
 
+/// The locale `doc` names, [`DocumentLocale::NONE`] when the register is
+/// absent or holds no well-formed tag. A migration step reads it too.
+pub(crate) fn locale_of(doc: &loro::LoroDoc) -> DocumentLocale {
+    let value = doc
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .get(MetaKey::Locale.as_str())
+        .and_then(|value| value.into_value().ok());
+    match value {
+        Some(LoroValue::String(text)) => DocumentLocale::from_register(Some(text.as_str())),
+        _ => DocumentLocale::NONE,
+    }
+}
+
 impl TrameState {
     /// The workbook's locale, [`DocumentLocale::NONE`] when the register is
     /// absent or holds no well-formed tag.
     #[must_use]
     pub fn document_locale(&self) -> DocumentLocale {
-        let value = self
-            .doc
-            .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-            .get(MetaKey::Locale.as_str())
-            .and_then(|value| value.into_value().ok());
-        match value {
-            Some(LoroValue::String(text)) => DocumentLocale::from_register(Some(text.as_str())),
-            _ => DocumentLocale::NONE,
-        }
+        locale_of(&self.doc)
     }
 
     /// The reader's own locale and convention.
