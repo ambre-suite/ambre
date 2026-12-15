@@ -349,7 +349,13 @@ impl ToileView {
         // Inline text editor: flush queued intents, draw caret/selection/glyphs,
         // and perform a deferred commit + close (`toile-text-editing`). Drawn
         // above content.
-        self.drive_editor(surface, font_cx);
+        self.drive_editor(
+            surface,
+            BoardWalk {
+                font_cx,
+                text_cache,
+            },
+        );
 
         self.perf_pub.publish(PerfSnapshot {
             fps: stats.fps,

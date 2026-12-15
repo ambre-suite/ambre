@@ -29,6 +29,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-356` | `OBS` | A text element MUST paint no card. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_element_paints_no_card` -- it finds neither fill nor shadow behind the glyphs | none | verified |
 | `TOILE-UI-262` | `OBS` | A note's body MUST stay legible whatever the card colour: its ink is chosen for it, not taken from the fill. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_ink_precedence` -- the choice as a pure function; `ambre_toile::ui::render::tests::a_note_body_is_drawn_in_an_ink_that_reads_on_its_card` -- light, mid and dark cards, each with runs, each run at a contrast of four or more | none | verified |
 | `TOILE-UI-263` | `OBS` | A note's body MUST size itself to the card, within a legible range, unless the style names a size. | this spec section 3 | `ambre_toile::ui::render::tests::sticky_font_size_tracks_the_card_and_is_clamped` -- the growth and the two clamps; `ambre_toile::ui::render::tests::sticky_font_size_auto_unless_overridden` -- the sentinel and the override | none | verified |
+| `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup: it fades out from the card and falls further below the card than above it. | this spec section 3 | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_that_falls_below_it` -- six layers, each wider, from inside the card to outside it, lower than higher, carrying `#0002` together, all painted before the card | none | verified |
+| `TOILE-UI-448` | `OBS` | A note body with an automatic size that outgrows its card MUST shrink until it fits. | this spec section 3; `TOILE-UI-263` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- the last line of a long body inside the card, and a short body at the tracked size | none | verified |
+| `TOILE-UI-451` | `OBS` | A note body that shrinks to fit its card MUST NOT shrink below the floor of the legible range. | this spec section 3; `TOILE-UI-448` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- a body too long for any legible size stops at the floor | none | verified |
 | `TOILE-UI-013` | `OBS` | An image whose media is not resolved MUST paint a placeholder, never nothing. | this spec section 3; `features/ambre-spec-toile-media.md section 4` | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- one image draw at the element box and one placeholder fill beside it | none | verified |
 | `TOILE-UI-264` | `OBS` | An element the walk cannot draw MUST hold its place: a group paints nothing, an embed and a nested document paint a box until their child is composited. | this spec section 3; `features/ambre-spec-toile-embeds.md section 3` | `ambre_toile::ui::render::tests::a_group_paints_nothing_and_an_embed_holds_its_place` -- a group draws no op, and a web embed and a nested document each a box | none | verified |
 | `TOILE-UI-044` | `OBS` | A body MUST be laid out in board units and painted under the camera, as the page lays it out; the surface rasterizes its glyphs at their screen size (`CANVAS-074`). | this spec section 3 | `ambre_toile::ui::render::tests::a_body_is_laid_out_in_board_units_under_the_camera` -- each run inside the camera push, at the same board point at 1x and 2x, below the padded top of the card | none | verified |
@@ -71,7 +74,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 32 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 35 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -146,12 +149,24 @@ calls, with no GPU.
 | a rectangle, a frame | its fill, then its outline |
 | an ellipse, a triangle, a path | the same, through a tessellated path |
 | a freehand stroke | the smoothed polyline stroked at its width, no fill |
-| a note | a drop shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
+| a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
 | a text element | no card: the body alone, in its own colour |
 | an image | its decoded pixels, or a placeholder box until they arrive (`TOILE-UI-013`) |
 | an embed, a nested document | a placeholder box; the child is composited outside this walk (`features/ambre-spec-toile-embeds.md section 3`) |
 | a group | nothing: it exists so a click can resolve to it (`features/ambre-spec-toile-selection.md`) |
 | a connector | its routed path, stroked, at its own place in the sequence |
+
+**The shadow of a note.** The mockup casts `0 4px 10px #0002` under a note: 4 units down, a blur of
+10 and black at 13 percent. The surface has no blur. So the walk paints six rounded cards behind
+the note, each 4 units down and each wider than the one before. Their widths step from half the
+blur inside the card to half the blur outside it, and each carries one sixth of the alpha. The
+stacked layers fade out from the card as the blur does (`TOILE-UI-447`).
+
+**The size of a note body.** A note with an automatic size takes a size that tracks its card
+(`TOILE-UI-263`). When the body laid out at that size is taller than the card less its padding, the
+size shrinks until the body fits (`TOILE-UI-448`). It stops at the floor of the legible range
+(`TOILE-UI-451`). The inline editor takes the same size for the text it holds, at each frame, so
+the body shrinks as it is typed (`TOILE-UI-449`).
 
 **During a transition.** A presentation transition hands the walk a per-element override: bounds,
 rotation, opacity and fill (`TOILE-UI-276`, `TOILE-UI-277`). The same override carries an in-flight

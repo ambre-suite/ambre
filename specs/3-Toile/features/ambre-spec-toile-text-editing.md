@@ -30,6 +30,7 @@ editor and not restated here.
 | `TOILE-UI-186` | `OBS` | The body under edit MUST carry the element's opacity, like the committed one. | this spec section 3 | `ambre_toile::ui::edit::tests::the_pinned_style_carries_opacity_and_decorations` -- the pinned ink's alpha carries the element opacity, as the committed pass bakes it | none | verified |
 | `TOILE-UI-187` | `OBS` | The body under edit MUST carry the underline and the strikethrough the committed body paints. | this spec section 3 | `ambre_toile::ui::edit::tests::the_pinned_style_carries_opacity_and_decorations` -- the pinned style seeds both decorations, and the editor paints them in the body ink | none | verified |
 | `TOILE-UI-188` | `OBS` | An element whose style size is automatic MUST look the same under edit as outside it. | this spec section 3 | `ambre_toile::ui::edit::tests::an_automatic_size_text_keeps_its_drawn_size_under_edit` -- the pinned size is the one the board draws, the free text default included | none | verified |
+| `TOILE-UI-449` | `OBS` | The body under edit of a note with an automatic size MUST shrink as it is typed, to the size the committed body takes for the same text. | this spec section 3; `features/ambre-spec-toile-board-rendering.md` (`TOILE-UI-448`) | `ambre_toile::ui::view::driver::view_tests::a_note_under_edit_shrinks_its_body_as_it_is_typed` -- a long text typed into a note shrinks the pinned size to the one the board draws for that text | none | verified |
 | `TOILE-UI-443` | `OBS` | The label of a shape under edit MUST be drawn centred in the shape, where the committed label is. | this spec section 3; `features/ambre-spec-toile-elements.md` (`TOILE-310`) | `ambre_toile::ui::view::driver::view_tests::a_label_under_edit_stays_centred_in_its_shape` -- each run under edit lands within half a pixel of the committed run | none | verified |
 | `TOILE-UI-189` | `OBS` | The body under edit MUST start at the committed body's origin and wrap at its width, so entering edit does not reflow it. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::the_body_under_edit_replaces_the_committed_one_in_place` -- each glyph run lands where the committed run did | none | verified |
 | `TOILE-UI-190` | `OBS` | A rotated note MUST keep its rotation while it is edited. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_rotated_note_keeps_its_rotation_while_edited` -- each run lands where the rotated committed run did, the pushed rotation folded in | none | verified |
@@ -95,7 +96,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 44 `verified`, 2 `unimplemented`. View tests drive every entry and every
+* **Verification.** 45 `verified`, 2 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. What is owed is formatting on a range
   (`TOILE-UI-065`).
