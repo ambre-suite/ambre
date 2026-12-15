@@ -190,6 +190,7 @@ impl<'a> Writer<'a> {
             let style = self.styles.paragraph(ParagraphStyle {
                 parent,
                 align: paragraph.align,
+                tabs: paragraph.tabs.clone(),
                 before,
             });
             let mut xml = XmlWriter::fragment();

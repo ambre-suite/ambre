@@ -178,8 +178,12 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
     let pad = "  ".repeat(depth);
     for block in blocks {
         match block {
-            IrBlock::Paragraph { styled, runs: r } => {
-                writeln!(out, "{pad}p {styled:?} {}", runs(r)).ok();
+            IrBlock::Paragraph {
+                styled,
+                runs: r,
+                tabs,
+            } => {
+                writeln!(out, "{pad}p {styled:?} {tabs:?} {}", runs(r)).ok();
             }
             IrBlock::Heading { level, runs: r } => {
                 writeln!(out, "{pad}h {level:?} {}", runs(r)).ok();
@@ -707,4 +711,49 @@ fn a_long_chain_of_styles_reads_within_its_bound() {
     );
     let decoded = ambre_odt::read(&package(&content, &[])).expect("the text reads");
     assert_eq!(all_text(&decoded.document.body).len(), count);
+}
+
+/// `PROSE-FEAT-351`, `PROSE-FEAT-352`: the tab stops of a paragraph leave
+/// in its automatic style and read back, each with its alignment and its
+/// leader.
+#[test]
+fn the_tab_stops_of_a_paragraph_survive_a_round_trip() {
+    use ambre_core::{PrintLength, Pt};
+    use ambre_docx::model::{Paragraph, TabAlignment, TabLeader, TabStop};
+    let tabs = vec![
+        TabStop {
+            position: PrintLength::<Pt>::new(36.0),
+            alignment: TabAlignment::Left,
+            leader: TabLeader::None,
+        },
+        TabStop {
+            position: PrintLength::<Pt>::new(144.0),
+            alignment: TabAlignment::Center,
+            leader: TabLeader::Dashed,
+        },
+        TabStop {
+            position: PrintLength::<Pt>::new(216.0),
+            alignment: TabAlignment::Decimal,
+            leader: TabLeader::Line,
+        },
+        TabStop {
+            position: PrintLength::<Pt>::new(432.0),
+            alignment: TabAlignment::Right,
+            leader: TabLeader::Dotted,
+        },
+    ];
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            tabs: tabs.clone(),
+            inlines: vec![Inline::Run(Run::plain("Chapter")), Inline::Tab],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let read = ambre_odt::read(bytes.as_ref()).expect("reads").document;
+    let Some(Block::Paragraph(paragraph)) = read.body.first() else {
+        panic!("a paragraph reads back");
+    };
+    assert_eq!(paragraph.tabs, tabs);
 }

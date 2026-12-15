@@ -227,3 +227,16 @@ fn bytes_the_crdt_engine_refuses_never_reach_the_version_check() {
         Err(SchemaError::PayloadRejected)
     ));
 }
+
+/// `PROSE-153`: a document of an older version opens with no tab stop on
+/// any block. Each tab so lays out at the default stops, as it did.
+#[test]
+fn an_older_document_opens_with_no_tab_stop_on_any_block() {
+    let old = opened(VERSION_1, 1);
+    assert_eq!(old.schema_version(), SCHEMA_VERSION);
+    let blocks = old.root_blocks();
+    assert!(!blocks.is_empty());
+    for id in blocks {
+        assert!(old.tab_stops_of(&id).is_empty());
+    }
+}

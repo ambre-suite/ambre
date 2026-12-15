@@ -168,6 +168,11 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-prose",
+        "crate::logic::layout::tabs",
+        "the leaders the tabs of a shaped run draw, read off the run alone",
+    ),
+    (
+        "ambre-prose",
         "crate::ui::cache",
         "the run cache, keyed by block and holding no camera",
     ),

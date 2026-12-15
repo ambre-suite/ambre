@@ -148,6 +148,15 @@ impl Reader {
             .and_then(|jc| jc.w_attr("val"))
             .and_then(alignment)
             .or_else(|| self.style_alignment(style));
+        let own = crate::read::tabs::read_tabs(properties);
+        let chain = self.style_chain(style);
+        paragraph.tabs = crate::read::tabs::merged(
+            chain
+                .iter()
+                .rev()
+                .map(|def| def.tabs.as_slice())
+                .chain(std::iter::once(own.as_slice())),
+        );
         if let Some(properties) = properties {
             if properties.child(Ns::W, "sectPr").is_some() {
                 self.report

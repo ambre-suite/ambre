@@ -151,6 +151,13 @@ pub enum ProseCommand {
         block_id: BlockId,
         style: ParagraphStyle,
     },
+    /// Remove the stop at `from`, then set `to`, as one write and one undo
+    /// step: a placement, a removal or a move (`PROSE-UI-373`).
+    SetTabStop {
+        block_id: BlockId,
+        from: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+        to: Option<crate::message::TabStop>,
+    },
 
     // -- Tables (`features/ambre-spec-prose-tables.md`) --
     /// A table of `rows` by `cols`, each cell holding one empty paragraph,

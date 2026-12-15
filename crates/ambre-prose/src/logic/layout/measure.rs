@@ -623,7 +623,8 @@ fn build(
     } else {
         Px::<Doc>::ZERO
     };
-    let mut layout = tabs::shape(text, first_box, &mut |text, tabbed| {
+    let stops = tabs::LaidStop::of(&style.tab_stops, style.indent_left);
+    let mut layout = tabs::shape(text, first_box, &stops, &mut |text, tabbed| {
         build_once(
             font_cx,
             layout_cx,

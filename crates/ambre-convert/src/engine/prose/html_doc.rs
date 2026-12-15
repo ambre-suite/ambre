@@ -36,6 +36,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
                 out.push(IrBlock::Paragraph {
                     styled: OwnStyle::Plain,
                     runs,
+                    tabs: Vec::new(),
                 });
                 continue;
             }

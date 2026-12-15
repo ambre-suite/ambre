@@ -304,6 +304,7 @@ impl Reader {
                         blocks: vec![IrBlock::Paragraph {
                             styled: OwnStyle::Plain,
                             runs,
+                            tabs: Vec::new(),
                         }],
                     });
                 }
@@ -389,6 +390,7 @@ impl Reader {
         self.place(IrBlock::Paragraph {
             styled: OwnStyle::Plain,
             runs,
+            tabs: Vec::new(),
         });
     }
 

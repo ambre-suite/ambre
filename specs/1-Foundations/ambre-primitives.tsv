@@ -244,6 +244,9 @@ ambre-docx | src/model.rs | crate::model | WordDocument.title | field | Option<S
 ambre-docx | src/model.rs | crate::model | WordId.0 | field | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
 ambre-docx | src/model.rs | crate::model | WordId<K>::get() | ret | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
 ambre-docx | src/model.rs | crate::model | WordId<K>::new(value) | param | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
+ambre-docx | src/model.rs | crate::model | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
+ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
 ambre-docx | src/read/state.rs | crate::read::state | Fields::in_instruction() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/read/package.rs | crate::read::package | PartContext::part(id) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -3039,6 +3042,9 @@ ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shape(text
 ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shaped_text() | ret | String	free-text	a block's text with each tab read as a space, which parley takes as a str
 ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shaped_text(text) | param | &str	free-text	a block's text, its tabs to be read as spaces
 ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | tabs_of(text) | param | &str	free-text	a block's text, searched for its tabs
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | cells_of(is_tab) | param | &dyn Fn(Pos<Byte>)->bool	generic	the predicate that names the clusters of a line that are tabs
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | cells_of(text) | param | &str	free-text	the text a line's layout was shaped from, read for its decimal separators
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | spacing_of(text) | param | &str	free-text	the text a paragraph's layout was shaped from, its tabs read as spaces
 ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself
@@ -3562,6 +3568,7 @@ ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | do
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | tab_stops_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader
@@ -5230,6 +5237,13 @@ ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments 
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | decode(code) | param | i64	foreign-api	the i64 a Loro map entry holds for a tab stop, read back into its alignment and its leader
+ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | encode() | ret | i64	foreign-api	the i64 a Loro map entry holds for a tab stop: its alignment plus four times its leader
+ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | within() | ret | bool	generic	predicate result: whether a stop sits inside the column
+ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DASH | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DASH_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DOT_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_STROKE | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::is_swept() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::sweep_arrival() | ret | bool	generic	state flag/predicate
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger

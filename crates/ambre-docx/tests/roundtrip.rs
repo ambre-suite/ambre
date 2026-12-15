@@ -16,8 +16,8 @@ use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentState, GridSpan, HeadingDepth, Image, ImageFormat,
     Inline, Link, LinkTarget, ListDepth, ListKind, ListMembership, Margins, Note, NoteKind,
     NumberFormat, Orientation, PageSetup, Paragraph, ParagraphRole, Revision, RevisionKind,
-    RowRole, Run, RunFormat, Table, TableCell, TableRow, VerticalMerge, VerticalPosition,
-    WordDocument, WordId,
+    RowRole, Run, RunFormat, TabAlignment, TabLeader, TabStop, Table, TableCell, TableRow,
+    VerticalMerge, VerticalPosition, WordDocument, WordId,
 };
 use ambre_docx::{read, write};
 use proptest::collection::vec;
@@ -181,8 +181,9 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
             Alignment::Justified,
         ])),
         vec(inline(), 0..5),
+        tabs(),
     )
-        .prop_map(|(role, list, align, inlines)| Paragraph {
+        .prop_map(|(role, list, align, inlines, tabs)| Paragraph {
             role,
             list: list.map(|(list, level)| ListMembership {
                 list: WordId::new(list),
@@ -190,8 +191,45 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
                 kind: list_kind(list, level),
             }),
             align,
+            tabs,
             inlines,
         })
+}
+
+/// The tab stops of a paragraph, by position and one per position, as the
+/// reader merges them.
+fn tabs() -> impl Strategy<Value = Vec<TabStop>> {
+    vec(
+        (
+            twips(),
+            prop::sample::select(vec![
+                TabAlignment::Left,
+                TabAlignment::Center,
+                TabAlignment::Right,
+                TabAlignment::Decimal,
+            ]),
+            prop::sample::select(vec![
+                TabLeader::None,
+                TabLeader::Dotted,
+                TabLeader::Dashed,
+                TabLeader::Line,
+            ]),
+        ),
+        0..4,
+    )
+    .prop_map(|stops| {
+        let mut stops: Vec<TabStop> = stops
+            .into_iter()
+            .map(|(position, alignment, leader)| TabStop {
+                position,
+                alignment,
+                leader,
+            })
+            .collect();
+        stops.sort_by_key(TabStop::key);
+        stops.dedup_by_key(|stop| stop.key());
+        stops
+    })
 }
 
 fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {

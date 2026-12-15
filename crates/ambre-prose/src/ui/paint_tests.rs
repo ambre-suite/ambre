@@ -1854,3 +1854,52 @@ fn a_picture_wider_than_the_text_is_drawn_at_its_width() {
     assert!((frame.width() - column).abs() < 0.5);
     assert!((frame.height() - column / 4.0).abs() < 0.5);
 }
+
+/// `PROSE-FEAT-347`: a dotted leader paints a row of dots in the ink of the
+/// text. The dots sit on one line, across the gap its tab leaves.
+#[test]
+fn a_dotted_leader_paints_a_row_of_dots_across_its_tab() {
+    use crate::message::{TabAlignment, TabLeader, TabStop};
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let block = state.root_blocks()[0];
+    let _ = state.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Title\t7".to_owned(),
+    });
+    let _ = state.handle_command(ProseCommand::SetTabStop {
+        block_id: block,
+        from: None,
+        to: Some(TabStop {
+            position: PrintLength::<Pt>::new(400.0),
+            alignment: TabAlignment::Right,
+            leader: TabLeader::Dotted,
+        }),
+    });
+    let mut ui = view_of(&mut state);
+    let text = palette().text;
+    let surface = paint(&mut ui);
+    let dots: Vec<(f64, f64, f64)> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::StrokeLine { line, color, .. } if *color == text => {
+                Some((line.p0.x, line.p1.x, line.p0.y))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(dots.len() > 20, "a row of dots, {} drawn", dots.len());
+    let y = dots.first().map(|d| d.2).unwrap_or_default();
+    assert!(dots.iter().all(|d| (d.2 - y).abs() < 0.01), "one line");
+    let (left, right) = (
+        dots.iter().map(|d| d.0).fold(f64::MAX, f64::min),
+        dots.iter().map(|d| d.1).fold(f64::MIN, f64::max),
+    );
+    let span = PrintLength::<Pt>::new(400.0).to_doc_px().get();
+    assert!(
+        right - left > f64::from(span) / 2.0,
+        "the dots fill the gap"
+    );
+}

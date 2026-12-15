@@ -299,13 +299,14 @@ impl Writer<'_> {
 
     fn block(&mut self, block: &IrBlock, out: &mut Vec<Block>) {
         match block {
-            IrBlock::Paragraph { styled, runs } => {
+            IrBlock::Paragraph { styled, runs, tabs } => {
                 if *styled == OwnStyle::Styled {
                     self.warnings
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
                 out.push(Block::Paragraph(Paragraph {
                     inlines: self.inlines(runs),
+                    tabs: tabs.clone(),
                     ..Paragraph::default()
                 }));
             }

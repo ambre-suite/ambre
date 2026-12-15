@@ -129,6 +129,9 @@ ambre_core::crdt_names! {
         LineHeight = "line_height",
         KeepTogether = "keep_together",
         KeepWithNext = "keep_with_next",
+        /// The tab stop map, a mergeable child keyed by the position of each
+        /// stop in twentieths of a point (`PROSE-150`).
+        TabStops = "tb",
     }
 }
 

@@ -46,6 +46,8 @@ pub(in crate::logic) enum ImportOp {
         parent: Parent,
         init: BlockInit,
         runs: Vec<MarkedRun>,
+        /// The tab stops the block carries (`PROSE-FEAT-353`).
+        tabs: Vec<crate::message::TabStop>,
     },
     Table {
         parent: Parent,
@@ -172,14 +174,17 @@ impl Builder<'_, '_> {
             return;
         };
         match block {
-            IrBlock::Paragraph { styled, runs } => {
+            IrBlock::Paragraph { styled, runs, tabs } => {
                 // The form carries the flag and none of the values, so the
                 // look is lost and named (`PROSE-IO-087`).
                 if *styled == OwnStyle::Styled {
                     self.warnings
                         .unsupported(crate::message::UnsupportedFeature::ParagraphFormatting);
                 }
-                self.push(ops, parent, BlockInit::Paragraph, runs);
+                let index = self.push(ops, parent, BlockInit::Paragraph, runs);
+                if let Some(ImportOp::Block { tabs: held, .. }) = ops.get_mut(index.to_usize()) {
+                    held.clone_from(tabs);
+                }
             }
             IrBlock::Heading { level, runs } => {
                 let level = level.clamped();
@@ -265,7 +270,12 @@ impl Builder<'_, '_> {
     ) -> Pos<Op> {
         let index = Pos::<Op>::from_usize(ops.len());
         let runs = runs.iter().map(|run| self.marked_of(run)).collect();
-        ops.push(ImportOp::Block { parent, init, runs });
+        ops.push(ImportOp::Block {
+            parent,
+            init,
+            runs,
+            tabs: Vec::new(),
+        });
         index
     }
 

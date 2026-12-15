@@ -208,14 +208,21 @@ fn frozen_path(stored: &Stored) -> String {
     } else {
         stored.root.clone()
     };
+    let mut parent: Option<&str> = None;
     for segment in &stored.segments {
         let word = match segment {
             Segment::Key(key) => match key.split_once(':') {
                 Some((mark, id)) if Uuid::parse_str(id).is_ok() => format!("{mark}:{ANY}"),
                 _ if names_one(key) => ANY.to_owned(),
+                // A tab stop is keyed by its position, a value.
+                _ if parent == Some("tb") && key.parse::<i64>().is_ok() => ANY.to_owned(),
                 _ => key.clone(),
             },
             Segment::At(_) => ANY.to_owned(),
+        };
+        parent = match segment {
+            Segment::Key(key) => Some(key.as_str()),
+            Segment::At(_) => None,
         };
         path.push('/');
         path.push_str(&word);
@@ -463,6 +470,19 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             format!("kept with the next {}", style.keep_with_next.as_bool())
         }
         document::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
+        document::NodeKey::TabStops => {
+            let key = stored.key(2)?;
+            let stop = style
+                .tab_stops
+                .iter()
+                .find(|stop| stop.key().to_string() == key)?;
+            format!(
+                "with a {:?} tab stop at {} pt, leader {:?}",
+                stop.alignment,
+                stop.position.get(),
+                stop.leader
+            )
+        }
     };
     Some(format!("{name} {what}"))
 }

@@ -28,7 +28,7 @@
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 47 |  |
-| `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 9 |  |
+| `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 25 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 46 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 27 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 47 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 940 contract rows, 1 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 956 contract rows, 1 loose.**
