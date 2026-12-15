@@ -131,7 +131,7 @@ impl From<Weight> for FaceWeight {
 }
 
 /// What a span shapes over its byte range: a weight, a slant, a family, an
-/// underline, an indent. Its ink and its tint are drawn over the layout, so
+/// underline, a strikethrough, an indent. Its ink and its tint are drawn over the layout, so
 /// they stay out of the cache key (`CANVAS-081`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct SpanShape {
@@ -140,6 +140,7 @@ pub struct SpanShape {
     pub italic: Slant,
     pub family: Option<ambre_core::FontFamily>,
     pub underline: ambre_core::Underline,
+    pub strikethrough: ambre_core::Strikethrough,
     /// How far right each paragraph holding bytes of the range starts, in
     /// the units of the width the text breaks to (`CANVAS-084`).
     pub indent: Px<WholeParley>,
@@ -250,6 +251,9 @@ pub(crate) fn push_shape(
     }
     if shape.underline == ambre_core::Underline::Underlined {
         builder.push(StyleProperty::Underline(true), span);
+    }
+    if shape.strikethrough == ambre_core::Strikethrough::Struck {
+        builder.push(StyleProperty::Strikethrough(true), span);
     }
     true
 }

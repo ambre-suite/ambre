@@ -419,6 +419,7 @@ fn amend_after_lock(state: &mut ChannelState, segment: Id<Segment>) {
     let styles = [
         TextStyle::Bold,
         TextStyle::Italic,
+        TextStyle::Strike,
         TextStyle::Code,
         TextStyle::Link("https://ambre.dev".into()),
         TextStyle::CodeBlock,

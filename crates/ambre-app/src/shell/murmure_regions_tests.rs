@@ -2333,14 +2333,14 @@ async fn the_canvas_reads_the_desktop_width_as_the_stylesheet_does() {
 /// so a hand learns one chord per mark (`MURMURE-431`).
 #[wasm_bindgen_test]
 fn a_style_takes_the_chord_prose_binds_to_its_mark() {
-    use ambre_chrome::commands::KeyBinding;
     use ambre_murmure::message::TextStyle;
-    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, ITALIC};
+    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, ITALIC, STRIKETHROUGH};
 
-    for (key, style) in ambre_murmure::ui::markers::MARK_CHORDS {
+    for (chord, style) in ambre_murmure::ui::markers::MARK_CHORDS {
         let id = match style {
             TextStyle::Bold => BOLD,
             TextStyle::Italic => ITALIC,
+            TextStyle::Strike => STRIKETHROUGH,
             TextStyle::Code => CODE,
             TextStyle::Link(_) | TextStyle::CodeBlock | TextStyle::Quote | TextStyle::List => {
                 panic!("{style:?} takes no chord")
@@ -2349,7 +2349,7 @@ fn a_style_takes_the_chord_prose_binds_to_its_mark() {
         let command = COMMANDS.iter().find(|c| c.id == id).unwrap();
         assert_eq!(
             command.keybindings,
-            &[KeyBinding::primary(key)],
+            &[chord],
             "{style:?} takes another chord than Prose"
         );
     }
@@ -2361,7 +2361,7 @@ fn a_style_takes_the_chord_prose_binds_to_its_mark() {
 #[wasm_bindgen_test]
 fn the_format_bar_shows_the_prose_controls_of_the_murmure_marks() {
     use ambre_murmure::message::TextStyle;
-    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, FORMAT_BAR, ITALIC};
+    use ambre_prose::ui::commands::{BOLD, CODE, COMMANDS, FORMAT_BAR, ITALIC, STRIKETHROUGH};
 
     let prose: Vec<_> = FORMAT_BAR.iter().map(|(id, _)| *id).collect();
     let mut at = Vec::new();
@@ -2369,6 +2369,7 @@ fn the_format_bar_shows_the_prose_controls_of_the_murmure_marks() {
         let id = match style {
             TextStyle::Bold => BOLD,
             TextStyle::Italic => ITALIC,
+            TextStyle::Strike => STRIKETHROUGH,
             TextStyle::Code => CODE,
             TextStyle::Link(_) | TextStyle::CodeBlock | TextStyle::Quote | TextStyle::List => {
                 panic!("{style:?} has no control")

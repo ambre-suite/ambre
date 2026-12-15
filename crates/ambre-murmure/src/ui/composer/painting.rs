@@ -70,6 +70,7 @@ pub(super) fn span_of(text: &str, mark: &StyleMark, palette: &Palette) -> TextSp
         family: shape.family,
         color: look::ink(&mark.style, palette),
         underline: shape.underline,
+        strikethrough: shape.strikethrough,
         background: look::tint(&mark.style, palette),
         indent: ambre_core::Px::<ambre_core::Doc>::new(f32::from(shape.indent.get())),
     }

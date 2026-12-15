@@ -458,6 +458,7 @@ pub(super) fn draw_row<S: DrawSurface>(
 
 /// Emit every glyph run of a body, its top-left at `(x, y)`. An underlined
 /// run is a link: it takes the link ink and a rule under its baseline. A
+/// struck run takes a rule through its middle. A
 /// run inside a mention takes the mention ink (`MURMURE-743`).
 #[expect(
     clippy::too_many_arguments,
@@ -499,17 +500,22 @@ fn draw_body<S: DrawSurface>(
                 &Brush::Solid(color),
                 Affine::translate(at),
             );
-            if linked {
-                let metrics = run.run().metrics();
-                let top = baseline - metrics.underline_offset;
-                let size = metrics.underline_size.max(1.0);
+            let metrics = run.run().metrics();
+            let mut rule = |offset: f32, size: f32| {
+                let top = baseline - offset;
                 let rule = Rect::new(
                     f64::from(left),
                     f64::from(top),
                     f64::from(left + run.advance()),
-                    f64::from(top + size),
+                    f64::from(top + size.max(1.0)),
                 );
                 surface.fill_rect(rule, color);
+            };
+            if linked {
+                rule(metrics.underline_offset, metrics.underline_size);
+            }
+            if run.style().strikethrough.is_some() {
+                rule(metrics.strikethrough_offset, metrics.strikethrough_size);
             }
         }
     }

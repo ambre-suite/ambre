@@ -1,6 +1,7 @@
 //! The look of each style of a body, one for the composer and the list.
 //!
-//! Bold takes the heavy face and italic the slanted one. Code, inline or a
+//! Bold takes the heavy face, italic the slanted one and a strikethrough a
+//! line through its middle. Code, inline or a
 //! block, takes the mono family on a tint, and a link the accent ink,
 //! underlined. A quote draws a rule in its indent, and a list a dot before
 //! each item. The field draws it as it is typed (`MURMURE-564`), the list
@@ -44,6 +45,7 @@ pub(crate) fn shape(style: &TextStyle, range: Span<Byte>) -> SpanShape {
     match style {
         TextStyle::Bold => shape.weight = Some(ambre_core::Bounded::<ambre_core::FontWeight>::BOLD),
         TextStyle::Italic => shape.italic = ambre_core::Slant::Italic,
+        TextStyle::Strike => shape.strikethrough = ambre_core::Strikethrough::Struck,
         TextStyle::Code | TextStyle::CodeBlock => shape.family = Some(CODE_FAMILY),
         TextStyle::Link(_) => shape.underline = ambre_core::Underline::Underlined,
         TextStyle::Quote | TextStyle::List => shape.indent = BLOCK_INDENT,

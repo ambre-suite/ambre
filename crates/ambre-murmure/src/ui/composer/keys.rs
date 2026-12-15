@@ -36,9 +36,7 @@ impl Composer {
         );
         // A chord puts its style on the selection once the keys before it
         // landed (`MURMURE-431`).
-        if mods == ModifierKeys::PRIMARY
-            && let Some(style) = markers::chord_style(key)
-        {
+        if let Some(style) = markers::chord_style(ambre_commands::KeyBinding::new(mods, key)) {
             self.toggle(of, style);
             return Consumed::Yes;
         }

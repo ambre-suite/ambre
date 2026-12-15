@@ -146,6 +146,7 @@ pub struct TextSpan {
     /// An ink in place of the pinned one.
     pub color: Option<Color>,
     pub underline: ambre_core::Underline,
+    pub strikethrough: ambre_core::Strikethrough,
     /// A tint drawn behind the range.
     pub background: Option<Color>,
     /// How far right each paragraph holding bytes of the range starts,
