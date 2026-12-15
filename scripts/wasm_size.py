@@ -61,9 +61,11 @@ BUDGET = 4_000_000
 # writers put it at 1,350,244 on 2026-12-03. It now holds 1,400,000, the
 # figure the owner set for that fix. Main holds 11,330,000 by the owner's
 # ruling of 2026-12-11, for the limits of an instance and the MVP product
-# choices merged together (`ambre-spec-budgets.md` section 5).
+# choices merged together. It now holds 11,360,000 by the owner's ruling of
+# 2026-12-15, for the tab stops and the ruler, after a cut of the ruler's
+# views (`ambre-spec-budgets.md` section 5).
 CEILINGS = {
-    "Main": 11_330_000,
+    "Main": 11_360_000,
     "Sync": 1_400_000,
 }
 
