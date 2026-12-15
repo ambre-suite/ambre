@@ -175,7 +175,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The font field of the Toile panel shows one value | MVP | the font field of the panel draws "Noto Sans (default)" and "Auto" over each other. Done when the field shows one value at a time in both themes, and a row binding it reads `verified` |
 
 ### Prose
 
