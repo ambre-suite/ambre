@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6022 rows: 5593 shipped, of which 21 loose. 429 unbuilt.**
+**6025 rows: 5596 shipped, of which 21 loose. 429 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2248 | 615 | 1027 | 982 | 700 | 5572 |
+| `verified` | 2251 | 615 | 1027 | 982 | 700 | 5575 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 143 | 61 | 34 | 23 | 168 | 429 |
@@ -57,7 +57,7 @@
 | `ambre-spec-key-rotation.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-key-verification.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-launcher.md` | 137 | 136 | 135 | 1 | 1 |
+| `ambre-spec-launcher.md` | 139 | 138 | 137 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-membership.md` | 131 | 131 | 131 |  |  |
@@ -83,7 +83,7 @@
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-user-settings.md` | 65 | 65 | 65 |  |  |
-| `ambre-spec-zero-knowledge.md` | 61 | 60 | 59 | 1 | 1 |
+| `ambre-spec-zero-knowledge.md` | 62 | 61 | 60 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
@@ -225,7 +225,7 @@
 | `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,264..265,280,286 |
 | `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
-| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..593 |
+| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595 |
 | `ambre-spec-locale.md` | LOCALE-001..023 |
 | `ambre-spec-machine-access.md` | MACH-001..034 |
 | `ambre-spec-macros.md` | MACRO-001..054 |
@@ -371,5 +371,5 @@
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..025 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..065 |
-| `ambre-spec-zero-knowledge.md` | ZK-001..061 |
+| `ambre-spec-zero-knowledge.md` | ZK-001..062 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

@@ -2270,6 +2270,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             state: ambre_core::Credential::new("s".to_owned()),
         },
         RestCommand::ResumeSession,
+        RestCommand::OfferPassphrase,
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2303,7 +2304,8 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::EndMeeting { .. }
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
-            | RestCommand::ResumeSession => false,
+            | RestCommand::ResumeSession
+            | RestCommand::OfferPassphrase => false,
         };
         assert!(
             !removes,

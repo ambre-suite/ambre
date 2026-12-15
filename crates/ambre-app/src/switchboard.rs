@@ -28,8 +28,8 @@ use ambre_chrome::{ToastKind, ToastVoice};
 use ambre_core::id::{Channel, Document, Id, User};
 use ambre_core::{
     Authored, Confidential, Credential, DisplayName, Email, FixedBytes, FracMs, Instant,
-    InviterPin, OidcState, Opaque, PageLoad, PassphraseWeakness, Payload, PlaintextContainer,
-    ProviderUrls, RecoveryWords, TimeSpan, Validated,
+    InviterPin, OidcState, Opaque, PageLoad, Passphrase, PassphraseWeakness, Payload,
+    PlaintextContainer, ProviderUrls, RecoveryWords, TimeSpan, Validated,
 };
 use ambre_logic::app::{LogicCommand, UiEvent};
 
@@ -519,6 +519,9 @@ pub(crate) enum Effect<'e> {
     Refused(AuthFailure),
     /// The recovery is done: close the keys face.
     CloseKeys,
+    /// The Sync worker drew a passphrase: the form shown writes it into its
+    /// fields (`CHROME-594`).
+    Offer(&'e Confidential<Passphrase>),
     /// A provider sign-in reclaimed the address of the account: the launcher
     /// names the reclaim (`CHROME-146`).
     AddressReclaimed,
@@ -839,6 +842,7 @@ impl Switchboard {
             // The form closes; the session of the recovered keys follows
             // and replaces the gate (`SYNC-293`, `CHROME-133`).
             RestEvent::AccountRecovered => effects.push(Effect::CloseKeys),
+            RestEvent::PassphraseOffered(passphrase) => effects.push(Effect::Offer(passphrase)),
             // The relay's account answer names a reclaim of the address
             // (`SRV-321`). The launcher says so for the whole session
             // (`CHROME-146`).

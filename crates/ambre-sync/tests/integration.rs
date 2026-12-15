@@ -111,6 +111,39 @@ fn a_setup_under_the_strength_floor_is_refused_before_any_key_exists() {
     }
 }
 
+#[test]
+fn an_offer_is_drawn_in_the_worker_before_any_session_and_sends_no_frame() {
+    // `ZK-062`: the worker answers the one offer it was asked for, six words
+    // the floor admits, with no session and no frame to the relay. Two
+    // offers differ, so each is a draw.
+    let (mut state, rx, mock) = setup(true);
+    let mut offers = Vec::new();
+    for _ in 0..2 {
+        let id = next_request();
+        send_rest(&mut state, id, RestCommand::OfferPassphrase);
+        let events: Vec<LogicEvent> = rx.try_iter().collect();
+        let [
+            LogicEvent::Rest {
+                id: answered,
+                evt: RestEvent::PassphraseOffered(passphrase),
+            },
+        ] = events.as_slice()
+        else {
+            panic!("one offer answers the request: {events:?}");
+        };
+        assert_eq!(*answered, Some(id));
+        let text = passphrase.secret().expose().clone();
+        assert_eq!(text.split(' ').count(), 6, "six words");
+        assert!(
+            ambre_crypto::strength::ChosenPassphrase::check(passphrase.clone()).is_ok(),
+            "the floor admits the offer"
+        );
+        offers.push(text);
+    }
+    assert_ne!(offers.first(), offers.get(1), "each offer is a new draw");
+    assert!(mock.server_rx.try_recv().is_err(), "no frame left");
+}
+
 /// Send `cmd` to a fresh worker. Its one answer is the refusal under the
 /// strength floor, with `weakness`, and no frame leaves.
 fn assert_refused_under_the_floor(cmd: RestCommand, weakness: ambre_core::PassphraseWeakness) {
