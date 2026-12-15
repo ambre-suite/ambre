@@ -342,6 +342,7 @@ impl Reader<'_> {
                     IrBlock::Paragraph {
                         styled: OwnStyle::from_bool(!plain),
                         runs: self.runs(piece, &mut images),
+                        tabs: paragraph.tabs.clone(),
                     }
                 }
             };

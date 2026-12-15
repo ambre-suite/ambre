@@ -112,8 +112,9 @@ impl Writer {
 
     fn block(&mut self, block: &IrBlock, indent: &Indent) {
         match block {
-            IrBlock::Paragraph { styled, runs } => {
-                if *styled == OwnStyle::Styled {
+            IrBlock::Paragraph { styled, runs, tabs } => {
+                // A stop has no form in the format, so it is lost.
+                if *styled == OwnStyle::Styled || !tabs.is_empty() {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
@@ -277,8 +278,9 @@ impl Writer {
         let mut parts = Vec::new();
         for block in blocks {
             match block {
-                IrBlock::Paragraph { styled, runs } => {
-                    if *styled == OwnStyle::Styled {
+                IrBlock::Paragraph { styled, runs, tabs } => {
+                    // A stop has no form in the format, so it is lost.
+                    if *styled == OwnStyle::Styled || !tabs.is_empty() {
                         self.report
                             .unsupported(UnsupportedFeature::ParagraphFormatting);
                     }

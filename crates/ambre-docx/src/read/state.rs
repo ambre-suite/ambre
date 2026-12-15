@@ -225,6 +225,8 @@ pub(super) struct StyleDef {
     /// The `numId` and the `ilvl` the style gives its paragraphs.
     pub(super) numbering: Option<(Option<String>, Option<String>)>,
     pub(super) align: Option<Alignment>,
+    /// The `w:tabs` entries of the style's paragraph properties.
+    pub(super) tabs: Vec<crate::read::tabs::TabEntry>,
     pub(super) run: RunProps,
     /// A character style that draws a structure the model already holds: a
     /// link, a note call, a comment mark. Its look stays off the run.

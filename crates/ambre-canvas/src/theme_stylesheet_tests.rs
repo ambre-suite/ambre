@@ -460,10 +460,11 @@ fn every_control_reads_the_control_scale_and_every_glyph_the_icon_scale() {
     }
 }
 
-/// The ruler of a Prose page draws its markers from the tokens. A marker
-/// reads in the dimmed text, and in the accent under the pointer and in a
-/// drag. Its triangle is painted in that colour, on a track in the strong
-/// border. No glyph of a font draws it.
+/// The ruler of a Prose page draws its keys and its stops from the tokens.
+/// A key has the face of the surface and a pale accent edge. Under the
+/// pointer and in a drag it takes the soft accent and an accent edge. A stop
+/// is a bare glyph in the accent, with a soft halo under the pointer. No
+/// glyph of a font draws either.
 #[test]
 fn the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state() {
     let all = rules(SHELL_CSS);
@@ -473,23 +474,63 @@ fn the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state() {
             .map(|(_, body)| body.clone())
             .unwrap_or_else(|| panic!("a `{wanted}` rule"))
     };
-    let handle = ".ambre-prose-ruler-handle";
-    assert_eq!(value_of(&body_of(handle), "color"), Some("var(--text-dim)"));
-    for state in [":hover", "[data-dragging=\"true\"]"] {
-        assert_eq!(
-            value_of(&body_of(&format!("{handle}{state}")), "color"),
-            Some("var(--accent)"),
-            "{state}"
-        );
-    }
-    let marker = body_of(&format!("{handle}::before"));
-    assert_eq!(value_of(&marker, "background"), Some("currentColor"));
-    assert!(value_of(&marker, "clip-path").is_some(), "a drawn triangle");
-    let track = body_of(".ambre-prose-ruler");
-    assert!(
-        value_of(&track, "background").is_some_and(|v| v.contains("var(--border-strong)")),
-        "the track reads the strong border"
+    let band = body_of(".ambre-prose-ruler");
+    assert_eq!(value_of(&band, "--key-face"), Some("var(--surface)"));
+    assert_eq!(
+        value_of(&band, "--key-edge"),
+        Some("color-mix(in srgb, var(--accent) 40%, var(--surface))"),
+        "the pale accent edge"
     );
+    let key = body_of(".ambre-prose-ruler .key path");
+    assert_eq!(value_of(&key, "fill"), Some("var(--key-face)"));
+    assert_eq!(value_of(&key, "stroke"), Some("var(--key-edge)"));
+    let lit = all
+        .iter()
+        .find(|(selector, _)| selector.contains(".ambre-prose-ruler-handle:hover .key path"))
+        .map(|(_, body)| body.clone())
+        .expect("a lit key rule");
+    assert!(
+        all.iter().any(|(selector, _)| selector
+            .contains(".ambre-prose-ruler-handle[data-dragging=\"true\"] .key path")),
+        "a key in a drag is lit"
+    );
+    assert_eq!(value_of(&lit, "fill"), Some("var(--accent-soft)"));
+    assert_eq!(value_of(&lit, "stroke"), Some("var(--accent)"));
+    let mark = body_of(".ambre-prose-ruler .tabmark path");
+    assert_eq!(value_of(&mark, "stroke"), Some("var(--accent)"));
+    assert_eq!(value_of(&mark, "fill"), Some("none"));
+    let halo = body_of(".ambre-prose-ruler-stop::after");
+    assert_eq!(value_of(&halo, "background"), Some("var(--accent-soft)"));
+    assert_eq!(value_of(&halo, "opacity"), Some("0"));
+}
+
+/// On a desktop, the canvas starts below the ruler band. The content cell
+/// keeps the band's height above it while a ruler shows, so no line of the
+/// page lies under the band. A phone shows no band.
+#[test]
+fn the_page_starts_below_the_ruler_band() {
+    let all = rules(SHELL_CSS);
+    let room = all
+        .iter()
+        .find(|(selector, _)| selector == "body:has(.ambre-prose-ruler) .ambre-content")
+        .map(|(_, body)| body.clone())
+        .expect("a rule that gives the canvas the band's room");
+    let band = all
+        .iter()
+        .find(|(selector, _)| selector == ".ambre-prose-ruler")
+        .map(|(_, body)| body.clone())
+        .expect("the band rule");
+    assert_eq!(value_of(&room, "padding-top"), Some("var(--ruler-h)"));
+    assert_eq!(value_of(&room, "--ruler-h"), value_of(&band, "--ruler-h"));
+    assert_eq!(value_of(&band, "--ruler-h"), Some("42px"));
+    // The room is given only from a lower bound of the width, so a phone,
+    // which shows no band, keeps its whole height.
+    let css = uncommented(SHELL_CSS);
+    let at = css
+        .find("body:has(.ambre-prose-ruler) .ambre-content")
+        .expect("the room rule");
+    let media = css[..at].rfind("@media").expect("inside a media rule");
+    assert!(css[media..at].starts_with("@media (min-width:"));
 }
 
 /// `CHROME-202`: the format bar carries the frame of a floating bar. Each

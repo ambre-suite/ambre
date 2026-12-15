@@ -68,6 +68,9 @@ pub struct ShapedLayout {
     /// The blocks each page of the window shows, by their place in the flow.
     /// A frame reads its pages and never the whole document (`PROSE-UI-007`).
     page_blocks: IdxVec<WindowPage, Vec<Pos<Flow>>>,
+    /// The system the lengths of the document read in, by its locale: the
+    /// unit of the ruler (`PROSE-UI-375`).
+    pub measure: ambre_client_core::MeasureSystem,
 }
 
 /// A page of the window a layout carries, its first page being zero.

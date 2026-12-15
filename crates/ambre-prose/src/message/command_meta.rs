@@ -70,6 +70,9 @@ impl fmt::Debug for ProseCommand {
             Self::SetListStyle { block_id, style } => fields!("SetListStyle", block_id, style),
             Self::IndentList { block_id } => fields!("IndentList", block_id),
             Self::UnindentList { block_id } => fields!("UnindentList", block_id),
+            Self::SetTabStop { block_id, from, to } => {
+                fields!("SetTabStop", block_id, from, to)
+            }
             Self::SetParagraphStyle { block_id, style } => {
                 fields!("SetParagraphStyle", block_id, style)
             }
@@ -320,6 +323,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::IndentList { .. }
             | Self::UnindentList { .. }
             | Self::SetParagraphStyle { .. }
+            | Self::SetTabStop { .. }
             | Self::InsertTable { .. }
             | Self::InsertTableRow { .. }
             | Self::DeleteTableRow { .. }
@@ -465,6 +469,7 @@ impl ProseCommand {
             Self::UnindentList { .. } => "outdenting a list item",
             Self::SetCodeLang { .. } => "setting the code language",
             Self::SetParagraphStyle { .. } => "setting the paragraph style",
+            Self::SetTabStop { .. } => "setting a tab stop",
             Self::InsertTable { .. } => "inserting a table",
             Self::InsertTableRow { .. } => "inserting a row",
             Self::DeleteTableRow { .. } => "deleting the row",

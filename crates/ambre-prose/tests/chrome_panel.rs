@@ -255,29 +255,32 @@ fn an_interop_report_reaches_the_user() {
     root.remove();
 }
 
-/// The ruler element sits on the column the view gave it, moved onto the page
-/// by the canvas origin. Each handle is centred on the position the state
-/// gives it (`PROSE-UI-065`). The element adds no offset of its own, at any
-/// zoom.
+/// The ruler band spans the canvas on its top edge, above the page, moved
+/// onto the page by the canvas origin (`PROSE-UI-065`, `PROSE-UI-379`).
+/// Each key is centred on the position the state gives it, at any zoom.
 #[wasm_bindgen_test]
 async fn the_ruler_element_sits_on_the_column_it_was_given() {
     use ambre_core::{Css, Point, Px, View};
     use ambre_core::{PrintLength, Pt};
     use ambre_prose::ui::ruler::{RulerHandle, RulerHandles, RulerShown, RulerState};
-    let origin = Point::new(Px::<Css>::new(40.0), Px::<Css>::new(30.0));
+    let origin = Point::new(Px::<Css>::new(40.0), Px::<Css>::new(80.0));
     for zoom in [0.5_f32, 1.0, 2.0] {
         let signals = ProseSignals::new();
         let ruler = RulerState {
             visible: RulerHandles::Visible,
+            canvas_width: Px::<View>::new(900.0),
+            sheet_left: Px::<View>::new(20.0),
+            sheet_width: Px::<View>::new(571.0 * zoom),
             page_left: Px::<View>::new(80.0),
             content_width: Px::<View>::new(451.0 * zoom),
             point_width: Px::<View>::new(4.0 / 3.0 * zoom),
             indent_first: PrintLength::<Pt>::new(18.0),
             indent_left: PrintLength::<Pt>::new(36.0),
             indent_right: PrintLength::<Pt>::new(12.0),
+            ..RulerState::default()
         };
         signals.canvas_origin.set(origin);
-        signals.ruler.set(ruler);
+        signals.ruler.set(ruler.clone());
         signals.ruler_shown.set(RulerShown::Shown);
         let container =
             mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
@@ -288,18 +291,20 @@ async fn the_ruler_element_sits_on_the_column_it_was_given() {
             .unwrap()
             .expect("the ruler is on screen")
             .get_bounding_client_rect();
-        assert_eq!(rect.left() as f32, 120.0, "zoom {zoom}");
-        assert_eq!(rect.top() as f32, 30.0, "zoom {zoom}");
-        assert!(
-            (rect.width() as f32 - ruler.content_width.get()).abs() < 0.5,
-            "zoom {zoom}"
+        assert_eq!(rect.left() as f32, 40.0, "zoom {zoom}");
+        assert_eq!(
+            rect.bottom() as f32,
+            80.0,
+            "zoom {zoom}: the band ends where the canvas starts"
         );
+        assert!((rect.width() as f32 - 900.0).abs() < 0.5, "zoom {zoom}");
         let handles = container
             .query_selector_all(".ambre-prose-ruler-handle")
             .unwrap();
-        assert_eq!(handles.length(), 3);
+        assert_eq!(handles.length(), 4);
         let order = [
             RulerHandle::IndentFirst,
+            RulerHandle::Hanging,
             RulerHandle::IndentLeft,
             RulerHandle::IndentRight,
         ];

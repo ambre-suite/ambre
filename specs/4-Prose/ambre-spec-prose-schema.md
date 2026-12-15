@@ -67,6 +67,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-095` | `INV` | A converged document MUST hold only the parentages section 4 declares. | this spec section 4 | `ambre_prose::logic::convergence_tests::a_converged_document_holds_only_the_parentages_the_format_declares`; `ambre_prose::logic::blocks::tests::a_table_row_is_refused_at_the_root`; `::a_block_moved_under_its_own_descendant_is_refused`; `::an_insert_after_a_table_row_does_not_land_a_paragraph_under_the_table`; `::a_move_after_a_table_row_does_not_land_a_paragraph_under_the_table` | none | verified |
 | `PROSE-028` | `INV` | A Prose document MUST carry `meta.schema_version`. | architecture section 2.D; this spec section 7 | `ambre_prose::logic::document::schema::tests::a_new_document_carries_the_current_version`; `ambre_prose::logic::tests::a_fresh_document_holds_one_paragraph_and_a_version` | none | verified |
 | `PROSE-097` | `INV` | A document whose `schema_version` exceeds the compiled `SCHEMA_VERSION` MUST be refused whole. | architecture section 2.D; this spec section 7 | `ambre_prose::logic::document::schema::tests::a_document_a_newer_client_wrote_is_refused_whole`; `ambre_prose::logic::tests::a_document_a_newer_client_wrote_leaves_this_one_untouched` | none | verified |
+| `PROSE-150` | `INV` | A block MUST store its tab stops one entry per stop, in a mergeable map keyed by the position in twentieths of a point. | this spec section 3; this spec section 6 | structural -- `ambre_prose::logic::document::write_tab_stop` writes one key per stop through `ensure_mergeable_map`, and `ambre_prose::logic::document::read_tab_stops` reads the keys back; `ambre_prose::logic::schema_shape::the_shape_a_build_writes_is_the_shape_frozen_for_its_version` | none | verified |
+| `PROSE-151` | `CONC` | Two peers placing stops at two positions of one paragraph MUST both keep both stops, the map created by neither before. | this spec section 3; this spec section 6 | `ambre_prose::logic::convergence_tests::two_peers_placing_two_stops_keep_both` | none | verified |
+| `PROSE-152` | `CONC` | Two peers placing a stop at one position MUST converge on one stop, the same on both. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_placing_at_one_position_converge_on_one_stop` | none | verified |
+| `PROSE-153` | `INV` | The step from version 2 to version 3 MUST NOT set a tab stop on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_tab_stop_on_any_block` | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::a_version_1_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What opening, shaping and paginating a
@@ -74,7 +78,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 29 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 33 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The four convergence rows each run a
   two-peer test.
@@ -167,6 +171,7 @@ block always carries.
 | `space_before`, `space_after` | `f32` | the vertical margins, in points, before collapse | every text block | built |
 | `line_height` | Map | the mode (multiple, exact, at least) and its value | every text block | built |
 | `keep_together`, `keep_with_next` | `bool` | the two pagination constraints | every text block | built |
+| `tb` | Map, mergeable | the tab stops: one key per stop, its position in twentieths of a point in decimal, and an `i64` value, the alignment (0 left, 1 centred, 2 right, 3 decimal) plus four times the leader (0 none, 1 dotted, 2 dashed, 3 line); absent means no stop (`PROSE-150`) | every text block | built |
 
 **The block types, and the attributes each one carries.** `t` is the discriminant; a type with no
 attribute carries no `a` map.
@@ -230,8 +235,8 @@ means the type carries no attribute. No mark on a range means the cascade decide
     * `page`, `defaults`, `header`, `header_first`, `footer`, `footer_first`, `line_numbers`,
       `version_history`
   * `blocks`
-    * per block, keyed by the `TreeID`: the type, the style id, the nine paragraph-style keys, and
-      `a` where the type carries attributes
+    * per block, keyed by the `TreeID`: the type, the style id and the nine paragraph-style keys
+      * the tab stop map `tb`, and `a` where the type carries attributes
   * one `t:{tree_id}` per leaf block, at the root
   * `styles`
     * per custom style, keyed by `style_id`: the paragraph-style keys it overrides
@@ -272,6 +277,9 @@ Only where a schema decision needs a reason. 40 words each.
 * **`blocks`.** One tree holds paragraphs, list items, table rows and cells alike. One lifecycle
   serves every block, and the nesting table is the only structural rule. Depth is read from the
   ancestor chain, never stored.
+* **`blocks/{id}.tb`.** Mergeable, so two peers creating the map at once write into one map. Keyed
+  by position, so two placements are two keys, and one position holds one stop (`PROSE-151`,
+  `PROSE-152`).
 * **`blocks/{id}.rg`.** Loro refuses to raise a tombstone, so a peer meeting an empty tree grows a
   paragraph. The marker tells a grown paragraph from an authored one, and every peer drops the
   surplus alike (`PROSE-094`).
@@ -304,6 +312,8 @@ Only where a schema decision needs a reason. 40 words each.
 | Inline styles as marks on the text | a `LoroTree` of styled spans | overlapping ranges are not a tree, so bold across a link would need a node split the document never asked for. A mark spans a range and may overlap another, which is what a formatted document is |
 | Every mark value a String, in a canonical form | a typed value per mark key | it is a second grammar per key, and `11` against `11.0` race as two distinct values. One value type across every key keeps the mark API single, and a canonical rendering makes two peers writing the same size produce the same bytes rather than two values LWW must choose between (`PROSE-008`) |
 | A paragraph style stored one key per property | one binary register per block | it is the cross-app pattern of `architecture section 2.D` -- correct for a fill racing a stroke, and here it turns two unrelated edits into one loss. The nine properties are independent scalars with no atomicity between them, so per-key LWW lets two peers change the alignment and the spacing at once and lose neither (`PROSE-030`); a whole-blob register would also have no field to fall back to but the type default |
+| The tab stops in a mergeable map keyed by position | a map minted by `insert_container` | two peers placing the first stop of a paragraph at once each mint a map, and the key keeps one: the other stop is lost. A mergeable child has one id on every peer, so both placements land in it (`PROSE-151`) |
+| The tab stops in a mergeable map keyed by position | a list of stops | a concurrent placement and a move each rewrite the list, and the merge interleaves or drops them. A key per position makes a placement one key and a move a delete and a set |
 | One `annots` map for every annotation kind | one container per kind | it is three roots to seed, and a mark key that must agree with the root it points into. A comment, a suggestion and a footnote are all reached by a mark carrying a `Uuid`, so one map is one lookup and the marks are what separate the kinds |
 | No media register: the image node carries the hash | Toile's `media` map | it stores the native size and an inline thumbnail, and a Prose page paints the blob or a placeholder, so the thumbnail has no surface and the native size no reader. A Prose image has one display size and one alt text, both the block's own, and the blob is content-addressed out of band |
 | The header and the footer as ordinary blocks, addressed by a `TreeID` in `meta` | a nested content command carrying the header's own edits | it is a second editing surface, and a command that must be recursive to carry a mark. Every text command already targets a block id, so a header is edited by the machinery the body uses and inherits its marks and its cascade (`PROSE-006`) |
@@ -318,7 +328,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

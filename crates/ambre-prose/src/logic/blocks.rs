@@ -66,6 +66,12 @@ impl ProseState {
         document::read_paragraph_style(&document::blocks(&self.doc), &tree_id(*id))
     }
 
+    /// The tab stops a block carries, by position (`PROSE-150`).
+    #[must_use]
+    pub fn tab_stops_of(&self, id: &BlockId) -> Vec<crate::message::TabStop> {
+        document::read_tab_stops(&document::blocks(&self.doc), &tree_id(*id))
+    }
+
     /// The level a live heading carries, as the document holds it.
     #[must_use]
     pub fn heading_level_of(&self, id: &BlockId) -> Option<StoredLevel> {
@@ -458,6 +464,34 @@ impl ProseState {
         self.commit_with(Vec::new())
     }
 
+    /// Remove the stop at `from` and set `to`, in one commit and one undo
+    /// step (`PROSE-UI-373`). A write that changes nothing exports no delta.
+    pub(super) fn set_tab_stop(
+        &mut self,
+        id: &TreeID,
+        from: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+        to: Option<crate::message::TabStop>,
+    ) -> ProseOutcome {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
+            return Self::err_no_block(id);
+        };
+        let held = document::read_tab_stops(&tree, id);
+        let holds = |at: ambre_core::PrintLength<ambre_core::Pt>| {
+            held.iter()
+                .any(|stop| stop.key() == crate::message::TabStop::key_of(at))
+        };
+        let removes = from.filter(|&at| holds(at));
+        let places = to.filter(|stop| !held.contains(stop));
+        if removes.is_none() && places.is_none() {
+            return ProseOutcome::nothing();
+        }
+        if let Err(e) = document::write_tab_stop(&node, removes, places) {
+            return Self::err_write(e);
+        }
+        self.commit_with(Vec::new())
+    }
+
     /// Copy a block's style id and its nine paragraph keys onto another block.
     ///
     /// The split reads it, because the new paragraph carries the source's type
@@ -503,6 +537,11 @@ impl ProseState {
             &target_node,
             &document::read_paragraph_style(&tree, source),
         )?;
+        // The second half of a split keeps the stops of the first
+        // (`PROSE-FEAT-355`).
+        for stop in document::read_tab_stops(&tree, source) {
+            document::write_tab_stop(&target_node, None, Some(stop))?;
+        }
         // The attributes the split must carry. Without them the second half
         // of a heading has no level, and that of a code block no language.
         let level = self.heading_level_of(&crate::logic::outcome::block_id(*source));

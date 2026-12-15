@@ -53,6 +53,7 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .and_then(|p| p.child(Ns::W, "jc"))
                     .and_then(|jc| jc.w_attr("val"))
                     .and_then(alignment),
+                tabs: crate::read::tabs::read_tabs(paragraph),
                 run: style
                     .child(Ns::W, "rPr")
                     .map(RunProps::read)

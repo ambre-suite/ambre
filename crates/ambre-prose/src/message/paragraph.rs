@@ -2,6 +2,10 @@
 //! spacing and the two keep flags of a block (`ambre-spec-prose-schema.md section 3`).
 
 use ambre_core::{PrintLength, Pt, Refused, Refuses};
+
+/// The tab stops of a paragraph, in the form's types
+/// (`features/ambre-spec-prose-tabs.md section 3`).
+pub use ambre_prose_form::{MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop};
 use std::fmt;
 
 /// Where a paragraph's text sits between its margins.

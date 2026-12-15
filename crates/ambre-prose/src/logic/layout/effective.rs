@@ -39,6 +39,8 @@ pub struct EffectiveStyle {
     pub space_after: Px<Doc>,
     pub keep_together: KeepTogether,
     pub keep_with_next: KeepWithNext,
+    /// The block's own tab stops, by position (`PROSE-FEAT-343`).
+    pub tab_stops: Vec<crate::message::TabStop>,
 }
 
 impl EffectiveStyle {
@@ -53,6 +55,7 @@ impl EffectiveStyle {
     ) -> Self {
         let paragraph = document::read_paragraph_style(tree, id);
         let mut style = Self::from_parts(defaults, &paragraph, weight);
+        style.tab_stops = document::read_tab_stops(tree, id);
         // A heading takes the heading font, and the body font while the
         // document names none: the version 1 rule (`PROSE-UI-266`).
         if let Some(family) = defaults.heading_font_family.as_ref()
@@ -119,6 +122,7 @@ impl EffectiveStyle {
                 .to_doc_px(),
             keep_together: paragraph.keep_together.unwrap_or_default(),
             keep_with_next: paragraph.keep_with_next.unwrap_or_default(),
+            tab_stops: Vec::new(),
         }
     }
 

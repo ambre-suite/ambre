@@ -18,6 +18,14 @@ use loro::{LoroDoc, LoroTree, LoroValue, TreeID};
 /// it whole.
 pub const CARRIER: char = '\u{fffc}';
 
+/// Whether a body keeps `c` when a typed, pasted or imported text brings
+/// it. A control character is dropped, and the tab is the one kept: the
+/// layout carries it to a stop (`PROSE-FEAT-341`).
+#[must_use]
+pub fn body_keeps(c: char) -> bool {
+    c == '\t' || !c.is_control()
+}
+
 /// Every live block, in document order: the depth-first pre-order walk of the
 /// tree, which is the document flow. The bands are left out.
 #[must_use]

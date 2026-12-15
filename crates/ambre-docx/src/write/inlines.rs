@@ -198,7 +198,16 @@ fn write_run(xml: &mut XmlWriter, run: &Run) {
         .as_ref()
         .is_some_and(|revision| revision.kind == RevisionKind::Deletion);
     let tag = if deleted { "w:delText" } else { "w:t" };
-    xml.leaf(tag, &[("xml:space", "preserve")], &run.text);
+    // A tab is its own element. Word reads a tab character inside `w:t` as
+    // white space, so the text after it would not move to a stop.
+    for (index, piece) in run.text.split('\t').enumerate() {
+        if index > 0 {
+            xml.empty("w:tab", &[]);
+        }
+        if !piece.is_empty() {
+            xml.leaf(tag, &[("xml:space", "preserve")], piece);
+        }
+    }
     xml.close("w:r");
     if let Some((tag, _)) = wrapper {
         xml.close(tag);

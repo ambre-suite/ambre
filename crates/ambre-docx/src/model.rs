@@ -108,6 +108,8 @@ pub struct Paragraph {
     pub role: ParagraphRole,
     pub list: Option<ListMembership>,
     pub align: Option<Alignment>,
+    /// The tab stops of the paragraph, by position, its style's merged in.
+    pub tabs: Vec<TabStop>,
     pub inlines: Vec<Inline>,
 }
 
@@ -215,6 +217,68 @@ pub enum Alignment {
     Center,
     End,
     Justified,
+}
+
+/// One tab stop: where a tab sends the text after it, how that text lines
+/// up there, and what fills the gap the tab leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TabStop {
+    /// The distance from the left edge of the text column.
+    pub position: PrintLength<Pt>,
+    pub alignment: TabAlignment,
+    pub leader: TabLeader,
+}
+
+/// The most tab stops one paragraph holds: what Word allows, and the bound
+/// a reader of a hostile file holds a paragraph to.
+pub const MAX_TAB_STOPS: usize = 64;
+
+impl TabStop {
+    /// The stop's position in twentieths of a point, rounded: two stops
+    /// with one key are one stop.
+    #[must_use]
+    pub fn key(&self) -> i64 {
+        Self::key_of(self.position)
+    }
+
+    /// The key of a position, in twentieths of a point, rounded.
+    #[must_use]
+    pub fn key_of(position: PrintLength<Pt>) -> i64 {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "a page position in twentieths of a point fits an i64"
+        )]
+        let key = (position.get() * 20.0).round() as i64;
+        key
+    }
+}
+
+/// How the text after a tab lines up on its stop.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TabAlignment {
+    /// The text starts on the stop.
+    #[default]
+    Left,
+    /// The text is centred on the stop.
+    Center,
+    /// The text ends on the stop.
+    Right,
+    /// The first decimal separator of the text sits on the stop.
+    Decimal,
+}
+
+/// What fills the gap a tab leaves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TabLeader {
+    /// Nothing: the gap stays blank.
+    #[default]
+    None,
+    /// A row of dots.
+    Dotted,
+    /// A row of dashes.
+    Dashed,
+    /// A line on the baseline.
+    Line,
 }
 
 /// A table: its column widths and its rows.

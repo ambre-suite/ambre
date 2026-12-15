@@ -1,7 +1,10 @@
 //! The styles of both parts, their parent chains, the tracked changes and the
 //! list styles.
 
-use ambre_docx::model::{ListKind, NumberFormat, Revision, RevisionKind, WordId};
+use ambre_docx::model::{
+    ListKind, MAX_TAB_STOPS, NumberFormat, Revision, RevisionKind, TabAlignment, TabLeader,
+    TabStop, WordId,
+};
 
 use crate::read::parts::MAX_CHAIN;
 use crate::read::points;
@@ -45,6 +48,7 @@ impl Reader {
                         .attr(Ns::Style, "default-outline-level")
                         .and_then(|level| level.parse().ok()),
                     align: pick("text-align").and_then(alignment),
+                    tabs: paragraph.and_then(tab_stops),
                     list_style: style
                         .attr(Ns::Style, "list-style-name")
                         .filter(|name| !name.is_empty())
@@ -148,6 +152,45 @@ impl Reader {
 }
 
 /// The levels of one list style, the first at 0.
+/// The tab stops of a style's paragraph properties, `None` when it declares
+/// none (`features/ambre-spec-prose-tabs.md section 3`). At most [`MAX_TAB_STOPS`], by position.
+fn tab_stops(paragraph: &Element) -> Option<Vec<TabStop>> {
+    let declared = paragraph.child(Ns::Style, "tab-stops")?;
+    let mut stops: Vec<TabStop> = declared
+        .elements()
+        .filter(|e| e.is(Ns::Style, "tab-stop"))
+        .filter_map(|stop| {
+            let position = points(stop.attr(Ns::Style, "position")?)?;
+            let alignment = match stop.attr(Ns::Style, "type") {
+                Some("center") => TabAlignment::Center,
+                Some("right") => TabAlignment::Right,
+                Some("char") => TabAlignment::Decimal,
+                _ => TabAlignment::Left,
+            };
+            let leader = match (
+                stop.attr(Ns::Style, "leader-style"),
+                stop.attr(Ns::Style, "leader-text"),
+            ) {
+                (Some("dotted"), _) | (_, Some(".")) => TabLeader::Dotted,
+                (Some("dash" | "long-dash" | "dot-dash" | "dot-dot-dash"), _) | (_, Some("-")) => {
+                    TabLeader::Dashed
+                }
+                (Some("solid" | "wave"), _) | (_, Some("_")) => TabLeader::Line,
+                _ => TabLeader::None,
+            };
+            Some(TabStop {
+                position,
+                alignment,
+                leader,
+            })
+        })
+        .collect();
+    stops.sort_by_key(TabStop::key);
+    stops.dedup_by_key(|stop| stop.key());
+    stops.truncate(MAX_TAB_STOPS);
+    Some(stops)
+}
+
 fn list_levels(style: &Element) -> Vec<ListLevel> {
     let mut levels: Vec<ListLevel> = Vec::new();
     for level in style.elements() {

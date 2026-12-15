@@ -249,6 +249,7 @@ async fn a_phone_page_shows_no_ruler() {
             indent_first: PrintLength::<Pt>::new(0.0),
             indent_left: PrintLength::<Pt>::new(0.0),
             indent_right: PrintLength::<Pt>::new(0.0),
+            ..RulerState::default()
         });
         let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
             view! { <ambre_prose::chrome::ProseRuler signals=signals /> }

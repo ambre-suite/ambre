@@ -174,6 +174,9 @@ impl ProseState {
             ProseCommand::SetParagraphStyle { block_id, style } => {
                 self.set_paragraph_style(&tree_id(block_id), &style)
             }
+            ProseCommand::SetTabStop { block_id, from, to } => {
+                self.set_tab_stop(&tree_id(block_id), from, to)
+            }
             ProseCommand::InsertTable {
                 parent_id,
                 after_id,

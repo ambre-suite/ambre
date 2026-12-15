@@ -16,8 +16,8 @@ use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentState, GridSpan, HeadingDepth, Image, ImageFormat,
     Inline, Link, LinkTarget, ListDepth, ListKind, ListMembership, Margins, Note, NoteKind,
     NumberFormat, Orientation, PageSetup, Paragraph, ParagraphRole, Revision, RevisionKind,
-    RowRole, Run, RunFormat, Table, TableCell, TableRow, VerticalMerge, VerticalPosition,
-    WordDocument, WordId,
+    RowRole, Run, RunFormat, TabAlignment, TabLeader, TabStop, Table, TableCell, TableRow,
+    VerticalMerge, VerticalPosition, WordDocument, WordId,
 };
 use ambre_docx::{read, write};
 use proptest::collection::vec;
@@ -181,8 +181,9 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
             Alignment::Justified,
         ])),
         vec(inline(), 0..5),
+        tabs(),
     )
-        .prop_map(|(role, list, align, inlines)| Paragraph {
+        .prop_map(|(role, list, align, inlines, tabs)| Paragraph {
             role,
             list: list.map(|(list, level)| ListMembership {
                 list: WordId::new(list),
@@ -190,8 +191,45 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
                 kind: list_kind(list, level),
             }),
             align,
+            tabs,
             inlines,
         })
+}
+
+/// The tab stops of a paragraph, by position and one per position, as the
+/// reader merges them.
+fn tabs() -> impl Strategy<Value = Vec<TabStop>> {
+    vec(
+        (
+            twips(),
+            prop::sample::select(vec![
+                TabAlignment::Left,
+                TabAlignment::Center,
+                TabAlignment::Right,
+                TabAlignment::Decimal,
+            ]),
+            prop::sample::select(vec![
+                TabLeader::None,
+                TabLeader::Dotted,
+                TabLeader::Dashed,
+                TabLeader::Line,
+            ]),
+        ),
+        0..4,
+    )
+    .prop_map(|stops| {
+        let mut stops: Vec<TabStop> = stops
+            .into_iter()
+            .map(|(position, alignment, leader)| TabStop {
+                position,
+                alignment,
+                leader,
+            })
+            .collect();
+        stops.sort_by_key(TabStop::key);
+        stops.dedup_by_key(|stop| stop.key());
+        stops
+    })
 }
 
 fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
@@ -462,4 +500,31 @@ fn a_three_hundred_page_novel_reads_whole() {
     assert_eq!(decoded.document, document.renumbered());
     // A debug build on the host; the bench measures the release figure.
     assert!(elapsed.as_secs() < 30, "{elapsed:?}");
+}
+
+/// `PROSE-FEAT-342`: a tab inside a run is written as a tab element of
+/// its own. Word then moves the text after it to a stop. It reads back as a
+/// tab between two runs.
+#[test]
+fn a_tab_in_a_run_is_written_as_a_tab_element() {
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            inlines: vec![Inline::Run(Run::plain("a\tb"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let bytes = write(&document).expect("writes");
+    let decoded = read(bytes.as_ref()).expect("reads");
+    let Some(Block::Paragraph(paragraph)) = decoded.document.body.first() else {
+        panic!("a paragraph reads back");
+    };
+    assert_eq!(
+        paragraph.inlines,
+        vec![
+            Inline::Run(Run::plain("a")),
+            Inline::Tab,
+            Inline::Run(Run::plain("b")),
+        ]
+    );
 }

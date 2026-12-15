@@ -14,6 +14,7 @@ fn blocks(markdown: &str) -> Vec<IrBlock> {
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
     }

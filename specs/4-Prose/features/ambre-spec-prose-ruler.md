@@ -2,12 +2,12 @@
 
 **Type:** Vertical (feature)
 
-> A horizontal scale above the page, carrying three handles. Where the first line starts, where the
-> rest of the paragraph starts, and where every line ends. Drag one and the paragraph moves with it.
+> A graduated scale above the page, in centimetres or in inches. Its keys set where the lines of a
+> paragraph start and end. Its stops set where a tab sends the text.
 
-The three values it writes are the paragraph's, and they belong to
-`features/ambre-spec-prose-inline-styles.md`. The page width it is drawn against belongs to
-`features/ambre-spec-prose-pagination.md`.
+The indents it writes are the paragraph's, and they belong to
+`features/ambre-spec-prose-inline-styles.md`. The stops belong to `features/ambre-spec-prose-tabs.md`.
+The page width it is drawn against belongs to `features/ambre-spec-prose-pagination.md`.
 
 ---
 
@@ -23,7 +23,15 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-064` | `OBS` | The handles MUST show the indents of the block the caret is in, whichever block that is. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
 | `PROSE-UI-075` | `OBS` | The values the handles show MUST be the ones the page is laid out with, not the block's own stored keys. | this spec section 3; this spec section 5 | `ambre_prose::ui::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
 | `PROSE-UI-065` | `OBS` | The scale MUST stay aligned with the page's content width, at any zoom and at any horizontal offset of the page column. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_scale_follows_the_column_at_any_zoom` -- the canvas coordinates; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- the element and its handles moved onto the page by the canvas origin, in a headless document | none | verified |
-| `PROSE-UI-257` | `OBS` | Each handle MUST be drawn from the theme tokens, in the dimmed text at rest and in the accent under the pointer and while it is dragged. | this spec section 4; this spec section 3, the values the owner ruled | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the colour at rest, under the pointer and in a drag, the triangle painted in it, and the track; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the marker carries no glyph, and shows its drag state from the press to the release | none | verified |
+| `PROSE-UI-257` | `OBS` | Each key MUST be drawn from the theme tokens, its edge in a pale accent at rest and in the accent under the pointer and while it is dragged. | this spec section 4; this spec section 3, the values of the ruler | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the face and the edge at rest, under the pointer and in a drag; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the key carries no glyph of a font, and shows its drag state from the press to the release | none | verified |
+| `PROSE-UI-375` | `OBS` | The scale MUST read in the measure system of the document locale: centimetres, or inches in a region that measures in US units. | this spec section 3; `PROSE-UI-293` | `ambre_prose::ui::ruler::tests::the_scale_reads_in_the_unit_of_the_document_locale` | none | verified |
+| `PROSE-UI-376` | `OBS` | The scale MUST carry a figure each unit and a tick each half unit, zero on the left margin, the figures counting outward into both margins. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::the_scale_carries_a_figure_each_unit_and_a_tick_each_half` | none | verified |
+| `PROSE-UI-377` | `OBS` | The margins of the sheet MUST show shaded on the scale, and a press over a margin MUST place nothing. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_margins_lie_beside_the_column_and_take_no_stop`; `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` | none | verified |
+| `PROSE-UI-378` | `OBS` | The ruler MUST show each stop of the caret's paragraph at its position. | this spec section 3; `features/ambre-spec-prose-tabs.md` section 3 | `ambre_prose::ui::ruler::tests::the_ruler_shows_the_stops_of_the_caret_paragraph` | none | verified |
+| `PROSE-UI-380` | `OBS` | A stop MUST be drawn as a bare glyph of its alignment in the accent, its upright stroke on its position. | this spec section 4; this spec section 3, the values of the ruler | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the stroke in the accent and no fill; `ambre_prose::tests::chrome_ui::a_stop_pulled_off_the_ruler_hands_back_a_removal` -- wasm tier, the stop pressed at its position | none | verified |
+| `PROSE-UI-379` | `OBS` | On a desktop, the page MUST start below the ruler band: no line of the page lies under it. | this spec section 3 | `ambre_canvas::theme::stylesheet_tests::the_page_starts_below_the_ruler_band`; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- wasm tier, the band ends where the canvas starts | none | verified |
+| `PROSE-UI-382` | `OBS` | While a key or a stop is dragged, a dashed guide MUST drop from it into the page, with its value on a badge. | this spec section 4 | `ambre_prose::tests::chrome_ui::a_press_on_the_scale_places_a_stop_of_the_picked_alignment` -- wasm tier, the guide and the badge while the pointer is down, and none after | none | verified |
+| `PROSE-UI-383` | `OBS` | A value the ruler names MUST read to 0.05 of its unit, followed by the unit. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_value_reads_to_five_hundredths_of_its_unit` | none | verified |
 | `PROSE-UI-346` | `OBS` | On a phone, the page MUST show no ruler, whatever the choice of its user. | this spec section 3; `PROSE-UI-307`; `PROSE-UI-299` | `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier, a ruler shown by its user in frames of 370 and 800 px under the shell stylesheet | none | verified |
 
 ### 1.2 Drag a handle
@@ -35,8 +43,28 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-076` | `FRAME` | A handle in motion MUST NOT touch the document: the paint follows the pointer and nothing is written until the release. | this spec section 3 | `ambre_prose::ui::ruler::tests::a_drag_of_any_length_writes_the_paragraph_once`; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the handle element follows each move, and no move hands a release back | none | verified |
 | `PROSE-UI-228` | `POST` | A released handle MUST stay inside the content column. | this spec section 3 | `ambre_prose::ui::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 | `PROSE-UI-229` | `POST` | A released handle MUST leave at least 36 points between the two indents. | this spec section 3, the values the owner ruled | `ambre_prose::ui::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
+| `PROSE-UI-381` | `POST` | A released key or stop MUST sit on the nearest quarter unit of the scale. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_release_snaps_to_a_quarter_unit`; `::a_drag_of_any_length_writes_the_paragraph_once` | none | verified |
+| `PROSE-UI-384` | `POST` | Releasing the hanging key MUST move the left indent and leave the first line where it is, never past it. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_hanging_key_moves_the_rest_and_keeps_the_first_line` | none | verified |
+| `PROSE-UI-385` | `POST` | Releasing the left block MUST move the whole paragraph, its first line with it. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_left_block_moves_the_first_line_with_the_paragraph` | none | verified |
 
-### 1.3 Toggle the ruler
+### 1.3 Place, move or remove a tab stop
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-386` | `POST` | A press on the scale over the column MUST place a stop of the picked alignment where it is released. | this spec section 3; `features/ambre-spec-prose-tabs.md` section 3 | `ambre_prose::ui::ruler::tests::a_stop_is_placed_moved_and_removed_from_the_ruler`; `ambre_prose::tests::chrome_ui::a_press_on_the_scale_places_a_stop_of_the_picked_alignment` -- wasm tier | none | verified |
+| `PROSE-UI-387` | `POST` | Releasing a dragged stop MUST move it, in one write. | this spec section 3; `PROSE-UI-373` | `ambre_prose::ui::ruler::tests::a_stop_is_placed_moved_and_removed_from_the_ruler` -- the move is one command | none | verified |
+| `PROSE-UI-388` | `POST` | Releasing a stop dragged off the ruler MUST remove it. | this spec section 3 | `ambre_prose::ui::ruler::tests::a_stop_is_placed_moved_and_removed_from_the_ruler`; `ambre_prose::tests::chrome_ui::a_stop_pulled_off_the_ruler_hands_back_a_removal` -- wasm tier | none | verified |
+
+**Frame:** `PROSE-UI-076`, `PROSE-UI-374`
+
+### 1.4 Pick the alignment of a new stop
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-389` | `POST` | A press on the selector at the left end of the band MUST step the alignment of the next stop: left, centred, right, decimal, then left. | this spec section 4 | `ambre_prose::ui::ruler::tests::the_selector_steps_through_the_four_alignments`; `ambre_prose::tests::chrome_ui::a_press_on_the_scale_places_a_stop_of_the_picked_alignment` -- wasm tier, one press picks centred | none | verified |
+| `PROSE-UI-390` | `FRAME` | A press on the selector MUST NOT write into the document. | this spec section 4 | structural -- the selector sets a signal of the element alone, and the element holds no command queue | none | verified |
+
+### 1.5 Toggle the ruler
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -49,7 +77,7 @@ status values are normative in `ambre-spec-template.md`.
   no document write happens during the gesture.
 * **Boundary.** none: the ruler reads view state and emits one command on release. It holds no key
   and opens no socket (`PROSE-UI-002`).
-* **Verification.** 13 `verified`. Host tests hold every row on the view's state: a drag of any
+* **Verification.** 29 `verified`. Host tests hold every row on the view's state: a drag of any
   length yields one command on release, and the motion writes nothing. The element has no command
   queue, so it cannot write during the gesture. The browser tier holds the placement in CSS pixels
   at three zooms (`ambre-spec-testing.md section 6`).
@@ -68,6 +96,7 @@ names the row each scenario rests on.
 | sets the left indent | sets the spacing of the same paragraph | both properties, neither lost | Alice's indent and Bob's spacing | none -- `PROSE-FEAT-025` |
 | sets the left indent | sets the left indent of the same paragraph | one of the two values | the same paragraph on both screens | none -- `PROSE-FEAT-025` |
 | moves the caret into a quote | watches | nothing: a caret is local | Alice's handles at the quote's indents | none -- `PROSE-UI-064` |
+| drags a stop of the paragraph off the ruler | places a stop in the same paragraph | Bob's stop alone | the same stops on both screens | none -- `PROSE-151` |
 | shows the ruler on her laptop | works with no ruler | nothing: the choice is Alice's setting | the ruler for Alice on her laptop, none on her phone, and none for Bob | none -- `PROSE-UI-307`, `PROSE-UI-346` |
 
 ---
@@ -75,35 +104,56 @@ names the row each scenario rests on.
 ## 3. MODEL
 
 **Containers.** This feature owns none. It writes three of the nine paragraph properties, through
-the command of `features/ambre-spec-prose-inline-styles.md`.
+the command of `features/ambre-spec-prose-inline-styles.md`, and the stops of the paragraph,
+through the command of `features/ambre-spec-prose-tabs.md`.
 
-**The state the view publishes.** The ruler is a DOM element fixed to the editor chrome, so it does
-not scroll with the page. The canvas view is what knows where the page column sits and how wide it
-is. It publishes that (`ambre-spec-ui.md section 2`).
+**The state the view publishes.** The ruler is a DOM band fixed on the canvas's top edge, as wide
+as the canvas, so it does not scroll with the page. On a desktop the content cell keeps the band's
+height above the canvas, so the page starts below it (`PROSE-UI-379`). The canvas view knows where
+the page column sits, and publishes it (`ambre-spec-ui.md section 2`).
 
 ```rust
 // ambre-prose/src/ui/ruler.rs -- published to the chrome component, never drawn on the canvas
 
 pub struct RulerState {
     pub visible:       RulerHandles,  // Hidden | Visible
+    pub canvas_width:  Px<View>,
     /// Where the content column starts and how wide it is, from the canvas's corner.
     pub page_left:     Px<View>,
     pub content_width: Px<View>,
+    /// Where the sheet starts and how wide it is: the margins lie between.
+    pub sheet_left:    Px<View>,
+    pub sheet_width:   Px<View>,
     /// How wide one point is on the canvas, at the zoom the column is drawn at.
     pub point_width:   Px<View>,
-    /// The indents of the block the caret is in, as laid out.
+    /// Centimetres or inches, by the locale of the document.
+    pub measure:       MeasureSystem,
+    /// The indents and the stops of the block the caret is in, as laid out.
     pub indent_first:  PrintLength<Pt>,
     pub indent_left:   PrintLength<Pt>,
     pub indent_right:  PrintLength<Pt>,
+    pub tab_stops:     Vec<TabStop>,
 }
 
-pub enum RulerHandle { IndentFirst, IndentLeft, IndentRight }
+pub enum RulerHandle { IndentFirst, IndentLeft, Hanging, IndentRight, Stop(TabStop), NewStop }
 ```
 
 The view publishes pixels of the view, from the canvas's corner, and the host publishes where that
 corner sits on the page. The element moves the ruler onto the page by that origin, and moves each
-pointer back by it. It holds the drag, a `RulerDrag`, and hands back a `RulerRelease`: the handle
-and the indent in points, so no pixel crosses back.
+pointer back by it. It holds the drag, a `RulerDrag`, and hands back a `RulerRelease`. The release
+names the handle, the value in points, a stop pulled off, and the alignment the selector picked. No
+pixel crosses back.
+
+**The keys.** The first-line key hangs from the top of the band, and the hanging key sits on the
+left block. The block moves the whole paragraph (`PROSE-UI-385`). The hanging key moves the rest
+and stops on the first line, since a hanging indent is laid out as none (`PROSE-UI-384`).
+
+**The scale.** Zero is on the left margin (`PROSE-UI-376`). The unit is the one the panel reads an
+indent in (`PROSE-UI-375`). A release sits on the nearest quarter unit of the scale, whichever side
+its key counts from (`PROSE-UI-381`).
+
+**The stops.** A drag more than 24 pixels off the band removes a stop on release. Each gesture sends
+one `SetTabStop` (`PROSE-UI-386` to `PROSE-UI-388`).
 
 **A phone shows no ruler.** The phone of `research/mockups/shared-chrome.html` fits the page to
 the width and draws no ruler. The stylesheet hides the element under the phone width, and the
@@ -114,9 +164,11 @@ again on a wider window.
 
 1. a press on a handle records which one, and the element paints it at the pointer. The element
    holds no queue, so the document is untouched (`PROSE-UI-076`);
-2. the release converts the handle's position into whole points, against the content column, kept
-   inside it and short of the other handle (`PROSE-UI-065`, `PROSE-UI-228`, `PROSE-UI-229`);
-3. the view sends one `SetParagraphStyle` carrying the one property that moved, or nothing when it
+2. while it moves, a dashed guide drops from it into the page, and a badge names its value
+   (`PROSE-UI-382`);
+3. the release takes the nearest quarter unit, in points, inside the column and short of the other
+   side (`PROSE-UI-065`, `PROSE-UI-228`, `PROSE-UI-229`);
+4. the view sends one `SetParagraphStyle` carrying the property that moved, or nothing when it
    did not. An absent property is left alone. A concurrent change to another one survives,
    and an inherited value stays inherited (`PROSE-FEAT-025`).
 
@@ -149,12 +201,22 @@ device also keeps the last choice it showed, and the page boots from that word (
 binding to the account is `bind_ruler` in `crates/ambre-app/src/shell/prose_status.rs`.
 
 **The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
-it names cites the reason the table gives.
+it names cites the reason the table gives. The section below holds the values of the ruler.
 
 | Row | Value | Reason |
 | :--- | :--- | :--- |
-| `PROSE-UI-257` | a handle is dimmed at rest, in the accent under the pointer | a dimmed ruler stays quiet, and the accent marks the live handle, as elsewhere in the chrome |
 | `PROSE-UI-229` | 36 pt at least between the two indents | the value matches the 36 pt indent step of `PROSE-UI-267` and leaves room for a word |
+
+**The values of the ruler.**
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-UI-257` | a key has the face of the surface and an edge of the accent at 40 % over it, the accent under the pointer | a pale edge keeps the band quiet and still tells a key from the scale |
+| `PROSE-UI-376` | a figure each unit, a tick each half | the marks Word and Docs draw, dense enough to read a value and sparse enough to read the figures |
+| `PROSE-UI-380` | a stop is a bare accent glyph, its upright stroke on its value | the scale under it stays readable, and the stroke is the value |
+| `PROSE-UI-381` | a quarter unit | a quarter centimetre and a quarter inch are the steps Word snaps to |
+| `PROSE-UI-383` | 0.05 of the unit | a quarter of a centimetre reads in two digits, and no finer figure means anything on a screen |
+| `PROSE-UI-379` | a band of 42 px | room for the two rows of keys over the scale |
 
 ---
 
@@ -162,15 +224,20 @@ it names cites the reason the table gives.
 
 | Trigger | What happens |
 |---|---|
-| a press on a handle | the handle follows the pointer, and nothing is written |
+| a press on a handle | the handle follows the pointer, a guide drops into the page, and nothing is written |
 | the release | the paragraph's indent is set, in one operation |
+| a press on the scale over the column | a new stop of the picked alignment, placed on release |
+| a drag of a stop | the stop moves on release, or goes when dragged off the band |
+| a press on the selector | the next stop takes the next alignment: left, centred, right, decimal |
 | the ruler toggle of the status bar | the ruler hides or shows for this user on each of their devices, and nothing is written into the document (`PROSE-UI-284`, `PROSE-UI-307`) |
-| a caret move to another block | the three handles jump to that block's values |
+| a caret move to another block | the keys and the stops jump to that block's values |
 | a zoom, or a horizontal scroll | the scale and the handles move with the page column |
 | the pointer over a handle | the handle takes the accent |
 
-**The look.** A hairline track; the first-line handle points down from its top, the side handles
-up from its bottom. Each is a triangle the sheet draws in a token colour (`PROSE-UI-257`).
+**The look.** The band lies on the ground beside the page, and its paper is the sheet: the two
+margins shaded, the column in the surface. A key is a pointed shape whose tip is its value, with the
+pale accent edge of the panel's keys. A stop is a bare accent glyph with a transparent target, and a
+soft halo under the pointer (`PROSE-UI-257`, `PROSE-UI-380`).
 
 The element, its keyboard reachability and its pointer capture are the shared chrome toolkit's, and
 are not respecified here (`ambre-spec-chrome.md`).
@@ -190,9 +257,9 @@ are not respecified here (`ambre-spec-chrome.md`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The first-line handle stops at the left indent.** A hanging indent is laid out as none
-  (`PROSE-FEAT-310`), so the handle shows zero for it and cannot drag past the left indent. It
-  lands with the `Hanging indents` Story (`ambre-roadmap.md` E5).
+* **The first-line key and the hanging key stop at each other.** A hanging indent is laid out as
+  none (`PROSE-FEAT-310`), so the first line never starts left of the rest. It lands with the
+  `Hanging indents` Story (`ambre-roadmap.md` E5).
 * **A block outside the page column shows no handles.** A table cell, a header, a footer and a
   note are measured against another width than the content column. The ruler hides its handles
   there.
@@ -200,9 +267,8 @@ are not respecified here (`ambre-spec-chrome.md`).
   drag writes one `SetParagraphStyle` addressed to one block. Whether a selection spanning ten
   paragraphs indents ten paragraphs or one is undecided, and it is what an author expects to
   differ.
-* **The ruler carries no tab stops and no margin handles.** It writes three of the nine paragraph
-  properties. The page margins, which the same scale displays in every comparable editor, are
-  `meta/page` and reach no gesture at all (`ambre-spec-prose-schema.md section 3`).
-* **The scale carries no graduation.** A release rounds to whole points, and the page format is in
-  millimetres. No document says what the scale is graduated in, or what a locale changes about it.
-  The element draws the column and its handles, and no tick.
+* **The margins take no gesture.** The page margins are `meta/page`, set in the page section of
+  the panel (`ambre-spec-prose-schema.md section 3`).
+* **A leader is set off the ruler.** A stop placed on the ruler has none, and a file brings the
+  others. No control of the panel sets one yet.
+* **The keyboard reaches no key.** A key is a slider with a name and a value, and no arrow moves it.

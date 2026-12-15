@@ -363,6 +363,7 @@ impl ProseState {
                         }),
                 ),
                 runs: runs(),
+                tabs: document::read_tab_stops(tree, &id),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {

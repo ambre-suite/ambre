@@ -64,6 +64,8 @@ pub(crate) enum RefusalCause {
     WidthListRefused,
     /// A paragraph length to write is not a finite number.
     NonFiniteLength,
+    /// A tab stop outside the column, or one past the most a paragraph holds.
+    TabStopRefused,
 }
 
 impl RefusalCause {
@@ -92,6 +94,9 @@ impl RefusalCause {
             Self::TreeRefusedRow => "the tree refused a row",
             Self::WidthListRefused => "the width list refused a container",
             Self::NonFiniteLength => "a paragraph length is not a finite number",
+            Self::TabStopRefused => {
+                "a tab stop outside the column or past the most a paragraph holds"
+            }
         }
     }
 }
@@ -136,6 +141,7 @@ impl From<WriteError> for crate::message::ProseRefusal {
             // The author's input, not the engine, is at fault: the refusal
             // says so in the author's terms.
             WriteError::Refused(RefusalCause::NonFiniteLength) => Self::NonFiniteLength,
+            WriteError::Refused(RefusalCause::TabStopRefused) => Self::TabStopRefused,
             WriteError::Engine(_) | WriteError::TextUpdate(_) | WriteError::Refused(_) => {
                 tracing::warn!("Prose: the engine refused a write: {error}");
                 Self::WriteFailed
