@@ -1468,6 +1468,11 @@ fn states(device: &Device, kind: &str) -> Vec<(&'static str, bool)> {
             ("palette", false),
             ("context", true),
         ]);
+        // The ruler of a Prose page, with the caret in the text: the
+        // mockup shows it on every desktop Prose state.
+        if kind == "prose" {
+            out.push(("ruler", false));
+        }
     }
     out
 }
@@ -1483,6 +1488,22 @@ async fn open_over(page: &Page, state: &str) -> Option<&'static str> {
     };
     match state {
         "none" | "selection" => None,
+        "ruler" => {
+            let ok = click_el(page, ".ambre-statusbar [aria-label=\"Ruler\"]").await;
+            page.focus_canvas().await;
+            page.browser
+                .script(
+                    "const c = document.querySelector('.ambre-canvas'); \
+                     const r = c.getBoundingClientRect(); \
+                     const at = { bubbles: true, clientX: r.left + r.width / 2, \
+                       clientY: r.top + 180, pointerId: 1, isPrimary: true, button: 0 }; \
+                     c.dispatchEvent(new PointerEvent('pointerdown', at)); \
+                     c.dispatchEvent(new PointerEvent('pointerup', at));",
+                    json!([]),
+                )
+                .await;
+            (!ok).then_some("no-ruler-toggle")
+        }
         "panel-closed" => {
             let ok = until(page, &click(".ambre-ctx-collapse"), STEP).await;
             (!ok).then_some("panel-open")
@@ -1537,6 +1558,9 @@ async fn open_over(page: &Page, state: &str) -> Option<&'static str> {
 
 /// Closes what [`open_over`] opened, and opens the panel again.
 async fn close_over(page: &Page, state: &str) {
+    if state == "ruler" {
+        click_el(page, ".ambre-statusbar [aria-label=\"Ruler\"]").await;
+    }
     if state == "panel-closed" {
         until(
             page,

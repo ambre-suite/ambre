@@ -198,12 +198,19 @@ impl ProseState {
             self.paginator.as_mut()
         };
         let document = &self.doc;
-        shown
+        let mut layout: ShapedLayout = shown
             .map(|paginator| {
                 let _ = paginator.hold(document, window);
                 paginator.window(window)
             })
-            .unwrap_or_default()
+            .unwrap_or_default();
+        layout.measure = ambre_client_core::DocumentLocale::from_register(
+            crate::logic::document::read_locale(&self.doc, &self.roots)
+                .as_ref()
+                .map(ambre_core::Validated::as_str),
+        )
+        .measure_system();
+        layout
     }
 
     /// Carry the pages `first` to `last` in the layouts handed from now on.

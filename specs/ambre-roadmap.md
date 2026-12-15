@@ -181,7 +181,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` The wasm tests of the app hold no order between them | MVP | the async wasm tests of `ambre-app` share one page, and a test that rewrites the address can run while another mounts its router: `ambre_app::shell::app_root` saw the way home keep `/prose/<id>` on three CI runs, then passed with no change. Done when the cause is proved, each test that moves the address restores it before it yields, the tests that read it no longer depend on their order, and a CI run of the wasm tier repeated ten times stays green |
-| `[ ]` The ruler is graduated and edits the tab stops | MVP | the ruler draws three handles on a track with no graduation, so an author reads no value off it, and it carries no tab stop. Fixed above the page, it also covers the first lines of text. The scale reads in centimetres or in inches by the locale, a drag snaps to a quarter unit, a click places a tab stop, a drag off the ruler removes it, and the margins show shaded with no gesture. It follows `A paragraph carries its tab stops`. Done when `shared-chrome.html` draws this ruler, and the rows of `ambre-spec-prose-ruler.md` that bind the graduation, the snap, the tab stop gestures and the placement read `verified` |
 
 ### Murmure
 

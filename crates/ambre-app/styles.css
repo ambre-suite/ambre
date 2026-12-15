@@ -1016,62 +1016,221 @@ body {
     border-color: var(--accent);
 }
 
-/* The ruler above a Prose page. The component places the bar and each marker
-   along it; this sheet draws them from the tokens (`PROSE-UI-257`): a hairline
-   track, the first-line marker pointing down from the top, the two side
-   markers pointing up from the bottom. A marker reads in the dimmed text, and
-   takes the accent under the pointer and while it is dragged. The box of a
-   marker is wider than its triangle, so the pointer finds it. */
+/* The ruler band above a Prose page (`features/ambre-spec-prose-ruler.md`).
+   The band spans the canvas on the ground beside the page; its paper is the
+   sheet's stretch, the two margins shaded and taking no gesture
+   (`PROSE-UI-377`). The component places the band, the paper, each mark of
+   the scale, each key and each stop; this sheet draws them from the tokens
+   (`PROSE-UI-257`). A key has the pale accent edge of the panel's keys and
+   points at its value. A stop is a bare accent glyph with a transparent
+   target; a soft halo shows under the pointer and while it is dragged. */
 .ambre-prose-ruler {
-    background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 1px no-repeat;
+    --ruler-h: 42px;
+    z-index: 59;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+    --key-face: var(--surface);
+    --key-edge: color-mix(in srgb, var(--accent) 40%, var(--surface));
 }
 
-.ambre-prose-ruler-handle {
-    display: flex;
-    justify-content: center;
-    width: var(--icon);
-    height: 50%;
-    color: var(--text-dim);
+.ambre-ruler-paper {
+    top: 5px;
+    bottom: 5px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: copy;
+}
+
+/* A margin of the sheet: shaded, and no gesture (`PROSE-UI-377`). */
+.ambre-ruler-margin {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: color-mix(in srgb, var(--border-strong) 55%, var(--surface));
+    cursor: default;
+}
+
+.ambre-ruler-ticks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.ambre-ruler-ticks svg {
+    display: block;
+    overflow: visible;
+}
+
+.ambre-ruler-ticks .tick {
+    stroke: var(--text-faint);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+.ambre-ruler-ticks .num {
+    font-size: var(--font-xs);
+    fill: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.ambre-prose-ruler-handle,
+.ambre-prose-ruler-stop {
+    line-height: 0;
+    cursor: grab;
+    z-index: 2;
+}
+
+.ambre-prose-ruler-handle::before,
+.ambre-prose-ruler-stop::before {
+    content: "";
+    position: absolute;
+    inset: -4px -5px;
 }
 
 .ambre-prose-ruler-handle[data-handle="first"] {
-    top: 0;
-    align-items: flex-start;
+    top: -1px;
 }
 
-.ambre-prose-ruler-handle:not([data-handle="first"]) {
+.ambre-prose-ruler-handle[data-handle="hanging"] {
+    bottom: 8px;
+}
+
+.ambre-prose-ruler-handle[data-handle="left"],
+.ambre-prose-ruler-handle[data-handle="right"] {
     bottom: 0;
-    align-items: flex-end;
 }
 
-.ambre-prose-ruler-handle::before {
+.ambre-prose-ruler .key {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px 0 var(--key-edge));
+}
+
+.ambre-prose-ruler-handle[data-handle="hanging"] .key {
+    filter: none;
+}
+
+.ambre-prose-ruler .key path {
+    fill: var(--key-face);
+    stroke: var(--key-edge);
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+.ambre-prose-ruler .key .g {
+    fill: none;
+    stroke: color-mix(in srgb, var(--accent) 55%, var(--text-dim));
+    stroke-linecap: round;
+}
+
+/* The left block carries the first-line and hanging keys, so it lights
+   both (`PROSE-UI-385`). */
+.ambre-prose-ruler-handle:hover .key path,
+.ambre-prose-ruler-handle[data-dragging="true"] .key path,
+.ambre-ruler-paper:has(.ambre-prose-ruler-handle[data-handle="left"]:hover) .ambre-prose-ruler-handle:is([data-handle="hanging"], [data-handle="first"]) .key path {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+}
+
+.ambre-prose-ruler-handle:hover .key .g,
+.ambre-prose-ruler-handle[data-dragging="true"] .key .g {
+    stroke: var(--accent);
+}
+
+.ambre-prose-ruler-stop {
+    bottom: 1px;
+}
+
+.ambre-prose-ruler-stop::after {
     content: "";
-    width: 10px;
-    height: 7px;
-    background: currentColor;
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    position: absolute;
+    inset: -3px -4px -1px -5px;
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    opacity: 0;
 }
 
-.ambre-prose-ruler-handle:not([data-handle="first"])::before {
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.ambre-prose-ruler-stop:hover::after,
+.ambre-prose-ruler-stop[data-dragging="true"]::after {
+    opacity: 1;
 }
 
-.ambre-prose-ruler-handle:hover {
-    color: var(--accent);
+.ambre-prose-ruler-stop[data-pulled="true"] {
+    opacity: 0.4;
 }
 
-.ambre-prose-ruler-handle[data-dragging="true"] {
-    color: var(--accent);
+.ambre-prose-ruler .tabmark,
+.ambre-ruler-select .tabmark {
+    display: block;
+    overflow: visible;
 }
 
-.ambre-prose-ruler-handle[data-dragging="true"]::before {
-    width: 12px;
-    height: 9px;
+.ambre-prose-ruler .tabmark path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.75;
+    stroke-linecap: square;
+}
+
+.ambre-prose-ruler .tabmark circle {
+    fill: var(--accent);
+}
+
+/* The type of the next stop, at the left end of the band. */
+.ambre-ruler-select {
+    position: absolute;
+    z-index: 3;
+    left: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.ambre-ruler-select:hover {
+    border-color: var(--accent);
+}
+
+/* While a key or a stop is dragged, a dashed guide drops into the page and a
+   badge names the value (`PROSE-UI-382`). */
+.ambre-ruler-guide {
+    position: absolute;
+    top: 100%;
+    height: 100vh;
+    width: 0;
+    border-left: 1px dashed var(--accent);
+    pointer-events: none;
+}
+
+.ambre-ruler-badge {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    transform: translateX(-50%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
 }
 
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
-   wider window shows the ruler. */
+   wider window shows the ruler, and gives the canvas the band's room above
+   it, so the page starts below the band (`PROSE-UI-379`). */
 .ambre-prose-ruler {
     display: none;
 }
@@ -1079,6 +1238,11 @@ body {
 @media (min-width: 600px) {
     .ambre-prose-ruler {
         display: block;
+    }
+
+    body:has(.ambre-prose-ruler) .ambre-content {
+        --ruler-h: 42px;
+        padding-top: var(--ruler-h);
     }
 }
 

@@ -306,15 +306,37 @@ async fn the_slash_menu_hands_back_the_item_clicked() {
 
 /// Dispatches the pointer event `kind` on `el`, at `x` on the page.
 fn pointer(el: &web_sys::Element, kind: &str, x: f32) {
+    pointer_at(el, kind, x, 40);
+}
+
+/// A pointer event of `kind` at `x` and `y`, dispatched on `el`.
+fn pointer_at(el: &web_sys::Element, kind: &str, x: f32, y: i32) {
     let init = web_sys::PointerEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
     init.set_pointer_id(1);
     init.set_is_primary(true);
     init.set_client_x(x as i32);
-    init.set_client_y(40);
+    init.set_client_y(y);
     let ev = web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap();
     el.dispatch_event(&ev).unwrap();
+}
+
+/// A ruler of one page column, the caret in a paragraph indented 36 points.
+fn a_ruler() -> RulerState {
+    RulerState {
+        visible: RulerHandles::Visible,
+        canvas_width: Px::<View>::new(900.0),
+        sheet_left: Px::<View>::new(20.0),
+        sheet_width: Px::<View>::new(571.0),
+        page_left: Px::<View>::new(80.0),
+        content_width: Px::<View>::new(451.0),
+        point_width: Px::<View>::new(4.0 / 3.0),
+        indent_first: PrintLength::<Pt>::new(0.0),
+        indent_left: PrintLength::<Pt>::new(36.0),
+        indent_right: PrintLength::<Pt>::new(0.0),
+        ..RulerState::default()
+    }
 }
 
 /// `PROSE-UI-284`: a hidden ruler leaves the page bare, and shown again it
@@ -331,18 +353,10 @@ async fn a_hidden_ruler_leaves_the_page_bare() {
     );
     signals.ruler_shown.set(RulerShown::Shown);
     signals.canvas_origin.set(origin());
-    signals.ruler.set(RulerState {
-        visible: RulerHandles::Visible,
-        page_left: Px::<View>::new(80.0),
-        content_width: Px::<View>::new(451.0),
-        point_width: Px::<View>::new(4.0 / 3.0),
-        indent_first: PrintLength::<Pt>::new(0.0),
-        indent_left: PrintLength::<Pt>::new(36.0),
-        indent_right: PrintLength::<Pt>::new(0.0),
-    });
+    signals.ruler.set(a_ruler());
     let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
     leptos::task::tick().await;
-    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 3);
+    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 4);
     signals.ruler_shown.set(RulerShown::Hidden);
     leptos::task::tick().await;
     assert!(
@@ -352,7 +366,7 @@ async fn a_hidden_ruler_leaves_the_page_bare() {
     assert_eq!(signals.ruler_release.get_untracked(), None);
     signals.ruler_shown.set(RulerShown::Shown);
     leptos::task::tick().await;
-    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 3);
+    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 4);
     root.remove();
 }
 
@@ -362,25 +376,17 @@ async fn a_hidden_ruler_leaves_the_page_bare() {
 #[wasm_bindgen_test]
 async fn a_ruler_drag_hands_back_one_release() {
     let signals = ProseSignals::new();
-    let ruler = RulerState {
-        visible: RulerHandles::Visible,
-        page_left: Px::<View>::new(80.0),
-        content_width: Px::<View>::new(451.0),
-        point_width: Px::<View>::new(4.0 / 3.0),
-        indent_first: PrintLength::<Pt>::new(0.0),
-        indent_left: PrintLength::<Pt>::new(36.0),
-        indent_right: PrintLength::<Pt>::new(0.0),
-    };
+    let ruler = a_ruler();
     signals.canvas_origin.set(origin());
-    signals.ruler.set(ruler);
+    signals.ruler.set(ruler.clone());
     signals
         .ruler_shown
         .set(ambre_prose::ui::ruler::RulerShown::Shown);
     let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
     leptos::task::tick().await;
 
-    // The left indent handle, the second of the three.
-    let handle: web_sys::Element = all(&root, ".ambre-prose-ruler-handle")[1].clone().into();
+    // The left indent block, the third of the four keys.
+    let handle: web_sys::Element = all(&root, ".ambre-prose-ruler-handle")[2].clone().into();
     let centre = |el: &web_sys::Element| {
         let r = el.get_bounding_client_rect();
         (r.left() + r.width() / 2.0) as f32
@@ -412,7 +418,8 @@ async fn a_ruler_drag_hands_back_one_release() {
     leptos::task::tick().await;
 
     let dropped = Px::<Css>::new(start + 60.0).in_canvas(origin().x);
-    let expected = RulerDrag::press(RulerHandle::IndentLeft, dropped).release(&ruler);
+    let expected = RulerDrag::press(RulerHandle::IndentLeft, dropped)
+        .release(&ruler, ambre_prose::message::TabAlignment::Left);
     assert_eq!(signals.ruler_release.get_untracked(), Some(expected));
     assert_eq!(
         handle.get_attribute("data-dragging"),
@@ -422,6 +429,87 @@ async fn a_ruler_drag_hands_back_one_release() {
     signals.ruler_release.set(None);
     pointer(&handle, "pointerup", start + 80.0);
     assert_eq!(signals.ruler_release.get_untracked(), None, "one release");
+    root.remove();
+}
+
+/// `PROSE-UI-386`, `PROSE-UI-382`, `PROSE-UI-389`: a press on the scale
+/// starts a new stop. While it is held, a guide drops into the page and a
+/// badge names its value. The release hands back a new stop of the
+/// alignment the selector picked.
+#[wasm_bindgen_test]
+async fn a_press_on_the_scale_places_a_stop_of_the_picked_alignment() {
+    use ambre_prose::message::TabAlignment;
+    use ambre_prose::ui::ruler::{RulerShown, length_text};
+    let signals = ProseSignals::new();
+    let ruler = a_ruler();
+    signals.canvas_origin.set(origin());
+    signals.ruler.set(ruler.clone());
+    signals.ruler_shown.set(RulerShown::Shown);
+    let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
+    leptos::task::tick().await;
+    let select: web_sys::HtmlElement = all(&root, ".ambre-ruler-select")[0]
+        .clone()
+        .dyn_into()
+        .unwrap();
+    select.click();
+    leptos::task::tick().await;
+    let paper: web_sys::Element = all(&root, ".ambre-ruler-paper")[0].clone().into();
+    let at = origin().x.get() + 300.0;
+    pointer(&paper, "pointerdown", at);
+    leptos::task::tick().await;
+    assert_eq!(all(&root, ".ambre-ruler-guide").len(), 1, "a guide drops");
+    let dropped = Px::<Css>::new(at).in_canvas(origin().x);
+    let points = ruler.points_at(RulerHandle::NewStop, dropped);
+    let badge = all(&root, ".ambre-ruler-badge")[0].text_content();
+    assert_eq!(badge, Some(length_text(points, ruler.measure)));
+    assert_eq!(signals.ruler_release.get_untracked(), None, "nothing yet");
+    pointer(&paper, "pointerup", at);
+    leptos::task::tick().await;
+    let expected =
+        RulerDrag::press(RulerHandle::NewStop, dropped).release(&ruler, TabAlignment::Center);
+    assert_eq!(signals.ruler_release.get_untracked(), Some(expected));
+    assert!(
+        all(&root, ".ambre-ruler-guide").is_empty(),
+        "the guide goes"
+    );
+    root.remove();
+}
+
+/// `PROSE-UI-388`: a stop dragged off the ruler shows it, and its release
+/// hands back a removal.
+#[wasm_bindgen_test]
+async fn a_stop_pulled_off_the_ruler_hands_back_a_removal() {
+    use ambre_prose::message::{TabAlignment, TabLeader, TabStop};
+    use ambre_prose::ui::ruler::{OnRuler, RulerShown};
+    let signals = ProseSignals::new();
+    let stop = TabStop {
+        position: PrintLength::<Pt>::new(90.0),
+        alignment: TabAlignment::Right,
+        leader: TabLeader::None,
+    };
+    let ruler = RulerState {
+        tab_stops: vec![stop],
+        ..a_ruler()
+    };
+    signals.canvas_origin.set(origin());
+    signals.ruler.set(ruler.clone());
+    signals.ruler_shown.set(RulerShown::Shown);
+    let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
+    leptos::task::tick().await;
+    let mark: web_sys::Element = all(&root, ".ambre-prose-ruler-stop")[0].clone().into();
+    let at = ruler
+        .handle_x(RulerHandle::Stop(stop))
+        .on_page(origin().x)
+        .get();
+    pointer(&mark, "pointerdown", at);
+    pointer_at(&mark, "pointermove", at, 400);
+    leptos::task::tick().await;
+    assert_eq!(mark.get_attribute("data-pulled").as_deref(), Some("true"));
+    pointer_at(&mark, "pointerup", at, 400);
+    leptos::task::tick().await;
+    let release = signals.ruler_release.get_untracked().expect("one release");
+    assert_eq!(release.handle, RulerHandle::Stop(stop));
+    assert_eq!(release.on, OnRuler::PulledOff);
     root.remove();
 }
 
