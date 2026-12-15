@@ -1,6 +1,8 @@
 //! The paths the board strokes and fills for each shape.
 
 use super::*;
+use ambre_core::{Board, Px};
+use kurbo::{PathSeg, Vec2};
 
 /// A closed rectangle as a path (so it maps through the active transform and
 /// honors element rotation, unlike the axis-aligned `fill_rect` fast path).
@@ -90,4 +92,38 @@ pub(crate) fn polyline_path(pts: &[Point]) -> BezPath {
         }
     }
     p
+}
+
+/// The length and the base width of an arrow head, in stroke widths: the
+/// marker of the mockup.
+const HEAD_SPAN: f64 = 7.0;
+
+/// The part of an arrow head that runs past the end it marks. The tip of the
+/// mockup's marker sits a fifth of the head past the end of the line. So the
+/// line ends inside the head, where the head is wider than the line.
+const HEAD_OVERRUN: f64 = 0.2;
+
+/// The head at the end of `seg`, for a line `width` wide: a triangle that
+/// points along the segment as it arrives. `None` for a segment of no length,
+/// which points nowhere.
+pub(crate) fn arrow_head(seg: PathSeg, width: Px<Board>) -> Option<BezPath> {
+    let width = width.get();
+    let (end, back) = match seg {
+        PathSeg::Line(l) => (l.p1, [l.p0, l.p0, l.p0]),
+        PathSeg::Quad(q) => (q.p2, [q.p1, q.p0, q.p0]),
+        PathSeg::Cubic(c) => (c.p3, [c.p2, c.p1, c.p0]),
+    };
+    // The direction of arrival: from the nearest control point apart from
+    // the end, as a curve may sit its last control point on its end.
+    let from = back.into_iter().find(|p| *p != end)?;
+    let along = (end - from).normalize();
+    let across = Vec2::new(-along.y, along.x) * (HEAD_SPAN * width / 2.0);
+    let tip = end + along * (HEAD_SPAN * width * HEAD_OVERRUN);
+    let base = tip - along * (HEAD_SPAN * width);
+    let mut head = BezPath::with_capacity(4);
+    head.move_to(tip);
+    head.line_to(base + across);
+    head.line_to(base - across);
+    head.close_path();
+    Some(head)
 }

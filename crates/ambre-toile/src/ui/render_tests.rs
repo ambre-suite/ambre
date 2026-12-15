@@ -2338,3 +2338,127 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
         "and stops at the floor"
     );
 }
+
+/// The rectangle body painted for a lone rectangle with `corner`: the first
+/// filled outline of the walk.
+fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {
+    let DisplayNode::Element(mut e) = elem(
+        "r",
+        DisplayGeom::Rect(String::new()),
+        Rect::new(0.0, 0.0, 100.0, 60.0),
+    ) else {
+        panic!("elem builds an element")
+    };
+    e.style.corner = corner;
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![DisplayNode::Element(e)],
+    };
+    paint(&vp)
+        .filled_paths()
+        .first()
+        .cloned()
+        .expect("the rectangle fills its body")
+}
+
+/// `TOILE-UI-454`: a rectangle paints the corner radius its style stores, so
+/// a rectangle born with rounded corners reads rounded on the board. A square
+/// one stays square.
+#[test]
+fn a_rectangle_paints_the_corner_radius_it_stores() {
+    let curves = |p: &BezPath| {
+        p.elements()
+            .iter()
+            .filter(|el| matches!(el, kurbo::PathEl::CurveTo(..)))
+            .count()
+    };
+    assert_eq!(
+        curves(&painted_rect_body(crate::message::SHAPE_CORNER)),
+        4,
+        "one arc per corner"
+    );
+    assert_eq!(
+        curves(&painted_rect_body(Px::<ambre_core::StoredBoard>::ZERO)),
+        0,
+        "a square rectangle stays square"
+    );
+}
+
+/// A lone arrow from (0, 40) to (200, 40) with `arrows`, its stroke `w` wide.
+fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
+    let mut path = ambre_draw::BezPath::new();
+    path.move_to((0.0, 40.0));
+    path.line_to((200.0, 40.0));
+    DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![DisplayNode::Connector(DisplayConnector {
+            id: Id::<Connector>::from_text("c".into()),
+            path,
+            style: ElementStyle {
+                stroke_w: Px::<ambre_core::StoredBoard>::new(w),
+                ..ElementStyle::default()
+            },
+            arrows,
+            label: String::new(),
+        })],
+    }
+}
+
+/// `TOILE-UI-455`: an arrow paints a filled head at each end its caps mark,
+/// and none at a plain end. The head is a triangle seven stroke widths long
+/// and wide, its tip a fifth of its length past the end it marks.
+#[test]
+fn an_arrow_paints_a_head_at_the_end_its_caps_mark() {
+    use crate::message::{Cap, EndCaps};
+    let new_arrow = EndCaps {
+        start: Cap::Plain,
+        end: Cap::Arrow,
+    };
+    let surface = paint(&arrow_viewport(new_arrow, 2.0));
+    let heads = surface.filled_paths();
+    assert_eq!(heads.len(), 1, "one head, at the end alone");
+    let head = heads[0].control_box();
+    // Fourteen long, the tip 2.8 past the end at x = 200.
+    assert!((head.x1 - 202.8).abs() < 1e-9, "the tip: {head:?}");
+    assert!((head.x0 - 188.8).abs() < 1e-9, "the base: {head:?}");
+    assert!((head.height() - 14.0).abs() < 1e-9, "the width: {head:?}");
+    assert!((head.center().y - 40.0).abs() < 1e-9, "on the line");
+
+    let both = paint(&arrow_viewport(
+        EndCaps {
+            start: Cap::Arrow,
+            end: Cap::Arrow,
+        },
+        1.0,
+    ));
+    let starts: Vec<f64> = both
+        .filled_paths()
+        .iter()
+        .map(|p| p.control_box().x0)
+        .collect();
+    assert_eq!(both.filled_paths().len(), 2, "a head at each end");
+    assert!(
+        starts.iter().any(|x| (x + 1.4).abs() < 1e-9),
+        "the start head points back past x = 0: {starts:?}"
+    );
+    let plain = paint(&arrow_viewport(
+        EndCaps {
+            start: Cap::Plain,
+            end: Cap::Plain,
+        },
+        1.0,
+    ));
+    assert!(plain.filled_paths().is_empty(), "a plain arrow has no head");
+}

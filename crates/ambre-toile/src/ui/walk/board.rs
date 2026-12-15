@@ -1,12 +1,13 @@
 //! The board walk, its pictures and its ink.
 
 use super::super::label::{LABEL_FONT_SIZE, label_rect};
-use super::paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+use super::paths::{arrow_head, ellipse_path, polyline_path, rect_path, roundrect_path};
 use crate::logic::animate::AnimatedElement;
 use crate::message::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle,
 };
 use ambre_canvas::{Palette, TextCache};
+use ambre_core::Flag as _;
 use ambre_core::hash::HashMap;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::{Board, Doc, Px, Rgba, StoredBoard};
@@ -592,9 +593,13 @@ fn paint_element<S: DrawSurface>(
     let style = anim_style(&e.style, anim);
     surface.push_transform(transform);
     match &e.geom {
-        DisplayGeom::Rect(_) | DisplayGeom::Frame(_) => {
-            fill_and_stroke(surface, &rect_path(bounds), &style);
-        }
+        // A rectangle rounds the corners its style stores (`TOILE-UI-454`).
+        DisplayGeom::Rect(_) => fill_and_stroke(
+            surface,
+            &roundrect_path(bounds, f64::from(style.corner.get())),
+            &style,
+        ),
+        DisplayGeom::Frame(_) => fill_and_stroke(surface, &rect_path(bounds), &style),
         DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), &style),
         DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
         DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
@@ -674,15 +679,25 @@ fn paint_element<S: DrawSurface>(
     surface.pop_transform();
 }
 
-/// Stroke an arrow's routed path. An arrow with no colour of its own takes
-/// `ink`, the ink of the ground (`TOILE-UI-452`).
+/// Stroke an arrow's routed path, then fill a head at each end its caps mark
+/// (`TOILE-UI-455`). An arrow with no colour of its own takes `ink`, the ink
+/// of the ground (`TOILE-UI-452`).
 fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector, ink: Rgba) {
-    let color = c.style.stroke.unwrap_or(ink);
-    surface.stroke_path(
-        &c.path,
-        &Brush::Solid(style_color(color, c.style.opacity)),
-        &Stroke::new(f64::from(c.style.stroke_w.get().max(1.0))),
-    );
+    let brush = Brush::Solid(style_color(c.style.stroke.unwrap_or(ink), c.style.opacity));
+    let width = f64::from(c.style.stroke_w.get().max(1.0));
+    surface.stroke_path(&c.path, &brush, &Stroke::new(width));
+    let mut segs = c.path.segments();
+    let Some(first) = segs.next() else {
+        return;
+    };
+    let last = segs.last().unwrap_or(first);
+    for (cap, seg) in [(c.arrows.start, first.reverse()), (c.arrows.end, last)] {
+        if cap.as_bool()
+            && let Some(head) = arrow_head(seg, Px::<Board>::new(width))
+        {
+            surface.fill_path(&head, &brush);
+        }
+    }
 }
 
 /// Draw a sticky / text body or a shape's label in board units, laid out
