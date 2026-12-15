@@ -713,6 +713,17 @@ spec-read FILE:
 map CRATE *ARGS:
     @python3 scripts/module_map.py "$@"
 
+# A session looks a term up in the specs with `grep -r`, and each hit on a
+# contract row returns all seven columns. This prints, per hit on a row, the
+# id, the Kind and the Statement, and per hit in prose, the heading above the
+# line and the line alone. It reads the corpus through `scripts/corpus.py`,
+# caps the output at 40 hits, prints the total, and never reads `audits/`.
+
+# search the specs: a substring, or a regex under `--regex`; `--file GLOB` narrows.
+[positional-arguments]
+find *ARGS:
+    @python3 scripts/spec_find.py "$@"
+
 # Building one rule means reading the rule, the design that produced it, the rows
 # it must not break and the mechanism that would catch it. Today that is the whole
 # document plus every document it cites, and nothing says which paragraph mattered.

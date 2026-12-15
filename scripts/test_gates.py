@@ -103,6 +103,7 @@ SCRIPTS = {
     "spec_answers": GATE,
     "spec_code": GATE,
     "spec_context": TOOL,
+    "spec_find": TOOL,
     "spec_read": TOOL,
     "spec_refs": GATE,
     "spec_shape": GATE,
