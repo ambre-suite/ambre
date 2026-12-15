@@ -12,6 +12,8 @@ This file is a directory, not a manual. Each row says what a file holds and when
 Seven files open with a section titled Core: `README.md` and the six `ai/` files below. Read each
 Core at session start, and read a section below it only when the task reaches that section.
 
+Run `just map <crate>` before you open code, and `just find <term>` before you grep `specs/`.
+
 ## Rules
 
 | File | When to read it |
