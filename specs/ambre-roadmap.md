@@ -181,7 +181,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The sticky note keeps the inset and the shadow of the mockup | MVP | the text of a note starts about 3 px from its edge, where the mockup sets 12 px, and no Toile spec states the inset. The soft shadow falls on three sides; the owner rules that it falls on the right and bottom sides alone, as from a light at the top left, and the mockup changes with it. Done when the spec states the inset and the shadow, the note draws both in both themes, and a row binding each reads `verified` |
 | `[ ]` The Toile font field reads as the mockup | MVP | at the default panel width the field cuts the family name inside "(default)" and then reads "Auto", where the mockup reads the family and its size, 13. The owner rules that the field follows the mockup: the family by its name and the size it draws, with the default mark in the list alone; `TOILE-UI-397` changes with it. Done when the field shows the whole family name and a size in points at the default width, in both themes, and the rewritten row reads `verified` |
 
 ### Prose
