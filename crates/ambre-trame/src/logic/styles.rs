@@ -404,24 +404,13 @@ impl TrameState {
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
             _ => match crate::logic::formula::types::finite_number(&text) {
                 Some(v) => {
-                    // Only a currency with no kept code reads the registers,
-                    // so a viewport of numbers pays nothing for them. A
-                    // workbook of version 10 keeps its code in the defaults
-                    // (`TRAME-339`).
-                    let base;
+                    // Only a currency with no kept code reads the register,
+                    // so a viewport of numbers pays nothing for it.
                     let currency = match (&style.format, &style.currency) {
                         (CellFormat::Currency, Some(code)) => {
                             ambre_client_core::currency_symbol_of(code)
                         }
-                        (CellFormat::Currency, None) => {
-                            match super::document::schema::base_currency(&self.doc) {
-                                Some(code) => {
-                                    base = code;
-                                    ambre_client_core::currency_symbol_of(&base)
-                                }
-                                None => self.document_locale().currency_symbol(),
-                            }
-                        }
+                        (CellFormat::Currency, None) => self.document_locale().currency_symbol(),
                         _ => "",
                     };
                     format_number(v, style, forms, currency)

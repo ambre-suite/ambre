@@ -286,12 +286,11 @@ fn a_version_10_build_refuses_a_workbook_that_keeps_a_currency() {
 }
 
 /// `TRAME-339`: a version-10 style record holds no currency byte. It opens
-/// under version 11 with every field in place and no code. The step writes
-/// the code of the workbook's locale into the defaults. A later locale then
-/// leaves the cell showing the currency it showed.
+/// under version 11 with every field in place and no code, so a currency
+/// cell shows the currency of the workbook's locale.
 #[test]
-fn a_version_10_workbook_keeps_the_currency_its_cells_showed() {
-    use crate::message::{CellFormat, CellStyle, TrameCommand};
+fn a_version_10_record_reads_with_no_currency_code() {
+    use crate::message::{CellFormat, CellStyle};
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a fixed peer");
     let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
@@ -345,13 +344,6 @@ fn a_version_10_workbook_keeps_the_currency_its_cells_showed() {
     assert_eq!(kept.len(), 2, "both records decode");
     assert!(kept.contains(&(CellFormat::Currency, None)));
     assert!(kept.contains(&(CellFormat::Number, None)));
-    assert_eq!(
-        base_currency(&reader.doc).map(ambre_core::Validated::into_string),
-        Some("GBP".to_owned())
-    );
-    reader.handle_command(TrameCommand::SetDocumentLocale {
-        locale: ambre_client_core::DocumentLocale::parse("en-US").expect("a tag"),
-    });
     assert_eq!(first_cell(&mut reader).text, "\u{a3}1,234.50");
 }
 

@@ -125,10 +125,8 @@ region of the workbook's locale tenders at that moment (`TRAME-338`). Excel writ
 the format in the same way. A later locale shows its currency on a cell given the format after it,
 and leaves the others as they showed. Another format drops the code.
 
-A record that keeps no code shows the code `defaults.currency` holds, which a workbook of schema
-version 10 takes from its locale on migration (`TRAME-339`). A record with neither shows the
-currency of the workbook's locale. The symbol of a code comes from the CLDR table of the locales,
-and a code the table lacks shows itself.
+A record that keeps no code shows the currency of the workbook's locale (`TRAME-339`). The symbol
+of a code comes from the CLDR table of the locales, and a code the table lacks shows itself.
 
 **A step on a number in General.** General carries no decimal count. A decimal step or the
 grouping on a number in General first turns the cell to Number, with the places its value shows

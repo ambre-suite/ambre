@@ -86,25 +86,6 @@ ambre_core::crdt_names! {
         /// The vertical alignment of a cell with no stored style, the `i64`
         /// byte of its variant. Absent reads Bottom.
         VAlign = "v_align",
-        /// The ISO 4217 code a currency cell that keeps none shows. Absent
-        /// reads the currency of the workbook's locale.
-        Currency = "currency",
-    }
-}
-
-/// The currency a currency cell that keeps no code shows in this workbook,
-/// when the defaults map holds one (`TRAME-339`).
-pub(crate) fn base_currency(
-    doc: &LoroDoc,
-) -> Option<ambre_core::Validated<ambre_client_core::CurrencyCode>> {
-    match doc
-        .get_map(Root::Defaults.as_str())
-        .get(DefaultsKey::Currency.as_str())?
-        .into_value()
-        .ok()?
-    {
-        LoroValue::String(code) => ambre_core::Validated::parse(code.as_str()).ok(),
-        _ => None,
     }
 }
 
@@ -472,21 +453,12 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
 /// Version 10 to 11: a cell style may keep the code of its currency, its
 /// last field (`TRAME-338`).
 ///
-/// A version-10 currency cell keeps no code and shows the currency of the
-/// workbook's locale. The step writes that code into the defaults map, so
-/// a later change of the locale leaves such a cell as it showed
-/// (`TRAME-339`). Every record keeps its bytes. A peer of version 10 would
-/// show the currency of the locale: the raised version keeps such a peer
-/// from opening the workbook (`TRAME-340`).
+/// The step rewrites nothing but the register. A version-10 record reads
+/// with no code, and shows the currency of the workbook's locale
+/// (`TRAME-339`). A peer of version 10 would show that currency on every
+/// cell. The raised version keeps such a peer from opening the workbook
+/// (`TRAME-340`).
 fn currency_v11(doc: &LoroDoc) -> Result<(), String> {
-    let defaults = doc.get_map(Root::Defaults.as_str());
-    if defaults.get(DefaultsKey::Currency.as_str()).is_none()
-        && let Some(code) = crate::logic::locale::locale_of(doc).currency()
-    {
-        defaults
-            .insert(DefaultsKey::Currency.as_str(), code.as_str())
-            .map_err(|e| e.to_string())?;
-    }
     stamp(doc);
     doc.commit();
     Ok(())

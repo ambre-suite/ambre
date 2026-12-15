@@ -39,14 +39,15 @@ pub fn currency_symbol_of(code: &Validated<CurrencyCode>) -> &str {
     if code == EURO_CODE {
         return EURO;
     }
-    table::CURRENCY_CODES
-        .as_bytes()
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .position(|known| known.as_slice() == code.as_bytes())
+    place_in(table::CURRENCY_CODES, 3, code)
         .and_then(symbol_at)
         .unwrap_or(code)
+}
+
+/// The place of `key` in `packed`, a run of keys of `width` bytes each. One
+/// search serves the regions and the codes, so Main carries one copy.
+fn place_in(packed: &str, width: usize, key: &str) -> Option<usize> {
+    (0..packed.len() / width).find(|i| packed.get(i * width..i * width + width) == Some(key))
 }
 
 /// The symbol of the code at `place` in the table. An empty entry stands for
@@ -65,12 +66,7 @@ impl DocumentLocale {
     /// `None` for the euro.
     fn currency_place(&self) -> Option<usize> {
         let region = self.tag().and_then(region_subtag)?;
-        let place = table::CURRENCY_REGIONS
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .position(|code| code.as_slice() == region.as_bytes())?;
+        let place = place_in(table::CURRENCY_REGIONS, 2, &region)?;
         table::CURRENCY_OF.get(place).map(|&code| usize::from(code))
     }
 

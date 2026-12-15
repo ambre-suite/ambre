@@ -5363,3 +5363,7 @@ ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES 
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(packed) | param | &str	foreign-api	a packed CLDR table of keys of one width
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(width) | param | usize	local	the byte width of each key of a packed CLDR table
