@@ -23,7 +23,7 @@
 // of the picture bytes they hold.
 // ============================================================================
 
-use super::*;
+use super::{AppEvent, DocState, Document, Id, LogicState, Request, Seq, ToileState};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError};
 use ambre_core::StopCause;
 use ambre_toile::message::ToileEvent;

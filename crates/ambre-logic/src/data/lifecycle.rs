@@ -1,7 +1,10 @@
 //! The life of a document on the data plane: its restore from the local copy,
 //! its creation, its seed, and the session it adopts.
 
-use super::*;
+use super::{
+    AppCommand, AppEvent, DocState, DocType, Document, FixedBytes, Id, LogicState, PersistWrite,
+    Readiness, Restore, SessionNonce, SyncCommand, UiEvent,
+};
 
 impl LogicState {
     /// Import a locally persisted snapshot and the deltas logged after it, and

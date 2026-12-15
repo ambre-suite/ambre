@@ -1,7 +1,10 @@
 //! An open document: its state, the caller's role on it, and what it holds
 //! while it waits for its identity or its replay.
 
-use super::*;
+use super::{
+    AppCommand, Count, DocState, FixedBytes, Id, Relay, Role, Seq, SessionNonce, User, deck_export,
+    send_window, waiting,
+};
 
 /// One open document: its typed state plus this client's role on **that**
 /// document (architecture).

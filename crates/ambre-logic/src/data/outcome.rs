@@ -1,7 +1,7 @@
 //! The outcome of an application command, fanned out to the UI thread, to
 //! Sync and to the local store.
 
-use super::*;
+use super::{AppEvent, Document, Id, LogicState, SyncCommand, ToileRequest, UiEvent};
 
 impl LogicState {
     pub(super) fn dispatch_trame_outcome(

@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use ambre_client_core::{PanelApplication, PanelFold, PanelSide, SettingChange, ThemeChoice};
 
 struct Rig {

@@ -1,6 +1,6 @@
 //! The failures of the corpus, distinct from the failures of the container.
 
-use super::*;
+use super::{DocFileError, DocType, FixtureName, PathBuf, Refused};
 
 /// Failures of the *corpus*, distinct from failures of the *container*.
 ///

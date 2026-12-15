@@ -1,7 +1,7 @@
 //! The benchmark baselines of the corpus (`FIXTURE-023`): one file per machine,
 //! and the means criterion measured.
 
-use super::*;
+use super::{FixtureError, Ns, Path, PathBuf, Refused, Refuses, Rule, TimeSpan, Validated, fs};
 
 /// Committed benchmark baselines, relative to the workspace root
 /// (`FIXTURE-023`). One file per machine, named after it.

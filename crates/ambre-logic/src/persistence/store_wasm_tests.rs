@@ -1,5 +1,5 @@
-use super::store::{IdbKey, request_database};
 use super::*;
+use super::{IdbKey, request_database};
 use ambre_core::PeerId;
 use wasm_bindgen_test::wasm_bindgen_test;
 

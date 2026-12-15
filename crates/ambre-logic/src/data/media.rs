@@ -1,7 +1,7 @@
 //! The media of a Prose document, and the files each engine offloads to the
 //! Sync worker.
 
-use super::*;
+use super::{AppEvent, DocState, Document, Id, LogicState, RestCommand, SyncCommand};
 
 impl LogicState {
     /// Fan out what a Prose document answered to its media flow. A picture

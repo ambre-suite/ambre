@@ -1,7 +1,11 @@
 //! The remote side of the data plane: signed deltas, ephemerals, the peers of
 //! a document and the snapshots that compact it.
 
-use super::*;
+use super::{
+    AppEvent, DocState, Document, FixedBytes, HashMap, Id, LogicState, LoroPayloadRef, Readiness,
+    Relay, Seq, SessionNonce, SignedDelta, Snapshot, SnapshotPurpose, SnapshotVerdict, SyncCommand,
+    SyncWarningCode, UiEvent, User, authored_by, snapshot_check,
+};
 
 impl LogicState {
     /// Apply a remote delta only when every operation it carries was written

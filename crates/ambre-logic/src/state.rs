@@ -1,6 +1,12 @@
 //! The Logic thread's state, and what one pass owes each document it wrote.
 
-use super::*;
+#[cfg(target_arch = "wasm32")]
+use super::pass_clock;
+use super::{
+    Channel, Count, DELTAS_PER_SNAPSHOT, DocType, Document, HashMap, HashSet, Id, Instant, LiveDoc,
+    LoggedDeltas, PageLoad, PersistWrite, Relay, Request, Seq, SyncCommand, UiEvent, User,
+    WorkerSender, converter_thread, converting, dispatch, send_window, settings, settings_flow,
+};
 
 /// How a document's window gives up what it holds.
 #[derive(Debug, Clone, Copy)]

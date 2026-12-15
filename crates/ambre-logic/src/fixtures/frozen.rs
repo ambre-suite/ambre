@@ -1,7 +1,11 @@
 //! The frozen artifacts of the corpus: one per container and schema version a
 //! release wrote, and the few of each type the corpus keeps.
 
-use super::*;
+use super::{
+    CURRENT_DIR, Container, Count, DocType, FROZEN_DIR, FixtureError, FixtureGen, FixtureName,
+    HashMap, NarrowCount, Path, PathBuf, Schema, Stem, Validated, Version, artifact_path,
+    artifact_stems, fs, manifest_path, named, read_manifest,
+};
 
 /// One artifact in `fixtures/frozen/`, as its filename describes it. Its stem
 /// is `<name>@v<ambre>-s<schema>`, relative to `frozen/`: the filename minus

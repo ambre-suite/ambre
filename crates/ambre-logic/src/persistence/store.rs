@@ -13,7 +13,7 @@ use futures_channel::oneshot;
 
 use crate::store_ledger::Meta;
 
-use super::*;
+use super::{DB_VERSION, IdbShape, IdbStore, answer, pinned_keys, session_of};
 
 // layout-exception: the browser-storage rule admits this one file of the crate
 // (`UI-THREAD-004`). Each method left here reaches IndexedDB, so none can move.

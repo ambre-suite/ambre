@@ -1,7 +1,7 @@
 //! The writes to local persistence the Main thread performs for the Logic
 //! thread.
 
-use super::*;
+use super::{DocType, FixedBytes, SessionNonce};
 
 /// One write to local persistence, which the Main thread performs.
 ///

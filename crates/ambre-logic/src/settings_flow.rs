@@ -7,7 +7,10 @@
 //! imports what Sync hands it. It writes the changes of the view, keeps a
 //! local copy, and hands the view every setting after each change.
 
-use super::*;
+use super::{
+    DocType, Document, FixedBytes, Id, Instant, LogicState, PageLoad, PersistWrite, SessionNonce,
+    SignedDelta, SyncCommand, UiEvent,
+};
 use crate::settings::SettingsSession;
 
 /// What the local store answered for the settings document this device kept

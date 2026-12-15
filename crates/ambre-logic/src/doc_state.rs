@@ -1,7 +1,10 @@
 //! Per-document state: one variant per application document type, and the
 //! checks of who wrote a delta.
 
-use super::*;
+use super::{
+    AppCommand, AppEvent, DocType, Document, FixedBytes, Id, ProseState, SchemaError, SessionNonce,
+    ToileState, TrameState, User,
+};
 
 /// Per-document state, one variant per application document type.
 ///

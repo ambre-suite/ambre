@@ -1,6 +1,9 @@
 //! The removal of each artifact no generator of a registry produces.
 
-use super::*;
+use super::{
+    ARTIFACT_EXT, FixtureError, FixtureGen, FixtureName, Path, PathBuf, Stem, Validated,
+    artifact_path, fs, manifest_path, named,
+};
 
 /// Delete every artifact under `dir` that no generator in `registry` produces,
 /// and report what went.

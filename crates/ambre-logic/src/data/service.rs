@@ -1,7 +1,10 @@
 //! The lowering of each service request, and the routing of its answer or its
 //! error back to the document.
 
-use super::*;
+use super::{
+    AppEvent, DocState, Document, Id, LogicState, Request, RestCommand, RestEvent, Seq,
+    ToileRequest,
+};
 
 impl LogicState {
     /// Lower one [`ToileRequest`] into the `(Seq<Request>, RestCommand)` pair the

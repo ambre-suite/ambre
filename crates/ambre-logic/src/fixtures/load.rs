@@ -1,7 +1,11 @@
 //! The loading of a fixture through the production import, and the paths of
 //! its artifact and its sidecar.
 
-use super::*;
+use super::{
+    ARTIFACT_EXT, BENCH_DIR, CORPUS_DIR, CURRENT_DIR, DocState, DocType, Document,
+    FIXTURE_IMPORT_PEER, FixtureError, FixtureManifest, FixtureName, Id, MANIFEST_EXT, Path,
+    PathBuf, ProseState, ToileState, TrameState, Validated, fs, read_ambre_plaintext,
+};
 
 /// The corpus root: `<workspace root>/fixtures`.
 ///

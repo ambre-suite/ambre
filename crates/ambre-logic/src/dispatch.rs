@@ -12,7 +12,11 @@
 // (`ARCH-121`, the Logic routes of the primitive gate). The two dispatchers and
 // the routing helpers above them each reach Murmure's runtime, so none can move.
 
-use super::*;
+use super::{
+    AppEvent, Channel, DocType, Document, HeldRestore, Id, LiveDoc, LogicCommand, LogicEvent,
+    LogicState, PersistWrite, Readiness, Relay, RestCommand, RestEvent, Restore, Seq, SignedDelta,
+    Snapshot, SnapshotPurpose, SyncCommand, UiEvent, pictures,
+};
 use ambre_murmure::logic::runtime::{Effect, Runtime, StoreWrite};
 
 /// Murmure's runtime, as the Logic runtime holds it. A channel spans several

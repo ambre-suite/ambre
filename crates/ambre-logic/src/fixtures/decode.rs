@@ -1,7 +1,7 @@
 //! The decode of a state: the summary the manifest records, and the canonical
 //! form two states compare by.
 
-use super::*;
+use super::{DocState, FixtureShape};
 
 /// Decode a state into the coarse summary the manifest records.
 ///

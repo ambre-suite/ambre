@@ -1,6 +1,6 @@
 //! The print of a Trame sheet: its start, its slices and its landing.
 
-use super::*;
+use super::{AppEvent, Direction, DocState, Document, Id, InteropAnswer, InteropError, LogicState};
 
 impl LogicState {
     /// Start a sheet's PDF export (`ARCH-030`). The pages are cut now,

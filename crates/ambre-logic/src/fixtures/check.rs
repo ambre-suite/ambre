@@ -1,7 +1,12 @@
 //! The check of the corpus: each artifact against its generator, and each
 //! frozen artifact against the reader of today.
 
-use super::*;
+use super::{
+    AMBRE_VERSION, CURRENT_DIR, Container, Count, DocType, FROZEN_DIR, FROZEN_KEEP_PER_TYPE,
+    FixtureError, FixtureGen, FixtureName, FrozenArtifacts, FrozenEntry, Named, Path, Validated,
+    Version, artifact_path, artifact_stems, canonical_dump, digest_of, frozen_entries, fs,
+    import_fixture, load_fixture_from, named, read_manifest, write_fixture,
+};
 
 /// One way the committed corpus and the live registry disagree.
 ///

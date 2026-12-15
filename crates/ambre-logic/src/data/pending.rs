@@ -1,7 +1,7 @@
 //! The slices of the loop: an import or a conversion a document still holds,
 //! resumed one slice per call.
 
-use super::*;
+use super::{AppEvent, DocState, Document, Id, LogicState, deck_export};
 
 impl LogicState {
     /// The documents a conversion is still being applied to: a board, a

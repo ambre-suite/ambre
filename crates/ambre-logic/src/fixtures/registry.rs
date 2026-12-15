@@ -1,7 +1,10 @@
 //! The layout of the corpus on disk, and the registries of generators the
 //! driver walks.
 
-use super::*;
+use super::{
+    FixtureError, FixtureGen, FixtureName, PROSE_FIXTURES, TOILE_BENCH_FIXTURES, TOILE_FIXTURES,
+    TRAME_BENCH_FIXTURES, TRAME_FIXTURES, Validated,
+};
 
 /// The corpus root, relative to the workspace root.
 pub const CORPUS_DIR: &str = "fixtures";

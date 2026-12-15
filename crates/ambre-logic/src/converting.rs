@@ -11,7 +11,9 @@
 // family waits on its own: a slow PDF module never holds a CSV import.
 // ============================================================================
 
-use super::*;
+use super::{
+    AppCommand, AppEvent, ConverterModule, DocState, Document, Id, LogicState, SyncCommand, data,
+};
 use crate::converter_thread::{Job, JobFailure, JobOwner, failure_of};
 use ambre_bus::interop::{InteropAnswer, InteropError, InteropRequest};
 use ambre_convert::{ConvertError, Converter};
