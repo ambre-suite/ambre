@@ -754,9 +754,11 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     assert_eq!(unit, "cm");
     // Under a locale that measures in US units, they read in inches
     // (`PROSE-UI-293`): half an inch for 36 points.
+    signals
+        .ruler
+        .update(|r| r.measure = ambre_client_core::MeasureSystem::UsCustomary);
     signals.toolbar.update(|bar| {
         let mut marks = ambre_prose::message::ActiveMarks::default();
-        marks.values.measure = ambre_client_core::MeasureSystem::UsCustomary;
         marks.values.indent_left =
             ambre_commands::Reading::Uniform(ambre_core::PrintLength::<ambre_core::Pt>::new(36.0));
         bar.active = Some(marks);
@@ -1907,5 +1909,44 @@ fn the_palette_shows_the_slash_word_of_an_insert_and_the_two_steps_of_link() {
     assert_eq!(chip_of(INSERT_SEPARATOR).as_deref(), Some("/separator"));
     assert_eq!(chip_of(LINK).as_deref(), Some("Ctrl+K K"));
     assert_eq!(chip_of(INSERT_PICTURE), None, "no item of the menu yet");
+    root.remove();
+}
+
+/// `CHROME-281`: each glyph the table of Prose declares resolves to its
+/// asset. Each row of the palette then shows the glyph of its command,
+/// `Import a file...` among them.
+#[wasm_bindgen_test]
+fn each_glyph_the_table_declares_resolves() {
+    let lost: Vec<&str> = ambre_prose::ui::commands::COMMANDS
+        .iter()
+        .filter(|c| c.icon.is_some() && chrome::icon_of(c).is_none())
+        .map(|c| c.title.en)
+        .collect();
+    assert!(lost.is_empty(), "no glyph for {lost:?}");
+}
+
+/// `PROSE-UI-391`: with a caret and no selection, the indents of the panel
+/// read in the unit of the ruler, before any read of the marks.
+#[wasm_bindgen_test]
+async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
+    use ambre_client_core::MeasureSystem;
+    let signals = ProseSignals::new();
+    signals.caret.set(Some(ambre_core::index::Pos::new(0)));
+    let root = mount_prose_panel(signals);
+    let unit = || {
+        root.query_selector("[aria-label=\"Left indent\"] ~ .ambre-stepper-unit")
+            .unwrap()
+            .expect("the indent shows its unit")
+            .text_content()
+            .unwrap()
+    };
+    for (measure, word) in [
+        (MeasureSystem::UsCustomary, "in"),
+        (MeasureSystem::Metric, "cm"),
+    ] {
+        signals.ruler.update(|r| r.measure = measure);
+        leptos::task::tick().await;
+        assert_eq!(unit(), word, "{measure:?}");
+    }
     root.remove();
 }

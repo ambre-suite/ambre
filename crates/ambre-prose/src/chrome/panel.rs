@@ -307,10 +307,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                            label: &'static str,
                            get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
                            field: fn(PrintLength<Pt>) -> ParagraphStyle| {
-            // The indents read in the measure system of the document
-            // locale: inches in the United States (`PROSE-UI-293`).
+            // The indents read in the unit of the ruler, the measure system
+            // of the document locale, whatever holds the focus
+            // (`PROSE-UI-293`, `PROSE-UI-391`).
             let length = move || {
-                match values.with(|v| v.measure) {
+                match signals.ruler.with(|r| r.measure) {
                 ambre_client_core::MeasureSystem::Metric => view! {
                     <LengthField
                         property=prop(id)

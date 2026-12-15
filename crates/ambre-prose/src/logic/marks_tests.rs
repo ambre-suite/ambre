@@ -108,38 +108,6 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
     assert_eq!(marks.subscript, crate::message::TriState::Off);
 }
 
-/// `PROSE-UI-293`: a selection reads the measure system of the document
-/// locale: inches under `en-US`, the metric system under `fr-FR` or no
-/// locale.
-#[test]
-fn a_selection_reads_the_measure_system_of_the_document_locale() {
-    use ambre_client_core::{DocumentLocale, MeasureSystem};
-    let (mut state, block) = document_with_text("x2");
-    let anchor = (block, Pos::<DocChar>::new(0));
-    let focus = (block, Pos::<DocChar>::new(2));
-    let measure = |state: &mut ProseState| {
-        state
-            .handle_command(ProseCommand::ReadMarks { anchor, focus })
-            .display
-            .into_iter()
-            .find_map(|e| match e {
-                ProseEvent::SelectionMarks { marks, .. } => Some(marks.values.measure),
-                _ => None,
-            })
-            .expect("the marks are read")
-    };
-    assert_eq!(measure(&mut state), MeasureSystem::Metric);
-    for (tag, system) in [
-        ("en-US", MeasureSystem::UsCustomary),
-        ("fr-FR", MeasureSystem::Metric),
-    ] {
-        state.handle_command(ProseCommand::SetDocumentLocale {
-            locale: DocumentLocale::parse(tag).expect("a tag"),
-        });
-        assert_eq!(measure(&mut state), system, "{tag}");
-    }
-}
-
 fn carries_mark(state: &ProseState, block: &crate::message::BlockId, key: &str) -> bool {
     format!("{:?}", state.marks_of(block)).contains(key)
 }
