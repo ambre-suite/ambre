@@ -334,6 +334,7 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
+        self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
             self.syncs.push_back(SyncHold::Passes);

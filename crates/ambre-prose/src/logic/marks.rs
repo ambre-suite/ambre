@@ -207,13 +207,7 @@ impl ProseState {
                 at += len;
             }
         }
-        let mut marks = fold.finish();
-        marks.values.measure = ambre_client_core::DocumentLocale::from_register(
-            document::read_locale(&self.doc, &self.roots)
-                .as_ref()
-                .map(ambre_core::Validated::as_str),
-        )
-        .measure_system();
+        let marks = fold.finish();
         let mut outcome = ProseOutcome::nothing();
         outcome.display.push(ProseEvent::SelectionMarks {
             anchor,
@@ -451,7 +445,6 @@ impl ValueFold {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
             },
-            measure: empty.measure,
         }
     }
 }

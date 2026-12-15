@@ -270,3 +270,86 @@ async fn a_phone_page_shows_no_ruler() {
         frame.remove();
     }
 }
+
+/// The box of the first element `selector` names in the frame.
+fn box_of(inner: &web_sys::Document, selector: &str) -> web_sys::DomRect {
+    inner
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("no {selector}"))
+        .get_bounding_client_rect()
+}
+
+/// Whether two boxes share a line: each starts above the end of the other.
+fn one_line(a: &web_sys::DomRect, b: &web_sys::DomRect) -> bool {
+    a.top() < b.bottom() && b.top() < a.bottom()
+}
+
+/// `CHROME-604`: on a phone the mode chip in the pinch chip reads its
+/// glyph, then its label, on one line inside its pill.
+#[wasm_bindgen_test]
+async fn the_mode_chip_of_the_pinch_holds_its_glyph_and_label_on_one_line() {
+    let (frame, inner) = styled_frame(370);
+    let signals = ambre_prose::chrome::ProseSignals::new();
+    let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        view! {
+            <span class="ambre-pinch">
+                <ambre_prose::chrome::ProseModeChip signals=signals />
+            </span>
+        }
+    });
+    leptos::task::tick().await;
+    let chip = box_of(&inner, ".ambre-mode-chip");
+    let glyph = box_of(&inner, ".ambre-mode-chip > svg");
+    let label = box_of(&inner, ".ambre-mode-chip-label");
+    assert!(
+        one_line(&glyph, &label),
+        "the glyph and the label share a line"
+    );
+    assert!(label.left() >= glyph.right(), "the label follows the glyph");
+    assert!(
+        label.right() <= chip.right() && label.bottom() <= chip.bottom(),
+        "the label stays inside the pill"
+    );
+    drop(handle);
+    frame.remove();
+}
+
+/// `CHROME-605`: on a phone a held sheet of the panel heads its title and
+/// its count on one line, the count after the title.
+#[wasm_bindgen_test]
+async fn a_held_sheet_heads_its_title_and_count_on_one_line() {
+    use ambre_chrome::{ContextPanel, Fold, PanelPrefs, PanelWidth, PhoneSheet};
+    let (frame, inner) = styled_frame(370);
+    let prefs = PanelPrefs::new(
+        ambre_chrome::DockSide::default(),
+        PanelWidth::DEFAULT,
+        Fold::Open,
+    );
+    let sheet = RwSignal::new(PhoneSheet::Selection);
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        view! {
+            <div class="ambre-body">
+                <ContextPanel
+                    prefs=prefs
+                    title="Cells"
+                    subtitle="B2:D5 \u{b7} 12 cells"
+                    sections=Vec::new()
+                    cover=cover
+                    sheet=Some(sheet)
+                />
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    let title = box_of(&inner, ".ambre-ctx-title");
+    let count = box_of(&inner, ".ambre-ctx-subtitle");
+    assert!(
+        one_line(&title, &count),
+        "the title and the count share a line"
+    );
+    assert!(count.left() >= title.right(), "the count follows the title");
+    drop(handle);
+    frame.remove();
+}
