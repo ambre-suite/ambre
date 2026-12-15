@@ -10,6 +10,7 @@ use crate::markup::{HtmlData, HtmlTree};
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
     }

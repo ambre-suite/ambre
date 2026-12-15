@@ -51,6 +51,9 @@ pub(super) struct StyleDef {
     pub(super) automatic: bool,
     pub(super) outline: Option<u8>,
     pub(super) align: Option<Alignment>,
+    /// The tab stops the style declares, `None` when it declares none and
+    /// takes its parent's.
+    pub(super) tabs: Option<Vec<ambre_docx::model::TabStop>>,
     pub(super) list_style: Option<String>,
     pub(super) break_before: Option<BreakKind>,
     pub(super) break_after: Option<BreakKind>,

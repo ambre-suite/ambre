@@ -183,8 +183,9 @@ impl Writer<'_> {
 
     fn block(&mut self, block: &IrBlock, headings: &[Validated<HeadingText>]) {
         match block {
-            IrBlock::Paragraph { styled, runs } => {
-                if *styled == OwnStyle::Styled {
+            IrBlock::Paragraph { styled, runs, tabs } => {
+                // A stop has no form in the format, so it is lost.
+                if *styled == OwnStyle::Styled || !tabs.is_empty() {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }

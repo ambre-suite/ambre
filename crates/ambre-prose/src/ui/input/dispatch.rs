@@ -33,6 +33,9 @@ pub enum ProseKey {
     Delete,
     Enter,
     Escape,
+    /// Tab, or Shift with Tab: a tab in the text, or a nesting step in a
+    /// list (`PROSE-UI-367`, `PROSE-UI-368`).
+    Tab,
     SelectAll,
     /// `Ctrl+Z`; with `Shift` it redoes (`UNDO-010`, `UNDO-011`).
     Undo,
@@ -76,6 +79,8 @@ impl ProseKey {
             Key::Delete => Self::Delete,
             Key::Enter => Self::Enter,
             Key::Escape => Self::Escape,
+            // `Ctrl+Tab` stays the browser's: it moves between its tabs.
+            Key::Tab if !ctrl => Self::Tab,
             Key::Char(KeyChar::A) if ctrl => Self::SelectAll,
             // `Ctrl+Alt+Shift+Z` is the chord of suggestion mode, never a
             // history step (`PROSE-UI-332`).
@@ -274,6 +279,34 @@ impl ProseUiState {
             let _ = self.step_zoom(*step);
             return Consumed::Yes;
         }
+        // A Tab right after Escape goes to the browser, which moves the
+        // focus out of the page: the page sets no keyboard trap
+        // (`PROSE-UI-370`). Any other key, text or press takes it back.
+        if matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::Tab,
+                ..
+            }
+        ) && self.tab_key == super::TabKey::Leaves
+        {
+            return Consumed::No;
+        }
+        if matches!(
+            input,
+            ProseInput::Key { .. }
+                | ProseInput::Text(_)
+                | ProseInput::Press { .. }
+                | ProseInput::Tap { .. }
+        ) {
+            self.tab_key = match input {
+                ProseInput::Key {
+                    key: ProseKey::Escape,
+                    ..
+                } => super::TabKey::Leaves,
+                _ => super::TabKey::Edits,
+            };
+        }
         if self.waiting() {
             self.hold(input);
             return Consumed::Yes;
@@ -433,6 +466,9 @@ impl ProseUiState {
                 if let Some(consumed) = self.menu_key(*key, *mods, send) {
                     return consumed;
                 }
+                if *key == ProseKey::Tab {
+                    return self.tab(*mods, send);
+                }
                 self.key(*key, *mods, send)
             }
             ProseInput::SlashPick(index) => self.pick(*index, send),
@@ -531,7 +567,10 @@ impl ProseUiState {
         text: &str,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
-        let text: String = text.chars().filter(|c| !c.is_control()).collect();
+        let text: String = text
+            .chars()
+            .filter(|&c| crate::logic::document::body_keeps(c))
+            .collect();
         if text.is_empty() || self.cursor.is_none() {
             return Consumed::No;
         }
@@ -632,7 +671,11 @@ impl ProseUiState {
             }
             // Taken above, before the caret is asked for, and the menu key
             // before any input is held.
-            ProseKey::Undo | ProseKey::Redo | ProseKey::Menu | ProseKey::Zoom(_) => {
+            ProseKey::Undo
+            | ProseKey::Redo
+            | ProseKey::Menu
+            | ProseKey::Zoom(_)
+            | ProseKey::Tab => {
                 return Consumed::Yes;
             }
         };

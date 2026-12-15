@@ -565,6 +565,7 @@ fn draw_run<S: DrawSurface>(
     insertions: &[Insertion],
 ) {
     let data: &ParleyRunData = run.data();
+    draw_leaders(surface, data, placed.origin, color);
     // The glyph runs of a line follow each other in the order of its items,
     // so one walk of the items reaches them all. Parley walks a line from
     // its start to reach any item. A reach per glyph run then costs the
@@ -624,6 +625,48 @@ fn draw_run<S: DrawSurface>(
         }
     }
 }
+
+/// Draw the leaders the tabs of a run carry, on the baseline of their line
+/// (`PROSE-FEAT-347`). A leader is a row of dots, a row of dashes or a line.
+fn draw_leaders<S: DrawSurface>(
+    surface: &mut S,
+    data: &ParleyRunData,
+    origin: Point,
+    color: Color,
+) {
+    use crate::message::TabLeader;
+    let width = ambre_core::Px::<ambre_core::Surface>::new(LEADER_STROKE);
+    for mark in data.tab_leaders() {
+        let Some((line, shift)) = data.line(mark.line) else {
+            continue;
+        };
+        let y = origin.y + f64::from(shift.get() + line.metrics().baseline) - LEADER_STROKE;
+        let (from, to) = (
+            origin.x + f64::from(mark.from.get()),
+            origin.x + f64::from(mark.to.get()),
+        );
+        // A dot and a dash each take a step of the row, the gap the rest.
+        let (step, ink) = match mark.leader {
+            TabLeader::None => continue,
+            TabLeader::Line => (to - from, to - from),
+            TabLeader::Dotted => (LEADER_DOT_STEP, LEADER_STROKE),
+            TabLeader::Dashed => (LEADER_DASH_STEP, LEADER_DASH),
+        };
+        let mut x = from + (to - from).rem_euclid(step) / 2.0;
+        while step > 0.0 && x + ink <= to + 0.01 {
+            surface.stroke_line(ambre_draw::Line::new((x, y), (x + ink, y)), color, width);
+            x += step;
+        }
+    }
+}
+
+/// The thickness of a leader, in pixels of the page.
+const LEADER_STROKE: f64 = 1.0;
+/// The pitch of a dotted leader.
+const LEADER_DOT_STEP: f64 = 3.5;
+/// The pitch and the length of a dash of a dashed leader.
+const LEADER_DASH_STEP: f64 = 6.0;
+const LEADER_DASH: f64 = 3.5;
 
 /// The brush and the colour a glyph run is drawn in: the ink its mark set
 /// on it (`PROSE-UI-210`), or `page` when none did. An unmarked run holds

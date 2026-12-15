@@ -3,8 +3,8 @@
 
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::model::{
-    Alignment, BreakKind, ListKind, NumberFormat, Orientation, RunFormat, VerticalPosition,
-    WordDocument,
+    Alignment, BreakKind, ListKind, NumberFormat, Orientation, RunFormat, TabAlignment, TabLeader,
+    TabStop, VerticalPosition, WordDocument,
 };
 
 use crate::xml::XmlWriter;
@@ -24,6 +24,7 @@ pub(super) struct Styles {
 pub(super) struct ParagraphStyle {
     pub(super) parent: &'static str,
     pub(super) align: Option<Alignment>,
+    pub(super) tabs: Vec<TabStop>,
     pub(super) before: Option<BreakKind>,
 }
 
@@ -74,8 +75,14 @@ impl Styles {
                 Some(BreakKind::Column) => props.push(("fo:break-before", "column")),
                 Some(BreakKind::Line) | None => {}
             }
-            if !props.is_empty() {
-                xml.empty("style:paragraph-properties", &props);
+            if style.tabs.is_empty() {
+                if !props.is_empty() {
+                    xml.empty("style:paragraph-properties", &props);
+                }
+            } else {
+                xml.open("style:paragraph-properties", &props);
+                tab_stops(&mut xml, &style.tabs);
+                xml.close("style:paragraph-properties");
             }
             xml.close("style:style");
         }
@@ -204,6 +211,38 @@ fn number_format(format: NumberFormat) -> &'static str {
 
 fn hex(color: Rgb) -> String {
     format!("#{:06x}", color.bits() & 0x00FF_FFFF)
+}
+
+/// The `style:tab-stops` of a paragraph's stops.
+fn tab_stops(xml: &mut XmlWriter, tabs: &[TabStop]) {
+    xml.open("style:tab-stops", &[]);
+    for stop in tabs {
+        let position = length(stop.position);
+        let mut attrs = vec![("style:position", position.as_str())];
+        match stop.alignment {
+            TabAlignment::Left => {}
+            TabAlignment::Center => attrs.push(("style:type", "center")),
+            TabAlignment::Right => attrs.push(("style:type", "right")),
+            TabAlignment::Decimal => {
+                attrs.push(("style:type", "char"));
+                attrs.push(("style:char", "."));
+            }
+        }
+        match stop.leader {
+            TabLeader::None => {}
+            TabLeader::Dotted => {
+                attrs.extend([("style:leader-style", "dotted"), ("style:leader-text", ".")])
+            }
+            TabLeader::Dashed => {
+                attrs.extend([("style:leader-style", "dash"), ("style:leader-text", "-")])
+            }
+            TabLeader::Line => {
+                attrs.extend([("style:leader-style", "solid"), ("style:leader-text", "_")])
+            }
+        }
+        xml.empty("style:tab-stop", &attrs);
+    }
+    xml.close("style:tab-stops");
 }
 
 pub(super) fn length(length: PrintLength<Pt>) -> String {

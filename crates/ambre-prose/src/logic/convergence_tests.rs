@@ -1149,3 +1149,74 @@ fn two_peers_setting_the_body_font_converge() {
     assert_eq!(alice.defaults(), bob.defaults());
     assert_eq!(alice.paragraph_style_of(&first).align, Some(Align::Right));
 }
+
+/// A tab stop at `points`, aligned left with no leader unless said.
+fn tab_stop(
+    points: f32,
+    alignment: crate::message::TabAlignment,
+    leader: crate::message::TabLeader,
+) -> crate::message::TabStop {
+    crate::message::TabStop {
+        position: PrintLength::<Pt>::new(points),
+        alignment,
+        leader,
+    }
+}
+
+/// `PROSE-151`: two peers placing a stop each, at two positions, on a
+/// paragraph that held none keep both stops.
+#[test]
+fn two_peers_placing_two_stops_keep_both() {
+    use crate::message::{TabAlignment, TabLeader};
+    let (mut alice, mut bob, block) = two_peers();
+    let left = tab_stop(72.0, TabAlignment::Left, TabLeader::None);
+    let right = tab_stop(400.0, TabAlignment::Right, TabLeader::Dotted);
+    let from_alice = alice
+        .handle_command(ProseCommand::SetTabStop {
+            block_id: block,
+            from: None,
+            to: Some(left),
+        })
+        .update
+        .expect("a delta");
+    let from_bob = bob
+        .handle_command(ProseCommand::SetTabStop {
+            block_id: block,
+            from: None,
+            to: Some(right),
+        })
+        .update
+        .expect("a delta");
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    for state in [&alice, &bob] {
+        assert_eq!(state.tab_stops_of(&block), vec![left, right]);
+    }
+}
+
+/// `PROSE-152`: two peers placing a stop at one position converge on one
+/// stop, the same on both.
+#[test]
+fn two_peers_placing_at_one_position_converge_on_one_stop() {
+    use crate::message::{TabAlignment, TabLeader};
+    let (mut alice, mut bob, block) = two_peers();
+    let from_alice = alice
+        .handle_command(ProseCommand::SetTabStop {
+            block_id: block,
+            from: None,
+            to: Some(tab_stop(144.0, TabAlignment::Center, TabLeader::None)),
+        })
+        .update
+        .expect("a delta");
+    let from_bob = bob
+        .handle_command(ProseCommand::SetTabStop {
+            block_id: block,
+            from: None,
+            to: Some(tab_stop(144.0, TabAlignment::Decimal, TabLeader::Line)),
+        })
+        .update
+        .expect("a delta");
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    let stops = alice.tab_stops_of(&block);
+    assert_eq!(stops.len(), 1);
+    assert_eq!(stops, bob.tab_stops_of(&block));
+}

@@ -18,6 +18,7 @@ fn at(seconds: u64) -> Instant<Authored> {
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
     }
@@ -241,6 +242,7 @@ fn what_word_lacks_is_reported_once_each() {
         },
         blocks: vec![
             IrBlock::Paragraph {
+                tabs: Vec::new(),
                 styled: OwnStyle::Styled,
                 runs: vec![IrRun {
                     styled: OwnStyle::Styled,

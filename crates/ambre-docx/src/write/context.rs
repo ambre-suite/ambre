@@ -239,7 +239,11 @@ impl Context {
             ParagraphRole::Quote => Some("Quote".to_owned()),
             ParagraphRole::Code => Some("SourceCode".to_owned()),
         };
-        if style.is_some() || paragraph.list.is_some() || paragraph.align.is_some() {
+        if style.is_some()
+            || paragraph.list.is_some()
+            || paragraph.align.is_some()
+            || !paragraph.tabs.is_empty()
+        {
             xml.open("w:pPr", &[]);
             if let Some(style) = &style {
                 xml.empty("w:pStyle", &[("w:val", style)]);
@@ -247,6 +251,9 @@ impl Context {
             if let Some(list) = &paragraph.list {
                 self.list(xml, list);
             }
+            // The schema orders `w:tabs` after the numbering and before the
+            // alignment.
+            write_tabs(xml, &paragraph.tabs);
             if let Some(align) = paragraph.align {
                 let value = match align {
                     Alignment::Start => "left",
@@ -337,4 +344,33 @@ impl Context {
         }
         xml.close("w:tbl");
     }
+}
+
+/// The `w:tabs` of a paragraph's stops, none when it holds none
+/// (`features/ambre-spec-prose-tabs.md section 3`).
+fn write_tabs(xml: &mut XmlWriter, tabs: &[crate::model::TabStop]) {
+    use crate::model::{TabAlignment, TabLeader};
+    if tabs.is_empty() {
+        return;
+    }
+    xml.open("w:tabs", &[]);
+    for stop in tabs {
+        let val = match stop.alignment {
+            TabAlignment::Left => "left",
+            TabAlignment::Center => "center",
+            TabAlignment::Right => "right",
+            TabAlignment::Decimal => "decimal",
+        };
+        let position = stop.key().to_string();
+        let mut attrs = vec![("w:val", val), ("w:pos", position.as_str())];
+        let leader = match stop.leader {
+            TabLeader::None => None,
+            TabLeader::Dotted => Some("dot"),
+            TabLeader::Dashed => Some("hyphen"),
+            TabLeader::Line => Some("underscore"),
+        };
+        attrs.extend(leader.map(|leader| ("w:leader", leader)));
+        xml.empty("w:tab", &attrs);
+    }
+    xml.close("w:tabs");
 }

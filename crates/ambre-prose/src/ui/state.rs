@@ -214,6 +214,9 @@ pub struct ProseUiState {
     pub(crate) band_page: Option<Pos<Page>>,
     /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
     pub(crate) picture_selected: Option<BlockId>,
+    /// What the next Tab does: edit the page, or leave it after an Escape
+    /// (`PROSE-UI-370`).
+    pub(crate) tab_key: crate::ui::input::TabKey,
     /// A drag of a picture handle in flight. It writes nothing until the
     /// release (`PROSE-UI-244`).
     pub(crate) picture_resize: Option<crate::ui::picture_handles::PictureResize>,

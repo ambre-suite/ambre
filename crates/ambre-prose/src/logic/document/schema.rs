@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a [`MIGRATIONS`] row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(2);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -85,11 +85,18 @@ pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
 ///
 /// Version 1 is the first layout. A document with no version reads as 0
 /// (`SCHEMA-005`), and the walk finds no step from 0 and refuses it.
-pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
-    from: Version::new(1),
-    to: Version::new(2),
-    apply: heading_font_v2,
-}];
+pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
+    SchemaMigration {
+        from: Version::new(1),
+        to: Version::new(2),
+        apply: heading_font_v2,
+    },
+    SchemaMigration {
+        from: Version::new(2),
+        to: Version::new(3),
+        apply: tab_stops_v3,
+    },
+];
 
 /// Version 1 to 2: `meta/defaults` may carry the heading font
 /// (`PROSE-UI-266`).
@@ -98,6 +105,17 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
 /// heading font, and an absent key sets each heading in the body font, the
 /// version 1 rule. So no block moves (`PROSE-146`).
 fn heading_font_v2(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 2 to 3: a block may carry its tab stops (`PROSE-150`).
+///
+/// The step rewrites nothing but the register. A version 2 document holds
+/// no stop, and an absent map lays each tab out at the default stops, which
+/// is the version 2 rule. So no block moves (`PROSE-153`).
+fn tab_stops_v3(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

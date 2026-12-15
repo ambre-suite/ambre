@@ -18,6 +18,8 @@ mod parts;
 mod state;
 /// The styles and the numbering.
 mod styles;
+/// The tab stops of a paragraph and of its styles.
+mod tabs;
 /// The attribute values of the format.
 mod values;
 

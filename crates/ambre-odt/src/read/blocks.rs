@@ -244,6 +244,11 @@ impl Reader {
                 .unwrap_or_default()
         };
         let align = chain.iter().find_map(|def| def.align);
+        // A style that declares its stops replaces its parent's.
+        let tabs = chain
+            .iter()
+            .find_map(|def| def.tabs.clone())
+            .unwrap_or_default();
         let before = chain.iter().find_map(|def| def.break_before);
         let after = chain.iter().find_map(|def| def.break_after);
         // A paragraph's own automatic style is its direct format: its runs
@@ -272,6 +277,7 @@ impl Reader {
             role,
             list,
             align,
+            tabs,
             inlines,
         })
     }

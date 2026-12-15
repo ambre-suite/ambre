@@ -252,6 +252,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
             text: text.to_owned(),
             marks: Vec::new(),
         }],
+        tabs: Vec::new(),
     };
     let ops = [
         paragraph(Parent::Root, "first"),
@@ -663,6 +664,7 @@ mod word {
                         styled: OwnStyle::Styled,
                         ..IrRun::plain("red")
                     }],
+                    tabs: Vec::new(),
                 },
                 IrBlock::Table {
                     merged: Merging::Unmerged,

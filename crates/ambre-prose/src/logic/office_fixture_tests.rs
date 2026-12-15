@@ -566,3 +566,77 @@ fn a_dated_tracked_change_lands_without_its_date_and_is_named() {
     }
     assert!(dated_total > 0, "a fixture dates a tracked change");
 }
+
+/// `PROSE-FEAT-341`, `PROSE-FEAT-342`: a tab of the text leaves in a Word
+/// and an OpenDocument file. The import of that file lands it back in the
+/// text as a tab character.
+#[test]
+fn a_tab_of_the_text_survives_a_word_and_an_opendocument_file() {
+    for format in [Text::Word, Text::OpenDocument] {
+        let mut state = signed_in();
+        let block = *state.root_blocks().first().expect("a paragraph");
+        let _ = state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+            text: "Name\tDate".to_owned(),
+        });
+        let mut store = Store::default();
+        let (bytes, _) = export(&mut store, &mut state, format, &TimeZone::UTC);
+        let (back, _) = import(&mut store, format, bytes, &TimeZone::UTC);
+        let texts: Vec<String> = back
+            .root_blocks()
+            .iter()
+            .filter_map(|id| back.text_of(id))
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == "Name\tDate"),
+            "{format:?}: {texts:?}"
+        );
+    }
+}
+
+/// `PROSE-FEAT-349` to `PROSE-FEAT-353`: the tab stops of a paragraph leave
+/// in a Word and an OpenDocument file. The import of that file lands each
+/// one back, with its alignment and its leader.
+#[test]
+fn the_tab_stops_of_a_paragraph_survive_a_word_and_an_opendocument_file() {
+    use crate::message::{TabAlignment, TabLeader, TabStop};
+    let stops = [
+        TabStop {
+            position: ambre_core::PrintLength::<ambre_core::Pt>::new(72.0),
+            alignment: TabAlignment::Center,
+            leader: TabLeader::None,
+        },
+        TabStop {
+            position: ambre_core::PrintLength::<ambre_core::Pt>::new(432.0),
+            alignment: TabAlignment::Right,
+            leader: TabLeader::Dotted,
+        },
+    ];
+    for format in [Text::Word, Text::OpenDocument] {
+        let mut state = signed_in();
+        let block = *state.root_blocks().first().expect("a paragraph");
+        let _ = state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+            text: "Chapter\t1".to_owned(),
+        });
+        for stop in stops {
+            let _ = state.handle_command(ProseCommand::SetTabStop {
+                block_id: block,
+                from: None,
+                to: Some(stop),
+            });
+        }
+        let mut store = Store::default();
+        let (bytes, _) = export(&mut store, &mut state, format, &TimeZone::UTC);
+        let (back, _) = import(&mut store, format, bytes, &TimeZone::UTC);
+        let landed: Vec<Vec<TabStop>> = back
+            .root_blocks()
+            .iter()
+            .map(|id| back.tab_stops_of(id))
+            .filter(|found| !found.is_empty())
+            .collect();
+        assert_eq!(landed, vec![stops.to_vec()], "{format:?}");
+    }
+}

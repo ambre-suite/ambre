@@ -17,6 +17,7 @@ pub use super::marked::{MarkedSpan, marked_text};
 use crate::logic::document;
 use crate::logic::layout::fonts;
 use crate::logic::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
+use crate::logic::layout::tabs;
 use crate::message::{Align, DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
 use ambre_bus::app::grid::Row;
 use ambre_core::{Byte, Weight, char_to_byte};
@@ -605,6 +606,9 @@ pub fn shape_draft(
 }
 
 /// `text` comes with the spans of it that carry a mark (`PROSE-UI-207`).
+///
+/// A paragraph that holds a tab is shaped again until each tab ends on its
+/// stop (`PROSE-FEAT-340`).
 fn build(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<ParleyBrush>,
@@ -613,6 +617,43 @@ fn build(
     family: BundledFamily,
     line_height: LineHeight,
     width: Option<Px<Doc>>,
+) -> Layout<ParleyBrush> {
+    let first_box = if width.is_some() {
+        style.indent_first.max(Px::<Doc>::ZERO)
+    } else {
+        Px::<Doc>::ZERO
+    };
+    let stops = tabs::LaidStop::of(&style.tab_stops, style.indent_left);
+    let mut layout = tabs::shape(text, first_box, &stops, &mut |text, tabbed| {
+        build_once(
+            font_cx,
+            layout_cx,
+            (text, marks),
+            style,
+            family,
+            line_height,
+            width,
+            tabbed,
+        )
+    });
+    layout.align(alignment_of(style.align), AlignmentOptions::default());
+    layout
+}
+
+/// One shaping of `text`, broken to `width` and not yet aligned.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the seven inputs of one shaping, each a different concern of the paragraph"
+)]
+fn build_once(
+    font_cx: &mut FontContext,
+    layout_cx: &mut LayoutContext<ParleyBrush>,
+    (text, marks): (&str, &[MarkedSpan]),
+    style: &EffectiveStyle,
+    family: BundledFamily,
+    line_height: LineHeight,
+    width: Option<Px<Doc>>,
+    tabbed: &tabs::Tabbed<'_>,
 ) -> Layout<ParleyBrush> {
     let mut builder = ambre_draw::text_builder(layout_cx, font_cx, text, family);
     builder.push_default(StyleProperty::FontSize(style.font_size.get()));
@@ -665,9 +706,18 @@ fn build(
             height: 0.0,
         });
     }
+    // Each tab, shaped as a space, takes the spacing that carries it to its
+    // stop (`PROSE-FEAT-340`).
+    for (&at, &spacing) in tabbed.tabs.iter().zip(tabbed.spacing) {
+        if spacing != Px::<Doc>::ZERO {
+            builder.push(
+                StyleProperty::LetterSpacing(spacing.get()),
+                Span::<Byte>::new(at, at + Len::<Byte>::ONE),
+            );
+        }
+    }
     let mut layout: Layout<ParleyBrush> = builder.build();
     layout.break_all_lines(width.map(Px::<Doc>::get));
-    layout.align(alignment_of(style.align), AlignmentOptions::default());
     layout
 }
 
@@ -708,7 +758,7 @@ fn run_metrics(run: &ParleyRunData) -> TextMetrics {
 
 /// Whether a character belongs to a right-to-left script. Such text is
 /// reordered across the whole paragraph, so it is never shaped in part.
-fn right_to_left(c: char) -> bool {
+pub(super) fn right_to_left(c: char) -> bool {
     matches!(
         u32::from(c),
         0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x1_0800..=0x1_0FFF | 0x1_E800..=0x1_EFFF

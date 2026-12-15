@@ -8,6 +8,7 @@ fn paragraph(text: &str) -> IrBlock {
             text: text.to_owned(),
             ..IrRun::default()
         }],
+        tabs: Vec::new(),
     }
 }
 

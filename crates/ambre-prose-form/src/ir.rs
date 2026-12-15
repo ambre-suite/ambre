@@ -1,7 +1,7 @@
 //! The tree a reader builds and a writer walks: each block, the threads
 //! and changes it points at, and the pictures it holds.
 
-use crate::{CodeLang, FootnoteCall, IrRun, StoredLevel, SuggestionKind, TodoMark};
+use crate::{CodeLang, FootnoteCall, IrRun, StoredLevel, SuggestionKind, TabStop, TodoMark};
 use ambre_core::index::Axis;
 use ambre_core::{Authored, DisplayName, Instant, Ordinal, Payload, Validated};
 use serde::{Deserialize, Serialize};
@@ -255,6 +255,9 @@ pub enum IrBlock {
         /// spacing of its own.
         styled: OwnStyle,
         runs: Vec<IrRun>,
+        /// The tab stops of the paragraph, by position
+        /// (`features/ambre-spec-prose-tabs.md section 3`).
+        tabs: Vec<TabStop>,
     },
     /// The level is the stored one, unclamped (`PROSE-FEAT-091`).
     Heading {
@@ -287,10 +290,11 @@ impl std::fmt::Debug for IrBlock {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use ambre_core::Redacted;
         match self {
-            Self::Paragraph { styled, runs } => f
+            Self::Paragraph { styled, runs, tabs } => f
                 .debug_struct("Paragraph")
                 .field("styled", styled)
                 .field("runs", runs)
+                .field("tabs", tabs)
                 .finish(),
             Self::Heading { level, runs } => f
                 .debug_struct("Heading")

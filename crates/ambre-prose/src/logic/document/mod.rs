@@ -42,6 +42,8 @@ pub mod style;
 pub mod suggest;
 /// The column widths and the merged regions of a table.
 mod table;
+/// The tab stops of a block, one entry per stop.
+mod tabs;
 /// The entries of a table of contents, read off the headings and a layout.
 pub mod toc;
 /// The block reads, the nesting rules and the construction of blocks.
@@ -55,8 +57,8 @@ pub mod xref;
 pub(crate) use ambre_crdt::{FieldValues, Fields};
 pub use ambre_prose_form::StoredLevel;
 
-pub use anchors::CARRIER;
 pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
+pub use anchors::{CARRIER, body_keeps};
 pub use band::{Band, Bands, read_bands};
 pub(crate) use band::{BandAlign, is_aside, is_band, is_note};
 #[cfg(any(test, feature = "fixtures"))]
@@ -85,6 +87,8 @@ pub use table::DEFAULT_COLUMN_WIDTH;
 #[cfg(test)]
 pub(crate) use table::merged_read;
 pub(crate) use table::{Region, col_widths, col_widths_read, regions};
+pub(crate) use tabs::write_tab_stop;
+pub use tabs::{MAX_TAB_POSITION, read_tab_stops};
 #[cfg(test)]
 pub(crate) use tree::is_hidden;
 pub use tree::{BlockRef, block_type_of, style_of};

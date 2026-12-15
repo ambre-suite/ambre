@@ -108,15 +108,18 @@ impl Shape {
 ///
 /// A list is recorded and not entered: a table's column widths is the one
 /// the schema holds, and its entries are numbers alone. The tree and the rich
-/// text have their own readers below. A key naming a block, as a table's
-/// region map does, or an annotation's identity, collapses to [`ANY`].
+/// text have their own readers below. Three keys collapse to [`ANY`]. One
+/// names a block, as a table's region map does. One names an annotation,
+/// and one is the position a tab stop is keyed by.
 fn walk_map(prefix: &str, value: &LoroValue, shape: &mut Shape) {
     let LoroValue::Map(entries) = value else {
         return;
     };
     for (key, child) in entries.iter() {
-        let names_one =
-            TreeID::try_from(key.as_str()).is_ok() || ambre_core::Uuid::parse_str(key).is_ok();
+        // A tab stop is keyed by its position, so its key is a value.
+        let names_one = TreeID::try_from(key.as_str()).is_ok()
+            || ambre_core::Uuid::parse_str(key).is_ok()
+            || (prefix.ends_with("/tb") && key.parse::<i64>().is_ok());
         let key = if names_one {
             ANY.to_owned()
         } else {
@@ -419,6 +422,16 @@ pub(super) fn document_of_every_key() -> ProseState {
             keep_with_next: Some(crate::message::KeepWithNext::WithNext),
         },
     });
+    // Version 3: a tab stop, one entry of the mergeable stop map.
+    state.handle_command(ProseCommand::SetTabStop {
+        block_id: root,
+        from: None,
+        to: Some(crate::message::TabStop {
+            position: PrintLength::<Pt>::new(35.4),
+            alignment: crate::message::TabAlignment::Decimal,
+            leader: crate::message::TabLeader::Dotted,
+        }),
+    });
     // Seed leaves the heading font absent, so only a pick writes the key.
     state.handle_command(ProseCommand::SetDefaultFont {
         font: crate::message::DefaultFont::Heading(Some(ambre_core::FontFamily::Serif)),
@@ -708,6 +721,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 1_i64);
+            doc.commit();
+            doc
+        }
+        // Version 2: a document with no tab stop. The step to 3 rewrites
+        // nothing but the register.
+        2 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64);
             doc.commit();
             doc
         }

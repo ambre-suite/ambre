@@ -396,6 +396,7 @@ impl ProseState {
             && let ImportOp::Block {
                 init: BlockInit::Paragraph,
                 runs,
+                tabs,
                 ..
             } = op
             && !last.contains_key(&parent)
@@ -411,15 +412,23 @@ impl ProseState {
             ) {
                 return Err(Self::err_write(e));
             }
+            if let Err(e) = self.write_tab_stops(&first, tabs) {
+                return Err(Self::err_write(e));
+            }
             last.insert(parent, first);
             minted.push(Some(first));
             return Ok(());
         }
         let after = last.get(&parent).copied();
         let id = match op {
-            ImportOp::Block { init, runs, .. } => {
+            ImportOp::Block {
+                init, runs, tabs, ..
+            } => {
                 let id = self.mint_placed(parent_id, after, init.block_type())?;
                 if let Err(e) = self.write_init(&id, init) {
+                    return Err(Self::err_write(e));
+                }
+                if let Err(e) = self.write_tab_stops(&id, tabs) {
                     return Err(Self::err_write(e));
                 }
                 // A file that replaces the empty paragraph gives each of its
@@ -525,6 +534,27 @@ impl ProseState {
             if annots.get(&key).is_some() {
                 annots.delete(&key)?;
             }
+        }
+        Ok(())
+    }
+}
+
+impl ProseState {
+    /// Write the stops an imported block carries (`PROSE-FEAT-353`).
+    fn write_tab_stops(
+        &self,
+        id: &TreeID,
+        tabs: &[crate::message::TabStop],
+    ) -> Result<(), document::WriteError> {
+        if tabs.is_empty() {
+            return Ok(());
+        }
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        for &stop in tabs {
+            document::write_tab_stop(&node, None, Some(stop))?;
         }
         Ok(())
     }

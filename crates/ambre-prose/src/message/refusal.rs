@@ -203,6 +203,10 @@ pub enum ProseRefusal {
     /// store never receives one.
     #[error("a paragraph length must be a finite number")]
     NonFiniteLength,
+    /// A tab stop outside the column, or one past the 64 a paragraph holds
+    /// (`PROSE-FEAT-356`).
+    #[error("a tab stop sits inside the column, and a paragraph holds 64 at most")]
+    TabStopRefused,
     /// A page length that is not a finite positive number, or margins that
     /// leave no content box (`PROSE-144`).
     #[error("the page format leaves no room for text")]
@@ -263,6 +267,7 @@ impl fmt::Debug for ProseRefusal {
             Self::NotWhileSuggesting => f.write_str("NotWhileSuggesting"),
             Self::NoCrossRef => f.write_str("NoCrossRef"),
             Self::NonFiniteLength => f.write_str("NonFiniteLength"),
+            Self::TabStopRefused => f.write_str("TabStopRefused"),
             Self::PageWithoutContent => f.write_str("PageWithoutContent"),
             Self::NotAPicture(block) => tuple!("NotAPicture", block),
             Self::PictureWithoutArea => f.write_str("PictureWithoutArea"),

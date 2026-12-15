@@ -33,7 +33,9 @@ pub mod word_write;
 pub mod zone;
 
 pub use ambre_docx::WordConstruct;
-pub use ambre_docx::model::{ImageBytes, ImageFormat};
+pub use ambre_docx::model::{
+    ImageBytes, ImageFormat, MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop,
+};
 pub use bytes::{FormBytes, FormDecodeError, decode, encode};
 pub use ir::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrImage, IrImageAlign, IrImageBytes,
