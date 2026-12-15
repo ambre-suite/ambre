@@ -8676,6 +8676,8 @@ body {
     border: 1px solid var(--border);
     border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface-2);
+    /* A flex item is no list item, so the list counts its words itself. */
+    counter-reset: word;
 }
 
 .ambre-recovery-words li {
@@ -8683,10 +8685,11 @@ body {
     gap: var(--space-4);
     align-items: baseline;
     font: 500 var(--font-body)/1.7 ui-monospace, monospace;
+    counter-increment: word;
 }
 
 .ambre-recovery-words li::before {
-    content: counter(list-item);
+    content: counter(word);
     width: 2ch;
     text-align: right;
     color: var(--text-dim);
@@ -8827,11 +8830,16 @@ body {
         padding: var(--space-6);
     }
 
+    /* Centred by the translate of `.ambre-dialog`: an auto margin would
+       shift it, and a short window scrolls it inside its own box
+       (`CHROME-596`). */
     .ambre-dialog.ambre-words-dialog {
         width: 600px;
         max-width: calc(100vw - 32px);
         min-height: 0;
-        margin: auto;
+        max-height: calc(100dvh - 40px);
+        overflow: auto;
+        margin: 0;
         padding: var(--space-12) var(--space-14);
         border-radius: calc(var(--radius-lg) + var(--space-1));
     }
