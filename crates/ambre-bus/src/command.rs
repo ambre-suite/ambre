@@ -29,8 +29,9 @@ use crate::{
     SnapshotPurpose, SnapshotVerdict,
 };
 
-/// Command sent from the Logic thread to the Sync thread.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Command sent from the Logic thread to the Sync thread. Its `Debug` is
+/// written once, out of line, in `command_debug`.
+#[derive(Clone, Serialize, Deserialize)]
 pub enum SyncCommand {
     // -- Service plane (relayed request/response) ------------------------------
     /// A [`RestCommand`] service operation forwarded from the Logic thread. The

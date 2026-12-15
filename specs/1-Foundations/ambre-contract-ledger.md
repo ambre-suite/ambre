@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5972 rows: 5542 shipped, of which 21 loose. 430 unbuilt.**
+**5974 rows: 5545 shipped, of which 21 loose. 429 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2248 | 612 | 1025 | 936 | 700 | 5521 |
+| `verified` | 2248 | 615 | 1025 | 936 | 700 | 5524 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 143 | 62 | 34 | 23 | 168 | 430 |
+| `unimplemented` | 143 | 61 | 34 | 23 | 168 | 429 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -85,7 +85,7 @@
 | `ambre-spec-user-settings.md` | 65 | 65 | 65 |  |  |
 | `ambre-spec-zero-knowledge.md` | 61 | 60 | 59 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
-| `ambre-spec-trame-schema.md` | 22 | 22 | 22 |  |  |
+| `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
 | `ambre-spec-trame-cell-editing.md` | 48 | 34 | 34 |  | 14 |
 | `ambre-spec-trame-cell-merges.md` | 45 | 43 | 43 |  | 2 |
@@ -101,7 +101,7 @@
 | `ambre-spec-trame-headers.md` | 13 | 12 | 12 |  | 1 |
 | `ambre-spec-trame-import-export.md` | 81 | 76 | 76 |  | 5 |
 | `ambre-spec-trame-named-ranges.md` | 10 | 10 | 10 |  |  |
-| `ambre-spec-trame-number-formats.md` | 22 | 20 | 20 |  | 2 |
+| `ambre-spec-trame-number-formats.md` | 22 | 21 | 21 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 19 | 19 | 19 |  |  |
 | `ambre-spec-trame-resize.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 43 | 43 | 43 |  |  |
@@ -359,7 +359,7 @@
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308 |
-| `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335 |
+| `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340 |
 | `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213 |
 | `ambre-spec-trame-shared-filter.md` | TRAME-256..257; TRAME-FEAT-002..009,014..016,025..027,029..046; TRAME-UI-008,154,173 |
 | `ambre-spec-trame-sheets.md` | TRAME-022,070..079,159..165,232,234..236,241; TRAME-UI-207 |

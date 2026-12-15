@@ -60,6 +60,7 @@ fn trame_style(style: &CellStyle) -> TrameStyle {
             decimals,
             borders: style.borders,
             grouping,
+            currency: None,
         },
     }
 }
