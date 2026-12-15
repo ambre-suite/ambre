@@ -142,6 +142,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .live .ring .avatar:first-child{margin-left:0}
 .item.on .live .ring .avatar{border-color:var(--surface)}
 .live .ph{color:var(--ok)}
+.live .more{flex:none;padding:1px 5px;border-radius:99px;color:var(--muted);font-size:10.5px;font-weight:600;background:var(--sunken)}
 .live-sub{display:flex;align-items:center;gap:6px;margin:0 0 3px 32px;font-size:12px;color:var(--ok);font-weight:600}
 .live-sub .t{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
 
@@ -626,7 +627,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
         <tr><td>Create or join a space</td><td>The last row of the switcher opens one dialog with both paths, create on top, join below: no tab hides one of them. Create takes a name and a mark: initials drawn from the name (editable, two letters) on a colour of the switcher palette. A blank name keeps “Create” off (<code>MURMURE-583</code>). The new space opens selected, with no channel, and offers “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Join takes the invite link the owner sent; the mark of the inviter's key it carries shows before the join (<code>SYNC-236</code>). A cut link and a link that no longer opens a space each say what to do next.</td></tr>
         <tr><td>Space switcher on phone</td><td>The channel list, home of the stack, takes the space as its title: mark, name, chevron. A tap opens a bottom sheet with the spaces and “Create or join a space”, within reach of the thumb. Create or join stacks as a full page, with back. No space control in a channel: the stack already says where you are.</td></tr>
         <tr><td>Collapsible categories</td><td>Each sidebar group folds: categories, Private, Direct messages, To join. Folded, it keeps the open channel, a channel with a call and the channels that mention you visible; the other unread channels sum up as a dot and a count. The fold state follows the account (Murmure settings), never the space catalogue.</td></tr>
-        <tr><td>Live call in the sidebar</td><td>A channel with a call shows a green phone and a participant count, with no names; only the shown channel adds the participants' avatars (<code>ZK-024</code>). Under it, the timer and “Join”. Join in one click, with no permanent room.</td></tr>
+        <tr><td>Live call in the sidebar</td><td>A channel with a call shows a green phone and a participant count, with no names; only the shown channel adds the participants' avatars, four at most in their order of arrival, then “+N” for the others (<code>ZK-024</code>). Under it, the timer and “Join”. Join in one click, with no permanent room.</td></tr>
         <tr><td>Space controls</td><td>The “+” of each category head and of To join shows on hover, under the focus, and always with no hover; it opens the form that creates a public channel under the head. The switcher offers its owner “Invite people” after the spaces, which opens the invite form under the switcher. The foot of a sidebar with channels holds no control (<code>MURMURE-847</code>, <code>MURMURE-848</code>).</td></tr>
         <tr><td>Sidebar fold</td><td>Over the phone width, a “‹” above the switcher folds the sidebar to a strip that keeps “›” alone. A phone lays out none. The fold follows the account (<code>MURMURE-161</code>, <code>MURMURE-844</code>).</td></tr>
         <tr><td>Call devices</td><td>A chevron beside mute and one beside the camera, in the header pill and in the bubble, open the device panel: microphone and speaker. The header has no other device control. Settings, from the avatar menu, holds the same two choices (<code>MURMURE-845</code>, <code>MURMURE-846</code>).</td></tr>
@@ -776,6 +777,13 @@ function dmGroup(){
     {h:`<button class="item">${av("lea","").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Léa Martin</button>`},
     {h:`<button class="item unread">${av("tom").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Tom Leroy<span class="count">1</span></button>`,unread:true}]);
 }
+/* MURMURE-690: the entry of the channel shown draws at most four faces, in their order of
+   arrival, then "+N" for the others, so a crowded call keeps every count of the sidebar in view */
+function ring(){
+  const all=[...(S.count==="20"?ROSTER20:["lea","kar","ine"]),...(inCall()?["me"]:[])];
+  const more=all.length-4;
+  return `<span class="ring">${all.slice(0,4).map(p=>av(p)).join("")}</span>${more>0?`<span class="more" aria-label="${more} more in the call">+${more}</span>`:""}`;
+}
 function sidebar(phone=false){
   const live=inCall()||true;
   const sp=SPACES[S.cur];
@@ -802,7 +810,7 @@ function sidebar(phone=false){
       ${quick}
       ${grp("prod","Product",[
         {h:`<button class="item">${ic("hash")}general</button>`},
-        {h:`<button class="item ${!away()?"on":""}">${ic("hash")}design${live?`<span class="live">${ic("phone","i ph")}<span class="ring">${av("lea")}${av("kar")}${av("ine")}${inCall()?av("me"):""}</span></span>`:""}</button>`
+        {h:`<button class="item ${!away()?"on":""}">${ic("hash")}design${live?`<span class="live">${ic("phone","i ph")}${ring()}</span>`:""}</button>`
           +(live&&!inCall()?`<div class="live-sub">Call in progress <span class="t">${fmt(S.tick)}</span></div>`:""),keep:true},
         {h:`<button class="item unread">${ic("hash")}roadmap<span class="count">4</span></button>`,unread:true},
         {h:`<button class="item">${ic("forum")}ideas</button>`}])}
