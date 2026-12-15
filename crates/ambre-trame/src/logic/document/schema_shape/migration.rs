@@ -160,6 +160,36 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
                 ..StyleRecord::default()
             })
             .expect("encodes");
+            // No currency byte and no grouping byte either.
+            record.truncate(record.len() - 2);
+            doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &sheet).as_str())
+                .insert(key, record)
+                .expect("a style");
+            doc.commit();
+            doc
+        }
+        // Version 10: one currency cell under a style record with no
+        // currency byte, in an `en-GB` workbook. The step to 11 writes the
+        // code of the pound into it (`TRAME-339`).
+        10 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let key = "0000000000000001_00000000:0000000000000001_00000001";
+            let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+            let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 10_i64);
+            let _ = meta.insert(ambre_core::schema::MetaKey::Locale.as_str(), "en-GB");
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert(key, "1234.5")
+                .expect("a cell");
+            let mut record = postcard::to_allocvec(&StyleRecord {
+                style: CellStyle {
+                    format: CellFormat::Currency,
+                    ..CellStyle::default()
+                },
+                ..StyleRecord::default()
+            })
+            .expect("encodes");
             record.pop();
             doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &sheet).as_str())
                 .insert(key, record)

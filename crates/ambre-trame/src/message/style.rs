@@ -353,10 +353,14 @@ pub struct CellStyle {
     /// thread from the selection-level [`StylePatch::border`] edit.
     pub borders: Borders,
     /// Whether the number groups its whole part. `None` = the family default
-    /// ([`CellFormat::default_grouping`]). The last field, so a record that
-    /// lacks it is the record of the same style without its last byte
-    /// (`TRAME-334`).
+    /// ([`CellFormat::default_grouping`]). A record of schema version 9 lacks
+    /// it and the currency below (`TRAME-334`).
     pub grouping: Option<Grouping>,
+    /// The ISO 4217 code of the currency a Currency cell shows, kept when the
+    /// format is set (`TRAME-338`). `None` = the currency of the workbook's
+    /// locale. The last field, so a record of schema version 10 is the record
+    /// of the same style without its last byte (`TRAME-339`).
+    pub currency: Option<ambre_core::Validated<ambre_client_core::CurrencyCode>>,
 }
 
 impl CellStyle {

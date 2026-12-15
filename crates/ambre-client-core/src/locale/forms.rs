@@ -71,27 +71,6 @@ impl DocumentLocale {
             .is_some_and(|region| LETTER_REGIONS.contains(&region.as_str()))
     }
 
-    /// The currency symbol of this locale, as CLDR names it: the currency
-    /// its region tenders. A tag with no known region takes the euro
-    /// (`CHROME-381`).
-    #[must_use]
-    pub fn currency_symbol(&self) -> &'static str {
-        self.0
-            .as_ref()
-            .and_then(region_subtag)
-            .and_then(|region| {
-                let place = table::CURRENCY_REGIONS
-                    .as_bytes()
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .position(|code| code.as_slice() == region.as_bytes())?;
-                let symbol = usize::from(*table::CURRENCY_OF.get(place)?);
-                table::CURRENCY_SYMBOLS.split_terminator('|').nth(symbol)
-            })
-            .unwrap_or(EURO)
-    }
-
     /// The system a length of this locale reads in: inches in a region CLDR
     /// measures in US units, centimetres in any other. A tag with no region,
     /// or no language, reads the metric system, the SI one.
@@ -696,7 +675,7 @@ pub enum MeasureSystem {
 
 /// The region subtag of `tag`, lowercased: `ca` for `fr-CA`. A script
 /// subtag of four letters is skipped, and a subtag past it is no region.
-fn region_subtag(tag: &Validated<LangTag>) -> Option<String> {
+pub(super) fn region_subtag(tag: &Validated<LangTag>) -> Option<String> {
     tag.as_str()
         .split('-')
         .skip(1)
