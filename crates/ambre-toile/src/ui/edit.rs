@@ -64,6 +64,15 @@ impl EditTarget {
     }
 }
 
+/// Whether a pin changed the size the editor lays its buffer out at.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Repin {
+    /// The size was already the one pinned: the layout stands.
+    Same,
+    /// The size changed: the buffer needs a new layout.
+    Changed,
+}
+
 /// An in-progress inline edit of one sticky / text element, or of one connector
 /// caption.
 pub struct InlineEditor {
@@ -167,6 +176,23 @@ impl InlineEditor {
     /// The pinned style the editor applies, for tests.
     pub fn style(&self) -> &TextEditorStyle {
         self.core.style()
+    }
+
+    /// Pin the body size the board would draw the buffer at (`TOILE-UI-449`).
+    /// A note with an automatic size shrinks as its body grows, so the size
+    /// under edit follows the buffer, frame by frame. Applied at the next
+    /// [`flush`](Self::flush), which the caller runs again on `Changed`.
+    pub fn pin_base_size(&mut self, size: Px<ambre_core::Doc>) -> Repin {
+        if self.core.style().base_size == size {
+            return Repin::Same;
+        }
+        self.core.set_base_size(size);
+        Repin::Changed
+    }
+
+    /// The buffer as it stands, IME preedit excluded.
+    pub fn text(&self) -> String {
+        self.core.text()
     }
 
     /// Inner padding in screen pixels at the given zoom: the walk's board-unit

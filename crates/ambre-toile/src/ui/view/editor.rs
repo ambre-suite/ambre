@@ -493,12 +493,16 @@ impl ToileView {
     pub(super) fn drive_editor<S: ambre_draw::DrawSurface>(
         &mut self,
         surface: &mut S,
-        font_cx: &mut FontContext,
+        walk: BoardWalk<'_>,
     ) {
         self.caret_drawn = None;
         let Some(target) = self.editor.as_ref().map(|ed| ed.target().clone()) else {
             return;
         };
+        let BoardWalk {
+            font_cx,
+            text_cache,
+        } = walk;
         // Resolve the edited target's screen geometry (may have scrolled out).
         let geom = self.edit_target_geometry();
 
@@ -510,11 +514,42 @@ impl ToileView {
                 // type here" (`toile-text-editing`). `editor.is_some()` keeps the
                 // overlay redrawing every frame, so the toggle animates.
                 let caret_on = (self.frame_now.since_epoch() / CARET_BLINK_PERIOD) as i64 % 2 == 0;
-                // The guard above found an editor, and nothing since closed it.
-                let Some(ed) = self.editor.as_mut() else {
-                    return;
-                };
-                ed.flush(font_cx, wrap_w, zoom);
+                // A note body takes the size the board would draw its
+                // buffer at, once this frame's keys are in (`TOILE-UI-449`).
+                // A new size lays the buffer out once more, through the same
+                // flush, so the frame shows the body at its fitted size.
+                // The guard above found an editor, and nothing since closed
+                // it. The second pass pins the size it found, so it ends.
+                loop {
+                    let Some(ed) = self.editor.as_mut() else {
+                        return;
+                    };
+                    ed.flush(font_cx, wrap_w, zoom);
+                    let fitted = target
+                        .element()
+                        .and_then(|id| self.find_element(id))
+                        .and_then(|e| {
+                            let host = super::walk::TextHost::of(e.kind)?;
+                            let text = self.editor.as_ref()?.text();
+                            Some(super::walk::fitted_body_size(
+                                BoardWalk {
+                                    font_cx: &mut *font_cx,
+                                    text_cache: &mut *text_cache,
+                                },
+                                &text,
+                                host,
+                                &e.style,
+                                e.bounds,
+                            ))
+                        });
+                    let repin = match (fitted, self.editor.as_mut()) {
+                        (Some(size), Some(ed)) => ed.pin_base_size(size),
+                        _ => crate::ui::edit::Repin::Same,
+                    };
+                    if repin == crate::ui::edit::Repin::Same {
+                        break;
+                    }
+                }
                 // A label drops to the middle of its box as the board draws
                 // it, and the drop follows the lines typed (`TOILE-UI-443`).
                 let host = target

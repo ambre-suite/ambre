@@ -40,6 +40,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-394` | `POST` | A tool armed by a key MUST apply to the next press on the board, however soon that press comes. | this spec section 3 | `ambre_belt::toile::tests::a_tool_key_arms_the_press_that_follows_it` -- the key and a drag dispatched in one task, so no frame runs between them, and the drag draws a rectangle | none | verified |
 | `TOILE-UI-408` | `POST` | A palette button MUST arm the tool it names. | this spec section 2 | `ambre_toile::tests::chrome_ui::tool_palette_click_switches_active_tool` -- wasm tier: a click on the Pen button writes the Pen tool into the active-tool signal the canvas view reads | none | verified |
 | `TOILE-UI-409` | `FAIL` | Given a command id that names no tool, the palette MUST NOT arm a tool. | this spec section 2 | `ambre_toile::ui::palette::tests::tool_for_command_rejects_non_tool_ids` -- the Find opener and an unknown id each resolve to no tool | none | verified |
+| `TOILE-UI-450` | `POST` | A press on the Note of the creation bar MUST show its swatches above the bar, where the board leaves them room. | this spec section 2; `ambre-spec-shell.md` (`CHROME-294`) | `ambre_toile::tests::chrome_ui::the_note_swatches_open_above_the_creation_bar` -- wasm tier, under the shell stylesheet and the theme tokens, the swatches end above the Note button | none | verified |
 
 ### 1.3 Drag on the board
 
@@ -94,7 +95,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 36 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 37 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.

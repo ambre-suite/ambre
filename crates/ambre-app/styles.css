@@ -948,6 +948,18 @@ body {
     display: none;
 }
 
+/* The note swatches open above the creation bar, as its menus do. The bar
+   sits at the bottom of the board, so swatches below it fall under the
+   status bar, out of sight (`TOILE-UI-450`). */
+.ambre-creation-bar .ambre-color-popover {
+    top: auto;
+    bottom: calc(100% + var(--space-5));
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 0;
+    z-index: 61;
+}
+
 .ambre-creation-menu-list .ambre-menu-item {
     white-space: nowrap;
 }

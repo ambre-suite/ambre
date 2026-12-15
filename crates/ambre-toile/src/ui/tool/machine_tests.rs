@@ -1357,3 +1357,23 @@ fn selection_bounds_skips_a_locked_element() {
     .expect("box");
     assert_eq!(both, Rect::new(40.0, 0.0, 50.0, 10.0));
 }
+
+/// `TOILE-UI-446`, the committing half: the pen fixes no stroke colour, so
+/// each screen paints the stroke in the ink of the ground it shows.
+#[test]
+fn the_pen_commits_a_stroke_with_no_colour_of_its_own() {
+    let mut m = ToolMachine::new();
+    m.set_tool(Tool::Draw);
+    let disp = empty_display();
+    let cam = cam();
+    let p0 = Point::new(0.0, 0.0);
+    m.pointer_down(p0, to_screen(&cam, p0), &[], &disp, &cam, None);
+    m.pointer_move(Point::new(10.0, 5.0));
+    match m.pointer_up(Point::new(30.0, 5.0), &disp) {
+        ToolOutcome::Command(ToileCommand::CommitStroke { style, .. }) => {
+            assert_eq!(style.stroke, None, "the ink follows the ground");
+            assert!(style.stroke_w.get() >= 2.0, "the line keeps its weight");
+        }
+        other => panic!("expected CommitStroke, got {other:?}"),
+    }
+}

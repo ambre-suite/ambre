@@ -27,6 +27,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-259` | `INV` | A stroke of one sample MUST smooth to exactly that point. | this spec section 3 | `ambre_toile::logic::stroke::tests::empty_and_single_point` -- its second half smooths one sample and compares the output against that point, so neither a dropped nor a moved point passes | none | verified |
 | `TOILE-268` | `INV` | A stored pressure outside 0 to 1 MUST read as the nearest bound, and an unreadable one as full pressure, so the stroke still draws. | this spec section 3 | `ambre_toile::logic::state::derive::tests::an_out_of_range_pressure_reads_clamped` -- it writes three samples with the pressures 2.0, -0.5 and NaN past the commands, then reads a drawn stroke and no undecodable notice | none | verified |
 | `TOILE-297` | `OBS` | A stroke drawn with a pressure-sensitive pen MUST vary its painted width with the pressure each sample records. | this spec section 3; section 6 | not built | unbuilt -- lands with the `Pressure-sensitive strokes` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TOILE-UI-446` | `OBS` | A stroke with no colour of its own MUST paint in the ink that contrasts with the ground it lies on, in each theme and on each ground. | this spec section 3; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::tool::machine::tests::the_pen_commits_a_stroke_with_no_colour_of_its_own` -- the commit carries no colour; `ambre_toile::ui::render::tests::a_stroke_with_no_colour_reads_on_every_ground_in_both_themes` -- the stroked path against the theme ground, white and ink, in each theme, at 4.5 to 1 or more | none | verified |
 
 ### 1.2 Draw a stroke
 
@@ -46,11 +47,11 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none of its own: the samples enter the document and leave as bytes the Sync worker
   seals (`ZK-001`). What streams during the gesture is an ephemeral, sealed the same way
   (`ZK-005`).
-* **Verification.** 13 `verified`, 1 `unimplemented`. What holds is the committed stroke and the
-  stroke in flight. The tests read the samples, the box a stroke spans, the minimum area of a dot,
-  and the abandoned gesture that commits nothing. One test reads a stored pressure out of range that
-  still draws (`TOILE-268`). The view test reads the live stroke each frame offers to the other
-  peers (`TOILE-106`).
+* **Verification.** 14 `verified`, 1 `unimplemented`. What holds is the committed stroke and the
+  stroke in flight, and its ink on each ground (`TOILE-UI-446`). The tests read the samples, the box
+  a stroke spans, the minimum area of a dot, and the abandoned gesture that commits nothing. Others
+  read a stored pressure out of range that still draws (`TOILE-268`) and the live stroke the peers
+  get (`TOILE-106`).
 
 ---
 
@@ -102,6 +103,13 @@ command for a stroke and no edit command: the commit is the whole lifecycle
 through them. It duplicates the endpoints so the first and last spans have a tangent. The result is
 handed out as a flattened outline (`TOILE-039`, `TOILE-103`, `TOILE-104`). The density comes from the
 zoom, so the same samples give a coarse curve far out and a fine one close in.
+
+**The colour of a stroke.** The pen commits a stroke with no stroke colour, and a colour the user
+picks later replaces that absence. A stroke with no colour paints in the ink of the ground it lies
+on, at paint time, on each screen (`TOILE-UI-446`). That ink is the text token of the light theme
+or of the dark theme, whichever contrasts more with the ground. One board shows a theme ground in the
+theme of each viewer, so a colour stored at commit could not contrast for both. A colour the user
+picked paints as it is.
 
 **Code:**
 

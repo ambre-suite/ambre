@@ -92,11 +92,18 @@ impl DocumentWalk for BoardWalk<'_> {
     fn walk<S: DrawSurface>(&mut self, view: &BoardView<'_>, region: Rect, surface: &mut S) {
         surface.push_clip(region);
         let nodes = &view.viewport.nodes;
+        let ink = super::ground::ground_ink(view.palette, view.viewport.ground);
         // 1. Shapes, paths, strokes and connectors, in z-order.
         for node in nodes {
             match node {
                 DisplayNode::Element(e) => {
-                    paint_element(surface, e, (view.images, view.files), view.anim.get(&e.id));
+                    paint_element(
+                        surface,
+                        e,
+                        (view.images, view.files),
+                        view.anim.get(&e.id),
+                        ink,
+                    );
                 }
                 DisplayNode::Connector(c) => paint_connector(surface, c),
             }
@@ -178,9 +185,16 @@ pub(crate) fn contrast(a: Rgba, b: Rgba) -> f64 {
 /// more with the card (`TOILE-UI-262`). The worst card, a mid grey, still
 /// reads at four to one. A note with no fill paints the dark ink.
 fn sticky_ink(card: Option<Rgba>) -> Rgba {
-    match card {
-        Some(c) if contrast(c, STICKY_INK_ON_DARK) > contrast(c, STICKY_INK) => STICKY_INK_ON_DARK,
-        _ => STICKY_INK,
+    card.map_or(STICKY_INK, |c| ink_on(c, STICKY_INK, STICKY_INK_ON_DARK))
+}
+
+/// Of the inks `dark` and `light`, the one that contrasts more with `floor`.
+/// The dark ink wins a tie.
+pub(super) fn ink_on(floor: Rgba, dark: Rgba, light: Rgba) -> Rgba {
+    if contrast(light, floor) > contrast(dark, floor) {
+        light
+    } else {
+        dark
     }
 }
 
@@ -261,11 +275,9 @@ fn hue_shade(colour: Rgba) -> Rgba {
     Rgba::from_channels(byte(r1), byte(g1), byte(b1), 0xFF)
 }
 
-/// Sticky drop-shadow colour (RGBA): a soft translucent black offset to the
-/// bottom-right so the note reads as a physical card (feedback).
-pub(crate) const STICKY_SHADOW: Rgba = Rgba::from_bits(0x0000_0033);
-/// Drop-shadow offset in world units (bottom-right).
-const STICKY_SHADOW_OFFSET: Px<Board> = Px::<Board>::new(4.0);
+/// The smallest size a note body takes, in world units: the floor of the
+/// legible range its automatic size keeps to (`TOILE-UI-263`, `TOILE-UI-448`).
+pub(crate) const STICKY_FONT_FLOOR: Px<Doc> = Px::<Doc>::new(8.0);
 
 /// The body font size (world units) for a sticky of the given bounds. It scales
 /// with the note so the text "adapts to the size of the note" (feedback). A
@@ -273,7 +285,7 @@ const STICKY_SHADOW_OFFSET: Px<Board> = Px::<Board>::new(4.0);
 /// inline editor so the in-edit size matches the committed one (`edit.rs`).
 pub(crate) fn sticky_font_size(bounds: Rect) -> Px<Doc> {
     let shorter = bounds.width().min(bounds.height()) as f32;
-    Px::<Doc>::new((shorter * 0.16).clamp(8.0, 48.0))
+    Px::<Doc>::new((shorter * 0.16).clamp(STICKY_FONT_FLOOR.get(), 48.0))
 }
 
 /// The element a body of text belongs to.
@@ -375,6 +387,24 @@ pub(crate) fn sticky_or_style_font_size(
         (TextHost::Text, _) | (TextHost::Sticky | TextHost::Shape, Some(_)) => {
             style.font.size.or_default().to_px()
         }
+    }
+}
+
+/// The look a body of `host` is laid out in, at `font_size` and wrapped at
+/// `wrap_w`. The walk and the fit of a note body share it, so the size a fit
+/// picks is the size the walk draws.
+pub(crate) fn body_look(
+    host: TextHost,
+    style: &ElementStyle,
+    font_size: Px<Doc>,
+    wrap_w: Px<Doc>,
+) -> ambre_canvas::Look<'_, Px<Doc>> {
+    ambre_canvas::Look {
+        weight: host.face_weight(style.font.weight),
+        slant: style.font.italic,
+        family: Some(style.font.face()),
+        align: host.alignment(),
+        ..ambre_canvas::Look::body(font_size, wrap_w)
     }
 }
 
@@ -555,6 +585,7 @@ fn paint_element<S: DrawSurface>(
         &StoredPictures,
     ),
     anim: Option<&AnimatedElement>,
+    ink: Rgba,
 ) {
     let transform = anim.map(anim_transform).unwrap_or(e.transform);
     let bounds = anim.map(|a| a.bounds).unwrap_or(e.bounds);
@@ -568,14 +599,14 @@ fn paint_element<S: DrawSurface>(
         DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
         DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
         DisplayGeom::Stroke(pts) => {
-            // A stroke has no fill; paint the smoothed polyline outline only.
-            if let Some(stroke) = style.stroke {
-                surface.stroke_path(
-                    &polyline_path(pts),
-                    &Brush::Solid(style_color(stroke, style.opacity)),
-                    &Stroke::new(f64::from(style.stroke_w.get().max(1.0))),
-                );
-            }
+            // A stroke has no fill; paint the smoothed polyline outline only,
+            // in the ink of the ground unless a colour was picked
+            // (`TOILE-UI-446`).
+            surface.stroke_path(
+                &polyline_path(pts),
+                &Brush::Solid(style_color(style.stroke.unwrap_or(ink), style.opacity)),
+                &Stroke::new(f64::from(style.stroke_w.get().max(1.0))),
+            );
         }
         // An image paints its stored file first, so a page carries the picture
         // at the resolution it was stored at (`TOILE-IO-100`). Its decoded
@@ -622,12 +653,15 @@ fn paint_element<S: DrawSurface>(
         // `style.corner` is 0 (Miro-style rectangle), so `roundrect_path`
         // degenerates to a plain rectangle.
         DisplayGeom::Sticky(_) => {
-            let offset = STICKY_SHADOW_OFFSET.get();
-            let shadow = bounds + ambre_draw::Vec2::new(offset, offset);
-            surface.fill_path(
-                &roundrect_path(shadow, f64::from(style.corner.get())),
-                &Brush::Solid(style_color(STICKY_SHADOW, style.opacity)),
-            );
+            // The soft shadow of the mockup, as stacked layers
+            // (`TOILE-UI-447`). A layer grown past the card rounds its corner
+            // by its growth, as a blur rounds it.
+            let corner = f64::from(style.corner.get());
+            let shade = Brush::Solid(style_color(super::note::SHADOW_LAYER, style.opacity));
+            for layer in super::note::sticky_shadow_layers(bounds) {
+                let grown = (layer.width() - bounds.width()) / 2.0;
+                surface.fill_path(&roundrect_path(layer, (corner + grown).max(0.0)), &shade);
+            }
             fill_and_stroke(
                 surface,
                 &roundrect_path(bounds, f64::from(style.corner.get())),
@@ -673,7 +707,16 @@ fn paint_text<S: DrawSurface>(
     let fill = anim.map(|a| a.fill).unwrap_or(e.style.fill);
     // A sticky's font tracks the note size unless the style carries an explicit
     // override (size > 0); a text element uses its own style size.
-    let font_size = sticky_or_style_font_size(host, &e.style, bounds);
+    let font_size = super::note::fitted_body_size(
+        BoardWalk {
+            font_cx: walk.font_cx,
+            text_cache: walk.text_cache,
+        },
+        text,
+        host,
+        &e.style,
+        bounds,
+    );
     // Body inset: the same padding the inline editor applies, so the static text
     // and the in-edit text share one origin + wrap width. The body does not jump
     // / re-wrap when entering or leaving edit.
@@ -687,13 +730,7 @@ fn paint_text<S: DrawSurface>(
     let layout = walk.text_cache.get_or_build(
         walk.font_cx,
         text,
-        ambre_canvas::Look {
-            weight: host.face_weight(e.style.font.weight),
-            slant: e.style.font.italic,
-            family: Some(e.style.font.face()),
-            align: host.alignment(),
-            ..ambre_canvas::Look::body(font_size, wrap_w)
-        },
+        body_look(host, &e.style, font_size, wrap_w),
     );
     let drop = body_drop(
         host,

@@ -4080,3 +4080,64 @@ fn a_board_opens_fitted_to_its_content_and_an_empty_one_at_75_percent() {
         "an empty board stays at 75 %"
     );
 }
+
+/// `TOILE-UI-445`: the first cull request leaves before the shell sends the
+/// open, and the Logic thread drops it. The open makes the view ask again, so
+/// the board is culled against the camera the user sees.
+#[test]
+fn the_open_of_the_board_sends_the_camera_again() {
+    let mut rig = Rig::new();
+    rig.view.update();
+    let first = rig.sent();
+    assert_eq!(
+        viewport_requests(first).len(),
+        1,
+        "the first frame asks for its window"
+    );
+    rig.view.update();
+    assert!(
+        viewport_requests(rig.sent()).is_empty(),
+        "a quiet frame asks nothing"
+    );
+    rig.view.document_opened();
+    rig.view.update();
+    let again = viewport_requests(rig.sent());
+    assert_eq!(again.len(), 1, "the open asks for the window again");
+    assert_eq!(again[0], rig.view.cam.to_bus_viewport());
+}
+
+/// `TOILE-UI-449`: the body under edit of a note shrinks as it is typed. It
+/// takes the size the committed body takes for the same text, so leaving
+/// the editor does not change the size.
+#[test]
+fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
+    let mut rig = Rig::new();
+    let mut note = sticky("a", A);
+    note.style = crate::message::ElementStyle::for_kind(ElementKind::Sticky);
+    rig.show(vec![DisplayNode::Element(note)]);
+    rig.sent();
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    rig.paint();
+    let size = |rig: &Rig| rig.view.editor.as_ref().map(|e| e.style().base_size);
+    let opened = size(&rig).expect("the editor is open");
+    let typed = " customers find the offer mostly by word of mouth, and they come back \
+                 when a friend asks them twice about it at the end of the week";
+    rig.type_text(typed);
+    rig.paint();
+    let shrunk = size(&rig).expect("the editor is still open");
+    assert!(shrunk < opened, "the body shrank: {opened:?} to {shrunk:?}");
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    let committed = crate::ui::walk::fitted_body_size(
+        crate::ui::walk::BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        &format!("hi{typed}"),
+        crate::ui::walk::TextHost::Sticky,
+        &crate::message::ElementStyle::for_kind(ElementKind::Sticky),
+        A,
+    );
+    assert_eq!(shrunk, committed, "the size the board draws");
+}

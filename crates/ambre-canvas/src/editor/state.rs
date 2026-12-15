@@ -96,6 +96,13 @@ impl TextEditor {
         self.style = style;
     }
 
+    /// Re-pin the base size alone, keeping the rest of the style. A host that
+    /// fits a body to its box sets it per frame. Applied at the next
+    /// [`flush`](Self::flush).
+    pub fn set_base_size(&mut self, size: ambre_core::Px<ambre_core::Doc>) {
+        self.style.base_size = size;
+    }
+
     /// The pinned style, for the host and for tests.
     pub fn style(&self) -> &TextEditorStyle {
         &self.style

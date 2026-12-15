@@ -162,6 +162,16 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 /// refused, so a new reach is a reviewed line here.
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     (
+        "ambre-toile",
+        "crate::ui::walk::ground",
+        "the ink of the ground a board lies on, read from the palette and the ground alone",
+    ),
+    (
+        "ambre-toile",
+        "crate::ui::walk::note",
+        "the shadow and the fitted body size of a note, in board units",
+    ),
+    (
         "ambre-prose",
         "crate::logic::layout::run",
         "the shaped runs the page lays out",
