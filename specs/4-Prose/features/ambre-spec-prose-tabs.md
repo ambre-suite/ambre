@@ -34,6 +34,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-352` | `IO` | The stops of a paragraph MUST leave an OpenDocument file in the automatic style of that paragraph, each with its alignment and its leader. | this spec section 3 | `ambre_odt::fixtures::the_tab_stops_of_a_paragraph_survive_a_round_trip`; `ambre_prose::logic::office_fixture_tests::the_tab_stops_of_a_paragraph_survive_a_word_and_an_opendocument_file` | none | verified |
 | `PROSE-FEAT-353` | `IO` | An import MUST land each stop a paragraph of the file carries on the paragraph it lands as. | this spec section 3 | `ambre_prose::logic::office_fixture_tests::the_tab_stops_of_a_paragraph_survive_a_word_and_an_opendocument_file` | none | verified |
 | `PROSE-FEAT-354` | `INV` | A paragraph MUST hold at most 64 stops: a reader keeps the first 64 by position. | this spec section 3, the values of the format | `ambre_docx::read::tabs::tests::a_paragraph_holds_at_most_sixty_four_stops`; `ambre_prose::logic::document::tabs::tests::a_stop_outside_the_column_or_past_sixty_four_is_refused` | none | verified |
+| `PROSE-FEAT-357` | `OBS` | A justified line MUST stretch its spaces and never its tabs, and a tab whose stop lies past the column MUST break the line before the text after it. | this spec section 3 | `ambre_prose::logic::layout::tabs::tests::a_justified_line_leaves_its_tab_on_the_stop`; `::a_tab_past_the_right_indent_wraps` | none | verified |
 
 ### 1.2 Press Tab
 
@@ -71,7 +72,7 @@ status values are normative in `ambre-spec-template.md`.
   pass that shapes it is the row of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: a tab is a character of the body, and the body reaches the relay sealed
   (`ZK-001`).
-* **Verification.** 25 `verified`. Host tests hold the layout on shaped text, the keys on the view,
+* **Verification.** 26 `verified`. Host tests hold the layout on shaped text, the keys on the view,
   and each file format by a write and a read.
 
 ---

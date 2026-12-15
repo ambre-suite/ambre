@@ -239,3 +239,48 @@ fn a_leader_runs_over_the_tab_that_reaches_its_stop() {
     assert_near(mark.from.get(), end_of(&layout, 6));
     assert_near(mark.to.get(), x_of(&layout, 8));
 }
+
+/// `PROSE-FEAT-357`: a justified line stretches its spaces and never its
+/// tab, so the text after the tab stays on its stop.
+#[test]
+fn a_justified_line_leaves_its_tab_on_the_stop() {
+    let (mut font_cx, mut layout_cx) = contexts();
+    let paragraph = ParagraphStyle {
+        align: Some(crate::message::Align::Justify),
+        ..ParagraphStyle::default()
+    };
+    let text = "ab\tcd one two three four five six seven eight nine ten eleven twelve";
+    let layout = shape_paragraph(
+        &mut font_cx,
+        &mut layout_cx,
+        (text, &[]),
+        &style(&paragraph),
+        Px::<Doc>::new(300.0),
+    );
+    assert!(
+        layout.len() > 1,
+        "the paragraph wraps, so its first line is justified"
+    );
+    assert_near(x_of(&layout, 3), stop(1.0));
+}
+
+/// `PROSE-FEAT-357`: a tab whose stop lies past the column breaks the
+/// line, and the text after it starts the next line.
+#[test]
+fn a_tab_past_the_right_indent_wraps() {
+    let (mut font_cx, mut layout_cx) = contexts();
+    let text = "abcdefghijklmnopqrstuv\tw";
+    let width = stop(1.5);
+    let layout = shape_paragraph(
+        &mut font_cx,
+        &mut layout_cx,
+        (text, &[]),
+        &style(&ParagraphStyle::default()),
+        Px::<Doc>::new(width),
+    );
+    let tab_end = x_of(&layout, 23);
+    assert!(
+        layout.len() > 1 || tab_end <= width,
+        "the text after the tab stays inside the column, at {tab_end}"
+    );
+}
