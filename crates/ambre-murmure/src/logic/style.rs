@@ -1,7 +1,7 @@
 //! The style marks of a message body (the Murmure composer spec).
 //!
-//! Bold, italic and inline code are marks that hold `true`, and so are a code
-//! block, a quote and a list, over whole lines (`MURMURE-194`). A link is a
+//! Bold, italic, strikethrough and inline code are marks that hold `true`.
+//! So are a code block, a quote and a list, over whole lines (`MURMURE-194`). A link is a
 //! mark that holds its address, `http` or `https` only (`MURMURE-561`). Each mark
 //! sits on the body beside the `mention` marks (`MURMURE-562`). The marks are
 //! the truth: nothing here parses the text.
@@ -16,9 +16,10 @@ use crate::logic::error::MurmureError;
 use ambre_core::crdt::CrdtName as _;
 
 /// Every key a style mark takes, in the order a read lists them.
-const KEYS: [Mark; 7] = [
+const KEYS: [Mark; 8] = [
     Mark::Bold,
     Mark::Italic,
+    Mark::Strike,
     Mark::Code,
     Mark::Link,
     Mark::CodeBlock,
@@ -30,22 +31,19 @@ const KEYS: [Mark; 7] = [
 /// document and read at the mark: a receiver takes it from the op itself.
 ///
 /// A mention, inline code and a block expand to nothing, so text typed beside
-/// them stays out. Bold and italic grow with text typed at their end.
+/// them stays out. Bold, italic and strikethrough grow with text typed at their end.
 pub(crate) fn configure(doc: &LoroDoc) {
     let mut styles = StyleConfigMap::default_rich_text_config();
-    for key in [
-        Mark::Mention,
-        Mark::Code,
-        Mark::CodeBlock,
-        Mark::Quote,
-        Mark::List,
+    for (key, expand) in [
+        (Mark::Mention, ExpandType::None),
+        (Mark::Code, ExpandType::None),
+        (Mark::CodeBlock, ExpandType::None),
+        (Mark::Quote, ExpandType::None),
+        (Mark::List, ExpandType::None),
+        // Loro's default config lacks this key, and refuses a mark without one.
+        (Mark::Strike, ExpandType::After),
     ] {
-        styles.insert(
-            key.as_str().into(),
-            StyleConfig {
-                expand: ExpandType::None,
-            },
-        );
+        styles.insert(key.as_str().into(), StyleConfig { expand });
     }
     doc.config_text_style(styles);
 }
@@ -123,6 +121,7 @@ pub(crate) fn write(
             TextStyle::Link(address) => LoroValue::from(address.as_str()),
             TextStyle::Bold
             | TextStyle::Italic
+            | TextStyle::Strike
             | TextStyle::Code
             | TextStyle::CodeBlock
             | TextStyle::Quote
@@ -142,6 +141,7 @@ pub(crate) fn key(style: &TextStyle) -> Mark {
     match style {
         TextStyle::Bold => Mark::Bold,
         TextStyle::Italic => Mark::Italic,
+        TextStyle::Strike => Mark::Strike,
         TextStyle::Code => Mark::Code,
         TextStyle::Link(_) => Mark::Link,
         TextStyle::CodeBlock => Mark::CodeBlock,
@@ -171,6 +171,7 @@ fn style_of(key: Mark, value: &LoroValue) -> Option<TextStyle> {
     match (key, value) {
         (Mark::Bold, LoroValue::Bool(true)) => Some(TextStyle::Bold),
         (Mark::Italic, LoroValue::Bool(true)) => Some(TextStyle::Italic),
+        (Mark::Strike, LoroValue::Bool(true)) => Some(TextStyle::Strike),
         (Mark::Code, LoroValue::Bool(true)) => Some(TextStyle::Code),
         (Mark::CodeBlock, LoroValue::Bool(true)) => Some(TextStyle::CodeBlock),
         (Mark::Quote, LoroValue::Bool(true)) => Some(TextStyle::Quote),

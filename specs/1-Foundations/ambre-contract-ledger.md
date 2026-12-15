@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5965 rows: 5534 shipped, of which 21 loose. 431 unbuilt.**
+**5965 rows: 5535 shipped, of which 21 loose. 430 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2248 | 612 | 1018 | 936 | 699 | 5513 |
+| `verified` | 2248 | 612 | 1018 | 936 | 700 | 5514 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 143 | 62 | 34 | 23 | 169 | 431 |
+| `unimplemented` | 143 | 62 | 34 | 23 | 168 | 430 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -175,7 +175,7 @@
 | `ambre-spec-murmure-attachments.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-murmure-calls.md` | 136 | 129 | 129 |  | 7 |
 | `ambre-spec-murmure-channels.md` | 58 | 43 | 43 |  | 15 |
-| `ambre-spec-murmure-composer.md` | 63 | 62 | 62 |  | 1 |
+| `ambre-spec-murmure-composer.md` | 63 | 63 | 63 |  |  |
 | `ambre-spec-murmure-emoji.md` | 14 | 5 | 5 |  | 9 |
 | `ambre-spec-murmure-engine.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-murmure-keyboard.md` | 21 | 21 | 21 |  |  |

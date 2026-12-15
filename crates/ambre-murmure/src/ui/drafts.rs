@@ -322,6 +322,7 @@ fn encode(draft: &MessageDraft) -> Opaque<DraftRows> {
             let (style, link) = match &mark.style {
                 TextStyle::Bold => (Mark::Bold, None),
                 TextStyle::Italic => (Mark::Italic, None),
+                TextStyle::Strike => (Mark::Strike, None),
                 TextStyle::Code => (Mark::Code, None),
                 TextStyle::Link(address) => (Mark::Link, Some(address.clone())),
                 TextStyle::CodeBlock => (Mark::CodeBlock, None),
@@ -367,6 +368,7 @@ fn decode(row: &Opaque<DraftRows>) -> Option<MessageDraft> {
             let style = match (mark.style?, mark.link) {
                 (Mark::Bold, _) => TextStyle::Bold,
                 (Mark::Italic, _) => TextStyle::Italic,
+                (Mark::Strike, _) => TextStyle::Strike,
                 (Mark::Code, _) => TextStyle::Code,
                 (Mark::Link, Some(address)) if crate::logic::style::linkable(&address) => {
                     TextStyle::Link(address)

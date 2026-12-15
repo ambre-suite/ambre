@@ -98,6 +98,13 @@ impl TextEditor {
                         let bar = Rect::new(tx, uy, tx + adv, uy + 1.0);
                         surface.fill_path(&rect_path(bar), ink);
                     }
+                    // A span's strikethrough, in the run's ink, where the
+                    // pinned one below would draw it.
+                    if run.style().strikethrough.is_some() {
+                        let sy = ty - run.run().font_size() as f64 * 0.3;
+                        let bar = Rect::new(tx, sy, tx + run.advance() as f64, sy + 1.0);
+                        surface.fill_path(&rect_path(bar), ink);
+                    }
                     // Pinned decorations from the host's own style
                     // (`TOILE-UI-187`): the committed body's underline and
                     // strikethrough, drawn in the body ink. Entering edit does

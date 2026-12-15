@@ -555,8 +555,8 @@ fn a_line_move_over_spans_keeps_its_column() {
 }
 
 /// Each span draws its range in its own look. That is a face of its
-/// weight, its slant or its family, an ink, an underline and a tint
-/// (`CANVAS-079`).
+/// weight, its slant or its family, an ink, an underline, a strikethrough
+/// and a tint (`CANVAS-079`).
 #[test]
 fn a_span_draws_its_range_in_its_own_look() {
     use ambre_draw::testing::{DrawOp, RecordingSurface};
@@ -600,6 +600,7 @@ fn a_span_draws_its_range_in_its_own_look() {
     let link = TextSpan {
         color: Some(ink),
         underline: ambre_core::Underline::Underlined,
+        strikethrough: ambre_core::Strikethrough::Struck,
         background: Some(tint),
         ..span(3..5)
     };
@@ -625,7 +626,11 @@ fn a_span_draws_its_range_in_its_own_look() {
     };
     assert_eq!(glyphs(ink), 1, "the span's ink");
     assert_eq!(glyphs(style().color), 1, "the rest keeps the pinned ink");
-    assert_eq!(paths(ink), 1, "the underline, in the span's ink");
+    assert_eq!(
+        paths(ink),
+        2,
+        "the underline and the strike, in the span's ink"
+    );
     assert_eq!(paths(tint), 1, "the tint behind the span");
 }
 
