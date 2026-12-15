@@ -3226,6 +3226,58 @@ async fn the_named_choices_of_the_board_are_lists_in_text() {
     shape.remove();
 }
 
+/// `TOILE-UI-453`: under the shell stylesheet, the font field of the panel
+/// shows the family, then the size. The family ends before the size starts,
+/// so the default face and `Auto` never draw over each other.
+#[wasm_bindgen_test]
+async fn the_font_field_shows_the_family_before_the_size() {
+    let sheet = with_shell_stylesheet();
+    // The paddings and the gaps of the panel are theme tokens.
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(include_str!("../../ambre-canvas/src/theme.css")));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let shape = mount_rectangle(1);
+    // The shell docks the panel at its default width; the container alone
+    // would let it span the page.
+    shape
+        .query_selector(".ambre-ctx-panel")
+        .unwrap()
+        .expect("the panel")
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .style()
+        .set_property("width", "var(--ctx-panel-w)")
+        .unwrap();
+    settle().await;
+    let rect = |selector: &str| {
+        shape
+            .query_selector(selector)
+            .unwrap()
+            .expect("the font field shows the control")
+            .get_bounding_client_rect()
+    };
+    let family = rect(".ambre-font-field .ambre-font .ambre-select-trigger");
+    let size = rect(".ambre-font-field .ambre-font-size .ambre-select-trigger");
+    let field = rect(".ambre-font-field");
+    assert!(
+        family.width() > 0.0 && size.width() > 0.0,
+        "the field shows both values"
+    );
+    assert!(
+        family.right() <= size.left() + 0.5,
+        "the family ends at {}, the size starts at {}",
+        family.right(),
+        size.left()
+    );
+    assert!(
+        family.left() >= field.left() - 0.5 && size.right() <= field.right() + 0.5,
+        "both values sit inside the field"
+    );
+    shape.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
 /// `CHROME-446`: the frame rows the context menu adds differ by a direction
 /// alone, so each shows as a text action that leads with its icon.
 #[wasm_bindgen_test]

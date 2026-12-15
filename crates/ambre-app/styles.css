@@ -3963,6 +3963,16 @@ body {
     flex: 0 1 auto;
 }
 
+/* A family list that keeps its content width spills under the size: the
+   family shrinks instead, and its name ends in an ellipsis (`TOILE-UI-453`). */
+.ambre-font-field > .ambre-kit-font,
+.ambre-font-field > .ambre-kit-font > .ambre-font {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
 .ambre-font-field .ambre-select-trigger {
     height: calc(var(--control) - 2px);
     border: 0;
