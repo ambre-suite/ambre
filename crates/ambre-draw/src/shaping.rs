@@ -22,11 +22,12 @@
 use ambre_core::index::Span;
 use ambre_core::{Byte, MetricFace};
 use parley::{
-    Brush, FontContext, FontFamily, FontFamilyName, GenericFamily, InlineBox, Layout,
-    LayoutContext, RangedBuilder, StyleProperty,
+    FontContext, FontFamily, FontFamilyName, GenericFamily, InlineBox, Layout, LayoutContext,
+    RangedBuilder, StyleProperty,
 };
 
 use crate::text::BundledFamily;
+use crate::types::ParleyBrush;
 
 /// A layout under construction: the parley builder, and the family of each
 /// stretch of the text.
@@ -34,9 +35,13 @@ use crate::text::BundledFamily;
 /// The family is set by [`text_builder`] and [`TextBuilder::push_family`]
 /// alone. [`TextBuilder::build`] then knows the base family of each emoji
 /// sequence, and pushes its family list last, over every other span.
+///
+/// The brush is fixed, so this crate alone instantiates the parley shaper. A
+/// builder generic over its brush was instantiated in each crate that builds a
+/// layout, and Main carried one copy of the shaper per crate.
 #[must_use]
-pub struct TextBuilder<'a, B: Brush> {
-    builder: RangedBuilder<'a, B>,
+pub struct TextBuilder<'a> {
+    builder: RangedBuilder<'a, ParleyBrush>,
     text: &'a str,
     family: BundledFamily,
     families: Vec<(Span<Byte>, BundledFamily)>,
@@ -47,12 +52,12 @@ pub struct TextBuilder<'a, B: Brush> {
 ///
 /// This is the only call of a parley builder in the workspace: the primitive
 /// gate refuses any other.
-pub fn text_builder<'a, B: Brush>(
-    layout_cx: &'a mut LayoutContext<B>,
+pub fn text_builder<'a>(
+    layout_cx: &'a mut LayoutContext<ParleyBrush>,
     font_cx: &'a mut FontContext,
     text: &'a str,
     family: BundledFamily,
-) -> TextBuilder<'a, B> {
+) -> TextBuilder<'a> {
     let mut builder = layout_cx.ranged_builder(font_cx, text, 1.0, true);
     builder.push_default(StyleProperty::FontFamily(single(family)));
     TextBuilder {
@@ -63,12 +68,12 @@ pub fn text_builder<'a, B: Brush>(
     }
 }
 
-impl<B: Brush> TextBuilder<'_, B> {
+impl TextBuilder<'_> {
     /// Set `property` on the whole text.
     ///
     /// A family property is dropped: the family comes from [`text_builder`],
     /// so that an emoji sequence knows its base family.
-    pub fn push_default<'p>(&mut self, property: impl Into<StyleProperty<'p, B>>) {
+    pub fn push_default<'p>(&mut self, property: impl Into<StyleProperty<'p, ParleyBrush>>) {
         let property = property.into();
         if !matches!(property, StyleProperty::FontFamily(_)) {
             self.builder.push_default(property);
@@ -79,7 +84,11 @@ impl<B: Brush> TextBuilder<'_, B> {
     ///
     /// A family property is dropped: [`TextBuilder::push_family`] sets the
     /// family of a span.
-    pub fn push<'p>(&mut self, property: impl Into<StyleProperty<'p, B>>, span: Span<Byte>) {
+    pub fn push<'p>(
+        &mut self,
+        property: impl Into<StyleProperty<'p, ParleyBrush>>,
+        span: Span<Byte>,
+    ) {
         let property = property.into();
         if !matches!(property, StyleProperty::FontFamily(_)) {
             self.builder.push(property, span.to_usize_range());
@@ -102,7 +111,8 @@ impl<B: Brush> TextBuilder<'_, B> {
 
     /// Shape the text. Each emoji sequence closed by a presentation selector
     /// takes the emoji family before its base family (`CANVAS-090`).
-    pub fn build(mut self) -> Layout<B> {
+    #[inline(never)]
+    pub fn build(mut self) -> Layout<ParleyBrush> {
         for sequence in emoji_sequences(self.text) {
             // The last family pushed over the sequence wins, as it does in
             // parley.

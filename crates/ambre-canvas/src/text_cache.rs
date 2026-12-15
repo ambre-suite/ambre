@@ -227,11 +227,7 @@ fn paragraphs(text: &str) -> impl Iterator<Item = Span<Byte>> + '_ {
 /// Push the look of `shape` over its range, and say whether it was pushed.
 /// A range that is empty or off a char boundary of `text` is not. The
 /// inline editor shapes its spans through it too.
-pub(crate) fn push_shape(
-    builder: &mut TextBuilder<'_, Brush>,
-    text: &str,
-    shape: &SpanShape,
-) -> bool {
+pub(crate) fn push_shape(builder: &mut TextBuilder<'_>, text: &str, shape: &SpanShape) -> bool {
     let range = shape.range.to_usize_range();
     let placed =
         !range.is_empty() && text.is_char_boundary(range.start) && text.is_char_boundary(range.end);
