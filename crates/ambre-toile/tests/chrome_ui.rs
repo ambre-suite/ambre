@@ -763,6 +763,61 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     sheet.remove();
 }
 
+/// `CHROME-601`: each step of the ladder of the zoom menu is 35 px tall,
+/// under the theme and the shell stylesheet, in both themes.
+#[wasm_bindgen_test]
+async fn a_step_of_the_zoom_menu_is_35_px_tall() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-statusbar" style="width: 1100px">
+                <StatusBar
+                    stats=RwSignal::new(None)
+                    perf=RwSignal::new(PerfSnapshot::default())
+                    zoom=RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0))
+                    board=RwSignal::new(Default::default())
+                    on_command=Callback::new(|_| {})
+                />
+            </div>
+        }
+    });
+    settle().await;
+    let chip: web_sys::HtmlElement = root
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    chip.click();
+    settle().await;
+    let html = document().document_element().unwrap();
+    for theme in ["light", "dark"] {
+        html.set_attribute("data-theme", theme).unwrap();
+        let steps = root
+            .query_selector_all(".statusbar-zoom-item:not(.statusbar-zoom-fit)")
+            .unwrap();
+        assert!(steps.length() > 10, "{theme}: the ladder");
+        for i in 0..steps.length() {
+            let step: web_sys::Element = steps.item(i).unwrap().dyn_into().unwrap();
+            let height = step.get_bounding_client_rect().height();
+            assert!(
+                (height - 35.0).abs() <= 1.0,
+                "{theme}: the step {:?} is {height} px tall",
+                step.text_content()
+            );
+        }
+    }
+    html.remove_attribute("data-theme").unwrap();
+    root.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
 // -- Context menu -----------------------------------------------------
 // The pure `CtxScope -> entries` mapping and the `StaticKey<Commands> -> ToileCommand`
 // resolver are host-tested in `ui::menu`; here we mount the real

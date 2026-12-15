@@ -183,13 +183,17 @@ body {
     background: var(--surface-2);
 }
 
+/* The wordmark takes the 14 px of the header, in a button 32 px tall
+   (`CHROME-599`, `CHROME-602`). */
 .ambre-brand .ambre-header-menu-button {
     gap: var(--space-3);
-    padding: calc(var(--space-2) + 1px) var(--space-4);
+    padding: var(--space-3) var(--space-4);
 }
 
+/* The avatar sits 6 px inside its button on each side, so Share keeps
+   14 px from the avatar (`CHROME-600`). */
 .ambre-account-menu .ambre-header-menu-button {
-    padding: 0;
+    padding: 0 var(--space-3);
     border-radius: var(--radius-full);
 }
 
@@ -461,10 +465,9 @@ body {
         top: calc(-1 * var(--space-3));
     }
 
-    /* Each format of Export holds on one line, as the mockup draws it. */
-    .ambre-export-menu {
-        width: max-content;
-        max-width: 420px;
+    /* Export is 300 px wide, and a longer format wraps (`CHROME-597`). */
+    .ambre-submenu.ambre-export-menu {
+        min-width: 300px;
     }
 }
 
@@ -5734,6 +5737,8 @@ body {
     max-height: 430px;
     overflow: auto;
     padding: var(--space-3);
+    /* A step of the ladder is 35 px tall (`CHROME-601`). */
+    line-height: 1.45;
     list-style: none;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -5755,7 +5760,7 @@ body {
     font-size: var(--font-ui);
     font-variant-numeric: tabular-nums;
     text-align: left;
-    padding: calc(var(--space-3) + 1px) calc(var(--space-4) + 1px);
+    padding: var(--space-4) var(--space-5);
     border-radius: calc(var(--radius) + 1px);
 }
 
@@ -6256,6 +6261,9 @@ body {
     font-family: var(--font-sans);
     font-size: var(--font-ui);
     font-weight: 400;
+    /* With the 12 px cap of a chord, a desktop row is 32 px tall
+       (`CHROME-598`, `CHROME-603`). */
+    line-height: 1.45;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -6346,7 +6354,9 @@ body {
 }
 
 .ambre-ctx-kbd .ambre-kbd {
-    font: var(--font-xs) ui-monospace, monospace;
+    font-family: ui-monospace, monospace;
+    font-size: var(--font-small);
+    line-height: inherit;
     color: var(--text-faint);
     background: var(--surface);
     border: 1px solid var(--border-strong);
@@ -6591,8 +6601,10 @@ body {
         display: inline;
     }
 
+    /* The cap is a box of its own, so its borders count in the height of
+       the row (`CHROME-598`). */
     .ambre-ctx-kbd {
-        display: inline;
+        display: flex;
     }
 
     .ambre-command-search {
@@ -8132,7 +8144,9 @@ body {
     color: var(--text-dim);
 }
 
-.ambre-brand {
+/* The brand above a screen before the home. The Ambre menu is a brand too,
+   and its rows and wordmark keep the type of the header (`CHROME-596`). */
+.ambre-brand:not(.ambre-header-menu) {
     display: flex;
     align-items: center;
     gap: var(--space-4);
