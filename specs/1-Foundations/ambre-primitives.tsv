@@ -5404,3 +5404,5 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::text() | ret | String	free-text	the body under edit, as typed
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | const | u8	generic	the count of shadow layers, private to its module: the bound of the one range that draws them, and the divisor of their steps
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths

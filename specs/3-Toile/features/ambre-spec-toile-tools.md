@@ -137,7 +137,7 @@ create-then-restyle.
 | Pen | click, then double-click to close | one `CreateElement` carrying the path |
 | Sticky, Text | click | `CreateElement`, then the inline editor opens on the new id |
 | Shape | drag a rectangle | `CreateElement` at the drag rectangle, or at the default size |
-| Connector | anchor to anchor | `CreateConnector`; a release on empty board emits nothing |
+| Connector | anchor to anchor | `CreateConnector`, an arrow cap at the end and a plain cap at the start (`TOILE-UI-456`); a release on empty board emits nothing |
 | Draw | press, move, release | one `CommitStroke` carrying the raw samples |
 | Comment | click | none: the composer opens, and the thread is born with its first message (`features/ambre-spec-toile-comments.md`) |
 | Laser | press, move, release | none: the point rides the presence sample and is never board state (`features/ambre-spec-toile-presence.md`) |
@@ -231,7 +231,8 @@ board returns to Select, ready to type into (`TOILE-UI-038`).
 * **The pen has no node editing.** A path is built across clicks and committed once. Dragging the
   nodes of a committed path is described and unbuilt, so a path is editable by its box alone.
 * **The connector routing has one shape.** Every connector is created straight, with an arrow at the
-  end. The routing modes and the end caps the model carries are not reachable from any gesture.
+  end (`TOILE-UI-456`). The routing modes and the other end caps the model carries are not reachable
+  from any gesture.
 * **The freehand refusal is unreachable.** Press and release each push a sample, so the guard that
   would drop a stroke of one point can never fire. A click with Draw armed commits a two-point
   stroke standing still.

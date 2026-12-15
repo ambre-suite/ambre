@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-211` | `POST` | A drag from one element released over another MUST send one connector between the two. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::connector_anchor_to_anchor_emits_create_connector` -- it reads both endpoints and the caps of the emitted command | none | verified |
+| `TOILE-UI-456` | `POST` | A connector drawn with the tool MUST be created with an arrow cap at its end and a plain cap at its start, and the board MUST draw the head the cap marks. | `features/ambre-spec-toile-tools.md section 2`; `features/ambre-spec-toile-board-rendering.md section 3`, the head of an arrow | `ambre_toile::ui::tool::machine::tests::connector_anchor_to_anchor_emits_create_connector` -- the caps of the emitted command; `ambre_toile::ui::render::tests::an_arrow_paints_a_head_at_the_end_its_caps_mark` -- the head those caps paint, at the end alone | none | verified |
 | `TOILE-UI-212` | `POST` | The anchor at each end MUST be the side of the element nearest the pointer, so an arrow leaves where the user aimed it. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::nearest_anchor_picks_closest_edge` -- it reads all four sides | none | verified |
 | `TOILE-UI-213` | `FAIL` | Given a release over empty board, nothing MUST be sent: an arrow needs two elements. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::connector_release_on_empty_emits_nothing` | none | verified |
 | `TOILE-UI-433` | `POST` | Each end of a drag MUST bind the element whose outline is under the pointer, not one whose box alone is: an ellipse, drawn or imported, binds where it paints. | this spec section 4; `features/ambre-spec-toile-selection.md` | `ambre_toile::ui::tool::machine::tests::an_arrow_end_binds_the_outline_under_it_not_the_box` -- a drawn ellipse and the path of an imported one, each over a shape that reaches into the corner of its box: inside the outline binds the ellipse, the corner binds the shape behind | none | verified |
@@ -108,7 +109,7 @@ status values are normative in `ambre-spec-template.md`.
   routes only the arrows whose hull meets it (`TOILE-045`).
 * **Boundary.** none of its own: a connector lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`).
-* **Verification.** 52 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
+* **Verification.** 53 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
   caption editor and the arrow selection end to end. Two tests found defects, now fixed: a create
   took an endpoint the board lacks, and a click on an arrow kept the element selection. The browser
   tier reads the notice of a stranded arrow on both peers (`TOILE-044`). Four shapes have no sender
