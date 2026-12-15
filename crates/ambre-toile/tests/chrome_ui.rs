@@ -1435,7 +1435,7 @@ async fn the_note_swatches_open_above_the_creation_bar() {
     let rect = |selector: &str| {
         root.query_selector(selector)
             .unwrap()
-            .unwrap_or_else(|| panic!("{selector} is laid out"))
+            .expect("the control is laid out")
             .get_bounding_client_rect()
     };
     let (note, swatches) = (rect("[aria-label=\"Note\"]"), rect(".ambre-color-popover"));

@@ -48,10 +48,10 @@ status values are normative in `ambre-spec-template.md`.
   seals (`ZK-001`). What streams during the gesture is an ephemeral, sealed the same way
   (`ZK-005`).
 * **Verification.** 14 `verified`, 1 `unimplemented`. What holds is the committed stroke and the
-  stroke in flight, and its ink. The tests read the samples, the box a stroke spans, the minimum
-  area of a dot, and the abandoned gesture that commits nothing. Others read a stored pressure out
-  of range that still draws (`TOILE-268`) and the live stroke the peers get (`TOILE-106`). A render
-  test reads the ink of a stroke with no colour on each ground (`TOILE-UI-446`).
+  stroke in flight, and its ink on each ground (`TOILE-UI-446`). The tests read the samples, the box
+  a stroke spans, the minimum area of a dot, and the abandoned gesture that commits nothing. Others
+  read a stored pressure out of range that still draws (`TOILE-268`) and the live stroke the peers
+  get (`TOILE-106`).
 
 ---
 
