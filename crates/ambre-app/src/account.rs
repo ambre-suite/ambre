@@ -204,7 +204,7 @@ pub(crate) fn offer_link(to_logic: ShellOutbox) -> impl IntoView {
                 });
             }
         >
-            {ambre_chrome::commands::tr!("Suggest six random words", "Proposer six mots al\u{e9}atoires")}
+            {ambre_chrome::commands::tr!("Suggest six words", "Proposer six mots")}
         </button>
     }
 }
