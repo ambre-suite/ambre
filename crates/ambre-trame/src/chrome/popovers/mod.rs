@@ -32,5 +32,8 @@ mod filter;
 /// The formatting popovers: borders, font, number format, alignment, colour.
 mod style;
 
-pub use filter::*;
-pub use style::*;
+pub use filter::{FilterPopover, FilterPopoverState, SheetFilter};
+pub(crate) use style::{
+    BorderColour, BorderStyleList, BordersPopover, FontPopover, H_ALIGNS, NUMBER_FORMATS, V_ALIGNS,
+    WrapList,
+};

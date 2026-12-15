@@ -40,6 +40,10 @@ pub use ir::{
     IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrSuggestion, IrTableCell, IrTableRow, IrThread,
     Merging, OwnStyle, Paging, ProseIr, Referencing,
 };
-pub use kinds::*;
+pub use kinds::{
+    CodeLang, DroppedElement, EmptyCodeLang, FootnoteCall, HeadingLevel, HeadingLevelCode,
+    InlineCode, MarkKey, MarkdownFlavor, OrderedStyle, OrderedStyleCode, StoredLevel, Subscript,
+    SuggestionKind, Superscript, TimeZone, TimeZoneName, TodoMark, UnsupportedFeature,
+};
 pub use report::{FormConstruct, FormEntry, FormOccurrences, FormOutcome, FormReport};
 pub use run::{IrLook, IrRun};

@@ -80,6 +80,17 @@ class ModuleLayout(unittest.TestCase):
         found = self.run_on({"crates/ambre-demo/src/lib.rs": lib})
         self.assertIn("has 0", found["ambre-demo"][0])
 
+    def test_a_glob_use_is_refused(self):
+        for line in ("pub use state::*;", "pub(crate) use state::*;", "use state::*;",
+                     "pub(super) use super::*;", "pub use state::{Other, *};"):
+            found = self.run_on({"crates/ambre-demo/src/lib.rs": GOOD_LIB + line + "\n"})
+            self.assertIn("hides the names", found["ambre-demo"][0], line)
+
+    def test_the_pool_a_prelude_and_a_test_glob_pass(self):
+        lines = "use super::*;\nuse leptos::prelude::*;\n#[cfg(test)]\nuse state::*;\n"
+        found = self.run_on({"crates/ambre-demo/src/logic/mod.rs": GOOD_LIB + lines})
+        self.assertEqual(found, {})
+
     def test_a_long_file_is_refused_and_its_tests_do_not_count(self):
         body = "fn f() {}\n" * (ml.BUDGET - 10)
         tests = "#[cfg(test)]\nmod tests {\n" + "    fn t() {}\n" * 500 + "}\n"

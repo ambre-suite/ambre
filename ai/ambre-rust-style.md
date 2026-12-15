@@ -25,6 +25,7 @@ Read this section at session start. Each line points to the section below that d
 * Lay out modules as an index, `ARCH-135` ([Module layout](#module-layout)):
   * Put only `mod`, `use`, attributes and comments in a `lib.rs` or a `mod.rs` ([Module layout](#module-layout)).
   * Give each `mod` declaration one `///` line ([Module layout](#module-layout)).
+  * List the names a `use` there brings in, never a glob ([Module layout](#module-layout)).
   * Keep a production file to 800 lines outside its tests, or state a `layout-exception` ([Module layout](#module-layout)).
   * Write `foo/mod.rs` for a module with children, never `foo.rs` beside `foo/` ([Module layout](#module-layout)).
   * Put tests in a sibling file: `#[cfg(test)] #[path = "x_tests.rs"] mod tests;` ([Module layout](#module-layout)).
@@ -334,6 +335,9 @@ has no line, so the gate fails until the change types it.
     inline `mod { }`. The owner type of a module moves to a file of its own, such as `state.rs`.
   * Each `mod` it declares carries one `///` line that says what the module is for. The `//!` of
     the module itself carries the detail, and never repeats that line.
+  * A `use` there lists the names it brings in, never `pub use child::*`. A reader then finds
+    where a name lives from the index alone, without a grep. A private `use super::*`, a glob of a
+    `prelude` and a glob under `#[cfg(test)]` stay.
   * A production file holds at most 800 lines outside its test modules. A unit that must be read
     whole states why on a line `// layout-exception: <reason>`.
   * A module with children is `foo/mod.rs` plus its child files, never a `foo.rs` beside a `foo/`

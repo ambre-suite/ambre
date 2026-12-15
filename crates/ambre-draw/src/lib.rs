@@ -23,7 +23,12 @@
 
 /// The geometry, colour and text-layout types every back end shares.
 pub mod types;
-pub use types::*;
+pub use types::{
+    Affine, Affinity, Alignment, AlignmentOptions, BezPath, BoundingBox, Brush, BrushRef, Color,
+    Cursor, Fill, FontContext, FontFamily, FontFamilyName, FontStyle, FontWeight, GlyphRun, Layout,
+    LayoutContext, Line, ParleyBrush, PlainEditor, PlainEditorDriver, Point, PositionedLayoutItem,
+    Rect, Selection, Size, Stroke, StyleProperty, Vec2,
+};
 
 /// The kinetic scroll every application shares, as pure arithmetic.
 pub mod kinetic;

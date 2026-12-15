@@ -22,7 +22,9 @@ use str0m::rtp::{RtpPacket, SeqNo, Vp8Descriptor, Vp8Patch};
 
 /// The header fields of one slot, rewritten across switches.
 mod fields;
-pub use fields::*;
+pub use fields::{
+    Clock, Field, Mark, Offset, PictureId, Rewrite, Rewritten, Sequence, Timestamp, Tl0Index,
+};
 /// The unit tests of the header rewrite.
 #[cfg(test)]
 mod tests;

@@ -66,7 +66,9 @@ use ambre_metrics::{ScrapeAccess, Whole};
 
 /// The process: its sockets, its admission and its sessions.
 mod process;
-pub use process::*;
+#[cfg(test)]
+use process::{ADMISSION_DEADLINE, unix_now};
+pub use process::{Addresses, Admitting, SIGNAL_MESSAGE_MAX, run};
 /// The unit tests of the process.
 #[cfg(test)]
 mod tests;
