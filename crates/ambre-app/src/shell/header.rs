@@ -188,7 +188,7 @@ fn new_rows(booted: DocType) -> impl IntoView {
                             return;
                         };
                         let navigate = navigate.clone();
-                        crate::creating::ask(&creator.to_logic, creator.toasts, kind, move |kind, document_id| {
+                        crate::creating::ask(creator, kind, move |kind, document_id| {
                             crate::landing::open_document(&navigate, kind, document_id, booted);
                         });
                     }

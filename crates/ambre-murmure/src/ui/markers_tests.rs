@@ -234,21 +234,28 @@ fn a_marker_typed_in_code_stays_text() {
     );
 }
 
-/// `Ctrl` with `b`, `i` and `e` names its style, and any other key none
-/// (`MURMURE-431`).
+/// `Ctrl` with `b`, `i` and `e`, and `Ctrl+Shift+X`, name their style, and
+/// any other chord none (`MURMURE-431`).
 #[test]
 fn a_chord_names_its_style() {
-    assert_eq!(chord_style(Key::Char(KeyChar::B)), Some(TextStyle::Bold));
-    let upper = Key::Char(KeyChar::new('I'));
-    assert_eq!(chord_style(upper), Some(TextStyle::Italic));
-    assert_eq!(chord_style(Key::Char(KeyChar::E)), Some(TextStyle::Code));
-    for key in [
-        Key::Char(KeyChar::X),
-        Key::Space,
-        Key::Enter,
-        Key::F(ambre_commands::FunctionKey::F2),
+    use ambre_commands::{Key, KeyBinding, ModifierKeys};
+    let primary = |key: char| KeyBinding::primary(KeyChar::new(key));
+    assert_eq!(chord_style(primary('b')), Some(TextStyle::Bold));
+    assert_eq!(chord_style(primary('I')), Some(TextStyle::Italic));
+    assert_eq!(chord_style(primary('e')), Some(TextStyle::Code));
+    let strike = KeyBinding::primary_shift(KeyChar::new('X'));
+    assert_eq!(chord_style(strike), Some(TextStyle::Strike));
+    for chord in [
+        primary('x'),
+        KeyBinding::primary_shift(KeyChar::B),
+        KeyBinding::new(ModifierKeys::PRIMARY, Key::Space),
+        KeyBinding::new(ModifierKeys::PRIMARY, Key::Enter),
+        KeyBinding::new(
+            ModifierKeys::PRIMARY,
+            Key::F(ambre_commands::FunctionKey::F2),
+        ),
     ] {
-        assert_eq!(chord_style(key), None, "{key:?}");
+        assert_eq!(chord_style(chord), None, "{chord:?}");
     }
     for key in ["*", "_", "`", ")"] {
         assert!(closes(key), "{key}");

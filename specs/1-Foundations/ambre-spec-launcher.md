@@ -65,6 +65,7 @@ other six documents of the DOM side.
 | `CHROME-520` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | `ambre_app::home::screen::tests::until_the_first_listing_placeholders_show_and_creation_works` -- wasm tier, seven placeholder rows and a status line before the listing, a creation control that creates, then the rows | none | verified |
 | `CHROME-587` | `OBS` | Given a first listing of the session that failed, the list MUST show a notice that names the failure, with Retry, in place of the placeholder rows. | this spec section 2, loading and offline; `CHROME-520`; `ambre-spec-sync.md`, `SYNC-343` | `ambre_app::home::screen::tests::a_failed_first_listing_shows_its_failure_and_retry_never_placeholders` -- wasm tier, the alert names the failure in its words beside Retry, with no placeholder row, and a list that arrived stays; `ambre_app::switchboard::tests::a_failed_listing_reaches_the_home_never_a_toast` -- a failed listing reaches the home, never a toast | none | verified |
 | `CHROME-588` | `OBS` | Given a listing with an entry the client could not read, the list MUST show every other document. | this spec section 2, loading and offline; `ambre-spec-sync.md`, `SYNC-342` | `ambre_sync::http::tests::an_unreadable_listed_entry_is_dropped_and_the_others_read` -- the entry whose key is wrapped before the version byte drops, and the other entry reaches the list; `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the home takes the list the Sync worker hands it | none | verified |
+| `CHROME-593` | `OBS` | Given a listing that fails once a list arrived, the home MUST keep that list, and a toast MUST name the failure. | this spec section 2, loading and offline; `CHROME-587` | `ambre_app::switchboard::tests::a_failed_refresh_keeps_the_list_and_names_its_failure` -- once a list arrived, a failed listing raises a toast in the words of the failure and sends no failure to the home | none | verified |
 | `CHROME-528` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257`; `ambre-spec-sync.md`, `SYNC-337` | `ambre_app::home::screen::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, a link of the session reported down shows the state in the header and the notice while the browser reports a network, and a link back up removes both; `ambre_app::switchboard::tests::the_link_of_the_session_reaches_the_home` -- the report reaches the home on each page | none | verified |
 | `CHROME-577` | `OBS` | While the browser reports no network, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `CHROME-528` | `ambre_app::home::screen::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, the window's `offline` event shows the state in the header, and its `online` event removes it | none | verified |
 | `CHROME-525` | `OBS` | On a phone, the home MUST lay out a tab bar on the bottom edge: the documents, the shared documents and Murmure. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md` | `ambre_app::home::screen::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- wasm tier, the shell stylesheet in a frame 390 px wide: the bar sits on the bottom edge with its three places, and at 1100 px it is gone and the navigation column shows | none | verified |
@@ -128,6 +129,7 @@ The user picks a kind. Nothing is named.
 |---|---|---|---|---|---|---|
 | `CHROME-037` | `POST` | A new document MUST be created unnamed. | this spec section 2; `ambre-spec-zero-knowledge.md` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses `CreateDocument`, the command that carries a name, named in any UI-thread file. It reads the body `trigger_lazy_create` builds by its type, refuses it unless its `name_enc` is the `None` of `Option`, and the judge refuses a workspace where no unit records it (`ambre_primitives::driver::chrome::an_invitation_or_a_named_create_under_a_re_export_is_refused_on_the_ui_thread`, `ambre_primitives::driver::chrome::an_open_time_create_that_sends_a_name_is_refused_and_an_unnamed_one_is_a_fact`, `ambre_primitives::boundaries::chrome::tests::an_open_time_create_no_unit_records_fails_closed`) | none | verified |
 | `CHROME-084` | `FRAME` | Creating a document MUST NOT store a placeholder as its name. | this spec section 2; `ambre-spec-zero-knowledge.md` | ci-gate -- the same driver check as `CHROME-037`: the open-time create sends `None` as its name, so no placeholder can ride it | none | verified |
+| `CHROME-592` | `FAIL` | Given a create from the creation row or the Ambre menu that fails or gets no answer in time, the creation row MUST show its control idle again, and a toast MUST name the failure. | this spec section 2, creating one; `ambre-spec-message-bus.md`, `BUS-048`; `CHROME-589` | `ambre_app::home::screen::tests::a_failed_create_turns_its_control_idle_again` -- wasm tier, the control that opens a new document turns idle once the create fails, for a press of the row and a pick of the Ambre menu; `ambre_app::switchboard::tests::a_stored_create_opens_its_document_and_a_lost_one_shows_the_failure` -- the failure forgets the create and raises an error | none | verified |
 
 ### 1.5 Delete a document
 
@@ -227,7 +229,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 133 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 135 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -457,7 +459,8 @@ stays as this device last received it.
 
 **A listing that fails.** A first listing that fails shows its failure and Retry, never the
 placeholder rows for ever (`CHROME-587`). Retry asks it again and waits on the placeholder rows
-(`CHROME-590`). A listing that fails once a list arrived keeps that list. An entry the Sync
+(`CHROME-590`). A listing that fails once a list arrived keeps that list, and a toast names the
+failure (`CHROME-593`). An entry the Sync
 worker cannot read leaves the list, the console names its document, and the other documents
 show (`CHROME-588`). No notice on the home names it.
 
@@ -557,6 +560,9 @@ the first state, and the launcher opens the document once the local store holds 
 There is no name prompt: the prompt is friction on every single creation, and the honest default is
 an unnamed document.
 
+A create that fails, or gets no answer in time, opens nothing. Its control shows idle again, and a
+toast names the failure (`CHROME-592`), as a failed sign-in does (`CHROME-589`).
+
 **Opening one from a file.** The same two steps in the other order. The file is read first, because
 its header names the application, and only then is a path built and navigated to. So this screen
 holds the gesture and owns none of its rules. The header read, the migration, the refusals and the
@@ -619,6 +625,8 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | the listing has not arrived | placeholder rows; the creation row already works (`CHROME-520`) |
 | the first listing failed | a notice names the failure, with Retry (`CHROME-587`) |
 | Retry on a listing that failed | the listing is asked again, under placeholder rows (`CHROME-590`) |
+| a listing failed once a list arrived | the list stays, and a toast names the failure (`CHROME-593`) |
+| a create failed or got no answer | its control shows idle, and a toast names the failure (`CHROME-592`) |
 | the listing dropped an entry it could not read | the other documents; the console names the dropped one (`CHROME-588`) |
 | the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
 | a query is typed in the search field | the list keeps the documents whose name contains it, in their order and bands, and the count is announced (`CHROME-120`, `CHROME-123`) |

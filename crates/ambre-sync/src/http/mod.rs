@@ -48,7 +48,32 @@ mod failure;
 mod request;
 /// The relay's rows, the token pair, the targets and the two session-token sinks.
 mod rows;
-pub(crate) use rows::*;
+pub(super) use rows::{
+    ActivityEntry, ActivityResponse, AmendmentsResponse, AuthMeResponse, ChannelDocumentEntry,
+    ChannelDocumentsResponse, CloseSegmentRequest, ClosedSegmentResponse, ConfirmSnapshotRequest,
+    ConfirmSnapshotResponse, ConfirmUploadRequest, CreateChannelRequest,
+    CreateDirectMessageRequest, CreateDocumentRequest, CreateDocumentResponse,
+    CreateSnapshotRequest, CreateSnapshotResponse, DirectMemberJson, DirectMessageResponse,
+    DocumentListResponse, DocumentMemberEntry, DocumentMembersResponse, DocumentTypeResponse,
+    DownloadUrlRequest, DownloadUrlResponse, EmptyBody, Fetch, FinalizeLeaseResponse,
+    FinalizeSegmentRequest, FoldLeaseResponse, FoldSegmentRequest, InviteRequest, InviteResponse,
+    JoinChannelRequest, JoinHeadResponse, KeyLinksResponse, KeysStoredResponse, LeaveRequest,
+    LimitsResponse, MarkReadRequest, MasterKeyResponse, MemberChannelsResponse, MemberEntry,
+    MembersResponse, ProviderCallbackRequest, ProviderCallbackResponse, ProviderCallbackWire,
+    ProviderLoginResponse, PubkeysResponse, ReadCursorRequest, RegisterAmendmentsRequest,
+    RegisterThreadRequest, RenameDocumentRequest, ReportSnapshotRequest, RevokeRequest,
+    RoleChangeRequest, RotateKeyEntry, RotateKeyRequest, RotateKeyResponse, ShownTarget,
+    SnapshotDownloadUrlRequest, SnapshotDownloadUrlResponse, SnapshotMetadataResponse,
+    SnapshotUploadIdRequest, SnapshotUploadIdResponse, SnapshotUploadUrlRequest,
+    SnapshotUploadUrlResponse, SpaceChannelsResponse, StoreMasterKeysRequest, Target,
+    ThreadResponse, TokenPair, TokenStore, UploadUrlRequest, UploadUrlResponse, UserSearchResult,
+    WriteAnswer,
+};
+#[cfg(feature = "dev-login")]
+pub(super) use rows::{DevLoginRequest, DevLoginResponse};
+#[cfg(test)]
+pub(super) use rows::{MemberChannelEntry, ReferenceSnapshot, ServedKey};
+use rows::{RefreshRequest, RefusalBody};
 /// A scripted transport that keeps each request, for the host tests of the request policy.
 #[cfg(test)]
 pub(crate) mod scripted;

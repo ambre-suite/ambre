@@ -60,7 +60,14 @@ pub use wrap::{
 
 /// The sender key of a track and the seal of each chunk.
 mod chunk;
-pub use chunk::*;
+#[cfg(test)]
+use chunk::{AUDIO_CLEAR_CAP, HEADER_LEN, TAG_LEN};
+pub use chunk::{ChunkError, ChunkHeader, ChunkSealer, SWITCH_DELAY, SenderKey, VIDEO_OVERHEAD};
+use chunk::{
+    ChunkKey, ChunkOpener, DEPARTURE_SLOTS, DEPARTURES_LEN, JOIN_DOMAIN, Layout, MAX_RATCHETS,
+    OPENERS_PER_SENDER, Openers, ReplayWindow, SIGNED_JOIN_LEN, WRAP_DOMAIN, WRAP_LEN,
+    WRAP_PLAIN_LEN, expand_32,
+};
 /// The handoff of a key between the Sync worker and the call worker.
 mod handoff;
 /// The signed join of a participant.

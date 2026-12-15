@@ -42,7 +42,12 @@ pub(crate) use resume::{Resumed, resume_via};
 mod resume;
 /// The session a device keeps across a reload, and its vault.
 mod session;
-pub(crate) use session::*;
+#[cfg(test)]
+pub(super) use session::MemoryShared;
+#[cfg(target_arch = "wasm32")]
+pub(super) use session::web;
+pub(super) use session::{DeviceKey, Keeping, Kept, KeptProfile, KeptSession, Loaded, Vault};
+use session::{decode, encode};
 /// The unit tests of the kept session and its vault.
 #[cfg(test)]
 #[path = "session_tests.rs"]

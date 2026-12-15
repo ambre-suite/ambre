@@ -206,10 +206,11 @@ ambre_core::crdt_names! {
         /// A mention. Its value is a user identifier, or the channel
         /// identifier for an `@channel` (`MURMURE-008`).
         Mention = "mention",
-        /// The style marks (`MURMURE-562`). Bold, italic and code hold
-        /// `true`, a link its address.
+        /// The style marks (`MURMURE-562`). Bold, italic, strikethrough and
+        /// code hold `true`, a link its address.
         Bold = "bold",
         Italic = "italic",
+        Strike = "strike",
         Code = "code",
         Link = "link",
         /// The block marks, which hold `true` over whole lines

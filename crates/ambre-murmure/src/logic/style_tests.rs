@@ -149,6 +149,28 @@ fn a_style_is_a_mark_on_the_body_that_travels_with_it() {
     );
 }
 
+// --- MURMURE-867 ---
+
+/// A strikethrough is a mark under its own key, and a second peer reads it
+/// from the delta alone.
+#[test]
+fn a_strikethrough_is_a_mark_a_second_peer_reads() {
+    let (mut alice, author) = alice();
+    let styles = vec![mark(TextStyle::Strike, 4..8)];
+    let mut bob = open_from(&alice);
+    let sent = alice
+        .send(&draft("not this one", styles.clone()), author, NOW)
+        .expect("send");
+    deliver(&mut bob, &alice, author, &sent, 1);
+    assert_eq!(messages(&bob)[0].styles, styles, "the delta carries it");
+    let struck: String = stored(&alice, 0, Mark::Strike)
+        .into_iter()
+        .filter(|(_, held)| held == &Some(LoroValue::Bool(true)))
+        .map(|(text, _)| text)
+        .collect();
+    assert_eq!(struck, "this");
+}
+
 // --- MURMURE-194 ---
 
 /// A code block, a quote and a list are marks on the body like the inline

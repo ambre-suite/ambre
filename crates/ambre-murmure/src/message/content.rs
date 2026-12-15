@@ -48,6 +48,8 @@ pub struct Mention {
 pub enum TextStyle {
     Bold,
     Italic,
+    /// A line through the text (`MURMURE-867`).
+    Strike,
     /// Inline code: a marker typed in it stays text (`MURMURE-198`).
     Code,
     /// A link to an `http` or `https` address (`MURMURE-561`).

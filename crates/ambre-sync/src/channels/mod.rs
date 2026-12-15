@@ -34,7 +34,7 @@ mod join;
 mod listing;
 /// The open of a channel, its listing, the walk of its log and its keys.
 mod open;
-use open::*;
+use open::ActivityFetch;
 /// The read cursors of the channels, and the activity the relay counts for them.
 mod read;
 /// The unit tests of the listings and the open of a channel.

@@ -116,10 +116,14 @@ pub fn landing_view(
     // `open_document`/`route::needs_reload`.
     let on_pick = {
         let navigate = use_navigate();
-        let to_logic = to_logic.clone();
+        let creator = crate::creating::Creator {
+            to_logic: to_logic.clone(),
+            toasts,
+            pending: home.state.creating,
+        };
         Callback::new(move |doc_type: DocType| {
             let navigate = navigate.clone();
-            crate::creating::ask(&to_logic, toasts, doc_type, move |doc_type, document_id| {
+            crate::creating::ask(&creator, doc_type, move |doc_type, document_id| {
                 open_document(&navigate, doc_type, document_id, booted);
             });
         })

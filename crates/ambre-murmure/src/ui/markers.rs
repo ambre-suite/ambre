@@ -7,7 +7,7 @@
 //! mentions do (`MURMURE-553`).
 
 use crate::message::{StyleMark, TextStyle};
-use ambre_commands::{Key, KeyChar};
+use ambre_commands::{KeyBinding, KeyChar};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Char, byte_to_char, char_len};
 use ambre_core::{Point, Px, View};
@@ -15,21 +15,26 @@ use ambre_core::{Point, Px, View};
 use crate::Region;
 use crate::logic::style::linkable;
 
-/// The chord of each style, `Ctrl` with this key, the one Prose binds to the
-/// same mark (`MURMURE-431`).
-pub const MARK_CHORDS: [(KeyChar, TextStyle); 3] = [
-    (KeyChar::B, TextStyle::Bold),
-    (KeyChar::I, TextStyle::Italic),
-    (KeyChar::E, TextStyle::Code),
+/// The chord of each style, the one Prose binds to the same mark
+/// (`MURMURE-431`).
+pub const MARK_CHORDS: [(KeyBinding, TextStyle); 4] = [
+    (KeyBinding::primary(KeyChar::B), TextStyle::Bold),
+    (KeyBinding::primary(KeyChar::I), TextStyle::Italic),
+    (KeyBinding::primary_shift(KeyChar::X), TextStyle::Strike),
+    (KeyBinding::primary(KeyChar::E), TextStyle::Code),
 ];
 
 /// The controls of the format bar, in the order Prose shows the same marks,
 /// each with the title Prose gives its mark (`MURMURE-432`).
-pub const MARK_BAR: [(TextStyle, ambre_commands::TitleWords); 3] = [
+pub const MARK_BAR: [(TextStyle, ambre_commands::TitleWords); 4] = [
     (TextStyle::Bold, ambre_commands::words!("Bold", "Gras")),
     (
         TextStyle::Italic,
         ambre_commands::words!("Italic", "Italique"),
+    ),
+    (
+        TextStyle::Strike,
+        ambre_commands::words!("Strikethrough", "Barr\u{e9}"),
     ),
     (
         TextStyle::Code,
@@ -72,14 +77,11 @@ pub fn cover(styles: &[StyleMark], style: &TextStyle, range: Span<Char>) -> Cove
     }
 }
 
-/// The style of a chord's key, `None` for a key no style takes.
-pub fn chord_style(key: Key) -> Option<TextStyle> {
-    let Key::Char(key) = key else {
-        return None;
-    };
+/// The style of a chord, `None` for a chord no style takes.
+pub fn chord_style(chord: KeyBinding) -> Option<TextStyle> {
     MARK_CHORDS
         .iter()
-        .find(|(chord, _)| *chord == key)
+        .find(|(bound, _)| *bound == chord)
         .map(|(_, style)| style.clone())
 }
 

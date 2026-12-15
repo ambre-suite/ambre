@@ -48,6 +48,9 @@ pub(crate) struct HomeState {
     /// The document whose open failed under a retention, which the card of
     /// an expired document names (`CHROME-486`, `CHROME-487`).
     pub(crate) gone: RwSignal<Option<Id<Document>>>,
+    /// The kind whose create the page waits for, which the creation row
+    /// shows busy until the create fails (`CHROME-592`).
+    pub(crate) creating: RwSignal<Option<DocType>>,
 }
 
 impl HomeState {
@@ -59,6 +62,7 @@ impl HomeState {
             copies: RwSignal::new(HashSet::new()),
             limits: RwSignal::new(ambre_bus::InstanceLimits::default()),
             gone: RwSignal::new(None),
+            creating: RwSignal::new(None),
         }
     }
 }
@@ -551,6 +555,7 @@ fn main_column(
         docs, query, place, ..
     } = rows;
     let listed = wiring.state.listed;
+    let creating = wiring.state.creating;
     let arranged = Memo::new(move |_| {
         let now = Instant::<UnixMs>::new(js_sys::Date::now() as u64);
         docs.with(|list| query.with(|q| doc_list::arrange(list, q, place.get().view(), now)))
@@ -628,7 +633,7 @@ fn main_column(
                 {matches!(shown, Column::List).then(|| view! { <span class="ambre-home-mcount">{counted}</span> })}
             </div>
             <Show when=move || place.get() == Place::Documents && !searching()>
-                {creation_row(create, open_file)}
+                {creation_row(create, open_file, creating)}
             </Show>
             <Show when=move || rows.link() == Network::Down>
                 <div class="ambre-home-notice ambre-home-notice-off" role="status">
@@ -681,9 +686,13 @@ fn no_result(query: RwSignal<String>) -> impl IntoView {
 }
 
 /// One control per creatable kind under its generic label, then the open of
-/// a file (`CHROME-510`). A press says that it opens, until the page leaves.
-fn creation_row(create: Callback<DocType>, open_file: Callback<()>) -> impl IntoView {
-    let busy = RwSignal::new(None::<DocType>);
+/// a file (`CHROME-510`). A press says that it opens, until the page leaves
+/// or the create fails (`CHROME-592`).
+fn creation_row(
+    create: Callback<DocType>,
+    open_file: Callback<()>,
+    busy: RwSignal<Option<DocType>>,
+) -> impl IntoView {
     view! {
         <div class="ambre-home-create" role="group" aria-label=ambre_chrome::commands::tr!("New", "Nouveau")>
             {DocType::creatable()

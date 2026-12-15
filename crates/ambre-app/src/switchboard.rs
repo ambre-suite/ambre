@@ -330,12 +330,15 @@ pub(crate) enum Page {
     Murmure,
 }
 
-/// Whether the switchboard asked the document list of this page yet.
+/// Whether the switchboard asked the document list of this page yet, and
+/// whether a list arrived.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 enum Listing {
     #[default]
     Unasked,
     Asked,
+    /// A list reached the home: a later failure leaves it (`CHROME-593`).
+    Arrived,
 }
 
 /// What the switchboard reads of the shell beside the event: the routed document,
@@ -719,13 +722,25 @@ impl Switchboard {
             }
             // Relayed service failures (for example unknown invitee) surface as a
             // warning toast so the share action gives feedback.
-            // A failed listing is the home's to show, where the list waits
-            // (`CHROME-587`).
+            // A failed first listing is the home's to show, where the list
+            // waits (`CHROME-587`). Once a list arrived, the list stays and a
+            // toast names the failure (`CHROME-593`).
             UiEvent::ApiError {
                 request: ambre_bus::ApiRequest::ListDocuments,
                 failure,
                 ..
-            } => effects.push(Effect::ListFailed(*failure)),
+            } => effects.push(if self.listing == Listing::Arrived {
+                Effect::Notice(Notice::new(
+                    ToastKind::Warning,
+                    ambre_chrome::commands::trf!(
+                        "Your documents did not refresh: {}.",
+                        "Vos documents ne se sont pas actualis\u{e9}s\u{a0}: {}.",
+                        ambre_chrome::commands::failure::api(failure)
+                    ),
+                ))
+            } else {
+                Effect::ListFailed(*failure)
+            }),
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
                 ambre_chrome::commands::failure::api(failure),
@@ -842,6 +857,7 @@ impl Switchboard {
                 effects.push(Effect::RefuseSeal(*weakness));
             }
             RestEvent::DocumentList { documents, limits } => {
+                self.listing = Listing::Arrived;
                 effects.push(Effect::ShowDocuments(documents, *limits));
                 // A listing with room under the cap sends the held changes
                 // again, so the sync state leaves Not saved (`SYNC-339`).

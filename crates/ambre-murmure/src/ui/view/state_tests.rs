@@ -5327,6 +5327,7 @@ fn a_selection_shows_the_format_bar_and_a_press_toggles_its_style() {
     let none = [
         (Bold, Cover::None),
         (Italic, Cover::None),
+        (crate::message::TextStyle::Strike, Cover::None),
         (Code, Cover::None),
     ];
     assert_eq!(bar.controls, none);
@@ -5345,6 +5346,7 @@ fn a_selection_shows_the_format_bar_and_a_press_toggles_its_style() {
     let whole = [
         (Bold, Cover::Whole),
         (Italic, Cover::None),
+        (crate::message::TextStyle::Strike, Cover::None),
         (Code, Cover::None),
     ];
     assert_eq!(bar.map(|b| b.controls), Some(whole.to_vec()));

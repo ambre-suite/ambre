@@ -15,23 +15,30 @@ use ambre_logic::app::LogicCommand;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
+use leptos::prelude::{RwSignal, Set};
+
 use crate::outbox::ShellOutbox;
 
 /// How long the launcher waits for the first state of a new document.
 const CREATE_WAIT: TimeSpan<Ms> = TimeSpan::new(10_000);
 
-/// What a New document row needs to ask for a create: the launcher's outbox
-/// to the Logic thread, and the toasts that show a failure. The shell
-/// provides it beside its wiring, so a row reads these two alone.
+/// What a New document row needs to ask for a create. It holds the outbox to
+/// the Logic thread, the toasts of a failure and the kind shown busy. The
+/// shell provides it beside its wiring.
 #[derive(Clone)]
 pub(crate) struct Creator {
     pub(crate) to_logic: ShellOutbox,
     pub(crate) toasts: Toasts,
+    /// The kind whose create the page waits for. A failure clears it, so
+    /// the control shows idle again (`CHROME-592`).
+    pub(crate) pending: RwSignal<Option<DocType>>,
 }
 
 /// The open a create waits to run, and the token of its wait.
 struct Waiting {
     open: Box<dyn FnOnce(DocType, Id<Document>)>,
+    /// Cleared when the create ends with no open (`CHROME-592`).
+    pending: RwSignal<Option<DocType>>,
     /// Compared by address, so a late timer never ends a newer create.
     token: Rc<()>,
 }
@@ -44,19 +51,22 @@ thread_local! {
 /// Ask the Logic thread for a document of `doc_type`, and run `open` once
 /// the local store holds its first state.
 pub(crate) fn ask(
-    to_logic: &ShellOutbox,
-    toasts: Toasts,
+    creator: &Creator,
     doc_type: DocType,
     open: impl FnOnce(DocType, Id<Document>) + 'static,
 ) {
     let token = Rc::new(());
+    let toasts = creator.toasts;
+    creator.pending.set(Some(doc_type));
     WAITING.with(|w| {
         *w.borrow_mut() = Some(Waiting {
             open: Box::new(open),
+            pending: creator.pending,
             token: Rc::clone(&token),
         });
     });
-    if !to_logic
+    if !creator
+        .to_logic
         .send(LogicCommand::CreateDocument { doc_type })
         .accepted()
     {
@@ -90,15 +100,17 @@ pub(crate) fn created(doc_type: DocType, document_id: Id<Document>) {
     }
 }
 
-/// The create failed: the page waits for it no more, and the switchboard
-/// shows the error.
+/// The create failed: the page waits for it no more, its control shows
+/// idle again, and the switchboard shows the error (`CHROME-592`).
 pub(crate) fn failed() {
-    WAITING.with(|w| w.borrow_mut().take());
+    if let Some(waiting) = WAITING.with(|w| w.borrow_mut().take()) {
+        waiting.pending.set(None);
+    }
 }
 
 /// End the waiting create with an error, and open nothing.
 fn give_up(toasts: Toasts) {
-    WAITING.with(|w| w.borrow_mut().take());
+    failed();
     let notice = crate::switchboard::create_failure();
     toasts.raise(notice.kind, notice.voice, notice.text);
 }

@@ -259,6 +259,7 @@ amendments:amendments/{id}/content#link = "https://ambre.dev" => message 1 amend
 amendments:amendments/{id}/content#list = true => message 1 amended to mark chars 0..2 list
 amendments:amendments/{id}/content#mention = {uuid} => message 1 amended to mention the channel
 amendments:amendments/{id}/content#quote = true => message 1 amended to mark chars 0..2 quote
+amendments:amendments/{id}/content#strike = true => message 1 amended to mark chars 0..2 strike
 amendments:amendments/{id}/deleted = true => message 3 deleted by amendment
 amendments:header/channel_id = {uuid} => the channel it opens as
 amendments:header/created_at = 1700000000007 => read by no reader of this build
@@ -316,6 +317,7 @@ segment:messages/*/content#link = "https://ambre.dev" => message 1 marks chars 0
 segment:messages/*/content#list = true => message 1 marks chars 0..2 list
 segment:messages/*/content#mention = {uuid} => message 1 mentions the channel
 segment:messages/*/content#quote = true => message 1 marks chars 0..2 quote
+segment:messages/*/content#strike = true => message 1 marks chars 0..2 strike
 segment:messages/*/deleted = true => message 3 is deleted
 segment:messages/*/deleted = true => message 4 is deleted
 segment:messages/*/edited = true => message 1 is edited
