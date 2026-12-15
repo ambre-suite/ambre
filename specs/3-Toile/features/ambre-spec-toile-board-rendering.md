@@ -148,13 +148,13 @@ calls, with no GPU.
 |---|---|
 | a rectangle, a frame | its fill, then its outline |
 | an ellipse, a triangle, a path | the same, through a tessellated path |
-| a freehand stroke | the smoothed polyline stroked at its width, no fill |
+| a freehand stroke | the smoothed polyline stroked at its width, no fill; with no colour of its own, in the ink of the ground (`TOILE-UI-446`) |
 | a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
 | a text element | no card: the body alone, in its own colour |
 | an image | its decoded pixels, or a placeholder box until they arrive (`TOILE-UI-013`) |
 | an embed, a nested document | a placeholder box; the child is composited outside this walk (`features/ambre-spec-toile-embeds.md section 3`) |
 | a group | nothing: it exists so a click can resolve to it (`features/ambre-spec-toile-selection.md`) |
-| a connector | its routed path, stroked, at its own place in the sequence |
+| a connector | its routed path, stroked, at its own place in the sequence; with no colour of its own, in the ink of the ground (`TOILE-UI-452`) |
 
 **The shadow of a note.** The mockup casts `0 4px 10px #0002` under a note: 4 units down, a blur of
 10 and black at 13 percent. The surface has no blur. So the walk paints six rounded cards behind

@@ -643,7 +643,19 @@ fn an_arrow_carries_its_own_style() {
     assert_eq!(got.stroke, red.stroke);
     assert_eq!(got.stroke_w, red.stroke_w);
     // The second arrow keeps its own style: the register is per connector.
-    assert_eq!(conn_style(&st, &two).stroke, ElementStyle::default().stroke);
+    assert_eq!(conn_style(&st, &two).stroke, None);
+}
+
+/// `TOILE-UI-452`, the stored half: an arrow is born with no colour of its
+/// own. Each screen paints it in the ink of the ground it shows. Its width
+/// is the default one.
+#[test]
+fn a_new_arrow_carries_no_colour_of_its_own() {
+    let mut st = ToileState::new();
+    let arrow = create_connector(&mut st);
+    let style = conn_style(&st, &arrow);
+    assert_eq!(style.stroke, None, "the ink follows the ground");
+    assert_eq!(style.stroke_w, ElementStyle::default().stroke_w);
 }
 
 /// `TOILE-283`: the board refuses a restyle whole when it does not hold the arrow.

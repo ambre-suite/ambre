@@ -105,7 +105,7 @@ impl DocumentWalk for BoardWalk<'_> {
                         ink,
                     );
                 }
-                DisplayNode::Connector(c) => paint_connector(surface, c),
+                DisplayNode::Connector(c) => paint_connector(surface, c, ink),
             }
         }
         // 2. Sticky and text bodies, and shape labels. A sticky or a shape
@@ -674,8 +674,10 @@ fn paint_element<S: DrawSurface>(
     surface.pop_transform();
 }
 
-fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector) {
-    let color = c.style.stroke.unwrap_or(Rgba::from_bits(0x3333_33FF));
+/// Stroke an arrow's routed path. An arrow with no colour of its own takes
+/// `ink`, the ink of the ground (`TOILE-UI-452`).
+fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector, ink: Rgba) {
+    let color = c.style.stroke.unwrap_or(ink);
     surface.stroke_path(
         &c.path,
         &Brush::Solid(style_color(color, c.style.opacity)),

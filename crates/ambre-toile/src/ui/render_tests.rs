@@ -2129,6 +2129,23 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
             if let DisplayNode::Element(e) = &mut stroke {
                 e.style.stroke_w = Px::new(2.0);
             }
+            let mut path = BezPath::new();
+            path.move_to((0.0, 40.0));
+            path.line_to((60.0, 40.0));
+            // `TOILE-UI-452`: an arrow with no colour reads the same way.
+            let arrow = DisplayNode::Connector(DisplayConnector {
+                id: Id::<Connector>::from_text("c".into()),
+                path,
+                style: ElementStyle {
+                    stroke: None,
+                    ..ElementStyle::default()
+                },
+                arrows: crate::message::EndCaps {
+                    start: crate::message::Cap::Plain,
+                    end: crate::message::Cap::Arrow,
+                },
+                label: String::new(),
+            });
             let vp = DisplayViewport {
                 version: ambre_core::Seq::ZERO,
                 grid_unit: grid::BASE_GRID,
@@ -2137,7 +2154,7 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
                 pins: Vec::new(),
                 reactions: Default::default(),
                 viewport: Default::default(),
-                nodes: vec![stroke],
+                nodes: vec![stroke, arrow],
             };
             let mut surface = RecordingSurface::new();
             let mut font_cx = FontContext::new();
@@ -2168,12 +2185,14 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
                     _ => None,
                 })
                 .collect();
-            assert_eq!(inks.len(), 1, "{theme:?} {ground:?}: one stroke painted");
-            assert!(
-                contrast(inks[0], floor) >= 4.5,
-                "{theme:?} {ground:?}: the ink reads at {}",
-                contrast(inks[0], floor)
-            );
+            assert_eq!(inks.len(), 2, "{theme:?} {ground:?}: a stroke and an arrow");
+            for ink in inks {
+                assert!(
+                    contrast(ink, floor) >= 4.5,
+                    "{theme:?} {ground:?}: the ink reads at {}",
+                    contrast(ink, floor)
+                );
+            }
         }
     }
 }
