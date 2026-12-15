@@ -169,6 +169,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` A currency cell keeps the currency it was given | MVP | the Currency format takes the currency of the region of the workbook's locale, and a cell stores no currency, so a change of the locale to another region shows another currency for the same amount (`ambre-spec-trame-number-formats.md` section 5). The owner ruled on 2026-12-10 that a cell keeps an ISO currency code in its style, as Excel writes the symbol into the format. A new field of the style is a persisted format, so it bumps the schema version. Done when `TRAME-338` reads `verified` |
 
 ### Toile
 

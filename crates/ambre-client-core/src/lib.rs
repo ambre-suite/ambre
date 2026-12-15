@@ -32,9 +32,8 @@ pub use docfile::{
 };
 pub use export_file::{ExportExtension, ExportFilename, ExportFilenameError, FileBytes};
 pub use locale::{
-    CalendarNames, CurrencyCode, DateAmbiguity, DateOrder, DocumentLocale, EURO, Grouping,
-    LocaleError, MeasureSystem, MonthDay, NotACurrencyCode, NumberConvention, NumberForms,
-    ReaderLocale, TypedDate, currency_symbol_of, resolve,
+    CalendarNames, DateAmbiguity, DateOrder, DocumentLocale, EURO, Grouping, LocaleError,
+    MeasureSystem, MonthDay, NumberConvention, NumberForms, ReaderLocale, TypedDate, resolve,
 };
 pub use settings::{
     BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, RulerShown, Setting,

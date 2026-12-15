@@ -11,9 +11,7 @@ fn doc_id() -> Id<Document> {
 /// A workbook with a literal, a formula depending on it, and a style, so the
 /// round trip is asserted on more than an empty document.
 fn populated() -> TrameState {
-    // A fixed peer. The snapshot bytes depend on how the two peers compare,
-    // and a random one made the byte round trip flaky.
-    let mut state = TrameState::with_peer(ambre_core::PeerId::new(0x1eab_c93e_75d6_40c6));
+    let mut state = TrameState::new();
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),

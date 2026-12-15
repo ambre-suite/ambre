@@ -176,7 +176,6 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
         decimals,
         borders,
         grouping,
-        currency,
     } = style;
     let mut parts = Vec::new();
     for (set, name) in [
@@ -210,9 +209,6 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
     }
     if let Some(grouping) = grouping {
         parts.push(format!("{grouping:?}"));
-    }
-    if let Some(code) = currency {
-        parts.push(format!("currency {}", code.as_str()));
     }
     for (edge, border) in [
         ("top", borders.top),

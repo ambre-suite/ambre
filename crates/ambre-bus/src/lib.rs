@@ -36,8 +36,6 @@ pub mod call;
 mod clipboard;
 /// The `SyncCommand` envelope, Logic to Sync.
 pub mod command;
-/// The `Debug` of `SyncCommand`, written once, out of line.
-mod command_debug;
 /// The shared-memory queues of the Main instance.
 pub mod conduit;
 /// The seam that lets an application's own command and event cross the envelopes.

@@ -103,9 +103,6 @@ pub struct TrameCellStyle {
     pub decimals: Option<Bounded<Decimals>>,
     pub borders: Borders,
     pub grouping: Option<Grouping>,
-    /// The ISO 4217 code a Currency cell keeps. A file names none, so an
-    /// import leaves the cell on the currency of the workbook's locale.
-    pub currency: Option<String>,
 }
 
 /// The layout twin of Trame's `CellFormat`.

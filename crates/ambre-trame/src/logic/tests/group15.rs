@@ -142,8 +142,7 @@ fn a_currency_and_a_date_follow_the_document_locale() {
     assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}\u{20ac}");
     assert_eq!(read_cell(&mut state, 1, 0), "29/09/2026");
     set_locale(&mut state, "en-US");
-    // The forms follow the locale, and the cell keeps its euro (`TRAME-338`).
-    assert_eq!(read_cell(&mut state, 0, 0), "\u{20ac}1,234.50");
+    assert_eq!(read_cell(&mut state, 0, 0), "$1,234.50");
     assert_eq!(read_cell(&mut state, 1, 0), "9/29/2026");
     set_locale(&mut state, "de");
     assert_eq!(read_cell(&mut state, 1, 0), "29.09.2026");
@@ -156,45 +155,16 @@ fn a_currency_and_a_date_follow_the_document_locale() {
 fn the_currency_follows_the_region_of_the_workbook_and_else_is_the_euro() {
     let mut state = TrameState::new();
     type_at(&mut state, 0, 0, "1234.5");
-    set_locale(&mut state, "en-GB");
     style(&mut state, 0, 0, crate::CellFormat::Currency);
+    set_locale(&mut state, "en-GB");
     assert_eq!(read_cell(&mut state, 0, 0), "\u{a3}1,234.50");
     set_reader(&mut state, "fr", NumberConvention::AllMine);
     assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}\u{a3}");
     set_reader(&mut state, "fr", NumberConvention::Document);
     set_locale(&mut state, "fr-CH");
-    style(&mut state, 0, 0, crate::CellFormat::Currency);
     assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}CHF");
     set_locale(&mut state, "en");
-    style(&mut state, 0, 0, crate::CellFormat::Currency);
     assert_eq!(read_cell(&mut state, 0, 0), "\u{20ac}1,234.50");
-}
-
-/// `TRAME-338`: a cell given the Currency format keeps the currency of that
-/// moment. A later locale shows its currency on a cell given the format
-/// after it. The first cell keeps its own, a reload included. Any other
-/// format drops the code.
-#[test]
-fn a_currency_cell_keeps_its_currency_whatever_locale_comes_later() {
-    let mut state = TrameState::new();
-    type_at(&mut state, 0, 0, "1234.5");
-    type_at(&mut state, 1, 0, "1234.5");
-    set_locale(&mut state, "en-GB");
-    style(&mut state, 0, 0, crate::CellFormat::Currency);
-    set_locale(&mut state, "en-US");
-    style(&mut state, 1, 0, crate::CellFormat::Currency);
-    assert_eq!(read_cell(&mut state, 0, 0), "\u{a3}1,234.50");
-    assert_eq!(read_cell(&mut state, 1, 0), "$1,234.50");
-    let mut reloaded = TrameState::new();
-    reloaded
-        .import_snapshot(&state.export_snapshot())
-        .expect("the snapshot reads");
-    assert_eq!(read_cell(&mut reloaded, 0, 0), "\u{a3}1,234.50");
-    set_locale(&mut state, "fr-CH");
-    assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}\u{a3}");
-    style(&mut state, 0, 0, crate::CellFormat::Number);
-    let kept = state.styles.get(&at(0, 0)).and_then(|s| s.currency.clone());
-    assert!(kept.is_none(), "another format drops the code");
 }
 
 /// `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader
