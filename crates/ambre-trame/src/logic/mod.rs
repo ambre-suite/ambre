@@ -170,11 +170,21 @@ mod parked_tests;
 mod remote_tests;
 
 use cells::Unmaterialized;
-pub(crate) use document::schema::*;
+#[cfg(test)]
+pub(super) use document::schema::SCHEMA_VERSION;
+pub(super) use document::schema::{
+    Axis, COL_WIDTH, FieldValues, Fields, FilterKey, FilterRecord, MATERIALIZE_COLS,
+    MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
+    Root, SheetContainer, SheetLine, SheetRoot, default_sheet,
+};
 use formula_ctx::TrameCtx;
-pub(crate) use helpers::*;
+#[cfg(test)]
+pub(super) use helpers::condition_pass;
+pub(super) use helpers::{clear_loro_map, compare_cell_values, expr_to_name_target, filter_pass};
 pub use outcome::TrameOutcome;
-pub(crate) use packing::*;
+#[cfg(test)]
+pub(super) use packing::col_to_alpha;
+pub(super) use packing::{apply_patch_to_style, format_number, promote_general};
 pub use print::PrintPace;
 use scaffold::{scaffold_identity, write_scaffold};
 pub use state::TrameState;

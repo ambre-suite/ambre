@@ -246,6 +246,10 @@ mod shell;
 #[cfg(target_arch = "wasm32")]
 use ambre_bus::{Authored, Instant};
 #[cfg(target_arch = "wasm32")]
-use platform::*;
+use platform::{
+    SyncInbox, fetch_dev_mode, inject_theme, install_board_file_drop, install_canvas_context_menu,
+    install_command_keys, open_file_picker, paste_from_clipboard, post_to_worker, relay_pressure,
+    spawn_sync_worker, switch_theme,
+};
 #[cfg(target_arch = "wasm32")]
 use shell::mount_shell;

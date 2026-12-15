@@ -18,7 +18,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 // Palette struct, LIGHT/DARK consts, and SPACE_*/RADIUS/FONT_* scales.
-pub use crate::theme_gen::*;
+pub use crate::theme_gen::{
+    CHROME_DARK, CHROME_LIGHT, CONTROL, CONTROL_LG, CONTROL_SM, ChromePalette, DARK, FOCUS_OFFSET,
+    FOCUS_WIDTH, FONT_BODY, FONT_DISPLAY, FONT_HEADING, FONT_HERO, FONT_LARGE, FONT_SMALL,
+    FONT_SUBHEADING, FONT_UI, FONT_XS, ICON, ICON_LG, ICON_SM, ICON_XL, LIGHT, Palette, RADIUS,
+    RADIUS_FULL, RADIUS_LG, RADIUS_MD, RADIUS_SM, SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5,
+    SPACE_6, SPACE_7, SPACE_8, SPACE_10, SPACE_11, SPACE_12, SPACE_13, SPACE_14, SPACE_20,
+    SPACE_24,
+};
 
 /// The generated CSS custom-property sheet (`:root` light + `[data-theme=dark]`).
 /// The launcher injects this into a `<style>` so the DOM chrome reads the same

@@ -30,7 +30,9 @@ use ambre_core::NarrowCount;
 
 /// The loss bound, the acknowledged rate and the probe of one receiver.
 mod control;
-pub use control::*;
+pub use control::{Congestion, Packets};
+#[cfg(test)]
+use control::{MAX_TARGET, PROBE_SEND};
 /// The delay-based estimator, ported from str0m and libwebrtc.
 mod delay;
 /// The unit tests of the congestion control.

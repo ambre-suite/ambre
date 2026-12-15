@@ -8,7 +8,12 @@ use ambre_core::{Sec, TimeSpan};
 
 /// One handler per wire message of a document socket, and its gates.
 mod handlers;
-pub(super) use handlers::*;
+pub(super) use handlers::{
+    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_subscribe,
+    handle_unsubscribe, handle_update, refuse,
+};
+#[cfg(test)]
+pub(super) use handlers::{refusal, store_numbered, subscribe_refusal, update_refusal};
 /// Who the relay serves on a live socket.
 // Who the relay serves on a live socket: the subscription set, the membership
 // recheck, and the presence path kept apart from the history. Each test reads
