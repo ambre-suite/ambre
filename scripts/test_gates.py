@@ -96,6 +96,7 @@ SCRIPTS = {
     "merge_generated": TOOL,
     "module_layout": GATE,
     "module_map": TOOL,
+    "next_id": TOOL,
     "prose": GATE,
     "schema_freeze": GATE,
     "selfhost_wait": TOOL,
