@@ -5367,3 +5367,6 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(packed) | param | &str	foreign-api	a packed CLDR table of keys of one width
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(width) | param | usize	local	the byte width of each key of a packed CLDR table
+ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::text() | ret | String	free-text	the body under edit, as typed
+ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | const | u8	generic	the count of shadow layers, private to its module: the bound of the one range that draws them, and the divisor of their steps
+ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed

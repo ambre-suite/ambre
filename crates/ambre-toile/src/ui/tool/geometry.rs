@@ -2,7 +2,7 @@
 //! rotation maths, and the group a click targets.
 
 use ambre_core::id::{Connector, Element, Id};
-use ambre_core::{Board, Px, Rgba, StoredBoard};
+use ambre_core::{Board, Px, StoredBoard};
 use ambre_draw::{Affine, BezPath, Point, Rect};
 
 use super::{EDGE_GRAB, HANDLE_PICK, Handle, PenNode, ROTATE_OFFSET, SelectOutcome, ToolOutcome};
@@ -28,11 +28,14 @@ pub(super) fn stroke_point(world: Point) -> StrokePoint {
     )
 }
 
-/// Default freehand style: a solid stroke, no fill.
+/// Default freehand style: a solid line, no fill, and no colour of its own.
+/// Each screen paints it in the ink of the ground it shows (`TOILE-UI-446`).
+/// One board shows a theme ground in the theme of each viewer, so no stored
+/// colour reads for all of them.
 pub(super) fn draw_style() -> crate::message::ElementStyle {
     crate::message::ElementStyle {
         fill: None,
-        stroke: Some(Rgba::from_bits(0x3333_33FF)),
+        stroke: None,
         stroke_w: Px::<StoredBoard>::new(2.0),
         ..Default::default()
     }

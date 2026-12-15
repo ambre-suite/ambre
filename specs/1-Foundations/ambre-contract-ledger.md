@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5968 rows: 5539 shipped, of which 21 loose. 429 unbuilt.**
+**5974 rows: 5545 shipped, of which 21 loose. 429 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2248 | 615 | 1019 | 936 | 700 | 5518 |
+| `verified` | 2248 | 615 | 1025 | 936 | 700 | 5524 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 143 | 61 | 34 | 23 | 168 | 429 |
@@ -113,7 +113,7 @@
 | `ambre-spec-trame-undo.md` | 15 | 11 | 11 |  | 4 |
 | `ambre-spec-toile-schema.md` | 11 | 11 | 11 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 27 | 24 | 24 |  | 3 |
-| `ambre-spec-toile-board-rendering.md` | 32 | 32 | 32 |  |  |
+| `ambre-spec-toile-board-rendering.md` | 35 | 35 | 35 |  |  |
 | `ambre-spec-toile-clipboard.md` | 19 | 17 | 17 |  | 2 |
 | `ambre-spec-toile-comments.md` | 33 | 31 | 31 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 52 | 51 | 51 |  | 1 |
@@ -122,7 +122,7 @@
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-find.md` | 16 | 15 | 15 |  | 1 |
 | `ambre-spec-toile-frames.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-toile-freehand.md` | 14 | 13 | 13 |  | 1 |
+| `ambre-spec-toile-freehand.md` | 15 | 14 | 14 |  | 1 |
 | `ambre-spec-toile-groups.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-toile-import-export.md` | 79 | 78 | 78 |  | 1 |
 | `ambre-spec-toile-links.md` | 19 | 17 | 17 |  | 2 |
@@ -137,8 +137,8 @@
 | `ambre-spec-toile-selection.md` | 35 | 33 | 33 |  | 2 |
 | `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-toile-styles.md` | 34 | 33 | 33 |  | 1 |
-| `ambre-spec-toile-text-editing.md` | 46 | 44 | 44 |  | 2 |
-| `ambre-spec-toile-tools.md` | 36 | 36 | 36 |  |  |
+| `ambre-spec-toile-text-editing.md` | 47 | 45 | 45 |  | 2 |
+| `ambre-spec-toile-tools.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-toile-undo.md` | 7 | 7 | 7 |  |  |
 | `ambre-spec-toile-vector-paths.md` | 14 | 13 | 13 |  | 1 |
 | `ambre-spec-toile-viewport.md` | 47 | 45 | 45 |  | 2 |
@@ -309,7 +309,7 @@
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104 |
-| `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445 |
+| `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107; TOILE-UI-022..024,082,306..310,411..412 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433 |
@@ -318,7 +318,7 @@
 | `ambre-spec-toile-engine.md` | TOILE-001..002,004..005,017,023,089..093,206..215,217..223,236,240,244..245,265,270,286,289,293; TOILE-UI-099..101,312..314 |
 | `ambre-spec-toile-find.md` | TOILE-079..080,082,142..145,314; TOILE-UI-111..118 |
 | `ambre-spec-toile-frames.md` | TOILE-011,048..051,099..102,237,247..256,261..262,272,298; TOILE-UI-390 |
-| `ambre-spec-toile-freehand.md` | TOILE-008,038..041,103..108,259,268,297 |
+| `ambre-spec-toile-freehand.md` | TOILE-008,038..041,103..108,259,268,297; TOILE-UI-446 |
 | `ambre-spec-toile-groups.md` | TOILE-009..010,052..056,149..162,246,264,266,273,275..276,294,306; TOILE-UI-119..120,398 |
 | `ambre-spec-toile-import-export.md` | TOILE-IO-001..004,010..012,014..028,068..098,104,137..145,181..192,197,199..201 |
 | `ambre-spec-toile-links.md` | TOILE-062..066,109..115,288,295..296,308; TOILE-UI-404..406 |
@@ -334,8 +334,8 @@
 | `ambre-spec-toile-selection.md` | TOILE-UI-005..007,031..035,223..242,349,385..386,391..392,396,442 |
 | `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110,435 |
 | `ambre-spec-toile-styles.md` | TOILE-163; TOILE-UI-019,066..071,161..182,397,399,419,439 |
-| `ambre-spec-toile-text-editing.md` | TOILE-UI-059..065,183..210,361,381..383,387..389,401..402,443..444 |
-| `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410 |
+| `ambre-spec-toile-text-editing.md` | TOILE-UI-059..065,183..210,361,381..383,387..389,401..402,443..444,449 |
+| `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410,450 |
 | `ambre-spec-toile-undo.md` | TOILE-014,094,097..098,290..292 |
 | `ambre-spec-toile-vector-paths.md` | TOILE-FEAT-006,018,033..037,112; TOILE-UI-057..058,102..105 |
 | `ambre-spec-toile-viewport.md` | TOILE-UI-002..004,010,025..030,278..298,360,378..380,421,424..432,434,440 |

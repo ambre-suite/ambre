@@ -1414,6 +1414,43 @@ async fn the_note_of_the_board_bar_opens_its_swatches() {
     root.remove();
 }
 
+/// `TOILE-UI-450`: under the shell stylesheet, the note swatches open above
+/// the creation bar, as its menus do. The bar sits at the bottom of the
+/// board, so swatches below it fall under the status bar and out of sight.
+#[wasm_bindgen_test]
+async fn the_note_swatches_open_above_the_creation_bar() {
+    let sheet = with_shell_stylesheet();
+    // The spacing the popover is placed with is a theme token.
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(include_str!("../../ambre-canvas/src/theme.css")));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    assert!(click_by_aria(&root, "Note"));
+    settle().await;
+    let rect = |selector: &str| {
+        root.query_selector(selector)
+            .unwrap()
+            .unwrap_or_else(|| panic!("{selector} is laid out"))
+            .get_bounding_client_rect()
+    };
+    let (note, swatches) = (rect("[aria-label=\"Note\"]"), rect(".ambre-color-popover"));
+    assert!(swatches.height() > 0.0, "the swatches show");
+    assert!(
+        swatches.bottom() <= note.top(),
+        "the swatches end above the button: {} against {}",
+        swatches.bottom(),
+        note.top()
+    );
+    root.remove();
+    sheet.remove();
+    tokens.remove();
+}
+
 // -- Zoom from the palette ---------------------------------------
 
 /// `TOILE-UI-416`: the zoom-in entry of the command palette reports the

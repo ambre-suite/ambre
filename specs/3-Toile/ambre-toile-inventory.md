@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 32 |  |
+| `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 35 |  |
 | `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 45 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-frames` | A frame is a titled region of the board. | implemented | 25 |  |
@@ -24,7 +24,7 @@
 | `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 39 |  |
 | `toile-presence` | A user sees where the others are: a pointer in their colour, and the elements they hold. | implemented | 30 |  |
 | `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 14 |  |
-| `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 36 |  |
+| `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 37 |  |
 | `toile-undo` | Toile's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a board, and which caches an undo refreshes. | implemented | 7 |  |
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | partial | 27 |  |
@@ -33,7 +33,7 @@
 | `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 52 |  |
 | `toile-embeds` | A board holds more than shapes: a web page, and another Ambre document a user edits in place without leaving the board. | partial | 54 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | partial | 16 |  |
-| `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 14 |  |
+| `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 15 |  |
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 32 |  |
 | `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 79 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 19 |  |
@@ -43,8 +43,8 @@
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 35 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 35 |  |
 | `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 34 |  |
-| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 46 |  |
+| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 47 |  |
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
 
-**31 features: 12 implemented, 19 partial, 0 design-only. 1042 contract rows, 0 loose.**
+**31 features: 12 implemented, 19 partial, 0 design-only. 1048 contract rows, 0 loose.**

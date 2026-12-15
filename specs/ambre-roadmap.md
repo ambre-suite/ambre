@@ -174,7 +174,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Toile quality from the first hands-on test | MVP | a placed shape shows nothing until the camera moves, a freehand stroke takes a grey that the dark ground hides, and a note shows a hard flat shadow and keeps one text size while its body outgrows the card. Done when `TOILE-UI-445` reads `verified` |
 
 ### Prose
 

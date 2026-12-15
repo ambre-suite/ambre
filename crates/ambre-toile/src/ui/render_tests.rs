@@ -7,8 +7,8 @@ fn hh(digit: char) -> ambre_core::Validated<ambre_core::ContentHash> {
 }
 use crate::message::{DisplayConnector, DisplayElement, ElementKind, ElementStyle, ShapeKind};
 use crate::ui::walk::{
-    STICKY_INK, STICKY_SHADOW, TextHost, anim_transform, contrast, resolved_text_ink,
-    sticky_font_size, sticky_or_style_font_size, style_color,
+    STICKY_INK, TextHost, anim_transform, contrast, resolved_text_ink, sticky_font_size,
+    sticky_or_style_font_size, style_color,
 };
 use ambre_core::Px;
 use ambre_core::Rgba;
@@ -457,9 +457,10 @@ fn sticky_paints_a_colored_card() {
         "a sticky must paint a coloured card in the geometry pass"
     );
     // A drop shadow is painted behind the card, in the translucent shadow colour.
-    let shadow = surface.ops().iter().any(
-        |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == style_color(STICKY_SHADOW, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)),
-    );
+    let shadow = surface.ops().iter().any(|op| {
+        matches!(op, DrawOp::FillPath { color: Some(c) }
+            if c.to_rgba8().to_u8_array()[..3] == [0, 0, 0] && c.to_rgba8().a > 0)
+    });
     assert!(shadow, "a sticky must paint a drop shadow behind its card");
     // Any glyphs the body produces use the fixed ink, never the card colour
     // (the ink is independent of `fill`,). Font-availability agnostic:
@@ -2101,3 +2102,220 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
 
 // The generated light palette, which every host test reads.
 const LIGHT_PALETTE: Palette = ambre_canvas::theme::LIGHT;
+
+/// `TOILE-UI-446`, the painting half: a stroke with no colour of its own
+/// reads on every ground, in both themes. The contrast is read off the
+/// stroked path against the fill of the ground, at the WCAG 2 AA ratio.
+#[test]
+fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
+    let to_rgba = |c: Color| {
+        let [r, g, b, a] = c.to_rgba8().to_u8_array();
+        Rgba::from_channels(r, g, b, a)
+    };
+    let grounds = [
+        crate::message::BoardGround::Theme,
+        crate::message::BoardGround::Tint(Rgba::from_bits(0xFFFF_FFFF)),
+        crate::message::BoardGround::Tint(Rgba::from_bits(0x1D1A_16FF)),
+    ];
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        let palette = theme.palette();
+        for ground in grounds {
+            let mut stroke = styled_elem(
+                "d",
+                ElementKind::Drawing,
+                DisplayGeom::Stroke(vec![Point::new(0.0, 0.0), Point::new(50.0, 20.0)]),
+                None,
+            );
+            if let DisplayNode::Element(e) = &mut stroke {
+                e.style.stroke_w = Px::new(2.0);
+            }
+            let vp = DisplayViewport {
+                version: ambre_core::Seq::ZERO,
+                grid_unit: grid::BASE_GRID,
+                snap: crate::message::GridSnap::Free,
+                ground,
+                pins: Vec::new(),
+                reactions: Default::default(),
+                viewport: Default::default(),
+                nodes: vec![stroke],
+            };
+            let mut surface = RecordingSurface::new();
+            let mut font_cx = FontContext::new();
+            let mut tc = TextCache::new();
+            paint_content(
+                &mut surface,
+                &cam(),
+                Scene {
+                    grid: crate::ui::grid::GridShown::Hidden,
+                    viewport: &vp,
+                    palette,
+                    images: &HashMap::default(),
+                    anim: &HashMap::default(),
+                },
+                BoardWalk {
+                    font_cx: &mut font_cx,
+                    text_cache: &mut tc,
+                },
+                None,
+                PresentMode::Editing,
+            );
+            let floor = to_rgba(grid::GroundColours::of(palette, ground).ground);
+            let inks: Vec<Rgba> = surface
+                .ops()
+                .iter()
+                .filter_map(|op| match op {
+                    DrawOp::StrokePath { color: Some(c), .. } => Some(to_rgba(*c)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(inks.len(), 1, "{theme:?} {ground:?}: one stroke painted");
+            assert!(
+                contrast(inks[0], floor) >= 4.5,
+                "{theme:?} {ground:?}: the ink reads at {}",
+                contrast(inks[0], floor)
+            );
+        }
+    }
+}
+
+/// `TOILE-UI-447`: the shadow of a note is the mockup's `0 4px 10px #0002`,
+/// stacked as layers. Each layer is wider than the one before. The stack
+/// starts inside the card and ends outside it, lower than higher. The
+/// layers together carry the mockup's alpha.
+#[test]
+fn a_note_casts_a_soft_shadow_that_falls_below_it() {
+    let card = Rect::new(0.0, 0.0, 120.0, 120.0);
+    let layers: Vec<Rect> = crate::ui::walk::sticky_shadow_layers(card).collect();
+    assert_eq!(layers.len(), 6, "six layers stand in for the blur");
+    for pair in layers.windows(2) {
+        assert!(pair[1].width() > pair[0].width(), "each layer is wider");
+    }
+    let (inner, outer) = (layers[0], layers[5]);
+    assert!(
+        inner.x0 > card.x0 && inner.x1 < card.x1,
+        "the stack starts inside"
+    );
+    assert!(outer.x0 < card.x0 && outer.y1 > card.y1, "and ends outside");
+    assert!(
+        outer.y1 - card.y1 > card.y0 - outer.y0,
+        "the shadow falls further below the card than above it"
+    );
+    let alpha = u32::from(crate::ui::walk::SHADOW_LAYER.channels()[3]) * layers.len() as u32;
+    assert!(
+        (0x20..=0x24).contains(&alpha),
+        "the layers carry #0002: {alpha:#x}"
+    );
+    // Painted: the six layers come first, then the card.
+    let fill = Rgba::from_bits(0xFFF3_A8FF);
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![styled_elem(
+            "s",
+            ElementKind::Sticky,
+            DisplayGeom::Sticky(String::new()),
+            Some(fill),
+        )],
+    };
+    let surface = paint(&vp);
+    let fills: Vec<Color> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::FillPath { color: Some(c) } => Some(*c),
+            _ => None,
+        })
+        .collect();
+    let card_at = fills
+        .iter()
+        .position(|c| *c == style_color(fill, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE))
+        .expect("the card is painted");
+    let shadows = fills[..card_at]
+        .iter()
+        .filter(|c| {
+            let [r, g, b, a] = c.to_rgba8().to_u8_array();
+            (r, g, b) == (0, 0, 0) && a > 0 && a < 0x10
+        })
+        .count();
+    assert_eq!(shadows, 6, "six faint layers sit under the card");
+}
+
+/// The body of a note with an automatic size, as the walk lays it out:
+/// the baseline of its last line, and its size.
+fn note_body_bottom(text: &str, bounds: Rect) -> f64 {
+    let mut node = styled_elem(
+        "s",
+        ElementKind::Sticky,
+        DisplayGeom::Sticky(text.to_owned()),
+        Some(Rgba::from_bits(0xFFF3_A8FF)),
+    );
+    if let DisplayNode::Element(e) = &mut node {
+        e.bounds = bounds;
+        e.style = ElementStyle::for_kind(ElementKind::Sticky);
+    }
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![node],
+    };
+    paint(&vp)
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs { transform, .. } => Some(transform.translation().y),
+            _ => None,
+        })
+        .fold(f64::MIN, f64::max)
+}
+
+/// `TOILE-UI-448`: a body that outgrows its card shrinks until its last line
+/// sits inside the card. A short body keeps the size that tracks the card,
+/// and a body too long for any legible size stops at the floor.
+#[test]
+fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
+    let card = Rect::new(0.0, 0.0, 120.0, 120.0);
+    let long =
+        "Customers find the offer mostly by word of mouth, and come back when a friend asks.";
+    let bottom = note_body_bottom(long, card);
+    assert!(bottom > card.y0, "the body is drawn");
+    assert!(
+        bottom <= card.y1 - crate::ui::walk::TEXT_PAD.get(),
+        "the last line sits inside the card: {bottom}"
+    );
+    let style = ElementStyle::for_kind(ElementKind::Sticky);
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    let mut fit = |text: &str| {
+        crate::ui::walk::fitted_body_size(
+            BoardWalk {
+                font_cx: &mut font_cx,
+                text_cache: &mut tc,
+            },
+            text,
+            TextHost::Sticky,
+            &style,
+            card,
+        )
+    };
+    assert_eq!(
+        fit("hi"),
+        sticky_font_size(card),
+        "a short body keeps its size"
+    );
+    assert!(fit(long) < sticky_font_size(card), "a long one shrinks");
+    assert_eq!(
+        fit(&long.repeat(40)),
+        crate::ui::walk::STICKY_FONT_FLOOR,
+        "and stops at the floor"
+    );
+}

@@ -1,0 +1,92 @@
+//! The card of a note: its shadow, and the size its body fits at.
+
+use ambre_core::{Board, Doc, Px, Rgba};
+use ambre_draw::Rect;
+
+use super::board::{
+    BoardWalk, STICKY_FONT_FLOOR, TEXT_PAD, TextHost, body_look, sticky_or_style_font_size,
+};
+use crate::message::ElementStyle;
+
+/// How far the shadow of a note falls below the card, in world units: the
+/// `4px` of the mockup's `0 4px 10px #0002`.
+const SHADOW_DROP: Px<Board> = Px::<Board>::new(4.0);
+/// The blur of that shadow, in world units: its `10px`.
+const SHADOW_BLUR: Px<Board> = Px::<Board>::new(10.0);
+/// The count of layers that stand in for the blur. Six keep each step of the
+/// fade under two units wide at a blur of ten.
+const SHADOW_LAYERS: u8 = 6;
+/// The colour of one layer: black at an alpha of 6. Under the whole stack,
+/// six layers compose to `0x22`, the `#0002` of the mockup. Under the
+/// outermost layer alone, a pixel reads one sixth of it.
+pub(crate) const SHADOW_LAYER: Rgba = Rgba::from_bits(0x0000_0006);
+
+/// The layers of the shadow under a note of box `card`, innermost first
+/// (`TOILE-UI-447`). The surface has no blur, so the shadow is six cards, each
+/// dropped by the mockup's offset. Their growth steps from half the blur
+/// inside the card to half the blur outside it. So the stack fades out over
+/// the width a blur fades over. Each layer is painted in [`SHADOW_LAYER`].
+pub(crate) fn sticky_shadow_layers(card: Rect) -> impl Iterator<Item = Rect> {
+    (0..SHADOW_LAYERS).map(move |at| {
+        let step = (f64::from(at) + 0.5) / f64::from(SHADOW_LAYERS);
+        let grow = SHADOW_BLUR.get() * (step - 0.5);
+        card.inflate(grow, grow) + ambre_draw::Vec2::new(0.0, SHADOW_DROP.get())
+    })
+}
+
+/// How close a fit gets to the largest size that fits before it stops: a
+/// quarter of a unit, finer than a reader sees.
+const FIT_PRECISION: Px<Doc> = Px::<Doc>::new(0.25);
+
+/// The size the body `text` of `host` is drawn at in a box of `bounds`
+/// (`TOILE-UI-448`). A size the style names, a text element and a shape label
+/// keep [`sticky_or_style_font_size`]. A note with an automatic size starts
+/// from the size that tracks its card. A body laid out at that size can be
+/// taller than the card less its padding. The size then shrinks to the
+/// largest that fits, and never below [`STICKY_FONT_FLOOR`]. The walk and the inline
+/// editor both call this, so a body keeps its size across an edit.
+pub(crate) fn fitted_body_size(
+    walk: BoardWalk<'_>,
+    text: &str,
+    host: TextHost,
+    style: &ElementStyle,
+    bounds: Rect,
+) -> Px<Doc> {
+    let tracked = sticky_or_style_font_size(host, style, bounds);
+    if host != TextHost::Sticky || style.font.size.as_fixed().is_some() || text.is_empty() {
+        return tracked;
+    }
+    let pad = TEXT_PAD.get();
+    let room = bounds.height() - 2.0 * pad;
+    // The layout is in world units, as the walk lays it out.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a box width in world units"
+    )]
+    let wrap_w = Px::<Doc>::new((bounds.width() - 2.0 * pad).max(1.0) as f32);
+    let BoardWalk {
+        font_cx,
+        text_cache,
+    } = walk;
+    let mut fits = |size: Px<Doc>| {
+        let layout = text_cache.get_or_build(font_cx, text, body_look(host, style, size, wrap_w));
+        f64::from(layout.height()) <= room
+    };
+    if fits(tracked) {
+        return tracked;
+    }
+    if !fits(STICKY_FONT_FLOOR) {
+        return STICKY_FONT_FLOOR;
+    }
+    // The floor fits and the tracked size does not: bisect between them.
+    let (mut low, mut high) = (STICKY_FONT_FLOOR, tracked);
+    while high - low > FIT_PRECISION {
+        let mid = Px::<Doc>::new((low.get() + high.get()) / 2.0);
+        if fits(mid) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}

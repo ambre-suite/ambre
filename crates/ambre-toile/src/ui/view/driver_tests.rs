@@ -4105,3 +4105,39 @@ fn the_open_of_the_board_sends_the_camera_again() {
     assert_eq!(again.len(), 1, "the open asks for the window again");
     assert_eq!(again[0], rig.view.cam.to_bus_viewport());
 }
+
+/// `TOILE-UI-449`: the body under edit of a note shrinks as it is typed. It
+/// takes the size the committed body takes for the same text, so leaving
+/// the editor does not change the size.
+#[test]
+fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
+    let mut rig = Rig::new();
+    let mut note = sticky("a", A);
+    note.style = crate::message::ElementStyle::for_kind(ElementKind::Sticky);
+    rig.show(vec![DisplayNode::Element(note)]);
+    rig.sent();
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    rig.paint();
+    let size = |rig: &Rig| rig.view.editor.as_ref().map(|e| e.style().base_size);
+    let opened = size(&rig).expect("the editor is open");
+    let typed = " customers find the offer mostly by word of mouth, and they come back \
+                 when a friend asks them twice about it at the end of the week";
+    rig.type_text(typed);
+    rig.paint();
+    let shrunk = size(&rig).expect("the editor is still open");
+    assert!(shrunk < opened, "the body shrank: {opened:?} to {shrunk:?}");
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    let committed = crate::ui::walk::fitted_body_size(
+        crate::ui::walk::BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        &format!("hi{typed}"),
+        crate::ui::walk::TextHost::Sticky,
+        &crate::message::ElementStyle::for_kind(ElementKind::Sticky),
+        A,
+    );
+    assert_eq!(shrunk, committed, "the size the board draws");
+}
