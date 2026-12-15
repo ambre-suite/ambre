@@ -252,6 +252,105 @@ fn a_version_9_build_refuses_a_workbook_that_groups() {
     assert_eq!(style.grouping, Some(Grouping::Grouped));
 }
 
+/// `TRAME-340`: a build of version 10 would show the currency of the locale
+/// on a cell that keeps another. It refuses the workbook whole, and the
+/// build of version 11 reads the same bytes with the code.
+#[test]
+fn a_version_10_build_refuses_a_workbook_that_keeps_a_currency() {
+    use crate::message::{CellFormat, StylePatch, TrameCommand};
+    let mut st = TrameState::new();
+    st.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "1234.5".to_owned(),
+    });
+    st.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            format: Some(CellFormat::Currency),
+            ..StylePatch::default()
+        },
+    });
+    let bytes = st.export_snapshot();
+    let version_10 = Version::<Schema>::new(10);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..9], version_10, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_10,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 11 reads it");
+    let style = reader.styles.values().next().expect("one styled cell");
+    assert_eq!(style.currency.as_ref().map(|c| c.as_str()), Some("EUR"));
+}
+
+/// `TRAME-339`: a version-10 style record holds no currency byte. It opens
+/// under version 11 with every field in place. The step writes the code of
+/// the workbook's locale into the currency record alone. A later locale
+/// then leaves the cell showing the currency it showed.
+#[test]
+fn a_version_10_workbook_keeps_the_currency_its_cells_showed() {
+    use crate::message::{CellFormat, CellStyle, TrameCommand};
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+    let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 10_i64);
+    let _ = meta.insert(ambre_core::schema::MetaKey::Locale.as_str(), "en-GB");
+    let row = "0000000000000001_00000000";
+    let cols = ["0000000000000001_00000001", "0000000000000001_00000002"];
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    for (col, family) in cols.iter().zip([CellFormat::Currency, CellFormat::Number]) {
+        doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+            .push(*col)
+            .expect("a column");
+        doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+            .insert(&format!("{row}:{col}"), "1234.5")
+            .expect("a cell");
+        // A version-10 record: the version-11 bytes of a style with no
+        // currency, less the one byte of that absent currency.
+        let mut bytes = postcard::to_allocvec(&crate::logic::styles::StyleRecord {
+            style: CellStyle {
+                format: family,
+                ..CellStyle::default()
+            },
+            ..crate::logic::styles::StyleRecord::default()
+        })
+        .expect("encodes");
+        assert_eq!(bytes.pop(), Some(0));
+        doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str())
+            .insert(&format!("{row}:{col}"), bytes)
+            .expect("a style");
+    }
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 11 migrates a version-10 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    let kept: Vec<_> = reader
+        .styles
+        .values()
+        .map(|s| {
+            (
+                s.format.clone(),
+                s.currency.as_ref().map(|c| c.as_str().to_owned()),
+            )
+        })
+        .collect();
+    assert_eq!(kept.len(), 2, "both records decode");
+    assert!(kept.contains(&(CellFormat::Currency, Some("GBP".to_owned()))));
+    assert!(kept.contains(&(CellFormat::Number, None)));
+    reader.handle_command(TrameCommand::SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale::parse("en-US").expect("a tag"),
+    });
+    assert_eq!(first_cell(&mut reader).text, "\u{a3}1,234.50");
+}
+
 /// `TRAME-334`: a version-9 style record holds no grouping byte. It opens
 /// under version 10 with every field in place and no grouping. A
 /// currency still groups and a number still does not, as version 9 drew
@@ -276,8 +375,8 @@ fn a_version_9_workbook_reads_its_styles_unchanged() {
         doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
             .insert(&format!("{row}:{col}"), "1234.5")
             .expect("a cell");
-        // A version-9 record: the version-10 bytes of a style with no
-        // grouping, less the one byte of that absent grouping.
+        // A version-9 record: the version-11 bytes of a style with no
+        // grouping and no currency, less the two bytes of those absent fields.
         let mut bytes = postcard::to_allocvec(&crate::logic::styles::StyleRecord {
             bold: ambre_core::Weight::Bold,
             italic: ambre_core::Slant::Upright,
@@ -288,6 +387,7 @@ fn a_version_9_workbook_reads_its_styles_unchanged() {
             },
         })
         .expect("encodes");
+        assert_eq!(bytes.pop(), Some(0));
         assert_eq!(bytes.pop(), Some(0));
         doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str())
             .insert(&format!("{row}:{col}"), bytes)

@@ -206,6 +206,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
                 left: None,
             },
             grouping: Some(ambre_core::Grouping::Grouped),
+            currency: ambre_core::Validated::parse("CHF").ok(),
         },
     };
     // A fixed uid, so the layout holds the column's key part bytes.
@@ -336,11 +337,12 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     });
     state.handle_command(TrameCommand::SetCellStyle {
         // A size and a colour beside the bold, so the reading belt has a
-        // measure and a colour to resolve (`SCHEMA-017`). A grouped number
-        // format, so it reads the grouping too (`TRAME-334`).
+        // measure and a colour to resolve (`SCHEMA-017`). A grouped currency,
+        // so it reads the grouping and the kept code too (`TRAME-334`,
+        // `TRAME-338`).
         patch: StylePatch {
             bold: Some(ambre_core::Weight::Bold),
-            format: Some(CellFormat::Number),
+            format: Some(CellFormat::Currency),
             grouping: Some(ambre_core::Grouping::Grouped),
             size: Some(Some(ambre_core::FontSize::from_whole_points(14))),
             fg: Some(Some(Rgb::from_bits(0x33_66_99))),

@@ -343,7 +343,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -443,7 +443,68 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(10),
         apply: grouping_v10,
     },
+    SchemaMigration {
+        from: Version::new(10),
+        to: Version::new(11),
+        apply: currency_v11,
+    },
 ];
+
+/// Version 10 to 11: a cell style may keep the code of its currency, its
+/// last field (`TRAME-338`).
+///
+/// A version-10 currency cell shows the currency of the workbook's locale.
+/// The step writes that code into each such record, so a later change of
+/// the locale leaves the cell as it showed (`TRAME-339`). Every other
+/// record keeps its bytes, and reads with no code. A peer of version 10
+/// would show the currency of the locale: the raised version keeps such a
+/// peer from opening the workbook (`TRAME-340`).
+fn currency_v11(doc: &LoroDoc) -> Result<(), String> {
+    use crate::logic::styles::StyleRecord;
+    use crate::message::CellFormat;
+    let locale = match doc
+        .get_map(Root::Meta.as_str())
+        .get(ambre_core::schema::MetaKey::Locale.as_str())
+        .and_then(|value| value.into_value().ok())
+    {
+        Some(LoroValue::String(tag)) => {
+            ambre_client_core::DocumentLocale::from_register(Some(tag.as_str()))
+        }
+        _ => ambre_client_core::DocumentLocale::NONE,
+    };
+    let code = locale.currency();
+    let mut sheets: Vec<String> = match doc.get_map(Root::Sheets.as_str()).get_value() {
+        LoroValue::Map(sheets) => sheets.keys().cloned().collect(),
+        _ => Vec::new(),
+    };
+    if sheets.is_empty() {
+        sheets.push(default_sheet().as_str().to_owned());
+    }
+    for sheet in sheets {
+        let map = doc.get_map(
+            SheetContainer::of(SheetRoot::CellStyle, &Id::<Sheet>::from_text(sheet)).as_str(),
+        );
+        let LoroValue::Map(records) = map.get_value() else {
+            continue;
+        };
+        for (key, value) in records.iter() {
+            let LoroValue::Binary(bytes) = value else {
+                continue;
+            };
+            let Some(mut record) = StyleRecord::decode(bytes) else {
+                continue;
+            };
+            if record.style.format == CellFormat::Currency && record.style.currency.is_none() {
+                record.style.currency.clone_from(&code);
+                let bytes = postcard::to_allocvec(&record).map_err(|e| e.to_string())?;
+                map.insert(key, bytes).map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 9 to 10: a cell style may hold a grouping, its last field
 /// (`TRAME-329`).

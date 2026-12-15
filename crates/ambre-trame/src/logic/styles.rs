@@ -30,17 +30,17 @@ pub(super) struct StyleRecord {
 impl StyleRecord {
     /// The record `bytes` encode, or `None` for bytes no layout reads.
     ///
-    /// A record of schema version 9 holds no grouping. The grouping is the
-    /// last field, and `None` encodes as one zero byte. So such a record is
-    /// the version-10 record of the same style without its last byte. It
-    /// reads back with no grouping, its family's default, as version 9 drew
-    /// it (`TRAME-334`). A record a version-9 peer writes live reads the same
-    /// way.
+    /// A record of schema version 10 holds no currency, and one of version 9
+    /// no grouping either. Each is a last field, and `None` encodes as one
+    /// zero byte. So such a record is the version-11 record of the same style
+    /// without its last one or two bytes. Two zero bytes complete either, and
+    /// the decoder leaves the bytes it does not read (`TRAME-334`,
+    /// `TRAME-339`).
     pub(super) fn decode(bytes: &[u8]) -> Option<Self> {
         postcard::from_bytes::<Self>(bytes).ok().or_else(|| {
-            let mut padded = Vec::with_capacity(bytes.len() + 1);
+            let mut padded = Vec::with_capacity(bytes.len() + 2);
             padded.extend_from_slice(bytes);
-            padded.push(0);
+            padded.extend_from_slice(&[0, 0]);
             postcard::from_bytes::<Self>(&padded).ok()
         })
     }
@@ -122,6 +122,11 @@ impl TrameState {
         // the writes (`TRAME-UI-129`): every rectangle the user selected.
         let bounds = self.selection_bounds();
         let cells = self.selected_cells();
+        // A cell given the Currency format keeps the workbook's currency of
+        // this moment, and any other format drops it (`TRAME-338`).
+        let currency = (patch.format == Some(CellFormat::Currency))
+            .then(|| self.document_locale().currency())
+            .flatten();
         // A cell with no line to key its style by is refused whole, never
         // drawn with a style the document does not hold (`TRAME-193`). It lies
         // past the materialization cap, or the session is out of fresh uids.
@@ -170,6 +175,9 @@ impl TrameState {
             let shown = self.cell_is_numeric(cell).then(|| self.cell_text(cell));
             promote_general(&mut style, &patch, shown.as_deref());
             apply_patch_to_style(&mut style, &patch);
+            if patch.format.is_some() {
+                style.currency.clone_from(&currency);
+            }
             // Resolve the selection-level border edit into this cell's edges.
             // Merge-aware: a master's perimeter follows its full span, and
             // interior edges fall between adjacent selected cells. Every
@@ -380,8 +388,8 @@ impl TrameState {
     }
 
     /// Apply a cell's number format to its computed display `text`, in
-    /// `forms` (`trame-number-formats`, `TRAME-110`). A currency takes the
-    /// symbol of the workbook's locale (`TRAME-337`). A `Text` cell and a
+    /// `forms` (`trame-number-formats`, `TRAME-110`). A currency shows the
+    /// code its cell keeps (`TRAME-338`), else the workbook's (`TRAME-337`). A `Text` cell and a
     /// non-numeric value render verbatim. A `General` number keeps its digits
     /// and takes the decimal mark of `forms`.
     pub(super) fn format_display(
@@ -396,10 +404,13 @@ impl TrameState {
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
             _ => match crate::logic::formula::types::finite_number(&text) {
                 Some(v) => {
-                    // Only a currency reads the register, so a viewport of
-                    // numbers pays nothing for it.
-                    let currency = match style.format {
-                        CellFormat::Currency => self.document_locale().currency_symbol(),
+                    // Only a currency with no kept code reads the register,
+                    // so a viewport of numbers pays nothing for it.
+                    let currency = match (&style.format, &style.currency) {
+                        (CellFormat::Currency, Some(code)) => {
+                            ambre_client_core::currency_symbol_of(code)
+                        }
+                        (CellFormat::Currency, None) => self.document_locale().currency_symbol(),
                         _ => "",
                     };
                     format_number(v, style, forms, currency)
