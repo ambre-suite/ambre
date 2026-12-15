@@ -1,10 +1,10 @@
 //! The OpenDocument text codec (`ambre-spec-prose-import-export.md
 //! section 3`).
 //!
-//! Two pure functions over the Word model of `ambre-docx`. [`read`] turns
+//! Two pure functions over the Word model of `ambre-docx`. [`read`](fn@read) turns
 //! the bytes of an `.odt` package into a [`WordDocument`] and a report. The
 //! report names what the reader approximated or dropped, in the words of the
-//! Word reader. [`write`] turns a [`WordDocument`] back into bytes. Neither
+//! Word reader. [`write`](fn@write) turns a [`WordDocument`] back into bytes. Neither
 //! reads a clock, a file or the network, and neither knows an application.
 //!
 //! The model is Word's on purpose. An OpenDocument text and its Word twin

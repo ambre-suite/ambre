@@ -109,6 +109,10 @@ jobs:
       - name: Date the std sources
         run: just ci-cache pin-std
       - run: just lint
+      # The rustdoc of the workspace, every warning denied: each intra-doc link
+      # resolves, with the features of `just lint` on (`ARCH-136`). `rustdoc`
+      # ships in the `rustc` component, so the toolchain step above covers it.
+      - run: just doc
       # Doc-side check, milliseconds: derives the contract ledger and fails on a
       # status value or a missing Story citation (`ambre-spec-architecture.md §4`).
       - run: just contracts
@@ -1014,6 +1018,9 @@ jobs:
       - name: Toolchain (clippy)
         run: rustup component add clippy
       - run: just lint-wasm
+      # The rustdoc of the wasm-only modules, which `just doc` never reads
+      # (`ARCH-136`).
+      - run: just doc-wasm
       - run: just test-wasm
       - name: Prune the cache
         if: env.CACHE_WRITE == 'true'

@@ -191,7 +191,7 @@ impl ToileState {
     /// unrotated element rect, its rotation, and the style opacity / fill the
     /// solver interpolates. The rect is the raw `x/y/w/h` (not the
     /// rotation-expanded `bounds` cache) with rotation kept separate, mirroring
-    /// [`display_element`](Self::display_element) so the tween matches what the
+    /// `display_element` so the tween matches what the
     /// renderer paints. A child whose element map is gone is skipped. Read-only:
     /// this derives the two snapshots the camera pass feeds to `smart_animate`.
     pub fn frame_snapshot(&self, frame: &Id<Element>) -> FrameSnapshot {

@@ -32,7 +32,7 @@ impl MeasuresAs<DocChar> for ambre_core::Char {}
 
 /// The number of a text change the view did not draw: a remote one, or a
 /// local one the Logic thread rewrote. The view hands back the last it
-/// applied in [`ProseCommand::Sync`].
+/// applied in [`ProseCommand::Sync`](super::ProseCommand::Sync).
 /// It crosses the bus, so the family is a [`Wire`](ambre_core::seq::Wire)
 /// one: its serde form is the bare number.
 pub enum TextChangeSeq {}

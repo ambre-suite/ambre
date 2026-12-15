@@ -162,7 +162,7 @@ fn settle(runs: &mut Vec<IrRun>) {
     }
 }
 
-/// The places of [`ProseIr::comments`]: a [`Pos<IrThread>`] names a thread
+/// The places of [`ProseIr::comments`]: a [`Pos<IrThread>`](ambre_core::index::Pos) names a thread
 /// of one form, never one of the document. The builder mints the
 /// document's id of each.
 #[derive(PartialEq, Eq)]

@@ -10,7 +10,7 @@
 //! | Half | Built in | What it holds |
 //! | :--- | :--- | :--- |
 //! | The model, [`model`] and [`report`] | every build | the slides, their items and their notes, in points, and what a reader lost |
-//! | The codec, `codec` feature | the converter module and the host | the package layer [`opc`], the writer [`write`] and the reader [`read`] |
+//! | The codec, `codec` feature | the converter module and the host | the package layer `opc`, the writer `write` and the reader `read` |
 //!
 //! An application maps its document onto the model, and reports what the
 //! model could not hold. The writer is a pure function: bytes out, no state,

@@ -43,7 +43,7 @@ const WRAP_AAD_DOMAIN: &[u8] = b"ambre-wrap";
 /// byte names it before any exchange runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WrapVersion {
-    /// The KEK of [`KEK_DOMAIN`], and the additional data of [`wrap_aad`].
+    /// The KEK of `KEK_DOMAIN`, and the additional data of `wrap_aad`.
     V1,
 }
 
@@ -166,7 +166,7 @@ fn derive_kek(
 /// Wraps `doc_key` of `document` for the holder of `peer_public`, using
 /// `own_secret`. Here the caller is the sender, `peer_public` the recipient.
 /// The result is the byte of [`WrapVersion::V1`], the nonce and the
-/// ciphertext, under the additional data of [`wrap_aad`].
+/// ciphertext, under the additional data of `wrap_aad`.
 ///
 /// # Errors
 ///
@@ -299,7 +299,7 @@ impl KeyWrapper {
 
 /// Unwraps a key of `document` sent by the holder of `peer_public`, using
 /// `own_secret`. Here `peer_public` is the sender and the caller the recipient,
-/// so the identity binding is fed to [`derive_kek`] in that order.
+/// so the identity binding is fed to `derive_kek` in that order.
 ///
 /// # Errors
 ///

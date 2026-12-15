@@ -255,7 +255,7 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     },
 
     /// Open a space: its document, then its catalogue as a
-    /// [`crate::SpaceEvent::Catalogue`].
+    /// `SpaceEvent::Catalogue` of the Murmure plane.
     OpenSpace { space_id: Id<Space> },
 
     /// Close a space and the session of its document.

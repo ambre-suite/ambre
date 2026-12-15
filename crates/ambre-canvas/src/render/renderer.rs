@@ -430,8 +430,10 @@ impl QuadRenderer {
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    /// Rotated-quad counterpart of [`push_color_glyph`] (color emoji): same corner
+    /// Rotated-quad counterpart of `push_color_glyph` (color emoji): same corner
     /// convention as [`push_glyph_quad`]; the color pipeline ignores the tint.
+    ///
+    /// [`push_glyph_quad`]: Self::push_glyph_quad
     pub fn push_color_glyph_quad(&mut self, corners: [Point<Px<View>>; 4], uv: UvBox) {
         let b = self.active_batches_mut();
         let base = b.color_glyph_vertices.len() as u32;

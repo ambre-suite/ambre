@@ -2,7 +2,7 @@
 //!
 //! Two pure functions over a model of the format. [`read`] turns the bytes
 //! of a `.docx` package into a [`WordDocument`] and a report of what it
-//! approximated or dropped. [`write`] turns a [`WordDocument`] back into
+//! approximated or dropped. [`write`](fn@write) turns a [`WordDocument`] back into
 //! bytes. Neither reads a clock, a file or the network, and neither knows an
 //! application: the mapping to Prose's form lives with Prose.
 //!

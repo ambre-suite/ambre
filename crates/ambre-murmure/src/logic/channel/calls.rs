@@ -91,7 +91,7 @@ impl ChannelState {
     /// # Errors
     /// [`MurmureError::NoCall`] when no live segment the channel holds names the call. A
     /// message of a final segment takes no end, and the relay ends that call
-    /// (`MURMURE-592`). Every refusal of [`ChannelState::live_message`].
+    /// (`MURMURE-592`). Every refusal of `ChannelState::live_message`.
     pub fn end_call(
         &mut self,
         call: Id<ambre_core::id::Call>,

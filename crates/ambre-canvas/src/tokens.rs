@@ -465,7 +465,7 @@ pub struct Generated {
 ///
 /// The source does not parse, or a colour is not hex. A colour the Rust
 /// module carries is not opaque. A scale name is not snake_case, or is
-/// declared twice. A scale length lies past what [`on_view`] admits. The
+/// declared twice. A scale length lies past what `on_view` admits. The
 /// message names the token.
 pub fn generate(source: &str) -> Result<Generated, String> {
     let tokens: Tokens =

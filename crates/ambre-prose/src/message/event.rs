@@ -53,7 +53,7 @@ pub enum ProseEvent {
         origin: ChangeOrigin,
         /// The count of changes the view did not draw, this one included when
         /// `origin` is [`ChangeOrigin::Remote`]. The view hands it back in
-        /// [`ProseCommand::Sync`].
+        /// [`ProseCommand::Sync`](super::ProseCommand::Sync).
         seq: ambre_core::Seq<TextChangeSeq>,
         /// How many insertions and deletions of text the Logic thread has
         /// taken from the view so far.
@@ -69,6 +69,8 @@ pub enum ProseEvent {
     BlockSplit { source: BlockId, new_block: BlockId },
     /// Every command sent before the [`ProseCommand::Sync`] it answers has
     /// landed, and `acked` counts the text commands among them.
+    ///
+    /// [`ProseCommand::Sync`]: super::ProseCommand::Sync
     Synced { acked: ambre_core::Seq<TextAck> },
     /// The whole live peer set, replaced rather than merged (`PRESENCE-009`).
     RemoteCursors { cursors: Vec<RemoteCursor> },
@@ -100,6 +102,8 @@ pub enum ProseEvent {
     WordCountUpdated { count: WordCount },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
     /// that selection as it was sent (`PROSE-UI-057`).
+    ///
+    /// [`ProseCommand::ReadMarks`]: super::ProseCommand::ReadMarks
     SelectionMarks {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
@@ -108,6 +112,8 @@ pub enum ProseEvent {
     /// The clipboard payload of the selection a [`ProseCommand::CopyRange`]
     /// named: its plain-text mirror (`PROSE-UI-108`), its HTML for another
     /// editor, and this application's own bytes.
+    ///
+    /// [`ProseCommand::CopyRange`]: super::ProseCommand::CopyRange
     Clipboard {
         text: String,
         html: String,

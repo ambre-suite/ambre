@@ -4,7 +4,7 @@
 //! A bare `&str` lets a key of one map stand for a key of another. It also
 //! lets a root name stand for a key, and a user's string stand for either. Each application
 //! therefore declares its names as closed enums, one per container, with
-//! [`crdt_names!`]. A root container name implements [`ContainerName`], a map
+//! [`crdt_names!`](crate::crdt_names). A root container name implements [`ContainerName`], a map
 //! key implements [`FieldKey`], and the two traits never meet.
 //!
 //! `ambre-crdt` holds the map handle that takes those keys. This crate names no
@@ -18,7 +18,7 @@
 /// A closed set of words a document stores: the names of its root
 /// containers, the keys of its maps, or the words a value spells.
 ///
-/// [`crdt_names!`] writes the set and its spellings. The reading back is
+/// [`crdt_names!`](crate::crdt_names) writes the set and its spellings. The reading back is
 /// written once, here, for every set.
 pub trait CrdtName: Copy + 'static {
     /// Every name of the set, in declaration order. The schema belts walk it,

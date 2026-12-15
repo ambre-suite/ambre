@@ -55,7 +55,7 @@ pub struct Closed {
     pub meta: Payload<DeltaBytes>,
     /// The successor to open, when this client did not create it. Its bytes
     /// then go to [`ChannelState::apply_remote`], and
-    /// [`ChannelState::segment_ready`] admits it once they are all in.
+    /// `ChannelState::successor_ready` admits it once they are all in.
     pub fetch: Option<Id<Segment>>,
 }
 

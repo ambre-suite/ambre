@@ -3,7 +3,7 @@
 //! (`ambre-spec-prose-schema.md section 3`).
 //!
 //! [`expand_type_for`] is the one place a mark's expansion behaviour is decided
-//! (`PROSE-007`). [`configure`] builds the document's whole style configuration
+//! (`PROSE-007`). `configure` builds the document's whole style configuration
 //! from it. A call site cannot pick a different policy for the same key,
 //! because it never states one.
 

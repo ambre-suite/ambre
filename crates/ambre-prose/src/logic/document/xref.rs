@@ -26,7 +26,7 @@ struct Record {
     kind: CrossRefKind,
 }
 
-/// The value the carrier mark of a reference stores: its [`Record`] in hex,
+/// The value the carrier mark of a reference stores: its `Record` in hex,
 /// two digits a byte. [`decode`] reads it back. It spells a label of the
 /// document, so it has no `Debug`.
 #[derive(Clone, PartialEq, Eq)]

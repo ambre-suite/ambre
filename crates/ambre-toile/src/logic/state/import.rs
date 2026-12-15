@@ -480,7 +480,7 @@ impl ToileState {
         self.import_job.is_some()
     }
 
-    /// Apply the next slice of the running import: at most [`IMPORT_SLICE`]
+    /// Apply the next slice of the running import: at most `IMPORT_SLICE`
     /// units, one commit and one delta (`TOILE-IO-028`). The last slice closes
     /// the import and carries its report. With no import running it answers
     /// nothing.

@@ -16,6 +16,8 @@ pub struct ClipboardBlob {
     pub ambre: Option<ambre_core::Payload<ambre_core::ClipboardBytes>>,
     /// [`PasteForm::Plain`] when the user asked for the plain text alone: a
     /// view ignores every richer half, and the copy it kept in memory too.
+    ///
+    /// [`PasteForm::Plain`]: ambre_core::PasteForm::Plain
     pub form: ambre_core::PasteForm,
 }
 
