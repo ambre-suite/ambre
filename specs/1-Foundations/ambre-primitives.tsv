@@ -1733,6 +1733,8 @@ ambre-prose | src/logic/document/band.rs | crate::logic::document::band | Bands:
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey.0 | field | String	newtype-inner	the body root name BodyKey types
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey::as_str() | ret | &str	newtype-inner	the body root name BodyKey types, for the Loro call that opens it
 ambre-prose | src/logic/document/anchors.rs | crate::logic::document::anchors | CARRIER | const | char	generic	the object-replacement character an anchor occupies in a body; the readers match it back
+ambre-prose | src/logic/document/anchors.rs | crate::logic::document::anchors | body_keeps() | ret | bool	generic	predicate result: whether a body keeps a character a text brings
+ambre-prose | src/logic/document/anchors.rs | crate::logic::document::anchors | body_keeps(c) | param | char	free-text	one character of a text typed, pasted or imported, tested before it reaches a body
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | Orientation::agrees_with() | ret | bool	generic	whether a page's two dimensions agree with its orientation
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | Orientation::as_str() | ret | &'static str	newtype-inner	the enum's own word, which the page map stores under its orientation key
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | carries_hiding() | ret | bool	generic	whether the block itself carries the hiding marker
@@ -1823,6 +1825,7 @@ ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | righ
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | right_to_left(c) | param | char	free-text	one character of a paragraph's text, tested for its script's direction
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_draft((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the text the user typed ahead of the layout, with its marked spans
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | build_once((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
 ambre-prose | src/logic/layout/band_heights.rs | crate::logic::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
 ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
@@ -3028,6 +3031,14 @@ ambre-core | src/mode.rs | crate::mode | ThreadState::resolved_if(resolved) | pa
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench | <CommitHash as Refuses>::Raw | assoc | String	generic	the refused value the error echoes
 ambre-logic | src/fixtures/bench.rs | crate::fixtures::bench::unknown_commit | UNKNOWN | const | &str	generic	the manifest's wire word for a build with no commit id, which the serde codec writes and matches back
 ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | place_tail_until(stop) | param | impl Fn(Pos<Block>,&Cursor)->bool	generic	the stop predicate over a block and the cursor
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | ShapeTabbed | alias | dyn FnMut(&str,&Tabbed<'_>)->Layout<ParleyBrush>+'a	free-text	what shapes a stretch of a block's text with its tabs, which parley takes as a str
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | TAB_PASSES | const | usize	local	the bound of the loop that shapes a paragraph again, read by one range
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | settled() | ret | bool	generic	predicate result: whether two shapings place every tab alike
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shape(build) | param | &mut ShapeTabbed<'_>	free-text	the shaper of a stretch of a paragraph's text; the text it takes is document content
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shape(text) | param | &str	free-text	a stretch of a block's text, shaped with its tabs carried to their stops
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shaped_text() | ret | String	free-text	a block's text with each tab read as a space, which parley takes as a str
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | shaped_text(text) | param | &str	free-text	a block's text, its tabs to be read as spaces
+ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | tabs_of(text) | param | &str	free-text	a block's text, searched for its tabs
 ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself

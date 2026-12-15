@@ -20,7 +20,10 @@ impl ProseUiState {
         text: &str,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
-        let text: String = text.chars().filter(|c| !c.is_control()).collect();
+        let text: String = text
+            .chars()
+            .filter(|&c| crate::logic::document::body_keeps(c))
+            .collect();
         // A space stays in a query while an item still holds it, so
         // `/heading 1` reaches its item. A space right after the slash
         // closes the menu: the writer typed a slash, not a command

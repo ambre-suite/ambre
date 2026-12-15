@@ -566,3 +566,31 @@ fn a_dated_tracked_change_lands_without_its_date_and_is_named() {
     }
     assert!(dated_total > 0, "a fixture dates a tracked change");
 }
+
+/// `PROSE-FEAT-341`, `PROSE-FEAT-342`: a tab of the text leaves in a Word
+/// and an OpenDocument file. The import of that file lands it back in the
+/// text as a tab character.
+#[test]
+fn a_tab_of_the_text_survives_a_word_and_an_opendocument_file() {
+    for format in [Text::Word, Text::OpenDocument] {
+        let mut state = signed_in();
+        let block = *state.root_blocks().first().expect("a paragraph");
+        let _ = state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+            text: "Name\tDate".to_owned(),
+        });
+        let mut store = Store::default();
+        let (bytes, _) = export(&mut store, &mut state, format, &TimeZone::UTC);
+        let (back, _) = import(&mut store, format, bytes, &TimeZone::UTC);
+        let texts: Vec<String> = back
+            .root_blocks()
+            .iter()
+            .filter_map(|id| back.text_of(id))
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == "Name\tDate"),
+            "{format:?}: {texts:?}"
+        );
+    }
+}

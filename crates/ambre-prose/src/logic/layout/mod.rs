@@ -45,3 +45,5 @@ mod run_shaping;
 mod shaped;
 /// The measure of a table: its columns, its cells and the blocks they hold.
 mod table;
+/// The advance of each tab of a paragraph, out to the stop it reaches.
+mod tabs;

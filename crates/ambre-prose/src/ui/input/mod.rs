@@ -17,5 +17,8 @@ mod dispatch;
 mod menu;
 /// A press on the canvas, counted in a run of presses in one place.
 mod press;
+/// The Tab key: a tab in the text, a nesting step in a list, and the way out.
+mod tab;
 
 pub use dispatch::{ProseInput, ProseKey};
+pub(crate) use tab::TabKey;

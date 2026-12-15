@@ -4176,3 +4176,105 @@ fn a_page_write_keeps_the_selection_and_the_zoom() {
     assert_eq!(rig.ui.cursor, selection, "the selection stays");
     assert_eq!(rig.ui.viewport.zoom, zoom, "the zoom stays");
 }
+
+/// A rig whose second and third blocks are bullet items, the caret on the
+/// third.
+fn list_rig() -> (Rig, BlockId) {
+    let mut rig = Rig::new(&["intro"]);
+    for text in ["one", "two"] {
+        append(
+            &mut rig.logic,
+            BlockInit::ListItem {
+                style: crate::message::ListStyle::Bullet,
+            },
+            text,
+        );
+    }
+    rig.lay();
+    let item = *rig.blocks().last().expect("an item");
+    rig.ui.set_caret((item, Pos::<DocChar>::new(1)));
+    (rig, item)
+}
+
+/// `PROSE-UI-367`: Tab in a paragraph types one tab at the caret, and the
+/// tab reaches the text.
+#[test]
+fn tab_in_a_paragraph_types_a_tab() {
+    let mut rig = Rig::new(&["ab"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
+    assert!(rig.key(ProseKey::Tab, false, false));
+    assert!(matches!(
+        rig.sent.as_slice(),
+        [ProseCommand::InsertText { text, .. }] if text == "\t"
+    ));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("a\tb"));
+    assert_eq!(rig.caret().offset, Pos::<DocChar>::new(2));
+}
+
+/// `PROSE-UI-368`: Tab in a list item indents the item, wherever the caret
+/// sits in it.
+#[test]
+fn tab_in_a_list_item_indents_it() {
+    let (mut rig, item) = list_rig();
+    assert!(rig.key(ProseKey::Tab, false, false));
+    assert!(matches!(
+        rig.sent.as_slice(),
+        [ProseCommand::IndentList { block_id }] if *block_id == item
+    ));
+}
+
+/// `PROSE-UI-369`: Shift with Tab in a list item outdents it.
+#[test]
+fn shift_tab_in_a_list_item_outdents_it() {
+    let (mut rig, item) = list_rig();
+    assert!(rig.key(ProseKey::Tab, true, false));
+    assert!(matches!(
+        rig.sent.as_slice(),
+        [ProseCommand::UnindentList { block_id }] if *block_id == item
+    ));
+}
+
+/// `PROSE-UI-371`: Shift with Tab outside a list writes nothing, and the
+/// page keeps the key.
+#[test]
+fn shift_tab_in_a_paragraph_writes_nothing() {
+    let mut rig = Rig::new(&["ab"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
+    assert!(rig.key(ProseKey::Tab, true, false));
+    assert!(rig.sent.is_empty());
+}
+
+/// `PROSE-UI-370`: Tab right after Escape is left to the browser, which
+/// moves the focus out, and writes nothing. Any other key takes that back.
+#[test]
+fn escape_then_tab_leaves_the_page() {
+    let mut rig = Rig::new(&["ab"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
+    assert!(rig.key(ProseKey::Escape, false, false));
+    assert!(!rig.key(ProseKey::Tab, false, false));
+    assert!(!rig.key(ProseKey::Tab, true, false));
+    assert!(rig.sent.is_empty());
+    assert!(rig.key(ProseKey::Right, false, false));
+    assert!(rig.key(ProseKey::Tab, false, false));
+    assert_eq!(rig.sent.len(), 1);
+}
+
+/// `PROSE-UI-367`: the page reads Tab and Shift with Tab as its key, and
+/// leaves `Ctrl+Tab` to the browser.
+#[test]
+fn the_page_reads_tab_and_leaves_ctrl_tab() {
+    use ambre_commands::{Key, ModifierKeys};
+    assert_eq!(
+        ProseKey::from_key(Key::Tab, ModifierKeys::NONE),
+        Some(ProseKey::Tab)
+    );
+    assert_eq!(
+        ProseKey::from_key(Key::Tab, ModifierKeys::SHIFT),
+        Some(ProseKey::Tab)
+    );
+    assert_eq!(ProseKey::from_key(Key::Tab, ModifierKeys::PRIMARY), None);
+}

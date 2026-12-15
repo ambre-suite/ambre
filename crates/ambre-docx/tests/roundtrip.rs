@@ -463,3 +463,30 @@ fn a_three_hundred_page_novel_reads_whole() {
     // A debug build on the host; the bench measures the release figure.
     assert!(elapsed.as_secs() < 30, "{elapsed:?}");
 }
+
+/// `PROSE-FEAT-342`: a tab inside a run is written as a tab element of
+/// its own. Word then moves the text after it to a stop. It reads back as a
+/// tab between two runs.
+#[test]
+fn a_tab_in_a_run_is_written_as_a_tab_element() {
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            inlines: vec![Inline::Run(Run::plain("a\tb"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let bytes = write(&document).expect("writes");
+    let decoded = read(bytes.as_ref()).expect("reads");
+    let Some(Block::Paragraph(paragraph)) = decoded.document.body.first() else {
+        panic!("a paragraph reads back");
+    };
+    assert_eq!(
+        paragraph.inlines,
+        vec![
+            Inline::Run(Run::plain("a")),
+            Inline::Tab,
+            Inline::Run(Run::plain("b")),
+        ]
+    );
+}

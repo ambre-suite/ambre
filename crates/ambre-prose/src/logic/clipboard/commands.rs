@@ -83,7 +83,10 @@ impl ProseState {
             .map(|line| ClipBlock {
                 kind: ClipKind::Paragraph,
                 runs: vec![ClipRun {
-                    text: line.chars().filter(|c| !c.is_control()).collect(),
+                    text: line
+                        .chars()
+                        .filter(|&c| crate::logic::document::body_keeps(c))
+                        .collect(),
                     marks: Vec::new(),
                 }],
             })

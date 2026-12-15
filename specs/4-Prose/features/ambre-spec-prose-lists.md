@@ -155,8 +155,8 @@ heading numbering that reads the same tree.
 |---|---|
 | the list controls of the format bar | starts a list, or changes the style of the items in the selection |
 | the slash command | inserts an item of the chosen style |
-| Tab at the start of an item | indents it, refused on the first item of a run |
-| Shift with Tab | outdents it, leaving the list at the top level |
+| Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
+| Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
 | Enter on an item | a new sibling item of the same style, through the ordinary paragraph split |
 | a click on a checkbox | ticks or unticks that item |
 

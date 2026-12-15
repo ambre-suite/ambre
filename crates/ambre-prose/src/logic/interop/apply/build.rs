@@ -415,7 +415,11 @@ fn marked_of(run: &IrRun) -> MarkedRun {
     }
     marks.extend(look_marks(&run.look));
     MarkedRun {
-        text: run.text.chars().filter(|c| !c.is_control()).collect(),
+        text: run
+            .text
+            .chars()
+            .filter(|&c| crate::logic::document::body_keeps(c))
+            .collect(),
         marks,
     }
 }
