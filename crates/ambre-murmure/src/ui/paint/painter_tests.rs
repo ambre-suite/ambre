@@ -669,6 +669,29 @@ fn a_sent_body_draws_each_of_its_marks() {
     assert!(fill(LIGHT.selection).is_some(), "the link has its rule");
 }
 
+/// A sent strikethrough draws one rule through its words, in their ink
+/// (`MURMURE-565`, `MURMURE-867`).
+#[test]
+fn a_sent_strikethrough_draws_a_rule_through_its_words() {
+    let rules = |styles: Vec<StyleMark>| {
+        let mut sent = message(Id::<User>::mint(), Instant::<Authored>::new(0), "not this");
+        sent.styles = styles;
+        let mut list = MessageList::default();
+        list.absorb(Id::<Segment>::mint(), vec![sent]);
+        let (surface, _) = paint(&list, 600.0);
+        surface
+            .ops()
+            .iter()
+            .filter(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.height() < 3.0))
+            .count()
+    };
+    let struck = StyleMark {
+        style: TextStyle::Strike,
+        range: Span::<Char>::from_usize_range(4..8),
+    };
+    assert_eq!(rules(vec![struck]), rules(Vec::new()) + 1);
+}
+
 /// A sent quote draws one rule in the margin, and a list one dot per
 /// item, in the muted ink (`MURMURE-565`). A code block draws its tint
 /// and no margin mark.

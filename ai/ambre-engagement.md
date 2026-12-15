@@ -14,6 +14,7 @@ Read this section at session start. Each line points to the section below that d
 * Prefer a targeted block or a diff to a rewritten file ([Rules](#rules)).
 * Give one recommendation, never "it depends" ([Rules](#rules)).
 * Never re-propose a rejected alternative of `README.md` or of a spec ([Rules](#rules)).
+* Run `just map <crate>` before you open code, and `just find <term>` before you grep `specs/` ([Reading discipline](#reading-discipline)).
 * Never accept your own output because it reads correctly: run something that goes red ([Reading discipline](#reading-discipline)).
 * Reproduce a failure with a test first ([Reading discipline](#reading-discipline)).
 * Make your work checkable without reading bodies ([Reading discipline](#reading-discipline)).
@@ -50,6 +51,9 @@ Read this section at session start. Each line points to the section below that d
 Reading code does not scale as evidence: a review forms an opinion, a verification proves a
 behaviour.
 
+* **Look a target up before you read it.** `just map <crate>` prints the module tree with each
+  purpose line. `just find <term>` prints the contract rows and prose lines of `specs/` that hold
+  the term. Open a file or grep once they name it.
 * **Never accept your own output because it reads correctly.** Run something that goes red.
 * **When investigating a failure, read whatever it takes.** Reproduce with a test first: it narrows
   the region to read.

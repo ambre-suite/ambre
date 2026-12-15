@@ -1,7 +1,12 @@
 //! The entry point of the Logic thread: drain both inbound queues, answer what
 //! the pass wrote, then park on the doorbell.
 
-pub(super) use super::*;
+#[cfg(test)]
+pub(super) use super::test_link;
+pub(super) use super::{
+    Document, Doorbell, Id, Instant, LogicCommand, LogicEvent, LogicState, PageLoad, PersistWrite,
+    Receiver, SendClock, SyncCommand, UiEvent, WorkerSender, converter_thread,
+};
 
 impl LogicState {
     /// Apply the messages already queued on both channels, then answer.

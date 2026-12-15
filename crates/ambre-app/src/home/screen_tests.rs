@@ -369,6 +369,51 @@ async fn the_creation_row_offers_each_kind_then_the_open_of_a_file() {
     home.root.remove();
 }
 
+/// `CHROME-592`: a create that fails turns its control idle again. The
+/// create comes from a press of the row or a pick of the Ambre menu.
+#[wasm_bindgen_test]
+async fn a_failed_create_turns_its_control_idle_again() {
+    let owner = Owner::new();
+    owner.set();
+    let home = mount(three(), Listing::Arrived);
+    let (tx, _rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let creator = crate::creating::Creator {
+        to_logic: ShellOutbox::new(tx),
+        toasts: Toasts::new(),
+        pending: home.wiring.state.creating,
+    };
+    let kind = DocType::creatable()[1];
+    let button = one(
+        &home.root,
+        &format!(".ambre-home-create-btn[data-kind=\"{}\"]", kind.as_str()),
+    );
+    let idle = button.text_content().unwrap_or_default();
+    // A press of the row, then the create the launcher asks for it.
+    click(&button);
+    crate::creating::ask(&creator, kind, |_, _| {});
+    tick().await;
+    assert!(
+        button
+            .text_content()
+            .unwrap_or_default()
+            .starts_with("Opening a new")
+    );
+    crate::creating::failed();
+    tick().await;
+    assert_eq!(button.text_content().unwrap_or_default(), idle);
+    assert!(!button.class_list().contains("ambre-home-busy"));
+    // A pick of the Ambre menu asks the same create.
+    crate::creating::ask(&creator, kind, |_, _| {});
+    tick().await;
+    assert!(button.class_list().contains("ambre-home-busy"));
+    crate::creating::failed();
+    tick().await;
+    assert_eq!(button.text_content().unwrap_or_default(), idle);
+    home.root.remove();
+}
+
 /// `CHROME-511`, `CHROME-512`, `CHROME-513`: the navigation offers every
 /// document and the documents shared with the user. The second lists the
 /// documents another member owns, each with the role of the user.

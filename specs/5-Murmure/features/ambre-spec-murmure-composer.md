@@ -17,8 +17,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-193` | `INV` | The composer MUST hold its marks as a layer over the inline editor of the canvas, restricted to the Murmure mark set. | this spec section 3; `CANVAS-076` | `ambre_murmure::ui::view::state::tests::a_chord_puts_its_style_on_the_selection` -- a style is a mark over the draft, and the message sent carries it | none | verified |
-| `MURMURE-194` | `INV` | The Murmure mark set MUST be bold, italic, inline code, code block, link, list, quote and mention. | this spec section 3; `MURMURE-008` | `ambre_murmure::logic::style_tests::a_block_mark_travels_with_the_body` -- a code block, a quote and a list are marks a second peer reads, each under its key, and text at a block's edge stays out; `ambre_murmure::logic::style_tests::a_style_is_a_mark_on_the_body_that_travels_with_it` -- and the inline styles | none | verified |
-| `MURMURE-867` | `INV` | A message body MUST carry a strikethrough mark that a second peer reads. | this spec section 3; `research/ambre-chord-study.md section 7`; `MURMURE-194` | not built | unbuilt -- lands with the `Strikethrough in a message` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `MURMURE-194` | `INV` | The Murmure mark set MUST be bold, italic, strikethrough, inline code, code block, link, list, quote and mention. | this spec section 3; `MURMURE-008` | `ambre_murmure::logic::style_tests::a_block_mark_travels_with_the_body` -- a code block, a quote and a list are marks a second peer reads, each under its key, and text at a block's edge stays out; `ambre_murmure::logic::style_tests::a_style_is_a_mark_on_the_body_that_travels_with_it` -- and the inline styles | none | verified |
+| `MURMURE-867` | `INV` | A message body MUST carry a strikethrough mark that a second peer reads. | this spec section 3; `MURMURE-194` | `ambre_murmure::logic::style_tests::a_strikethrough_is_a_mark_a_second_peer_reads` -- the mark sits under its own key, and a second peer reads it from the delta; `ambre_murmure::ui::paint::painter::tests::a_sent_strikethrough_draws_a_rule_through_its_words` -- the list draws one rule through the struck words | none | verified |
 | `MURMURE-561` | `INV` | A link MUST hold an `http` or `https` address: the engine refuses another one, and reads one stored as text. | this spec section 3; `MURMURE-562` | `ambre_murmure::logic::style_tests::a_style_outside_the_body_or_a_bad_link_is_refused` -- a send, an edit and a reply with another scheme are refused; `::a_link_to_another_scheme_reads_as_text` -- a stored `javascript:` link reads as text | none | verified |
 | `MURMURE-562` | `INV` | Each style MUST be a mark on the body beside the mentions, carried through an edit, an amendment, a fold and a relocation. | this spec section 3; `ambre-spec-murmure-schema.md` | `ambre_murmure::logic::style_tests::a_style_is_a_mark_on_the_body_that_travels_with_it` -- each style is a mark a second peer reads; `::runs_of_one_style_read_as_one` -- touching runs read as one; `::an_edit_rewrites_the_styles_of_the_body` -- an edit replaces them; `ambre_murmure::logic::amending_tests::a_member_reads_the_amendments_over_the_segment` -- an amendment carries them; `ambre_murmure::logic::amending_tests::a_change_refused_by_the_lock_is_replayed` -- and its replay; `ambre_murmure::logic::folding_tests::the_lease_holder_folds_the_amendments_into_the_segment` -- a fold keeps them; `ambre_murmure::logic::closing_tests::a_message_refused_by_the_lock_moves_to_the_active_segment` -- a relocated message keeps them; `ambre_murmure::ui::view::state::tests::an_edit_of_the_styles_alone_is_sent` -- an edit of the styles alone is sent | none | verified |
 | `MURMURE-564` | `OBS` | The composer MUST draw each style of its draft as it is typed. | this spec section 3; `MURMURE-193` | `ambre_murmure::ui::view::state::tests::the_field_draws_each_mark_as_it_is_typed` -- markers typed past a wide char give a bold span, a code span on its tint and an underlined link, each at its byte range, and a draft with no mark draws none; `ambre_murmure::ui::view::state::tests::a_block_marker_becomes_its_mark_and_the_field_draws_it` -- a quote's rule and a list's dot in the margin, a code block in the code face on its tint | none | verified |
@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-211` | `INV` | A draft MUST NOT leave the device before it is sent. | this spec section 3; `ZK-007` | `ambre_murmure::ui::view::state::tests::a_draft_comes_back_after_a_reload` -- no command the page sends while the draft is typed carries its text | none | verified |
 | `MURMURE-214` | `INV` | Eviction from the local store MUST NOT drop a draft. | this spec section 3; `RESID-009` | `ambre_logic::persistence::store::wasm_tests::drafts_outlive_an_eviction` -- wasm tier, a real browser database: drafts sit in a store of their own, which an eviction of documents leaves whole | none | verified |
 | `MURMURE-430` | `INV` | The composer MUST be canvas content, fed by the shared input pipe. | this spec section 3; `UI-THREAD-014`; `ambre-spec-text-input.md` | `ambre_murmure::ui::view::state::tests::the_composer_takes_the_pipe_until_escape` -- a press in the band focuses the pipe, and its text and keys reach the draft, never the list, until Escape; `ambre_murmure::ui::view::state::tests::paste_copy_and_cut_go_through_the_draft` -- a paste lands in the draft, and a copy or a cut reads its selection; `ambre_murmure::ui::view::state::tests::a_tap_in_the_band_focuses_the_composer` -- a tap focuses the pipe, and a press in the list takes the focus back | none | verified |
-| `MURMURE-431` | `INV` | A formatting chord of the composer MUST take the chord Prose binds to the same mark, and put the mark on the selection or take it off. | this spec section 3; `UI-THREAD-019` | `ambre_murmure::ui::markers::tests::a_chord_names_its_style` -- `b`, `i` and `e` name bold, italic and code; `::a_chord_puts_a_style_on_or_takes_it_off` -- a chord takes off a mark covering the whole selection; `ambre_murmure::ui::view::state::tests::a_chord_puts_its_style_on_the_selection` -- the chord reaches the draft, and none changes an empty selection; `ambre_app::shell::murmure_regions::a_style_takes_the_chord_prose_binds_to_its_mark` -- each chord is the one Prose binds | none | verified |
+| `MURMURE-431` | `INV` | A formatting chord of the composer MUST take the chord Prose binds to the same mark, and put the mark on the selection or take it off. | this spec section 3; `UI-THREAD-019` | `ambre_murmure::ui::markers::tests::a_chord_names_its_style` -- `b`, `i`, `e` and `Shift+X` name bold, italic, code and strikethrough; `::a_chord_puts_a_style_on_or_takes_it_off` -- a chord takes off a mark covering the whole selection; `ambre_murmure::ui::view::state::tests::a_chord_puts_its_style_on_the_selection` -- the chord reaches the draft, and none changes an empty selection; `ambre_app::shell::murmure_regions::a_style_takes_the_chord_prose_binds_to_its_mark` -- each chord is the one Prose binds | none | verified |
 | `MURMURE-432` | `OBS` | A selection in the composer MUST show the Prose format bar, with the Murmure marks alone. | this spec section 3; `MURMURE-194`; `CHROME-105` | `ambre_murmure::ui::view::state::tests::a_selection_shows_the_format_bar_and_a_press_toggles_its_style` -- a selection hands the bar over, a press on its own region's bar toggles the style, and the bar leaves with the selection; `ambre_murmure::ui::markers::tests::a_control_shows_how_much_of_the_selection_its_style_covers` -- the pressed state of each control; `ambre_murmure::tests::chrome_relay::the_format_bar_shows_the_murmure_marks_and_a_press_toggles_one` -- the DOM belt, one region's press and close; `ambre_app::shell::murmure_regions::the_format_bar_shows_the_prose_controls_of_the_murmure_marks` -- each control is Prose's, in Prose's order | none | verified |
 | `MURMURE-544` | `OBS` | The box of a thread's composer MUST name Alt+Enter after its words at the desktop width, where the row of the controls leaves it room, and never below that width. | this spec section 3; `MURMURE-534`; `CHROME-057`; `MURMURE-801` | `ambre_murmure::ui::view::state::tests::the_box_names_its_chord_at_the_desktop_width_only` -- a region 300 pixels wide leaves no room at the desktop width, and at 600 pixels the desktop width adds one run of the chord's glyphs, and a narrow window drops it; `ambre_app::shell::murmure_regions::the_canvas_reads_the_desktop_width_as_the_stylesheet_does` -- the host reads a desktop at 1025 pixels and not at 1024, where the stylesheet shows and hides a chord | none | verified |
 | `MURMURE-853` | `OBS` | At the desktop width, the words of the box MUST wrap onto a second line before the row drops the chord, and never onto a third. | this spec section 3, the box of a thread; `MURMURE-544` | `ambre_murmure::ui::view::state::tests::the_box_wraps_its_words_before_it_drops_its_chord` -- a region 359 pixels wide draws the words on two lines and the chord after them, its narrow width one line and no chord, and a region 310 pixels wide no chord | none | verified |
@@ -123,10 +123,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
 * **Boundary.** none: a draft stays in the client until it is sent, and a sent message is sealed
   like any delta (`ZK-001`).
-* **Verification.** 62 `verified`, 1 `unimplemented`. The host tier drives the view with the events
-  the page sends: a press, a tap, text, keys, a paste. The marks are built, drawn in the field and
-  sent, and the format bar shows. The host tier holds a stored draft over a store in memory. The
-  wasm tier holds its store in a real browser database.
+* **Verification.** 63 `verified`. The host tier drives the view with the events the page sends: a
+  press, a tap, text, keys, a paste. The marks are built, drawn in the field and sent, and the
+  format bar shows. The host tier holds a stored draft over a store in memory. The wasm tier holds
+  its store in a real browser database.
 
 ---
 
@@ -167,10 +167,11 @@ content. It takes its keys, its input method and its clipboard events from the p
 `ambre-spec-text-input.md`, like every editor of the suite (`MURMURE-430`).
 
 **The chords of Prose, for the marks they share.** A mark Prose declares keeps the Prose chord:
-`Ctrl+B` bold, `Ctrl+I` italic, `Ctrl+E` inline code (`MURMURE-431`). A chord puts the mark on the
-selection, or takes it off a selection it covers whole. A selection shows the format bar Prose
-shows, with the controls of the set alone (`MURMURE-432`). A press toggles its mark as the chord
-does. The bar leaves with the selection, so nothing stays on screen (`MURMURE-196`).
+`Ctrl+B` bold, `Ctrl+I` italic, `Ctrl+Shift+X` strikethrough, `Ctrl+E` inline code
+(`MURMURE-431`). A chord puts the mark on the selection, or takes it off a selection it covers
+whole. A selection shows the format bar Prose shows, with the controls of the set alone
+(`MURMURE-432`). A press toggles its mark as the chord does. The bar leaves with the selection, so
+nothing stays on screen (`MURMURE-196`).
 
 **The frame.** The composer of a channel draws its field in a rounded frame, on the surface ink
 and under the strong line (`MURMURE-787`). An empty draft reads `Message #name`, the name of the
@@ -224,7 +225,7 @@ is changed by an edit or a delete, never by an undo (`MURMURE-434`).
 
 ```rust
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum TextStyle { Bold, Italic, Code, Link(LinkUrl), CodeBlock, Quote, List }
+pub enum TextStyle { Bold, Italic, Strike, Code, Link(LinkUrl), CodeBlock, Quote, List }
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StyleMark { pub style: TextStyle, pub range: Span<Char> }
 ```
@@ -285,7 +286,7 @@ changed text.
 | a file dropped or pasted | an attachment (`features/ambre-spec-murmure-attachments.md`) |
 | Escape while editing | the edit is cancelled |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo or redo the last edit of the draft |
-| `Ctrl+B`, `Ctrl+I`, `Ctrl+E` | bold, italic, inline code, as in Prose |
+| `Ctrl+B`, `Ctrl+I`, `Ctrl+Shift+X`, `Ctrl+E` | bold, italic, strikethrough, inline code, as in Prose |
 | a selection | the format bar of Prose, with the Murmure marks |
 | attach, emoji, mention, send | the file picker, the emoji picker, `@` at the caret, the send |
 

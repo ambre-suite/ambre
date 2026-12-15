@@ -64,6 +64,6 @@ use wal_report::{mark_foreign, report_wal};
 
 /// The three steps of the load run and their report.
 mod run;
-use run::*;
+use run::{BETWEEN, FOREIGN, Mark, StepCost};
 /// The read of the write-ahead log a run wrote, charged step by step.
 mod wal_report;

@@ -481,6 +481,7 @@ impl TextEditor {
                 italic: span.italic,
                 family: span.family.clone(),
                 underline: span.underline,
+                strikethrough: span.strikethrough,
                 indent: Px::<crate::space::WholeParley>::ZERO,
             };
             let placed = push_shape(&mut builder, &text, &shape);

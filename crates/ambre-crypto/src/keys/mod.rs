@@ -15,7 +15,8 @@
 
 /// The derivations and the document and file keys.
 mod hierarchy;
-pub use hierarchy::*;
+pub(super) use hierarchy::split_anchored;
+pub use hierarchy::{DocumentKey, FileKey};
 /// The master seed, the store key it derives, and its recovery phrase.
 mod seed;
 pub use seed::{MasterSeed, SeedVersion, StoreKey};

@@ -43,24 +43,83 @@ mod storage;
 /// The queries of an account, its sign-in and its keys.
 mod users;
 
-pub use calls::*;
-pub use channel_membership::*;
-pub use channels::*;
-pub use content::*;
-use decode::*;
+pub use calls::is_channel_member;
+pub use channel_membership::{
+    DeletedChannel, DirectMessage, NewDirectMessage, add_channel_member_if_absent,
+    channel_document_kind, channel_place, delete_channel, find_or_create_direct_message,
+    private_channels_of_member,
+};
+pub use channels::{
+    NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,
+    get_channel, held_thread, list_channel_documents, list_member_channels, list_member_spaces,
+    list_space_public_channels, list_thread_erasures, member_role, record_lock,
+    record_thread_erasure, register_amendments, register_channel, register_space, register_thread,
+    retired_unlocked_segments, segment_locked, space_members,
+};
+use channels::{decode_kind, insert_channel_document};
+#[cfg(test)]
+pub(super) use content::vouched_by;
+pub use content::{
+    Deltas, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
+    create_snapshot, delete_snapshot, document_holds_media, drop_pending_snapshot,
+    erase_media_claim, find_compactable_snapshots, get_latest_snapshot, get_reference_snapshot,
+    get_snapshot, insert_media, served_horizon,
+};
+use decode::{
+    PgId, PgKey, PgOptBytes, PgOptId, PgOptSeq, PgOptState, PgTimeLeft, decode_clock,
+    decode_display_name, decode_display_names, decode_doc_type, decode_exchange_key, decode_key_id,
+    decode_member_count, decode_opt_exchange_key, decode_opt_key, decode_role, decode_role_opt,
+    decode_salt, decode_seq, uuid_row_to_id,
+};
 pub(crate) use decode::{decode_key, id_to_uuid};
-pub use deltas::*;
-pub use documents::*;
-pub use key_rotation::*;
+pub use deltas::{
+    InlineCap, InlineInsert, NewUpdate, UpdateRow, attach_wire, durable_seq, get_clock_state,
+    get_updates_after, idle_inline_documents, insert_inline_update, insert_update,
+    lock_inline_tail, point_rows_at_batch, purge_superseded_updates,
+};
+pub use documents::{
+    DocumentRow, DocumentRows, Insertion, begin_deletion, create_document, delete_document,
+    delete_late_deltas, end_deletion, get_document, list_documents_for_user, pending_deletions,
+    rename_document,
+};
+pub use key_rotation::{
+    Rotation, document_key_links, revoke_and_rotate, rotate_document_keys, rotation_owed,
+};
 pub use limit::{QueryLimit, clamped_limit};
-pub use members::*;
-pub use orgs::*;
-pub use read_cursors::*;
-pub use retention::*;
-pub use segment_leases::*;
-pub use settings::*;
-pub use storage::*;
-pub use users::*;
+pub use members::{
+    Claim, LogEntry, NewMember, RemovalEntries, Removed, SpaceLeave, add_document_member,
+    document_claim, get_document_member, holds_owner, invite_document_member,
+    list_document_members, membership_log, remove_document_member, update_document_member_role,
+};
+use members::{
+    access_document, append_entry, delete_member, lock_document, record_removal, upsert_member,
+};
+#[cfg(test)]
+pub use orgs::ShareTotal;
+pub use orgs::{
+    OrgMemberRow, OrgMembershipRow, OrgName, OrganizationRow, ShamirParams, ShareThreshold,
+    add_org_member, create_organization, delete_organization, get_member_escrowed_key,
+    get_org_member, get_organization, list_org_members, list_user_organizations, log_org_recovery,
+    remove_org_member, update_org_member_role, update_organization,
+};
+pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
+pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};
+pub use segment_leases::{
+    FinalizeLease, FoldLease, FoldTerms, LeaseTerms, commit_finalization, commit_fold, settle_fold,
+    take_finalize_lease, take_fold_lease,
+};
+pub use settings::{SettingsClaim, claim_settings_document, settings_document};
+pub use storage::{
+    Unsized, record_size, stored_bytes_of_owner, stored_bytes_of_user, unsized_blobs,
+};
+pub(super) use users::map_email_conflict;
+pub use users::{
+    DevKeys, EmailProof, OidcSignIn, ReclaimNotice, UserRow, UserSearch, Validated,
+    address_standing, dev_upsert_user, get_user, get_user_by_email, replace_master_key,
+    search_users, sign_in_from_oidc,
+};
+#[cfg(test)]
+pub use users::{create_user, upsert_user_from_oidc};
 
 /// The queries of the store against a live database.
 #[cfg(test)]

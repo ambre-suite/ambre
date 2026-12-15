@@ -277,6 +277,7 @@ amendments:amendments/{id}/content#link: string
 amendments:amendments/{id}/content#list: bool
 amendments:amendments/{id}/content#mention: string
 amendments:amendments/{id}/content#quote: bool
+amendments:amendments/{id}/content#strike: bool
 amendments:amendments/{id}/content: text
 amendments:amendments/{id}/deleted: bool
 amendments:amendments/{id}: map
@@ -339,6 +340,7 @@ segment:messages/*/content#link: string
 segment:messages/*/content#list: bool
 segment:messages/*/content#mention: string
 segment:messages/*/content#quote: bool
+segment:messages/*/content#strike: bool
 segment:messages/*/content: text
 segment:messages/*/deleted: bool
 segment:messages/*/edited: bool
