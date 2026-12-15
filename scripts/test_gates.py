@@ -95,6 +95,7 @@ SCRIPTS = {
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
     "module_layout": GATE,
+    "module_map": TOOL,
     "prose": GATE,
     "schema_freeze": GATE,
     "selfhost_wait": TOOL,

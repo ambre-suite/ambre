@@ -701,6 +701,18 @@ spec-shape:
 spec-read FILE:
     python3 scripts/spec_read.py {{FILE}}
 
+# A session that needs one function opens `lib.rs`, then a `mod.rs`, then
+# another, to find the file that holds it. `ARCH-135` makes each of those files
+# a table of contents with one purpose line per `mod`, so this prints the tree
+# and the purposes whole, through the parser of `module_layout.py`. A crate
+# answers as `ambre-prose` or `prose`; a path such as `logic::document` prints
+# that subtree alone, and `--tests` keeps the test modules. It writes nothing.
+
+# module tree of one crate: each module, its file, its purpose line.
+[positional-arguments]
+map CRATE *ARGS:
+    @python3 scripts/module_map.py "$@"
+
 # Building one rule means reading the rule, the design that produced it, the rows
 # it must not break and the mechanism that would catch it. Today that is the whole
 # document plus every document it cites, and nothing says which paragraph mattered.
