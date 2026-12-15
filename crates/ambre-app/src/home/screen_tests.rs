@@ -288,7 +288,7 @@ async fn the_ambre_menu_lists_its_entries_in_order() {
     assert_eq!(
         texts(
             &home.root,
-            ".ambre-header-menu-list > [role=menuitem], .ambre-header-menu-list > .ambre-menu-sub > [role=menuitem]"
+            ".ambre-header-menu-list > [role=menuitem] > span:first-of-type, .ambre-header-menu-list > .ambre-menu-sub > [role=menuitem] > span:first-of-type"
         ),
         [
             "Ambre home",
@@ -1882,5 +1882,300 @@ async fn retry_asks_the_listing_alone_and_waits_on_placeholders() {
     ));
     tick().await;
     assert_eq!(home.created.get_untracked(), [DocType::creatable()[0]]);
+    home.root.remove();
+}
+
+// -- The rows and the menus beside the mockup -------------------------------
+
+/// A press on `selector` in the frame. Its node belongs to the realm of
+/// the frame, so no cast to a type of the outer page checks it.
+fn click_in(frame: &Frame, selector: &str) {
+    frame
+        .find(selector)
+        .unchecked_ref::<web_sys::HtmlElement>()
+        .click();
+}
+
+/// The colour the frame computes for `token`, read through a probe that
+/// paints its text with it.
+fn token(frame: &Frame, token: &str) -> ambre_core::Rgb {
+    let probe = frame.inner.create_element("span").unwrap();
+    probe
+        .set_attribute("style", &format!("color:var({token})"))
+        .unwrap();
+    frame.inner.body().unwrap().append_child(&probe).unwrap();
+    let value = frame
+        .inner
+        .default_view()
+        .unwrap()
+        .get_computed_style(&probe)
+        .unwrap()
+        .unwrap()
+        .get_property_value("color")
+        .unwrap();
+    probe.remove();
+    rgb(&value)
+}
+
+/// `CHROME-606`. On a phone, the second line of a row shows the fields
+/// that hold a word. One separator stands between two, and none at an
+/// end. A document the user alone holds reads its kind and its last write
+/// alone.
+#[wasm_bindgen_test]
+async fn a_phone_row_separates_the_fields_it_shows_and_ends_on_none() {
+    let owner = Owner::new();
+    owner.set();
+    let mut docs = three();
+    let mut team = doc(Some("Team plan"), DocType::Prose, 9_000, Role::Owner);
+    team.member_count = Count::<Members>::new(3);
+    docs.push(team);
+    docs.push(shared("Letter", Role::Editor, Id::<User>::mint()));
+    let phone = Frame::new(390, ambre_canvas::Theme::Light, docs).await;
+    let view = phone.inner.default_view().unwrap();
+    let lines = phone.inner.query_selector_all(".ambre-home-line2").unwrap();
+    assert_eq!(lines.length(), 5);
+    let mut read = Vec::new();
+    for i in 0..lines.length() {
+        let line: web_sys::Element = lines.item(i).unwrap().unchecked_into();
+        let parts = line.children();
+        let mut shown: Vec<(f64, String, String)> = (0..parts.length())
+            .filter_map(|j| parts.item(j))
+            .filter(|part| part.get_bounding_client_rect().width() > 0.0)
+            .map(|part| {
+                let before = view
+                    .get_computed_style_with_pseudo_elt(&part, "::before")
+                    .unwrap()
+                    .unwrap()
+                    .get_property_value("content")
+                    .unwrap();
+                let text = part
+                    .unchecked_ref::<web_sys::HtmlElement>()
+                    .inner_text()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                (part.get_bounding_client_rect().left(), before, text)
+            })
+            .collect();
+        shown.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (at, (_, before, text)) in shown.iter().enumerate() {
+            assert!(!text.is_empty(), "row {i}: a shown field holds no word");
+            let separated = before.contains('\u{b7}');
+            assert_eq!(separated, at > 0, "row {i}, field {at} `{text}`: {before}");
+        }
+        read.push(
+            shown
+                .into_iter()
+                .map(|(_, _, text)| text)
+                .collect::<Vec<_>>(),
+        );
+    }
+    let alone = read
+        .iter()
+        .find(|line| line.first().is_some_and(|kind| kind == "Spreadsheet"))
+        .unwrap();
+    assert_eq!(alone.len(), 2, "{alone:?}");
+    assert!(
+        read.iter()
+            .any(|line| line.iter().any(|t| t == "3 members")),
+        "{read:?}"
+    );
+}
+
+/// `CHROME-607`. On a phone, the second line of a row sits right under the
+/// name, the two lines centred in the row.
+#[wasm_bindgen_test]
+async fn a_phone_row_stacks_its_two_lines_with_no_gap() {
+    let owner = Owner::new();
+    owner.set();
+    let phone = Frame::new(390, ambre_canvas::Theme::Light, three()).await;
+    let row = phone.rect(".ambre-home-row");
+    let name = phone.rect(".ambre-home-row .ambre-home-name");
+    let line = phone.rect(".ambre-home-row .ambre-home-line2");
+    assert!(
+        (line.top() - name.bottom()).abs() < 1.0,
+        "the second line sits {} px under the name, whose line is {} px",
+        line.top() - name.top(),
+        name.height()
+    );
+    let above = name.top() - row.top();
+    let below = row.bottom() - line.bottom();
+    assert!((above - below).abs() <= 2.0, "{above} over, {below} under");
+    assert_eq!(row.height(), 60.0, "a row of two lines");
+}
+
+/// `CHROME-608`, `CHROME-609`. The Ambre menu of the home shows `Ctrl+/`
+/// beside Keyboard shortcuts, in a key cap, and `Ctrl+/` opens the list
+/// of the shortcuts.
+#[wasm_bindgen_test]
+async fn the_ambre_menu_shows_ctrl_slash_and_the_chord_opens_the_shortcuts() {
+    let owner = Owner::new();
+    owner.set();
+    let home = mount(three(), Listing::Arrived);
+    tick().await;
+    click(&one(&home.root, ".ambre-brand .ambre-header-menu-button"));
+    tick().await;
+    assert_eq!(
+        texts(&home.root, ".ambre-menu-shortcuts > kbd.ambre-kbd"),
+        ["Ctrl+/"]
+    );
+    click(&one(&home.root, ".ambre-brand .ambre-header-menu-button"));
+    tick().await;
+    let dialog: web_sys::HtmlDialogElement = one(&home.root, "dialog.ambre-shortcuts")
+        .dyn_into()
+        .unwrap();
+    assert!(!dialog.open());
+    press(&web_sys::window().unwrap(), "/", true, false);
+    tick().await;
+    assert!(dialog.open(), "Ctrl+/ opens no list of the shortcuts");
+    home.root.remove();
+}
+
+/// `CHROME-610`. In both themes, Ambre home reads as the current page of
+/// the Ambre menu: its text and its icon take the accent.
+#[wasm_bindgen_test]
+async fn ambre_home_reads_as_the_current_page_in_the_accent() {
+    let owner = Owner::new();
+    owner.set();
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        let frame = Frame::new(1100, theme, three()).await;
+        click_in(&frame, ".ambre-brand .ambre-header-menu-button");
+        tick().await;
+        let accent = token(&frame, "--accent");
+        let entry = rgb(&frame.style(".ambre-home-entry", "color"));
+        assert_eq!(entry, accent, "{theme:?}: Ambre home");
+        let icon = rgb(&frame.style(".ambre-home-entry > svg", "color"));
+        assert_eq!(icon, accent, "{theme:?}: its icon");
+        assert_ne!(
+            rgb(&frame.style(".ambre-menu-import", "color")),
+            accent,
+            "{theme:?}: every entry takes the accent"
+        );
+    }
+}
+
+/// `CHROME-611`. In both themes, Delete and Leave read in the danger
+/// colour, in the popover of a desktop and in the sheet of a phone.
+#[wasm_bindgen_test]
+async fn delete_and_leave_read_in_the_danger_colour() {
+    let owner = Owner::new();
+    owner.set();
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        for width in [1100, 390] {
+            let mut docs = three();
+            docs.push(shared("Letter", Role::Editor, Id::<User>::mint()));
+            let frame = Frame::new(width, theme, docs).await;
+            let danger = token(&frame, "--error");
+            for (name, entry) in [
+                ("Payroll", ".ambre-home-delete"),
+                ("Letter", ".ambre-home-leave"),
+            ] {
+                let rows = frame.inner.query_selector_all(".ambre-home-row").unwrap();
+                let row: web_sys::Element = (0..rows.length())
+                    .filter_map(|i| rows.item(i))
+                    .map(|r| r.unchecked_into::<web_sys::Element>())
+                    .find(|r| {
+                        r.query_selector(".ambre-home-name")
+                            .unwrap()
+                            .and_then(|n| n.text_content())
+                            .is_some_and(|t| t == name)
+                    })
+                    .unwrap_or_else(|| panic!("no row named {name}"));
+                row.query_selector(".ambre-home-more")
+                    .unwrap()
+                    .unwrap()
+                    .unchecked_ref::<web_sys::HtmlElement>()
+                    .click();
+                tick().await;
+                let ink = rgb(&frame.style(entry, "color"));
+                assert_eq!(ink, danger, "{theme:?} {width} px: {entry}");
+                click_in(&frame, ".ambre-home-menu-scrim");
+                tick().await;
+            }
+        }
+    }
+}
+
+/// `CHROME-612`. On a phone, the sheet of a row and the New sheet show a
+/// grab bar and a close button. A press on the close button closes the
+/// sheet.
+#[wasm_bindgen_test]
+async fn a_phone_sheet_of_the_home_shows_a_grab_bar_and_a_close_button() {
+    let owner = Owner::new();
+    owner.set();
+    let phone = Frame::new(390, ambre_canvas::Theme::Light, three()).await;
+    click_in(&phone, ".ambre-home-more");
+    tick().await;
+    assert_eq!(
+        phone.style(".ambre-home-rowmenu > .ambre-sheet-grab", "display"),
+        "block"
+    );
+    assert!(
+        phone
+            .rect(".ambre-home-rowmenu > .ambre-sheet-grab")
+            .width()
+            > 0.0
+    );
+    assert!(
+        phone
+            .rect(".ambre-home-rowmenu .ambre-home-sheet-close")
+            .width()
+            > 0.0
+    );
+    click_in(&phone, ".ambre-home-rowmenu .ambre-home-sheet-close");
+    tick().await;
+    assert!(
+        phone
+            .inner
+            .query_selector(".ambre-home-rowmenu")
+            .unwrap()
+            .is_none(),
+        "the close button leaves the sheet open"
+    );
+    click_in(&phone, ".ambre-home-fab");
+    tick().await;
+    assert_eq!(
+        phone.style(".ambre-home-sheet .ambre-sheet-grab", "display"),
+        "block"
+    );
+    assert!(
+        phone
+            .rect(".ambre-home-sheet .ambre-home-sheet-close")
+            .width()
+            > 0.0
+    );
+    drop(phone);
+
+    let desktop = Frame::new(1100, ambre_canvas::Theme::Light, three()).await;
+    click_in(&desktop, ".ambre-home-more");
+    tick().await;
+    assert_eq!(
+        desktop.style(".ambre-home-rowmenu > .ambre-sheet-grab", "display"),
+        "none",
+        "a popover shows a grab bar"
+    );
+}
+
+/// `CHROME-613`. While a query searches, the navigation marks no view of
+/// the list current; a cleared query marks the view again.
+#[wasm_bindgen_test]
+async fn a_query_marks_no_view_of_the_navigation() {
+    let owner = Owner::new();
+    owner.set();
+    let home = mount(three(), Listing::Arrived);
+    tick().await;
+    let marked = |home: &Mounted| {
+        texts(
+            &home.root,
+            ".ambre-home-side button.ambre-home-nav[aria-current=page] > span:not(.ambre-home-count)",
+        )
+    };
+    assert_eq!(marked(&home), ["Documents"]);
+    home.query("bud");
+    tick().await;
+    assert!(marked(&home).is_empty(), "{:?}", marked(&home));
+    home.query("");
+    tick().await;
+    assert_eq!(marked(&home), ["Documents"]);
     home.root.remove();
 }

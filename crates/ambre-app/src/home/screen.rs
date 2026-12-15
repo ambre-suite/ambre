@@ -255,10 +255,15 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         });
     }
     let search_ref = NodeRef::<leptos::html::Input>::new();
-    // `Ctrl+K` moves the focus to the search field (`CHROME-509`).
+    let shortcuts_open = RwSignal::new(Openness::Closed);
+    // `Ctrl+K` moves the focus to the search field (`CHROME-509`). `Ctrl+/`
+    // opens the list of the shortcuts, as its entry does (`CHROME-609`).
     let chord = window_event_listener(leptos::ev::keydown, move |ev| {
-        if ambre_chrome::keybinding_from_event(&ev)
-            == Some(ambre_chrome::commands::shared::PALETTE_CHORD)
+        let pressed = ambre_chrome::keybinding_from_event(&ev);
+        if pressed == Some(crate::shell::SHORTCUTS_CHORD) && !ev.default_prevented() {
+            ev.prevent_default();
+            shortcuts_open.set(Openness::Open);
+        } else if pressed == Some(ambre_chrome::commands::shared::PALETTE_CHORD)
             && let Some(field) = search_ref.get_untracked()
         {
             ev.prevent_default();
@@ -276,7 +281,6 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         }
     });
     let sheet = RwSignal::new(Openness::Closed);
-    let shortcuts_open = RwSignal::new(Openness::Closed);
     let confirm_delete = {
         let to_logic = to_logic.clone();
         Callback::new(move |document_id: Id<Document>| {
@@ -444,9 +448,11 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-home-sheet")}
                 label=ambre_chrome::commands::tr!("New", "Nouveau")
             >
+                    <span class="ambre-sheet-grab" aria-hidden="true"></span>
                     <div class="ambre-home-sheet-head">
                         <b>{ambre_chrome::commands::tr!("New", "Nouveau")}</b>
                         <button
+                            class="ambre-home-sheet-close"
                             aria-label=ambre_chrome::commands::tr!("Close", "Fermer")
                             on:click=move |_| sheet.set(Openness::Closed)
                         >
