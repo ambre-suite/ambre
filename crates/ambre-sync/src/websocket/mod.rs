@@ -19,7 +19,7 @@ mod rotated;
 /// The socket, its callbacks, its reconnect and its held frames.
 mod socket;
 #[cfg(test)]
-use socket::*;
+use socket::frame_fits;
 /// The unit tests of the socket.
 #[cfg(test)]
 #[path = "socket_tests.rs"]

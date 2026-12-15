@@ -16,7 +16,10 @@ use str0m::media::Rid;
 
 /// The layer each video slot forwards, under the downlink estimate.
 mod choice;
-pub use choice::*;
+pub use choice::{
+    AUDIO_SLOTS, Candidate, Layer, Meter, Offered, Rates, SCREEN_SLOTS, SILENCE, Slots,
+    VIDEOS_PER_RECEIVER, choose, rates,
+};
 /// The unit tests of the layer choice.
 #[cfg(test)]
 mod tests;

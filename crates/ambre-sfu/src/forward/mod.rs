@@ -53,7 +53,15 @@ mod member;
 mod sfu;
 /// The rooms, the fragments, the feeds and the slots each receiver forwards.
 mod slots;
-pub use slots::*;
+use slots::{
+    CHOICE_PERIOD, Congested, Connections, Feed, Hold, KEYFRAME_RETRY, Member, OutState,
+    PARALLEL_FROM, Propagated, Role, SPEECH_LEVEL, Slot, Threads, Track, TrackIn, WORKERS, assign,
+    forwarded, named_ufrag, without_candidates,
+};
+pub use slots::{
+    Datagram, INITIAL_ESTIMATE, JoinError, Participant, ROUTES_PER_PARTICIPANT, Room, Routes, Sfu,
+    Signal, Ufrag,
+};
 /// The unit tests of the forwarding core.
 #[cfg(test)]
 mod tests;

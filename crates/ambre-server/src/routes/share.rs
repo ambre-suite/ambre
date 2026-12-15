@@ -5,7 +5,9 @@ use std::sync::Arc;
 use ambre_core::Role;
 use ambre_core::id::{Document, Id, User};
 
-pub use super::key_links::*;
+#[cfg(test)]
+pub use super::key_links::RotateKeyRequest;
+pub use super::key_links::{RotateKeyEntry, list_key_links, rotate_document_key};
 use crate::auth;
 use crate::db;
 use crate::error::{AppError, Resource};

@@ -17,7 +17,9 @@ pub(crate) use snapshot::{Vouch, send_vouch};
 
 /// The life of an open document: its keys, its settle, its creation and its ephemerals.
 mod document;
-use document::*;
+use document::{HoldCause, resend_retry_delay};
+#[cfg(test)]
+use document::{RESEND_RETRY_BASE, RESEND_RETRY_LIMIT};
 /// The inbound updates: their ingest, their quarantine and the deltas held until a listing vouches.
 mod inbound;
 /// The members answer an open reads: the key it hands, the check of that key and its failures.

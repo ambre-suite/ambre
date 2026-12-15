@@ -33,17 +33,41 @@ mod sync;
 #[cfg(test)]
 mod tests;
 
-pub use answers::*;
-pub use auth::*;
-pub use calls::*;
-pub use channels::*;
-pub use documents::*;
-pub use keys::*;
-pub use limits::*;
-pub use media::*;
-pub use orgs::*;
-pub use read_cursors::*;
+pub use answers::{DocumentRows, Done};
+pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
+#[cfg(test)]
+pub use calls::RosterQuery;
+pub use calls::call_roster;
+pub use channels::{
+    close_segment, create_channel, create_direct_message, delete_channel, erase_thread,
+    finalize_segment, fold_segment, join_channel, join_channel_head, list_channel_documents,
+    list_member_channels, list_space_channels, list_thread_erasures, register_amendments,
+    register_thread, take_finalize_lease, take_fold_lease, thread_receipt,
+};
+#[cfg(test)]
+pub use documents::{CreateDocumentRequest, RenameDocumentRequest};
+pub use documents::{
+    create_document, delete_document, get_document, get_pubkeys, list_document_members,
+    list_documents, logout, me, rename_document, search_users, update_document_member_role,
+};
+pub use keys::{get_master_keys, rotate_master_keys, store_master_keys};
+pub use limits::get_limits;
+pub use media::{media_confirm_upload, media_download_url, media_erase, media_upload_url};
+pub use orgs::{
+    add_member, create_org, delete_org, get_org, list_members, list_orgs, recover_master_key,
+    remove_member, update_member_role, update_org,
+};
+pub use read_cursors::{get_activity, mark_read, set_read_cursor};
 pub use router::api_router;
-pub use settings::*;
-pub use share::*;
-pub use sync::*;
+pub use settings::{claim_settings_document, get_settings_document};
+pub use share::{
+    invite_to_document, list_key_links, revoke_and_rotate, revoke_from_document,
+    rotate_document_key,
+};
+pub(super) use share::{notify_removed, space_admin_of_public_meta};
+#[cfg(test)]
+pub use sync::ConfirmSnapshotRequest;
+pub use sync::{
+    confirm_snapshot, create_snapshot, get_deltas, get_snapshot_metadata, report_snapshot,
+    snapshot_download_url, snapshot_upload_id, snapshot_upload_url,
+};

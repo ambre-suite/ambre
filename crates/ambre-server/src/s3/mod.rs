@@ -73,13 +73,30 @@ use crate::redis_keys::{DocKey, FlushLock, PendingKey};
 
 use ambre_core::{Instant, Sec, TimeSpan, UnixSec};
 
-pub use flusher::*;
+#[cfg(test)]
+pub use flusher::DrainedEntries;
+use flusher::FLUSH_LOCK_TTL;
+#[cfg(test)]
+pub(super) use flusher::reconcile_dirty_set;
+pub use flusher::{DeletedObjects, global_s3_flusher};
+#[cfg(test)]
+use flusher::{DrainSink, drain_front};
 
 /// The background flush of the pending deltas into batch objects.
 mod flusher;
 /// The object names, the store texts, the public endpoint, the presigning and the object calls.
 mod store;
-pub use store::*;
+#[cfg(test)]
+pub(super) use store::DELTA_PUT_TIMEOUT;
+#[cfg(test)]
+pub use store::PublicEndpointRefusal;
+pub use store::{
+    BucketName, EnvPrefix, PublicEndpoint, SnapshotCustody, StoreText, delete_prefix, fetch_object,
+    format_s3_delta_key, format_s3_document_prefix, format_s3_kept_snapshot_key,
+    format_s3_media_key, format_s3_snapshot_key, generate_presigned_download_url,
+    generate_presigned_upload_url, keep_snapshot, late_write_window, object_size, put_delta_object,
+    read_snapshot_custody, snapshot_id_of_key, unix_now,
+};
 /// The unit tests of the object store: the texts, the names and the flush sweep.
 #[cfg(test)]
 #[path = "store_tests.rs"]

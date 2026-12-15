@@ -27,9 +27,24 @@ mod shared;
 
 /// The exact total `SUM` takes, for the status band (`TRAME-FEAT-029`).
 pub(crate) use builtins_a::exact_sum;
-use builtins_a::*;
-use builtins_b::*;
-use builtins_c::*;
+use builtins_a::{
+    abs, and, arg, average, ceil_floor, concat_fn, count, counta, countblank, first_num,
+    flatten_all, flatten_numeric, flatten_total, if_fn, int_fn, is_blank, is_number, is_truthy,
+    left, len, lower, max, median, mid, min, mod_fn, not, one, or, power, product, rest_from,
+    right, round, round_dir, sqrt, sum, sumproduct, trim, upper, xor,
+};
+use builtins_b::{
+    averageif, averageifs, compare_cells, countif, countifs, date, day, find_fn, iferror, index,
+    keys_ascending, log_checked, log_fn, match_fn, month, proper, push_display, range_cells, rept,
+    sign, substitute, sumif, sumifs, sumsq, text, trunc, unary_math, value_fn, values_equal_ci,
+    vlookup, year,
+};
+use builtins_c::{
+    TimePart, char_fn, choose, code_fn, edate, eomonth, exact, fv, hlookup, ifna, ifs, irr,
+    is_error, is_even, is_na, is_odd, is_text, large_small, mode, nper, npv, pmt, pv, range_dims,
+    rank, rate, replace_fn, row_col, search_fn, stdev, switch_fn, textjoin, time_fn, time_part,
+    variance, weekday,
+};
 pub use dispatch::{FnCtx, call_builtin, is_builtin};
 use shared::{Criterion, NanDefault};
 pub(crate) use shared::{Rank, Rounding};

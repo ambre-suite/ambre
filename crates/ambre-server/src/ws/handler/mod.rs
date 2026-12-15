@@ -31,7 +31,9 @@ use crate::ws::pubsub_hub::{ConnectionId, Topic};
 
 /// The membership a socket holds on each document it watches.
 mod access;
-use access::*;
+#[cfg(test)]
+use access::{drop_lost_routes, sweep_revoked};
+use access::{membership_still_valid, verify_document_access};
 
 /// The call socket, an endpoint of its own (`SRV-049`).
 mod call;
@@ -39,11 +41,14 @@ pub use call::call_upgrade;
 
 /// The handlers of each message a document socket receives.
 mod message;
-use message::*;
+use message::{
+    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_subscribe,
+    handle_unsubscribe, handle_update, refuse,
+};
 
 /// The paged replay of the deltas a client lacks.
 mod replay;
-use replay::*;
+use replay::handle_request_missing;
 
 /// The document socket from its upgrade to its close.
 mod session;
@@ -54,11 +59,13 @@ pub use session::ws_upgrade;
 
 /// The envelope signature check, in a file that holds no log line (`SRV-001`).
 mod signature;
-use signature::*;
+#[cfg(test)]
+use signature::{push_framed, verify_sealed_signature};
+use signature::{verify_ephemeral_signature, verify_update_signature};
 
 /// What one document socket holds while it lives.
 mod state;
-use state::*;
+use state::{DocWrite, MEMBERSHIP_RECHECK_TTL, REPLAY_MIN_INTERVAL, WsConnectionState};
 
 /// The token bucket that bounds the inbound messages of one socket.
 mod token_bucket;

@@ -4,10 +4,12 @@
 A reader, a person or a model, descends the module tree from `lib.rs` and
 opens only the file it needs. So each `lib.rs` and `mod.rs` is a table of
 contents and nothing else, and no production file grows past what one read
-takes in. Four rules:
+takes in. Five rules:
 
 * a `lib.rs` or a `mod.rs` declares and holds nothing: a `mod`, a `use`, an
   `extern crate`, an attribute and a comment, and no other item;
+* a `use` there names what it brings in: no glob, outside a `#[cfg(test)]`
+  item, but a private `use super::*` and a glob of a `prelude` module;
 * each `mod` it declares carries one `///` line, its purpose;
 * a production file holds at most `BUDGET` lines outside its test modules,
   unless a line `// layout-exception: <reason>` in it states why the unit
@@ -73,6 +75,12 @@ TEST_ATTR = re.compile(r"^\s*#\[cfg\(test\)\]\s*$")
 MOD_DECL = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;$")
 USE_DECL = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?use\s")
 EXTERN = re.compile(r"^extern\s+crate\s")
+# A glob anywhere in a use tree: `a::*`, or `*` inside a brace group.
+GLOB = re.compile(r"(?:::|\{|,)\s*\*")
+# The two globs a declaration file keeps: the private pool of the parent, and
+# a crate's prelude, a list its authors curate for a glob.
+POOL = re.compile(r"^use\s+(?:super::)+\*\s*;$")
+PRELUDE = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?use\s+[\w:]*\bprelude::\*\s*;$")
 TEST_FILE = re.compile(r"(?:^|_)tests?\.rs$")
 
 # The macros a crate calls once at its root, which declare and hold no code
@@ -154,9 +162,15 @@ def declaration_breaches(path: Path) -> list[str]:
     """Each item a `lib.rs` or `mod.rs` holds, and each `mod` with no purpose."""
     rel = path.relative_to(ROOT)
     found = []
+    attrs: list[str] = []
     for number, text, docs in statements(path.read_text()):
-        if text.startswith("#![") or text.startswith("#["):
+        if text.startswith("#!["):
             continue
+        if text.startswith("#["):
+            attrs.append(text)
+            continue
+        gated = any(TEST_ATTR.match(attr) for attr in attrs)
+        attrs = []
         if MOD_DECL.match(text):
             purpose = [d for d in docs if d.startswith("///")]
             if len(purpose) != 1:
@@ -165,7 +179,13 @@ def declaration_breaches(path: Path) -> list[str]:
                     f"and has {len(purpose)}"
                 )
             continue
-        if USE_DECL.match(text) or EXTERN.match(text) or ROOT_MACROS.match(text):
+        if USE_DECL.match(text):
+            if GLOB.search(text) and not (gated or POOL.match(text) or PRELUDE.match(text)):
+                found.append(
+                    f"{rel}:{number}: `{text}` hides the names it brings in; list them"
+                )
+            continue
+        if EXTERN.match(text) or ROOT_MACROS.match(text):
             continue
         head = text if len(text) <= 60 else text[:57] + "..."
         found.append(f"{rel}:{number}: a declaration file holds `{head}`; move it to a module")
