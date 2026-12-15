@@ -4,6 +4,14 @@
 use super::*;
 
 impl ToileView {
+    /// The shell sent the open of the board (`TOILE-UI-445`). The first frame
+    /// can ask for its window before that open. The Logic thread drops a
+    /// request for a board it does not hold. So the next frame asks again,
+    /// and the board is not culled against a default camera.
+    pub fn document_opened(&mut self) {
+        self.initial_viewport_sent = false;
+    }
+
     pub fn update(&mut self) {
         // Offer the held edits to the queue first: the Logic thread drained
         // while the frame was out. The board stays busy for as long as one

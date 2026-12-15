@@ -63,6 +63,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-020` | `POST` | At most one cull request MUST leave the UI thread per frame. | this spec section 2 | type-level -- the pending request is one `Option<Viewport>` on the view, so a second request in the same frame replaces the first, and the frame flush is its only send site | none | verified |
 | `TOILE-UI-274` | `FRAME` | Asking for the visible set MUST NOT stall the frame. | this spec section 2; `BUS-004` | structural -- the flush is a try-send on a bounded queue and the frame continues on either arm, so no paint waits on the Logic thread | none | verified |
 | `TOILE-UI-275` | `FAIL` | A cull request the queue refuses MUST NOT leave the board painting a stale set. | this spec section 2 | type-level -- the flush reads the outcome of the send and puts the camera back into `pending_viewport` on anything but `Sent`, so the slot is empty only once a request left, and the next frame offers the same camera again (`BUS-024`) | none | verified |
+| `TOILE-UI-445` | `FAIL` | Given a cull request sent before the board opened, the view MUST send it again once the board opens, so a placed element shows without a camera move. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::the_open_of_the_board_sends_the_camera_again` -- one request on the first frame, none on a quiet one, then one for the current camera on the frame after the open | none | verified |
 
 * **Budget.** the board paint under 16 ms at 2 000 visible elements, a row of
   `ambre-spec-budgets.md section 2`, beside the frame phases it sits inside. An idle board
@@ -70,7 +71,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 31 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 32 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -105,6 +106,12 @@ inline editor, a presentation transition, and the frame-rate chip's own tick. Th
 are cleared in the same call that reads them, so none survives the frame that honoured it. An
 in-flight gesture and an open editor are not flags but states, and hold the overlay repainting for
 as long as they last. That is what makes the caret blink (`TOILE-UI-272`).
+
+**A request sent before the board opens.** The first frame asks for the visible set at once, and
+the shell can send the open of the board after that frame. The Logic thread drops a request for a
+board it does not hold. The shell tells the view when it sends the open, and the view then sends
+the camera again on its next frame (`TOILE-UI-445`). Without that second request, the Logic thread
+culls against a default camera, and an element placed outside it stays off the screen.
 
 **What draws, and what the canvas layer draws.** This feature owns the walk and the draw calls it
 emits. The tessellation and the shaders are `ambre-spec-drawing-surface.md`, the glyph atlas is

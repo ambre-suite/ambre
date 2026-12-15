@@ -274,7 +274,8 @@ impl AppView {
     pub(super) fn document_opened(&mut self) {
         match self {
             AppView::Trame(v) => v.document_opened(),
-            AppView::Toile(_) | AppView::Prose(_) | AppView::Murmure(_) => {}
+            AppView::Toile(v) => v.document_opened(),
+            AppView::Prose(_) | AppView::Murmure(_) => {}
         }
     }
 
