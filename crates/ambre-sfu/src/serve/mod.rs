@@ -17,8 +17,9 @@
 //!
 //! One socket costs the SFU a bounded share (audit `N39`). A message past
 //! [`SIGNAL_MESSAGE_MAX`] closes the socket. An admission serves one socket alone, so it mints
-//! one TURN credential. A socket waits [`ADMISSION_DEADLINE`] for its admission, then as long
-//! again for its offer.
+//! one TURN credential. A socket waits
+//! [`ADMISSION_DEADLINE`](process::ADMISSION_DEADLINE) for its admission, then
+//! as long again for its offer.
 
 use std::net::SocketAddr;
 
