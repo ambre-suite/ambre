@@ -4080,3 +4080,28 @@ fn a_board_opens_fitted_to_its_content_and_an_empty_one_at_75_percent() {
         "an empty board stays at 75 %"
     );
 }
+
+/// `TOILE-UI-445`: the first cull request leaves before the shell sends the
+/// open, and the Logic thread drops it. The open makes the view ask again, so
+/// the board is culled against the camera the user sees.
+#[test]
+fn the_open_of_the_board_sends_the_camera_again() {
+    let mut rig = Rig::new();
+    rig.view.update();
+    let first = rig.sent();
+    assert_eq!(
+        viewport_requests(first).len(),
+        1,
+        "the first frame asks for its window"
+    );
+    rig.view.update();
+    assert!(
+        viewport_requests(rig.sent()).is_empty(),
+        "a quiet frame asks nothing"
+    );
+    rig.view.document_opened();
+    rig.view.update();
+    let again = viewport_requests(rig.sent());
+    assert_eq!(again.len(), 1, "the open asks for the window again");
+    assert_eq!(again[0], rig.view.cam.to_bus_viewport());
+}
