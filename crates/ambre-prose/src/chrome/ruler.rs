@@ -1,7 +1,7 @@
 //! The ruler band above the page: its scale, its keys, its stops and the
 //! drag of each (`features/ambre-spec-prose-ruler.md section 4`).
 
-use crate::message::{TabAlignment, TabStop};
+use crate::message::TabAlignment;
 use crate::ui::ruler::{
     OnRuler, RulerDrag, RulerHandle, RulerShown, RulerState, length_text, next_alignment,
 };
@@ -119,6 +119,79 @@ fn handle_value(ruler: &RulerState, handle: RulerHandle, at: Px<View>) -> String
     length_text(shown, ruler.measure)
 }
 
+/// The attribute that tells the keys apart for the stylesheet; a stop has none.
+fn handle_side(handle: RulerHandle) -> Option<&'static str> {
+    match handle {
+        RulerHandle::IndentFirst => Some("first"),
+        RulerHandle::Hanging => Some("hanging"),
+        RulerHandle::IndentLeft => Some("left"),
+        RulerHandle::IndentRight => Some("right"),
+        RulerHandle::Stop(_) | RulerHandle::NewStop => None,
+    }
+}
+
+/// A key or a stop of the band, at its value or at the pointer while it is
+/// dragged. One builder serves both, so the page carries one view type for
+/// every marker.
+fn marker<G>(
+    ruler: &RulerState,
+    handle: RulerHandle,
+    drag: RwSignal<Option<RulerDrag>>,
+    grab: G,
+) -> AnyView
+where
+    G: Fn(&web_sys::PointerEvent, RulerHandle) + Copy + 'static,
+{
+    let sheet_left = ruler.sheet_left;
+    let (own, left) = (
+        ruler.handle_x(handle),
+        ruler.handle_x(RulerHandle::IndentLeft),
+    );
+    let (class, role, value, anchor, glyph) = match handle {
+        RulerHandle::Stop(stop) => (
+            "ambre-prose-ruler-stop",
+            "button",
+            length_text(stop.position, ruler.measure),
+            stop_anchor(stop.alignment),
+            stop_svg(stop.alignment),
+        ),
+        _ => (
+            "ambre-prose-ruler-handle",
+            "slider",
+            handle_value(ruler, handle, own),
+            "translateX(-50%)",
+            key_svg(handle),
+        ),
+    };
+    // The left block carries the first-line and the hanging keys with it
+    // (`PROSE-UI-385`).
+    let carried = matches!(handle, RulerHandle::IndentFirst | RulerHandle::Hanging);
+    let at = move || match drag.get() {
+        Some(d) if d.handle == handle => d.at,
+        Some(d) if carried && d.handle == RulerHandle::IndentLeft => own + (d.at - left),
+        _ => own,
+    };
+    let held = move || drag.get().filter(|d| d.handle == handle);
+    view! {
+        <div
+            class=class
+            role=role
+            aria-label=handle_name(handle)
+            aria-valuetext=value
+            data-handle=handle_side(handle)
+            data-dragging=move || held().map(|_| "true")
+            data-pulled=move || held().filter(|d| d.on == OnRuler::PulledOff).map(|_| "true")
+            style:position="absolute"
+            style:left=move || format!("{}px", (at() - sheet_left).get())
+            style:transform=anchor
+            style:touch-action="none"
+            on:pointerdown=move |ev: web_sys::PointerEvent| grab(&ev, handle)
+            inner_html=glyph
+        ></div>
+    }
+    .into_any()
+}
+
 /// The ruler band above the page (`features/ambre-spec-prose-ruler.md
 /// section 4`).
 ///
@@ -196,100 +269,15 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
         let visible = ruler.visible.as_bool();
         let keys = visible.then(|| {
             [
-                (RulerHandle::IndentFirst, "first"),
-                (RulerHandle::Hanging, "hanging"),
-                (RulerHandle::IndentLeft, "left"),
-                (RulerHandle::IndentRight, "right"),
+                RulerHandle::IndentFirst,
+                RulerHandle::Hanging,
+                RulerHandle::IndentLeft,
+                RulerHandle::IndentRight,
             ]
-            .map(|(handle, side)| {
-                let value = handle_value(&ruler, handle, ruler.handle_x(handle));
-                let (own, left) = (
-                    ruler.handle_x(handle),
-                    ruler.handle_x(RulerHandle::IndentLeft),
-                );
-                let at = move || {
-                    let held = drag.get();
-                    // The left block carries the first-line and the hanging
-                    // keys with it (`PROSE-UI-385`).
-                    match held {
-                        Some(d) if d.handle == handle => d.at,
-                        Some(d)
-                            if d.handle == RulerHandle::IndentLeft
-                                && matches!(
-                                    handle,
-                                    RulerHandle::IndentFirst | RulerHandle::Hanging
-                                ) =>
-                        {
-                            own + (d.at - left)
-                        }
-                        _ => own,
-                    }
-                };
-                let dragging = move || {
-                    drag.get()
-                        .is_some_and(|d| d.handle == handle)
-                        .then_some("true")
-                };
-                view! {
-                    <div
-                        class="ambre-prose-ruler-handle"
-                        role="slider"
-                        aria-label=handle_name(handle)
-                        aria-valuetext=value
-                        data-handle=side
-                        data-dragging=dragging
-                        style:position="absolute"
-                        style:left=move || on_sheet(at())
-                        style:transform="translateX(-50%)"
-                        style:touch-action="none"
-                        on:pointerdown=move |ev: web_sys::PointerEvent| grab(&ev, handle)
-                        inner_html=key_svg(handle)
-                    ></div>
-                }
-            })
             .into_iter()
-            .collect_view()
-        });
-        let stops = visible.then(|| {
-            ruler
-                .tab_stops
-                .iter()
-                .map(|&stop: &TabStop| {
-                    let handle = RulerHandle::Stop(stop);
-                    let x = ruler.handle_x(handle);
-                    let at = move || {
-                        drag.get()
-                            .filter(|d| d.handle == handle)
-                            .map_or(x, |d| d.at)
-                    };
-                    let pulled = move || {
-                        drag.get()
-                            .filter(|d| d.handle == handle && d.on == OnRuler::PulledOff)
-                            .map(|_| "true")
-                    };
-                    let dragging = move || {
-                        drag.get()
-                            .is_some_and(|d| d.handle == handle)
-                            .then_some("true")
-                    };
-                    view! {
-                        <div
-                            class="ambre-prose-ruler-stop"
-                            role="button"
-                            aria-label=handle_name(handle)
-                            aria-valuetext=length_text(stop.position, ruler.measure)
-                            data-dragging=dragging
-                            data-pulled=pulled
-                            style:position="absolute"
-                            style:left=move || on_sheet(at())
-                            style:transform=stop_anchor(stop.alignment)
-                            style:touch-action="none"
-                            on:pointerdown=move |ev: web_sys::PointerEvent| grab(&ev, handle)
-                            inner_html=stop_svg(stop.alignment)
-                        ></div>
-                    }
-                })
-                .collect_view()
+            .chain(ruler.tab_stops.iter().map(|&stop| RulerHandle::Stop(stop)))
+            .map(|handle| marker(&ruler, handle, drag, grab))
+            .collect::<Vec<AnyView>>()
         });
         // The guide and its badge, while a key or a stop is dragged.
         let guide_ruler = ruler.clone();
@@ -301,10 +289,13 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             } else {
                 handle_value(&guide_ruler, held.handle, x)
             };
-            Some(view! {
-                <div class="ambre-ruler-guide" style:left=on_sheet(x)></div>
-                <div class="ambre-ruler-badge" style:left=on_sheet(x)>{text}</div>
-            })
+            Some(
+                view! {
+                    <div class="ambre-ruler-guide" style:left=on_sheet(x)></div>
+                    <div class="ambre-ruler-badge" style:left=on_sheet(x)>{text}</div>
+                }
+                .into_any(),
+            )
         };
         let selector = move || {
             let picked = alignment.get();
@@ -317,6 +308,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                     inner_html=stop_svg(picked)
                 ></button>
             }
+            .into_any()
         };
         let paper = view! {
             <div
@@ -335,10 +327,10 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                 <div class="ambre-ruler-margin" style:right="0px" style:width=format!("{margin_right}px")></div>
                 <div class="ambre-ruler-ticks" inner_html=ticks></div>
                 {keys}
-                {stops}
                 {guide}
             </div>
-        };
+        }
+        .into_any();
         Some(view! {
             <div
                 class="ambre-prose-ruler"
