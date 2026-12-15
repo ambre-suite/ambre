@@ -1917,7 +1917,7 @@ fn token(frame: &Frame, token: &str) -> ambre_core::Rgb {
     rgb(&value)
 }
 
-/// `CHROME-606`. On a phone, the second line of a row shows the fields
+/// `CHROME-607`. On a phone, the second line of a row shows the fields
 /// that hold a word. One separator stands between two, and none at an
 /// end. A document the user alone holds reads its kind and its last write
 /// alone.
@@ -1982,7 +1982,7 @@ async fn a_phone_row_separates_the_fields_it_shows_and_ends_on_none() {
     );
 }
 
-/// `CHROME-607`. On a phone, the second line of a row sits right under the
+/// `CHROME-608`. On a phone, the second line of a row sits right under the
 /// name, the two lines centred in the row.
 #[wasm_bindgen_test]
 async fn a_phone_row_stacks_its_two_lines_with_no_gap() {
@@ -2004,7 +2004,7 @@ async fn a_phone_row_stacks_its_two_lines_with_no_gap() {
     assert_eq!(row.height(), 60.0, "a row of two lines");
 }
 
-/// `CHROME-608`, `CHROME-609`. The Ambre menu of the home shows `Ctrl+/`
+/// `CHROME-609`, `CHROME-610`. The Ambre menu of the home shows `Ctrl+/`
 /// beside Keyboard shortcuts, in a key cap, and `Ctrl+/` opens the list
 /// of the shortcuts.
 #[wasm_bindgen_test]
@@ -2031,7 +2031,7 @@ async fn the_ambre_menu_shows_ctrl_slash_and_the_chord_opens_the_shortcuts() {
     home.root.remove();
 }
 
-/// `CHROME-610`. In both themes, Ambre home reads as the current page of
+/// `CHROME-611`. In both themes, Ambre home reads as the current page of
 /// the Ambre menu: its text and its icon take the accent.
 #[wasm_bindgen_test]
 async fn ambre_home_reads_as_the_current_page_in_the_accent() {
@@ -2054,7 +2054,7 @@ async fn ambre_home_reads_as_the_current_page_in_the_accent() {
     }
 }
 
-/// `CHROME-611`. In both themes, Delete and Leave read in the danger
+/// `CHROME-612`. In both themes, Delete and Leave read in the danger
 /// colour, in the popover of a desktop and in the sheet of a phone.
 #[wasm_bindgen_test]
 async fn delete_and_leave_read_in_the_danger_colour() {
@@ -2096,7 +2096,7 @@ async fn delete_and_leave_read_in_the_danger_colour() {
     }
 }
 
-/// `CHROME-612`. On a phone, the sheet of a row and the New sheet show a
+/// `CHROME-613`. On a phone, the sheet of a row and the New sheet show a
 /// grab bar and a close button. A press on the close button closes the
 /// sheet.
 #[wasm_bindgen_test]
@@ -2156,7 +2156,7 @@ async fn a_phone_sheet_of_the_home_shows_a_grab_bar_and_a_close_button() {
     );
 }
 
-/// `CHROME-613`. While a query searches, the navigation marks no view of
+/// `CHROME-614`. While a query searches, the navigation marks no view of
 /// the list current; a cleared query marks the view again.
 #[wasm_bindgen_test]
 async fn a_query_marks_no_view_of_the_navigation() {

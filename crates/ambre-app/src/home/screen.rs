@@ -257,7 +257,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
     let search_ref = NodeRef::<leptos::html::Input>::new();
     let shortcuts_open = RwSignal::new(Openness::Closed);
     // `Ctrl+K` moves the focus to the search field (`CHROME-509`). `Ctrl+/`
-    // opens the list of the shortcuts, as its entry does (`CHROME-609`).
+    // opens the list of the shortcuts, as its entry does (`CHROME-610`).
     let chord = window_event_listener(leptos::ev::keydown, move |ev| {
         let pressed = ambre_chrome::keybinding_from_event(&ev);
         if pressed == Some(crate::shell::SHORTCUTS_CHORD) && !ev.default_prevented() {

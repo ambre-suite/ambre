@@ -191,3 +191,103 @@ async fn the_unlock_face_leads_to_a_recovery_that_opens_the_account() {
     // The list shows, and no gate asks the new passphrase again (`SYNC-293`).
     wait_list(&page, &name).await;
 }
+
+/// `CHROME-553`, `CHROME-606`: the modal of the recovery words draws the
+/// number of each word, from 1 to 24. In a window of 1280 x 660 px, the
+/// modal shows whole and centred.
+///
+/// The drawn number lives in the generated content of each item. No DOM
+/// read returns it, so the test reads the layout snapshot of the DevTools
+/// Protocol.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "reads the laid-out text through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn the_words_draw_their_numbers_in_a_modal_that_fits_the_window() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    page.browser
+        .cdp(
+            "Emulation.setDeviceMetricsOverride",
+            json!({ "width": 1280, "height": 660, "deviceScaleFactor": 1, "mobile": false }),
+        )
+        .await;
+    set_up(&page, &unique("Ada")).await;
+
+    let expected: Vec<String> = (1..=24).map(|n| n.to_string()).collect();
+    assert_eq!(drawn_numbers(&page).await, expected, "the drawn numbers");
+
+    let fits = page
+        .browser
+        .script(
+            "const box = document.querySelector('dialog[open].ambre-words-dialog') \
+               .getBoundingClientRect(); \
+             const [w, h] = [innerWidth, innerHeight]; \
+             return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, \
+               whole: box.top >= 0 && box.left >= 0 && box.bottom <= h && box.right <= w, \
+               centred: Math.abs(box.left + box.right - w) <= 2 \
+                 && Math.abs(box.top + box.bottom - h) <= 2 };",
+            json!([]),
+        )
+        .await;
+    assert_eq!(
+        fits["whole"],
+        Value::Bool(true),
+        "cut by the window: {fits}"
+    );
+    assert_eq!(fits["centred"], Value::Bool(true), "off centre: {fits}");
+}
+
+/// Reads the text laid out in the `::before` box of each item of the list of
+/// the recovery words, in document order.
+async fn drawn_numbers(page: &Page) -> Vec<String> {
+    let snapshot = page
+        .browser
+        .cdp(
+            "DOMSnapshot.captureSnapshot",
+            json!({ "computedStyles": [] }),
+        )
+        .await;
+    let strings = &snapshot["strings"];
+    let text = |index: &Value| {
+        index
+            .as_u64()
+            .and_then(|i| strings[usize::try_from(i).ok()?].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let document = &snapshot["documents"][0];
+    let nodes = &document["nodes"];
+    let parent =
+        |node: u64| nodes["parentIndex"][usize::try_from(node).unwrap_or(usize::MAX)].as_u64();
+    let names = nodes["nodeName"].as_array().cloned().unwrap_or_default();
+    let name = |node: u64| text(&names[usize::try_from(node).unwrap_or(usize::MAX)]);
+    let in_the_list = |node: u64| {
+        let attributes = &nodes["attributes"][usize::try_from(node).unwrap_or(usize::MAX)];
+        attributes.as_array().into_iter().flatten().any(|value| {
+            text(value)
+                .split(' ')
+                .any(|class| class == "ambre-recovery-words")
+        })
+    };
+    let layout = &document["layout"];
+    let indices = layout["nodeIndex"].as_array().cloned().unwrap_or_default();
+    let texts = layout["text"].as_array().cloned().unwrap_or_default();
+    indices
+        .iter()
+        .zip(&texts)
+        .filter_map(|(node, laid)| {
+            // A box with no text of its own reads -1, a text run its string.
+            laid.as_u64()?;
+            let node = node.as_u64()?;
+            let item = parent(node)?;
+            let list = parent(item)?;
+            (name(node) == "::before" && name(item) == "LI" && in_the_list(list))
+                .then(|| text(laid))
+        })
+        .collect()
+}

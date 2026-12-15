@@ -21,7 +21,7 @@ use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point}
 // import path (the enum lives in the shared core now).
 pub use ambre_canvas::EditIntent;
 
-use super::walk::{TEXT_PAD, TextHost};
+use super::walk::TextHost;
 
 /// What an inline edit is writing into: an element's body, or the caption of a
 /// connector (`toile-connectors`). The two differ in where the box comes from
@@ -196,13 +196,14 @@ impl InlineEditor {
     }
 
     /// Inner padding in screen pixels at the given zoom: the walk's board-unit
-    /// inset (`TEXT_PAD`) under the camera. The editor lays out in screen
-    /// pixels, so its caret keeps one width at every zoom, and lands where the
-    /// walk's body does.
+    /// `inset` under the camera, which a note widens (`TOILE-UI-457`). The editor
+    /// lays out in screen pixels, so its caret keeps one width at every zoom,
+    /// and lands where the walk's body does.
     pub fn pad(
         zoom: ambre_core::Scale<ambre_core::Board, ambre_core::View>,
+        inset: ambre_core::Px<ambre_core::Board>,
     ) -> ambre_core::Px<ambre_core::Surface> {
-        super::viewport::ViewportTransform::to_surface(TEXT_PAD, zoom)
+        super::viewport::ViewportTransform::to_surface(inset, zoom)
     }
 
     /// Record an action to apply at the next paint-time flush.

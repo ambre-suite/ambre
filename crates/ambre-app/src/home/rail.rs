@@ -5,8 +5,8 @@ use super::*;
 
 /// The Ambre menu of the home: Ambre home, New document, Open a file...,
 /// Keyboard shortcuts and Help, in that order (`CHROME-508`). Ambre home
-/// reads as the current page (`CHROME-610`), and Keyboard shortcuts shows
-/// its chord (`CHROME-608`).
+/// reads as the current page (`CHROME-611`), and Keyboard shortcuts shows
+/// its chord (`CHROME-609`).
 pub(super) fn ambre_menu(
     create: Callback<DocType>,
     open_file: Callback<()>,
@@ -101,7 +101,7 @@ fn space_path(space: Id<Space>) -> String {
 /// The navigation: the two views of the list, then the spaces of Murmure
 /// (`CHROME-511`, `CHROME-524`). Its foot stays free for the limits of the
 /// instance. A query reads every document, so it marks no view
-/// (`CHROME-613`).
+/// (`CHROME-614`).
 pub(super) fn navigation(
     rows: Rows,
     murmure: MurmureRelay,

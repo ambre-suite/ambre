@@ -404,7 +404,7 @@ pub(super) fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
             }
         >
             // A phone lays the menu out as a sheet: a grab bar, then a head
-            // with a close button (`CHROME-612`). A popover shows neither.
+            // with a close button (`CHROME-613`). A popover shows neither.
             <span class="ambre-sheet-grab" aria-hidden="true"></span>
             <div class="ambre-home-sheet-head">
                 {tile(kind)}
