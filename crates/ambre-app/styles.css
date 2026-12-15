@@ -1915,6 +1915,7 @@ body {
 }
 
 .murmure-empty-space-head {
+    position: relative;
     margin: 0;
     padding: var(--space-6) var(--space-4) var(--space-2);
     color: var(--text-faint);
@@ -2392,7 +2393,7 @@ body {
 
 /* The `+` of a category head, which creates a channel (MURMURE-847). It
    shows while the pointer rests on the head, under the focus, and while its
-   form is open; a screen with no hover shows it always. */
+   form is open; a screen with no hover or of a phone shows it always. */
 .murmure-section-add {
     position: absolute;
     right: var(--space-3);
@@ -2416,6 +2417,7 @@ body {
 }
 
 .murmure-section-head:hover .murmure-section-add,
+.murmure-empty-space-head:hover .murmure-section-add,
 .murmure-section-add:focus-visible,
 .murmure-section-add[aria-expanded="true"] {
     opacity: 1;
@@ -2426,7 +2428,7 @@ body {
     color: var(--text);
 }
 
-@media (hover: none) {
+@media (hover: none), (max-width: 599px) {
     .murmure-section-add {
         opacity: 1;
     }
@@ -3010,8 +3012,11 @@ body {
 /* A phone keeps the way back, the name, the join as the phone and its
    count, and the members (MURMURE-785). The narrow layout is the base, so
    the wider widths show the rest. A channel shows no way back beside the
-   sidebar (MURMURE-786); a thread keeps it at every width. */
+   sidebar (MURMURE-786); a thread keeps it at every width. Under the phone
+   width the switcher at the top of the list names the space, so the header
+   over the list names nothing (MURMURE-869). */
 .murmure-channel-header[data-pane="channel"] .murmure-back,
+.murmure-channel-header[data-pane="list"] .murmure-channel-title,
 .murmure-channel-header .murmure-channel-topic,
 .murmure-channel-header .murmure-search-toggle,
 .murmure-channel-header .murmure-channel-sep,
@@ -3065,6 +3070,10 @@ body {
     .murmure-channel-header .murmure-channel-topic,
     .murmure-channel-header .murmure-channel-sep {
         display: block;
+    }
+
+    .murmure-channel-header[data-pane="list"] .murmure-channel-title {
+        display: flex;
     }
 
     .murmure-channel-header .murmure-search-toggle {
@@ -10197,24 +10206,66 @@ body {
     .ambre-body[data-focus="sidebar"] .murmure-tabs {
         display: flex;
     }
+
+    /* The body of the list lays its rows in a column, so the bar takes the
+       room a short list leaves and ends on the bottom edge of the screen. A
+       longer list scrolls under the bar, which sticks to the same edge. */
+    .ambre-sidebar-body:has(> .murmure-tabs) {
+        display: flex;
+        flex-direction: column;
+    }
 }
 
 .murmure-tabs {
     position: sticky;
     bottom: 0;
+    flex: none;
+    margin-top: auto;
     border-top: 1px solid var(--border);
     background: var(--surface);
 }
 
-/* The tabs are the segments of the visual system, one per view, across the
-   width of the phone. */
+/* Each tab is an icon over its word, across the width of the phone. The
+   track of the segments draws nothing here, and the tab shown takes the
+   accent. */
 .murmure-tabs .ambre-segments {
     flex: 1 1 auto;
-    margin: var(--space-2) var(--space-3);
+    justify-content: space-around;
+    padding: var(--space-3) 0 var(--space-8);
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
 
 .murmure-tabs .ambre-segments > button {
-    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    height: auto;
+    padding: var(--space-2) var(--space-7);
+    color: var(--text-faint);
+    font-size: 11px;
+}
+
+.murmure-tabs .ambre-segments > button::before {
+    content: "";
+    width: var(--icon);
+    height: var(--icon);
+    background: currentColor;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+    mask: var(--glyph) center / contain no-repeat;
+}
+
+.murmure-tabs .ambre-segments > button:nth-child(1) { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h14M5 15h14M10 3 8 21M16 3l-2 18'/%3E%3C/svg%3E"); }
+.murmure-tabs .ambre-segments > button:nth-child(2) { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z'/%3E%3C/svg%3E"); }
+.murmure-tabs .ambre-segments > button:nth-child(3) { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
+
+.murmure-tabs .ambre-segments > button[aria-checked="true"] {
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+    font-weight: 650;
 }
 
 @media (min-width: 600px) {
