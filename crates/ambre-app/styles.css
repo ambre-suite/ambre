@@ -8426,8 +8426,17 @@ body {
     background: var(--surface);
 }
 
-.ambre-inp:focus-within,
-.ambre-inp.bad,
+/* A focused field draws the accent with its ring, a refused field the
+   danger colour (`CHROME-597`). */
+.ambre-inp:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ambre-inp.bad {
+    border-color: var(--error);
+}
+
 .ambre-inp input {
     flex: 1;
     min-width: 0;
@@ -8437,6 +8446,12 @@ body {
     font: inherit;
     font-size: var(--font-subheading);
     letter-spacing: 0.02em;
+    outline: none;
+}
+
+/* The frame draws the focus of its field, so the field inside draws no
+   outline of its own. */
+.ambre-face .ambre-inp input:focus-visible {
     outline: none;
 }
 
@@ -8480,11 +8495,28 @@ body {
     color: var(--accent);
 }
 
-.ambre-alert {
+.ambre-alert,
+.ambre-dialog-body .ambre-alert {
     margin: 0;
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
     color: var(--error);
     font-size: var(--font-ui);
     font-weight: 500;
+}
+
+/* Each refusal line reads in the danger ink after its alert icon
+   (`CHROME-598`). */
+.ambre-alert::before {
+    content: "";
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    margin-top: var(--space-1);
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a8 8 0 1 0 .01 0 M12 8v5 M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a8 8 0 1 0 .01 0 M12 8v5 M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .ambre-alert:empty {

@@ -291,3 +291,155 @@ async fn drawn_numbers(page: &Page) -> Vec<String> {
         })
         .collect()
 }
+
+/// Reads the frame of the field `input` and the refusal line `line`, as
+/// computed colours beside the tokens they owe. It reads the border, the
+/// ring, the outline of the field inside, the ink, and the icon of the line.
+const FRAME_AND_LINE: &str = "\
+    const tone = (token) => { \
+      const probe = document.createElement('i'); \
+      probe.style.color = `var(${token})`; \
+      document.body.append(probe); \
+      const colour = getComputedStyle(probe).color; \
+      probe.remove(); \
+      return colour; \
+    }; \
+    const input = document.querySelector(arguments[0]); \
+    const frame = input && getComputedStyle(input.closest('.ambre-inp')); \
+    const inner = input && getComputedStyle(input); \
+    const line = document.querySelector(arguments[1]); \
+    const ink = line && getComputedStyle(line); \
+    const icon = line && getComputedStyle(line, '::before'); \
+    return { \
+      accent: tone('--accent'), danger: tone('--error'), \
+      border: frame && frame.borderTopColor, width: frame && frame.borderTopWidth, \
+      ring: frame && frame.boxShadow, inner: inner && inner.borderTopWidth, \
+      outline: inner && inner.outlineStyle, \
+      ink: ink && ink.color, text: line && line.textContent, \
+      icon: icon && icon.maskImage !== 'none' && icon.backgroundColor, \
+    };";
+
+/// `CHROME-597`, `CHROME-598`: a focused passphrase field draws an accent
+/// border with its ring, and a refused field a danger border. Three refusal
+/// lines read in the danger ink after an alert icon. They belong to the
+/// setup face, the check of the words and the recovery form.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_field_keeps_its_frame_and_each_refusal_reads_in_danger_ink() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    let name = unique("Ada");
+    provider_return(&page, &name).await;
+    page.browser
+        .wait_for(
+            "the setup face",
+            "const field = document.querySelector('.ambre-keys-passphrase'); \
+             if (!field) return false; field.focus(); return true;",
+            BOOT,
+        )
+        .await;
+    let focused = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-keys-passphrase", "#ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(focused["border"], focused["accent"], "focused: {focused}");
+    assert_eq!(focused["width"], "1px", "focused: {focused}");
+    assert_eq!(focused["inner"], "0px", "focused: {focused}");
+    // The frame alone draws the focus: the field inside draws no outline.
+    assert_eq!(focused["outline"], "none", "focused: {focused}");
+    assert!(
+        focused["ring"]
+            .as_str()
+            .is_some_and(|ring| ring != "none" && ring.contains("3px")),
+        "no ring: {focused}"
+    );
+
+    // A weak passphrase draws the refusal of the Sync worker.
+    page.browser
+        .script(
+            "for (const field of document.querySelectorAll('.ambre-secret')) \
+               field.value = 'password'; \
+             document.querySelector('.ambre-signin-btn').click(); \
+             document.activeElement.blur();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of a weak passphrase",
+            "return !!document.querySelector('.ambre-inp.bad') \
+               && document.getElementById('ambre-keys-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let refused = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-inp.bad input", "#ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(refused["border"], refused["danger"], "refused: {refused}");
+    assert_eq!(refused["width"], "1px", "refused: {refused}");
+    assert_eq!(refused["inner"], "0px", "refused: {refused}");
+    assert_eq!(refused["ink"], refused["danger"], "refused: {refused}");
+    assert_eq!(refused["icon"], refused["danger"], "refused: {refused}");
+
+    // The check of the words refuses a word typed wrong.
+    set_up_keys(&page).await;
+    follow(&page, ".ambre-words-continue").await;
+    page.browser
+        .script(
+            "for (const id of ['ambre-check-first', 'ambre-check-second']) \
+               document.getElementById(id).value = 'zzz'; \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of the check",
+            "return document.getElementById('ambre-words-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let check = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-inp.bad input", "#ambre-words-refusal"]),
+        )
+        .await;
+    assert_eq!(check["ink"], check["danger"], "check: {check}");
+    assert_eq!(check["icon"], check["danger"], "check: {check}");
+
+    // The recovery form, opened from the unlock face, refuses a phrase
+    // that spells no seed.
+    confirm_words(&page).await;
+    page.browser
+        .wait_for(
+            "the words closed",
+            "return !document.querySelector('.ambre-recovery-words');",
+            STEP,
+        )
+        .await;
+    provider_return(&page, &name).await;
+    follow(&page, ".ambre-keys-recover").await;
+    record_refusals(&page).await;
+    recover(&page, &["abandon"; 24].join(" ")).await;
+    wait_refusal(&page, BAD_CHECKSUM).await;
+    let recovery = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-keys-passphrase", ".ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(recovery["ink"], recovery["danger"], "recovery: {recovery}");
+    assert_eq!(recovery["icon"], recovery["danger"], "recovery: {recovery}");
+}
