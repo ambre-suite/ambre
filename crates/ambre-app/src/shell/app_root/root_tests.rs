@@ -701,6 +701,7 @@ async fn the_chords_of_the_ambre_menu_run_their_entries() {
         provide_context(crate::creating::Creator {
             to_logic: outbox,
             toasts: ambre_chrome::Toasts::new(),
+            pending: RwSignal::new(None),
         });
         view! {
             <leptos_router::components::Router>
@@ -849,6 +850,7 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
         provide_context(crate::creating::Creator {
             to_logic: outbox,
             toasts: ambre_chrome::Toasts::new(),
+            pending: RwSignal::new(None),
         });
         view! {
             <leptos_router::components::Router>
