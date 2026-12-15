@@ -5057,6 +5057,25 @@ body {
         max-height: none;
     }
 
+    /* A held sheet heads its title and its count on one line, as the quick
+       sheet does. */
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-heading {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+    }
+
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-title {
+        flex: none;
+        font-size: var(--font-body);
+        font-weight: 700;
+    }
+
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-subtitle {
+        min-width: 0;
+        font-size: var(--font-small);
+    }
+
     /* The close button of a held sheet takes the place of the collapse
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
@@ -5152,6 +5171,14 @@ body {
         color: var(--text-faint);
         font-size: var(--font-small);
         white-space: nowrap;
+    }
+
+    /* The mode chip opens the pinch chip, slimmer than in the status bar
+       and pulled into the padding of the pinch chip, as the mockup draws. */
+    .ambre-pinch .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+        height: auto;
+        padding: 1px var(--space-4);
+        margin-left: calc(-1 * var(--space-3));
     }
 
     /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
@@ -5479,14 +5506,15 @@ body {
     gap: var(--space-7);
 }
 
-/* The mode chip of Prose (PROSE-UI-329): a pill of the band that reads
-   Editing or Suggesting, in the accent while suggesting. */
+/* The mode chip of Prose (PROSE-UI-329): a pill that reads Editing or
+   Suggesting, in the accent while suggesting. The status bar holds it on a
+   desktop and the pinch chip on a phone, so no rule names the bar. */
 .ambre-statusbar .statusbar-mode {
     display: flex;
     align-items: center;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -5500,12 +5528,12 @@ body {
     white-space: nowrap;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
     width: var(--icon-sm);
     height: var(--icon-sm);
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
