@@ -302,10 +302,18 @@ pub(super) fn write_connector(
     let _ = cm.insert(ConnectorKey::ArrowEnd, arrows.end.as_bool());
     // The style register is seeded like an element's: an LWW binary the
     // deriver reads back. So an arrow carries its own colour and width rather
-    // than borrowing a default (`TOILE-046`).
+    // than borrowing a default (`TOILE-046`). It is born with no colour: each
+    // screen paints it in the ink of the ground it shows (`TOILE-UI-452`).
     let _ = cm.insert(
         ConnectorKey::Style,
-        LoroValue::Binary(ElementStyle::default().to_bytes().into()),
+        LoroValue::Binary(
+            ElementStyle {
+                stroke: None,
+                ..ElementStyle::default()
+            }
+            .to_bytes()
+            .into(),
+        ),
     );
     // The caption is seeded at birth, not on first edit. Seeding here gives
     // every peer the same `LoroText` container before anyone types, since it
