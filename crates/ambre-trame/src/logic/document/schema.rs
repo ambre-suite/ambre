@@ -343,7 +343,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -443,7 +443,26 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(10),
         apply: grouping_v10,
     },
+    SchemaMigration {
+        from: Version::new(10),
+        to: Version::new(11),
+        apply: currency_v11,
+    },
 ];
+
+/// Version 10 to 11: a cell style may keep the code of its currency, its
+/// last field (`TRAME-338`).
+///
+/// The step rewrites nothing but the register. A version-10 record reads
+/// with no code, and shows the currency of the workbook's locale
+/// (`TRAME-339`). A peer of version 10 would show that currency on every
+/// cell. The raised version keeps such a peer from opening the workbook
+/// (`TRAME-340`).
+fn currency_v11(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 9 to 10: a cell style may hold a grouping, its last field
 /// (`TRAME-329`).

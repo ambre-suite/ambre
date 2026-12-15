@@ -651,6 +651,7 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
                 format: CellFormat::Custom("0.00\"x\"".to_owned()),
                 decimals: ambre_core::Bounded::new(3),
                 grouping: Some(ambre_core::Grouping::Grouped),
+                currency: ambre_core::Validated::parse("GBP").ok(),
                 borders: Borders {
                     top: Some(CellBorder {
                         style: BorderStyle::Double,
