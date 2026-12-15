@@ -438,6 +438,15 @@ impl ConfidentialKind for Passphrase {
 impl WireConfidential for Passphrase {}
 
 impl Confidential<Passphrase> {
+    /// Lends the passphrase the Sync worker offered to `show`, the one call
+    /// that writes it into the fields of the form shown
+    /// (`ambre-spec-launcher.md`, `CHROME-594`). The text stays under the
+    /// wrapper, which wipes it when the last copy drops. The primitive gate
+    /// admits this name in that one file (`ARCH-049`).
+    pub fn present_offer<R>(&self, show: impl FnOnce(&str) -> R) -> R {
+        show(self.secret.expose())
+    }
+
     /// Whether nothing was typed.
     #[must_use]
     pub fn is_empty(&self) -> bool {

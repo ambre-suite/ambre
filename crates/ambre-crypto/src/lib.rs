@@ -27,6 +27,8 @@ pub mod error;
 pub mod hash;
 /// The secret key types and the derivation from the Master Seed.
 pub mod keys;
+/// The passphrase the Sync worker offers: six words the floor admits.
+pub mod offer;
 /// The Argon2id derivation of a key from a passphrase.
 pub mod passphrase;
 /// The PeerID of a session.

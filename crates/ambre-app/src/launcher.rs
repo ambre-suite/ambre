@@ -1034,6 +1034,7 @@ pub fn main() {
                     switchboard::Effect::ShowWords(words) => keys.show_words(words.clone()),
                     switchboard::Effect::Refused(cause) => keys.refuse(cause),
                     switchboard::Effect::CloseKeys => keys.close(),
+                    switchboard::Effect::Offer(offer) => crate::account::fill_offer(offer),
                     switchboard::Effect::AddressReclaimed => keys.address_reclaimed(),
                 }
             }

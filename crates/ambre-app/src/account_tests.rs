@@ -654,3 +654,91 @@ async fn the_recovery_form_reads_its_fields_at_the_submission_alone() {
     ));
     container.remove();
 }
+
+/// Click the offer of `container`, then answer it as the Sync worker does
+/// with `offer`: both new fields hold it, and show it.
+async fn take_offer(
+    container: &web_sys::Element,
+    rx: &ambre_bus::conduit::Receiver<LogicCommand>,
+    offer: &str,
+) {
+    find(container, ".ambre-offer")
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    let sent: Vec<LogicCommand> = rx.try_iter().collect();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Rest {
+                cmd: RestCommand::OfferPassphrase,
+                ..
+            }]
+        ),
+        "the click asks the worker for one offer"
+    );
+    // The launcher hands the worker's answer to the form shown.
+    fill_offer(&Confidential::<Passphrase>::new(offer.to_owned()));
+    tick().await;
+    for field in [".ambre-keys-passphrase", ".ambre-keys-confirm"] {
+        let input = find(container, field)
+            .unwrap()
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap();
+        assert_eq!(input.value(), offer, "{field} holds the offer");
+        assert_eq!(input.type_(), "text", "{field} shows the offer");
+    }
+}
+
+/// `CHROME-594`: the passphrase change and the recovery each offer the
+/// words the worker draws. A passphrase typed over them is the one sent.
+#[wasm_bindgen_test]
+async fn the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones() {
+    let owner = Owner::new();
+    owner.set();
+    let offer = "bundle orbit timber velvet humble crane";
+    let typed = "anchovy glider ruckus tadpole";
+    for face in [KeysFace::ChangePassphrase, KeysFace::Recover] {
+        let keys = KeysSignals::new();
+        let (to_logic, rx) = outbox();
+        let container = mount_in_container(move || keys_view(keys, to_logic));
+        keys.open(face.clone());
+        tick().await;
+        take_offer(&container, &rx, offer).await;
+        type_into(&container, ".ambre-keys-passphrase", typed);
+        type_into(&container, ".ambre-keys-confirm", typed);
+        if matches!(face, KeysFace::ChangePassphrase) {
+            type_into(
+                &container,
+                ".ambre-keys-current",
+                "pelican harbor voltage minnow",
+            );
+        } else {
+            type_into(&container, ".ambre-keys-words-field", PHRASE);
+        }
+        submit(&container);
+        tick().await;
+        let sent: Vec<LogicCommand> = rx.try_iter().collect();
+        let new = match sent.as_slice() {
+            [
+                LogicCommand::Rest {
+                    cmd: RestCommand::ChangePassphrase { new_passphrase, .. },
+                    ..
+                },
+            ]
+            | [
+                LogicCommand::Rest {
+                    cmd: RestCommand::RecoverAccount { new_passphrase, .. },
+                    ..
+                },
+            ] => new_passphrase.clone(),
+            _ => panic!("{face:?}: the form did not send one command"),
+        };
+        assert!(
+            new.matches(&Confidential::<Passphrase>::new(typed.to_owned())),
+            "{face:?}: the typed passphrase replaces the offer"
+        );
+        container.remove();
+    }
+}

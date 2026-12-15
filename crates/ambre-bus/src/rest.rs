@@ -292,6 +292,10 @@ pub enum RestCommand {
         recovery_words: Confidential<RecoveryWords>,
         new_passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
     },
+    /// Draw a passphrase to offer on a form that sets a new one (`ZK-062`).
+    /// The worker draws six BIP39 English words the floor admits, with no
+    /// session. -> `PassphraseOffered`.
+    OfferPassphrase,
     /// Log out. The Logic thread clears its document registry on dispatch (hook),
     /// then the Sync thread zeroizes all keys. -> `LoggedOut`.
     Logout,
@@ -499,6 +503,11 @@ pub enum RestEvent {
     },
     PassphraseChanged,
     AccountRecovered,
+    /// The passphrase the Sync worker drew for the form that asked
+    /// (`ZK-062`, `CHROME-594`). The form writes it into its fields and keeps
+    /// it nowhere else. One field and no name, so the reader of the UI
+    /// thread stays small.
+    PassphraseOffered(ambre_core::Confidential<ambre_core::Passphrase>),
     LoggedOut,
 
     // -- Document CRUD -----------------------------------------------------------

@@ -361,6 +361,13 @@ impl SyncState {
             } => {
                 self.handle_recover_account(id, recovery_words, new_passphrase);
             }
+            // A local draw: no relay and no session takes part (`ZK-062`).
+            RestCommand::OfferPassphrase => {
+                self.reply(
+                    id,
+                    RestEvent::PassphraseOffered(ambre_crypto::offer::offer()),
+                );
+            }
             RestCommand::Logout => self.handle_sign_out(id),
             RestCommand::ResumeSession => self.handle_resume(id),
 

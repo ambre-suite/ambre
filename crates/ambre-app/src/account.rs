@@ -189,6 +189,67 @@ pub fn reclaim_notice(keys: KeysSignals) -> impl IntoView {
     }
 }
 
+/// The link that asks the Sync worker for a passphrase, on a form that sets
+/// a new one (`CHROME-594`, `ZK-062`). The worker draws the words: this
+/// thread holds no list and no draw. [`fill_offer`] writes the answer.
+pub(crate) fn offer_link(to_logic: ShellOutbox) -> impl IntoView {
+    view! {
+        <button
+            type="button"
+            class="ambre-link ambre-offer"
+            on:click=move |_| {
+                to_logic.send(LogicCommand::Rest {
+                    id: ambre_bus::next_request(),
+                    cmd: RestCommand::OfferPassphrase,
+                });
+            }
+        >
+            {ambre_chrome::commands::tr!("Suggest six random words", "Proposer six mots al\u{e9}atoires")}
+        </button>
+    }
+}
+
+/// Writes the passphrase the Sync worker offered into both new fields of the
+/// form shown, and shows it, so the person reads the words (`CHROME-594`).
+/// Typing over them still works. One form shows at a time, and only a form
+/// with the link asked. No signal holds the words on the way
+/// (`CHROME-100`).
+pub fn fill_offer(offer: &Confidential<Passphrase>) {
+    use wasm_bindgen::JsCast;
+    let fields = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| {
+            document
+                .query_selector_all(".ambre-keys-passphrase,.ambre-keys-confirm")
+                .ok()
+        });
+    let Some(fields) = fields else {
+        return;
+    };
+    for place in 0..fields.length() {
+        let Some(input) = fields
+            .item(place)
+            .and_then(|node| node.dyn_into::<web_sys::HtmlInputElement>().ok())
+        else {
+            continue;
+        };
+        offer.present_offer(|text| input.set_value(text));
+        // A field with a Show control shows through it, so the control reads
+        // pressed. The passphrase form has none: its field turns itself.
+        let eye = input
+            .next_element_sibling()
+            .and_then(|eye| eye.dyn_into::<web_sys::HtmlElement>().ok())
+            .filter(|eye| eye.has_attribute("aria-pressed"));
+        match eye {
+            Some(eye) if eye.get_attribute("aria-pressed").as_deref() == Some("false") => {
+                eye.click();
+            }
+            Some(_) => {}
+            None => input.set_type("text"),
+        }
+    }
+}
+
 /// Why a form refused its own fields, before anything left this thread.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum FieldRefusal {
@@ -281,6 +342,7 @@ fn change_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
     let first = NodeRef::<leptos::html::Input>::new();
     let second = NodeRef::<leptos::html::Input>::new();
     let local = RwSignal::new(None::<FieldRefusal>);
+    let to_offer = to_logic.clone();
     let submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         keys.refusal.set(None);
@@ -322,6 +384,7 @@ fn change_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
             <input node_ref=second class="ambre-keys-confirm" type="password"
                 aria-label=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe") placeholder=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe")
                 autocomplete="new-password" />
+            {offer_link(to_offer)}
             {refusal_line(keys, local)}
             <div class="ambre-keys-actions">
                 <button type="button" class="ambre-keys-cancel" on:click=move |_| keys.close()>
@@ -524,6 +587,7 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
     let layer = NodeRef::<leptos::html::Div>::new();
     let first = NodeRef::<leptos::html::Input>::new();
     let second = NodeRef::<leptos::html::Input>::new();
+    let to_offer = to_logic.clone();
     let local = RwSignal::new(None::<FieldRefusal>);
     let submit = Callback::new(move |()| {
         keys.refusal.set(None);
@@ -676,6 +740,7 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
             </div>
             {passphrase_field(SecretField::Recover, first, passphrase_bad, open, submit)}
             {passphrase_field(SecretField::RecoverAgain, second, quiet, open, submit)}
+            {offer_link(to_offer)}
             <p id=RECOVER_ALERT.as_str() class="ambre-alert ambre-keys-refusal" role="alert">
                 {move || match local.try_get().flatten() {
                     Some(FieldRefusal::Empty) => ambre_chrome::commands::tr!("Type a passphrase.", "Saisissez une phrase de passe.").to_owned(),
