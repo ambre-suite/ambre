@@ -57,6 +57,10 @@ pub type StoredPictures = HashMap<ambre_core::Validated<ambre_core::ContentHash>
 /// same inset, so a body does not move when an edit opens or closes.
 pub(crate) const TEXT_PAD: Px<Board> = Px::<Board>::new(4.0);
 
+/// The inset of a note body, in board units: the 12 px padding of the
+/// mockup's note at its board zoom of 75 percent (`TOILE-UI-457`).
+pub(crate) const NOTE_PAD: Px<Board> = Px::<Board>::new(16.0);
+
 /// The board as the walk reads it.
 pub struct BoardView<'v> {
     /// The culled, z-ordered nodes, already derived for the region drawn.
@@ -311,6 +315,17 @@ impl TextHost {
             crate::message::ElementKind::Text => Some(Self::Text),
             k if k.carries_body() => Some(Self::Shape),
             _ => None,
+        }
+    }
+
+    /// The space between the edge of the element and its body. A note takes
+    /// the padding of the mockup, and every other body the narrow one
+    /// (`TOILE-UI-457`).
+    #[must_use]
+    pub fn inset(self) -> Px<Board> {
+        match self {
+            Self::Sticky => NOTE_PAD,
+            Self::Text | Self::Shape => TEXT_PAD,
         }
     }
 
@@ -737,7 +752,7 @@ fn paint_text<S: DrawSurface>(
     // Body inset: the same padding the inline editor applies, so the static text
     // and the in-edit text share one origin + wrap width. The body does not jump
     // / re-wrap when entering or leaving edit.
-    let pad = TEXT_PAD.get();
+    let pad = host.inset().get();
     let wrap_w = Px::<Doc>::new((bounds.width() - 2.0 * pad).max(1.0) as f32);
     // Text (foreground) colour, (see `resolved_text_ink`): `None` means "use
     // the theme text colour" (only a text element with neither text_color nor fill).

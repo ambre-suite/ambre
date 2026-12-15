@@ -2,6 +2,7 @@
 //! (`toile-text-editing`).
 
 use super::*;
+use crate::ui::walk::TEXT_PAD;
 
 impl ToileView {
     // -- Inline text editor (`toile-text-editing`) -----------------------------
@@ -42,17 +43,23 @@ impl ToileView {
 
     /// The text origin (top-left screen corner + padding) and wrap width in
     /// screen pixels of a world box. Also its full screen rect, for hit tests.
-    fn edit_geometry_of(&self, world: Rect) -> (Point, Px<View>, Rect) {
+    fn edit_geometry_of(
+        &self,
+        world: Rect,
+        inset: Px<ambre_core::Board>,
+    ) -> (Point, Px<View>, Rect) {
         let sb = world_rect_to_screen(world, &self.cam);
-        let pad = InlineEditor::pad(self.cam.zoom).get();
+        let pad = InlineEditor::pad(self.cam.zoom, inset).get();
         let origin = Point::new(sb.x0 + pad, sb.y0 + pad);
         let wrap_w = Px::<View>::new((sb.width() - 2.0 * pad).max(1.0) as f32);
         (origin, wrap_w, sb)
     }
 
-    /// The edited element's text origin, wrap width and screen rect.
+    /// The edited element's text origin, wrap width and screen rect, inside
+    /// the inset its body takes (`TOILE-UI-457`).
     fn edit_geometry(&self, e: &DisplayElement) -> (Point, Px<View>, Rect) {
-        self.edit_geometry_of(e.bounds)
+        let inset = super::walk::TextHost::of(e.kind).map_or(TEXT_PAD, |h| h.inset());
+        self.edit_geometry_of(e.bounds, inset)
     }
 
     /// A displayed connector by id (linear over the culled set, like
@@ -92,7 +99,7 @@ impl ToileView {
                     self.edit_caption_box.set(live);
                 }
                 let world = live.or(self.edit_caption_box.get())?;
-                let (origin, wrap_w, sb) = self.edit_geometry_of(world);
+                let (origin, wrap_w, sb) = self.edit_geometry_of(world, TEXT_PAD);
                 Some((origin, wrap_w, sb, ambre_core::Radians::ZERO))
             }
             // The title band is screen space, and the editor takes world
@@ -107,13 +114,13 @@ impl ToileView {
                     .find_element(id)
                     .or_else(|| self.edit_frame.as_ref().filter(|e| &e.id == id))?;
                 let band = self.frame_title_band(e)?;
-                let pad = InlineEditor::pad(self.cam.zoom).get();
+                let pad = InlineEditor::pad(self.cam.zoom, TEXT_PAD).get();
                 let s2w = self.cam.screen_to_world();
                 let world = Rect::from_points(
                     s2w * Point::new(band.x0 - pad, band.y0 - pad),
                     s2w * Point::new(band.x1 + pad, band.y1 + pad),
                 );
-                let (origin, wrap_w, sb) = self.edit_geometry_of(world);
+                let (origin, wrap_w, sb) = self.edit_geometry_of(world, TEXT_PAD);
                 Some((origin, wrap_w, sb, ambre_core::Radians::ZERO))
             }
         }
@@ -556,7 +563,7 @@ impl ToileView {
                     .element()
                     .and_then(|id| self.find_element(id))
                     .and_then(|e| super::walk::TextHost::of(e.kind));
-                let pad = InlineEditor::pad(zoom).get();
+                let pad = InlineEditor::pad(zoom, host.map_or(TEXT_PAD, |h| h.inset())).get();
                 let drop = match (
                     host,
                     self.editor.as_ref().and_then(InlineEditor::layout_height),

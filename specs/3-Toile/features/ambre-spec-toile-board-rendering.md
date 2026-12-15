@@ -29,7 +29,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-356` | `OBS` | A text element MUST paint no card. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_element_paints_no_card` -- it finds neither fill nor shadow behind the glyphs | none | verified |
 | `TOILE-UI-262` | `OBS` | A note's body MUST stay legible whatever the card colour: its ink is chosen for it, not taken from the fill. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_ink_precedence` -- the choice as a pure function; `ambre_toile::ui::render::tests::a_note_body_is_drawn_in_an_ink_that_reads_on_its_card` -- light, mid and dark cards, each with runs, each run at a contrast of four or more | none | verified |
 | `TOILE-UI-263` | `OBS` | A note's body MUST size itself to the card, within a legible range, unless the style names a size. | this spec section 3 | `ambre_toile::ui::render::tests::sticky_font_size_tracks_the_card_and_is_clamped` -- the growth and the two clamps; `ambre_toile::ui::render::tests::sticky_font_size_auto_unless_overridden` -- the sentinel and the override | none | verified |
-| `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup: it fades out from the card and falls further below the card than above it. | this spec section 3 | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_that_falls_below_it` -- six layers, each wider, from inside the card to outside it, lower than higher, carrying `#0002` together, all painted before the card | none | verified |
+| `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup, as from a light at the top left: it fades out from the card, past its right and bottom edges alone. | this spec section 3, the shadow of a note | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_to_the_right_and_below` -- six layers, each wider, from inside the card to past its right and bottom edges, none past its top or left edge, carrying `#0002` together, all painted before the card | none | verified |
+| `TOILE-UI-457` | `OBS` | A note body MUST start 16 board units inside its card, and the inline editor of a note MUST take the same inset. | this spec section 3, the inset of a note body; `features/ambre-spec-toile-text-editing.md section 3` | `ambre_toile::ui::render::tests::a_note_body_starts_at_the_inset_of_the_mockup` -- the first run of a note body at the inset, and the editor padding of a note and of a text element at a zoom of 75 percent | none | verified |
 | `TOILE-UI-448` | `OBS` | A note body with an automatic size that outgrows its card MUST shrink until it fits. | this spec section 3; `TOILE-UI-263` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- the last line of a long body inside the card, and a short body at the tracked size | none | verified |
 | `TOILE-UI-451` | `OBS` | A note body that shrinks to fit its card MUST NOT shrink below the floor of the legible range. | this spec section 3; `TOILE-UI-448` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- a body too long for any legible size stops at the floor | none | verified |
 | `TOILE-UI-013` | `OBS` | An image whose media is not resolved MUST paint a placeholder, never nothing. | this spec section 3; `features/ambre-spec-toile-media.md section 4` | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- one image draw at the element box and one placeholder fill beside it | none | verified |
@@ -76,7 +77,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 37 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 38 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -159,11 +160,21 @@ calls, with no GPU.
 | a group | nothing: it exists so a click can resolve to it (`features/ambre-spec-toile-selection.md`) |
 | a connector | its routed path, stroked, at its own place in the sequence, then a filled head at each end its caps mark (`TOILE-UI-455`); with no colour of its own, in the ink of the ground (`TOILE-UI-452`) |
 
-**The shadow of a note.** The mockup casts `0 4px 10px #0002` under a note: 4 units down, a blur of
-10 and black at 13 percent. The surface has no blur. So the walk paints six rounded cards behind
-the note, each 4 units down and each wider than the one before. Their widths step from half the
-blur inside the card to half the blur outside it, and each carries one sixth of the alpha. The
-stacked layers fade out from the card as the blur does (`TOILE-UI-447`).
+**The shadow of a note.** The owner ruled on 2026-12-15 that the shadow of a note falls as from a
+light at the top left. So it falls on the right and bottom sides alone. The mockup casts
+`5px 5px 10px -1px #0002`: 5 units right and down, a blur of 10, a spread of minus 1 and black at
+13 percent. The offset less the spread keeps the whole blur under the card at its top and left
+edges.
+
+The surface has no blur. So the walk paints six rounded cards behind the note, each moved by the
+offset and shrunk by the spread. Their widths step from half the blur inside that box to half the
+blur outside it, and each carries one sixth of the alpha. The stacked layers fade out from the card
+as the blur does (`TOILE-UI-447`).
+
+**The inset of a note body.** The mockup pads a note by 12 px at its board zoom of 75 percent. So a
+note body starts 16 board units inside its card, and wraps 16 units short of each side. The
+inline editor of a note takes the same inset, so the body does not move when an edit opens
+(`TOILE-UI-457`). A text element, a shape label and a caption keep an inset of 4 units.
 
 **The head of an arrow.** The mockup ends its arrow on a marker: a filled triangle seven stroke
 widths long and seven wide. Its tip runs a fifth of its length past the end of the line. The walk
