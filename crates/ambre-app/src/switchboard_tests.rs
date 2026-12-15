@@ -1371,6 +1371,29 @@ fn a_failed_listing_reaches_the_home_never_a_toast() {
     ));
 }
 
+/// `CHROME-593`: once a list arrived, a failed listing keeps it and a toast
+/// names the failure.
+#[test]
+fn a_failed_refresh_keeps_the_list_and_names_its_failure() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let listed = rest(RestEvent::DocumentList {
+        documents: Vec::new(),
+        limits: ambre_bus::InstanceLimits::default(),
+    });
+    let _ = switchboard.service(&listed, on(None), &nobody());
+    let failed = UiEvent::ApiError {
+        id: None,
+        request: ambre_bus::ApiRequest::ListDocuments,
+        failure: ambre_core::ApiFailure::NoAnswer,
+    };
+    let words = ambre_chrome::commands::failure::api(&ambre_core::ApiFailure::NoAnswer);
+    assert!(matches!(
+        switchboard.service(&failed, on(None), &nobody()).as_slice(),
+        [Effect::Notice(Notice { kind: ToastKind::Warning, text, .. })]
+            if text.starts_with("Your documents did not refresh") && text.contains(words.as_str())
+    ));
+}
+
 /// The landing reads the lists the switchboard hands it, and a sharing, a rename
 /// or a deletion asks the document list again.
 #[test]

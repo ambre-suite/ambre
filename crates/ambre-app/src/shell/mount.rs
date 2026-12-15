@@ -333,6 +333,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         provide_context(crate::creating::Creator {
             to_logic: to_logic.clone(),
             toasts,
+            pending: home.creating,
         });
         // The limits of the instance, which the avatar menu and the header of
         // every page read (`CHROME-479`, `CHROME-484`).
