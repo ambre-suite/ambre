@@ -42,10 +42,13 @@ impl ReactionKey {
     }
 
     /// The member and the emoji a stored key names, `None` for a key no
-    /// build writes.
+    /// build writes. A key whose emoji is free text names nothing, so the
+    /// check refuses it and the read skips it (`MURMURE-879`, audit `W426`).
     pub(crate) fn read(stored: &str) -> Option<(Id<User>, Emoji)> {
         let (user, emoji) = stored.split_once(' ')?;
-        Some((Id::<User>::parse_str(user).ok()?, Emoji::from(emoji)))
+        let emoji = Emoji::from(emoji.to_owned());
+        is_emoji(&emoji).then_some(())?;
+        Some((Id::<User>::parse_str(user).ok()?, emoji))
     }
 }
 

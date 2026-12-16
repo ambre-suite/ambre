@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-092` | `POST` | A reaction MUST add one entry keyed by its emoji and the reacting member. | this spec section 3; `MURMURE-006` | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- the receiver reads one entry under the reacting member | none | verified |
 | `MURMURE-093` | `POST` | A reaction MUST carry an activity summary of kind reaction. | this spec section 3; `SYNC-113` | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- the summary kind is reaction, with no mention | none | verified |
 | `MURMURE-094` | `FAIL` | Given a delta that writes a reaction under another user's key, every client MUST refuse the delta. | this spec section 3; `features/ambre-spec-murmure-messages.md` | `ambre_murmure::logic::reaction_tests::a_reaction_under_another_members_key_is_refused` -- a forged insert, a forged delete and a replaced map are refused whole | none | verified |
+| `MURMURE-879` | `FAIL` | Given a delta that writes a reaction whose key names no single emoji, every client MUST refuse the delta, and a reader MUST skip such an entry. | this spec section 3; `MURMURE-006` | `ambre_murmure::logic::reaction_tests::a_reaction_whose_emoji_is_free_text_is_refused` -- free text under Bob's own key is refused, and the message keeps its reactions | none | verified |
 | `MURMURE-095` | `FRAME` | Reacting MUST NOT change the content of the message. | this spec section 3 | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- id, author, time and text read the same after | none | verified |
 
 ### 1.3 Remove a reaction
@@ -38,7 +39,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** a reaction is sealed like any delta (`ZK-001`), and its kind rides in the sealed
   summary, so the relay cannot tell it from a message.
-* **Verification.** 7 `verified`. The reaction tests of `crates/ambre-murmure` hold the entry, the
+* **Verification.** 8 `verified`. The reaction tests of `crates/ambre-murmure` hold the entry, the
   summary, the removal and the authorship check.
 
 ---
@@ -90,3 +91,5 @@ and `delta::check`.
 
 * **No surface is built.** The picker and the reaction control land with the message list.
 * **A final segment takes no reaction.** Reacting to it waits on the amendments document.
+* **No cap bounds the reactions of one member on one message** (audit `W426`). Each entry names one
+  emoji, so a member adds one entry per emoji, and the relay frame bounds one delta.

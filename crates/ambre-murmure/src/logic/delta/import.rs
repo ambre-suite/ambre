@@ -2,8 +2,8 @@
 //! arrival, and the order they land in.
 
 use super::{
-    Founding, Held, ThreadField, author_in, check, check_amendments, held_elsewhere, names_thread,
-    peer_unclaimed, registered, thread_field, thread_in,
+    Founding, Held, ThreadField, author_in, check, check_amendments, held_identifiers,
+    names_thread, peer_unclaimed, registered, thread_field, thread_in,
 };
 use crate::logic::document::schema::{self, Root};
 use crate::logic::error::MurmureError;
@@ -99,7 +99,13 @@ pub(crate) fn verdict(
         return Err(Refusal::PeerClaimed);
     }
     let version = doc.oplog_vv();
-    let elsewhere = |key: Id<Message>, container: &ContainerID| held_elsewhere(doc, key, container);
+    let index = std::cell::OnceCell::new();
+    let elsewhere = |key: Id<Message>, container: &ContainerID| {
+        index
+            .get_or_init(|| held_identifiers(doc))
+            .get(&key)
+            .is_some_and(|maps: &Vec<ContainerID>| maps.iter().any(|map| map != container))
+    };
     let named = |thread: Id<Document>| match rules {
         Rules::Segment => names_thread(doc, thread),
         Rules::Thread => false,

@@ -199,6 +199,16 @@ which runs step 6 on each received amendments delta.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
+* **The identifier check reads the copy of the receiver** (audit `W408`). The relay and one writer
+  who claim the identifier of a message first make every other peer refuse it. The check of the
+  author reads hash sets and one index of identifiers per delta, so it is linear (audit `W425`).
+  The fix binds an identifier to the operation that creates its map, a change of schema that waits
+  on the `A message keeps its identity and its place against one writer` Story (`ambre-roadmap.md`).
+* **A message is accepted at any place of the list** (audit `W427`). A member may insert a message
+  of her own between two older ones. Her name stays on it, so she speaks for no other member. The
+  same Story rules it.
+* **A pending change planted past the end of a list** (audit `W428`) is a lead on Loro, not a
+  finding of this code. The same Story drives it with a hostile JSON update.
 * **A mention added by an edit notifies no one.** The edit summary lists no mention. Whether it
   should is not yet ruled.
 * **The thread document does not exist yet.** The check reads segments and amendments documents.
