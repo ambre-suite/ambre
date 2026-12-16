@@ -229,14 +229,14 @@ impl<D> Runtime<D> {
     /// The open space whose catalogue lists `channel_id`, and the sealed
     /// channel key its entry holds. Each open of the channel hands the key
     /// to the Sync worker, which trusts it (`SYNC-299`). Only the home space
-    /// of the channel counts (`MURMURE-879`).
+    /// of the channel counts (`MURMURE-875`).
     pub(crate) fn listing(&self, channel_id: Id<Channel>) -> Option<(Id<Space>, SealedChannelKey)> {
         let home = self.home_space(channel_id)?;
         let key = self.spaces.get(&home)?.state.sealed_key(channel_id).ok()?;
         Some((home, key))
     }
 
-    /// The one space whose catalogue may list `channel_id` (`MURMURE-879`).
+    /// The one space whose catalogue may list `channel_id` (`MURMURE-875`).
     ///
     /// Any editor of any space can write an entry for any channel, so an
     /// entry alone proves nothing. The home is the space the relay lists the

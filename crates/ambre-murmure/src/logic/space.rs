@@ -256,7 +256,7 @@ impl SpaceState {
     }
 
     /// Import a delta a member signed, once each of its operations passed the
-    /// check of a space delta (`MURMURE-877`). A refused delta changes
+    /// check of a space delta (`MURMURE-873`). A refused delta changes
     /// nothing.
     ///
     /// # Errors

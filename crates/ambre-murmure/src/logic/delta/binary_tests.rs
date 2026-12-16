@@ -1,5 +1,5 @@
 //! The check of a binary delta against hostile writes on a channel `meta`
-//! and a space document (`MURMURE-876`, `MURMURE-877`, `MURMURE-878`).
+//! and a space document (`MURMURE-872`, `MURMURE-873`, `MURMURE-874`).
 
 use super::{Binary, check_binary};
 use crate::logic::channel::push_segment_entry;
@@ -75,7 +75,7 @@ fn written(doc: &LoroDoc, write: impl FnOnce(&LoroDoc)) -> Payload<DeltaBytes> {
     )
 }
 
-/// `MURMURE-876`: each hostile write of one member on `meta` is refused
+/// `MURMURE-872`: each hostile write of one member on `meta` is refused
 /// before import, and `doc` stays as it was.
 #[test]
 fn a_hostile_meta_delta_is_refused_whole() {
@@ -187,7 +187,7 @@ fn a_hostile_meta_delta_is_refused_whole() {
     }
 }
 
-/// `MURMURE-876`: the writes of an honest member pass: a close that lists
+/// `MURMURE-872`: the writes of an honest member pass: a close that lists
 /// its successor, a finalization, an amendments document and its fold, and a
 /// rename.
 #[test]
@@ -247,7 +247,7 @@ fn the_writes_of_an_honest_member_pass() {
     }
 }
 
-/// `MURMURE-878`: a delta that waits on an operation the document lacks
+/// `MURMURE-874`: a delta that waits on an operation the document lacks
 /// names nothing yet, and is refused.
 #[test]
 fn a_delta_waiting_on_a_missing_operation_is_refused() {
@@ -275,7 +275,7 @@ fn a_delta_waiting_on_a_missing_operation_is_refused() {
     );
 }
 
-/// `MURMURE-877`: a space delta that rewrites the header is refused, and so
+/// `MURMURE-873`: a space delta that rewrites the header is refused, and so
 /// is one that writes a root a space does not hold. The name and the
 /// catalogue take their writes.
 #[test]
@@ -315,7 +315,7 @@ fn a_hostile_space_delta_is_refused_and_a_catalogue_write_passes() {
     );
 }
 
-/// `MURMURE-876`: once a fold erased the amendments of a final segment, a
+/// `MURMURE-872`: once a fold erased the amendments of a final segment, a
 /// later edit names another amendments document, and passes.
 #[test]
 fn amendments_after_a_fold_pass() {

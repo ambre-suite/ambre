@@ -64,7 +64,7 @@ pub struct Runtime<D> {
     pub(super) listed_channels: unopened::ListedChannels,
     /// The space each public channel this session created or joined alone
     /// belongs to. A catalogue entry of any other space opens nothing of it
-    /// (`MURMURE-879`). Cleared on logout.
+    /// (`MURMURE-875`). Cleared on logout.
     pub(super) homes: HashMap<Id<Channel>, Id<Space>>,
     /// The role this client holds on the `meta` of each open or opening
     /// channel, from the ready of that `meta` (`MURMURE-729`). A channel

@@ -240,7 +240,7 @@ impl<D> Runtime<D> {
     /// Take signed deltas of the space that holds `document_id`, each with
     /// its signer. An opening space keeps them, and its open checks each one
     /// against what it holds then (`AUTHOR-037`). An open space checks each
-    /// one now, and imports it alone when it passes (`MURMURE-877`). Returns
+    /// one now, and imports it alone when it passes (`MURMURE-873`). Returns
     /// `false` when no space, open or opening, holds it.
     pub fn space_signed(&mut self, document_id: Id<Document>, deltas: &[SignedDelta]) -> bool {
         let space_id = Id::<Space>::from_document(document_id);
@@ -317,7 +317,7 @@ impl<D> Runtime<D> {
                     || self.opening.contains_key(&entry.channel_id)
             })
             // An entry of a space the channel does not belong to marks
-            // nothing (`MURMURE-879`).
+            // nothing (`MURMURE-875`).
             .filter(|entry| self.home_space(entry.channel_id) == Some(space_id))
             // The key the entry holds is the one each open of the channel
             // trusts (`SYNC-299`). An entry with no readable key marks
