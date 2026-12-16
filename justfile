@@ -619,6 +619,15 @@ contracts:
 contracts-write:
     python3 scripts/contracts.py --write
 
+# The next free id of a prefix, read on main and on every branch that moved in
+# the last 14 days, so two parallel stories stop taking one number. It reserves
+# nothing: two sessions asking in one minute get one number, and `contracts.py`
+# catches that at merge. A number above an abandoned branch's ids leaves a hole
+# on main, which `contracts.py` refuses; the late branch renumbers.
+[positional-arguments]
+next-id *ARGS:
+    @python3 scripts/next_id.py "$@"
+
 # The corpus parsed once, for a reader that is not a human: one record per
 # contract row, and the edges each row asserts. The ledger is a roll-up and drops
 # the statement, the sources and the mechanism, so a tool needing a row whole
