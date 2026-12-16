@@ -9,7 +9,7 @@ use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand};
 use ambre_core::id::{Channel, Id, Space, User};
 use ambre_core::{Name, Validated};
 use leptos::prelude::*;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 impl MurmureRelay {
     /// Whether the channel the pane shows is a public channel of a space,
@@ -112,7 +112,7 @@ impl MurmureRelay {
                 },
             );
         self.members
-            .with_untracked(|spaces| name_in(spaces, shown, user))
+            .with_untracked(|spaces| crate::message::member_name_in(spaces, shown, user))
     }
 
     /// The shown channel, when the user may invite into it: a private
@@ -267,29 +267,3 @@ impl MurmureRelay {
         })
     }
 }
-
-/// The display name of `user` in `spaces`: in `first` when it lists them,
-/// else in the space of the lowest identifier that does (`MURMURE-888`).
-pub(super) fn name_in(
-    spaces: &HashMap<Id<Space>, Vec<MemberView>>,
-    first: Option<Id<Space>>,
-    user: Id<User>,
-) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
-    let in_space = |space: &Id<Space>| {
-        spaces
-            .get(space)?
-            .iter()
-            .find(|member| member.user_id == user)
-            .map(|member| member.display_name.clone())
-    };
-    first.as_ref().and_then(in_space).or_else(|| {
-        let mut ids: Vec<&Id<Space>> = spaces.keys().collect();
-        ids.sort_unstable_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
-        ids.into_iter().find_map(in_space)
-    })
-}
-
-/// The unit tests of this module.
-#[cfg(test)]
-#[path = "members_tests.rs"]
-mod tests;

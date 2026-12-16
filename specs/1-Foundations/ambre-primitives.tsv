@@ -5514,3 +5514,14 @@ ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
 ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
 ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaSignature as FixedRole>::Array | assoc | [u8;3309]	generic	the byte array of a fixed-width role: an ML-DSA-65 signature
+ambre-core | src/public_key.rs | crate::public_key | <XWingCiphertext as FixedRole>::Array | assoc | [u8;1120]	generic	the byte array of a fixed-width role: an X-Wing ciphertext
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | const | usize	math	a byte length of the wire format of an encapsulation
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
+ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	state flag/predicate: whether the segment names a fold of the amendments
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	generic	a count the caller passes: the messages a list held at some dependencies
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each insert lands at the end of its list
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	generic	a count the caller passes: the messages a list held at some dependencies
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	math	a count bound of the budget register, compared with a length
