@@ -56,6 +56,18 @@ impl MasterSeed {
         StaticSecret::from(*sk.expose())
     }
 
+    /// Derives the X-Wing key under `ambre-xwing-v1` (deterministic for a
+    /// given seed, `ZK-065`).
+    pub fn derive_xwing_key(&self) -> super::XWingKey {
+        super::XWingKey::derive(&self.0)
+    }
+
+    /// Derives the ML-DSA-65 key under `ambre-mldsa-v1` (deterministic for a
+    /// given seed, `ZK-065`).
+    pub fn derive_mldsa_key(&self) -> super::MlDsaKey {
+        super::MlDsaKey::derive(&self.0)
+    }
+
     /// Derives the key that seals the rows of the local store
     /// (`ambre-spec-residency.md`, `RESID-025`). The same seed derives it on
     /// every device and every sign-in, so nothing of it is ever written down.

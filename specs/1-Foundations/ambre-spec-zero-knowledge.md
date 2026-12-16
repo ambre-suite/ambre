@@ -21,7 +21,7 @@ that component's prefix instead.
 | `ZK-001` | `INV` | No CRDT payload MUST leave the client unless it has been AEAD-sealed with a `DocumentKey`. | README pillar "E2EE"; `ambre-spec-sealed-envelope.md` | `ambre_sync::seal_tests::a_payload_frame_built_outside_the_seal_never_reaches_the_socket` -- the socket send refuses a payload frame the pipeline did not seal; type-level -- a storage upload takes a `SealedBlob` alone, built by the pipeline, which `ambre_sync::pipeline::tests::a_blob_bound_for_storage_is_sealed` opens back | none | verified |
 | `ZK-002` | `INV` | No symmetric key material MUST be nameable in a wire type. | README pillar "Zero-Knowledge" | crate-graph -- `ambre-protocol` depends on `ambre-core` alone among the workspace crates; cargo-deny -- `deny.toml` refuses any dependant of `ambre-crypto` outside `ambre-sync`, the call worker `ambre-call` and `ambre-logic`, so the edit that would make a key type nameable in `ambre-protocol` fails CI | none | verified |
 | `ZK-003` | `INV` | Passphrase-to-key derivation (Argon2id) MUST run client-side only. | `ambre-spec-session.md`, `SRV-030`; this spec section 2 | cargo-deny -- `deny.toml` bans `argon2` outside `ambre-crypto`, and the CI `deny` job fails the manifest that declares it | none | verified |
-| `ZK-004` | `INV` | The server process MUST NOT link a crate able to decrypt a document payload, derive a shared secret, or reconstruct a split secret. | this spec section 2; `ambre-spec-server.md`, `SRV-012` | cargo-deny -- the capability bans on `chacha20poly1305`, `x25519-dalek`, `argon2`, `ambre-crypto` and `loro`, run by the CI `deny` job. The three unused declarations that violated this were dropped from `ambre-server` | none | verified |
+| `ZK-004` | `INV` | The server process MUST NOT link a crate able to decrypt a document payload, derive a shared secret, or reconstruct a split secret. | this spec section 2; `ambre-spec-server.md`, `SRV-012` | cargo-deny -- the capability bans on `chacha20poly1305`, `x25519-dalek`, `x-wing`, `ml-kem`, `argon2`, `ambre-crypto` and `loro`, run by the CI `deny` job. The three unused declarations that violated this were dropped from `ambre-server` | none | verified |
 | `ZK-041` | `INV` | The relay MUST NOT depend on the crate of an application: `ambre-trame`, `ambre-toile`, `ambre-prose` or `ambre-murmure`. | this spec section 2; `ZK-004` | cargo-deny -- `deny.toml` bans each of the four crates outside `ambre-logic` and `ambre-app`, and the CI `deny` job fails the manifest that declares one. A trial dependency of `ambre-server` on each crate fails `just deny` with `error[banned]` | none | verified |
 | `ZK-005` | `INV` | Presence and cursor data MUST be sealed with the `DocumentKey`, exactly like a delta. | `ambre-spec-sealed-envelope.md` | `ambre_sync::pipeline::tests::roundtrip_ephemeral` -- it seals an ephemeral and opens it, so an unsealed one fails the assertion | none | verified |
 | `ZK-006` | `INV` | Logs and tracing spans MUST NOT carry ciphertext or plaintext payloads -- identifiers, lengths and sequence numbers only. | `ambre-spec-server.md`, `SRV-001`; audit `C1` | type-level -- the relay holds every payload in an `ambre_server::payload::Payload`, which has no `Debug` and no `Display` (`ambre-spec-server.md`, `SRV-001`); `ambre_protocol::messages::validate_tests::a_message_debug_form_prints_no_byte_of_its_ciphertext` -- a wire message prints each ciphertext as its length; `ambre_core::envelope::tests::a_ciphertext_debug_prints_no_byte` -- a `Payload<Ciphertext>` prints its length and none of its bytes; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a payload or a byte buffer formatted by a log line of the relay, under any name (`SRV-170`), and a log line in a relay file that reads a payload's bytes or takes a ciphertext whole (`ambre_primitives::driver::wiring::a_payload_under_a_neutral_name_is_refused_in_a_log_line`) | none | verified |
@@ -34,6 +34,7 @@ that component's prefix instead.
 | `ZK-007` | `INV` | What a sealed envelope shows the relay MUST be limited to `{document_id, pub_key, key_id, snapshot_id, snapshot horizon, clock, log head, log entry, counter, nonce, commitment tag, signature, parent snapshot proof, parent clocks}`. Beyond it, the relay learns only `{seq, blob size, timestamp, source IP}`. The snapshot horizon is a `seq` the relay already records with the snapshot. | this spec section 2, the boundary table and its accepted leak | `ambre_protocol::tests::the_relay_reads_only_the_listed_fields` -- it destructures every envelope without `..`, so a new field fails to compile until a writer weighs it here | none | verified |
 | `ZK-008` | `INV` | A presigned S3 URL MUST be issued only after the ACL check. | `ambre-spec-object-store.md`, `SRV-002` | `ambre_server::routes::tests::handler_tests::a_presigned_url_is_signed_only_after_the_access_check` -- an outsider is refused all four URLs, and a viewer both uploads | none | verified |
 | `ZK-009` | `INV` | The two key-derivation domains MUST stay frozen at `ambre-sign-v1` and `ambre-exch-v1`, one context each. | this spec section 2; derived | `ambre_crypto::tests::derived_keys_match_the_frozen_domains` -- it pins the key pair one seed derives under each domain, so a renamed domain fails it | none | verified |
+| `ZK-065` | `INV` | The two post-quantum key-derivation domains MUST stay frozen at `ambre-xwing-v1` and `ambre-mldsa-v1`, one key each. | this spec section 2; `ZK-009`; `audits/security-post-quantum-post-ai-2026-12-10.md` section 4 | `ambre_crypto::keys::post_quantum::tests::the_post_quantum_keys_match_the_frozen_domains` -- it pins the seed one Master Seed derives under each domain, computed outside the crate, and the digest of the X-Wing key and of the ML-DSA-65 key each seed generates, so a renamed domain, another hash or another key generation fails it | none | verified |
 | `ZK-010` | `INV` | A passphrase MUST cross the client bus in a type that wipes its own bytes when it is dropped. | README pillar "Zero-Knowledge"; audit `H4`, `H5` | type-level -- `RestCommand::Unlock`, `SetUpKeys`, `ChangePassphrase` and `RecoverAccount` carry `ambre_core::Confidential<Passphrase>`, and the recovery words a `Confidential<RecoveryWords>`. Each holds an `ambre_core::Secret`, which wipes its value when the last owner drops it, so a plain `String` on that path does not compile; `ambre_core::secret::tests::a_secret_wipes_its_value_once_when_it_drops`; `::a_shared_secret_wipes_when_its_last_owner_drops`; `::a_confidential_value_wipes_once_when_its_last_owner_drops` | none | verified |
 | `ZK-011` | `INV` | The Master Seed MUST be moved and never copied: a path MUST NOT leave a second copy behind. | this spec section 2; derived | type-level -- `MasterSeed` holds an `ambre_core::Secret`, which implements no `Clone`, so a duplicate is a compile error rather than a review finding. The `compile_fail` doctests of `ambre_core::secret` show a derived `Clone` refused. The recovery words are spelled in place inside a `Confidential<RecoveryWords>`, so no bare copy of the seed is left; `ambre_crypto::tests::the_recovery_words_spell_the_seed_in_bip39_words` | none | verified |
 | `ZK-012` | `INV` | A passphrase MUST NOT appear in a request the client sends to the relay. | README pillar "Zero-Knowledge"; audit `N4` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each field of a type of `ambre-sync` that derives `Serialize`, with its type resolved. It refuses a field named for a passphrase or a password, a field whose type holds a `Confidential` or a `Secret` under any alias, and a string literal of the worker that spells such a key, a macro-written one included (`ambre_primitives::driver::wiring::a_passphrase_under_an_alias_or_a_macro_key_is_refused_in_a_request`). The record of the kept session, which stays on the device, alone holds a secret, and never a passphrase field (`ambre_primitives::driver::wiring::the_kept_session_alone_serializes_a_secret_in_the_worker`, `ZK-051`) | none | verified |
@@ -88,7 +89,7 @@ that component's prefix instead.
   `ambre-crypto/benches`, which no CI job runs.
 * **Boundary.** this document **is** the boundary. Every other document either refines one of these
   rows on its own side, or answers `none` and says why.
-* **Verification.** 62 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
+* **Verification.** 63 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
   document owns no gesture, so it declares no operation table, and each rule binds the boundary at
   every instant.
 
@@ -354,7 +355,7 @@ The relay takes `ed25519-dalek` directly, for signatures alone (`SRV-012`). Ever
 
 | Worker | Primitives |
 | :--- | :--- |
-| the Sync worker | XChaCha20-Poly1305 for AEAD, Ed25519 for signatures, X25519 for key agreement. BLAKE2b for derivation and hashing, Argon2id for the passphrase, HMAC-SHA256 for the commitment tag. X25519 and HKDF-SHA256 to wrap a sender key of a call |
+| the Sync worker | XChaCha20-Poly1305 for AEAD, Ed25519 for signatures, X25519 for key agreement. BLAKE2b for derivation and hashing, Argon2id for the passphrase, HMAC-SHA256 for the commitment tag. X25519 and HKDF-SHA256 to wrap a sender key of a call. X-Wing and ML-DSA-65 for the post-quantum keys of the account |
 | the call worker, during a call | HKDF-SHA256 to derive a chunk key from a sender key, ChaCha20-Poly1305 to seal and open a chunk (`CALL-003`) |
 
 `deny.toml` admits a third dependant, `ambre-logic`, for one hash of its host-only fixtures. That
@@ -371,25 +372,43 @@ flowchart TD
     MS["Master Seed<br/>256 bits, permanent, stored encrypted server-side"]
     SK["Signing Key Ed25519<br/>signing_pubkey (Postgres)"]
     EK["Exchange Key X25519<br/>exchange_pubkey (Postgres)"]
+    XK["X-Wing Key<br/>xwing_pubkey (Postgres)"]
+    MK["ML-DSA-65 Key<br/>mldsa_pubkey (Postgres)"]
     DK["Document Key<br/>one per doc, 256 bits"]
     CC["CRDT Content<br/>snapshots + updates + ephemeral"]
     PP -->|"Argon2id(salt=users.master_key_salt) [Sync worker]"| UK
     UK -->|"XChaCha20-Poly1305 decrypts users.master_key_enc"| MS
     MS -->|"BLAKE2b(b'ambre-sign-v1', seed)"| SK
     MS -->|"BLAKE2b(b'ambre-exch-v1', seed)"| EK
+    MS -->|"BLAKE2b(b'ambre-xwing-v1', seed)"| XK
+    MS -->|"BLAKE2b(b'ambre-mldsa-v1', seed)"| MK
     EK -->|"X25519 ECDH with owner exchange_pubkey<br/>decrypts document_members.doc_key_enc"| DK
     DK -->|"XChaCha20-Poly1305"| CC
 ```
 
-Both derivations truncate a 512-bit BLAKE2b digest to 32 bytes, and the two domain strings are the
-only thing that separates them. They are a frozen constant, not a name: change one and every account
-that already exists derives a different key pair, which is `ZK-009`.
+Each derivation truncates a 512-bit BLAKE2b digest to 32 bytes, and the domain strings are the
+only thing that separates them. They are a frozen constant, not a name. A changed domain gives every
+existing account a different key, which is `ZK-009` and `ZK-065`.
+
+**The post-quantum keys.** An account holds them from its setup on, since a key bound later proves
+nothing against a quantum computer. The two 32-byte outputs are seeds:
+
+| Domain | Seed of | Public key |
+| :--- | :--- | :--- |
+| `ambre-xwing-v1` | the X-Wing decapsulation key, X25519 plus ML-KEM-768 under the combiner of the CFRG draft | 1 216 bytes |
+| `ambre-mldsa-v1` | the ML-DSA-65 key, as the `xi` of FIPS 204 key generation | 1 952 bytes |
+
+The first key store publishes both public keys with the classical pair (`SRV-410`). The X-Wing key
+receives the wrap of a document key, and the ML-DSA key signs a trust anchor. The rules of each
+use belong to the documents that own the wrap and the signature.
 
 ```rust
 pub struct MasterSeed(Secret<[u8; 32]>); // wiped on drop, not Clone
 impl MasterSeed {
     pub fn derive_signing_key(&self) -> ed25519_dalek::SigningKey;
     pub fn derive_exchange_key(&self) -> x25519_dalek::StaticSecret;
+    pub fn derive_xwing_key(&self) -> XWingKey; // wraps x_wing::DecapsulationKey
+    pub fn derive_mldsa_key(&self) -> MlDsaKey; // wraps ml_dsa::SigningKey<MlDsa65>
     pub fn recovery_words(&self) -> Confidential<RecoveryWords>; // 24 BIP39 words
     pub fn from_recovery_words(words: &Confidential<RecoveryWords>)
         -> Result<MasterSeed, RecoveryWordsRefusal>;
@@ -627,6 +646,7 @@ The boundary has no control of its own. What a user meets is what it costs them.
 | The floor refuses; the cost of Argon2id stays fixed | a higher work factor in its place | the work factor is paid on a phone at every unlock. A four-character passphrase stays within reach of a farm at any cost a phone pays |
 | The client estimates | an estimate on the relay | the relay would read the passphrase, which `ZK-012` forbids |
 | The floor counts bits | a minimum length alone | twenty times the same letter passes a length rule and falls to the first guess |
+| The X-Wing KEM and ML-DSA-65 of RustCrypto, `x-wing` and `ml-dsa`, the family of the AEAD and the hashes, default features off | `libcrux-ml-kem` of Cryspen, whose code is extracted from a verified model | libcrux ships ML-KEM alone, so the X25519 half and the combiner would be code of our own. A combiner of our own is a protocol a reviewer must prove, and `audits/security-post-quantum-post-ai-2026-12-10.md` section 8 refuses one. `x-wing` fixes the combiner, the order of its inputs and its vectors, over the `x25519-dalek` 3 of the tree |
 | A key identifier is accepted in the `ZK-007` set | keeping every key identifier sealed | the relay could then neither refuse an envelope under a stale key nor keep the links of a key chain in order |
 | The log head of an update is public and signed | sealing the head inside the ciphertext | a hidden rotation leaves the member without the new key, so a head sealed under it is the one head that member cannot read (`SYNC-207`) |
 | The log head and entry of a presence sample are public and signed | sealing them, as the cursor is | the same reason: the sample a hidden rotation brings is sealed under the key the member lacks (`SYNC-263`) |

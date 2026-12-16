@@ -103,7 +103,23 @@ wrappers = ["ambre-crypto"]
 # relay does not (`ZK-004`).
 [[bans.deny]]
 name = "x25519-dalek"
-wrappers = ["ambre-crypto", "ambre-sync", "dimpl"]
+wrappers = ["ambre-crypto", "ambre-sync", "dimpl", "x-wing"]
+
+# The post-quantum keys of an account (`ZK-065`). The X-Wing KEM derives a
+# shared secret and ML-KEM is its lattice half, so the relay links neither
+# (`ZK-004`). ML-DSA-65 signs in the Sync worker alone, until a rule grants the
+# relay its verification.
+[[bans.deny]]
+name = "x-wing"
+wrappers = ["ambre-crypto"]
+
+[[bans.deny]]
+name = "ml-kem"
+wrappers = ["x-wing"]
+
+[[bans.deny]]
+name = "ml-dsa"
+wrappers = ["ambre-crypto"]
 
 # Ed25519. The one crypto operation the server is allowed: signature
 # verification, plus minting its own access tokens (`SRV-012`). The SFU verifies

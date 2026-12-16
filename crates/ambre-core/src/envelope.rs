@@ -137,6 +137,15 @@ impl FixedRole for EntryDigest {
     type Array = [u8; 32];
 }
 
+/// The role of the digest of one wrap of a document key, which the signed
+/// entry that carries the wrap commits to: `FixedBytes<WrapDigest>`.
+pub enum WrapDigest {}
+
+impl FixedRole for WrapDigest {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("WrapDigest");
+    type Array = [u8; 32];
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "envelope_tests.rs"]

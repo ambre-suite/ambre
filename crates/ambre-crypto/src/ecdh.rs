@@ -45,6 +45,9 @@ const WRAP_AAD_DOMAIN: &[u8] = b"ambre-wrap";
 pub enum WrapVersion {
     /// The KEK of `KEK_DOMAIN`, and the additional data of `wrap_aad`.
     V1,
+    /// The X-Wing encapsulation of `crate::kem_wrap`, and the additional data
+    /// of `wrap_aad`.
+    V2,
 }
 
 impl WrapVersion {
@@ -53,6 +56,7 @@ impl WrapVersion {
     pub const fn byte(self) -> u8 {
         match self {
             Self::V1 => 1,
+            Self::V2 => 2,
         }
     }
 
@@ -61,6 +65,7 @@ impl WrapVersion {
     pub const fn from_byte(byte: u8) -> Option<Self> {
         match byte {
             1 => Some(Self::V1),
+            2 => Some(Self::V2),
             _ => None,
         }
     }
@@ -68,7 +73,7 @@ impl WrapVersion {
 
 /// The additional data of a wrap of `version` for `document`: the wrap
 /// domain, the version byte, then the 16 bytes of the document id.
-fn wrap_aad(version: WrapVersion, document: Id<Document>) -> ambre_core::Aad {
+pub(crate) fn wrap_aad(version: WrapVersion, document: Id<Document>) -> ambre_core::Aad {
     let mut aad = Vec::with_capacity(WRAP_AAD_DOMAIN.len() + 1 + 16);
     aad.extend_from_slice(WRAP_AAD_DOMAIN);
     aad.push(version.byte());
@@ -90,7 +95,10 @@ fn split_wrap(
         .as_bytes()
         .split_first()
         .ok_or(CryptoError::InvalidKeyLength)?;
-    let version = WrapVersion::from_byte(byte).ok_or(CryptoError::UnversionedWrap)?;
+    // A wrap of version 2 opens through `crate::kem_wrap` alone.
+    let version = WrapVersion::from_byte(byte)
+        .filter(|version| *version == WrapVersion::V1)
+        .ok_or(CryptoError::UnversionedWrap)?;
     let (nonce, ciphertext) =
         FixedBytes::<Nonce>::split_from(sealed).ok_or(CryptoError::InvalidKeyLength)?;
     Ok((version, nonce, Payload::new(ciphertext.to_vec())))

@@ -310,7 +310,7 @@ pub(crate) struct MasterKeyResponse {
 }
 
 /// The first key store of a signed-in account (`PUT /api/keys/master`). It
-/// holds the sealed seed, its salt, the two public keys the seed derives and
+/// holds the sealed seed, its salt, the four public keys the seed derives and
 /// the proof of the signing key. No seed, word or passphrase is representable
 /// here (`SYNC-256`).
 #[derive(Serialize)]
@@ -319,7 +319,11 @@ pub(crate) struct StoreMasterKeysRequest {
     pub master_key_salt: ambre_core::FixedBytes<ambre_core::MasterKeySalt>,
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
-    /// The signature of the signing key over the account and the two keys
+    /// The X-Wing key of the account (`SYNC-344`).
+    pub xwing_pubkey: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    /// The ML-DSA-65 key of the account (`SYNC-344`).
+    pub mldsa_pubkey: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+    /// The signature of the signing key over the account and the four keys
     /// (`ambre_protocol::key_registration`, `SRV-294`).
     pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
 }
