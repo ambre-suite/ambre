@@ -175,6 +175,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-142` | `POST` | Deleting a channel MUST delete every document it groups. | this spec section 3; `SRV-017` | `ambre_server::routes::channels::tests::deleting_a_channel_deletes_its_documents_and_their_objects` -- database tier, with the objects swept from a fake store | none | verified |
 | `SRV-173` | `POST` | The last member of a public channel MUST be able to leave it, owner or not, and the relay MUST keep the channel and its documents. | this spec section 3; `SRV-145` | `ambre_server::routes::channels::tests::the_last_member_leaves_a_public_channel_for_the_next_to_join` -- database tier, an editor then the owner leave, the channel and its documents stay with no delete begun, and a member of the space joins it | none | verified |
 | `SRV-174` | `POST` | The last owner of a public channel MUST be able to leave it while other members stay, and an owner of its space MUST then be able to delete it. | this spec section 3; `SRV-173`, `MURMURE-244` | `ambre_server::routes::channels::tests::an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left` -- the last owner leaves while a member stays, an owner of the space then deletes it, and an editor of the space or a private channel is refused, database tier | none | verified |
+| `SRV-431` | `FAIL` | Given the delete of a public channel of a space, the relay MUST refuse it unless an owner or an admin of the space signs the removal of its catalogue entry under the key its account holds, and MUST then delete nothing. | this spec section 3, a catalogue removal; `SRV-174` | `ambre_server::routes::channels::tests::a_public_channel_leaves_its_catalogue_under_a_signed_removal` -- no removal, and one over another space, leave the channel, database tier | none | verified |
+| `SRV-432` | `POST` | The listing of the channels of a space MUST carry each signed removal of a catalogue entry the relay keeps, after the channel is gone. | this spec section 3, a catalogue removal; `SRV-189`; `SRV-431` | `ambre_server::routes::channels::tests::a_public_channel_leaves_its_catalogue_under_a_signed_removal` -- the listing names the channel deleted and its signer, database tier | none | verified |
 | `SRV-429` | `POST` | Once a private channel of a space holds no owner, an owner of its space MUST be able to delete it. | this spec section 3; `SRV-174`, `SRV-136`; `5-Murmure/features/ambre-spec-murmure-channels.md`, `MURMURE-244` | `ambre_server::routes::channels::tests::an_owner_of_the_space_deletes_a_private_channel_with_no_owner` -- database tier, the sole owner leaves the space while an editor stays, an editor is then refused and an owner of the space deletes it | none | verified |
 | `SRV-143` | `POST` | Deleting a space MUST delete every channel of that space. | this spec section 3; `SRV-142` | `ambre_server::routes::channels::tests::deleting_a_space_deletes_every_channel_then_the_space` -- every channel and its documents go before the space document, database tier | none | verified |
 | `SRV-175` | `POST` | A direct message MUST be created whole in one transaction, in no space, with an editor row for each member and no owner, and only from a log that says so. | this spec section 3; `SRV-104` | `ambre_server::routes::channels::tests::a_direct_message_has_no_space_and_no_owner` -- database tier, an editor row per member; `ambre_server::routes::channels::tests::each_member_holds_the_key_wrapped_for_them` -- each row holds its own wrap; `ambre_server::routes::channels::tests::a_direct_message_with_an_owner_is_refused` -- a log that keeps an owner writes nothing | none | verified |
@@ -280,7 +282,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 183 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 185 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -690,6 +692,12 @@ names. The chart refuses a block that any caller could sit in.
 (audit `W624`). Redis takes its password on its standard input, and coturn its secret from a file
 of its own. A served check verifies the certificate of the install, unless its caller names a
 stack under test (`SRV-401`, audit `W625`).
+
+**A catalogue removal** (audit W450). A client once removed each catalogue entry the relay no
+longer listed, so a relay that hid a channel made an admin sign its loss. An owner or an admin of
+the space now signs the removal when it deletes a public channel (`SRV-431`). The relay keeps the
+signature after the channel is gone, and lists it with the space (`SRV-432`). Each client checks it
+against the log of the space before it removes the entry (`ambre-spec-membership.md`, `SYNC-373`).
 
 **The front negotiates a hybrid key exchange** (`SRV-402`). TLS carries the access tokens and the
 metadata of `ZK-007`. A recording of it today must stay closed to a quantum computer tomorrow

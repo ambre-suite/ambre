@@ -334,6 +334,15 @@ pub enum LogicEvent {
         thread: Id<Document>,
         receipt: Option<ambre_core::FixedBytes<ambre_core::Signature>>,
     },
+    /// A receipt proves the relay linked `thread`, the thread of `root` in
+    /// `channel_id`, under the link key of this client. It answers
+    /// [`SyncCommand::CheckThread`](crate::SyncCommand::CheckThread)
+    /// (`SYNC-372`).
+    ThreadVouched {
+        channel_id: Id<Channel>,
+        root: Id<Message>,
+        thread: Id<Document>,
+    },
     /// The relay refused the creation or the registration of `thread` for
     /// `root`, or never answered it.
     ThreadLinkFailed {
@@ -454,9 +463,13 @@ pub enum LogicEvent {
     },
     /// The channels the relay holds as public in the space, answering
     /// [`SyncCommand::ListSpaceChannels`](crate::SyncCommand::ListSpaceChannels).
+    /// `removed` lists each channel whose signed removal from the catalogue
+    /// the Sync worker verified. An owner or an admin of the space signed it,
+    /// as the log of the space holds them (`SYNC-373`).
     SpaceChannels {
         space_id: Id<Space>,
         channels: Vec<Id<Channel>>,
+        removed: Vec<Id<Channel>>,
     },
     /// Every channel and every space this user is a member of, answering
     /// [`SyncCommand::ListMemberChannels`](crate::SyncCommand::ListMemberChannels).

@@ -62,10 +62,16 @@ type Case = (&'static str, Box<dyn Fn(&LoroDoc)>);
 
 /// What Mallory writes on her own copy of `doc`, as one binary delta.
 fn written(doc: &LoroDoc, write: impl FnOnce(&LoroDoc)) -> Payload<DeltaBytes> {
+    written_by(doc, MALLORY, write)
+}
+
+/// What the member under `peer` writes on their own copy of `doc`, as one
+/// binary delta.
+fn written_by(doc: &LoroDoc, peer: PeerId, write: impl FnOnce(&LoroDoc)) -> Payload<DeltaBytes> {
     let copy = LoroDoc::new();
     copy.import(&doc.export(ExportMode::all_updates()).expect("an export"))
         .expect("an import");
-    copy.set_peer_id(MALLORY.get()).expect("a PeerID");
+    copy.set_peer_id(peer.get()).expect("a PeerID");
     let before = copy.oplog_vv();
     write(&copy);
     copy.commit();
@@ -243,6 +249,36 @@ fn the_writes_of_an_honest_member_pass() {
             check_binary(&doc, Binary::Meta, &payload, signer(MALLORY)),
             Ok(()),
             "{what} was refused"
+        );
+    }
+}
+
+/// `MURMURE-876`: Alice and Mallory close the active
+/// segment at once, each listing the successor the relay named. Each close
+/// passes on a copy that holds the other already, whichever of the two
+/// entries Loro places first, so every client keeps both.
+#[test]
+fn two_concurrent_closes_pass_in_either_order() {
+    let (doc, _) = meta();
+    let successor = Id::<Segment>::mint();
+    let close = |d: &LoroDoc| {
+        entry(d, 2)
+            .insert(SegmentKey::State, SegmentState::Closing.as_str())
+            .expect("a write");
+        push_segment_entry(d, successor, NOW, SegmentState::Active).expect("a successor");
+    };
+    let by_alice = written_by(&doc, ALICE, close);
+    let by_mallory = written_by(&doc, MALLORY, close);
+    for (held, payload, by) in [
+        (&by_alice, &by_mallory, MALLORY),
+        (&by_mallory, &by_alice, ALICE),
+    ] {
+        let copy = doc.fork();
+        copy.import(held.as_bytes()).expect("the first close");
+        assert_eq!(
+            check_binary(&copy, Binary::Meta, payload, signer(by)),
+            Ok(()),
+            "the close of {by:?} was refused"
         );
     }
 }
