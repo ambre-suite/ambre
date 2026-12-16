@@ -386,6 +386,13 @@ impl SyncState {
         // No snapshot is sealed under a key a walk owed may disown
         // (`SYNC-232`). The Logic thread folds again later.
         let doc_key = doc_state.sealing_key()?;
+        // A snapshot folds the edits a rotation owed or a head under check
+        // holds back. A member who left holds the current key, so a snapshot
+        // sealed under it would hand them those edits (`SYNC-354`, audit
+        // `W627`). The Logic thread folds again later.
+        if doc_state.rekey.owes() || doc_state.head_watch.holds_edits() {
+            return Err(SyncError::LogUnsettled);
+        }
         let public_data = SnapshotPublicData {
             document_id,
             pub_key,

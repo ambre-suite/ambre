@@ -25,7 +25,7 @@
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 22 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
-| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 39 |  |
+| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 42 |  |
 | `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 21 |  |
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
@@ -36,7 +36,7 @@
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 31 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 94 |  |
-| `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 57 |  |
+| `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 58 |  |
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 25 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 65 |  |
@@ -50,7 +50,7 @@
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 26 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 151 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 138 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 141 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 48 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 26 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 15 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 26 implemented, 22 partial, 2 design-only. 2467 contract rows, 20 loose.**
+**50 features: 26 implemented, 22 partial, 2 design-only. 2474 contract rows, 20 loose.**

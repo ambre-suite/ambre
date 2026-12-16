@@ -1205,6 +1205,41 @@ async fn a_row_the_relay_injects_receives_no_key_at_a_revoke() {
     }
 }
 
+/// `SYNC-353`, audit `W606`: the relay hides the row of the member to
+/// remove, whom the walked log holds present. The revoke signs nothing, posts
+/// nothing and swaps no key, and the user who revoked reads a failure.
+#[tokio::test]
+async fn a_revoke_whose_row_the_relay_hides_posts_nothing() {
+    let (my_xk, _) = keypair(1);
+    let (_a_xk, a_pub) = keypair(2);
+    let (_c_xk, c_pub) = keypair(3);
+    let mut params = revoke_params(&my_xk);
+    let removed = params.user_id.to_string();
+    let a = "11111111-1111-1111-1111-111111111111";
+    let (log, own) = log_inviting(
+        params.document_id,
+        &params.author,
+        &my_xk,
+        &[(a, &a_pub), (&removed, &c_pub)],
+    );
+    params.footing = footing_of(params.document_id, &log);
+    let http = FakeHttp::new(vec![
+        Ok(serde_json::json!({ "members": [own, member_row(a, "A", &a_pub)], "log": log })),
+        Ok(serde_json::json!({ "status": "revoked" })),
+    ]);
+    let (etx, erx, sink, lrx) = channels();
+    revoke_task(&http, params, &etx, &sink).await;
+    assert!(erx.try_recv().is_err(), "no key to install");
+    assert!(matches!(
+        lrx.try_recv().expect("ApiError"),
+        LogicEvent::ApiError {
+            failure: ApiFailure::Local(_),
+            ..
+        }
+    ));
+    assert_eq!(http.calls().len(), 1, "the members read, and no post");
+}
+
 /// A revoke posts the removal and the copies in one request, and wraps the
 /// new key for everyone but the member removed (`SYNC-041`, `SYNC-126`).
 #[tokio::test]
@@ -1272,7 +1307,7 @@ async fn a_revoke_posts_the_removal_and_the_copies_in_one_request() {
 /// relay refused it whole, so the revoke reads the members again and wraps
 /// the same new key for the newcomer too. Each post names what it read.
 #[tokio::test]
-async fn a_revoke_refused_for_a_newcomer_is_built_again_for_them() {
+async fn a_revoke_refused_for_a_newcomer_is_built_again_under_a_new_key() {
     let (my_xk, _) = keypair(1);
     let (_a_xk, a_pub) = keypair(2);
     let (_c_xk, c_pub) = keypair(3);
@@ -1343,11 +1378,10 @@ async fn a_revoke_refused_for_a_newcomer_is_built_again_for_them() {
         "the newcomer gets a copy"
     );
     let (first, second) = (posted_link(first), posted_link(second));
-    assert_eq!(
-        (first.key, first.previous),
-        (second.key, second.previous),
-        "one new key"
-    );
+    // `SYNC-352`: each try draws its own key, so the copy the refused try
+    // wrapped opens nothing that the second try's key seals.
+    assert_eq!(first.previous, second.previous, "one key replaced");
+    assert_ne!(first.key, second.key, "a new key per try");
     // Each try signs the head it read (`SYNC-204`): the creation and two
     // invites, then the newcomer's invite too.
     assert_eq!(first.head.position, ambre_core::Seq::new(3));
@@ -2059,6 +2093,8 @@ async fn leaving_posts_the_removal_alone_and_chooses_no_key() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         exchange_key: bob.xk.clone(),
         cap: Seq::<DeltaAuthor>::new(5),
+        footing: None,
+        rule: LogRule::document(),
     };
     leave_task(&http, params, &etx, &sink).await;
     assert!(matches!(
@@ -2110,6 +2146,8 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         exchange_key: keypair(1).0,
         cap: Seq::<DeltaAuthor>::new(0),
+        footing: None,
+        rule: LogRule::document(),
     };
     leave_task(&http, params, &etx, &sink).await;
     assert!(matches!(
@@ -3649,6 +3687,8 @@ async fn a_member_who_leaves_signs_their_own_removal() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         exchange_key: bob.xk.clone(),
         cap: Seq::<DeltaAuthor>::new(3),
+        footing: None,
+        rule: LogRule::document(),
     };
     let http = FakeHttp::new(vec![
         Ok(logged.answer()),
@@ -3670,6 +3710,40 @@ async fn a_member_who_leaves_signs_their_own_removal() {
     let text = body["entry"].as_str().unwrap();
     let log = logged.walk(&[text]);
     assert_eq!(log.standing(bob.author.user_id).0, MemberStanding::Revoked);
+}
+
+/// `SYNC-356`, audit `W613`: a member who walked the log to the invite of
+/// Carol leaves. The relay serves the log cut before that invite. The
+/// departure signs nothing on the cut log, and the user reads a failure.
+#[tokio::test]
+async fn a_departure_signs_nothing_on_a_log_cut_before_its_footing() {
+    let owner = Peer::new(1);
+    let bob = Peer::new(2);
+    let carol = Peer::new(3);
+    let mut logged = Logged::new(&owner);
+    logged.invite(&owner, &bob, Role::Editor);
+    let cut = logged.answer();
+    logged.invite(&owner, &carol, Role::Editor);
+    let params = LeaveParams {
+        id: ambre_bus::next_request(),
+        document_id: logged.document_id,
+        author: same(&bob.author),
+        url_scheme: crate::http::UrlScheme::Https,
+        api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
+        exchange_key: bob.xk.clone(),
+        cap: Seq::<DeltaAuthor>::new(3),
+        footing: Some(logged.footing()),
+        rule: LogRule::document(),
+    };
+    let http = FakeHttp::new(vec![Ok(cut), Ok(serde_json::json!({ "status": "left" }))]);
+    let (etx, erx, sink, lrx) = channels();
+    leave_task(&http, params, &etx, &sink).await;
+    assert!(erx.try_recv().is_err(), "no departure lands");
+    assert!(matches!(
+        lrx.try_recv().expect("ApiError"),
+        LogicEvent::ApiError { .. }
+    ));
+    assert_eq!(http.calls().len(), 1, "the members read, and no removal");
 }
 
 /// Holds `SYNC-132` and `SYNC-110` at a role change: the owner signs the
@@ -3763,6 +3837,8 @@ async fn a_log_that_keeps_moving_ends_after_the_tries() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         exchange_key: bob.xk.clone(),
         cap: Seq::<DeltaAuthor>::new(3),
+        footing: None,
+        rule: LogRule::document(),
     };
     let mut script = Vec::new();
     for _ in 0..ROTATION_TRIES {

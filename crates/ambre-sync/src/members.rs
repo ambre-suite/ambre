@@ -570,6 +570,12 @@ impl SyncState {
             api_base: self.api_base.clone(),
             exchange_key,
             cap,
+            // A footing of another log, the `meta` of a channel, holds no
+            // head of this one.
+            footing: self
+                .footing(document_id)
+                .filter(|footing| footing.document() == document_id),
+            rule: self.log_rule(document_id),
         };
         let http = sharing::GlooHttp {
             auth: self.auth_context(),

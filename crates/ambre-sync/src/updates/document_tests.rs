@@ -3903,6 +3903,22 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
     assert!(drain_ws(&ws_rx).is_empty(), "a late refusal is stale");
 }
 
+/// `SYNC-355`, audit `W600`: a rotated key fetched while the document was
+/// closed ran no check of an open. Once the document is open, that key never
+/// becomes current.
+#[test]
+fn a_key_fetched_before_the_open_is_never_installed_unchecked() {
+    let (mut state, _rx, doc, k1, _sk, _snap) = setup();
+    let chosen = DocumentKey::generate();
+    state.handle_sync_event(SyncEvent::UncheckedKeyRotated {
+        document_id: doc,
+        new_doc_key: chosen.clone(),
+    });
+    let current = state.documents.get(&doc).map(|d| d.doc_key.id());
+    assert_eq!(current, Some(k1.id()), "the key of the open stays");
+    assert_ne!(current, Some(chosen.id()));
+}
+
 /// A refusal that names a key older than the current one is answered at
 /// once. The frame is sealed again under the current key, at its clock
 /// (`SYNC-129`).
