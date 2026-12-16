@@ -228,8 +228,8 @@ pub async fn take_fold_lease(
 
 /// `POST /api/channels/{id}/segments/{segment}/fold`: record the snapshot that
 /// folds the amendments of a final segment, under the caller's live lease
-/// (`SRV-207`), and reaching no further than the deltas the amendments hold
-/// (`SRV-426`). It becomes the final snapshot once another member confirms
+/// (`SRV-207`). The fold reaches no further than the deltas the amendments
+/// hold (`SRV-425`). It becomes the final snapshot once another member confirms
 /// it (`SRV-208`).
 pub async fn fold_segment(
     State(state): State<Arc<AppState>>,

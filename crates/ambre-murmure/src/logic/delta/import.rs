@@ -42,7 +42,7 @@ pub(crate) enum Kept {
 
 /// Import `kept` into `doc`, in order. A signed delta passes the check of a
 /// binary delta of `kind` first, against what `doc` holds so far
-/// (`MURMURE-872`, `MURMURE-873`). A refused one is left out and changes
+/// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
 /// nothing (`AUTHOR-037`). So the first session that registers a PeerID
 /// keeps it, as in an open document.
 ///
@@ -86,7 +86,7 @@ pub(crate) enum Rules<'a> {
 }
 
 /// Whether every operation `update` depends on is one `doc` holds, or one
-/// an earlier change of `update` writes (`MURMURE-880`). Loro holds back a
+/// an earlier change of `update` writes (`MURMURE-885`). Loro holds back a
 /// change that waits on another, and applies it once that one lands with
 /// no check run again. So a delta checked against `doc` now must also land
 /// now (audit `W421`).

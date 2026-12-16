@@ -436,7 +436,7 @@ struct FoldCommitRow {
 /// another document, one that does not cover the horizon, or a fold that
 /// reaches no further than the last one. So is a fold past the last delta
 /// the amendments hold, which `relayed` and the register answer
-/// (`SRV-426`). A retry of an accepted commit answers `Ok`.
+/// (`SRV-425`). A retry of an accepted commit answers `Ok`.
 pub async fn commit_fold(
     pool: &PgPool,
     channel_id: &Id<Channel>,
@@ -488,8 +488,8 @@ pub async fn commit_fold(
         return Err(conflict("the fold reaches no further than the last one"));
     }
     // The caller names the reach of its fold. A reach past the deltas the
-    // amendments hold would answer every later lease that nothing is left
-    // to fold, so later erasures would never fold (`SRV-426`, audit `W638`).
+    // amendments hold leaves later leases nothing to fold. Later erasures
+    // would then never fold (`SRV-425`, audit `W638`).
     let held = relayed(amendments)
         .await?
         .max(row.stored_seq.unwrap_or_default());

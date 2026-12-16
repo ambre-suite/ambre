@@ -145,7 +145,7 @@ the container, `--` where no feature does.
 | `blocks/{id}/a` | Map | an attribute name, per block type | per attribute | the attribute | per block type, below | built |
 | `t:{tree_id}` | Text | -- | one leaf block's body | none: char-CRDT | text-editing | built |
 | `styles` | Map | `style_id` | one style map | the style entry | inline-styles | built |
-| `styles/{id}` | Map | a paragraph-style field name, per the table below | per field | the field | inline-styles | design |
+| `styles/{id}` | Map, mergeable | `n` (String, the name), `k` (`u8`: 0 paragraph, 1 character), `p` (String, the `based_on` parent: a key of `styles` or a built-in name), `o` (String, the built-in name the style takes the place of), `r` (a mergeable map of mark keys, each value in the grammar of its mark), and the nine paragraph fields under the names of the block node map | per field | the field | inline-styles | built |
 | `annots` | Map | a `Uuid` | one annotation map | the entry | comments, track-changes, footnotes | built |
 | `annots/{id}` | Map | a field name, per the table below | per field | the field | comments, track-changes, footnotes | built |
 | `annots/{id}/replies` | List | position | one reply map | list order, no LWW | comments | built |
@@ -201,6 +201,7 @@ function is total (`PROSE-007`).
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |
 | `fs` | the size in points: base 10, `.` separator, no exponent, no trailing zero, no unit -- `"11"` and `"11.5"`, never `"11.0pt"` (`PROSE-008`) | `After` | inline-styles |
 | `ff` | the family name, as the picker labels it | `After` | inline-styles |
+| `cs` | the key of a character style in `styles` | `After` | inline-styles |
 | `cm:{id}` | the thread's `Uuid` into `annots`, one key per thread so two threads over one character never share a value | `None` | comments |
 | `si:{id}`, `sd:{id}` | the suggestion's `Uuid` into `annots`, a suggested insertion and a suggested deletion, one key per suggestion so a span can carry both | `None` | track-changes |
 | `fn` | a `Uuid` into `annots`, laid on one U+FFFC the insert writes | `None` | footnotes |

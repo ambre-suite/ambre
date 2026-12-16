@@ -424,3 +424,44 @@ fn a_turned_item_keeps_its_turn() {
     .expect("the deck maps");
     assert_eq!(batch.turns.get(1).copied(), Some(Radians::new(0.5)));
 }
+
+/// `TOILE-321`, audit `W470`: a rotation that is not finite lands as no
+/// turn, as the board import reads one.
+#[test]
+fn a_rotation_that_is_not_finite_lands_as_no_turn() {
+    for rotation in [f64::NAN, f64::INFINITY] {
+        let mut turned = square("T", 10.0, None);
+        if let Item::Shape(shape) = &mut turned {
+            shape.at.rotation = Radians::new(rotation);
+        }
+        let batch = import_deck(
+            &deck(vec![slide(vec![turned])]),
+            &[],
+            FileFormat::Pptx,
+            &Limits::default(),
+        )
+        .expect("the deck maps");
+        assert!(
+            batch.turns.iter().all(|turn| turn.is_finite()),
+            "no turn that is not finite"
+        );
+    }
+}
+
+/// `TOILE-322`, audit `W466`: a connector counts against the element bound.
+/// A deck of two shapes and twenty connectors between them is refused whole
+/// under a bound of ten.
+#[test]
+fn connectors_count_against_the_element_bound() {
+    let mut items = vec![square("A", 10.0, None), square("B", 300.0, None)];
+    items.extend((0..20).map(|_| connector(Some(0), Some(1))));
+    let read = deck(vec![slide(items)]);
+    let limits = Limits {
+        max_elements: ambre_core::Count::new(10),
+        ..Limits::default()
+    };
+    assert!(matches!(
+        import_deck(&read, &[], FileFormat::Pptx, &limits),
+        Err(ImportError::TooManyElements { .. })
+    ));
+}

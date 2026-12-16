@@ -36,6 +36,20 @@ enum Landing {
 /// The block the last pasted item ended in, and the offset after it.
 type Caret = (TreeID, Pos<DocChar>);
 
+/// The most cells a pasted table mints. A spreadsheet range of 100 rows by
+/// 100 columns fits, and a page of a document holds far fewer
+/// (`PROSE-157`, `ambre-spec-budgets.md section 6`).
+pub(crate) const PASTE_MAX_CELLS: ambre_core::Count<PastedCells> =
+    ambre_core::Count::<PastedCells>::new(10_000);
+
+/// The cells of one pasted table.
+pub(crate) enum PastedCells {}
+
+impl ambre_core::NarrowCount for PastedCells {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("PastedCells");
+}
+
 impl ProseState {
     /// Write `items` at `at`, in one commit. A first block joins the
     /// paragraph at `at`, and a last block takes the text that followed
@@ -188,6 +202,15 @@ impl ProseState {
                 .max()
                 .unwrap_or(0),
         );
+        // Any page writes the HTML a paste reads, and a row of no cell still
+        // becomes a row as wide as the widest. A table past the cell bound is
+        // refused whole, before a node is minted (`PROSE-157`, audit `W461`).
+        let cells = u64::try_from(table.rows.len())
+            .unwrap_or(u64::MAX)
+            .saturating_mul(u64::from(cols.get()));
+        if cells > u64::from(PASTE_MAX_CELLS.get()) {
+            return Err(Self::err_bad_range());
+        }
         let id = self.mint_table(None, Some(previous.unwrap_or(target)), rows, cols)?;
         if previous.is_none() {
             document::blocks(&self.doc)
@@ -278,3 +301,7 @@ fn extent_of(table: &ClipTable, at: CellPos) -> CellPos {
         Pos::<Col>::from_usize(col + wide),
     )
 }
+
+#[cfg(test)]
+#[path = "table_paste_tests.rs"]
+mod tests;

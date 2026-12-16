@@ -47,10 +47,31 @@ const RATCHET_LABEL: &[u8] = b"ambre-call-ratchet-v1";
 pub(super) const JOIN_DOMAIN: &[u8] = b"ambre-call-join-v1";
 /// The domain of the key that wraps a sender key, and the additional data of the wrap.
 pub(super) const WRAP_DOMAIN: &[u8] = b"ambre-call-wrap-v1";
-/// The byte a signed join and a wrap open with on the wire (`CALL-168`, audit `PQ-08`). A
-/// second layout takes a second byte, and a reader refuses a byte it does not know before
-/// it reads a field.
-pub(super) const CALL_FORMAT_VERSION: u8 = 1;
+/// The layout a signed join and a wrap open with on the wire, as their first byte
+/// (`CALL-168`, audit `PQ-08`). A second layout takes a second variant, and a reader refuses a
+/// byte no variant names before it reads a field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CallFormat {
+    /// The join of an X25519 key under Ed25519, and the wrap from one exchange.
+    V1,
+}
+
+impl CallFormat {
+    /// The byte the layout is spelled with.
+    pub(super) const fn byte(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// The layout `byte` spells, or `None` for a byte no layout writes.
+    pub(super) const fn from_byte(byte: u8) -> Option<Self> {
+        match byte {
+            1 => Some(Self::V1),
+            _ => None,
+        }
+    }
+}
 /// The length of a signed join on the wire, field by field. The version byte comes first.
 /// The call, the channel and the member take 16 bytes each, and the identity 32. The time
 /// and the sender index take 8 each. The exchange key takes 32, then the signature 64.

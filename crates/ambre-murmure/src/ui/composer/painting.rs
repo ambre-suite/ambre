@@ -240,6 +240,26 @@ impl Composer {
                     && text_height(words) <= line + line + Px::<View>::new(0.5);
                 fits.then_some((cap, words_room))
             });
+            // A row too narrow for the chord beside the words sets the
+            // words on one line and the chord under them. The panel of a
+            // desktop is such a row (`MURMURE-874`).
+            let under = match (keycap, beside) {
+                (Some(cap), None) => {
+                    let words = shape(
+                        font_cx,
+                        cache,
+                        hint.also,
+                        FONT_SMALL,
+                        room,
+                        ambre_canvas::Weight::Regular,
+                    );
+                    let fits = text_width(words) <= room
+                        && text_height(words) <= line + Px::<View>::new(0.5)
+                        && cap.width <= room;
+                    fits.then_some(cap)
+                }
+                _ => None,
+            };
             let words_room = beside.map_or(room, |(_, r)| r);
             let words = shape(
                 font_cx,
@@ -250,7 +270,10 @@ impl Composer {
                 ambre_canvas::Weight::Regular,
             );
             let (wide, tall) = (text_width(words), text_height(words));
-            let label_y = row + (BAR_HEIGHT - tall) / 2.0;
+            // The words and a chord under them are centred on the row as
+            // one block.
+            let block = tall + under.map_or(Px::<View>::ZERO, |cap| cap.height);
+            let label_y = row + (BAR_HEIGHT - block) / 2.0;
             draw(
                 surface,
                 words,
@@ -258,12 +281,21 @@ impl Composer {
                 ambre_core::Point::new(label_x, label_y),
                 palette.header_text,
             );
-            if let Some((cap, _)) = beside {
+            // Beside the words, the keycap is centred on the row; under
+            // them, it starts at their left edge.
+            let placed = beside
+                .map(|(cap, _)| {
+                    (
+                        cap,
+                        label_x + wide + KEYCAP_GAP,
+                        row + (BAR_HEIGHT - cap.height) / 2.0,
+                    )
+                })
+                .or_else(|| under.map(|cap| (cap, label_x, label_y + tall)));
+            if let Some((cap, cap_x, cap_y)) = placed {
                 // The keycap of the mockup: the mono face in the muted ink,
                 // on the surface, under the strong line with a heavier foot
                 // (`MURMURE-854`).
-                let cap_x = label_x + wide + KEYCAP_GAP;
-                let cap_y = row + (BAR_HEIGHT - cap.height) / 2.0;
                 let frame = rect(cap_x, cap_y, cap_x + cap.width, cap_y + cap.height);
                 let outline = rounded(frame, KEYCAP_CORNER);
                 surface.fill_path(&outline, &Brush::Solid(palette.header_border));

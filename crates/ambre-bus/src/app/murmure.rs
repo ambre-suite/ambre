@@ -163,9 +163,17 @@ pub use ambre_core::{Authored, Instant};
 /// refuses a value that is not one emoji, and this type keeps the value
 /// apart from free text. A table compiled into the client borrows its text,
 /// so the table needs no allocation.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Emoji(std::borrow::Cow<'static, str>);
+
+/// A peer writes the reaction key. Its Debug form is its length alone, as
+/// the rest of the workspace prints a text a peer wrote (audit `W460`).
+impl std::fmt::Debug for Emoji {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Emoji({} bytes)", self.0.len())
+    }
+}
 
 impl Emoji {
     /// The emoji `glyph` spells, for a table compiled into the client.

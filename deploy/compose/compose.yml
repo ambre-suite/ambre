@@ -260,6 +260,10 @@ services:
     environment:
       AMBRE_DOMAIN: ${AMBRE_DOMAIN}
       AMBRE_STORE_DOMAIN: ${AMBRE_STORE_DOMAIN:?add AMBRE_STORE_DOMAIN to .env, as store.<domain>}
+      # The loopback for a store name behind the front. For a `host:port`, the
+      # address the web server binds that port on, which it publishes on the
+      # network of the host (`deploy/README.md`).
+      AMBRE_STORE_BIND: ${AMBRE_STORE_BIND:-127.0.0.1}
       AMBRE_TLS: ${AMBRE_TLS:?run setup.sh first}
     volumes:
       - webfiles:/srv/ambre:ro

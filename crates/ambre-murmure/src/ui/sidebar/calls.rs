@@ -19,11 +19,26 @@ impl ambre_core::NarrowCount for Seated {
         ambre_core::StaticKey::new("SeatedParticipants");
 }
 
+/// The faces the entry of the channel shown draws of its call, before `+N` counts the others
+/// (`MURMURE-690`).
+const SHOWN_FACES: ambre_core::Count<Seated> = ambre_core::Count::<Seated>::new(4);
+
 impl LiveCall {
     /// The count the sidebar shows beside the call mark (`MURMURE-689`).
     #[must_use]
     pub fn count(&self) -> ambre_core::Count<Seated> {
         ambre_core::Count::<Seated>::of(self.members.len())
+    }
+
+    /// The faces the entry of the channel shown draws: four at most, in their order of arrival.
+    /// The count beside them is the others, which `+N` names (`MURMURE-690`).
+    #[must_use]
+    pub fn faces(&self) -> (&[Id<User>], ambre_core::Count<Seated>) {
+        let shown = self
+            .members
+            .get(..usize::try_from(SHOWN_FACES.get()).unwrap_or(usize::MAX))
+            .unwrap_or(&self.members);
+        (shown, self.count().minus(SHOWN_FACES))
     }
 }
 
@@ -62,3 +77,7 @@ impl LiveCalls {
         self.0.remove(&channel);
     }
 }
+
+#[cfg(test)]
+#[path = "calls_tests.rs"]
+mod tests;

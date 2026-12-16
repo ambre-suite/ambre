@@ -197,9 +197,17 @@ pub enum MemberStanding {
 /// The key of a draft row in the local store, or a bound of a range of
 /// such keys. The Murmure shelf spells it; the store and the seal only carry
 /// it. It orders as its text, which is the order the store ranges keys in.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct DraftKey(String);
+
+/// The key spells a channel and a thread a peer named, so its Debug form is
+/// its length alone (audit `W460`).
+impl std::fmt::Debug for DraftKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "DraftKey({} bytes)", self.0.len())
+    }
+}
 
 impl DraftKey {
     /// The key spelled as `text`.

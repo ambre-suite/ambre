@@ -1089,7 +1089,7 @@ fn a_delta_loro_refuses_is_left_out_of_an_opening_document() {
     assert_eq!(written(&doc), was);
 }
 
-// --- MURMURE-880 ---
+// --- MURMURE-885 ---
 
 /// Alice's second message reaches Bob before her first. It waits on an
 /// operation his copy lacks, so it is refused and changes nothing. Loro

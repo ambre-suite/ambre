@@ -40,7 +40,7 @@ pub(crate) enum Level {
 pub(crate) fn emit(level: Level, message: Arguments<'_>) {
     let at = Location::caller();
     #[cfg(target_arch = "wasm32")]
-    if console::kept(level, cfg!(debug_assertions)) {
+    if console::kept(level, console::Build::current()) {
         console::print(&console::Printed::new(
             level,
             at,
@@ -87,10 +87,32 @@ mod console {
     /// (`SYNC-363`, audit `W631`).
     pub(super) const MESSAGE_LIMIT: usize = 512;
 
-    /// Whether a release worker prints a message at `level`. A release prints
-    /// no debug line, which may name a document or a user (`SYNC-363`).
-    pub(super) const fn kept(level: Level, debug_build: bool) -> bool {
-        debug_build || !matches!(level, Level::Debug)
+    /// The build a worker runs.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(super) enum Build {
+        /// A build with debug assertions, for a developer.
+        Debug,
+        /// A release.
+        Release,
+    }
+
+    impl Build {
+        /// The build this binary is.
+        #[cfg(target_arch = "wasm32")]
+        pub(super) const fn current() -> Self {
+            if cfg!(debug_assertions) {
+                Self::Debug
+            } else {
+                Self::Release
+            }
+        }
+    }
+
+    /// Whether a worker of `build` prints a message at `level`. A release
+    /// prints no debug line, which may name a document or a user
+    /// (`SYNC-363`).
+    pub(super) const fn kept(level: Level, build: Build) -> bool {
+        matches!(build, Build::Debug) || !matches!(level, Level::Debug)
     }
 
     /// `message`, cut at [`MESSAGE_LIMIT`] characters.
@@ -357,10 +379,10 @@ pub(crate) mod tests {
         assert!(printed.line.ends_with(&format!("%c {kept}")));
         assert!(printed.measure.ends_with(&kept));
         assert!(!printed.measure.ends_with(&format!("{kept}\u{e9}")));
-        assert!(!console::kept(Level::Debug, false));
-        assert!(console::kept(Level::Debug, true));
+        assert!(!console::kept(Level::Debug, console::Build::Release));
+        assert!(console::kept(Level::Debug, console::Build::Debug));
         for level in [Level::Error, Level::Warn, Level::Info] {
-            assert!(console::kept(level, false));
+            assert!(console::kept(level, console::Build::Release));
         }
     }
 

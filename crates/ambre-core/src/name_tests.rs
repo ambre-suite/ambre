@@ -128,7 +128,7 @@ fn a_name_travels_as_its_bare_text() {
     );
 }
 
-/// `SRV-424`: a display name with a hidden character is refused, so no
+/// `SRV-422`: a display name with a hidden character is refused, so no
 /// member passes for another or for a message. A line break, a mark of
 /// writing direction and a character of no width each count. A name in
 /// another script stays (audit `W473`).

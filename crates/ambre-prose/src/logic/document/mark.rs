@@ -38,7 +38,7 @@ pub enum Script {
 /// `ClearInlineMarks` removes exactly these. A comment, a suggestion, a
 /// footnote and a cross reference are anchors rather than formatting, and each
 /// has a feature that owns its removal.
-pub const FORMATTING_KEYS: [MarkRoot; 12] = [
+pub const FORMATTING_KEYS: [MarkRoot; 13] = [
     MarkRoot::Bold,
     MarkRoot::Italic,
     MarkRoot::Underline,
@@ -51,6 +51,7 @@ pub const FORMATTING_KEYS: [MarkRoot; 12] = [
     MarkRoot::Highlight,
     MarkRoot::FontSize,
     MarkRoot::FontFamily,
+    MarkRoot::CharStyle,
 ];
 
 /// The keys whose value is an identifier or a record, and which therefore must

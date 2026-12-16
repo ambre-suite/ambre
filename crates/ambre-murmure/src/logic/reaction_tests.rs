@@ -383,7 +383,7 @@ fn a_reaction_never_counts_as_unread() {
     );
 }
 
-/// `MURMURE-879`: a reaction under Bob's own key whose emoji is free text is
+/// `MURMURE-884`: a reaction under Bob's own key whose emoji is free text is
 /// refused, and the message keeps the reactions it had (audit `W426`).
 #[test]
 fn a_reaction_whose_emoji_is_free_text_is_refused() {

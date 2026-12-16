@@ -35,7 +35,7 @@ data:
     {{- end }}
     }
 
-    http://{{ $domain }}{{ if .Values.garage.enabled }}, http://{{ include "ambre.storeDomain" . }}{{ end }} {
+    http://{{ $domain }}{{ if and .Values.garage.enabled (not (include "ambre.storePort" .)) }}, http://{{ include "ambre.storeDomain" . }}{{ end }} {
     	redir https://{host}{uri} permanent
     }
 
@@ -180,6 +180,11 @@ spec:
               containerPort: 8080
             - name: https
               containerPort: 8443
+            {{- with (and .Values.garage.enabled (include "ambre.storePort" .)) }}
+            # The object store of a `host:port` site (`SRV-392`).
+            - name: store
+              containerPort: {{ . }}
+            {{- end }}
           readinessProbe:
             tcpSocket:
               port: https
@@ -245,3 +250,8 @@ spec:
       {{- with .Values.web.service.httpsNodePort }}
       nodePort: {{ . }}
       {{- end }}
+    {{- with (and .Values.garage.enabled (include "ambre.storePort" .)) }}
+    - name: store
+      port: {{ . }}
+      targetPort: store
+    {{- end }}

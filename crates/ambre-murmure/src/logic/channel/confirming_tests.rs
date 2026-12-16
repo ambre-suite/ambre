@@ -1,5 +1,5 @@
 //! The check of a segment snapshot against the hostile snapshots of one
-//! writer (`MURMURE-876`, `MURMURE-877`, `MURMURE-878`).
+//! writer (`MURMURE-881`, `MURMURE-882`, `MURMURE-883`).
 
 use super::*;
 use crate::logic::document::schema::{HeaderKey, Root};
@@ -89,7 +89,7 @@ fn finalized() -> (
     (alice, bob, closing, snapshot.payload)
 }
 
-/// `MURMURE-876`: two documents of one plain value whose marks differ read
+/// `MURMURE-881`: two documents of one plain value whose marks differ read
 /// apart, and so do two whose containers differ.
 #[test]
 fn the_view_a_check_compares_reads_marks_and_container_identities() {
@@ -111,7 +111,7 @@ fn the_view_a_check_compares_reads_marks_and_container_identities() {
     assert_eq!(reader_view(&bold), reader_view(&write("bold")));
 }
 
-/// `MURMURE-877`: a snapshot whose header names a fold of amendments `meta`
+/// `MURMURE-882`: a snapshot whose header names a fold of amendments `meta`
 /// does not name is a mismatch, never left unchecked.
 #[test]
 fn a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch() {
@@ -140,7 +140,7 @@ fn a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch() {
     );
 }
 
-/// `MURMURE-878`: a range the relay delivered and this copy never imported,
+/// `MURMURE-883`: a range the relay delivered and this copy never imported,
 /// a refused or a pending delta, is owed by no snapshot. The honest final
 /// snapshot still matches.
 #[test]

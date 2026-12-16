@@ -329,7 +329,7 @@ impl ChannelState {
     ) -> SnapshotVerdict {
         let segment = Id::<Segment>::from_document(document_id);
         // A fold names the amendments `meta` names for its segment: a
-        // header naming others folds nothing a member wrote (`MURMURE-877`,
+        // header naming others folds nothing a member wrote (`MURMURE-882`,
         // audit `W423`).
         let named = super::amending::segment_entry(&self.meta.doc, segment)
             .and_then(|entry| schema::string(&entry, SegmentKey::Amendments));

@@ -139,6 +139,9 @@ pub struct PageReads {
     /// What the video region shows of the call of the page, `None` out of a call. The channel
     /// region draws it above its composer (`MURMURE-620`, `MURMURE-651`).
     pub call: Rc<dyn Fn() -> Option<crate::ui::call_videos::CallStage>>,
+    /// How far down a banner floating over the channel region covers it, zero while none does.
+    /// The list starts under it (`MURMURE-872`).
+    pub covered_top: Rc<dyn Fn() -> Px<View>>,
     /// Hand the page a press on the video region. An arrow turns the page of the grid, and the
     /// tile of a participant pins it (`MURMURE-654`, `MURMURE-668`).
     pub press_call: Rc<dyn Fn(crate::ui::call_videos::CallPress)>,
@@ -369,6 +372,9 @@ pub struct MurmureView {
     pub(super) shelf_seen: Seq<crate::ui::drafts::ShelfVersion>,
     /// What the video region shows of the call, as the last plan read it (`MURMURE-620`).
     pub(super) stage: Option<crate::ui::call_videos::CallStage>,
+    /// How far down a floating banner covers the region, as the last plan read it
+    /// (`MURMURE-872`).
+    pub(super) covered: Px<View>,
     /// The draft the storage cap sent back, while the channel's composer
     /// holds one typed since: it waits for the composer to empty
     /// (`MURMURE-862`).
@@ -480,6 +486,7 @@ impl MurmureView {
             barred: None,
             shelf_seen: Seq::ZERO,
             stage: None,
+            covered: Px::<View>::ZERO,
             capped: None,
             dirty: Repaint::Due,
         }
@@ -514,19 +521,25 @@ impl MurmureView {
         (self.below().height - self.composer.band()).max(Px::<View>::ZERO)
     }
 
+    /// Where the list starts: under the video region, and under a banner that floats over the
+    /// top of the region (`MURMURE-620`, `MURMURE-872`).
+    pub(super) fn list_top(&self) -> Px<View> {
+        self.video_band().max(self.covered)
+    }
+
     /// The size the list and the composer lay out in, under the video region. Each of them
     /// reads its own coordinates from the top of it.
     pub(super) fn below(&self) -> Size<Px<View>> {
         Size::new(
             self.size.width,
-            (self.size.height - self.video_band()).max(Px::<View>::ZERO),
+            (self.size.height - self.list_top()).max(Px::<View>::ZERO),
         )
     }
 
     /// `at` of the region, in the coordinates of the list and the composer under the video
     /// region.
     pub(super) fn lifted(&self, at: ambre_core::Point<Px<View>>) -> ambre_core::Point<Px<View>> {
-        ambre_core::Point::new(at.x, at.y - self.video_band())
+        ambre_core::Point::new(at.x, at.y - self.list_top())
     }
 
     /// `ev` in the coordinates of the list and the composer under the video region.

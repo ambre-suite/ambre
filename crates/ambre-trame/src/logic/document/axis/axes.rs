@@ -225,7 +225,12 @@ impl<'a> Axes<'a> {
                 _ => None,
             };
             let Some((key, elements)) = read else {
-                tracing::error!("[Axes] unreadable hiding register {key}");
+                // A peer writes the key: the log names its length alone
+                // (audit `W460`).
+                tracing::error!(
+                    "[Axes] unreadable hiding register, a key of {} bytes",
+                    key.len()
+                );
                 continue;
             };
             match key.axis {

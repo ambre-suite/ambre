@@ -64,7 +64,7 @@ pub struct Runtime<D> {
     pub(super) listed_channels: unopened::ListedChannels,
     /// The space each public channel this session created or joined alone
     /// belongs to. A catalogue entry of any other space opens nothing of it
-    /// (`MURMURE-875`). Cleared on logout.
+    /// (`MURMURE-879`). Cleared on logout.
     pub(super) homes: HashMap<Id<Channel>, Id<Space>>,
     /// The role this client holds on the `meta` of each open or opening
     /// channel, from the ready of that `meta` (`MURMURE-729`). A channel
@@ -282,7 +282,7 @@ impl<D> Runtime<D> {
         self.erase_owed.clear();
         self.call_asks.clear();
         // A join of a call this user asked waits on a `meta` no later
-        // session answers (`MURMURE-871`, audit `W451`).
+        // session answers (`MURMURE-875`, audit `W451`).
         self.meta_asks.clear();
         self.unheld_calls.clear();
         self.held_for_open.clear();

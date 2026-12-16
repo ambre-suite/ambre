@@ -16,17 +16,31 @@ use leptos::prelude::*;
 /// call controls the page passes, then the members and the search
 /// (`MURMURE-782`). Its back control goes to the pane before, and touches
 /// nothing but the pane (`MURMURE-168`, `MURMURE-169`). The stylesheet hides
-/// it for a channel beside the sidebar (`MURMURE-786`).
+/// it for a channel beside the sidebar. A desktop docks a thread or the members
+/// beside the channel, so the header drops it there too (`MURMURE-786`).
 #[component]
 pub fn ChannelHeader(
     /// The pane the user is in.
     pane: RwSignal<MurmurePane>,
     /// The name, the topic and the search box of the current channel.
     relay: MurmureRelay,
+    /// Whether the window is as wide as a desktop, as the stylesheet decides. Narrow when unset.
+    #[prop(optional, into)]
+    width: Option<Signal<crate::ui::view::WindowWidth>>,
     /// The controls the header holds beside the name: the call controls of the page.
     #[prop(optional)]
     children: Option<Children>,
 ) -> impl IntoView {
+    let width = width.unwrap_or_else(|| Signal::stored(crate::ui::view::WindowWidth::Narrow));
+    // The back pops one view. A desktop shows the channel beside a docked thread or member
+    // list, so no view stands behind it there (`MURMURE-158`, `MURMURE-786`).
+    let backs = move || match pane.get() {
+        MurmurePane::ChannelList => false,
+        MurmurePane::Channel { .. } => true,
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => {
+            width.get() == crate::ui::view::WindowWidth::Narrow
+        }
+    };
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel
@@ -58,7 +72,7 @@ pub fn ChannelHeader(
         .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     view! {
         <div class="murmure-channel-header" data-pane=shown>
-            <Show when=move || pane.get() != MurmurePane::ChannelList>
+            <Show when=backs>
                 <ambre_chrome::IconButton
                     icon=icondata::LuChevronLeft
                     label=Signal::stored(ambre_commands::tr!("Back", "Retour").to_owned())

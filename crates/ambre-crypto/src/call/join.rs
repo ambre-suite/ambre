@@ -91,7 +91,7 @@ impl SignedJoin {
             .get(JOIN_DOMAIN.len()..)
             .unwrap_or_default();
         let mut bytes = Vec::with_capacity(SIGNED_JOIN_LEN);
-        bytes.push(CALL_FORMAT_VERSION);
+        bytes.push(CallFormat::V1.byte());
         bytes.extend_from_slice(fields);
         bytes.extend_from_slice(self.signature.as_slice());
         Payload::new(bytes)
@@ -110,9 +110,7 @@ impl SignedJoin {
             .try_into()
             .map_err(|_| CryptoError::InvalidKeyLength)?;
         let (&version, bytes) = bytes.split_first().ok_or(CryptoError::InvalidKeyLength)?;
-        if version != CALL_FORMAT_VERSION {
-            return Err(CryptoError::UnversionedWrap);
-        }
+        CallFormat::from_byte(version).ok_or(CryptoError::UnversionedWrap)?;
         let (call, rest) = bytes
             .split_first_chunk::<16>()
             .ok_or(CryptoError::InvalidKeyLength)?;

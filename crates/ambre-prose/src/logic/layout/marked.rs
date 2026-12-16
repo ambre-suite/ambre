@@ -50,27 +50,46 @@ impl MarkedSpan {
 /// The text of a block and the spans of it that carry a mark the shaper
 /// reads, in one walk over its runs.
 ///
-/// A value that fails its grammar is dropped: the write path refused it
-/// already (`PROSE-FEAT-022`), so it came from a build that wrote it wrong.
+/// A run under a character style takes each mark of the style it does not
+/// carry itself (`PROSE-FEAT-362`). A value that fails its grammar is
+/// dropped: the write path refused it already (`PROSE-FEAT-022`), so it came
+/// from a build that wrote it wrong.
 #[must_use]
-pub fn marked_text(text: &LoroText) -> (String, Vec<MarkedSpan>) {
+pub fn marked_text(
+    text: &LoroText,
+    sheet: &crate::logic::document::sheet::StyleSheet,
+) -> (String, Vec<MarkedSpan>) {
     let mut out = String::new();
     let mut spans = Vec::new();
     for delta in text.to_delta() {
         let TextDelta::Insert { insert, attributes } = delta else {
             continue;
         };
-        // A flag mark is on when present with a value: an unmarked range may
-        // keep the key with a null (`ambre-spec-prose-schema.md section 3`).
-        let on = |key: &str| {
+        // The marks of the character style of the run, under its own.
+        let styled = match attributes
+            .as_ref()
+            .and_then(|marks| marks.get(MarkRoot::CharStyle.as_str()))
+        {
+            Some(LoroValue::String(id)) if !sheet.is_empty() => {
+                sheet.marks_of(&crate::message::StyleId::new(id.to_string()))
+            }
+            _ => crate::logic::document::sheet::StyleMarks::new(),
+        };
+        let own = |key: &str| {
             attributes
                 .as_ref()
                 .and_then(|marks| marks.get(key))
-                .is_some_and(|value| !matches!(value, LoroValue::Null))
+                .filter(|value| !matches!(value, LoroValue::Null))
         };
-        let text_of = |root: MarkRoot| match attributes.as_ref()?.get(root.as_str())? {
-            LoroValue::String(value) => Some(value.to_string()),
-            _ => None,
+        // A flag mark is on when present with a value: an unmarked range may
+        // keep the key with a null (`ambre-spec-prose-schema.md section 3`).
+        let on = |key: &str| own(key).is_some() || styled.contains_key(key);
+        let text_of = |root: MarkRoot| match own(root.as_str()) {
+            Some(LoroValue::String(value)) => Some(value.to_string()),
+            Some(_) => None,
+            None => styled
+                .get(root.as_str())
+                .map(|value| value.as_str().to_owned()),
         };
         let span = MarkedSpan {
             start: Pos::<Byte>::from_usize(out.len()),

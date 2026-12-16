@@ -41,6 +41,9 @@ spec:
     - ports:
         - {protocol: TCP, port: 8080}
         - {protocol: TCP, port: 8443}
+        {{- with (and .Values.garage.enabled (include "ambre.storePort" .)) }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
   egress:
     {{- include "ambre.dnsEgress" . | nindent 4 }}
     - to: {{- include "ambre.peer" $relay | nindent 8 }}

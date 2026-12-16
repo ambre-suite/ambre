@@ -654,7 +654,7 @@ impl<D> Runtime<D> {
             return self.open_channel(channel_id);
         }
         // A channel no listing placed yet waits for one: only its place
-        // names the space that may list it (`MURMURE-875`).
+        // names the space that may list it (`MURMURE-879`).
         if self.no_space_left() && self.listed_channels.answered() {
             return self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
         }

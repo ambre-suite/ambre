@@ -100,6 +100,10 @@ pub struct DocDefaults {
     /// The font of every heading. `None` sets each heading in
     /// [`font_family`](Self::font_family) (`PROSE-UI-266`).
     pub heading_font_family: Option<ambre_core::FontFamily>,
+    /// The named styles of the document, read with its defaults: every reader
+    /// of the cascade takes them from here. A change of a style is a change of
+    /// the defaults a layout compares, so it lays the document out again.
+    pub styles: std::sync::Arc<super::sheet::StyleSheet>,
 }
 
 /// The default fonts of a document, as the context panel shows them
@@ -147,6 +151,7 @@ impl Default for DocDefaults {
             font_size: DEFAULT_FONT_SIZE,
             line_height: DEFAULT_LINE_HEIGHT,
             heading_font_family: None,
+            styles: std::sync::Arc::default(),
         }
     }
 }
@@ -158,7 +163,11 @@ impl Default for DocDefaults {
 /// zero-height one, and place a whole document on one page.
 #[must_use]
 pub fn read_defaults(doc: &LoroDoc, roots: &Roots) -> DocDefaults {
-    let fallback = DocDefaults::default();
+    let styles = std::sync::Arc::new(super::sheet::read_sheet(doc, roots));
+    let fallback = DocDefaults {
+        styles: std::sync::Arc::clone(&styles),
+        ..DocDefaults::default()
+    };
     let Some(defaults) = meta_read(doc, roots)
         .and_then(|meta| map_read(&meta, MetaKey::Defaults))
         .map(Fields::<DefaultsKey>::new)
@@ -183,6 +192,7 @@ pub fn read_defaults(doc: &LoroDoc, roots: &Roots) -> DocDefaults {
         heading_font_family: read_string(&defaults, DefaultsKey::HeadingFontFamily)
             .filter(|name| !name.is_empty())
             .map(|name| ambre_core::FontFamily::from_label(&name)),
+        styles,
     }
 }
 

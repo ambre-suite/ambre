@@ -449,6 +449,25 @@ impl ToileState {
         }
     }
 
+    /// Seed the derived bounds of the one group `group` as the union of its
+    /// members' boxes. A member with no box leaves the group unseeded, as
+    /// [`Self::recompute_groups`] leaves it.
+    pub(super) fn seed_group_bounds(&mut self, group: &Id<Element>) {
+        let kids = self.children_of(group);
+        let mut union: Option<Rect> = None;
+        for k in &kids {
+            let Some(r) = self.bounds.get(k) else {
+                return;
+            };
+            union = Some(union.map_or(*r, |u| u.union(*r)));
+        }
+        if let Some(rect) = union {
+            self.bounds.insert(group.clone(), rect);
+            self.index
+                .update(ElementBounds::from_rect(group.clone(), rect));
+        }
+    }
+
     /// Recompute every group's derived bounds as the union of its members', to a
     /// fixpoint (nested groups resolve bottom-up). Group geometry is derived and
     /// lives only in the `bounds` / R-tree caches, never in the CRDT.

@@ -563,7 +563,7 @@ impl DrawSurface for WgpuSurface<'_> {
             _ => return, // gradients: Phase 3
         };
         let t = self.transform();
-        if self.path_outside_clip(path, t) {
+        if self.path_outside_clip(path, t) || !drawable(path, t) {
             return;
         }
         if let Some(mesh) = fill_mesh(path, t, self.tolerance(t)) {
@@ -580,7 +580,10 @@ impl DrawSurface for WgpuSurface<'_> {
         let t = self.transform();
         // The stroke widens the fill bbox by half the line width. Grow the test
         // box so a thick stroke straddling the clip edge is not wrongly culled.
-        if self.path_outside_clip_padded(path, t, Px::new(stroke.width * 0.5)) {
+        if !stroke.width.is_finite()
+            || self.path_outside_clip_padded(path, t, Px::new(stroke.width * 0.5))
+            || !drawable(path, t)
+        {
             return;
         }
         if let Some(mesh) = stroke_mesh(path, stroke, t, self.tolerance(t)) {
@@ -660,6 +663,29 @@ fn stroke_mesh(path: &BezPath, stroke: &Stroke, t: Affine, tolerance: Px<Model>)
         )
         .ok()?;
     Some(mesh)
+}
+
+/// The widest a path's screen box may be, on either side, and the most
+/// elements it may hold, for the tessellator to flatten it (`CANVAS-108`).
+/// A peer can store a curve of any size, or a coordinate that is not finite.
+/// `lyon` flattens the whole curve at the tolerance of the zoom.
+const PATH_MAX_EXTENT: f64 = 1_048_576.0;
+
+/// The most elements a path holds for the tessellator (`CANVAS-108`).
+const PATH_MAX_ELEMENTS: usize = 65_536;
+
+/// Whether `path` under `t` is one the tessellator may flatten. Its screen
+/// box is finite and no wider nor taller than [`PATH_MAX_EXTENT`]. It holds
+/// at most [`PATH_MAX_ELEMENTS`] elements (`CANVAS-108`, audit `W480`).
+fn drawable(path: &BezPath, t: Affine) -> bool {
+    let bbox = t.transform_rect_bbox(path.bounding_box());
+    let finite = [bbox.x0, bbox.y0, bbox.x1, bbox.y1]
+        .iter()
+        .all(|v| v.is_finite());
+    finite
+        && bbox.width() <= PATH_MAX_EXTENT
+        && bbox.height() <= PATH_MAX_EXTENT
+        && path.elements().len() <= PATH_MAX_ELEMENTS
 }
 
 /// Build a lyon `Path` from a kurbo `BezPath`, mapping each element one-to-one.

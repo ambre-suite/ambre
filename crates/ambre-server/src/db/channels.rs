@@ -186,6 +186,9 @@ pub struct MemberChannelRow {
     /// wrapped it, `None` for a self-wrapped row.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped the caller's copy, which a wrap of
+    /// version 2 binds (`SRV-420`). `None` as `wrapper_exchange_pubkey` is.
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
     /// For a direct message, the display names of its other members, by
     /// name then id. Empty for a channel of a space (`SRV-220`).
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -203,7 +206,7 @@ pub async fn list_member_channels(
 ) -> Result<Vec<MemberChannelRow>, AppError> {
     let rows = sqlx::query(
         "SELECT c.id, c.space_id, c.is_public, d.document_id, doc.name_enc, m.doc_key_enc, \
-         inv.exchange_pubkey AS wrapper_exchange_pubkey, \
+         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          CASE WHEN c.space_id IS NULL THEN ARRAY(SELECT u.display_name \
            FROM document_members pm JOIN users u ON u.id = pm.user_id \
            WHERE pm.document_id = d.document_id AND pm.user_id <> $1 \
@@ -238,6 +241,9 @@ pub async fn list_member_channels(
                 doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
+                )?,
+                wrapper_signing_pubkey: super::decode_opt_role(
+                    r.try_get("wrapper_signing_pubkey")?,
                 )?,
                 peers: decode_display_names(r.try_get("peers")?)?,
                 meta_durable_last: decode_seq(r.try_get("meta_durable_last")?)?,
@@ -630,7 +636,7 @@ pub struct ThreadErasureRow {
 }
 
 /// Records the owner's erasures of `erasures` in `channel_id` (`SRV-347`),
-/// all or none, in one transaction (`SRV-425`). A later erasure of the same
+/// all or none, in one transaction (`SRV-424`). A later erasure of the same
 /// thread replaces the stored one (`SRV-423`): the signer of the first may
 /// have left the log since.
 ///
@@ -1282,17 +1288,18 @@ mod tests {
         }
     }
 
-    /// `SRV-423`: a later erasure of a thread replaces the stored one, so the
-    /// listing names the latest signer and one row alone.
+    /// `SRV-423`, `SRV-426`: a later erasure of a thread replaces the stored
+    /// one, so the listing names the latest signer and one row alone. The
+    /// erasure of another thread stays as it was.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn a_later_erasure_replaces_the_stored_one(pool: PgPool) {
         let owner = user(&pool, "owner@test.dev").await;
         let (id, _, _) = channel_of(&pool, owner).await;
-        let thread = Id::<Document>::mint();
-        record_thread_erasures(&pool, &id, &[erasure_of(thread)])
+        let (thread, other) = (Id::<Document>::mint(), Id::<Document>::mint());
+        record_thread_erasures(&pool, &id, &[erasure_of(thread), erasure_of(other)])
             .await
-            .expect("first erasure");
+            .expect("first erasures");
         let later = ThreadErasureRow {
             thread,
             signer: FixedBytes::from_array([3; 32]),
@@ -1301,11 +1308,18 @@ mod tests {
         record_thread_erasures(&pool, &id, std::slice::from_ref(&later))
             .await
             .expect("later erasure");
-        let listed = list_thread_erasures(&pool, &id).await.expect("list");
-        assert_eq!(listed, [later], "one row per thread, the latest");
+        let listed: std::collections::HashMap<_, _> = list_thread_erasures(&pool, &id)
+            .await
+            .expect("list")
+            .into_iter()
+            .map(|row| (row.thread, row))
+            .collect();
+        assert_eq!(listed.len(), 2, "one row per thread");
+        assert_eq!(listed.get(&thread), Some(&later), "the latest");
+        assert_eq!(listed.get(&other), Some(&erasure_of(other)), "untouched");
     }
 
-    /// `SRV-425`: one call records every erasure it carries, and one
+    /// `SRV-424`: one call records every erasure it carries, and one
     /// document the channel groups among them records none.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]

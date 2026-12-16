@@ -147,6 +147,8 @@ struct Page {
     /// Each press the view handed the page on its video region, oldest first
     /// (`MURMURE-654`, `MURMURE-668`).
     presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
+    /// How far down a banner covers the top of the channel region (`MURMURE-872`).
+    covered: Rc<Cell<Px<View>>>,
     /// A press on a control of the composer, for the region it names
     /// (`MURMURE-792`, `MURMURE-793`).
     bar: Rc<RefCell<Option<(Region, BarPress)>>>,
@@ -229,6 +231,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let received = Rc::clone(&call);
     let presses = Rc::new(RefCell::new(Vec::new()));
     let call_pressed = Rc::clone(&presses);
+    let covered = Rc::new(Cell::new(Px::<View>::ZERO));
+    let covers = Rc::clone(&covered);
     let bar = Rc::new(RefCell::new(None::<(Region, BarPress)>));
     let bar_pressed = Rc::clone(&bar);
     let joined = Rc::new(RefCell::new(Vec::new()));
@@ -336,6 +340,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         }),
         warn: Rc::new(move |text: &str| warns.borrow_mut().push(text.to_owned())),
         call: Rc::new(move || received.borrow().clone()),
+        covered_top: Rc::new(move || covers.get()),
         press_call: Rc::new(move |press| call_pressed.borrow_mut().push(press)),
         join_call: Rc::new(move |call, channel| joins.borrow_mut().push((call, channel))),
     };
@@ -377,6 +382,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         warned,
         call,
         presses,
+        covered,
         bar,
         joined,
     }
@@ -2716,6 +2722,43 @@ fn a_received_video_draws_in_a_band_above_the_list() {
     );
 }
 
+/// `MURMURE-872`: a banner over the top of the channel region pushes the list under it. So the
+/// first line of the list shows whole. A press under the banner reaches the
+/// list at the same place. The banner gone, the list takes the whole height again.
+#[test]
+fn a_banner_over_the_channel_pushes_the_list_under_it() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    let whole = page.view.list_height().get();
+    page.covered.set(Px::<View>::new(48.0));
+    let (full, _, _) = painted_videos(&mut page);
+    assert!(full, "the list lays out again under the banner");
+    assert_eq!(page.view.list_height().get(), whole - 48.0);
+    let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+    let mut surface = RecordingSurface::new();
+    page.view
+        .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+    assert_eq!(
+        surface.ops().first(),
+        Some(&ambre_draw::testing::DrawOp::PushTransform {
+            transform: ambre_draw::Affine::translate((0.0, 48.0)),
+        }),
+        "the content lies under the banner"
+    );
+    let InputEvent::PointerDown { at, .. } = page.view.lift(&InputEvent::PointerDown {
+        at: ambre_core::Point::new(Px::<View>::new(10.0), Px::<View>::new(60.0)),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    }) else {
+        panic!("a press");
+    };
+    assert_eq!(at.y.get(), 12.0, "a press reads the list under the banner");
+    page.covered.set(Px::<View>::ZERO);
+    let (full, _, _) = painted_videos(&mut page);
+    assert!(full, "the list takes its height back");
+    assert_eq!(page.view.list_height().get(), whole);
+}
+
 /// `MURMURE-621`, `MURMURE-651`: out of a call, the channel region shows no video region and
 /// its list keeps the whole height above the composer. A call with every camera off shows
 /// its region, which repaints once per change alone. The end of the call gives the height
@@ -4452,6 +4495,30 @@ fn the_chord_reads_in_a_keycap() {
         box_row(&mut page, 400.0).1,
         0,
         "no keycap below the desktop width"
+    );
+}
+
+/// A thread in the panel of a desktop, 329 pixels wide inside its border,
+/// has no room for the chord beside its words. The words keep one line, and
+/// the chord reads in a keycap on the line under them (`MURMURE-874`).
+#[test]
+fn the_box_of_a_thread_in_the_panel_shows_its_chord() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, _channel_view, _, _) = threaded(channel);
+    page.view.resize(ambre_core::Size::new(
+        ambre_core::Px::new(329),
+        ambre_core::Px::new(400),
+    ));
+    page.view.set_width(WindowWidth::Desktop);
+    let (runs, caps) = box_row(&mut page, 400.0);
+    assert_eq!(caps, 1, "the chord's keycap: {runs:?}");
+    assert_eq!(
+        runs,
+        [
+            "Also send to #design".chars().count(),
+            "Alt+Enter".chars().count()
+        ],
+        "the words on one line, then the chord"
     );
 }
 

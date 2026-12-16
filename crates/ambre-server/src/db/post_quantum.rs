@@ -39,7 +39,7 @@ pub async fn post_quantum_keys(
 
 /// A stored key of the role `R`, or `None` for a NULL column. Any other width
 /// is a decode error, as for the classical keys.
-fn decode<R: ambre_core::FixedRole>(
+pub(super) fn decode<R: ambre_core::FixedRole>(
     bytes: Option<Vec<u8>>,
 ) -> Result<Option<FixedBytes<R>>, sqlx::Error> {
     bytes

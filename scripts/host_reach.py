@@ -7,15 +7,18 @@ stores, the metadata service of a cloud (audit `W602`). The web server keeps
 an admin interface that loads any configuration a local process posts (audit
 `W611`).
 
-`lint` reads `deploy/compose/compose.yml`, `deploy/compose/Caddyfile` and the
-web server of `deploy/chart/`, and fails on each of these:
+`lint` reads `deploy/compose/compose.yml`, `deploy/compose/Caddyfile`,
+`deploy/compose/nginx.conf` and the web server of `deploy/chart/`, and fails on each of these:
 
 * a TURN server that relays over TCP, or leaves out one range of `DENIED`
   (`SRV-396`);
 * a TURN server that admits a peer other than the public address of the host;
 * a TURN image older than `MIN_COTURN`, whose loopback refusal an IPv4-mapped
   IPv6 peer passes (CVE-2026-27624, CVE-2026-53450);
-* a web server whose global options keep the admin interface (`SRV-397`).
+* a web server whose global options keep the admin interface (`SRV-397`);
+* a TLS front that sends a hello with no server name to TURN, or plain TCP to
+  the page, or a web server that holds no certificate for such a hello
+  (`SRV-416`).
 
 `probe HOST:PORT SECRET ALLOWED` runs against the TURN server of a running
 stack. It allocates a relay under a credential of `SECRET`, as the SFU issues
@@ -23,7 +26,11 @@ one. It then asks a permission for each peer of `PROBED`, and fails on one the
 server grants. It fails too when the server refuses `ALLOWED`, the media
 address of the SFU, so a server that refuses everything is no pass.
 
-Usage: host_reach.py lint | probe <host:port> <secret> <allowed peer>.
+`front HOST:PORT` runs against the TLS front of a running stack. It opens a
+TLS session that names no server, as a browser does toward an address, and
+fails unless the handshake completes (`SRV-416`).
+
+Usage: host_reach.py lint | probe <host:port> <secret> <allowed peer> | front <host:port>.
 """
 
 from __future__ import annotations
@@ -35,6 +42,7 @@ import ipaddress
 import os
 import re
 import socket
+import ssl
 import struct
 import sys
 import time
@@ -43,6 +51,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "deploy/compose/compose.yml"
 CADDYFILE = ROOT / "deploy/compose/Caddyfile"
+FRONT = ROOT / "deploy/compose/nginx.conf"
 CHART_WEB = ROOT / "deploy/chart/ambre/templates/web.yaml"
 
 # Each range the TURN server refuses as a peer: the private, shared,
@@ -72,6 +81,13 @@ ALLOWED = "--allowed-peer-ip=${AMBRE_PUBLIC_IP}"
 # What the probe asks, and must find refused: the metadata service of a
 # cloud, a bridge of Docker, two private networks and a mapped private one.
 PROBED = ("169.254.169.254", "172.17.0.1", "10.0.0.1", "192.168.1.1", "::ffff:10.0.0.1")
+
+# The variable the front routes on: the protocol a TLS hello offers, empty for
+# any other first bytes. The server name would be empty both for TURN and for
+# a hello to an address, which names no server (RFC 6066, section 3).
+ROUTED_ON = "$ssl_preread_protocol"
+# The inner listeners of the front: the page, and TURN.
+PAGE_LISTENER, TURN_LISTENER = "127.0.0.1:8444", "127.0.0.1:8445"
 
 # STUN (RFC 8489) and TURN (RFC 8656), as the probe speaks them.
 MAGIC = 0x2112A442
@@ -130,6 +146,31 @@ def admin_faults(name: str, text: str) -> list[str]:
     return [] if "admin off" in global_options(text) else [f"{name} keeps the admin interface of Caddy"]
 
 
+def front_faults(text: str) -> list[str]:
+    """The faults of the routing map of the TLS front (`SRV-416`)."""
+    match = re.search(r"map\s+(\S+)\s+\$ambre_inner\s*\{([^}]*)\}", text)
+    if match is None:
+        return ["the front routes on no map of $ambre_inner"]
+    key, body = match.groups()
+    if key != ROUTED_ON:
+        return [f"the front routes on {key}, not {ROUTED_ON}: a hello with no server name reaches TURN"]
+    lines = (raw.strip().rstrip(";") for raw in body.splitlines())
+    routes = dict(line.split(None, 1) for line in lines if line and not line.startswith("#"))
+    faults: list[str] = []
+    turn = routes.get('""')
+    if turn != TURN_LISTENER:
+        faults.append(f"the front sends plain TCP to {turn}, not to TURN")
+    if routes.get("default") != PAGE_LISTENER:
+        faults.append(f"the front sends a TLS hello to {routes.get('default')}, not to the page")
+    return faults
+
+
+def sni_faults(name: str, text: str) -> list[str]:
+    """The fault of a web server that holds no certificate for a hello with no server name."""
+    options = global_options(text)
+    return [] if any(line.startswith("default_sni ") for line in options) else [f"{name} names no default_sni"]
+
+
 def chart_caddyfile(template: str) -> str:
     """The Caddyfile of the chart template, unindented, as the ConfigMap holds it."""
     _, _, after = template.partition("Caddyfile: |\n")
@@ -145,6 +186,8 @@ def lint() -> list[str]:
     return (
         coturn_faults(yaml.safe_load(COMPOSE.read_text(encoding="utf-8")))
         + admin_faults("deploy/compose/Caddyfile", CADDYFILE.read_text(encoding="utf-8"))
+        + front_faults(FRONT.read_text(encoding="utf-8"))
+        + sni_faults("deploy/compose/Caddyfile", CADDYFILE.read_text(encoding="utf-8"))
         + admin_faults("the chart web server", chart_caddyfile(CHART_WEB.read_text(encoding="utf-8")))
     )
 
@@ -259,6 +302,21 @@ def probe_faults(turn: Turn, secret: str, allowed: str, now: float) -> list[str]
     return faults
 
 
+def front_probe_faults(host: str, port: int) -> list[str]:
+    """The fault of a front that completes no TLS handshake for a hello with no server name."""
+    context = ssl.create_default_context()
+    # The stack under test holds a certificate of its own authority: the
+    # probe asks that a handshake completes, and trusts nothing it reads.
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    try:
+        with socket.create_connection((host, port), timeout=10) as sock:
+            with context.wrap_socket(sock, server_hostname=None):
+                return []
+    except (OSError, ssl.SSLError) as error:
+        return [f"a TLS hello with no server name to {host}:{port} ends in {error}"]
+
+
 def main(argv: list[str]) -> int:
     if argv == ["lint"]:
         faults = lint()
@@ -269,8 +327,11 @@ def main(argv: list[str]) -> int:
                 faults = probe_faults(Turn(sock), argv[2], argv[3], time.time())
         except (OSError, ReachError) as error:
             faults = [f"{argv[1]}: {error}"]
+    elif len(argv) == 2 and argv[0] == "front":
+        host, _, port = argv[1].rpartition(":")
+        faults = front_probe_faults(host, int(port))
     else:
-        print("usage: host_reach.py lint | probe <host:port> <secret> <allowed peer>", file=sys.stderr)
+        print("usage: host_reach.py lint | probe <host:port> <secret> <allowed peer> | front <host:port>", file=sys.stderr)
         return 2
     for fault in faults:
         print(f"host_reach: {fault}", file=sys.stderr)

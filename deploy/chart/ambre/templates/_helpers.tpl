@@ -86,7 +86,7 @@ securityContext:
 {{- else -}}
 {{- $public := required "s3.publicEndpoint: the address a browser reaches the object store at" .Values.s3.publicEndpoint -}}
 {{- $host := (urlParse $public).host -}}
-{{- if or (eq $host (include "ambre.domain" .)) (hasPrefix (printf "%s:" (include "ambre.domain" .)) $host) -}}
+{{- if or (eq $host (include "ambre.domain" .)) (eq $host (printf "%s:443" (include "ambre.domain" .))) -}}
 {{- fail "s3.publicEndpoint: the object store answers under an origin of its own, never under domain (SRV-392)" -}}
 {{- end -}}
 {{- $public -}}
@@ -96,10 +96,22 @@ securityContext:
 {{/* The name the object store answers under: never the domain of the page (`SRV-392`). */}}
 {{- define "ambre.storeDomain" -}}
 {{- $store := .Values.storeDomain | default (printf "store.%s" (include "ambre.domain" .)) -}}
-{{- if eq $store (include "ambre.domain" .) -}}
+{{- if or (eq $store (include "ambre.domain" .)) (eq $store (printf "%s:443" (include "ambre.domain" .))) -}}
 {{- fail "storeDomain: the object store answers under an origin of its own, never under domain (SRV-392)" -}}
 {{- end -}}
 {{- $store -}}
+{{- end -}}
+
+{{/* The port of a `host:port` store, which the web pod listens on and its Service publishes, or nothing for a name. */}}
+{{- define "ambre.storePort" -}}
+{{- $store := include "ambre.storeDomain" . -}}
+{{- if contains ":" $store -}}
+{{- $port := atoi (last (splitList ":" $store)) -}}
+{{- if or (lt $port 1024) (gt $port 65535) (eq $port 8080) (eq $port 8443) -}}
+{{- fail (printf "storeDomain: %s names no port the web pod can take, from 1024 to 65535 save 8080 and 8443" $store) -}}
+{{- end -}}
+{{- $port -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "ambre.domain" -}}

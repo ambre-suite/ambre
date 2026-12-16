@@ -3407,7 +3407,7 @@ async fn an_owner_alone_erases_a_thread_the_channel_does_not_group(pool: sqlx::P
     );
 }
 
-/// `SRV-425`: one request carries every erasure of a removal. The relay
+/// `SRV-424`: one request carries every erasure of a removal. The relay
 /// records each of them, and refuses an empty request or one past the
 /// bound before it reads the channel.
 #[sqlx::test]
@@ -4398,9 +4398,9 @@ async fn a_fold_lease_waits_for_a_fold_owed_and_its_delay(pool: sqlx::PgPool) {
     set_seq(&state, amendments, 0).await;
 }
 
-/// `SRV-207`, `SRV-210`, `SRV-212`, `SRV-426`: a fold commit needs the live
-/// lease, a snapshot of the segment at its horizon, and a reach past the
-/// last fold that the amendments hold.
+/// `SRV-207`, `SRV-210`, `SRV-212`, `SRV-425`: a fold commit needs the live
+/// lease and a snapshot of the segment at its horizon. Its reach passes the
+/// last fold, and the amendments hold it.
 /// The final snapshot stays. A dropped fold snapshot owes the fold again
 /// at once.
 #[sqlx::test]
