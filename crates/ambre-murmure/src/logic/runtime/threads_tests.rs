@@ -29,3 +29,18 @@ fn a_batch_keeps_the_last_answer_of_each_list() {
     assert!(matches!(&kept[1], MurmureEvent::Messages { .. }));
     assert!(matches!(&kept[2], MurmureEvent::ThreadMessages { thread, .. } if *thread == first));
 }
+
+/// `MURMURE-871`, audit `W451`: a sign-out drops each join that waits on a
+/// `meta`, so the next session answers none of them.
+#[test]
+fn a_sign_out_drops_each_join_that_waits_on_a_meta() {
+    let mut runtime = Runtime::<()>::new();
+    runtime
+        .meta_asks
+        .push((Id::<ambre_core::id::Call>::mint(), Id::<Channel>::mint()));
+    runtime.logout();
+    assert!(
+        runtime.meta_asks.is_empty(),
+        "a join of the earlier session waits on"
+    );
+}
