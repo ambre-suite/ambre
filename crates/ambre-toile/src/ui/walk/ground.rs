@@ -4,7 +4,7 @@ use ambre_canvas::Palette;
 use ambre_core::Rgba;
 use ambre_draw::Color;
 
-use super::board::ink_on;
+use super::ink::ink_on;
 use crate::message::BoardGround;
 
 /// The 8-bit channels of `colour`.

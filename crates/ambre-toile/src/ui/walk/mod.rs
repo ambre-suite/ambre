@@ -22,22 +22,26 @@ pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
 mod board;
 /// The ink of a line that carries no colour, on the ground it lies on.
 mod ground;
+/// The inks of the bodies: a note's on its card, a label's on its fill.
+mod ink;
 /// The card of a note: its shadow, and the size its body fits at.
 mod note;
 /// The paths of the shapes: rectangle, ellipse, rounded rectangle, polyline.
 mod paths;
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) use board::STICKY_INK_ON_DARK;
 pub use board::{
     BoardView, BoardWalk, DecodedImage, StoredPicture, StoredPictures, TextHost, triangle_path,
 };
 #[cfg(test)]
-pub(crate) use board::{STICKY_FONT_FLOOR, STICKY_INK, anim_transform, contrast, sticky_font_size};
+pub(crate) use board::{STICKY_FONT_FLOOR, anim_transform, sticky_font_size};
 pub(crate) use board::{
     TEXT_PAD, body_drop, paint_label_plate, resolved_text_ink, rotate_about,
     sticky_or_style_font_size, style_color,
 };
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use ink::STICKY_INK_ON_DARK;
+#[cfg(test)]
+pub(crate) use ink::{STICKY_INK, contrast};
 pub(crate) use note::fitted_body_size;
 #[cfg(test)]
 pub(crate) use note::{SHADOW_LAYER, sticky_shadow_layers};
