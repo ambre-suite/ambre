@@ -84,8 +84,8 @@ pub use reactions::{
 };
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
-    STICKY_DEFAULT_FILL, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX, default_face_label,
-    default_face_name,
+    STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,
+    default_face_label, default_face_name,
 };
 
 /// The unit tests of this module.

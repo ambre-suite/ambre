@@ -131,6 +131,10 @@ impl Default for ElementStyle {
 /// document every peer replicates.
 pub const FRAME_NAME_MAX: Len<ambre_core::Char> = Len::<ambre_core::Char>::new(120);
 
+/// The longest stroke width, corner, shadow offset or blur a style is read
+/// with, in board units (`TOILE-319`). No surface offers a length near it.
+pub const STYLE_MAX_LENGTH: Px<StoredBoard> = Px::<StoredBoard>::new(1_000.0);
+
 /// The default sticky-note card colour (RGBA): a warm pastel yellow, the Miro /
 /// Figma-whiteboard default. Used as the seeded fill for a `sticky` element and
 /// as the Sticky tool's default colour (`toile-tools`).
@@ -311,9 +315,39 @@ impl ElementStyle {
         match bytes.split_first() {
             None => Some(Self::default()),
             Some((&first, body)) => match StyleLayout::from_byte(first)? {
-                StyleLayout::V1 => postcard::from_bytes(body).ok(),
+                StyleLayout::V1 => postcard::from_bytes::<Self>(body).ok().map(Self::held),
             },
         }
+    }
+
+    /// The style with each length held inside the style bound. A peer writes
+    /// the register, and a stroke width or a blur that is not finite, or
+    /// huge, reaches the tessellation of the UI thread. One that is not finite
+    /// reads as zero (`TOILE-319`, audit `W445`).
+    fn held(mut self) -> Self {
+        let bound = STYLE_MAX_LENGTH;
+        let length = |v: Px<StoredBoard>| {
+            if v.is_finite() {
+                v.clamp(Px::new(0.0), bound)
+            } else {
+                Px::new(0.0)
+            }
+        };
+        let offset = |v: Px<StoredBoard>| {
+            if v.is_finite() {
+                v.clamp(-bound, bound)
+            } else {
+                Px::new(0.0)
+            }
+        };
+        self.stroke_w = length(self.stroke_w);
+        self.corner = length(self.corner);
+        if let Some(shadow) = &mut self.shadow {
+            shadow.dx = offset(shadow.dx);
+            shadow.dy = offset(shadow.dy);
+            shadow.blur = length(shadow.blur);
+        }
+        self
     }
 
     /// Merge a whole-register restyle value over one element's own style

@@ -53,11 +53,35 @@ struct StoredPoint {
     pressure: Bounded<UnitFraction>,
 }
 
+/// The most samples a stroke is read with. A pen stroke of a minute at
+/// 240 samples a second holds 14 400 (`TOILE-319`, audit `W445`).
+pub(super) const STROKE_MAX_SAMPLES: ambre_core::Count<StrokeSamples> =
+    ambre_core::Count::<StrokeSamples>::new(32_768);
+
+/// The samples of one stored stroke.
+pub(super) enum StrokeSamples {}
+
+impl ambre_core::NarrowCount for StrokeSamples {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("StrokeSamples");
+}
+
+/// A stored coordinate held inside the world bound, as a box is (`TOILE-274`):
+/// one that is not finite reads as zero (`TOILE-319`).
+fn on_world(v: Px<StoredBoard>) -> Px<StoredBoard> {
+    let bound = Px::<StoredBoard>::new(1_000_000.0);
+    if v.is_finite() {
+        v.clamp(-bound, bound)
+    } else {
+        Px::new(0.0)
+    }
+}
+
 impl StoredPoint {
     fn into_sample(self) -> StrokePoint {
         StrokePoint {
-            x: self.x,
-            y: self.y,
+            x: on_world(self.x),
+            y: on_world(self.y),
             pressure: self.pressure,
         }
     }
@@ -334,7 +358,13 @@ impl ToileState {
     pub(super) fn stroke_of(&self, em: &Fields<ElementKey>) -> Vec<kurbo::Point> {
         let raw = bin_of(em, ElementKey::Points).unwrap_or_default();
         let pts: Vec<StrokePoint> = postcard::from_bytes::<Vec<StoredPoint>>(&raw)
-            .map(|stored| stored.into_iter().map(StoredPoint::into_sample).collect())
+            .map(|stored| {
+                stored
+                    .into_iter()
+                    .take(usize::try_from(STROKE_MAX_SAMPLES.get()).unwrap_or(usize::MAX))
+                    .map(StoredPoint::into_sample)
+                    .collect()
+            })
             .unwrap_or_else(|_| {
                 // A stroke this build cannot decode draws as no stroke at all,
                 // which is an absence the user is owed a word about

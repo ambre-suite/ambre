@@ -468,3 +468,31 @@ fn two_peers_get_distinct_colours() {
     // The two chip fills use two different peer colours.
     assert!(colors.len() >= 2, "distinct peer colours: {colors:?}");
 }
+
+/// `TOILE-320`, audit `W446`: a peer that sends a long selection draws its
+/// first ghosts alone. The boxes of the frame are indexed once, so the
+/// ghosts cost the selection and the nodes, never their product.
+#[test]
+fn a_long_selection_draws_its_ghosts_up_to_the_bound() {
+    let bound = usize::try_from(PRESENCE_MAX_GHOSTS.get()).expect("fits");
+    let nodes: Vec<DisplayNode> = (0..bound + 10)
+        .map(|at| elem(&format!("e{at}"), Rect::new(0.0, 0.0, 10.0, 10.0)))
+        .collect();
+    let selection = (0..bound + 10)
+        .map(|at| Id::<Element>::from_text(format!("e{at}")))
+        .collect();
+    let mut cursors = PeerCursors::default();
+    adopt_one(
+        &mut cursors,
+        user(7),
+        PresencePayload {
+            selection,
+            ..Default::default()
+        },
+    );
+    let s = paint(&cursors, &vp_with(nodes));
+    assert_eq!(
+        s.count(|o| matches!(o, DrawOp::StrokeRect { .. })).get(),
+        u32::try_from(bound).expect("fits")
+    );
+}

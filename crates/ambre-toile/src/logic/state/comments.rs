@@ -315,10 +315,37 @@ impl ToileState {
         vp: &Viewport,
     ) -> Vec<CommentPin> {
         let camera = vp.to_world_rect();
-        self.comment_thread_ids()
-            .into_iter()
-            .filter_map(|id| {
-                let thread = self.comment_thread(&id)?;
+        // One read of the root per derivation. A read of the root, then one
+        // more of each thread, cost each pan twice the threads a member
+        // wrote (`TOILE-320`, audit `W446`).
+        let LoroValue::Map(threads) = self.doc.get_map(Root::Comments.as_str()).get_deep_value()
+        else {
+            return Vec::new();
+        };
+        let mut ids: Vec<&String> = threads.keys().collect();
+        ids.sort_unstable();
+        ids.into_iter()
+            .filter_map(|key| {
+                let LoroValue::Map(fields) = threads.get(key)? else {
+                    return None;
+                };
+                let fields = FieldValues::<ThreadKey>::new(fields);
+                let Some(LoroValue::Binary(bytes)) = fields.get(ThreadKey::Anchor) else {
+                    return None;
+                };
+                let anchor: CommentAnchor = postcard::from_bytes(bytes).ok()?;
+                let resolved =
+                    matches!(fields.get(ThreadKey::Resolved), Some(LoroValue::Bool(true)));
+                let messages = match fields.get(ThreadKey::Messages) {
+                    Some(LoroValue::List(items)) => items.iter().filter_map(read_message).count(),
+                    _ => 0,
+                };
+                let thread = CommentThread {
+                    id: Id::<Thread>::from_text(key.clone()),
+                    anchor,
+                    resolved: ambre_core::ThreadState::resolved_if(resolved),
+                    messages: Vec::new(),
+                };
                 let at = match &thread.anchor {
                     CommentAnchor::Element(element) => {
                         // Culled, or deleted: a culled element is off-camera and a
@@ -340,7 +367,7 @@ impl ToileState {
                 Some(CommentPin {
                     thread: thread.id,
                     at,
-                    messages: Len::<ThreadMessage>::of(thread.messages.len()),
+                    messages: Len::<ThreadMessage>::of(messages),
                     resolved: thread.resolved,
                 })
             })
