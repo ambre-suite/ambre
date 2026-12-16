@@ -1,7 +1,7 @@
 // ambre-toile/src/ui/walk/ink.rs
 // ============================================================================
-// The ink of a body on its card: the two inks of a sticky note, the inks the
-// mockup draws on the fills of the panel, and the WCAG 2 contrast that picks
+// The ink of a body on its card. A sticky note has two inks, and each fill of
+// the panel has the ink the mockup draws on it. The WCAG 2 contrast picks
 // between them.
 // ============================================================================
 
