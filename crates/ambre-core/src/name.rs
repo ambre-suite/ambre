@@ -91,7 +91,7 @@ pub struct InvalidDisplayName;
 /// Whether `c` shows as it is written. A control or a line break breaks what
 /// a reader sees. A mark of writing direction reorders it, and a character
 /// of no width hides itself. A name holding one passes for another member or
-/// for a message (`SRV-421`, audit `W473`).
+/// for a message (`SRV-424`, audit `W473`).
 fn shows_as_written(c: char) -> bool {
     !c.is_control()
         && !matches!(

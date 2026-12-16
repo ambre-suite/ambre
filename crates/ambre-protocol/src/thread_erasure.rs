@@ -27,7 +27,7 @@ pub fn erasure_transcript(channel_id: Id<Channel>, thread: Id<Document>) -> Sign
     SignedTranscript::new(transcript)
 }
 
-/// The erasures one request carries at most (`SRV-422`). Each costs the
+/// The erasures one request carries at most (`SRV-425`). Each costs the
 /// relay one signature check and one row in one transaction, so the bound
 /// holds one request to a few milliseconds. A removal past it posts in
 /// several requests.

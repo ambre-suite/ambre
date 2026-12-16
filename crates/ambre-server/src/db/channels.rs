@@ -630,8 +630,8 @@ pub struct ThreadErasureRow {
 }
 
 /// Records the owner's erasures of `erasures` in `channel_id` (`SRV-347`),
-/// all or none, in one transaction (`SRV-422`). A later erasure of the same
-/// thread replaces the stored one (`SRV-420`): the signer of the first may
+/// all or none, in one transaction (`SRV-425`). A later erasure of the same
+/// thread replaces the stored one (`SRV-423`): the signer of the first may
 /// have left the log since.
 ///
 /// The channel row lock orders the erasures against a thread registration,
@@ -1282,7 +1282,7 @@ mod tests {
         }
     }
 
-    /// `SRV-420`: a later erasure of a thread replaces the stored one, so the
+    /// `SRV-423`: a later erasure of a thread replaces the stored one, so the
     /// listing names the latest signer and one row alone.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
@@ -1305,7 +1305,7 @@ mod tests {
         assert_eq!(listed, [later], "one row per thread, the latest");
     }
 
-    /// `SRV-422`: one call records every erasure it carries, and one
+    /// `SRV-425`: one call records every erasure it carries, and one
     /// document the channel groups among them records none.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]

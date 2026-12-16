@@ -109,7 +109,7 @@ pub struct EraseThreadRequest {
 
 /// The body of an erasure: every erasure of one removal, at most
 /// [`ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST`] of them
-/// (`SRV-422`).
+/// (`SRV-425`).
 #[derive(serde::Deserialize)]
 pub struct EraseThreadsRequest {
     pub erasures: Vec<EraseThreadRequest>,
@@ -157,7 +157,7 @@ async fn meta_role(
 
 /// `POST /api/channels/{id}/erasures`: record the erasures of thread names
 /// that no document of the channel answers (`SRV-347`, `SRV-349`). One
-/// request carries every erasure of a removal, up to a bound (`SRV-422`).
+/// request carries every erasure of a removal, up to a bound (`SRV-425`).
 ///
 /// The caller owns the `meta`, or writes in a `meta` that holds no owner
 /// (`SRV-359`). A direct message holds none, and neither does a public

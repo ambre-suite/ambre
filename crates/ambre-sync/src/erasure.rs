@@ -55,7 +55,7 @@ struct EraseRequest {
 
 /// `POST /api/channels/{id}/erasures`: the erasures of a removal, at most
 /// [`ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST`] in one
-/// request (`SRV-422`).
+/// request (`SRV-425`).
 #[derive(Deserialize, Serialize)]
 struct EraseBatch {
     erasures: Vec<EraseRequest>,
@@ -347,7 +347,7 @@ pub(crate) async fn erase_hidden<H: ShareHttp>(
         return Ok(Cleared::Unproven(unconfirmed));
     }
     // One request carries a batch of erasures. A removal of many names then
-    // costs a few requests of the rate budget, not one per name (`SRV-422`,
+    // costs a few requests of the rate budget, not one per name (`SRV-425`,
     // audit `W605`).
     for batch in left.chunks(ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST) {
         let body = EraseBatch {
