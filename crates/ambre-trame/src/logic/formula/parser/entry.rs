@@ -35,33 +35,68 @@ impl ambre_core::NarrowCount for Operators {
         ambre_core::StaticKey::new("OperatorCount");
 }
 
+/// The span of a formula that a char of [`within_bounds`] falls in. Each span
+/// ends where the grammar ends it, so the scan and the parser read one formula
+/// the same way (`TRAME-013`, audit `W435`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Span {
+    /// Operators and parentheses, where nesting and operators count.
+    Plain,
+    /// A string literal, between double quotes.
+    Text,
+    /// A quoted sheet name, between apostrophes. A doubled apostrophe closes
+    /// then reopens it, as `sheet_name` reads it.
+    SheetName,
+    /// A stored reference, `{row|col}`. It ends at its closing brace, or at the
+    /// first char its grammar never holds.
+    Stored,
+}
+
+/// Whether `c` can stand inside a stored reference: a line identity, a
+/// position, the `|` between the axes or the `*` of a whole axis.
+fn in_stored(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '#' | '|' | '*')
+}
+
 /// Refuse, before any recursion, a formula that could nest deeper than the
 /// stack holds (`TRAME-013`). One linear scan; text between double quotes is
 /// skipped, and a quoted sheet name is counted, which can only over-estimate.
 ///
 /// A stored reference between braces counts as no character: it renders as a
 /// few-character `A1`, and the limit is on what the user typed. Nothing between
-/// braces nests or adds an operator.
+/// braces nests or adds an operator. A brace that never closes ends at the
+/// first char no stored reference holds. So it hides nothing after it from
+/// the scan.
 fn within_bounds(input: &str) -> Result<(), ParseError> {
-    let (mut depth, mut deepest, mut operators) = (0_usize, 0_usize, 0_usize);
-    let (mut quoted, mut braced, mut chars) = (false, false, 0_usize);
+    let (mut depth, mut deepest, mut operators, mut chars) = (0_usize, 0_usize, 0_usize, 0_usize);
+    let mut span = Span::Plain;
     for c in input.chars() {
-        if !braced {
+        span = match (span, c) {
+            (Span::Text, '"') | (Span::SheetName, '\'') | (Span::Stored, '}') => Span::Plain,
+            (Span::Text | Span::SheetName, _) => span,
+            (Span::Stored, c) if in_stored(c) => Span::Stored,
+            (Span::Plain | Span::Stored, c) => match c {
+                '"' => Span::Text,
+                '\'' => Span::SheetName,
+                '{' => Span::Stored,
+                '(' => {
+                    depth += 1;
+                    deepest = deepest.max(depth);
+                    Span::Plain
+                }
+                ')' => {
+                    depth = depth.saturating_sub(1);
+                    Span::Plain
+                }
+                '+' | '-' | '*' | '/' | '^' | '&' | '=' | '<' | '>' => {
+                    operators += 1;
+                    Span::Plain
+                }
+                _ => Span::Plain,
+            },
+        };
+        if span != Span::Stored {
             chars += 1;
-        }
-        match c {
-            '"' if !braced => quoted = !quoted,
-            _ if quoted => {}
-            '{' => braced = true,
-            '}' => braced = false,
-            _ if braced => {}
-            '(' => {
-                depth += 1;
-                deepest = deepest.max(depth);
-            }
-            ')' => depth = depth.saturating_sub(1),
-            '+' | '-' | '*' | '/' | '^' | '&' | '=' | '<' | '>' => operators += 1,
-            _ => {}
         }
     }
     if Len::<ambre_core::Char>::of(chars) > MAX_FORMULA_CHARS {

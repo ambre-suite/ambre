@@ -74,6 +74,21 @@ fn ir_image(
     }
 }
 
+/// The deepest nesting of list items and table cells an export writes. A
+/// peer can nest blocks to any depth. The walk, each writer of the form and
+/// the drop of the form recurse once per level. A block nested deeper is
+/// left out of the file (`PROSE-147`, audit `W462`). Word nests nine list
+/// levels, so the bound leaves room for any document a person writes.
+pub(in crate::logic) const EXPORT_MAX_DEPTH: Count<ExportDepth> = Count::<ExportDepth>::new(32);
+
+/// How deep a block of an export nests under its top-level block.
+pub(in crate::logic) enum ExportDepth {}
+
+impl ambre_core::NarrowCount for ExportDepth {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ExportDepth");
+}
+
 fn ir_list_style(style: ListStyle) -> IrListStyle {
     match style {
         ListStyle::Bullet => IrListStyle::Bullet,
@@ -279,7 +294,7 @@ impl ProseState {
         let ids: Vec<TreeID> = roots.by_ref().take(room.get() as usize).collect();
         ir.blocks.extend(
             ids.iter()
-                .filter_map(|id| self.walk_block(&tree, *id, maps)),
+                .filter_map(|id| self.walk_block(&tree, *id, maps, Count::ZERO)),
         );
         let taken = Count::<Steps>::of(ids.len());
         *walked = walked.plus(taken);
@@ -328,22 +343,36 @@ impl ProseState {
         (comments, suggestions, maps)
     }
 
+    /// The blocks under `parent`, walked one level below `depth`. Past
+    /// [`EXPORT_MAX_DEPTH`] nothing is walked: the walk, every writer that
+    /// reads the form and its drop each recurse once per level (`PROSE-147`).
     fn walk_children(
         &self,
         tree: &loro::LoroTree,
         parent: Option<TreeID>,
         maps: &WalkMaps,
+        depth: Count<ExportDepth>,
     ) -> Vec<IrBlock> {
+        if depth >= EXPORT_MAX_DEPTH {
+            return Vec::new();
+        }
         let ids = match parent {
             None => document::roots(tree),
             Some(parent) => document::children_of(tree, Some(parent)),
         };
+        let below = depth.plus(Count::new(1));
         ids.into_iter()
-            .filter_map(|id| self.walk_block(tree, id, maps))
+            .filter_map(|id| self.walk_block(tree, id, maps, below))
             .collect()
     }
 
-    fn walk_block(&self, tree: &loro::LoroTree, id: TreeID, maps: &WalkMaps) -> Option<IrBlock> {
+    fn walk_block(
+        &self,
+        tree: &loro::LoroTree,
+        id: TreeID,
+        maps: &WalkMaps,
+        depth: Count<ExportDepth>,
+    ) -> Option<IrBlock> {
         let runs = || -> Vec<IrRun> {
             self.body_of(&id)
                 .map(|body| {
@@ -376,7 +405,7 @@ impl ProseState {
                     document::list_style_of(tree, &id).unwrap_or(ListStyle::Bullet),
                 ),
                 runs: runs(),
-                children: self.walk_children(tree, Some(id), maps),
+                children: self.walk_children(tree, Some(id), maps, depth),
             },
             BlockType::CodeBlock => IrBlock::CodeBlock {
                 lang: self.code_lang_of(&crate::logic::outcome::block_id(id)),
@@ -394,7 +423,7 @@ impl ProseState {
                                 .iter()
                                 .map(|cell| IrTableCell {
                                     styled: OwnStyle::from_bool(cell_styled(tree, cell)),
-                                    blocks: self.walk_children(tree, Some(*cell), maps),
+                                    blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })
                                 .collect(),
                         })
