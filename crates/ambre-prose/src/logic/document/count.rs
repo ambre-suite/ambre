@@ -56,7 +56,7 @@ pub fn words_in(text: &str) -> Count<Words> {
 ///
 /// The break between two paragraphs is whitespace the tree does not store. It
 /// counts once with the spaces, between two blocks that each hold a visible
-/// character, and never without them (`PROSE-FEAT-120`).
+/// character, and never without them (`PROSE-FEAT-120`, `PROSE-FEAT-121`).
 fn add_block(text: &str, count: &mut WordCount) {
     let mut clusters = 0_usize;
     let mut visible = 0_usize;
