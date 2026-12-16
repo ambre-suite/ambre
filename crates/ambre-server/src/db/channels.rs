@@ -629,20 +629,22 @@ pub struct ThreadErasureRow {
     pub signature: FixedBytes<ambre_core::Signature>,
 }
 
-/// Records an owner's erasure of `erasure.thread` in `channel_id`
-/// (`SRV-347`). A later erasure of the same thread replaces the stored one
-/// (`SRV-420`): the signer of the first may have left the log since.
+/// Records the owner's erasures of `erasures` in `channel_id` (`SRV-347`),
+/// all or none, in one transaction (`SRV-422`). A later erasure of the same
+/// thread replaces the stored one (`SRV-420`): the signer of the first may
+/// have left the log since.
 ///
-/// The channel row lock orders the erasure against a thread registration,
+/// The channel row lock orders the erasures against a thread registration,
 /// so no erasure lands for a document the channel groups.
 ///
 /// # Errors
 /// [`AppError::NotFound`] for an unknown channel. [`AppError::Conflict`]
-/// when the channel groups the document. A database error otherwise.
-pub async fn record_thread_erasure(
+/// when the channel groups one of the documents. A database error
+/// otherwise.
+pub async fn record_thread_erasures(
     pool: &PgPool,
     channel_id: &Id<Channel>,
-    erasure: &ThreadErasureRow,
+    erasures: &[ThreadErasureRow],
 ) -> Result<(), AppError> {
     let channel = id_to_uuid(*channel_id);
     let mut tx = pool.begin().await?;
@@ -653,30 +655,33 @@ pub async fn record_thread_erasure(
         .ok_or(AppError::NotFound {
             resource: crate::error::Resource::Channel,
         })?;
-    let grouped: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM channel_documents WHERE channel_id = $1 AND document_id = $2)",
-    )
-    .bind(channel)
-    .bind(id_to_uuid(erasure.thread))
-    .fetch_one(&mut *tx)
-    .await?;
-    if grouped {
-        return Err(AppError::Conflict {
-            detail: "the channel groups the document".into(),
-        });
+    for erasure in erasures {
+        let grouped: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM channel_documents \
+             WHERE channel_id = $1 AND document_id = $2)",
+        )
+        .bind(channel)
+        .bind(id_to_uuid(erasure.thread))
+        .fetch_one(&mut *tx)
+        .await?;
+        if grouped {
+            return Err(AppError::Conflict {
+                detail: "the channel groups the document".into(),
+            });
+        }
+        sqlx::query(
+            "INSERT INTO channel_erasures (channel_id, thread_id, signer_pubkey, signature) \
+             VALUES ($1, $2, $3, $4) \
+             ON CONFLICT (channel_id, thread_id) DO UPDATE \
+             SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
+        )
+        .bind(channel)
+        .bind(id_to_uuid(erasure.thread))
+        .bind(erasure.signer.as_slice())
+        .bind(erasure.signature.as_slice())
+        .execute(&mut *tx)
+        .await?;
     }
-    sqlx::query(
-        "INSERT INTO channel_erasures (channel_id, thread_id, signer_pubkey, signature) \
-         VALUES ($1, $2, $3, $4) \
-         ON CONFLICT (channel_id, thread_id) DO UPDATE \
-         SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
-    )
-    .bind(channel)
-    .bind(id_to_uuid(erasure.thread))
-    .bind(erasure.signer.as_slice())
-    .bind(erasure.signature.as_slice())
-    .execute(&mut *tx)
-    .await?;
     tx.commit().await?;
     Ok(())
 }
@@ -1226,7 +1231,7 @@ mod tests {
         let pool = pool.clone();
         tokio::spawn(async move {
             match step {
-                Step::Erase => record_thread_erasure(&pool, &channel, &erasure_of(thread)).await,
+                Step::Erase => record_thread_erasures(&pool, &channel, &[erasure_of(thread)]).await,
                 Step::Register => register_thread(&pool, &channel, Id::<Message>::mint(), thread)
                     .await
                     .map(|_| ()),
@@ -1285,7 +1290,7 @@ mod tests {
         let owner = user(&pool, "owner@test.dev").await;
         let (id, _, _) = channel_of(&pool, owner).await;
         let thread = Id::<Document>::mint();
-        record_thread_erasure(&pool, &id, &erasure_of(thread))
+        record_thread_erasures(&pool, &id, &[erasure_of(thread)])
             .await
             .expect("first erasure");
         let later = ThreadErasureRow {
@@ -1293,11 +1298,48 @@ mod tests {
             signer: FixedBytes::from_array([3; 32]),
             signature: FixedBytes::from_array([4; 64]),
         };
-        record_thread_erasure(&pool, &id, &later)
+        record_thread_erasures(&pool, &id, std::slice::from_ref(&later))
             .await
             .expect("later erasure");
         let listed = list_thread_erasures(&pool, &id).await.expect("list");
         assert_eq!(listed, [later], "one row per thread, the latest");
+    }
+
+    /// `SRV-422`: one call records every erasure it carries, and one
+    /// document the channel groups among them records none.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_batch_of_erasures_lands_whole_or_not_at_all(pool: PgPool) {
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let grouped = document(&pool, owner).await;
+        register_thread(&pool, &id, Id::<Message>::mint(), grouped)
+            .await
+            .expect("thread");
+        let (first, second) = (Id::<Document>::mint(), Id::<Document>::mint());
+        let refused =
+            record_thread_erasures(&pool, &id, &[erasure_of(first), erasure_of(grouped)]).await;
+        assert!(
+            matches!(refused, Err(AppError::Conflict { .. })),
+            "{refused:?}"
+        );
+        assert!(
+            list_thread_erasures(&pool, &id)
+                .await
+                .expect("list")
+                .is_empty(),
+            "a refused batch records none"
+        );
+        record_thread_erasures(&pool, &id, &[erasure_of(first), erasure_of(second)])
+            .await
+            .expect("batch");
+        let listed: std::collections::HashSet<_> = list_thread_erasures(&pool, &id)
+            .await
+            .expect("list")
+            .into_iter()
+            .map(|row| row.thread)
+            .collect();
+        assert_eq!(listed, std::collections::HashSet::from([first, second]));
     }
 
     /// `SRV-196`: a close while another segment of the channel is closing is

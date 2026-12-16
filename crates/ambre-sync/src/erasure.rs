@@ -45,7 +45,7 @@ pub(crate) struct ErasuresResponse {
     pub erasures: Vec<ErasureEntry>,
 }
 
-/// `POST /api/channels/{id}/erasures`: an owner's erasure of one name.
+/// One erasure of a request: an owner's erasure of one name.
 #[derive(Deserialize, Serialize)]
 struct EraseRequest {
     #[serde(with = "ambre_core::serde_id::text")]
@@ -53,11 +53,19 @@ struct EraseRequest {
     signature: FixedBytes<Signature>,
 }
 
-/// The answer to an erasure: the name it cleared.
+/// `POST /api/channels/{id}/erasures`: the erasures of a removal, at most
+/// [`ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST`] in one
+/// request (`SRV-422`).
+#[derive(Deserialize, Serialize)]
+struct EraseBatch {
+    erasures: Vec<EraseRequest>,
+}
+
+/// The answer to an erasure: the names it cleared, in the order sent.
 #[derive(Deserialize, Serialize)]
 struct ErasedResponse {
-    #[serde(with = "ambre_core::serde_id::text")]
-    thread: Id<Document>,
+    #[serde(with = "ambre_core::serde_id::text::vec")]
+    threads: Vec<Id<Document>>,
 }
 
 /// What an erasure of the hidden threads of a removal needs.
@@ -338,13 +346,21 @@ pub(crate) async fn erase_hidden<H: ShareHttp>(
     if !unconfirmed.is_empty() {
         return Ok(Cleared::Unproven(unconfirmed));
     }
-    for thread in left {
-        let body = EraseRequest {
-            thread,
-            signature: sign_erasure(&p.author, p.channel_id, thread),
+    // One request carries a batch of erasures. A removal of many names then
+    // costs a few requests of the rate budget, not one per name (`SRV-422`,
+    // audit `W605`).
+    for batch in left.chunks(ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST) {
+        let body = EraseBatch {
+            erasures: batch
+                .iter()
+                .map(|&thread| EraseRequest {
+                    thread,
+                    signature: sign_erasure(&p.author, p.channel_id, thread),
+                })
+                .collect(),
         };
         let erased: ErasedResponse = http.post_json(&erasures_url, &body).await?;
-        if erased.thread != thread {
+        if erased.threads != batch {
             return Err(hidden_error());
         }
     }

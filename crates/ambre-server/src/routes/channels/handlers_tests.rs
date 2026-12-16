@@ -3317,9 +3317,11 @@ async fn erase(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel.id),
-            Json::new(EraseThreadRequest {
-                thread,
-                signature: ambre_core::FixedBytes::from_array(signature.to_bytes()),
+            Json::new(EraseThreadsRequest {
+                erasures: vec![EraseThreadRequest {
+                    thread,
+                    signature: ambre_core::FixedBytes::from_array(signature.to_bytes()),
+                }],
             }),
         )
         .await,
@@ -3403,6 +3405,56 @@ async fn an_owner_alone_erases_a_thread_the_channel_does_not_group(pool: sqlx::P
         .is_err(),
         "a stranger lists nothing"
     );
+}
+
+/// `SRV-422`: one request carries every erasure of a removal. The relay
+/// records each of them, and refuses an empty request or one past the
+/// bound before it reads the channel.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn one_request_erases_every_thread_it_names_up_to_the_bound(pool: sqlx::PgPool) {
+    use ambre_protocol::thread_erasure::{ERASURES_MAX_PER_REQUEST, erasure_transcript};
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = public_channel(&state, alice, space).await;
+    let key = signing_key_of(alice);
+    let signed = |thread: Id<Document>| EraseThreadRequest {
+        thread,
+        signature: ambre_core::FixedBytes::from_array(
+            ed25519_dalek::Signer::sign(&key, erasure_transcript(channel.id, thread).as_bytes())
+                .to_bytes(),
+        ),
+    };
+    let post = |threads: Vec<Id<Document>>| {
+        erase_thread(
+            State(state.clone()),
+            session(alice),
+            OpaquePathId::new(channel.id),
+            Json::new(EraseThreadsRequest {
+                erasures: threads.into_iter().map(signed).collect(),
+            }),
+        )
+    };
+
+    for count in [0, ERASURES_MAX_PER_REQUEST + 1] {
+        let threads = (0..count).map(|_| Id::<Document>::mint()).collect();
+        assert_eq!(
+            status(post(threads).await),
+            StatusCode::BAD_REQUEST,
+            "{count}"
+        );
+    }
+    let threads: Vec<_> = (0..3).map(|_| Id::<Document>::mint()).collect();
+    let axum::Json(erased) = post(threads.clone()).await.expect("erased");
+    assert_eq!(erased.threads, threads, "the answer names each thread");
+    let listed: std::collections::HashSet<_> = db::list_thread_erasures(&state.db, &channel.id)
+        .await
+        .expect("query")
+        .into_iter()
+        .map(|row| row.thread)
+        .collect();
+    assert_eq!(listed, threads.into_iter().collect());
 }
 
 /// `SRV-359`: the relay gives the erasure to each writer exactly when the
