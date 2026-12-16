@@ -34,20 +34,36 @@ impl std::fmt::Display for LinkRefusal {
     }
 }
 
-/// The scheme and the host of `link`, or `None` when it has neither. The host
-/// keeps no port and no brackets. A user part comes back as its own flag.
-fn parts(link: &str) -> Option<(&str, &str, bool)> {
+/// Whether an address names a user before its host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UserPart {
+    /// No user name and no password.
+    Absent,
+    /// A user name, a password or both, before an `@`.
+    Present,
+}
+
+/// The parts of an address the rules read.
+struct LinkParts<'a> {
+    scheme: &'a str,
+    /// The host, with no port and no brackets.
+    host: &'a str,
+    user: UserPart,
+}
+
+/// The parts of `link`, or `None` when it has no scheme or no host.
+fn parts(link: &str) -> Option<LinkParts<'_>> {
     let (scheme, rest) = link.split_once("://")?;
     let authority = rest.split(['/', '?', '#']).next()?;
     let (user, host_port) = match authority.rsplit_once('@') {
-        Some((_, host_port)) => (true, host_port),
-        None => (false, authority),
+        Some((_, host_port)) => (UserPart::Present, host_port),
+        None => (UserPart::Absent, authority),
     };
     let host = match host_port.strip_prefix('[') {
         Some(bracketed) => bracketed.split_once(']')?.0,
         None => host_port.split(':').next()?,
     };
-    (!host.is_empty()).then_some((scheme, host, user))
+    (!host.is_empty()).then_some(LinkParts { scheme, host, user })
 }
 
 /// Whether `host` names an address no public store sits at.
@@ -93,11 +109,11 @@ fn private_v6(v6: Ipv6Addr) -> bool {
 ///
 /// The [`LinkRefusal`] that names the first rule the link breaks.
 pub(crate) fn vet_object_link(link: &str, page_host: &str) -> Result<(), LinkRefusal> {
-    let (scheme, host, user) = parts(link).ok_or(LinkRefusal::Malformed)?;
-    if user {
+    let LinkParts { scheme, host, user } = parts(link).ok_or(LinkRefusal::Malformed)?;
+    if user == UserPart::Present {
         return Err(LinkRefusal::Credentials);
     }
-    let page = parts(&format!("x://{page_host}")).map(|(_, host, _)| host.to_ascii_lowercase());
+    let page = parts(&format!("x://{page_host}")).map(|parts| parts.host.to_ascii_lowercase());
     let same_host = page.as_deref() == Some(host.to_ascii_lowercase().as_str());
     if same_host || page.as_deref().is_some_and(is_private) {
         return Ok(());
