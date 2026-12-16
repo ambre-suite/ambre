@@ -83,6 +83,10 @@ pub struct MemberChannelJson {
     /// of whoever wrapped it, `null` for a self-wrapped row.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc` (`SRV-420`), `null`
+    /// as the exchange key beside it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// For a direct message, the display names of its other members, which
     /// the client composes a name from (`SRV-220`). Empty otherwise.
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -134,6 +138,7 @@ pub async fn list_member_channels(
                 name_enc: row.name_enc,
                 doc_key_enc: row.doc_key_enc,
                 wrapper_exchange_pub_key: row.wrapper_exchange_pubkey,
+                wrapper_signing_pub_key: row.wrapper_signing_pubkey,
                 peers: row.peers,
                 meta_last: last,
                 call,

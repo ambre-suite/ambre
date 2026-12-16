@@ -2482,6 +2482,45 @@ pub(super) mod handler_tests {
         })
     }
 
+    /// `SRV-421`: a development sign-in that names the post-quantum keys of
+    /// its name registers them beside the classical pair, and a later
+    /// sign-in keeps them. A body with a post-quantum key and no classical
+    /// pair is refused.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_dev_sign_in_registers_the_post_quantum_keys_it_names(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool.clone()).await;
+        let app = build_test_router(state);
+        let mut body = dev_login_body("frank");
+        body["xwing_pub_key"] = hex::encode([6u8; 1216]).into();
+        body["mldsa_pub_key"] = hex::encode([5u8; 1952]).into();
+        let login = |body: serde_json::Value| {
+            Request::post("/api/auth/dev/login")
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap()
+        };
+        for _ in 0..2 {
+            let resp = app.clone().oneshot(login(body.clone())).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+        }
+        let (xwing, mldsa): (Option<Vec<u8>>, Option<Vec<u8>>) = sqlx::query_as(
+            "SELECT xwing_pubkey, mldsa_pubkey FROM users WHERE oidc_subject = 'frank'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(xwing, Some(vec![6u8; 1216]));
+        assert_eq!(mldsa, Some(vec![5u8; 1952]));
+
+        let lone = serde_json::json!({
+            "username": "gina",
+            "xwing_pub_key": hex::encode([6u8; 1216]),
+        });
+        let resp = app.clone().oneshot(login(lone)).await.unwrap();
+        assert!(resp.status().is_client_error(), "{}", resp.status());
+    }
+
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn dev_login_rejected_when_dev_mode_off(pool: sqlx::PgPool) {
@@ -2761,6 +2800,57 @@ pub(super) mod handler_tests {
         let keys: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
         assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+    }
+
+    /// `SRV-420`: the relay serves the post-quantum keys of an account
+    /// beside its classical pair. Its key read and each row of a member list
+    /// carry them, and the row names the signing key of its wrapper.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn the_relay_serves_the_post_quantum_keys_of_an_account(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool).await;
+        let app = build_test_router(state);
+        let (auth, account) = dev_sign_in(&app, "erin", DevSignInKeys::None).await;
+        let body = store_master_keys_body(account);
+        let stored = app
+            .clone()
+            .oneshot(
+                Request::put("/api/keys/master")
+                    .header("content-type", "application/json")
+                    .header("authorization", &auth)
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stored.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(stored.into_body(), 1 << 16)
+            .await
+            .unwrap();
+        let tokens: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let auth = format!("Bearer {}", tokens["access_token"].as_str().unwrap());
+        let read = |uri: String| {
+            let app = app.clone();
+            let auth = auth.clone();
+            async move {
+                let resp = app.oneshot(get_with(&uri, &auth)).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK, "{uri}");
+                let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
+                    .await
+                    .unwrap();
+                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+            }
+        };
+        let keys = read(format!("/api/users/{account}/pubkeys")).await;
+        assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
+        assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+
+        let doc = create_test_doc(&app, &auth).await;
+        let members = read(format!("/api/documents/{doc}/members")).await;
+        let row = &members["members"][0];
+        assert_eq!(row["xwing_pub_key"], body["xwing_pubkey"]);
+        assert_eq!(row["mldsa_pub_key"], body["mldsa_pubkey"]);
+        assert_eq!(row["wrapper_signing_pub_key"], body["signing_pubkey"]);
     }
 
     /// `SRV-293`, audit `W69`: one signing key belongs to one account. A
@@ -4628,10 +4718,12 @@ pub(super) mod handler_tests {
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
-        let state = test_app_state(pool).await;
-        let app = build_test_router(state);
-        let owner = setup_and_get_auth(&app).await;
-        let doc = create_test_doc(&app, &owner).await;
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let app = shipped_router(state);
+        let owner = setup_and_get_auth(&setup).await;
+        let doc = create_test_doc(&setup, &owner).await;
         let id = post_for_json(
             &app,
             &owner,

@@ -3,7 +3,7 @@ use axum::response::IntoResponse;
 use std::sync::Arc;
 
 use ambre_core::id::{Document, Id, Space, User};
-use ambre_core::{ExchangePublicKey, FixedBytes, PublicKey, Role};
+use ambre_core::{ExchangePublicKey, FixedBytes, MlDsaPublicKey, PublicKey, Role, XWingPublicKey};
 
 use crate::auth::{self};
 use crate::db;
@@ -101,6 +101,10 @@ pub struct DocumentSummaryJson {
     /// `null` when unknown (self-wrapped owner row): the client falls back to
     /// its own key.
     pub wrapper_exchange_pub_key: Option<FixedBytes<ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc` (`SRV-420`), `null`
+    /// as the exchange key beside it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_signing_pub_key: Option<FixedBytes<PublicKey>>,
     /// Total member count (routing metadata). `> 1` => shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
     /// The relay's clock when it last wrote the row, as a bare number of Unix
@@ -144,6 +148,7 @@ pub async fn list_documents(
                 role: d.role,
                 doc_key_enc: d.doc_key_enc.clone(),
                 wrapper_exchange_pub_key: d.wrapper_exchange_pubkey,
+                wrapper_signing_pub_key: d.wrapper_signing_pubkey,
                 member_count: d.member_count,
                 updated_at: d.updated_at,
                 expires_at: set_at
@@ -408,6 +413,12 @@ pub struct UserInfoJson {
     pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
+    /// The X-Wing key and the ML-DSA-65 key of the account, absent before it
+    /// registered them (`SRV-420`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pubkey: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pubkey: Option<FixedBytes<MlDsaPublicKey>>,
 }
 #[derive(serde::Serialize)]
 pub struct UserSearchResult {
@@ -418,6 +429,12 @@ pub struct UserSearchResult {
 pub struct PubkeysResponse {
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
+    /// The X-Wing key and the ML-DSA-65 key of the account, absent before it
+    /// registered them (`SRV-420`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pubkey: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pubkey: Option<FixedBytes<MlDsaPublicKey>>,
 }
 
 /// The query string of `GET /users/search`. A text too short to search reads
@@ -457,6 +474,8 @@ pub async fn search_users(
                 display_name: u.display_name,
                 signing_pubkey: u.signing_pubkey,
                 exchange_pubkey: u.exchange_pubkey,
+                xwing_pubkey: u.xwing_pubkey,
+                mldsa_pubkey: u.mldsa_pubkey,
             }
         })
         .collect();
@@ -483,9 +502,12 @@ pub async fn get_pubkeys(
             resource: Resource::User,
         });
     };
+    let post_quantum = db::post_quantum_keys(&state.db, &uid).await?;
     Ok(axum::Json(PubkeysResponse {
         signing_pubkey,
         exchange_pubkey,
+        xwing_pubkey: post_quantum.xwing,
+        mldsa_pubkey: post_quantum.mldsa,
     }))
 }
 
@@ -514,6 +536,15 @@ pub struct MemberInfoJson {
     /// member themselves at creation). The recipient unwraps via ECDH against
     /// THIS key, not its own. Falls back to the member's own key for legacy rows.
     pub wrapper_exchange_pub_key: FixedBytes<ExchangePublicKey>,
+    /// The post-quantum keys of the member, absent before it registered
+    /// them (`SRV-420`). Then the signing key of whoever wrapped
+    /// `doc_key_enc`, which a wrap of version 2 binds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pub_key: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pub_key: Option<FixedBytes<MlDsaPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_signing_pub_key: Option<FixedBytes<PublicKey>>,
 }
 
 pub async fn list_document_members(
@@ -551,6 +582,9 @@ pub async fn list_document_members(
                 exchange_pub_key: m.exchange_pubkey,
                 doc_key_enc: m.doc_key_enc.clone(),
                 wrapper_exchange_pub_key: m.wrapper_exchange_pubkey.unwrap_or(m.exchange_pubkey),
+                xwing_pub_key: m.xwing_pubkey,
+                mldsa_pub_key: m.mldsa_pubkey,
+                wrapper_signing_pub_key: m.wrapper_signing_pubkey.or(Some(m.signing_pubkey)),
             }
         })
         .collect();
