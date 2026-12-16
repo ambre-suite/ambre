@@ -52,12 +52,12 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 26 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 151 | 1 |
 | `message-bus` | The contract the three threads talk over. | partial | 48 |  |
-| `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 25 |  |
+| `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 26 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 15 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 10 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 34 |  |
-| `server` | The one process every client talks to. | partial | 171 | 1 |
+| `server` | The one process every client talks to. | partial | 176 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 329 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 98 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 20 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 27 implemented, 21 partial, 2 design-only. 2438 contract rows, 20 loose.**
+**50 features: 27 implemented, 21 partial, 2 design-only. 2444 contract rows, 20 loose.**

@@ -5,11 +5,14 @@
 # * port 8443, on the loopback alone, takes the connections the front routes
 #   here, each opened by a PROXY header that carries the address of the client.
 #
-# The site serves the client with the headers of its build (`headers.caddy`),
-# forwards `/api` to the relay, `/s3/` to the object store and `/sfu/` to the
-# signalling of the SFU.
+# The site of the page serves the client with the headers of its build
+# (`headers.caddy`), forwards `/api` to the relay and `/sfu/` to the
+# signalling of the SFU. The object store answers under a site of its own, so
+# no stored object ever runs in the origin of the client (`SRV-392`).
 
 {
+	# No process of the host may load another configuration (`SRV-397`).
+	admin off
 	http_port 80
 	https_port 8443
 	# The front owns port 443, so the redirect below names no port.
@@ -24,7 +27,7 @@
 	}
 }
 
-http://{$AMBRE_DOMAIN} {
+http://{$AMBRE_DOMAIN}, http://{$AMBRE_STORE_DOMAIN} {
 	redir https://{host}{uri} permanent
 }
 
@@ -36,15 +39,6 @@ http://{$AMBRE_DOMAIN} {
 	# gave, and drops any value the client sent: the relay trusts one hop.
 	handle /api/* {
 		reverse_proxy 127.0.0.1:3000
-	}
-
-	# The object store, under the origin of the page, so a presigned link
-	# needs no CORS rule. The relay signs each link for `garage:3900`, and a
-	# signature covers the host header, so the proxy sends that host back.
-	handle_path /s3/* {
-		reverse_proxy 127.0.0.1:3900 {
-			header_up Host garage:3900
-		}
 	}
 
 	# The signalling of the SFU. Its media goes straight to the address of
@@ -59,6 +53,42 @@ http://{$AMBRE_DOMAIN} {
 		try_files {path} /index.html
 		file_server {
 			precompressed br
+		}
+	}
+}
+
+# The object store, under an origin of its own (`SRV-392`). Each answer is
+# bytes to save, never a page or a script (`SRV-393`). The page origin alone
+# may read it, and a preflight gets its answer here, since the store keeps
+# no CORS rule.
+{$AMBRE_STORE_DOMAIN} {
+	bind 127.0.0.1
+	tls {$AMBRE_TLS}
+
+	header {
+		defer
+		Content-Type application/octet-stream
+		Content-Disposition attachment
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; sandbox"
+		Access-Control-Allow-Origin https://{$AMBRE_DOMAIN}
+		Vary Origin
+	}
+
+	@preflight method OPTIONS
+	handle @preflight {
+		header Access-Control-Allow-Methods "GET, PUT"
+		header Access-Control-Allow-Headers "content-type, x-amz-checksum-sha256"
+		header Access-Control-Max-Age 600
+		respond 204
+	}
+
+	# The relay signs each link for `garage:3900`, and a signature covers the
+	# host header, so the proxy sends that host back.
+	handle {
+		reverse_proxy 127.0.0.1:3900 {
+			header_up Host garage:3900
+			header_up -Origin
 		}
 	}
 }

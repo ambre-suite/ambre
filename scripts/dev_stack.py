@@ -321,7 +321,14 @@ def media_steps(origin: str, context: ssl.SSLContext) -> None:
     blob = os.urandom(PROBE_OBJECT_BYTES)
     named = {"content_hash": hashlib.sha256(blob).hexdigest(), "size_bytes": len(blob)}
     upload = call_relay(origin, context, f"/documents/{doc}/media/upload-url", named, token)
-    put = send(link_under(origin, upload.get("upload_url"), "upload"), context, "PUT", blob)
+    # The link signs the content type of sealed bytes (`SRV-394`).
+    put = send(
+        link_under(origin, upload.get("upload_url"), "upload"),
+        context,
+        "PUT",
+        blob,
+        {"Content-Type": "application/octet-stream"},
+    )
     if put.status != 200:
         raise Breach(f"the store refused the upload through the presigned link: HTTP {put.status}: {put.body[:300]!r}")
     call_relay(origin, context, f"/documents/{doc}/media", named, token)
