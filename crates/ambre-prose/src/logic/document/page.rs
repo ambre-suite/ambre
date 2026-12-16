@@ -325,6 +325,48 @@ pub(crate) fn write_default_size(doc: &LoroDoc, size: FontSize) -> Result<(), Wr
     Ok(())
 }
 
+/// The body family and size the defaults register holds, as stored, so a
+/// take-back puts them back (`PROSE-IO-113`).
+#[derive(Debug, Default)]
+pub(crate) struct HeldDefaults {
+    family: Option<loro::LoroValue>,
+    size: Option<loro::LoroValue>,
+}
+
+/// Read the body family and size as the register holds them.
+pub(crate) fn hold_defaults(doc: &LoroDoc) -> HeldDefaults {
+    map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .map(|defaults| HeldDefaults {
+            family: defaults.value(DefaultsKey::FontFamily),
+            size: defaults.value(DefaultsKey::FontSizePt),
+        })
+        .unwrap_or_default()
+}
+
+/// Put back the body family and size `held` read, deleting a key it found
+/// absent.
+///
+/// # Errors
+/// [`RefusalCause::DefaultsRefused`] when the document holds no defaults
+/// register, or the engine's own error when it refuses the write.
+pub(crate) fn restore_defaults(doc: &LoroDoc, held: &HeldDefaults) -> Result<(), WriteError> {
+    let defaults = map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .ok_or(WriteError::Refused(RefusalCause::DefaultsRefused))?;
+    for (key, value) in [
+        (DefaultsKey::FontFamily, &held.family),
+        (DefaultsKey::FontSizePt, &held.size),
+    ] {
+        match value {
+            Some(value) => defaults.insert(key, value.clone())?,
+            None if defaults.contains(key) => defaults.delete(key)?,
+            None => {}
+        }
+    }
+    Ok(())
+}
+
 /// Write the heading font of the document (`PROSE-UI-266`). `None` deletes
 /// the key, so the headings follow the body font again.
 ///
