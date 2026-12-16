@@ -41,8 +41,8 @@
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 88 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 89 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 47 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 974 contract rows, 1 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 975 contract rows, 1 loose.**

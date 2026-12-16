@@ -865,7 +865,7 @@ async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_fac
         assert_eq!(inline_face(option), spelled_face(choice.css));
     }
     let value = q(&font, ".ambre-select-value");
-    assert_eq!(value.text_content().unwrap().trim(), "Sans");
+    assert_eq!(value.text_content().unwrap().trim(), "Noto Sans");
     assert_eq!(inline_face(&value), spelled_face(FONT_FAMILIES[1].css));
 
     // The keyboard opens on the current family and picks the next one.

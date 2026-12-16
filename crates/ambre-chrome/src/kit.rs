@@ -317,6 +317,10 @@ pub fn FontField(
     /// The name the closed field shows while no family is named.
     #[prop(optional)]
     default_name: Option<&'static str>,
+    /// The words the closed field shows after the family, as a size or a
+    /// weight.
+    #[prop(optional)]
+    detail: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     let current = Signal::derive(move || value.get().uniform().flatten());
     view! {
@@ -330,6 +334,7 @@ pub fn FontField(
                 on_pick=on_write
                 default_label=default_label
                 default_name=default_name
+                detail=detail
             />
             {move || mixed_hint(value.get().is_mixed())}
         </span>

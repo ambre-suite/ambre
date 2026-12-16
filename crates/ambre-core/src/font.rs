@@ -318,13 +318,13 @@ impl FontFamily {
     }
 
     /// The label the font picker shows for the family, or `None` for a
-    /// family it does not offer. A family named Sans shows as "Sans": the
-    /// "Default" entry is for a style that names no family, which only the
-    /// caller can tell.
+    /// family it does not offer. The bundled sans shows by its face name,
+    /// "Noto Sans", in every application. The "Default" entry is for a
+    /// style that names no family, which only the caller can tell.
     #[must_use]
     pub fn picker_label(&self) -> Option<&'static str> {
         match self {
-            Self::Sans => Some("Sans"),
+            Self::Sans => Some("Noto Sans"),
             Self::Serif => Some("Serif"),
             Self::Mono => Some("Monospace"),
             Self::Other(_) => None,
