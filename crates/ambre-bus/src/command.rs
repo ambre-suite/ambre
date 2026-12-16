@@ -267,6 +267,17 @@ pub enum SyncCommand {
         thread: Id<Document>,
         receipts: Vec<crate::LinkReceipt>,
     },
+    /// Check that a receipt of `receipts` proves the relay linked `thread`,
+    /// the thread `root` names in `channel_id`, under the link key of this
+    /// client (`SYNC-372`). Answered by [`crate::LogicEvent::ThreadVouched`]
+    /// when one does, and by nothing otherwise: the view then shows no thread
+    /// on that root.
+    CheckThread {
+        channel_id: Id<Channel>,
+        root: Id<Message>,
+        thread: Id<Document>,
+        receipts: Vec<crate::LinkReceipt>,
+    },
     /// Ask the relay for the finalize lease of the closing segment `segment`
     /// (the Murmure segments spec). Answered by
     /// [`crate::LogicEvent::FinalizeLeaseAnswered`] or by

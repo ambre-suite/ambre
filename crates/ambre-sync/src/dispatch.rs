@@ -190,6 +190,23 @@ impl SyncState {
                 thread,
                 receipts,
             } => self.handle_freshen_receipt(channel_id, segment, root, thread, receipts),
+            SyncCommand::CheckThread {
+                channel_id,
+                root,
+                thread,
+                receipts,
+            } => {
+                // The verdict reads the pinned link key alone. Logic imported
+                // the delta, and shows the thread once it is vouched
+                // (`SYNC-372`).
+                if crate::erasure::linked(channel_id, thread, &receipts) {
+                    self.send_to_logic(LogicEvent::ThreadVouched {
+                        channel_id,
+                        root,
+                        thread,
+                    });
+                }
+            }
             SyncCommand::TakeFinalizeLease {
                 channel_id,
                 segment,
@@ -483,3 +500,8 @@ impl SyncState {
         }
     }
 }
+
+/// The tests of the commands the worker answers at once.
+#[cfg(test)]
+#[path = "dispatch_tests.rs"]
+mod tests;

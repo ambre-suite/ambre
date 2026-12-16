@@ -210,6 +210,18 @@ impl core::fmt::Debug for SyncCommand {
                 .field("thread", thread)
                 .field("receipts", receipts)
                 .finish(),
+            Self::CheckThread {
+                channel_id,
+                root,
+                thread,
+                receipts,
+            } => f
+                .debug_struct("CheckThread")
+                .field("channel_id", channel_id)
+                .field("root", root)
+                .field("thread", thread)
+                .field("receipts", receipts)
+                .finish(),
             Self::TakeFinalizeLease {
                 channel_id,
                 segment,

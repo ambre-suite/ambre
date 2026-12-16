@@ -893,6 +893,11 @@ impl LogicState {
                 thread,
                 receipt,
             } => self.route(|m| m.thread_linked(channel_id, segment, root, thread, receipt)),
+            LogicEvent::ThreadVouched {
+                channel_id,
+                root,
+                thread,
+            } => self.route(|m| m.thread_vouched(channel_id, root, thread)),
             LogicEvent::ThreadLinkFailed {
                 channel_id,
                 segment: _,

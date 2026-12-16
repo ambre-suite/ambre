@@ -334,6 +334,15 @@ pub enum LogicEvent {
         thread: Id<Document>,
         receipt: Option<ambre_core::FixedBytes<ambre_core::Signature>>,
     },
+    /// A receipt proves the relay linked `thread`, the thread of `root` in
+    /// `channel_id`, under the link key of this client. It answers
+    /// [`SyncCommand::CheckThread`](crate::SyncCommand::CheckThread)
+    /// (`SYNC-372`).
+    ThreadVouched {
+        channel_id: Id<Channel>,
+        root: Id<Message>,
+        thread: Id<Document>,
+    },
     /// The relay refused the creation or the registration of `thread` for
     /// `root`, or never answered it.
     ThreadLinkFailed {
