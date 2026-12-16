@@ -850,3 +850,54 @@ fn a_region_over_a_ragged_table_resolves_to_nothing() {
     );
     assert!(rect_of(&grid, &region(corner(0, 0), corner(rows - 1, 0))).is_some());
 }
+
+/// `PROSE-159`, audit `W456`: twenty thousand regions over a table of two
+/// hundred rows resolve as the pairwise rule does. Each region of one cell
+/// on the diagonal stands. Each region a row wide covers one of them, and
+/// drops, however many came before it.
+#[test]
+fn many_regions_resolve_as_the_pairwise_rule() {
+    let id = |counter: usize| TreeID::new(1, i32::try_from(counter).expect("fits"));
+    let size = 200;
+    let mut next = 0;
+    let mut mint = || {
+        next += 1;
+        id(next)
+    };
+    let cells: Vec<Vec<TreeID>> = (0..size)
+        .map(|_| (0..size).map(|_| mint()).collect())
+        .collect();
+    let grid = Grid {
+        table: mint(),
+        rows: (0..size).map(|_| mint()).collect(),
+        cells,
+    };
+    let corner = |row: usize, col: usize| grid.cells[row][col];
+    let region = |anchor, extent, stamp: u64| document::Region {
+        anchor,
+        extent,
+        stamp: ambre_core::LamportStamp::new(stamp),
+    };
+    let mut regions: Vec<document::Region> = (0..size)
+        .map(|at| region(corner(at, at), corner(at, at), 1_000_000))
+        .collect();
+    for copy in 0..100 {
+        for row in 0..size {
+            let stamp = u64::try_from(copy).expect("fits");
+            regions.push(region(corner(row, 0), corner(row, size - 1), stamp));
+        }
+    }
+    let (kept, dropped) = surviving_regions(&grid, &regions);
+    assert_eq!(kept.len(), size);
+    assert_eq!(dropped.len(), regions.len() - size);
+    for (_, rect) in &kept {
+        assert_eq!(rect.top_left, rect.bottom_right);
+    }
+    for (index, (_, rect)) in kept.iter().enumerate() {
+        assert!(
+            kept[index + 1..]
+                .iter()
+                .all(|(_, other)| !other.overlaps(*rect))
+        );
+    }
+}

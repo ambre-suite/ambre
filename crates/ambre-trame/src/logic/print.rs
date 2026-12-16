@@ -62,7 +62,8 @@ pub(crate) struct PageCut {
 pub(crate) struct Pagination {
     /// The pixels of a page per pixel of the sheet.
     pub(crate) zoom: Scale<Doc, View>,
-    /// The pages, down the rows first, then across the columns.
+    /// The pages, down the rows first, then across the columns. Empty when
+    /// the range would cut into more than the page bound (`TRAME-IO-108`).
     pub(crate) pages: Vec<PageCut>,
 }
 
@@ -91,6 +92,19 @@ impl PrintArea {
 /// A slack under which a band still fits: a sum of widths may miss an exact
 /// fit by a rounding error.
 const FIT_SLACK: Px<Surface> = Px::<Surface>::new(1e-6);
+
+/// The most pages one PDF export of a sheet cuts. The recorder keeps every
+/// page until the converter writes the file (`TRAME-IO-108`,
+/// `ambre-spec-budgets.md section 6`).
+pub(crate) const PDF_EXPORT_MAX_PAGES: Count<PrintedPages> = Count::<PrintedPages>::new(2_000);
+
+/// The pages of one PDF export.
+pub(crate) enum PrintedPages {}
+
+impl ambre_core::NarrowCount for PrintedPages {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("PrintedPages");
+}
 
 /// The room each band of an axis may fill.
 #[derive(Clone, Copy)]
@@ -173,6 +187,15 @@ pub(crate) fn paginate(
             },
         },
     );
+    // A peer sizes the range with one far cell: the cut is counted before
+    // a page is built (`TRAME-IO-108`).
+    let count = Count::<PrintedPages>::of(col_bands.len().saturating_mul(row_bands.len()));
+    if count > PDF_EXPORT_MAX_PAGES {
+        return Pagination {
+            zoom: Scale::<Doc, View>::positive(zoom),
+            pages: Vec::new(),
+        };
+    }
     let pages = col_bands
         .iter()
         .flat_map(|&cols| {
@@ -346,7 +369,8 @@ impl TrameState {
     /// # Errors
     ///
     /// [`StopCause::NothingToConvert`] when the range holds no cell to print
-    /// (`TRAME-IO-075`).
+    /// (`TRAME-IO-075`), and [`StopCause::PastBound`] when it would cut into
+    /// more than the page bound (`TRAME-IO-108`).
     pub fn print_start(&mut self, options: PdfExport) -> Result<(), StopCause> {
         let Some(used) = self.print_extent() else {
             return Err(StopCause::NothingToConvert);
@@ -384,6 +408,9 @@ impl TrameState {
             .printable();
         let paper = setup.sheet();
         let Pagination { zoom, pages } = paginate(range, &axes, PrintArea::of(setup), options);
+        if pages.is_empty() {
+            return Err(StopCause::PastBound);
+        }
         let total = Count::<Steps>::of(pages.len());
         let filename = ambre_client_core::ExportFilename::from_title(
             self.sheet_title(&self.active_sheet).as_str(),

@@ -198,16 +198,16 @@ impl LayerBatches {
         if !self.rebuilding.take() {
             return;
         }
+        let mut quad_fits = true;
         if !self.quad_indices.is_empty() {
-            grow_buffer_if_needed(
+            quad_fits = grow_buffer_if_needed(
                 device,
                 &mut self.quad_vb,
                 Count::<Octets>::of(std::mem::size_of_val(self.quad_vertices.as_slice())),
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 "quad_vb",
                 label_prefix,
-            );
-            grow_buffer_if_needed(
+            ) && grow_buffer_if_needed(
                 device,
                 &mut self.quad_ib,
                 Count::<Octets>::of(std::mem::size_of_val(self.quad_indices.as_slice())),
@@ -215,19 +215,21 @@ impl LayerBatches {
                 "quad_ib",
                 label_prefix,
             );
-            queue.write_buffer(&self.quad_vb, 0, bytemuck::cast_slice(&self.quad_vertices));
-            queue.write_buffer(&self.quad_ib, 0, bytemuck::cast_slice(&self.quad_indices));
+            if quad_fits {
+                queue.write_buffer(&self.quad_vb, 0, bytemuck::cast_slice(&self.quad_vertices));
+                queue.write_buffer(&self.quad_ib, 0, bytemuck::cast_slice(&self.quad_indices));
+            }
         }
+        let mut glyph_fits = true;
         if !self.glyph_indices.is_empty() {
-            grow_buffer_if_needed(
+            glyph_fits = grow_buffer_if_needed(
                 device,
                 &mut self.glyph_vb,
                 Count::<Octets>::of(std::mem::size_of_val(self.glyph_vertices.as_slice())),
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 "glyph_vb",
                 label_prefix,
-            );
-            grow_buffer_if_needed(
+            ) && grow_buffer_if_needed(
                 device,
                 &mut self.glyph_ib,
                 Count::<Octets>::of(std::mem::size_of_val(self.glyph_indices.as_slice())),
@@ -235,23 +237,25 @@ impl LayerBatches {
                 "glyph_ib",
                 label_prefix,
             );
-            queue.write_buffer(
-                &self.glyph_vb,
-                0,
-                bytemuck::cast_slice(&self.glyph_vertices),
-            );
-            queue.write_buffer(&self.glyph_ib, 0, bytemuck::cast_slice(&self.glyph_indices));
+            if glyph_fits {
+                queue.write_buffer(
+                    &self.glyph_vb,
+                    0,
+                    bytemuck::cast_slice(&self.glyph_vertices),
+                );
+                queue.write_buffer(&self.glyph_ib, 0, bytemuck::cast_slice(&self.glyph_indices));
+            }
         }
+        let mut color_glyph_fits = true;
         if !self.color_glyph_indices.is_empty() {
-            grow_buffer_if_needed(
+            color_glyph_fits = grow_buffer_if_needed(
                 device,
                 &mut self.color_glyph_vb,
                 Count::<Octets>::of(std::mem::size_of_val(self.color_glyph_vertices.as_slice())),
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 "color_glyph_vb",
                 label_prefix,
-            );
-            grow_buffer_if_needed(
+            ) && grow_buffer_if_needed(
                 device,
                 &mut self.color_glyph_ib,
                 Count::<Octets>::of(std::mem::size_of_val(self.color_glyph_indices.as_slice())),
@@ -259,27 +263,29 @@ impl LayerBatches {
                 "color_glyph_ib",
                 label_prefix,
             );
-            queue.write_buffer(
-                &self.color_glyph_vb,
-                0,
-                bytemuck::cast_slice(&self.color_glyph_vertices),
-            );
-            queue.write_buffer(
-                &self.color_glyph_ib,
-                0,
-                bytemuck::cast_slice(&self.color_glyph_indices),
-            );
+            if color_glyph_fits {
+                queue.write_buffer(
+                    &self.color_glyph_vb,
+                    0,
+                    bytemuck::cast_slice(&self.color_glyph_vertices),
+                );
+                queue.write_buffer(
+                    &self.color_glyph_ib,
+                    0,
+                    bytemuck::cast_slice(&self.color_glyph_indices),
+                );
+            }
         }
+        let mut image_fits = true;
         if !self.image_indices.is_empty() {
-            grow_buffer_if_needed(
+            image_fits = grow_buffer_if_needed(
                 device,
                 &mut self.image_vb,
                 Count::<Octets>::of(std::mem::size_of_val(self.image_vertices.as_slice())),
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 "image_vb",
                 label_prefix,
-            );
-            grow_buffer_if_needed(
+            ) && grow_buffer_if_needed(
                 device,
                 &mut self.image_ib,
                 Count::<Octets>::of(std::mem::size_of_val(self.image_indices.as_slice())),
@@ -287,19 +293,31 @@ impl LayerBatches {
                 "image_ib",
                 label_prefix,
             );
-            queue.write_buffer(
-                &self.image_vb,
-                0,
-                bytemuck::cast_slice(&self.image_vertices),
-            );
-            queue.write_buffer(&self.image_ib, 0, bytemuck::cast_slice(&self.image_indices));
+            if image_fits {
+                queue.write_buffer(
+                    &self.image_vb,
+                    0,
+                    bytemuck::cast_slice(&self.image_vertices),
+                );
+                queue.write_buffer(&self.image_ib, 0, bytemuck::cast_slice(&self.image_indices));
+            }
         }
         // Refresh the drawn counts for subsequent encode passes.
+        // A batch past the buffer bound draws nothing this frame (`CANVAS-109`).
+        let drawn = |fits: bool, indices: &[u32]| {
+            if fits {
+                indices_len(indices)
+            } else {
+                Len::ZERO
+            }
+        };
         self.drawn_image_runs.clear();
-        self.drawn_image_runs.extend_from_slice(&self.image_runs);
-        self.drawn_quad_indices = indices_len(&self.quad_indices);
-        self.drawn_quads_under_images = self.quads_under_images;
-        self.drawn_glyph_indices = indices_len(&self.glyph_indices);
-        self.drawn_color_glyph_indices = indices_len(&self.color_glyph_indices);
+        if image_fits {
+            self.drawn_image_runs.extend_from_slice(&self.image_runs);
+        }
+        self.drawn_quad_indices = drawn(quad_fits, &self.quad_indices);
+        self.drawn_quads_under_images = self.quads_under_images.filter(|_| quad_fits);
+        self.drawn_glyph_indices = drawn(glyph_fits, &self.glyph_indices);
+        self.drawn_color_glyph_indices = drawn(color_glyph_fits, &self.color_glyph_indices);
     }
 }

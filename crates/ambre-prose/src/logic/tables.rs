@@ -95,9 +95,16 @@ impl Grid {
 /// region from its lone first cell to the last cell of a long last row. The
 /// rectangle would then list rows times columns positions no cell backs
 /// (`PROSE-156`, audit `W452`).
+#[cfg(test)]
 pub(crate) fn rect_of(grid: &Grid, region: &Region) -> Option<CellRect> {
     let anchor = grid.position_of(&region.anchor)?;
     let extent = grid.position_of(&region.extent)?;
+    backed_rect(grid, anchor, extent)
+}
+
+/// The rectangle between two positions of the grid, when each of its rows
+/// backs its right edge with a cell, the rule of [`rect_of`].
+fn backed_rect(grid: &Grid, anchor: CellPos, extent: CellPos) -> Option<CellRect> {
     let rect = CellRect::spanning(anchor, extent);
     let right = rect.bottom_right.col.to_usize();
     let rows = rect.top_left.row.to_usize()..=rect.bottom_right.row.to_usize();
@@ -120,11 +127,33 @@ pub(crate) fn surviving_regions(
 ) -> (Vec<(Region, CellRect)>, Vec<Region>) {
     let mut ordered: Vec<&Region> = regions.iter().collect();
     ordered.sort_by_key(|region| std::cmp::Reverse((region.stamp, region.anchor)));
+    // Each corner is found in one lookup, not in a scan of the grid
+    // (`PROSE-159`, audit `W456`).
+    let positions: ambre_core::hash::HashMap<TreeID, CellPos> = grid
+        .cells
+        .iter()
+        .enumerate()
+        .flat_map(|(row, cells)| {
+            cells.iter().enumerate().map(move |(col, cell)| {
+                (
+                    *cell,
+                    CellPos::new(Pos::<Row>::from_usize(row), Pos::<Col>::from_usize(col)),
+                )
+            })
+        })
+        .collect();
+    let resolve = |region: &Region| {
+        let anchor = positions.get(&region.anchor)?;
+        let extent = positions.get(&region.extent)?;
+        backed_rect(grid, *anchor, *extent)
+    };
     let mut kept: Vec<(Region, CellRect)> = Vec::new();
+    let mut taken = Taken::default();
     let mut dropped = Vec::new();
     for region in ordered {
-        match rect_of(grid, region) {
-            Some(rect) if !kept.iter().any(|(_, other)| other.overlaps(rect)) => {
+        match resolve(region) {
+            Some(rect) if !taken.meets(rect) => {
+                taken.take(rect);
                 kept.push((*region, rect));
             }
             _ => dropped.push(*region),
@@ -132,6 +161,44 @@ pub(crate) fn surviving_regions(
     }
     kept.sort_by_key(|(region, _)| region.anchor);
     (kept, dropped)
+}
+
+/// The cells the standing regions cover, row by row: the columns of each
+/// region on a row, by first column. The standing regions never overlap, so
+/// the intervals of a row are disjoint, and a test reads one of them per row.
+/// The check of a region then costs its rows, not the regions before it
+/// (`PROSE-159`, audit `W456`).
+#[derive(Default)]
+struct Taken {
+    /// The last column of each interval, by row, then by its first column.
+    rows: std::collections::BTreeMap<Pos<Row>, std::collections::BTreeMap<Pos<Col>, Pos<Col>>>,
+}
+
+impl Taken {
+    /// Whether `rect` covers a cell a standing region covers. On a row, the
+    /// last interval that starts at or before the right edge ends furthest.
+    /// Only that one can reach the left edge.
+    fn meets(&self, rect: CellRect) -> bool {
+        let (left, right) = (rect.top_left.col, rect.bottom_right.col);
+        rect.rows().into_iter().any(|row| {
+            self.rows.get(&row).is_some_and(|intervals| {
+                intervals
+                    .range(..=right)
+                    .next_back()
+                    .is_some_and(|(_, &end)| end >= left)
+            })
+        })
+    }
+
+    /// Records the cells of `rect` as covered.
+    fn take(&mut self, rect: CellRect) {
+        for row in rect.rows() {
+            self.rows
+                .entry(row)
+                .or_default()
+                .insert(rect.top_left.col, rect.bottom_right.col);
+        }
+    }
 }
 
 /// The Lamport time the next operation of this document will carry.

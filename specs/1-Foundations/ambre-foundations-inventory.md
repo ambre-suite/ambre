@@ -56,7 +56,7 @@
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 10 |  |
-| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 35 |  |
+| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 36 |  |
 | `server` | The one process every client talks to. | partial | 188 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 329 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 102 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 24 implemented, 24 partial, 2 design-only. 2519 contract rows, 18 loose.**
+**50 features: 24 implemented, 24 partial, 2 design-only. 2520 contract rows, 18 loose.**
