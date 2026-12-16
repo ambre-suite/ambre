@@ -311,3 +311,28 @@ fn transform_maps_vertices_to_screen() {
     let v = screen_vertex(lpoint(3.0, 4.0), t);
     assert_eq!(v, ambre_core::Point::new(Px::new(106.0), Px::new(58.0)));
 }
+
+/// `CANVAS-108`, audit `W480`: a path past its bounds never reaches the
+/// tessellator. So a coordinate that is not finite stops it. A screen box
+/// past the extent bound stops it, and more elements than the bound. A path
+/// of a board does reach it.
+#[test]
+fn a_path_past_its_bounds_is_never_tessellated() {
+    let line = |x: f64| {
+        let mut path = kurbo::BezPath::new();
+        path.move_to((0.0, 0.0));
+        path.line_to((x, 10.0));
+        path
+    };
+    let t = kurbo::Affine::IDENTITY;
+    assert!(super::drawable(&line(500.0), t));
+    assert!(!super::drawable(&line(f64::NAN), t));
+    assert!(!super::drawable(&line(1e30), t));
+    assert!(!super::drawable(&line(10.0), kurbo::Affine::scale(1e12)));
+    let mut long = kurbo::BezPath::new();
+    long.move_to((0.0, 0.0));
+    for at in 0..70_000 {
+        long.line_to((f64::from(at % 100), 1.0));
+    }
+    assert!(!super::drawable(&long, t));
+}

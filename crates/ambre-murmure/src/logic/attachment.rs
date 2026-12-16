@@ -49,17 +49,33 @@ pub(crate) fn write(
     Ok(())
 }
 
+/// The most attachments one message is read with. A peer writes the list,
+/// and each viewer fetches and decodes each picture of a row it shows
+/// (`MURMURE-875`, audit `W474`).
+pub(crate) const MESSAGE_MAX_ATTACHMENTS: Count<Attachments> = Count::<Attachments>::new(32);
+
+/// The attachments of one message.
+pub(crate) enum Attachments {}
+
+impl ambre_core::NarrowCount for Attachments {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("Attachments");
+}
+
 /// The attachments of one message, in the order they were written. An entry
-/// this build cannot read is skipped.
+/// this build cannot read is skipped, and the read stops at
+/// [`MESSAGE_MAX_ATTACHMENTS`].
 pub(crate) fn read(message: &Fields<MessageKey>) -> Vec<Attachment> {
     let Some(ValueOrContainer::Container(Container::List(list))) =
         message.get(MessageKey::Attachments)
     else {
         return Vec::new();
     };
-    let mut attachments = Vec::with_capacity(list.len());
+    let bound = usize::try_from(MESSAGE_MAX_ATTACHMENTS.get()).unwrap_or(usize::MAX);
+    let mut attachments = Vec::with_capacity(list.len().min(bound));
     list.for_each(|item| {
-        if let Some(entry) = schema::fields_of(item)
+        if attachments.len() < bound
+            && let Some(entry) = schema::fields_of(item)
             && let Some(attachment) = read_entry(&entry)
         {
             attachments.push(attachment);

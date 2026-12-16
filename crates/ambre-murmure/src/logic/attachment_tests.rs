@@ -296,3 +296,28 @@ fn a_delete_of_a_reply_names_the_files_no_other_own_message_carries() {
         "another author"
     );
 }
+
+/// `MURMURE-875`, audit `W474`: a message a peer wrote with more attachments
+/// than the bound is read with the first ones alone. Each viewer fetches and
+/// decodes no more pictures than the bound for one row.
+#[test]
+fn a_message_is_read_with_its_first_attachments_up_to_the_bound() {
+    let doc = loro::LoroDoc::new();
+    let message = crate::logic::document::schema::Fields::<
+        crate::logic::document::schema::MessageKey,
+    >::new(doc.get_map("message"));
+    let bound =
+        usize::try_from(crate::logic::attachment::MESSAGE_MAX_ATTACHMENTS.get()).expect("fits");
+    let files: Vec<Attachment> = (0..bound + 8).map(|_| file('a', "pic.png")).collect();
+    crate::logic::attachment::write(&message, &files).expect("the attachments");
+    doc.commit();
+    assert_eq!(crate::logic::attachment::read(&message).len(), bound);
+    let few: Vec<Attachment> = (0..3).map(|_| file('b', "pic.png")).collect();
+    let other =
+        crate::logic::document::schema::Fields::<crate::logic::document::schema::MessageKey>::new(
+            doc.get_map("other"),
+        );
+    crate::logic::attachment::write(&other, &few).expect("three attachments");
+    doc.commit();
+    assert_eq!(crate::logic::attachment::read(&other), few);
+}

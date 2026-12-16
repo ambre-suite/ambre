@@ -17,6 +17,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-128` | `INV` | An attachment MUST be sealed under the key of its channel. | this spec section 3; `ambre-spec-media.md` | `ambre_logic::channels::tests::a_file_uploads_and_downloads_under_the_channels_meta` -- the upload goes under the channel's meta document; `ambre_sync::media::tests::a_blob_opens_under_its_own_document_only` -- a blob sealed under one document key opens under no other | none | verified |
+| `MURMURE-875` | `INV` | A message MUST be read with at most the attachment bound of attachments, the first ones written. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_murmure::logic::attachment::tests::a_message_is_read_with_its_first_attachments_up_to_the_bound` -- a message eight past the bound, and one of three | none | verified |
 | `MURMURE-129` | `INV` | An attachment MUST NOT be addressed by a hash of its plaintext. | this spec section 3; `SYNC-050` | `ambre_sync::media::tests::an_upload_is_addressed_under_the_document_key` -- the same bytes in two documents get two addresses; `ambre_crypto::tests::a_media_address_needs_the_document_key` -- the address is never the bare hash of the bytes | none | verified |
 | `MURMURE-130` | `OBS` | An animated GIF MUST stay still when the user asks for reduced motion. | this spec section 3 | `ambre_murmure::ui::view::state::tests::under_reduced_motion_a_picture_never_asks_a_frame` -- no frame is due, and the frame loop never repaints for it; `ambre_murmure::ui::pictures::tests::reduced_motion_holds_the_first_frame` -- the first frame shows | none | verified |
 | `MURMURE-131` | `OBS` | An animated GIF off screen MUST NOT animate. | this spec section 3 | `ambre_murmure::ui::view::state::tests::a_picture_off_screen_is_not_asked` -- a picture scrolled off is neither painted nor fetched; `ambre_murmure::ui::paint::painter::tests::an_image_previews_in_a_box_that_keeps_its_height_and_plays` -- only a preview painted names a next frame | none | verified |
@@ -82,7 +83,7 @@ key.
 * **Boundary.** every attachment is sealed (`ZK-001`), a reply's under the key of its channel as
   a message's is. Its address is keyed by the document key, as every media address is
   (`SYNC-050`).
-* **Verification.** 22 `verified`, 1 `unimplemented`: the image of a link preview.
+* **Verification.** 23 `verified`, 1 `unimplemented`: the image of a link preview.
 
 ---
 

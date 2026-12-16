@@ -73,8 +73,15 @@ pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
                 found: format!("the integer {n}"),
             }
         }),
+        // A peer writes the register: the error names its kind, never a text
+        // of the peer's, since the client console logs it (audit `W447`).
         Ok(other) => Err(SchemaError::VersionUnreadable {
-            found: format!("{other:?}"),
+            found: match other {
+                LoroValue::String(text) => format!("a text of {} bytes", text.len()),
+                LoroValue::Binary(bytes) => format!("{} bytes", bytes.len()),
+                LoroValue::List(_) | LoroValue::Map(_) => "a list or a map".to_owned(),
+                other => format!("{other:?}"),
+            },
         }),
         Err(_) => Err(SchemaError::VersionUnreadable {
             found: "a container".to_owned(),

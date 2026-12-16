@@ -451,8 +451,12 @@ impl Walk<'_> {
         style: ElementStyle,
         node: &BoardItem,
     ) -> Result<Pos<ImportElement>, ImportError> {
-        self.limits
-            .check_element_count(Count::<Elements>::of(self.batch.commands.len()))?;
+        // A connector counts against the bound as an element does: a file of
+        // two shapes and a million links stays inside it (`TOILE-322`, audit
+        // `W466`).
+        self.limits.check_element_count(Count::<Elements>::of(
+            self.batch.commands.len() + self.batch.connectors.len(),
+        ))?;
         let slot = Pos::<ImportElement>::from_usize(self.batch.commands.len());
         self.batch.commands.push(ToileCommand::CreateElement {
             kind,
@@ -488,7 +492,13 @@ impl Walk<'_> {
                     .record(ToileConstruct::ConnectorLabel, Outcome::Dropped);
             }
             let end = |pos: Option<Pos<BoardNode>>| pos.and_then(|p| self.endpoints.get(&p));
-            let (Some(from), Some(to)) = (end(link.from), end(link.to)) else {
+            let full = self
+                .limits
+                .check_element_count(Count::<Elements>::of(
+                    self.batch.commands.len() + self.batch.connectors.len(),
+                ))
+                .is_err();
+            let (Some(from), Some(to), false) = (end(link.from), end(link.to), full) else {
                 self.batch
                     .report
                     .record(ToileConstruct::Connector, Outcome::Dropped);

@@ -38,6 +38,9 @@ pub enum MediaState {
 pub enum RequestOutcome {
     Fetch,
     CacheHit(MediaState),
+    /// As many fetches as the cache holds are in flight: nothing is fetched,
+    /// and the next request tries again (`TOILE-324`, audit `W471`).
+    Busy,
 }
 
 /// One cache slot: the lifecycle state plus, once `Ready`, the decoded pixels the
@@ -114,6 +117,19 @@ impl MediaCache {
             let state = entry.state;
             self.touch(hash);
             return RequestOutcome::CacheHit(state);
+        }
+        // A board names any count of hashes. A loading slot is never evicted,
+        // so the loads in flight stop at the capacity (`TOILE-324`).
+        let loading = self
+            .entries
+            .values()
+            .filter(|entry| entry.state == MediaState::Loading)
+            .count();
+        if self
+            .capacity
+            .is_exceeded_by(Count::<CachedBlobs>::of(loading + 1))
+        {
+            return RequestOutcome::Busy;
         }
         self.insert(
             hash.clone(),

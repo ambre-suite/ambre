@@ -32,6 +32,7 @@ own half: the board anchor, what the overlay paints, and the trail the receiver 
 | `TOILE-UI-014` | `OBS` | Every peer MUST be painted in their own colour, the same colour that peer carries in the other applications. | this spec section 4 | `ambre_toile::ui::presence::tests::two_peers_get_distinct_colours` -- two peers fill in two colours, the colour being `ambre_draw::peer_color` over the resolved id, which `PRESENCE-006` holds across applications | none | verified |
 | `TOILE-UI-216` | `OBS` | A peer's pointer MUST be painted as an arrow with a label chip beside it. | this spec section 4 | `ambre_toile::ui::presence::tests::cursor_draws_arrow_and_label_chip` -- the filled arrow, the chip and the one glyph run | none | verified |
 | `TOILE-UI-078` | `OBS` | A selection ghost MUST outline only the elements the board paints this frame. | this spec section 4 | `ambre_toile::ui::presence::tests::selection_ghosts_outline_visible_elements_only` -- one outline for a selection of two, one of which is culled out | none | verified |
+| `TOILE-320` | `OBS` | A frame MUST draw at most the ghost bound of selection ghosts for one peer, whatever selection the peer sends. | this spec section 3; `TOILE-UI-078` | `ambre_toile::ui::presence::tests::a_long_selection_draws_its_ghosts_up_to_the_bound` -- a selection ten past the bound over as many painted elements draws the bound | none | verified |
 | `TOILE-UI-217` | `OBS` | A peer's stroke MUST be painted while it is still in flight, before it commits. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::presence::tests::live_stroke_draws_a_polyline` -- the one polyline. Nothing asserts it disappears when the stroke commits, which is beyond what the rule claims, and no tool streams one anyway (`TOILE-UI-073`) | none | verified |
 | `TOILE-UI-077` | `OBS` | A laser trail MUST fade to nothing once the peer stops moving the highlighter. | this spec section 4 | `ambre_toile::ui::presence::tests::a_still_highlighter_fades_out` -- it paints one trail at its own clock and again a fade later, and reads no segment at all the second time | none | verified |
 | `TOILE-UI-218` | `OBS` | A board with no peer on it MUST paint no overlay at all. | this spec section 4 | `ambre_toile::ui::presence::tests::empty_paints_nothing_and_is_empty` -- the empty draw log, and the pass leaves no transform behind | none | verified |
@@ -72,7 +73,7 @@ own half: the board anchor, what the overlay paints, and the trail the receiver 
 * **Boundary.** every presence sample leaves the client, sealed by `ZK-005`: the relay reads
   `document_id`, `pub_key` and `counter` alone. `ambre-sync` resolves the author first, so no peer
   paints a cursor under another name (`SYNC-014`).
-* **Verification.** 30 `verified`. What holds is the round trip: a sample leaves on every gesture
+* **Verification.** 31 `verified`. What holds is the round trip: a sample leaves on every gesture
   and on a heartbeat, carrying the cursor, the selection and the stroke. A peer who leaves goes, and
   a ghost carries its session's name. The board view holds the screen side: the pass order, the
   second board, and an arriving sample that moves nothing.

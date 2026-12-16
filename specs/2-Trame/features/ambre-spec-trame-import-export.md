@@ -69,6 +69,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-026` | `FRAME` | A CSV export MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group12::a_csv_export_writes_nothing` | none | verified |
 | `TRAME-IO-041` | `FAIL` | An export with nothing to write MUST say so, and MUST NOT answer with silence. | this spec section 3; section 6 | `ambre_trame::logic::tests::group7::export_with_nothing_to_write_says_so` | none | verified |
 | `TRAME-IO-105` | `POST` | A CSV export MUST write a field a desktop spreadsheet would read as a formula behind a leading apostrophe. | this spec section 3 | `ambre_trame::logic::interop::tests::a_field_that_opens_a_formula_takes_an_apostrophe` -- each opening on `=`, `@`, a tab, a carriage return or a sign before a call takes it, and a signed number as a format writes it does not; `ambre_trame::logic::tests::group6::a_csv_export_writes_no_field_a_desktop_spreadsheet_runs` -- through the export of a sheet | none | verified |
+| `TRAME-IO-107` | `FAIL` | Given a rectangle past the export cell bound, a CSV export MUST be refused as past a bound, before it builds a field. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_trame::logic::tests::group6::a_csv_export_past_the_cell_bound_is_refused` -- a rectangle of a hundred thousand rows by a thousand columns | none | verified |
 
 ### 1.4 Save the document as a file
 
@@ -146,7 +147,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 78 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 79 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the

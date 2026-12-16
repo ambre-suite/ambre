@@ -199,12 +199,16 @@ impl ProseState {
     fn gone(&self, reported: Vec<TreeID>) -> Vec<TreeID> {
         let tree = document::blocks(&self.doc);
         let mut out = Vec::new();
+        // A set marks each block met. A hidden subtree of n blocks a peer
+        // wrote cost n squared through a scan of the list (audit
+        // `W456`).
+        let mut met: ambre_core::hash::HashSet<TreeID> = ambre_core::hash::HashSet::default();
         let mut stack: Vec<TreeID> = reported
             .into_iter()
             .filter(|id| document::node_of(&tree, id).is_none())
             .collect();
         while let Some(id) = stack.pop() {
-            if out.contains(&id) {
+            if !met.insert(id) {
                 continue;
             }
             out.push(id);
