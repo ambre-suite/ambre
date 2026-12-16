@@ -256,7 +256,7 @@ pub async fn oidc_callback(
     let claims = oidc::exchange_code(provider_state, &req.code, &stored_state).await?;
 
     let oidc_subject = claims.subject().clone();
-    let email = proven_address(claims.email().map(|e| e.as_str()), claims.email_verified())?;
+    let email = proven_address(claims.email(), claims.email_verified())?;
     let display_name = provider_display_name(
         claims.name().and_then(|l| l.get(None)).map(|s| s.as_str()),
         claims
@@ -324,10 +324,10 @@ pub(crate) async fn tell_reclaims(state: &AppState, reclaims: &[db::ReclaimNotic
 /// address is refused too. An empty address would sign in one person, and
 /// break the unique index for the next (`SRV-408`, audit `W615`).
 fn proven_address(
-    email: Option<&str>,
+    email: Option<&openidconnect::EndUserEmail>,
     verified: Option<bool>,
 ) -> Result<ambre_core::Email, AppError> {
-    match (email.map(str::trim), verified) {
+    match (email.map(|e| e.as_str().trim()), verified) {
         (Some(address), Some(true)) if !address.is_empty() => {
             Ok(ambre_core::Email::new(address.to_owned()))
         }
@@ -361,12 +361,14 @@ mod tests {
     /// unproven one is refused, and a proven one is kept.
     #[test]
     fn a_sign_in_takes_a_proven_address_alone() {
+        let address = |text: &str| openidconnect::EndUserEmail::new(text.to_owned());
+        let (blank, ada) = (address("  "), address("ada@example.com"));
         for (email, verified) in [
             (None, Some(true)),
             (None, None),
-            (Some("  "), Some(true)),
-            (Some("ada@example.com"), None),
-            (Some("ada@example.com"), Some(false)),
+            (Some(&blank), Some(true)),
+            (Some(&ada), None),
+            (Some(&ada), Some(false)),
         ] {
             assert!(
                 matches!(
@@ -377,9 +379,7 @@ mod tests {
             );
         }
         assert_eq!(
-            proven_address(Some("ada@example.com"), Some(true))
-                .unwrap()
-                .as_str(),
+            proven_address(Some(&ada), Some(true)).unwrap().as_str(),
             "ada@example.com"
         );
     }

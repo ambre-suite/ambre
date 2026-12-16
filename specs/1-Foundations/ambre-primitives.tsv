@@ -2103,6 +2103,7 @@ ambre-server | src/payload.rs | crate::payload | StoredPayload::len() | ret | us
 ambre-server | src/payload.rs | crate::payload | StoredPayload::new(bytes) | param | Vec<u8>	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken.0 | field | String	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
@@ -2137,6 +2138,7 @@ ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | try_acquir
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | ACQUIRE_LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_callback(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_login(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
+ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim, as the identity token of openidconnect gives it
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_client(word) | param | &str	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(given_name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text

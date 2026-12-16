@@ -10,6 +10,9 @@ use super::*;
 pub struct LeaseTerms {
     /// Since the close and since the latest delta, before any lease.
     pub grace: std::time::Duration,
+    /// Since the close, past which no delta holds the grace open
+    /// (`SRV-412`, audit `W642`).
+    pub ceiling: std::time::Duration,
     /// How long a granted lease lasts.
     pub lease: std::time::Duration,
     /// The wait answered while a delta still waits to be flushed.
@@ -34,7 +37,8 @@ pub enum FinalizeLease {
 /// (`SRV-113`), in one transaction that locks its row.
 ///
 /// A segment not yet locked waits out the grace period since its close and
-/// since its latest delta (`SRV-199`). Then `lock` locks it in the store and
+/// since its latest delta (`SRV-199`). It waits no longer than the ceiling
+/// since its close, so one writer cannot hold it open (`SRV-412`). Then `lock` locks it in the store and
 /// answers the last delta number it holds, or `None` while a delta still
 /// waits to be flushed. The register then records the lock and its horizon
 /// for good (`SRV-114`). The horizon is the larger of that number and the
@@ -54,10 +58,12 @@ pub async fn take_finalize_lease(
     let mut tx = pool.begin().await?;
     let row: Option<LeaseRow> = sqlx::query_as(
         "SELECT d.state, d.horizon, d.final_snapshot, \
-           CEIL(EXTRACT(EPOCH FROM GREATEST(COALESCE(d.closed_at, now()), \
+           CEIL(EXTRACT(EPOCH FROM LEAST(GREATEST(COALESCE(d.closed_at, now()), \
              COALESCE((SELECT max(u.created_at) FROM updates u \
                        WHERE u.document_id = d.document_id), '-infinity')) \
-             + make_interval(secs => $3) - now()) * 1000)::BIGINT AS grace_left_ms, \
+             + make_interval(secs => $3), \
+             COALESCE(d.closed_at, now()) + make_interval(secs => $4)) \
+             - now()) * 1000)::BIGINT AS grace_left_ms, \
            CEIL(EXTRACT(EPOCH FROM d.lease_until - now()) * 1000)::BIGINT AS lease_left_ms \
          FROM channel_documents d WHERE d.document_id = $1 AND d.channel_id = $2 \
          FOR UPDATE OF d",
@@ -65,6 +71,7 @@ pub async fn take_finalize_lease(
     .bind(document)
     .bind(id_to_uuid(*channel_id))
     .bind(terms.grace.as_secs_f64())
+    .bind(terms.ceiling.as_secs_f64())
     .fetch_optional(&mut *tx)
     .await?;
     let Some(LeaseRow {

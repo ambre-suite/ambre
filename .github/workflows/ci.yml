@@ -635,9 +635,40 @@ jobs:
   # 14 min of tests each: the media tests of Murmure, the rest of Murmure,
   # the document applications (Prose, Toile, Trame, the settings and the
   # local store), and every other test.
+  #
+  # The browser lanes of a branch never hold the runners `main` needs. A pull
+  # request whose head `main` already holds builds no browser lane: the push
+  # of `main` builds that commit (`on-main`). Each lane of a branch or a pull
+  # request runs one job at a time across every branch, in a group of its
+  # own. A job of `main` takes a group of its commit, so it waits behind none.
   # ---------------------------------------------------------------------------
+  on-main:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      held: ${{ steps.ancestry.outputs.held }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read whether main holds the head of the pull request
+        id: ancestry
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git merge-base --is-ancestor "$HEAD" origin/main; then held=true; else held=false; fi
+          echo "held=$held" >> "$GITHUB_OUTPUT"
+
   test-browser:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    needs: [on-main]
+    if: >-
+      always() && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+      && needs.on-main.outputs.held != 'true'
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && format('browser-main-{0}-{1}-{2}', github.sha, matrix.engine, matrix.part) || format('browser-branch-{0}-{1}', matrix.engine, matrix.part) }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
