@@ -3,6 +3,7 @@
 //! tree refuses to the nearest parent that takes it (`PROSE-IO-026`). It
 //! reads no document and writes none (`PROSE-IO-055`).
 
+use super::styles::ImportStyles;
 use super::walk::image_align;
 use crate::logic::document;
 use crate::logic::document::mark::MarkRoot;
@@ -48,6 +49,8 @@ pub(in crate::logic) enum ImportOp {
         runs: Vec<MarkedRun>,
         /// The tab stops the block carries (`PROSE-FEAT-353`).
         tabs: Vec<crate::message::TabStop>,
+        /// The named style the block carries (`PROSE-FEAT-020`).
+        style: Option<crate::message::StyleId>,
     },
     Table {
         parent: Parent,
@@ -134,20 +137,26 @@ impl ImportIds {
 pub(in crate::logic) fn build(
     ir: &ProseIr,
     ids: Option<&ImportIds>,
+    styles: &ImportStyles,
     warnings: &mut Warnings,
 ) -> Vec<ImportOp> {
     let mut ops = Vec::new();
-    let mut builder = Builder { ids, warnings };
+    let mut builder = Builder {
+        ids,
+        styles,
+        warnings,
+    };
     for block in &ir.blocks {
         builder.place(&mut ops, block, &[Parent::Root]);
     }
     ops
 }
 
-/// What the builder reads beside the form: the minted ids, and where it
-/// reports.
+/// What the builder reads beside the form: the minted ids, the styles the
+/// document will hold, and where it reports.
 struct Builder<'a, 'w> {
     ids: Option<&'a ImportIds>,
+    styles: &'a ImportStyles,
     warnings: &'w mut Warnings,
 }
 
@@ -175,7 +184,7 @@ impl Builder<'_, '_> {
         };
         match block {
             IrBlock::Paragraph {
-                style: _,
+                style,
                 styled,
                 runs,
                 tabs,
@@ -187,17 +196,25 @@ impl Builder<'_, '_> {
                         .unsupported(crate::message::UnsupportedFeature::ParagraphFormatting);
                 }
                 let index = self.push(ops, parent, BlockInit::Paragraph, runs);
-                if let Some(ImportOp::Block { tabs: held, .. }) = ops.get_mut(index.to_usize()) {
+                let named = self.styles.paragraph(style.as_ref());
+                if let Some(ImportOp::Block {
+                    tabs: held,
+                    style: carried,
+                    ..
+                }) = ops.get_mut(index.to_usize())
+                {
                     held.clone_from(tabs);
+                    *carried = named;
                 }
             }
-            IrBlock::Heading {
-                style: _,
-                level,
-                runs,
-            } => {
+            IrBlock::Heading { style, level, runs } => {
                 let level = level.clamped();
-                self.push(ops, parent, BlockInit::Heading { level }, runs);
+                let index = self.push(ops, parent, BlockInit::Heading { level }, runs);
+                let named = self.styles.paragraph(style.as_ref());
+                if let Some(ImportOp::Block { style: carried, .. }) = ops.get_mut(index.to_usize())
+                {
+                    *carried = named;
+                }
             }
             IrBlock::CodeBlock { lang, text } => {
                 let init = BlockInit::CodeBlock { lang: lang.clone() };
@@ -284,6 +301,7 @@ impl Builder<'_, '_> {
             init,
             runs,
             tabs: Vec::new(),
+            style: None,
         });
         index
     }
@@ -294,6 +312,17 @@ impl Builder<'_, '_> {
     /// kept.
     fn marked_of(&mut self, run: &IrRun) -> MarkedRun {
         let mut marked = marked_of(run);
+        // A run under a character style of the file names it. It sheds each
+        // mark the style sets to the same value, so an edit of the style
+        // reaches it (`PROSE-IO-138`).
+        if let Some(style) = self.styles.character(run.style.as_ref()) {
+            marked
+                .marks
+                .retain(|(key, value)| !self.styles.sets(&style, key, value));
+            marked
+                .marks
+                .push((MarkRoot::CharStyle.key(), LoroValue::from(style.as_str())));
+        }
         // A look value the paste check refuses is a look lost, and named.
         if run.styled == OwnStyle::Styled || look_refused(&run.look) {
             self.warnings
@@ -411,7 +440,7 @@ fn list_style(style: IrListStyle) -> ListStyle {
 
 /// The marks a run of the form writes: the formatting it carries, and the
 /// link. An anchor a reader cannot carry is never written.
-fn marked_of(run: &IrRun) -> MarkedRun {
+pub(super) fn marked_of(run: &IrRun) -> MarkedRun {
     let mut marks = Vec::new();
     let flags = [
         (run.bold.as_bool(), MarkRoot::Bold),

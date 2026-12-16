@@ -4148,6 +4148,7 @@ ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret 
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
+ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
 ambre-sync | src/converter.rs | crate::converter | digest_hex() | ret | Option<&'static str>	foreign-api	the hex digest the build script wrote, which FixedBytes::from_hex parses
 ambre-sync | build.rs | crate | FAMILIES | const | [&str;8]	generic	the name of each ConverterFamily as its digest file spells it
 ambre-pptx | src/error.rs | crate::error | PptxError::Xml.0 | field | String	free-text	foreign error message
@@ -4777,6 +4778,7 @@ ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_writ
 ambre-convert | src/request.rs | crate::request | Conversion::ReadHtmlDocument.html | field | String	free-text	the HTML an imported file holds
 ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::build | look_refused() | ret | bool	generic	whether the paste check refuses a look value a run carries, a fact the report names
 ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | read_look() | ret | bool	generic	whether a stored look mark read into the form, a fact that selects no mode
+ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | named_style() | ret | Option<ambre_core::Redacted<String>>	foreign-api	the style id the form carries for a file to name back
 ambre-prose-form | src/run.rs | crate::run | IrLook::is_plain() | ret | bool	generic	predicate
 ambre-prose-form | src/run.rs | crate::run | IrRun::carries_look() | ret | bool	generic	predicate
 ambre-prose-form | src/run.rs | crate::run | IrRun.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the character style id a file spells for the run, kept so the writer names it back
@@ -5456,6 +5458,11 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(tex
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::paragraph(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::sets() | ret | bool	generic	a predicate over the value
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | built_in_of(id) | param | &str	foreign-api	the style id Word gives a style, around its parse into a built-in
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
 ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
