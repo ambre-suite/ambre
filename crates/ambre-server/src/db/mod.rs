@@ -55,7 +55,7 @@ pub use channels::{
     NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,
     get_channel, held_thread, list_channel_documents, list_member_channels, list_member_spaces,
     list_space_public_channels, list_thread_erasures, member_role, record_lock,
-    record_thread_erasure, register_amendments, register_channel, register_space, register_thread,
+    record_thread_erasures, register_amendments, register_channel, register_space, register_thread,
     retired_unlocked_segments, segment_locked, space_members,
 };
 use channels::{decode_kind, insert_channel_document};

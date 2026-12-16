@@ -4487,40 +4487,23 @@ fn a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest() {
     assert_ne!(other, amendments, "the replay goes to new amendments");
 }
 
-/// Amendments the relay reports gone settle as a marked fold. `meta`
-/// marks them and the document closes. The edit it never sequenced is
-/// written again at the next tick. A gone document no channel holds as
-/// amendments changes nothing (the Murmure segments spec).
+/// Amendments the relay reports gone prove no fold. The segment this copy
+/// holds names none of them, so `meta` marks nothing and the document
+/// stays open. A gone document no channel holds as amendments changes
+/// nothing either. The mark of the member who confirmed the fold settles
+/// them (`a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest`).
 #[test]
-fn amendments_reported_gone_settle_as_a_marked_fold() {
+fn amendments_reported_gone_with_no_fold_proof_mark_nothing() {
     let (mut state, _ui, sync) = harness();
     let (channel_id, segment, _, amendments) = amended_channel(&mut state, &sync);
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: Id::<Document>::mint(),
-    });
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: segment.document_id(),
-    });
+    for document_id in [Id::<Document>::mint(), segment.document_id(), amendments] {
+        state.handle_logic_event(LogicEvent::DocumentGone { document_id });
+    }
     assert!(drain(&sync).is_empty(), "nothing to settle");
-
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: amendments,
-    });
-    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
-    let sent = drain(&sync);
-    assert!(sent.iter().any(|c| matches!(c,
-        SyncCommand::SendUpdate { document_id, .. } if *document_id == meta)));
-    assert!(sent.iter().any(|c| matches!(c,
-        SyncCommand::CloseDocument { document_id } if *document_id == amendments)));
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: amendments,
-    });
-    assert!(drain(&sync).is_empty(), "settled once");
-
-    command(&mut state, channel_id, MurmureCommand::Tick { now: at(3) });
-    let [(again, other)] = created_amendments(&sync).try_into().expect("a replay");
-    assert_eq!(again, segment);
-    assert_ne!(other, amendments, "the replay goes to new amendments");
+    assert!(
+        state.rt().channels()[&channel_id].holds(amendments),
+        "the amendments stay held"
+    );
 }
 
 /// An edit the lock refused is replayed as an amendment at the
