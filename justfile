@@ -1049,7 +1049,9 @@ services-down:
 selfhost := 'docker compose -f deploy/compose/compose.yml --env-file target/selfhost/.env -p ambre-selfhost-test'
 
 # Build and start the self-hosted stack under test, then wait for its page and its relay.
-# The served client must hold the link key of the `.env` in its slot (`SRV-369`).
+# The served client must hold the link key of the `.env` in its slot (`SRV-369`),
+# and the store must answer under `store.localhost` alone (`SRV-392`). TURN must
+# refuse each private peer and grant the media address of the SFU (`SRV-396`).
 # Each run drops the stack left by an earlier one with its volumes, then writes
 # fresh secrets: CI restores `target/` from its cache, and an `.env` kept from an
 # older `setup.sh` lacks the secrets added since.
@@ -1061,6 +1063,8 @@ selfhost-up:
     {{selfhost}} up -d --build
     python3 scripts/selfhost_wait.py "{{selfhost}}"
     THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost
+    python3 scripts/store_origin.py served https://localhost https://store.localhost
+    python3 scripts/host_reach.py probe 127.0.0.1:3478 "$(sed -n 's/^TURN_SECRET=//p' target/selfhost/.env)" 127.0.0.1
 
 # Every browser reaches the stack from the loopback, and the relay admits 10 sockets a
 # minute from one address. So each test runs alone, a minute after the one before it.
@@ -1116,6 +1120,7 @@ chart-test:
     curl -skf -o /dev/null https://localhost/api/auth/config
     python3 scripts/chart.py probe kubectl $kube
     python3 scripts/chart.py link-key served https://localhost kubectl $kube
+    python3 scripts/store_origin.py served https://localhost https://store.localhost
     node=$(kubectl $kube get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
     for t in prose::tests::the_self_hosted_stack_serves_two_members_one_document murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp; do sleep 61; BELT_CHROME_ARGS=--ignore-certificate-errors SELFHOST_ORIGIN=https://localhost SELFHOST_MEDIA_HOST="$node" cargo test -p ambre-belt -- --ignored --exact "$t"; done
     python3 scripts/chart.py link-key refuse kubectl $kube
@@ -1158,6 +1163,18 @@ image-provenance:
 # (`scripts/link_key.py`).
 link-key:
     python3 scripts/link_key.py lint
+
+# The object store of the compose stack answers under an origin of its own,
+# and each of its answers is bytes to save (`SRV-392`, `SRV-393`). The chart
+# holds the same rules in `just chart-check`.
+store-origin:
+    python3 scripts/store_origin.py lint
+
+# The TURN server of the compose stack refuses every private, loopback and
+# mapped peer, and no web server keeps the admin interface of Caddy
+# (`SRV-396`, `SRV-397`).
+host-reach:
+    python3 scripts/host_reach.py lint
 
 # The dev container (`.devcontainer/README.md`): the toolchain, the relay and
 # the client in one container, PostgreSQL, Redis and Garage beside it from the

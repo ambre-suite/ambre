@@ -51,7 +51,7 @@ services:
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?run setup.sh first}
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?run setup.sh first}
-    # The S3 API on the loopback of the host alone, for Caddy's `/s3/`.
+    # The S3 API on the loopback of the host alone, for the store site of Caddy.
     ports:
       - "127.0.0.1:3900:3900"
     volumes:
@@ -96,7 +96,10 @@ services:
       DATABASE_URL: postgres://ambre:${POSTGRES_PASSWORD}@postgres:5432/ambre
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       S3_ENDPOINT: http://garage:3900
-      S3_PUBLIC_ENDPOINT: https://${AMBRE_DOMAIN:?run setup.sh first}/s3
+      # The store answers under an origin of its own, never the page's
+      # (`SRV-392`). An `.env` written before it lacks the name: add one, as
+      # `store.` before the domain, with its DNS record.
+      S3_PUBLIC_ENDPOINT: https://${AMBRE_STORE_DOMAIN:?add AMBRE_STORE_DOMAIN to .env, as store.<domain>}
       S3_BUCKET: ambre
       S3_ENV_PREFIX: ambre
       AWS_REGION: us-east-1
@@ -114,7 +117,7 @@ services:
       # it lacks the token: add one, as `openssl rand -hex 32` draws it.
       METRICS_TOKEN: ${METRICS_TOKEN:?add METRICS_TOKEN to .env, from openssl rand -hex 32}
       CALL_SFU_URL: wss://${AMBRE_DOMAIN}/sfu/call
-      CORS_ALLOWED_ORIGINS: https://${AMBRE_DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${AMBRE_DOMAIN:?run setup.sh first}
       # Caddy is the one proxy in front of the relay (`SRV-285`).
       TRUST_PROXY_HEADERS: "1"
       OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
@@ -155,9 +158,12 @@ services:
       SFU_TURN_SECRET: ${TURN_SECRET:?run setup.sh first}
 
   # TURN over TCP, behind the front, for a network that opens TCP 443 alone
-  # (`CALL-042`). It relays to the media address of the SFU.
+  # (`CALL-042`). It relays UDP to the media address of the SFU, and to no
+  # private, loopback or mapped address (`SRV-396`). A release before 4.13.0
+  # passes an IPv4-mapped IPv6 peer through its loopback refusal
+  # (CVE-2026-27624, CVE-2026-53450).
   coturn:
-    image: coturn/coturn:4.7.0-alpine@sha256:2a0c41042b02c6daa33f35ce3781da20fe0d08da6cf2746c8ae62a890802cc36
+    image: coturn/coturn:4.19.2-alpine@sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01
     restart: unless-stopped
     network_mode: host
     command:
@@ -175,6 +181,23 @@ services:
       - --realm=${AMBRE_DOMAIN}
       - --min-port=49160
       - --max-port=49999
+      - --no-tcp-relay
+      - --allowed-peer-ip=${AMBRE_PUBLIC_IP}
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=224.0.0.0-255.255.255.255
+      - --denied-peer-ip=::-::1
+      - --denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+      - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --log-file=stdout
       - ${TURN_LOOPBACK_PEERS:---fingerprint}
 
@@ -222,6 +245,7 @@ services:
     network_mode: host
     environment:
       AMBRE_DOMAIN: ${AMBRE_DOMAIN}
+      AMBRE_STORE_DOMAIN: ${AMBRE_STORE_DOMAIN:?add AMBRE_STORE_DOMAIN to .env, as store.<domain>}
       AMBRE_TLS: ${AMBRE_TLS:?run setup.sh first}
     volumes:
       - webfiles:/srv/ambre:ro

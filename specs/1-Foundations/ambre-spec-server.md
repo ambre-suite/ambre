@@ -70,6 +70,11 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-371` | `INV` | The headers file of a client build MUST serve the wasm of the Sync worker under `Cache-Control: no-cache`, and no other file under a `Cache-Control` rule. | this spec section 3, the link key of an install; `SRV-365`, `SRV-372`; `ambre-spec-zero-knowledge.md`, `ZK-059` | ci-gate -- the `Headers` tests of `scripts/test_trunk_post_build.py` read the `_headers` the release hook writes, and find the rule on that wasm alone. `deploy/compose/caddy_headers.py` turns the same file into the directives of the web image | none | verified |
 | `SRV-372` | `INV` | The patch of the link key MUST write no byte into a tree whose headers file does not serve the patched file under `Cache-Control: no-cache`. | this spec section 3, the link key of an install; `SRV-366`, `SRV-371` | ci-gate -- the `Patch` tests of `scripts/test_link_key.py` hand `scripts/link_key.py patch` a tree with no headers file, with no rule for that file, with the rule on another file and with a rule that keeps the file, and find each tree unchanged. A tree whose headers the release hook wrote passes | none | verified |
 | `SRV-373` | `INV` | The web server of an install MUST answer the wasm of the Sync worker with `Cache-Control: no-cache` and an `ETag`. | this spec section 3, the link key of an install; `SRV-371`; `SRV-365`, `SRV-369` | ci-gate -- `scripts/link_key.py served`, run by `just selfhost-up` in the CI `selfhost` job, and `scripts/chart.py link-key served`, run by `just chart-test`, fail an answer with no such rule or no `ETag`. The `Served` tests of `scripts/test_link_key.py` hand the fetch each missing header | none | verified |
+| `SRV-392` | `INV` | The web server of an install MUST NOT forward a request under the origin of the page to the object store. | README pillar "Security"; this spec section 3, the origin of the object store; `ambre-spec-object-store.md`, `SRV-265`, `SRV-394` | ci-gate -- `scripts/store_origin.py lint`, run by `just store-origin` in the CI `lint` job, fails a compose web server whose page site forwards to the S3 port, that has no store site, or whose relay presigns under another endpoint; ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, holds the web server of each render to the same rules and fails each render of `STORE_REFUSALS`, which names the page for the store; ci-gate -- `scripts/store_origin.py served`, run by `just selfhost-up` and `just chart-test` in the CI `selfhost` job, finds the page origin answering a path of the store with its page. The tests of `scripts/test_store_origin.py` plant each fault | none | verified |
+| `SRV-393` | `INV` | Each answer of the store site of an install MUST carry `Content-Type: application/octet-stream`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and a content policy that sandboxes it. | this spec section 3, the origin of the object store; `SRV-392` | ci-gate -- `scripts/store_origin.py lint` and `scripts/chart.py`, as `SRV-392` runs them, fail a store site that sets one of the four headers before the store answers or not at all; ci-gate -- `scripts/store_origin.py served`, run by `just selfhost-up` and `just chart-test`, reads the four headers on an answer of the store. The tests of `scripts/test_store_origin.py` plant each missing header | none | verified |
+| `SRV-395` | `INV` | The store site of an install MUST admit the origin of the page alone. | this spec section 3, the origin of the object store; `SRV-392` | ci-gate -- `scripts/store_origin.py lint` and `scripts/chart.py`, as `SRV-392` runs them, fail a store site that admits another origin, or none; ci-gate -- `scripts/store_origin.py served`, run by `just selfhost-up` and `just chart-test`, reads the admitted origin on an answer of the store and sends a preflight from the page. The `Served` tests of `scripts/test_store_origin.py` plant a refused preflight | none | verified |
+| `SRV-396` | `INV` | The TURN server of the compose stack MUST NOT grant a permission toward a private, loopback, reserved or IPv4-mapped peer. | README pillar "Security"; this spec section 3, TURN relays to the SFU alone; `ambre-spec-call-media.md`, `CALL-042` | ci-gate -- `scripts/host_reach.py lint`, run by `just host-reach` in the CI `lint` job, fails a coturn that relays over TCP, leaves out a range of `DENIED`, admits a peer other than the public address, or runs a release before 4.13.0; ci-gate -- `scripts/host_reach.py probe`, run by `just selfhost-up` in the CI `selfhost` job, allocates a relay on the running coturn and finds each peer of `PROBED` refused and the media address of the SFU granted. The `Coturn` and `Probe` tests of `scripts/test_host_reach.py` plant each fault | none | verified |
+| `SRV-397` | `INV` | The web server of an install MUST NOT keep the admin interface of Caddy. | README pillar "Security"; this spec section 3, no web server keeps the admin interface of Caddy | ci-gate -- `scripts/host_reach.py lint`, run by `just host-reach` in the CI `lint` job, fails a compose Caddyfile or a chart web server whose global options lack `admin off`. The `Admin` tests of `scripts/test_host_reach.py` plant the line in a site and leave out the global options | none | verified |
 | `SRV-354` | `INV` | A release MUST push, beside each image it publishes, a signed provenance attestation of the digest of that image. | this spec section 3; `SRV-308` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, reads each workflow of `.github/workflows/`. It refuses a job that pushes an image with no `actions/attest-build-provenance` step on the digest of that push, an attestation kept off the registry, an attestation action pinned by no commit, and a push outside `docker/build-push-action`. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-355` | `INV` | A job of a workflow that pushes no image MUST NOT hold the right to sign an attestation. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a workflow that grants `id-token` or `attestations` write to every job, a job that holds either and pushes no image, and a job that pushes an image without both. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-356` | `INV` | The chart test of a release MUST verify the provenance of each image by its digest, against the commit and the workflow of the release, before it pulls any image. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a release with no job that runs `just chart-test-release`, a chart pushed before that job, a step of it that loads an image, and a recipe that loads or pulls an image before `scripts/image_provenance.py pull`. The tests of `scripts/test_image_provenance.py` plant each one, and hold that one refusal pulls no image and that a tag with no digest fails before any call | none | verified |
@@ -260,7 +265,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 163 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 168 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -631,6 +636,19 @@ The compose stack does the same in two one-shot services. `web-files` copies the
 volume, and `link-key` patches it with the `THREAD_LINK_KEY` of the `.env`. The web server starts
 once `link-key` succeeds, and serves that volume (`SRV-369`).
 
+**The object store answers under an origin of its own** (`SRV-392`). A presigned link names the
+public endpoint of the store. A page that a writer put under the origin of the page would run
+there, with the keys of the client in reach (audit `W601`). So the store site is
+`store.` before the domain by default, with its own certificate and its own DNS record. The compose
+`.env` names it `AMBRE_STORE_DOMAIN`, and the chart `storeDomain`. The chart refuses a store under
+the name of the page, its own or an outside one.
+
+Each answer of the store site is bytes to save, never a page or a script (`SRV-393`). Caddy sets
+the four headers after the store answers, so no header the store keeps reaches the browser. The
+upload link signs the content type of sealed bytes too (`ambre-spec-object-store.md`, `SRV-394`).
+The store keeps no CORS rule: Caddy answers the preflight, and admits the origin of the page alone
+(`SRV-395`).
+
 **A rotated key reaches the browser at the next load.** A new key is a new patch and a restart.
 The file names stay those of the release, so a reader checks each file against the manifest by its
 name (`ZK-059`). The headers file of the build therefore serves the wasm of the Sync worker under
@@ -665,6 +683,18 @@ release, and kind imports that archive (`SRV-376`).
 TCP needs that port on networks that open nothing else (`CALL-042`). The compose file puts one TLS
 front before both, and the front routes each connection by its server name. A second address for
 TURN is rare on a self-hosted server.
+
+**TURN relays to the SFU alone** (`SRV-396`). coturn runs on the network of the host. A peer of
+the caller's choice then reaches the relay off its proxy, the stores and the metadata service of a
+cloud (audit `W602`). The compose file therefore refuses TCP relays and every private, loopback,
+reserved and mapped range, and admits the public address of the host alone. A coturn before 4.13.0
+passes an IPv4-mapped IPv6 peer through that refusal (CVE-2026-27624, CVE-2026-53450), so the pin
+names a later release.
+
+**No web server keeps the admin interface of Caddy** (`SRV-397`). By default, Caddy loads any
+configuration that a local process posts to `localhost:2019` (audit `W611`). Each process of the
+host, the SFU and coturn included, could then serve another client. Both Caddyfiles set
+`admin off`, and a new configuration needs a restart.
 
 **A deployment names its own credentials** (`SRV-256`). The local stack of `docker-compose.yml`
 has a database password and an object store key that guard nothing. The relay falls back to them
@@ -781,6 +811,7 @@ threads appear: `meta` and amendments carry no message a member reads.
 | The web pod compares its link key in an init container | a value of the chart that turns the comparison off | a self-hoster who meets the refusal sets the value, and the client then names no thread with no word of why. A dev build carries the key it pins, so the stack under test needs no exception |
 | A probe pod of the chart test tries each refused port | a `helm test` hook of the chart | the hook ships with every release, and runs a pod in each deployment. The probe belongs to the test cluster alone |
 | The scrape answers no token, on the loopback by default | a bearer token on a public port | a token is one more secret to rotate, for figures that name no one. The loopback, or a private network the operator names, keeps the scrape off the internet |
+| The object store answers under a name of its own | the store under `/s3/` of the page origin, with forced headers | one header the proxy forgets, on one route, runs a member's upload in the origin of the client. A second origin needs a DNS record and a certificate, and makes that mistake harmless (audit `W601`) |
 | The page carries its content policy in a meta its build writes | a header of the server that serves the page | the deployment's server is outside the repository, so no test reads its header, and the digest of each inline script changes with each build. The build writes the headers a meta cannot carry into `_headers`: the policy of a worker, and a refusal to be framed (`SRV-281`, `SRV-282`) |
 | The headers file names each worker script by its exact path | a pattern such as `/ambre-*.js` | a pattern reaches a file that is no worker script, and the hook knows each hashed name when it writes the file |
 | An inline script is admitted by its digest | a nonce, or `unsafe-inline` | a nonce needs a server that writes a fresh one into each answer, and the page is a static file. `unsafe-inline` admits the injected script the policy exists to refuse |

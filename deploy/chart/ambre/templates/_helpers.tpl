@@ -82,10 +82,24 @@ securityContext:
 
 {{- define "ambre.s3PublicEndpoint" -}}
 {{- if .Values.garage.enabled -}}
-{{- printf "https://%s/s3" .Values.domain -}}
+{{- printf "https://%s" (include "ambre.storeDomain" .) -}}
 {{- else -}}
-{{- required "s3.publicEndpoint: the address a browser reaches the object store at" .Values.s3.publicEndpoint -}}
+{{- $public := required "s3.publicEndpoint: the address a browser reaches the object store at" .Values.s3.publicEndpoint -}}
+{{- $host := (urlParse $public).host -}}
+{{- if or (eq $host (include "ambre.domain" .)) (hasPrefix (printf "%s:" (include "ambre.domain" .)) $host) -}}
+{{- fail "s3.publicEndpoint: the object store answers under an origin of its own, never under domain (SRV-392)" -}}
 {{- end -}}
+{{- $public -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The name the object store answers under: never the domain of the page (`SRV-392`). */}}
+{{- define "ambre.storeDomain" -}}
+{{- $store := .Values.storeDomain | default (printf "store.%s" (include "ambre.domain" .)) -}}
+{{- if eq $store (include "ambre.domain" .) -}}
+{{- fail "storeDomain: the object store answers under an origin of its own, never under domain (SRV-392)" -}}
+{{- end -}}
+{{- $store -}}
 {{- end -}}
 
 {{- define "ambre.domain" -}}
