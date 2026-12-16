@@ -26,6 +26,7 @@ fn member(
         doc_key_enc: ambre_core::Encoded::new(Vec::new()),
         role: Role::Editor,
         wrapper_exchange_pub_key: http::ServedKey::of(exchange_pub_key),
+        wrapper_signing_pub_key: http::ServedKey::default(),
         xwing_pub_key: http::ServedKey::of(FixedBytes::from_array(
             [exchange_pub_key.as_array()[0]; 1216],
         )),
@@ -58,9 +59,9 @@ fn unwrap_anchor_b64(
 ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
     let own = own_exchange_key(recipient);
     unwrap_own(
-        recipient,
+        &crate::sharing::OwnKeys::classical(recipient.clone()),
         document,
-        [(&own, doc_key_enc, Some(wrapper_pub))],
+        [(&own, doc_key_enc, Some(wrapper_pub), None)],
     )
 }
 
@@ -1604,7 +1605,7 @@ async fn leaving_a_channel_posts_this_users_removal_on_its_meta() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         written: vec![
             (segment, meta, Seq::<DeltaAuthor>::new(7)),
             (meta, meta, Seq::<DeltaAuthor>::new(2)),
@@ -1656,7 +1657,7 @@ async fn a_refused_leave_answers_its_reason() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         written: Vec::new(),
     };
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
@@ -2120,7 +2121,7 @@ async fn leaving_posts_the_removal_alone_and_chooses_no_key() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         cap: Seq::<DeltaAuthor>::new(5),
         footing: None,
         rule: LogRule::document(),
@@ -2173,7 +2174,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         cap: Seq::<DeltaAuthor>::new(0),
         footing: None,
         rule: LogRule::document(),
@@ -2197,7 +2198,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         written: Vec::new(),
     };
     let left = leave_channel_task(&http, params).await;
@@ -2766,7 +2767,7 @@ fn list_params() -> ListMembersParams {
         document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         rule: LogRule::document(),
         log_document: document_id,
         footing: None,
@@ -3130,7 +3131,11 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     let owner = Peer::new(1);
     let logged = Logged::new(&owner);
     let resp: http::DocumentMembersResponse = serde_json::from_value(logged.answer()).unwrap();
-    let (log, anchor) = served_log(logged.document_id, &owner.xk, &resp);
+    let (log, anchor) = served_log(
+        logged.document_id,
+        &crate::sharing::OwnKeys::classical(owner.xk.clone()),
+        &resp,
+    );
     assert_eq!(anchor, Some(logged.anchor));
     assert_eq!(
         log.standing(owner.author.user_id),
@@ -3778,7 +3783,7 @@ async fn a_member_who_leaves_signs_their_own_removal() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: None,
         rule: LogRule::document(),
@@ -3823,7 +3828,7 @@ async fn a_departure_signs_nothing_on_a_log_cut_before_its_footing() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: Some(logged.footing()),
         rule: LogRule::document(),
@@ -3928,7 +3933,7 @@ async fn a_log_that_keeps_moving_ends_after_the_tries() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: None,
         rule: LogRule::document(),
@@ -4003,7 +4008,11 @@ fn the_member_list_shows_what_the_log_verifies() {
         Role::Editor,
     );
     let resp: http::DocumentMembersResponse = serde_json::from_value(logged.answer()).unwrap();
-    let (log, _) = served_log(logged.document_id, &owner.xk, &resp);
+    let (log, _) = served_log(
+        logged.document_id,
+        &crate::sharing::OwnKeys::classical(owner.xk.clone()),
+        &resp,
+    );
     let shown = map_members(resp.members, &log);
     let standing: Vec<_> = shown.iter().map(|m| (m.standing, m.role)).collect();
     assert_eq!(
@@ -4075,7 +4084,7 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
         let mut params = list_params();
         params.document_id = logged.document_id;
         params.log_document = logged.document_id;
-        params.exchange_key = owner.xk.clone();
+        params.own = crate::sharing::OwnKeys::classical(owner.xk.clone());
         params.rule = LogRule {
             self_join: rule,
             space,
@@ -4100,7 +4109,7 @@ async fn the_log_of_a_call_is_read_from_its_meta() {
         document_id: logged.document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: owner.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(owner.xk.clone()),
         rule: LogRule::document(),
         roots: crate::key_vouch::Roots::default(),
     };
@@ -4135,7 +4144,7 @@ async fn a_call_log_the_relay_alone_roots_admits_no_one() {
         document_id: logged.document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: victim.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(victim.xk.clone()),
         rule: LogRule::document(),
         roots,
     };
@@ -4627,7 +4636,7 @@ async fn a_members_refresh_on_a_cut_log_changes_nothing() {
         id: None,
         document_id: logged.document_id,
         log_document: logged.document_id,
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         footing: Some(held),
         ..list_params()
     };
@@ -4653,7 +4662,7 @@ async fn a_members_refresh_that_extends_the_footing_lands() {
         id: None,
         document_id: logged.document_id,
         log_document: logged.document_id,
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob.xk.clone()),
         footing: Some(held),
         ..list_params()
     };
@@ -5244,5 +5253,40 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
         http.calls().len(),
         2,
         "an editor under an owner posts nothing"
+    );
+}
+
+/// Holds `SYNC-374`. A copy of version 2 opens with this
+/// client's X-Wing key, under the signing key of its wrapper the row serves.
+/// Another wrapper's key, no wrapper key, or a client without its X-Wing key
+/// opens nothing.
+#[test]
+fn a_copy_of_version_2_opens_with_the_own_x_wing_key() {
+    let seed = MasterSeed::from_array([0x52; 32]);
+    let exchange = seed.derive_exchange_key();
+    let xwing = std::rc::Rc::new(seed.derive_xwing_key());
+    let xwing_pub = xwing.public_key();
+    let signing = FixedBytes::<ambre_core::PublicKey>::from_array(
+        seed.derive_signing_key().verifying_key().to_bytes(),
+    );
+    let own = OwnKeys::of(exchange.clone(), xwing, signing);
+    let wrapper = FixedBytes::<ambre_core::PublicKey>::from_array([0x77; 32]);
+    let doc_key = DocumentKey::generate();
+    let anchor = FixedBytes::<EntryDigest>::from_array([0x15; 32]);
+    let copy = ambre_crypto::kem_wrap::KemWrapper::new(wrapper)
+        .wrap(&signing, &xwing_pub, TEST_DOC, &doc_key, Some(&anchor))
+        .expect("a wrap");
+    let own_pub = own_exchange_key(&exchange);
+    let opens = |keys: &OwnKeys, wrapper: Option<&FixedBytes<ambre_core::PublicKey>>| {
+        unwrap_own(keys, TEST_DOC, [(&own_pub, &copy, None, wrapper)])
+    };
+    let (opened, sealed) = opens(&own, Some(&wrapper)).expect("the copy opens");
+    assert_eq!((opened.id(), sealed), (doc_key.id(), Some(anchor)));
+    let other = FixedBytes::<ambre_core::PublicKey>::from_array([0x78; 32]);
+    assert!(opens(&own, Some(&other)).is_err(), "another wrapper");
+    assert!(opens(&own, None).is_err(), "no wrapper key");
+    assert!(
+        opens(&OwnKeys::classical(exchange), Some(&wrapper)).is_err(),
+        "no X-Wing key"
     );
 }

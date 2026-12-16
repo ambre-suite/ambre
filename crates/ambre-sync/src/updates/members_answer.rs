@@ -25,20 +25,20 @@ impl SyncState {
     ///
     /// # Errors
     ///
-    /// No wrap opens under `exchange_key`: the key has not reached this
+    /// No wrap opens under `own`: the key has not reached this
     /// device (`SYNC-173`). Or the served log does not extend `held`: the
     /// relay cut it or rooted another one, which is
     /// [`OpenFailure::KeyUnsigned`], a fault of the relay.
     pub(crate) fn opened_from_members(
         resp: &http::MembersResponse,
         (document_id, checked): (Id<Document>, Id<Document>),
-        exchange_key: &x25519_dalek::StaticSecret,
+        own: &crate::sharing::OwnKeys,
         my_user_id: Option<Id<User>>,
         rule: &membership_log::LogRule,
         roots: &crate::key_vouch::Roots,
         held: Option<crate::key_vouch::Footing>,
     ) -> Result<OpenedMembers, (OpenFailure, String)> {
-        let (doc_key, anchor) = Self::unwrap_anchored(exchange_key, document_id, &resp.members)
+        let (doc_key, anchor) = Self::unwrap_anchored(own, document_id, &resp.members)
             .map_err(|error| (OpenFailure::KeyNotReceived, error.to_string()))?;
         let (log, _) =
             crate::sharing::walk_from_footing(held, document_id, anchor, &resp.log, rule)
@@ -81,7 +81,7 @@ impl SyncState {
             vouch: crate::key_vouch::KeyVouch::of(
                 &log,
                 rule,
-                &crate::sharing::own_exchange_key(exchange_key),
+                &crate::sharing::own_exchange_key(own.exchange()),
                 &resp.members,
                 roots,
                 resp.rotation_owed,
@@ -130,7 +130,7 @@ pub(crate) struct KeyCheck {
     pub document_id: Id<Document>,
     /// The document whose log and links vouch for the key (`SYNC-229`).
     pub log_document: Id<Document>,
-    pub exchange_key: StaticSecret,
+    pub own: crate::sharing::OwnKeys,
     pub my_user_id: Option<Id<User>>,
     pub rule: membership_log::LogRule,
     pub roots: crate::key_vouch::Roots,
@@ -178,7 +178,7 @@ async fn checked_members_key_via(
     let opened = SyncState::opened_from_members(
         resp,
         (check.log_document, check.document_id),
-        &check.exchange_key,
+        &check.own,
         check.my_user_id,
         &check.rule,
         &check.roots,
@@ -235,7 +235,7 @@ pub(super) struct RelayOpen {
     pub(super) url_scheme: crate::http::UrlScheme,
     pub(super) doc_id: Id<Document>,
     pub(super) doc_type: DocType,
-    pub(super) exchange_key: Option<StaticSecret>,
+    pub(super) own: Option<crate::sharing::OwnKeys>,
     pub(super) auth: http::AuthContext,
     /// Picks our own row out of the members answer. `None` only before the
     /// session is ready, which the open waits for on the wasm path.

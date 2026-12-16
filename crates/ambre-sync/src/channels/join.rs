@@ -130,7 +130,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own: self.own_keys_with(exchange_key),
             written,
         };
         let http = crate::sharing::GlooHttp {

@@ -14,7 +14,7 @@ pub(crate) struct ListMembersParams {
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
     /// Unwraps our own row, whose seal carries the log anchor (`SYNC-104`).
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// The rule the document's log walks under (`SYNC-106`).
     pub rule: LogRule,
     /// The document whose log the answer serves: the `meta` of the channel
@@ -73,7 +73,7 @@ pub(crate) async fn list_members_task<H: ShareHttp>(
             let footing = walked.as_ref().map(AnchoredLog::footing);
             let log = match walked {
                 Some(walked) => walked.into_log(),
-                None => served_log_under(p.log_document, &p.exchange_key, &resp, &p.rule).0,
+                None => served_log_under(p.log_document, &p.own, &resp, &p.rule).0,
             };
             let signing_keys = presence_directory_under(
                 &log,
@@ -132,7 +132,7 @@ pub(crate) struct CallLogParams {
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
     /// Unwraps our own row, whose seal carries the log anchor (`SYNC-104`).
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// The rule the log walks under (`SYNC-106`).
     pub rule: LogRule,
     /// What this client holds out of band to root the log on, as an open of the
@@ -148,7 +148,7 @@ pub(crate) fn rooted_call_log(
     p: &CallLogParams,
     resp: &http::DocumentMembersResponse,
 ) -> Option<Log> {
-    let (log, _) = served_log_under(p.document_id, &p.exchange_key, resp, &p.rule);
+    let (log, _) = served_log_under(p.document_id, &p.own, resp, &p.rule);
     let rows = resp
         .members
         .iter()
@@ -156,7 +156,7 @@ pub(crate) fn rooted_call_log(
     let vouch = crate::key_vouch::KeyVouch::of_rows(
         &log,
         &p.rule,
-        &own_exchange_key(&p.exchange_key),
+        &own_exchange_key(p.own.exchange()),
         rows,
         &p.roots,
         resp.rotation_owed,
