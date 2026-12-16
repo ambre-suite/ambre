@@ -327,3 +327,44 @@ fn a_color_glyph_waits_for_the_color_atlas() {
     assert_eq!((masks.len(), colors.len()), (1, 1));
     assert_eq!(colors[0].bytes.len(), 64, "four bytes a pixel");
 }
+
+/// `CANVAS-107`, audit `W458`: a glyph wider or taller than the atlas is
+/// cached as an empty slot. It queues no upload past the edge of the texture,
+/// and the next frame finds it cached and tries no compaction for it.
+#[test]
+fn a_glyph_larger_than_the_atlas_queues_no_upload() {
+    let mut cache = GlyphCache::new(Px::new(16));
+    cache.begin_frame();
+    let wide = Raster {
+        size: Size::new(Px::new(40), Px::new(4)),
+        left: Px::new(0),
+        top: Px::new(0),
+        atlas: AtlasKind::Mask,
+        data: vec![1; 160],
+    };
+    let slot = cache.insert(key(1), wide).expect("an empty slot");
+    assert_eq!(slot.size, Size::default());
+    assert!(cache.take_uploads().0.is_empty(), "no upload past the edge");
+    assert!(cache.lookup(&key(1)).is_some(), "cached for the next frame");
+    let tall = Raster {
+        size: Size::new(Px::new(4), Px::new(40)),
+        ..mask(4, 1)
+    };
+    let slot = cache
+        .insert(
+            key(2),
+            Raster {
+                data: vec![1; 160],
+                ..tall
+            },
+        )
+        .expect("empty");
+    assert_eq!(slot.size, Size::default());
+    assert!(cache.take_uploads().0.is_empty());
+    let mut packer = ShelfPacker::new(Px::new(16));
+    assert!(
+        packer
+            .allocate(Size::new(Px::new(17), Px::new(1)))
+            .is_none()
+    );
+}

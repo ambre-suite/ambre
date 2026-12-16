@@ -17,8 +17,8 @@ deployment runs on any host".
 
 ## Run Ambre on one server
 
-The server needs Docker with the compose plugin, `openssl`, a public IPv4 address and a domain
-whose DNS record points at that address. The firewall opens three ports:
+The server needs Docker with the compose plugin, `openssl`, a public IPv4 address, and a domain
+and its `store.` name whose DNS records point at that address. The firewall opens three ports:
 
 | Port | Why |
 | :--- | :--- |
@@ -65,7 +65,7 @@ flowchart LR
     F -- TURN --> T[coturn]
     T --> S
     C -- "/api" --> R[relay]
-    C -- "/s3/" --> G[Garage]
+    C -- "store.<domain>" --> G[Garage]
     C -- "/sfu/" --> S
     R --> P[(Postgres)]
     R --> D[(Redis)]
@@ -80,8 +80,11 @@ flowchart LR
   front of it.
 * **The stores publish nothing.** Postgres and Redis listen on the network of the stack alone. The
   relay and the S3 API of Garage listen on the loopback of the host, for Caddy.
-* **The object store sits under the origin of the page,** at `/s3/`. A presigned link then needs
-  no CORS rule.
+* **The object store answers under an origin of its own,** `store.<domain>` by default. A page
+  that a member uploads then never runs in the origin of the client (`SRV-392`). Caddy answers
+  each object as bytes to save (`SRV-393`), and admits the page origin alone (`SRV-395`). The
+  name needs a DNS record to the host, as the domain does: `setup.sh` writes it into
+  `AMBRE_STORE_DOMAIN`.
 
 ## Sign-in
 
@@ -135,6 +138,8 @@ new build:
 2. run `docker compose up -d --force-recreate relay web-files link-key web`. The relay checks the
    new seed against the new key (`SRV-364`), and `link-key` patches a fresh copy (`SRV-369`);
 3. check the served client: `THREAD_LINK_KEY=<key> python3 scripts/link_key.py served https://<domain>`.
+   To audit every file it serves, copy them into a directory and run
+   `python3 scripts/client_digest.py audit <dir> ambre-client.manifest` (`ZK-063`).
 
 The older key then counts nothing, in no client. The relay keeps no receipt: it signs each one when
 it answers a registration, so every link it holds gets a receipt under the new key at its next

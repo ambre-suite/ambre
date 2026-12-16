@@ -104,8 +104,8 @@ subtle = { version = "2.6", default-features = false }
 
 # Crypto
 chacha20poly1305 = { version = "0.10" }
-ed25519-dalek = { version = "2.0" }
-x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+ed25519-dalek = { version = "3.0" }
+x25519-dalek = { version = "3.0", features = ["static_secrets"] }
 blake2 = { version = "0.10" }
 argon2 = { version = "0.5" }
 hkdf = { version = "0.12" }

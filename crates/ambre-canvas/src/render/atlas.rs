@@ -250,6 +250,11 @@ impl ShelfPacker {
     /// Returns the top-left texel on success, or `None` if the
     /// atlas is full (caller should reset the atlas and retry).
     fn allocate(&mut self, size: Size<Px<Texel>>) -> Option<Point<Px<Texel>>> {
+        // A rectangle wider or taller than the atlas fits on no shelf: a
+        // place for it would reach past the edge of the texture (`CANVAS-107`).
+        if size.width > self.atlas_size || size.height > self.atlas_size {
+            return None;
+        }
         let w_padded = size.width + ATLAS_PAD;
         // Advance to next shelf if this glyph doesn't fit horizontally.
         if self.cur_x + w_padded > self.atlas_size {
@@ -457,7 +462,11 @@ impl GlyphCache {
         } = raster;
         let is_color = atlas == AtlasKind::Color;
         // Invisible glyph (for example space): cache a zero-size slot, no upload.
-        if size.width == Px::ZERO || size.height == Px::ZERO || data.is_empty() {
+        // A glyph wider or taller than the atlas never fits. It is cached the
+        // same way: it draws nothing, and no frame tries it again
+        // (`CANVAS-107`, audit `W458`).
+        let never_fits = size.width > self.size || size.height > self.size;
+        if size.width == Px::ZERO || size.height == Px::ZERO || data.is_empty() || never_fits {
             let slot = AtlasSlot {
                 uv: UvBox::default(),
                 size: Size::default(),

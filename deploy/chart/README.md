@@ -34,6 +34,9 @@ helm install ambre oci://ghcr.io/ambre-suite/charts/ambre --version <version> -n
   --set-json 'networkPolicy.nodeCidrs=["10.0.1.0/24"]'
 ```
 
+The object store answers under `store.<domain>`, or the name `storeDomain` gives, never under
+`domain` (`SRV-392`). Point a DNS record of that name at the web server too.
+
 Keep the Secret. Each value in it guards a store, and a new value locks the deployment out of its
 own data. The chart writes no Secret and holds no default credential: without `existingSecret`,
 it renders nothing.
@@ -132,6 +135,8 @@ that does not exist blocks each removal of the channel. A new seed is the only a
    The relay checks the new seed against the new key (`SRV-364`), and the web pod patches the new
    key into a fresh copy (`SRV-365`);
 4. check the served client: `THREAD_LINK_KEY=<key> python3 scripts/link_key.py served https://<domain>`.
+   To audit every file it serves, copy them into a directory and run
+   `python3 scripts/client_digest.py audit <dir> ambre-client.manifest` (`ZK-063`).
 
 The older key then counts nothing, in no client. The relay keeps no receipt: it signs each one
 when it answers a registration, so every link it holds gets a receipt under the new key at its next
@@ -140,10 +145,9 @@ gets none. A browser asks for the Sync worker again before each use (`SRV-371`),
 the new key. A tab open across the rotation keeps the older key until it reloads.
 
 **Check the served client.** The patch changes 32 bytes of the Sync worker alone (`SRV-367`).
-Download the `ambre-sync-*_bg.wasm` the page names, then run
-`python3 scripts/link_key.py zero <file> <file>`, and check it with
-`b2sum -l 256 -c ambre-client.manifest` from the release (`ZK-059`). `link_key.py read <file>`
-prints the key the served file holds.
+Copy the files the page loads, then run
+`python3 scripts/client_digest.py audit <copy> ambre-client.manifest` with the manifest of the
+release (`ZK-059`, `ZK-063`). `link_key.py read <file>` prints the key the served file holds.
 
 ## Sign-in
 

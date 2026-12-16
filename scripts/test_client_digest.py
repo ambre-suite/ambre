@@ -122,6 +122,74 @@ class Manifest(unittest.TestCase):
                 cd.manifest(root)
 
 
+def released(tmp: str) -> tuple[Path, str]:
+    """A release `dist/` with an empty link key slot, and its manifest."""
+    root = dist(tmp)
+    sync = root / "ambre-sync-0123_bg.wasm"
+    sync.write_bytes(b"\0asm" + cd.link_key.MARKER + bytes(cd.link_key.KEY_LEN) + b"tail")
+    (root / "index.html.br").write_bytes((root / "index.html").read_bytes())
+    return root, cd.manifest(root, identity_brotli)
+
+
+def install(root: Path) -> None:
+    """Patch a key into the slot, with a brotli copy of the patched worker, as an install does."""
+    sync = root / "ambre-sync-0123_bg.wasm"
+    data = sync.read_bytes()
+    at = data.index(cd.link_key.MARKER) + len(cd.link_key.MARKER)
+    patched = data[:at] + b"\x11" * cd.link_key.KEY_LEN + data[at + cd.link_key.KEY_LEN :]
+    sync.write_bytes(patched)
+    Path(f"{sync}.br").write_bytes(patched)
+
+
+class Audit(unittest.TestCase):
+    """`ZK-063`, audit `W609`: one command checks what a deployment serves, brotli copies included."""
+
+    def test_an_install_of_the_release_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, published = released(tmp)
+            install(root)
+            self.assertEqual(cd.audit(root, published, identity_brotli), [])
+
+    def test_a_brotli_copy_of_another_script_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, published = released(tmp)
+            install(root)
+            (root / "index.html.br").write_bytes(b"<script>steal()</script>")
+            self.assertEqual(len(cd.audit(root, published, identity_brotli)), 1)
+
+    def test_a_brotli_copy_of_the_worker_with_another_body_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, published = released(tmp)
+            install(root)
+            Path(f"{root / 'ambre-sync-0123_bg.wasm'}.br").write_bytes(b"\0asm other")
+            faults = cd.audit(root, published, identity_brotli)
+            self.assertTrue(any("does not decode" in f for f in faults), faults)
+
+    def test_a_changed_an_added_and_a_missing_file_each_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, published = released(tmp)
+            install(root)
+            (root / "main-0123.wasm").write_bytes(b"\0asm changed")
+            (root / "extra.js").write_text("steal()", encoding="utf-8")
+            (root / "assets" / "font.woff2").unlink()
+            self.assertEqual(
+                sorted(cd.audit(root, published, identity_brotli)),
+                [
+                    "differs from the manifest: assets/font.woff2",
+                    "differs from the manifest: extra.js",
+                    "differs from the manifest: main-0123.wasm",
+                ],
+            )
+
+    def test_the_audit_leaves_the_served_files_as_they_were(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, published = released(tmp)
+            install(root)
+            before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            cd.audit(root, published, identity_brotli)
+            self.assertEqual({p: p.read_bytes() for p in root.rglob("*") if p.is_file()}, before)
+
+
 class Compare(unittest.TestCase):
     def test_the_differences_name_a_changed_file_and_a_missing_one(self) -> None:
         a = "0" * 64 + "  index.html\n" + "1" * 64 + "  main.wasm\n"

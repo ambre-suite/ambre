@@ -16,7 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 38 |  |
-| `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 45 |  |
+| `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 46 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-frames` | A frame is a titled region of the board. | implemented | 25 |  |
 | `toile-pdf-export` | Toile's half of the shared PDF export (`ambre-spec-pdf-export.md`): one page per slide, and the clip that keeps a page to its own frame. | implemented | 21 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
 
-**31 features: 12 implemented, 19 partial, 0 design-only. 1056 contract rows, 0 loose.**
+**31 features: 12 implemented, 19 partial, 0 design-only. 1057 contract rows, 0 loose.**

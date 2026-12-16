@@ -21,8 +21,9 @@ spec:
           {{- include "ambre.containerSecurity" . | nindent 10 }}
           # The ephemeral store loses nothing the relay cannot rebuild from
           # Postgres (`ambre-spec-server.md` section 3), so it keeps no
-          # snapshot on disk.
-          args: ["--requirepass", "$(REDIS_PASSWORD)", "--save", "", "--appendonly", "no"]
+          # snapshot on disk. The password reaches the server on its standard
+          # input, never on a command line the node lists (`SRV-400`).
+          command: ["sh", "-c", "printf 'requirepass %s\\n' \"$REDIS_PASSWORD\" | exec redis-server - --save '' --appendonly no"]
           env:
             {{- include "ambre.secretEnv" (dict "root" . "name" "REDIS_PASSWORD" "key" "redis-password") | nindent 12 }}
           ports:

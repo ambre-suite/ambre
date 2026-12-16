@@ -1006,7 +1006,7 @@ proverif model="crates/ambre-crypto/proofs/call_sender_keys.pv":
 # statically, which the address sanitizer refuses when `build-std` rebuilds
 # `core`.
 fuzz seconds="60":
-    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 || exit 1; done
+    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import word excel opendocument powerpoint; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 || exit 1; done
 
 # The Docker daemon, started when it is down (`scripts/docker_up.py`), then the
 # backing services. The one entry point of a cloud session, where the daemon is
@@ -1049,7 +1049,9 @@ services-down:
 selfhost := 'docker compose -f deploy/compose/compose.yml --env-file target/selfhost/.env -p ambre-selfhost-test'
 
 # Build and start the self-hosted stack under test, then wait for its page and its relay.
-# The served client must hold the link key of the `.env` in its slot (`SRV-369`).
+# The served client must hold the link key of the `.env` in its slot (`SRV-369`),
+# and the store must answer under `store.localhost` alone (`SRV-392`). TURN must
+# refuse each private peer and grant the media address of the SFU (`SRV-396`).
 # Each run drops the stack left by an earlier one with its volumes, then writes
 # fresh secrets: CI restores `target/` from its cache, and an `.env` kept from an
 # older `setup.sh` lacks the secrets added since.
@@ -1060,7 +1062,9 @@ selfhost-up:
     { AMBRE_ENV_FILE="$PWD/target/selfhost/.env" sh deploy/compose/setup.sh localhost 127.0.0.1 internal && printf 'AMBRE_DEV_MODE=true\nAMBRE_DEV_LOGIN=1\nTURN_LOOPBACK_PEERS=--allow-loopback-peers\n' >> target/selfhost/.env; }
     {{selfhost}} up -d --build
     python3 scripts/selfhost_wait.py "{{selfhost}}"
-    THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost
+    THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost --insecure
+    python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
+    python3 scripts/host_reach.py probe 127.0.0.1:3478 "$(sed -n 's/^TURN_SECRET=//p' target/selfhost/.env)" 127.0.0.1
 
 # Every browser reaches the stack from the loopback, and the relay admits 10 sockets a
 # minute from one address. So each test runs alone, a minute after the one before it.
@@ -1089,7 +1093,7 @@ selfhost-down:
 chart-check:
     python3 scripts/chart.py check
 
-# `SRV-309`, `CALL-141`: the chart on a local kind cluster, from the images that
+# `SRV-309`, `CALL-141`, `SRV-402`: the chart on a local kind cluster, from the images that
 # `just selfhost-up` built, then the browser tier through its web server on
 # port 443 of the host. The media of a call must reach the address of the node.
 # Between the two, two probe pods find each store and the relay refused
@@ -1115,7 +1119,9 @@ chart-test:
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
     curl -skf -o /dev/null https://localhost/api/auth/config
     python3 scripts/chart.py probe kubectl $kube
-    python3 scripts/chart.py link-key served https://localhost kubectl $kube
+    python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
+    python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
+    SELFHOST_ORIGIN=https://localhost cargo test -p ambre-belt -- --ignored --exact tls_front::tests::the_web_front_negotiates_the_hybrid_group
     node=$(kubectl $kube get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
     for t in prose::tests::the_self_hosted_stack_serves_two_members_one_document murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp; do sleep 61; BELT_CHROME_ARGS=--ignore-certificate-errors SELFHOST_ORIGIN=https://localhost SELFHOST_MEDIA_HOST="$node" cargo test -p ambre-belt -- --ignored --exact "$t"; done
     python3 scripts/chart.py link-key refuse kubectl $kube
@@ -1128,13 +1134,22 @@ chart-test:
 # stays on `just chart-test`. The released web image pins no link key: its pod
 # patches the fresh key of the test Secret into a copy of the client
 # (`SRV-365`). The recipe then reaches the relay through that web server, and
-# finds the key of the Secret in the served client.
-chart-test-release LIST REF SHA:
+# finds the key of the Secret in the served client. Before the install, it
+# audits the client files of the web image against MANIFEST, the manifest the
+# release published (`ZK-064`).
+chart-test-release LIST REF SHA MANIFEST:
     #!/usr/bin/env bash
     set -euo pipefail
     archives=target/release-images
     rm -rf "$archives"
     python3 scripts/image_provenance.py pull "{{LIST}}" --source-ref "{{REF}}" --source-digest "{{SHA}}" --archives "$archives"
+    # The client the web image serves is the client of the published manifest (`ZK-064`).
+    served=target/release-web
+    rm -rf "$served" && mkdir -p "$served"
+    web=$(docker create ambre-web:local)
+    docker cp "$web":/srv/ambre/. "$served"/
+    docker rm "$web" >/dev/null
+    python3 scripts/client_digest.py audit "$served" "{{MANIFEST}}"
     kube="--context kind-ambre-chart"
     kind delete cluster --name ambre-chart
     kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s
@@ -1144,7 +1159,7 @@ chart-test-release LIST REF SHA:
     helm --kube-context kind-ambre-chart install ambre deploy/chart/ambre -f deploy/chart/test/values.yaml --wait --timeout 15m
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
     curl -skf -o /dev/null https://localhost/api/auth/config
-    python3 scripts/chart.py link-key served https://localhost kubectl $kube
+    python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
 
 # `SRV-354`, `SRV-355`, `SRV-356`: each job that pushes an image attests its
 # digest and alone holds the signing token, and the chart test of a release
@@ -1158,6 +1173,18 @@ image-provenance:
 # (`scripts/link_key.py`).
 link-key:
     python3 scripts/link_key.py lint
+
+# The object store of the compose stack answers under an origin of its own,
+# and each of its answers is bytes to save (`SRV-392`, `SRV-393`). The chart
+# holds the same rules in `just chart-check`.
+store-origin:
+    python3 scripts/store_origin.py lint
+
+# The TURN server of the compose stack refuses every private, loopback and
+# mapped peer, and no web server keeps the admin interface of Caddy
+# (`SRV-396`, `SRV-397`).
+host-reach:
+    python3 scripts/host_reach.py lint
 
 # The dev container (`.devcontainer/README.md`): the toolchain, the relay and
 # the client in one container, PostgreSQL, Redis and Garage beside it from the

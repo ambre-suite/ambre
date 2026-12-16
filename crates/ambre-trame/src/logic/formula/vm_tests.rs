@@ -438,6 +438,41 @@ fn a_text_past_the_bound_reads_an_error_and_allocates_nothing() {
     );
 }
 
+/// `TRAME-313`, audit `W436` and `W440`: `REPLACE`, and `SUBSTITUTE` with an
+/// instance, build their text through the bound. A chain that feeds each cell
+/// the one above stops at `#VALUE!` instead of doubling past the heap.
+#[test]
+fn replace_and_an_instance_substitute_hold_the_text_bound() {
+    let long = || {
+        let mut cache = HashMap::default();
+        cache.insert(cell(0, 0), CellValue::Text("y".repeat(20_000)));
+        cache
+    };
+    assert_eq!(eval_with_cells("REPLACE(A1,1,0,A1)", 1, long()), "#VALUE!");
+    assert_eq!(
+        eval_with_cells(r#"SUBSTITUTE(A1,"y",A1,1)"#, 1, long()),
+        "#VALUE!"
+    );
+    assert_eq!(
+        eval_with_cells("REPLACE(A1,2,1,\"z\")", 1, long()).len(),
+        20_000,
+        "a replacement that does not grow the text is never refused"
+    );
+    // Two counts a peer chooses add without overflow.
+    assert_eq!(
+        eval_formula(r#"REPLACE("abc",2,1E300,"z")"#).to_display(),
+        "az"
+    );
+    assert_eq!(
+        eval_formula(r#"SUBSTITUTE("a-b-c","-","+",2)"#).to_display(),
+        "a-b+c"
+    );
+    assert_eq!(
+        eval_formula(r#"SUBSTITUTE("a-b","-","+",5)"#).to_display(),
+        "a-b"
+    );
+}
+
 /// A chain of `rows` cells down column A. The first holds 1. Each other
 /// one is a `SUM` over a range of the one cell above it. A range
 /// edge is no edge of the cell graph, so nothing orders the chain.

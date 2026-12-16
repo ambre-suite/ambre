@@ -97,10 +97,16 @@ impl std::fmt::Display for RateBucket {
     }
 }
 
+/// The bits of an IPv6 address that name its subscriber: the `/64` prefix.
+const IPV6_SUBSCRIBER: u128 = !0u128 << 64;
+
 /// The peer a request without a caller counts against.
 ///
 /// A parsed address in its canonical form. One address therefore has one
 /// spelling in the store key, and two spellings of it never get two windows.
+/// An IPv6 peer counts as its `/64`, since one subscriber holds that block.
+/// A fresh source address per request then opens no fresh window (`SRV-406`,
+/// audit `W617`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Peer {
     /// The address the socket or a trusted proxy states.
@@ -113,9 +119,15 @@ enum Peer {
 
 impl Peer {
     /// The peer `addr` names. An IPv4-mapped IPv6 address becomes its IPv4
-    /// address, so one client never holds a window under each form.
+    /// address, so one client never holds a window under each form. Any other
+    /// IPv6 address becomes its `/64` prefix.
     fn of(addr: std::net::IpAddr) -> Self {
-        Self::Addr(addr.to_canonical())
+        Self::Addr(match addr.to_canonical() {
+            std::net::IpAddr::V6(v6) => std::net::IpAddr::V6(std::net::Ipv6Addr::from_bits(
+                v6.to_bits() & IPV6_SUBSCRIBER,
+            )),
+            v4 => v4,
+        })
     }
 
     /// The peer an `X-Forwarded-For` entry names: an address, or an address
@@ -479,7 +491,7 @@ mod tests {
 
     /// A parsed address, for a test.
     fn addr(text: &str) -> Peer {
-        Peer::Addr(text.parse().unwrap())
+        Peer::of(text.parse().unwrap())
     }
 
     /// A chain of `hops` trusted proxies.
@@ -578,8 +590,8 @@ mod tests {
         for (text, key) in [
             ("10.0.0.1", "ip:{10.0.0.1}"),
             ("203.0.113.9", "ip:{203.0.113.9}"),
-            ("2001:db8::1", "ip:{2001:db8::1}"),
-            ("::1", "ip:{::1}"),
+            ("2001:db8::1", "ip:{2001:db8::}"),
+            ("::1", "ip:{::}"),
         ] {
             assert_eq!(RateBucket::Peer(addr(text)).to_string(), key);
             assert_eq!(
@@ -592,6 +604,20 @@ mod tests {
             behind_one(Some("2001:DB8:0::1"), Peer::Unknown),
             addr("2001:db8::1")
         );
+    }
+
+    /// `SRV-406`, audit `W617`: every address of one IPv6 `/64` shares one
+    /// window, from the socket and from a proxy alike. The next `/64` holds
+    /// its own.
+    #[test]
+    fn every_address_of_one_ipv6_prefix_shares_one_window() {
+        let first = addr("2001:db8:1:2::1");
+        for other in ["2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2:abcd::7"] {
+            assert_eq!(addr(other), first);
+            assert_eq!(behind_one(Some(other), Peer::Unknown), first);
+        }
+        assert_ne!(addr("2001:db8:1:3::1"), first);
+        assert_eq!(RateBucket::Peer(first).to_string(), "ip:{2001:db8:1:2::}");
     }
 
     /// `SRV-094`: a forwarded entry that carries a port counts as its

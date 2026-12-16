@@ -1232,3 +1232,46 @@ mod html {
         assert_eq!(shape(&back), shape(&state));
     }
 }
+
+/// The deepest nesting of list items in `blocks`, the top level counting one.
+fn list_depth(blocks: &[IrBlock]) -> usize {
+    let mut deepest = 0;
+    let mut stack: Vec<(&IrBlock, usize)> = blocks.iter().map(|block| (block, 1)).collect();
+    while let Some((block, depth)) = stack.pop() {
+        deepest = deepest.max(depth);
+        if let IrBlock::ListItem { children, .. } = block {
+            stack.extend(children.iter().map(|child| (child, depth + 1)));
+        }
+    }
+    deepest
+}
+
+/// `PROSE-147`, audit `W462`: ten thousand list items, each nested in the
+/// one before, export on a small stack. The form holds the nesting bound,
+/// so the walk, the writer and the drop each recurse a bounded depth.
+#[test]
+fn a_chain_of_ten_thousand_nested_items_exports_on_a_small_stack() {
+    let exported = std::thread::Builder::new()
+        .stack_size(4 * 1024 * 1024)
+        .spawn(|| {
+            let mut state = document();
+            let mut parent = None;
+            for _ in 0..10_000 {
+                parent = document::create_block(&state.doc, parent, BlockType::ListItem);
+            }
+            state.doc.commit();
+            let mut walk = state.walk_start();
+            let _ = state.walk_roots(&mut walk, Count::new(u32::MAX));
+            let depth = list_depth(&walk.ir.blocks);
+            let (file, _) = export(&mut state, MarkdownFlavor::Gfm);
+            (depth, file.is_empty())
+        })
+        .expect("a thread")
+        .join()
+        .expect("no stack overflow");
+    assert_eq!(
+        exported.0,
+        usize::try_from(super::walk::EXPORT_MAX_DEPTH.get()).expect("fits") + 1
+    );
+    assert!(!exported.1, "the export answers a file");
+}

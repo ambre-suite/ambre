@@ -37,7 +37,7 @@
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 31 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 50 |  |
-| `prose-pagination` | A document becomes a sequence of measured pages. | partial | 61 | 1 |
+| `prose-pagination` | A document becomes a sequence of measured pages. | partial | 62 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 977 contract rows, 1 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 978 contract rows, 0 loose.**

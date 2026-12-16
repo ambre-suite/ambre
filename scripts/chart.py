@@ -24,10 +24,22 @@ the stores in the cluster, the stores outside it, and the stack under test of
 * a web pod that serves its client from the image, or from a copy that no
   init container of the init image patches with the `thread-link-key` of the
   Secret, or that reads that key as optional (`SRV-365`);
+* a web server whose site of the page forwards to the object store, or whose
+  site of the store, when `garage.enabled`, breaks a rule of
+  `scripts/store_origin.py` (`SRV-392`, `SRV-393`);
+* a container whose command line names a secret, which the node lists
+  (`SRV-400`);
 * with `--release`, an image of Ambre that names no digest (`SRV-308`).
 
+`check` also reads the compose file: no service names a secret on its command
+line (`SRV-400`). It renders the chart behind a load balancer that sends a
+PROXY header: the web server reads that header from the blocks of
+`PROXY_BLOCKS` alone. Each render under `PROXY_REFUSALS` must fail (`SRV-399`).
+
 `check` also renders the chart under `NODE_REFUSALS`: no block of nodes, and
-blocks as wide as an address family. Each render must fail (`SRV-362`).
+blocks as wide as an address family. Each render must fail (`SRV-362`). It
+renders the chart under `STORE_REFUSALS` too: a store under the name of the
+page. Each render must fail (`SRV-392`).
 
 `check` also reads `.github/workflows/release.yml`: a release builds and
 pushes the relay, the SFU and the client, pins each digest into the chart,
@@ -41,7 +53,7 @@ table names nowhere try each port of the stores and of the relay, and a
 refused connection is the pass. The pod outside the release also reaches the
 web server, so a refusal is the policy and not a broken network (`SRV-352`).
 
-`link-key served ORIGIN CONTEXT` runs on a cluster of the chart: the Sync
+`link-key served ORIGIN [--insecure] CONTEXT` runs on a cluster of the chart: the Sync
 worker that `ORIGIN` serves holds the `thread-link-key` of the Secret in its
 slot (`SRV-365`), under `Cache-Control: no-cache` and an `ETag` (`SRV-373`).
 `link-key refuse CONTEXT` then writes the development key,
@@ -65,6 +77,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 try:
@@ -75,6 +88,7 @@ except ImportError:  # pragma: no cover - the message is the whole behaviour
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import link_key  # noqa: E402  -- the slot this gate reads in a served client
+import store_origin  # noqa: E402  -- the rules of the site of the object store
 
 ROOT = Path(__file__).resolve().parent.parent
 CHART = ROOT / "deploy/chart/ambre"
@@ -114,6 +128,19 @@ EXTERNAL = [
     "--set-json",
     "networkPolicy.externalStores=" + json.dumps(EXTERNAL_STORES),
 ]
+
+# Values that serve the object store under the name of the page, which the
+# chart must refuse to render (`SRV-392`).
+STORE_REFUSALS = (
+    [*BASE, "--set", "storeDomain=ambre.example.org"],
+    [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org/s3"],
+    [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org:443/s3"],
+)
+
+# The blocks of a load balancer that sends a PROXY header, and the blocks the
+# chart must refuse: any caller there could forge its address (`SRV-399`).
+PROXY_BLOCKS = ["10.0.0.0/16", "2001:db8::/48"]
+PROXY_REFUSALS = (["0.0.0.0/0"], ["::/0"], ["10.0.0.0/7"], ["fc00::/31"], ["10.0.0.0"])
 
 # A peer or a port a rule leaves out: every one.
 ANYWHERE = "anywhere"
@@ -415,6 +442,80 @@ def check_objects(objects: list[dict], compose: dict[str, str], release: bool) -
     return faults + check_sfu(objects) + check_images(objects, compose, release)
 
 
+# A secret the shell of the compose file or the kubelet writes into a command
+# line, which any local user lists (`SRV-400`).
+COMPOSE_VARIABLE = re.compile(r"(?<!\$)\$\{([A-Z_]+)")
+KUBE_VARIABLE = re.compile(r"\$\(([A-Z_]+)\)")
+
+
+def argv_secret_faults(objects: list[dict]) -> list[str]:
+    """Each container of one render whose command line names a secret (`SRV-400`)."""
+    faults = []
+    for obj in objects:
+        pod = pod_of(obj)
+        for c in [*(pod or {}).get("initContainers", []), *(pod or {}).get("containers", [])]:
+            argv = " ".join(map(str, [*c.get("command", []), *c.get("args", [])]))
+            for name in KUBE_VARIABLE.findall(argv):
+                if SECRET_NAME.search(name):
+                    faults.append(f"{obj['metadata']['name']}/{c['name']}: the command line names the secret {name}")
+    return faults
+
+
+def compose_argv_faults(compose: dict) -> list[str]:
+    """Each service of the compose file whose command line names a secret (`SRV-400`)."""
+    faults = []
+    for name, service in (compose.get("services") or {}).items():
+        parts = [service.get(k) or [] for k in ("command", "entrypoint")]
+        argv = " ".join(" ".join(map(str, p)) if isinstance(p, list) else str(p) for p in parts)
+        for variable in COMPOSE_VARIABLE.findall(argv):
+            if SECRET_NAME.search(variable):
+                faults.append(f"compose {name}: the command line names the secret {variable}")
+    return faults
+
+
+def caddyfile_of(objects: list[dict]) -> str:
+    """The Caddyfile of the web server of one render, or an empty text."""
+    found = [o["data"]["Caddyfile"] for o in objects if o.get("kind") == "ConfigMap" and "Caddyfile" in o.get("data", {})]
+    return found[0] if len(found) == 1 else ""
+
+
+def proxy_faults(caddyfile: str, blocks: list[str]) -> list[str]:
+    """The faults of the PROXY listener of a web server, which `blocks` alone may feed (`SRV-399`)."""
+    lines = [line.strip() for line in caddyfile.splitlines()]
+    allowed = [line.removeprefix("allow ").split() for line in lines if line.startswith("allow ")]
+    if not blocks:
+        return ["the web server reads a PROXY header with no load balancer named"] if "proxy_protocol {" in lines else []
+    if "proxy_protocol {" not in lines or allowed != [blocks]:
+        return [f"the web server reads a PROXY header from {allowed or 'no peer'}, not from {blocks} alone"]
+    return []
+
+
+def check_store_site(objects: list[dict]) -> list[str]:
+    """The faults of the web server of one render against `scripts/store_origin.py`."""
+    caddy = [
+        o["data"]["Caddyfile"]
+        for o in objects
+        if o.get("kind") == "ConfigMap" and "Caddyfile" in o.get("data", {})
+    ]
+    relay = [o for o in objects if o.get("kind") == "Deployment" and component(o) == "relay"]
+    if len(caddy) != 1 or len(relay) != 1:
+        return [f"{len(caddy)} Caddyfiles and {len(relay)} relays, not one of each"]
+    env = {
+        e["name"]: e.get("value")
+        for c in relay[0]["spec"]["template"]["spec"]["containers"]
+        for e in c.get("env", [])
+    }
+    public = urllib.parse.urlsplit(env.get("S3_PUBLIC_ENDPOINT") or "")
+    # The first redirect names the page: the chart writes it first.
+    redirects = [a for addresses, _ in store_origin.sites(caddy[0]) for a in addresses if not store_origin.secure(a)]
+    page = redirects[0].removeprefix("http://") if redirects else ""
+    in_cluster = any(component(o) == "garage" for o in objects if pod_of(o) is not None)
+    faults = store_origin.check_caddyfile(caddy[0], page, public.hostname if in_cluster else None)
+    if public.hostname == page:
+        faults.append(f"the relay presigns links under the name of the page, {page}")
+    return faults
+
+
 def steps(job: dict) -> list[dict]:
     """The steps of a job of a workflow."""
     return job.get("steps", [])
@@ -517,12 +618,24 @@ def check(release: bool) -> int:
         under_test = name == "the stack under test"
         faults += [f"{name}: {f}" for f in check_objects(objects, compose, release and not under_test)]
         faults += [f"{name}: {f}" for f in check_link_key(objects)]
+        faults += [f"{name}: {f}" for f in check_store_site(objects)]
+        faults += [f"{name}: {f}" for f in argv_secret_faults(objects)]
+        faults += [f"{name}: {f}" for f in proxy_faults(caddyfile_of(objects), [])]
         present = {component(o) for o in objects if pod_of(o) is not None}
         table = flows_table(present, acme=not under_test, external=name == "stores outside it", nodes=nodes[name])
         faults += [f"{name}: {f}" for f in check_network(objects, table)]
     for cidrs in NODE_REFUSALS:
         if rendered(*BASE, "--set-json", "networkPolicy.nodeCidrs=" + json.dumps(cidrs)):
             faults.append(f"the chart renders under networkPolicy.nodeCidrs={json.dumps(cidrs)}")
+    faults += compose_argv_faults(yaml.safe_load(COMPOSE.read_text()))
+    behind = render(*BASE, "--set-json", "web.proxyProtocol.allow=" + json.dumps(PROXY_BLOCKS))
+    faults += [f"behind a load balancer: {f}" for f in proxy_faults(caddyfile_of(behind), PROXY_BLOCKS)]
+    for blocks in PROXY_REFUSALS:
+        if rendered(*BASE, "--set-json", "web.proxyProtocol.allow=" + json.dumps(blocks)):
+            faults.append(f"the chart renders under web.proxyProtocol.allow={json.dumps(blocks)}")
+    for values in STORE_REFUSALS:
+        if rendered(*values):
+            faults.append(f"the chart renders the store under the name of the page: {values[-1]}")
     if not release:
         faults += [f"release.yml: {f}" for f in check_release(yaml.safe_load(RELEASE.read_text()))]
     for fault in faults:
@@ -669,7 +782,7 @@ def secret_key(kubectl: list[str]) -> str:
     return base64.b64decode(kube(kubectl, "get", "secret", secret, "-o", path)).decode().strip().lower()
 
 
-def link_key_served(kubectl: list[str], origin: str) -> int:
+def link_key_served(kubectl: list[str], origin: str, verify: bool = True) -> int:
     """Finds the key of the Secret in the slot of the client the web server serves (`SRV-365`).
 
     The fetch also fails on an answer a browser may keep without asking
@@ -677,7 +790,7 @@ def link_key_served(kubectl: list[str], origin: str) -> int:
     """
     named = secret_key(kubectl)
     try:
-        held = link_key.slot_bytes(link_key.sync_worker(origin)).hex()
+        held = link_key.slot_bytes(link_key.sync_worker(origin, verify)).hex()
     except link_key.SlotError as e:
         print(f"chart: {e}", file=sys.stderr)
         return 1
@@ -790,7 +903,9 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["probe"]:
         return probe(argv[1:] or PROBE_KUBECTL)
     if argv[:2] == ["link-key", "served"] and len(argv) >= 3:
-        return link_key_served(argv[3:] or PROBE_KUBECTL, argv[2])
+        # `--insecure` names a stack under test, whose certificate no browser trusts (`SRV-401`).
+        insecure = argv[3:4] == ["--insecure"]
+        return link_key_served(argv[3 + insecure :] or PROBE_KUBECTL, argv[2], verify=not insecure)
     if argv[:2] == ["link-key", "refuse"]:
         return link_key_refuse(argv[2:] or PROBE_KUBECTL)
     if argv[:1] == ["nodes"]:

@@ -144,6 +144,7 @@ pub struct RefreshData {
 pub async fn oidc_state_set(
     redis: &Client,
     csrf_state: &ambre_core::Credential<ambre_core::OidcState>,
+    provider: ambre_core::OidcProvider,
     auth_state: &OidcAuthState,
 ) -> Result<(), AppError> {
     // The script takes its copy of the key and of the verifier before it is
@@ -160,6 +161,10 @@ pub async fn oidc_state_set(
                     verifier,
                     "nonce",
                     auth_state.nonce.secret().as_str(),
+                    // The provider the state was opened with: the callback of
+                    // another one refuses it (`SRV-407`).
+                    "provider",
+                    provider.as_str(),
                 ],
             )
         })
@@ -169,37 +174,48 @@ pub async fn oidc_state_set(
     Ok(())
 }
 
-/// Retrieves and deletes OIDC authorization state from Redis.
+/// Reads a hash and deletes it in one step: two callers never both read it.
+/// Inside a script, `HGETALL` gives the flat list of fields and values.
+const HASH_TAKE_LUA: &str = r#"
+local fields = redis.call('HGETALL', KEYS[1])
+redis.call('DEL', KEYS[1])
+return fields
+"#;
+
+/// Retrieves and deletes OIDC authorization state from Redis, in one script.
 ///
-/// Returns the PKCE verifier and the nonce on success, or an error if the
-/// state expired or was not found.
+/// Returns the PKCE verifier and the nonce on success. It refuses a state
+/// that expired, that another caller took, or that another provider opened
+/// (`SRV-407`, audit `W614`). The code and its verifier then never reach the
+/// token endpoint of a provider that did not issue them.
 pub async fn oidc_state_take(
     redis: &Client,
     csrf_state: &ambre_core::Credential<ambre_core::OidcState>,
+    provider: ambre_core::OidcProvider,
 ) -> Result<OidcAuthState, AppError> {
-    // Read into a `HashMap`, NOT a `Vec<String>`. Under RESP3 rustis returns a hash
-    // reply as a map, and deserializing that into a flat `Vec<String>` fails with
-    // "invalid type: sequence, expected a string". That surfaced here as a spurious
-    // `SessionExpired` on EVERY OIDC callback (login fully broken). Mirror
-    // `refresh_get`, which reads the same shape correctly.
-    // Both commands take their copy of the key before the read is sent.
-    let (get, delete) = crate::secrets::token::oidc_state_key(csrf_state, |key| {
-        (redis.hgetall(key), redis.del([key]))
-    });
-    let fields: std::collections::HashMap<String, String> = get
-        .await
-        .map_err(|e| AppError::Redis(crate::error::FaultText::of("oidc state get", e)))?;
+    // The script takes its copy of the key before it is sent.
+    let flat: Vec<String> = crate::secrets::token::oidc_state_key(csrf_state, |key| {
+        redis.eval::<Vec<String>>(HASH_TAKE_LUA, [key], Vec::<String>::new())
+    })
+    .await
+    .map_err(|e| AppError::Redis(crate::error::FaultText::of("oidc state take", e)))?;
+    let fields: std::collections::HashMap<&str, &str> = flat
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[name, value]| (name.as_str(), value.as_str()))
+        .collect();
 
-    if fields.is_empty() {
+    if fields.is_empty() || fields.get("provider").copied() != Some(provider.as_str()) {
         return Err(AppError::SessionExpired);
     }
 
-    let verifier = fields.get("pkce_verifier").cloned().unwrap_or_default();
-    let nonce = fields.get("nonce").cloned().unwrap_or_default();
-
-    delete
-        .await
-        .map_err(|e| AppError::Redis(crate::error::FaultText::of("oidc state delete", e)))?;
+    let verifier = fields
+        .get("pkce_verifier")
+        .copied()
+        .unwrap_or_default()
+        .to_owned();
+    let nonce = fields.get("nonce").copied().unwrap_or_default().to_owned();
 
     Ok(OidcAuthState {
         pkce_verifier_secret: ambre_core::Confidential::<OidcSecret>::new(verifier),

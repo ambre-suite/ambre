@@ -525,6 +525,41 @@ async fn both_links_lead_through_the_public_endpoint() {
     }
 }
 
+/// `SRV-394`, audit `W601`: an upload link signs the content type of sealed
+/// bytes, so a put under any other type breaks its signature.
+#[tokio::test]
+async fn an_upload_link_signs_the_content_type_of_sealed_bytes() {
+    let s3 = stack_s3_client();
+    let bucket = StoreText::<BucketName>::new("ambre-dev".to_owned());
+    let key = ambre_core::ObjectKey::from("k");
+    let size = ambre_core::Count::<ambre_core::Octets>::new(1);
+    let up = generate_presigned_upload_url(
+        &s3,
+        &bucket,
+        &key,
+        TimeSpan::<Sec>::new(900),
+        size,
+        None,
+        None,
+    )
+    .await
+    .expect("presign")
+    .secret()
+    .expose()
+    .to_owned();
+    let signed = up
+        .split('&')
+        .find_map(|pair| pair.split_once("X-Amz-SignedHeaders="))
+        .map(|(_, names)| names.to_owned())
+        .expect("a list of signed headers");
+    let signed = percent_encoding::percent_decode_str(&signed).decode_utf8_lossy();
+    assert!(
+        signed.split(';').any(|name| name == "content-type"),
+        "{signed}"
+    );
+    assert_eq!(SEALED_CONTENT_TYPE, "application/octet-stream");
+}
+
 /// `SRV-265`: a base with no HTTP scheme, no host or a query is refused,
 /// so the relay never starts with links that lead nowhere.
 #[test]
