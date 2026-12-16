@@ -7,6 +7,7 @@ use super::*;
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        style: None,
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
@@ -134,6 +135,7 @@ fn blocks_and_marks_write_as_markdown() {
     };
     let doc = ir(vec![
         IrBlock::Heading {
+            style: None,
             level: StoredLevel::of(HeadingLevel::H2),
             runs: vec![IrRun::plain("Title")],
         },
@@ -180,6 +182,7 @@ fn nested_lists_indent_under_their_marker() {
 #[test]
 fn a_level_beyond_six_is_spelled_six_and_reported() {
     let doc = ir(vec![IrBlock::Heading {
+        style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
     }]);

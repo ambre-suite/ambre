@@ -69,6 +69,8 @@ mod state;
 mod suggestions;
 /// The removal for good of a hidden block whose session has ended.
 mod sweep;
+/// The merged regions, the look and the steps of the cells of a table.
+mod table_cells;
 /// The grid, its column widths and its merged regions.
 pub(crate) mod tables;
 /// Typing, deleting, the cross-paragraph join and the split.

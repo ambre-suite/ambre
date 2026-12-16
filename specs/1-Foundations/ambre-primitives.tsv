@@ -247,6 +247,12 @@ ambre-docx | src/model.rs | crate::model | WordId<K>::new(value) | param | u32	n
 ambre-docx | src/model.rs | crate::model | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
 ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
 ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model.rs | crate::model | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
+ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.name | field | String	free-text	the display name of a style, which a person typed
 ambre-docx | src/read/state.rs | crate::read::state | Fields::in_instruction() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/read/package.rs | crate::read::package | PartContext::part(id) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -282,12 +288,16 @@ ambre-docx | src/read/values.rs | crate::read::values | on_off(value) | param | 
 ambre-docx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-docx | src/read/styles.rs | crate::read::styles | read_numbering() | ret | BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | read_styles() | ret | BTreeMap<String,StyleDef>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
+ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(styles) | param | &BTreeMap<String,StyleDef>	foreign-api	the styles of the part keyed by the style id the file spells
 ambre-docx | src/read/values.rs | crate::read::values | twips(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/values.rs | crate::read::values | unwrap_content(name) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.double_strike | field | Option<bool>	foreign-api	whether a run carries Word's w:dstrike, an on-off property the model approximates
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.small_caps | field | Option<bool>	foreign-api	whether a run carries Word's w:smallCaps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.vanish | field | Option<bool>	foreign-api	whether a run carries Word's w:vanish, an on-off property the model approximates
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	free-text	the display name of a style as the file spells it, before its fold for the role parse
+ambre-docx | src/read/state.rs | crate::read::state | Reader.own | field | BTreeSet<String>	foreign-api	the style ids the file spells for the styles the writer gives a role
 ambre-docx | src/time.rs | crate::time | MS_PER_SECOND | const | i64	math	a scalar multiplier of the calendar arithmetic: milliseconds in one second
 ambre-docx | src/time.rs | crate::time | SECONDS_PER_DAY | const | i64	math	a scalar multiplier of the calendar arithmetic: seconds in one day
 ambre-docx | src/time.rs | crate::time | format() | ret | String	foreign-api	the text of an ST_DateTime attribute, around its parse into an authored instant
@@ -337,6 +347,7 @@ ambre-docx | src/write/package.rs | crate::write::package | part(name) | param |
 ambre-docx | src/write/values.rs | crate::write::values | twips() | ret | String	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
+ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
 ambre-docx | src/write/package.rs | crate::write::package | namespaces() | ret | [(&'static str,&'static str);10]	foreign-api	the prefix and URI of each namespace the document part declares
 ambre-docx | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-docx | src/xml.rs | crate::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -387,6 +398,14 @@ ambre-docx | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-ap
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::label() | ret | &'static str	free-text	the words the user reads for one of the construct
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::plural() | ret | &'static str	free-text	the words the user reads for several of the construct
 ambre-docx | src/report.rs | crate::report | WordReport::is_lossless() | ret | bool	generic	predicate
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style() | ret | Option<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_style(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji::as_str() | ret | &str	newtype-inner	newtype
@@ -4120,6 +4139,9 @@ ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::htm
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | element(tag) | param | &str	generic	the HTML element name a copy writes, spelled from the block kind
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | is_own() | ret | bool	generic	whether the clipboard bytes hold a payload this application wrote
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Heading.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the heading, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Paragraph.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrStyles::is_empty() | ret | bool	generic	a predicate over the value
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | code_text() | ret | String	free-text	the text of a code paragraph or a comment, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | param | &str	free-text	the author a Word annotation names, text the parse checks
@@ -4128,6 +4150,7 @@ ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret 
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
+ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
 ambre-sync | src/converter.rs | crate::converter | digest_hex() | ret | Option<&'static str>	foreign-api	the hex digest the build script wrote, which FixedBytes::from_hex parses
 ambre-sync | build.rs | crate | FAMILIES | const | [&str;8]	generic	the name of each ConverterFamily as its digest file spells it
 ambre-pptx | src/error.rs | crate::error | PptxError::Xml.0 | field | String	free-text	foreign error message
@@ -4757,8 +4780,10 @@ ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_writ
 ambre-convert | src/request.rs | crate::request | Conversion::ReadHtmlDocument.html | field | String	free-text	the HTML an imported file holds
 ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::build | look_refused() | ret | bool	generic	whether the paste check refuses a look value a run carries, a fact the report names
 ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | read_look() | ret | bool	generic	whether a stored look mark read into the form, a fact that selects no mode
+ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | named_style() | ret | Option<ambre_core::Redacted<String>>	foreign-api	the style id the form carries for a file to name back
 ambre-prose-form | src/run.rs | crate::run | IrLook::is_plain() | ret | bool	generic	predicate
 ambre-prose-form | src/run.rs | crate::run | IrRun::carries_look() | ret | bool	generic	predicate
+ambre-prose-form | src/run.rs | crate::run | IrRun.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the character style id a file spells for the run, kept so the writer names it back
 ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	generic	predicate: whether the session behind a PeerID runs, a fact that selects no mode
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result
@@ -5435,6 +5460,11 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(tex
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::paragraph(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::sets() | ret | bool	generic	a predicate over the value
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | built_in_of(id) | param | &str	foreign-api	the style id Word gives a style, around its parse into a built-in
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
 ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
@@ -5514,14 +5544,23 @@ ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
 ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
 ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed
+ambre-canvas | src/render/gpu.rs | crate::render::gpu | grow_buffer_if_needed() | ret | bool	generic	predicate result: whether the buffer holds the need
+ambre-prose | src/logic/document/page.rs | crate::logic::document::page | PageFormat::has_content_floor() | ret | bool	generic	predicate result
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex.hidden | field | ambre_core::hash::HashMap<TreeID,bool>	generic	whether each block climbed is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex::resolve() | ret | bool	generic	predicate result: whether the block is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
+ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
+ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
+ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
+ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each message lands at the end
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
 ambre-core | src/public_key.rs | crate::public_key | <MlDsaSignature as FixedRole>::Array | assoc | [u8;3309]	generic	the byte array of a fixed-width role: an ML-DSA-65 signature
 ambre-core | src/public_key.rs | crate::public_key | <XWingCiphertext as FixedRole>::Array | assoc | [u8;1120]	generic	the byte array of a fixed-width role: an X-Wing ciphertext
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | const | usize	math	a byte length of the wire format of an encapsulation
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
-ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	state flag/predicate: whether the segment names a fold of the amendments
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	generic	a count the caller passes: the messages a list held at some dependencies
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each insert lands at the end of its list
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	generic	a count the caller passes: the messages a list held at some dependencies
-ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	math	a count bound of the budget register, compared with a length

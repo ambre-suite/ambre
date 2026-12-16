@@ -289,9 +289,10 @@ Which control sits where, and what the format bar shows for the current selectio
 * **The font family is resolved against what the device loaded**, and pagination depends on the
   result (`features/ambre-spec-prose-pagination.md`). No rule says what an unknown family name
   resolves to for the reader who does not have it, only that measurement may then differ.
-* **No path writes the style store yet.** The cascade reads it, and only a test writes an entry.
-  The import of a Word or an OpenDocument file fills it with "A Word file keeps its named styles"
-  (`ambre-roadmap.md`).
+* **No user writes the style store yet.** The import of a Word file fills it
+  (`ambre-spec-prose-import-export.md`, `PROSE-IO-136`). No command creates, edits or deletes a
+  style. An OpenDocument text brings none of its styles: its reader keeps them on the model of
+  Word, and maps none.
 * **Nothing rules on a link's target.** The link mark carries a string, and no rule constrains the
   scheme, the length or what happens on an empty one. Opening it is a click rule
   (`PROSE-UI-070`, `PROSE-UI-071`, `features/ambre-spec-prose-selection.md`), and the shared

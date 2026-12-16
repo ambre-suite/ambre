@@ -234,6 +234,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -251,13 +252,25 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     )
     .unwrap();
     let anchor = digest(&create).unwrap();
+    // Alice wraps Bob's copy, and her invite commits to it (`SYNC-371`).
+    let bob_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&bob_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
     let invite = sign(
-        draft(
-            &bob,
-            &bob_xk,
-            ambre_protocol::MembershipAct::Invite,
-            Role::Editor,
-        ),
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+            ..draft(
+                &bob,
+                &bob_xk,
+                ambre_protocol::MembershipAct::Invite,
+                Role::Editor,
+            )
+        },
         LogHead::EMPTY.after(anchor),
         alice.id,
         &alice.key,
@@ -272,9 +285,16 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
                wrapper: &x25519_dalek::StaticSecret,
                key: &DocumentKey| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
-        let wrapped =
+        let committed = who.id == bob.id
+            && crate::sharing::own_exchange_key(wrapper)
+                == crate::sharing::own_exchange_key(&alice_xk)
+            && key.id() == k0.id();
+        let wrapped = if committed {
+            bob_copy.clone()
+        } else {
             crate::sharing::wrap_anchored_b64(wrapper, &holder_pub, document_id, key, Some(anchor))
-                .unwrap();
+                .unwrap()
+        };
         serde_json::json!({
             "user_id": who.id.to_string(),
             "signing_pub_key": who.public().to_hex(),
@@ -295,6 +315,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         rule: membership_log::LogRule::document(),
         roots: crate::key_vouch::Roots {
             pin: Some(ambre_crypto::inviter_pin(&alice.public())),
+            signer: Some(bob.public()),
             ..Default::default()
         },
         held: None,
@@ -368,6 +389,7 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -474,6 +496,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -491,32 +514,55 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
     )
     .unwrap();
     let anchor = digest(&create).unwrap();
+    // Alice wraps Bob's copy, and her invite commits to it (`SYNC-371`).
+    let bob_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&bob_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
     let invite = sign(
-        draft(
-            &bob,
-            &bob_xk,
-            ambre_protocol::MembershipAct::Invite,
-            Role::Editor,
-        ),
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+            ..draft(
+                &bob,
+                &bob_xk,
+                ambre_protocol::MembershipAct::Invite,
+                Role::Editor,
+            )
+        },
         LogHead::EMPTY.after(anchor),
         alice.id,
         &alice.key,
     )
     .unwrap();
-    let row = |who: &Person, holder: &x25519_dalek::StaticSecret, wrapper, key| {
+    let row = |who: &Person,
+               holder: &x25519_dalek::StaticSecret,
+               wrapper: &x25519_dalek::StaticSecret,
+               key: &DocumentKey| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
+        let committed = who.id == bob.id
+            && crate::sharing::own_exchange_key(wrapper)
+                == crate::sharing::own_exchange_key(&alice_xk)
+            && key.id() == k0.id();
         http::MemberEntry {
             user_id: who.id,
             signing_pub_key: http::ServedKey::of(who.public()),
             exchange_pub_key: http::ServedKey::of(holder_pub),
-            doc_key_enc: crate::sharing::wrap_anchored_b64(
-                wrapper,
-                &holder_pub,
-                document_id,
-                key,
-                Some(anchor),
-            )
-            .unwrap(),
+            doc_key_enc: if committed {
+                bob_copy.clone()
+            } else {
+                crate::sharing::wrap_anchored_b64(
+                    wrapper,
+                    &holder_pub,
+                    document_id,
+                    key,
+                    Some(anchor),
+                )
+                .unwrap()
+            },
             role: Role::Editor,
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
@@ -632,6 +678,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
             member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+            wrap: None,
             act,
             role,
             key: Some(key.id()),
@@ -642,20 +689,33 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
         entries.push(sign(draft, head, alice.id, &alice.key).unwrap());
     }
     let anchor = digest(&entries[0]).unwrap();
+    // Each copy is wrapped once, so the link commits to the bytes the rows
+    // serve (`SYNC-371`).
+    let copies = std::cell::RefCell::new(std::collections::HashMap::new());
+    let copy = |who: &Person, holder: &x25519_dalek::StaticSecret, key: &DocumentKey| {
+        let holder_pub = crate::sharing::own_exchange_key(holder);
+        copies
+            .borrow_mut()
+            .entry((who.id, key.id()))
+            .or_insert_with(|| {
+                crate::sharing::wrap_anchored_b64(
+                    alice_xk,
+                    &holder_pub,
+                    document_id,
+                    key,
+                    Some(anchor),
+                )
+                .unwrap()
+            })
+            .clone()
+    };
     let row = |who: &Person, holder: &x25519_dalek::StaticSecret, key: &DocumentKey| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
         http::MemberEntry {
             user_id: who.id,
             signing_pub_key: http::ServedKey::of(who.public()),
             exchange_pub_key: http::ServedKey::of(holder_pub),
-            doc_key_enc: crate::sharing::wrap_anchored_b64(
-                alice_xk,
-                &holder_pub,
-                document_id,
-                key,
-                Some(anchor),
-            )
-            .unwrap(),
+            doc_key_enc: copy(who, holder, key),
             role: Role::Editor,
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 alice_xk,
@@ -697,7 +757,16 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
     let head = entries
         .iter()
         .fold(LogHead::EMPTY, |head, e| head.after(digest(e).unwrap()));
-    let link = crate::pipeline::seal_link(document_id, &k0, &k1, head, &alice.key).unwrap();
+    let wraps = [(alice, alice_xk), (bob, bob_xk)]
+        .iter()
+        .map(|(who, xk)| ambre_protocol::WrapCommit {
+            member: who.id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&copy(who, xk, &k1)),
+        })
+        .collect();
+    let link =
+        crate::pipeline::seal_link_committing(document_id, (&k0, &k1), head, wraps, &alice.key)
+            .unwrap();
     assert_eq!(opens(&k1, &[link]), Ok(()));
 }
 
@@ -729,6 +798,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -762,7 +832,6 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
     let head = LogHead::EMPTY
         .after(anchor)
         .after(membership_log::digest(&invite).unwrap());
-    let link = pipeline::seal_link(meta.document_id(), &k0, &k1, head, &alice.key).unwrap();
     let row = |who: &Person, holder: &x25519_dalek::StaticSecret, wrapper, key| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
         http::MemberEntry {
@@ -796,6 +865,18 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         row(&alice, &alice_xk, &alice_xk, &k1),
         row(&bob, &bob_xk, &alice_xk, &k1),
     ]);
+    // The link commits to the copies of k1 the rows serve (`SYNC-371`).
+    let wraps = honest
+        .members
+        .iter()
+        .map(|m| ambre_protocol::WrapCommit {
+            member: m.user_id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&m.doc_key_enc),
+        })
+        .collect();
+    let link =
+        pipeline::seal_link_committing(meta.document_id(), (&k0, &k1), head, wraps, &alice.key)
+            .unwrap();
     // Bob opened the Murmure link Alice sent him (`SYNC-235`).
     state.handle_command(ambre_bus::SyncCommand::PinMurmureInviter {
         inviter: ambre_crypto::inviter_pin(&alice.public()),
@@ -991,6 +1072,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
             member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+            wrap: None,
             act,
             role,
             key: Some(key.id()),
@@ -1008,13 +1090,28 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
         )
         .unwrap();
         let anchor = digest(&create).unwrap();
+        let wrap = |holder: &x25519_dalek::StaticSecret| {
+            crate::sharing::wrap_anchored_b64(
+                &creator_xk,
+                &crate::sharing::own_exchange_key(holder),
+                document_id,
+                &key,
+                Some(anchor),
+            )
+            .unwrap()
+        };
+        // The invite commits to Bob's copy (`SYNC-371`).
+        let bob_copy = wrap(&bob_xk);
         let invite = sign(
-            draft(
-                &bob,
-                &bob_xk,
-                ambre_protocol::MembershipAct::Invite,
-                Role::Editor,
-            ),
+            Draft {
+                wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+                ..draft(
+                    &bob,
+                    &bob_xk,
+                    ambre_protocol::MembershipAct::Invite,
+                    Role::Editor,
+                )
+            },
             LogHead::EMPTY.after(anchor),
             creator.id,
             &creator.key,
@@ -1026,14 +1123,11 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 user_id: who.id,
                 signing_pub_key: http::ServedKey::of(who.public()),
                 exchange_pub_key: http::ServedKey::of(holder_pub),
-                doc_key_enc: crate::sharing::wrap_anchored_b64(
-                    &creator_xk,
-                    &holder_pub,
-                    document_id,
-                    &key,
-                    Some(anchor),
-                )
-                .unwrap(),
+                doc_key_enc: if who.id == bob.id {
+                    bob_copy.clone()
+                } else {
+                    wrap(holder)
+                },
                 role: Role::Editor,
                 wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                     &creator_xk,
@@ -5788,6 +5882,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         member_key: bob.public(),
         member_exchange_key: bob.exchange(),
         member_keys: crate::sharing::test_member_keys(&bob.exchange()),
+        wrap: None,
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([9; 16])),

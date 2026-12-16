@@ -220,6 +220,13 @@ const fn feature_words(c: UnsupportedFeature) -> ambre_commands::TitleWords {
         UnsupportedFeature::SuggestionDate => {
             ambre_commands::words!("date of a suggestion", "date d'une suggestion")
         }
+        UnsupportedFeature::StyleLink => ambre_commands::words!(
+            "link between a paragraph style and a character style",
+            "lien entre un style de paragraphe et un style de caract\u{e8}re"
+        ),
+        UnsupportedFeature::FontFamily => {
+            ambre_commands::words!("font family not shipped", "police non fournie")
+        }
     }
 }
 /// The words of an element a reader does not recognise.

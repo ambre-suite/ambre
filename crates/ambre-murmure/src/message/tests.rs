@@ -68,34 +68,3 @@ fn a_text_of_a_conversation_prints_its_length_alone() {
         assert!(!line.contains(secret), "{line}");
     }
 }
-
-/// `MURMURE-888`: two spaces list one user under two names. The space of the shown channel
-/// names them. With no such space, the space of the lowest identifier does, whatever order
-/// the map keeps.
-#[test]
-fn a_name_is_read_in_the_space_of_the_channel_first() {
-    use super::{MemberView, Presence, member_name_in};
-    use ambre_core::id::Space;
-    let member = |user, name: &str| MemberView {
-        user_id: user,
-        display_name: Validated::<ambre_core::DisplayName>::parse(name).expect("a name"),
-        presence: Presence::Online,
-    };
-    let user = Id::<User>::mint();
-    let (one, two) = (Id::<Space>::mint(), Id::<Space>::mint());
-    let (low, high) = if one.as_bytes() < two.as_bytes() {
-        (one, two)
-    } else {
-        (two, one)
-    };
-    let spaces = std::collections::HashMap::from([
-        (low, vec![member(user, "Low")]),
-        (high, vec![member(user, "High")]),
-    ]);
-    let named = |first| member_name_in(&spaces, first, user).map(|n| n.as_str().to_owned());
-    assert_eq!(named(Some(high)).as_deref(), Some("High"));
-    assert_eq!(named(Some(low)).as_deref(), Some("Low"));
-    assert_eq!(named(None).as_deref(), Some("Low"));
-    assert_eq!(named(Some(Id::<Space>::mint())).as_deref(), Some("Low"));
-    assert_eq!(member_name_in(&spaces, None, Id::<User>::mint()), None);
-}

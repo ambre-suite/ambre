@@ -328,6 +328,7 @@ impl<'a> DeckMap<'a> {
                 let file: ambre_core::Payload<ambre_client_core::FileBytes> =
                     picture.bytes.clone().into_role();
                 let reference = MediaRef::Pending(slot);
+                super::raster::within_decode_budget(&self.batch.media)?;
                 let blob = match (picture.format, thumb) {
                     (PictureFormat::Png, _) => decode_media(&file, self.limits, reference)?,
                     (PictureFormat::Jpeg, Some(thumb)) => {

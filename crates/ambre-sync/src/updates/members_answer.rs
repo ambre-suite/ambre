@@ -85,7 +85,8 @@ impl SyncState {
                 &resp.members,
                 roots,
                 resp.rotation_owed,
-            ),
+            )
+            .held_by(my_user_id),
             word: membership_log::SpaceWord::of(&log),
             heads: log.heads(),
             members: log.member_pins(),

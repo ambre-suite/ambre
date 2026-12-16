@@ -10,7 +10,7 @@
 //! to the real blake2b once Sync returns `MediaUploaded { content_hash }`.
 
 use ambre_core::index::Pos;
-use ambre_core::{Image, Px};
+use ambre_core::{Count, Image, Px};
 use std::io::Cursor;
 
 use image::{GenericImageView, ImageFormat};
@@ -88,6 +88,40 @@ pub fn jpeg_blob(
         size,
         thumb: thumb.into_role(),
     })
+}
+
+/// The most pixels one import decodes on the Logic thread, over all its
+/// pictures: four pictures at the edge bound. A file names any count of
+/// pictures, and each decode inflates one whole (`TOILE-325`,
+/// `ambre-spec-budgets.md section 6`).
+pub(crate) const IMPORT_MAX_DECODED_PIXELS: Count<DecodedPixels> =
+    Count::<DecodedPixels>::new(4 * 8_192 * 8_192);
+
+/// The pixels the pictures of one import decode to.
+pub(crate) enum DecodedPixels {}
+
+impl ambre_core::NarrowCount for DecodedPixels {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("DecodedPixels");
+}
+
+/// Refuse a further decode once the pictures `media` already holds take the
+/// decode budget of one import (`TOILE-325`, audit `W468`).
+///
+/// # Errors
+///
+/// [`ImportError::Decode`] when the budget is spent.
+pub(crate) fn within_decode_budget(media: &[MediaBlob]) -> Result<(), ImportError> {
+    let spent = media
+        .iter()
+        .map(|blob| u64::from(blob.size.width.get()) * u64::from(blob.size.height.get()))
+        .fold(0_u64, u64::saturating_add);
+    if spent >= u64::from(IMPORT_MAX_DECODED_PIXELS.get()) {
+        return Err(ImportError::Decode(
+            "the pictures of this file pass the decode budget of one import".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Decode raster bytes into a [`MediaBlob`] named `media`, enforcing the image

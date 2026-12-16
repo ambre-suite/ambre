@@ -12,18 +12,17 @@
 //! (`PROSE-FEAT-229`). Every peer holds both once the documents converge, so
 //! every peer keeps the same regions without exchanging anything more.
 
+use ambre_core::Pt;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{PrintLength, StoredAsI64};
-use ambre_core::{Pt, Rgb, StepDirection};
-use loro::{LoroDoc, LoroTree, LoroValue, TreeID, TreeParentId};
+use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, Region, WriteError};
-use crate::logic::outcome::{ProseOutcome, block_id};
-use crate::message::{BlockType, CellBorder, ProseEvent, ProseRefusal, TableValue, VAlign};
+use crate::logic::outcome::ProseOutcome;
+use crate::message::{BlockType, ProseRefusal, TableValue};
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 
 use super::ProseState;
-use ambre_core::crdt::CrdtName as _;
 
 /// A table as it stands: its rows in order, and each row's cells in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,7 +74,7 @@ impl Grid {
     }
 
     /// The grid position of a cell, then the cell itself, in reading order.
-    fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
+    pub(super) fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
         self.cells.iter().enumerate().flat_map(|(row, cells)| {
             cells.iter().enumerate().map(move |(col, cell)| {
                 (
@@ -95,9 +94,16 @@ impl Grid {
 /// region from its lone first cell to the last cell of a long last row. The
 /// rectangle would then list rows times columns positions no cell backs
 /// (`PROSE-156`, audit `W452`).
+#[cfg(test)]
 pub(crate) fn rect_of(grid: &Grid, region: &Region) -> Option<CellRect> {
     let anchor = grid.position_of(&region.anchor)?;
     let extent = grid.position_of(&region.extent)?;
+    backed_rect(grid, anchor, extent)
+}
+
+/// The rectangle between two positions of the grid, when each of its rows
+/// backs its right edge with a cell, the rule of [`rect_of`].
+fn backed_rect(grid: &Grid, anchor: CellPos, extent: CellPos) -> Option<CellRect> {
     let rect = CellRect::spanning(anchor, extent);
     let right = rect.bottom_right.col.to_usize();
     let rows = rect.top_left.row.to_usize()..=rect.bottom_right.row.to_usize();
@@ -120,11 +126,33 @@ pub(crate) fn surviving_regions(
 ) -> (Vec<(Region, CellRect)>, Vec<Region>) {
     let mut ordered: Vec<&Region> = regions.iter().collect();
     ordered.sort_by_key(|region| std::cmp::Reverse((region.stamp, region.anchor)));
+    // Each corner is found in one lookup, not in a scan of the grid
+    // (`PROSE-159`, audit `W456`).
+    let positions: ambre_core::hash::HashMap<TreeID, CellPos> = grid
+        .cells
+        .iter()
+        .enumerate()
+        .flat_map(|(row, cells)| {
+            cells.iter().enumerate().map(move |(col, cell)| {
+                (
+                    *cell,
+                    CellPos::new(Pos::<Row>::from_usize(row), Pos::<Col>::from_usize(col)),
+                )
+            })
+        })
+        .collect();
+    let resolve = |region: &Region| {
+        let anchor = positions.get(&region.anchor)?;
+        let extent = positions.get(&region.extent)?;
+        backed_rect(grid, *anchor, *extent)
+    };
     let mut kept: Vec<(Region, CellRect)> = Vec::new();
+    let mut taken = Taken::default();
     let mut dropped = Vec::new();
     for region in ordered {
-        match rect_of(grid, region) {
-            Some(rect) if !kept.iter().any(|(_, other)| other.overlaps(rect)) => {
+        match resolve(region) {
+            Some(rect) if !taken.meets(rect) => {
+                taken.take(rect);
                 kept.push((*region, rect));
             }
             _ => dropped.push(*region),
@@ -132,6 +160,44 @@ pub(crate) fn surviving_regions(
     }
     kept.sort_by_key(|(region, _)| region.anchor);
     (kept, dropped)
+}
+
+/// The cells the standing regions cover, row by row: the columns of each
+/// region on a row, by first column. The standing regions never overlap, so
+/// the intervals of a row are disjoint, and a test reads one of them per row.
+/// The check of a region then costs its rows, not the regions before it
+/// (`PROSE-159`, audit `W456`).
+#[derive(Default)]
+struct Taken {
+    /// The last column of each interval, by row, then by its first column.
+    rows: std::collections::BTreeMap<Pos<Row>, std::collections::BTreeMap<Pos<Col>, Pos<Col>>>,
+}
+
+impl Taken {
+    /// Whether `rect` covers a cell a standing region covers. On a row, the
+    /// last interval that starts at or before the right edge ends furthest.
+    /// Only that one can reach the left edge.
+    fn meets(&self, rect: CellRect) -> bool {
+        let (left, right) = (rect.top_left.col, rect.bottom_right.col);
+        rect.rows().into_iter().any(|row| {
+            self.rows.get(&row).is_some_and(|intervals| {
+                intervals
+                    .range(..=right)
+                    .next_back()
+                    .is_some_and(|(_, &end)| end >= left)
+            })
+        })
+    }
+
+    /// Records the cells of `rect` as covered.
+    fn take(&mut self, rect: CellRect) {
+        for row in rect.rows() {
+            self.rows
+                .entry(row)
+                .or_default()
+                .insert(rect.top_left.col, rect.bottom_right.col);
+        }
+    }
 }
 
 /// The Lamport time the next operation of this document will carry.
@@ -165,7 +231,7 @@ fn descendants<'t>(tree: &'t LoroTree, block: &TreeID) -> impl Iterator<Item = T
 }
 
 /// Whether any text block under `block` holds a character.
-fn holds_text(document: &LoroDoc, tree: &LoroTree, block: &TreeID) -> bool {
+pub(super) fn holds_text(document: &LoroDoc, tree: &LoroTree, block: &TreeID) -> bool {
     descendants(tree, block).any(|child| {
         document::block_type_of(tree, &child).is_some_and(|t| t.has_body())
             && !document::get_block_text(document, &child).is_empty()
@@ -173,14 +239,14 @@ fn holds_text(document: &LoroDoc, tree: &LoroTree, block: &TreeID) -> bool {
 }
 
 /// The first text block of a cell, where a caret entering it lands.
-fn first_text_block(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
+pub(super) fn first_text_block(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
     descendants(tree, block)
         .find(|child| document::block_type_of(tree, child).is_some_and(|t| t.has_body()))
 }
 
 /// A width or a padding the format holds: finite, and not negative. A column
 /// width must also be above zero.
-fn usable(value: PrintLength<Pt>, floor: Floor) -> bool {
+pub(super) fn usable(value: PrintLength<Pt>, floor: Floor) -> bool {
     value.is_finite()
         && (value > PrintLength::<Pt>::ZERO
             || (floor == Floor::ZeroAllowed && value == PrintLength::<Pt>::ZERO))
@@ -188,7 +254,7 @@ fn usable(value: PrintLength<Pt>, floor: Floor) -> bool {
 
 /// The least a width or a padding may be.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Floor {
+pub(super) enum Floor {
     /// A column width: above zero.
     AboveZero,
     /// A border or a padding: zero or more.
@@ -230,7 +296,7 @@ impl ProseState {
 
 impl ProseState {
     /// The table a row or a cell sits in.
-    fn table_of(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
+    pub(super) fn table_of(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
         let mut current = *block;
         loop {
             if document::block_type_of(tree, &current) == Some(BlockType::Table) {
@@ -260,13 +326,13 @@ impl ProseState {
     }
 
     /// The attribute map of a live table, minted when it has none.
-    fn table_attrs(&self, table: &TreeID) -> Option<document::Fields<AttrKey>> {
+    pub(super) fn table_attrs(&self, table: &TreeID) -> Option<document::Fields<AttrKey>> {
         let tree = document::blocks(&self.doc);
         document::attrs_at(&document::node_of(&tree, table)?)
     }
 
     /// Drop one region record.
-    fn drop_region(&self, table: &TreeID, anchor: &TreeID) -> Result<(), WriteError> {
+    pub(super) fn drop_region(&self, table: &TreeID, anchor: &TreeID) -> Result<(), WriteError> {
         let Some(map) = self
             .table_attrs(table)
             .and_then(|attrs| document::map_at(&attrs, AttrKey::Merged))
@@ -372,7 +438,11 @@ impl ProseState {
     }
 
     /// The write half of a row insert, answering the new row.
-    fn add_row(&self, table: &TreeID, after_row: Option<TreeID>) -> Result<TreeID, ProseOutcome> {
+    pub(super) fn add_row(
+        &self,
+        table: &TreeID,
+        after_row: Option<TreeID>,
+    ) -> Result<TreeID, ProseOutcome> {
         let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
             return Err(Self::err_no_block(table));
@@ -532,291 +602,6 @@ impl ProseState {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
-    }
-
-    /// Merge the rectangle between two grid positions into one region.
-    ///
-    /// The positions are resolved to two block ids before anything is written
-    /// (`PROSE-FEAT-241`). A shape that is not a solid rectangle is refused
-    /// (`PROSE-FEAT-047`), and so is a covered cell that holds text
-    /// (`PROSE-FEAT-046`). Every region the rectangle meets is removed, then
-    /// one entry is written (`PROSE-FEAT-242`, `PROSE-FEAT-243`).
-    pub(super) fn merge_table_cells(
-        &mut self,
-        table: &TreeID,
-        start: CellPos,
-        end: CellPos,
-    ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        let Some(grid) = Grid::read(&tree, table) else {
-            return Self::err_no_block(table);
-        };
-        let rect = CellRect::spanning(start, end);
-        let cols = Len::<Col>::of(document::col_widths(&tree, table).len());
-        if rect.bottom_right.row >= grid.row_count().as_end()
-            || rect.bottom_right.col >= cols.as_end()
-        {
-            return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
-        }
-        if rect.is_single_cell() {
-            // One cell is already one cell (`PROSE-FEAT-244`).
-            return ProseOutcome::nothing();
-        }
-        let mut covered = Vec::new();
-        for position in rect.cells() {
-            let Some(cell) = grid.cell(position) else {
-                return ProseOutcome::refused(ProseRefusal::MergeNotRectangular);
-            };
-            covered.push(cell);
-        }
-        let (Some(anchor), Some(extent)) = (grid.cell(rect.top_left), grid.cell(rect.bottom_right))
-        else {
-            return ProseOutcome::refused(ProseRefusal::MergeNotRectangular);
-        };
-        if covered
-            .iter()
-            .filter(|cell| **cell != anchor)
-            .any(|cell| holds_text(&self.doc, &tree, cell))
-        {
-            return ProseOutcome::refused(ProseRefusal::MergeOverText);
-        }
-        let stamp = next_stamp(&self.doc);
-        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, table));
-        for (region, other) in standing {
-            if other.overlaps(rect)
-                && let Err(e) = self.drop_region(table, &region.anchor)
-            {
-                return Self::err_write(e);
-            }
-        }
-        if let Err(e) = self.write_region(table, &anchor, &extent, stamp) {
-            return Self::err_write(e);
-        }
-        self.commit_with(Vec::new())
-    }
-
-    /// Write one region record: its anchor, its extent and its stamp
-    /// (`PROSE-FEAT-243`). The caller has checked the rectangle.
-    pub(super) fn write_region(
-        &self,
-        table: &TreeID,
-        anchor: &TreeID,
-        extent: &TreeID,
-        stamp: ambre_core::LamportStamp,
-    ) -> Result<(), WriteError> {
-        let Some(map) = self
-            .table_attrs(table)
-            .and_then(|attrs| document::map_at(&attrs, AttrKey::Merged))
-        else {
-            return Err(WriteError::Refused(RefusalCause::RegionMapRefused));
-        };
-        let record = LoroValue::Map(
-            [
-                (
-                    document::RegionKey::Extent.as_str().to_owned(),
-                    LoroValue::from(extent.to_string()),
-                ),
-                (
-                    document::RegionKey::Stamp.as_str().to_owned(),
-                    LoroValue::I64(stamp.to_i64_saturating()),
-                ),
-            ]
-            .into_iter()
-            .collect::<std::collections::HashMap<_, _>>()
-            .into(),
-        );
-        map.insert(&anchor.to_string(), record)
-            .map_err(WriteError::from)
-    }
-
-    /// Remove the region `cell` anchors, or the one covering it
-    /// (`PROSE-FEAT-245`). A cell in no region writes nothing
-    /// (`PROSE-FEAT-247`).
-    pub(super) fn unmerge_table_cell(&mut self, cell: &TreeID) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        if document::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
-            return Self::err_no_block(cell);
-        }
-        let Some(grid) = Self::table_of(&tree, cell).and_then(|t| Grid::read(&tree, &t)) else {
-            return Self::err_no_block(cell);
-        };
-        let Some(position) = grid.position_of(cell) else {
-            return Self::err_no_block(cell);
-        };
-        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &grid.table));
-        let Some((region, _)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
-            return ProseOutcome::nothing();
-        };
-        if let Err(e) = self.drop_region(&grid.table, &region.anchor) {
-            return Self::err_write(e);
-        }
-        self.commit_with(Vec::new())
-    }
-
-    /// Write the cell properties the command named on that cell alone
-    /// (`PROSE-FEAT-248`).
-    pub(super) fn set_cell_style(
-        &mut self,
-        cell: &TreeID,
-        bg: Option<Rgb>,
-        valign: Option<VAlign>,
-        border: Option<CellBorder>,
-        padding: Option<PrintLength<Pt>>,
-    ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        if document::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
-            return Self::err_no_block(cell);
-        }
-        let mut writes: Vec<(AttrKey, LoroValue)> = Vec::new();
-        if let Some(bg) = bg {
-            writes.push((AttrKey::CellBg, bg.to_string().into()));
-        }
-        if let Some(valign) = valign {
-            writes.push((AttrKey::VAlign, i64::from(valign.code()).into()));
-        }
-        if let Some(border) = border {
-            let width = border.width;
-            if !usable(width, Floor::ZeroAllowed) {
-                return Self::err_table(TableValue::Border(width));
-            }
-            for key in [
-                AttrKey::EdgeTop,
-                AttrKey::EdgeBottom,
-                AttrKey::EdgeLeft,
-                AttrKey::EdgeRight,
-            ] {
-                writes.push((key, f64::from(width.get()).into()));
-            }
-            writes.push((AttrKey::EdgeColor, border.color.to_string().into()));
-        }
-        if let Some(padding) = padding {
-            if !usable(padding, Floor::ZeroAllowed) {
-                return Self::err_table(TableValue::Padding(padding));
-            }
-            writes.push((AttrKey::Padding, f64::from(padding.get()).into()));
-        }
-        if writes.is_empty() {
-            return ProseOutcome::nothing();
-        }
-        let Some(attrs) = document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
-        else {
-            return Self::err_write(WriteError::Refused(RefusalCause::AttrMapRefused));
-        };
-        for (key, value) in writes {
-            if let Err(e) = attrs.insert(key, value) {
-                return Self::err_write(e);
-            }
-        }
-        self.commit_with(Vec::new())
-    }
-
-    /// Step to the next or the previous stop in reading order.
-    ///
-    /// A region is one stop, on its anchor (`PROSE-FEAT-250`). Stepping writes
-    /// nothing (`PROSE-FEAT-051`), except past the last cell, where a row is
-    /// appended and the caret lands in its first cell (`PROSE-FEAT-251`).
-    pub(super) fn step_table_cell(
-        &mut self,
-        cell: &TreeID,
-        direction: StepDirection,
-    ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        let Some(table) = Self::table_of(&tree, cell) else {
-            return Self::err_no_block(cell);
-        };
-        let Some(grid) = Grid::read(&tree, &table) else {
-            return Self::err_no_block(cell);
-        };
-        let Some(position) = grid.position_of(cell) else {
-            return Self::err_no_block(cell);
-        };
-        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &table));
-        let stop_of = |position: CellPos, cell: TreeID| match standing
-            .iter()
-            .find(|(_, rect)| rect.contains(position))
-        {
-            Some((region, _)) => region.anchor,
-            None => cell,
-        };
-        let mut stops: Vec<TreeID> = Vec::new();
-        for (position, cell) in grid.reading_order() {
-            let stop = stop_of(position, cell);
-            if !stops.contains(&stop) {
-                stops.push(stop);
-            }
-        }
-        let here = stop_of(position, *cell);
-        let Some(index) = stops.iter().position(|stop| *stop == here) else {
-            return Self::err_no_block(cell);
-        };
-        let next = match direction {
-            StepDirection::Backward => stops.get(index.saturating_sub(1)).copied(),
-            StepDirection::Forward => stops.get(index + 1).copied(),
-        };
-        if let Some(next) = next {
-            return ProseOutcome::display_only(vec![Self::entered(&tree, next)]);
-        }
-        let last_row = grid.rows.last().copied();
-        let row = match self.add_row(&table, last_row) {
-            Ok(row) => row,
-            Err(refused) => return refused,
-        };
-        let tree = document::blocks(&self.doc);
-        let Some(first) = document::children_of(&tree, Some(row)).first().copied() else {
-            return Self::err_write(WriteError::Refused(RefusalCause::AppendedRowEmpty));
-        };
-        let entered = Self::entered(&tree, first);
-        self.commit_with(vec![entered])
-    }
-
-    /// The event that puts the caret at the start of a cell.
-    fn entered(tree: &LoroTree, cell: TreeID) -> ProseEvent {
-        let block = first_text_block(tree, &cell).unwrap_or(cell);
-        ProseEvent::CellEntered {
-            cell: block_id(cell),
-            block: block_id(block),
-        }
-    }
-
-    /// Settle every table after a remote change.
-    ///
-    /// Each region whose corners no longer resolve is dropped, and of two
-    /// regions covering one cell the later stands (`PROSE-FEAT-253`,
-    /// `PROSE-FEAT-254`). A covered cell that still holds text is reported and
-    /// kept (`PROSE-FEAT-255`). The pass writes region records alone, and the
-    /// change that arrived is applied whatever it finds (`PROSE-FEAT-256`).
-    pub(super) fn validate_tables(&mut self) -> Vec<ProseEvent> {
-        let tree = document::blocks(&self.doc);
-        let mut events = Vec::new();
-        for table in document::roots(&tree) {
-            let Some(grid) = Grid::read(&tree, &table) else {
-                continue;
-            };
-            let (standing, dropped) = surviving_regions(&grid, &document::regions(&tree, &table));
-            for region in dropped {
-                if let Err(e) = self.drop_region(&table, &region.anchor) {
-                    tracing::warn!("Prose: a stale region could not be dropped: {e}");
-                }
-            }
-            for (region, rect) in standing {
-                for position in rect.cells() {
-                    let Some(cell) = grid.cell(position) else {
-                        continue;
-                    };
-                    if cell != region.anchor && holds_text(&self.doc, &tree, &cell) {
-                        events.push(ProseEvent::MergeConflictDetected {
-                            cell_id: block_id(cell),
-                        });
-                    }
-                }
-            }
-        }
-        events
-    }
-
-    /// The refusal of a dimension, a width or a colour the format cannot hold.
-    fn err_table(what: TableValue) -> ProseOutcome {
-        ProseOutcome::refused(ProseRefusal::BadTableValue(what))
     }
 }
 

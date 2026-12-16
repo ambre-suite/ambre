@@ -112,7 +112,7 @@ impl MurmureRelay {
                 },
             );
         self.members
-            .with_untracked(|spaces| crate::message::member_name_in(spaces, shown, user))
+            .with_untracked(|spaces| crate::message::name_in(spaces, shown, user))
     }
 
     /// The shown channel, when the user may invite into it: a private

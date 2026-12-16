@@ -101,18 +101,6 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             Ok(log) => log,
             Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
-        // The link signs the head this try read, so each try seals its own
-        // (`SYNC-204`).
-        let link = match link_to(
-            p.document_id,
-            &p.previous,
-            &new_doc_key,
-            log.log().next(),
-            &p.author.signing_key,
-        ) {
-            Ok(link) => link,
-            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
-        };
         // Compared parsed, so a spelling of the same id cannot keep the member in.
         let (removed, staying): (Vec<_>, Vec<_>) = resp
             .members
@@ -138,6 +126,8 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                 member_key,
                 member_exchange_key,
                 member_keys,
+                // The link commits to the wraps of the new key (`SYNC-371`).
+                wrap: None,
                 act: MembershipAct::Revoke,
                 role: m.role,
                 key: Some(new_doc_key.id()),
@@ -184,6 +174,18 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             &log,
             &staying,
         );
+        // The link signs the head this try read, so each try seals its own
+        // (`SYNC-204`). It commits to the copies it posts (`SYNC-371`).
+        let link = match link_to(
+            p.document_id,
+            (&p.previous, &new_doc_key),
+            log.log().next(),
+            &keys,
+            &p.author.signing_key,
+        ) {
+            Ok(link) => link,
+            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
+        };
         let footing = log.after_run(removal.entry.as_ref(), &removal.continued);
         let body = http::RevokeRequest {
             user_id: p.user_id,
@@ -326,6 +328,7 @@ async fn leave_document<H: ShareHttp>(
             member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
             member_exchange_key: own_exchange_key(exchange_key),
             member_keys: author.member_keys,
+            wrap: None,
             act: MembershipAct::Revoke,
             role,
             key: None,

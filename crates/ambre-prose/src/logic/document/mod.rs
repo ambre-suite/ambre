@@ -83,7 +83,8 @@ pub(crate) use keys::{
 pub(crate) use keys::{DefaultsKey, LineHeightKey, PageKey};
 pub use page::{DocDefaults, DocFonts, Orientation, PageFormat, read_defaults, read_page_format};
 pub(crate) use page::{
-    read_orientation, write_default_font, write_heading_font, write_whole_page_format,
+    HeldDefaults, hold_defaults, read_orientation, restore_defaults, write_default_font,
+    write_default_size, write_heading_font, write_whole_page_format,
 };
 pub use style::{BuiltInStyle, QUOTE_INDENT, is_built_in_style, read_paragraph_style};
 pub(crate) use style::{changed_paragraph_style, write_paragraph_style};

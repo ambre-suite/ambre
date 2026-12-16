@@ -4,10 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::construct::WordConstruct;
-use crate::model::{NoteKind, WordDocument};
+use crate::model::{NoteKind, ParagraphFormat, RunFormat, WordDocument, WordStyle};
 use crate::opc::{self, Package, PartName, RelId, RelKind, RelTarget, Relationship};
 use crate::read::state::{Fields, Reader};
-use crate::read::styles::{read_numbering, read_styles};
+use crate::read::styles::{read_defaults, read_numbering, read_styles, word_styles};
 use crate::read::values::page_setup;
 use crate::report::{Outcome, WordReport};
 use crate::xml::{self, Element, Ns};
@@ -39,6 +39,7 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
     let mut reader = Reader {
         report: WordReport::default(),
         styles: BTreeMap::new(),
+        own: BTreeSet::new(),
         numbering: BTreeMap::new(),
         comments_started: BTreeSet::new(),
         fields: Fields::default(),
@@ -46,16 +47,35 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
     };
     reader.note_macros(&mut package)?;
     let main_rels = package.relationships(&main)?;
+    let mut defaults = None;
     if let Some(part) = find(&main_rels, rel::STYLES) {
         let root = parse_part(&mut package, &part)?;
         reader.styles = read_styles(&root);
+        defaults = Some(read_defaults(&root));
     }
     if let Some(part) = find(&main_rels, rel::NUMBERING) {
         let root = parse_part(&mut package, &part)?;
         reader.numbering = read_numbering(&root);
     }
 
-    let mut document = WordDocument::default();
+    let mut document = WordDocument {
+        styles: word_styles(&reader.styles),
+        ..WordDocument::default()
+    };
+    // The writer gives a document with no style of its own the styles of
+    // its roles and their defaults. These read as none, so the document
+    // reads back as it left. A file that changed one of them keeps it.
+    let (own_styles, own_defaults) = writer_role_styles()?;
+    document.styles.retain(|style| {
+        let own = own_styles.contains(style);
+        if own {
+            reader.own.insert(style.id.clone());
+        }
+        !own
+    });
+    if let Some(defaults) = defaults.filter(|defaults| *defaults != own_defaults) {
+        (document.default_run, document.default_paragraph) = defaults;
+    }
     let root = parse_part(&mut package, &main)?;
     let body = root
         .child(Ns::W, "body")
@@ -132,6 +152,13 @@ fn find(rels: &[Relationship], kind: RelKind) -> Option<PartName> {
         RelTarget::Part(name) if rel.is(kind) => Some(name.clone()),
         _ => None,
     })
+}
+
+/// The styles and the defaults the writer gives a document with none of its
+/// own, as this reader reads them back.
+fn writer_role_styles() -> Result<(Vec<WordStyle>, (RunFormat, ParagraphFormat)), DocxError> {
+    let root = xml::parse(&crate::write::styles::role_styles())?;
+    Ok((word_styles(&read_styles(&root)), read_defaults(&root)))
 }
 
 pub(super) fn parse_part(package: &mut Package<'_>, part: &PartName) -> Result<Element, DocxError> {

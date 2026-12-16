@@ -253,6 +253,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
             marks: Vec::new(),
         }],
         tabs: Vec::new(),
+        style: None,
     };
     let ops = [
         paragraph(Parent::Root, "first"),
@@ -260,7 +261,12 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
         paragraph(Parent::Op(Pos::<Op>::new(1)), "refused"),
     ];
     let report = ConversionReport::new(Direction::Import, ambre_bus::interop::FileFormat::Markdown);
-    let outcome = state.start_import(ops.to_vec(), report, None);
+    let outcome = state.start_import(
+        ops.to_vec(),
+        report,
+        None,
+        super::styles::ImportStyles::default(),
+    );
     assert!(outcome.update.is_none());
     assert!(matches!(outcome.display.as_slice(), [ProseEvent::Error(_)]));
     let vv = state.doc.oplog_vv();
@@ -337,6 +343,7 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
     state.doc.commit();
     let ir = state.walk();
     assert!(ir.blocks.contains(&IrBlock::Heading {
+        style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
     }));
@@ -659,6 +666,7 @@ mod word {
         let ir = ProseIr {
             blocks: vec![
                 IrBlock::Paragraph {
+                    style: None,
                     styled: OwnStyle::Styled,
                     runs: vec![IrRun {
                         styled: OwnStyle::Styled,
@@ -679,7 +687,12 @@ mod word {
             ..ProseIr::default()
         };
         let mut warnings = Warnings::new(Direction::Import, ambre_bus::interop::FileFormat::Docx);
-        build(&ir, None, &mut warnings);
+        build(
+            &ir,
+            None,
+            &super::styles::ImportStyles::default(),
+            &mut warnings,
+        );
         let report = warnings.report();
         for feature in [
             UnsupportedFeature::Styling,
@@ -786,6 +799,241 @@ mod word {
                 .get(),
             1
         );
+    }
+
+    /// A Word file with its own styles. One paragraph style takes the place
+    /// of the body, another is based on it, and a run names a character
+    /// style.
+    fn styled_model() -> WordDocument {
+        use ambre_docx::model::{ParagraphFormat, RunFormat, WordStyle, WordStyleKind};
+        let named = |id: &str| Some(ambre_core::Redacted::new(id.to_owned()));
+        WordDocument {
+            styles: vec![
+                WordStyle {
+                    id: "Fancy".to_owned(),
+                    name: "Fancy Body".to_owned(),
+                    kind: WordStyleKind::Paragraph,
+                    based_on: Some("Normal".to_owned()),
+                    paragraph: ParagraphFormat {
+                        align: Some(ambre_docx::model::Alignment::Center),
+                        ..ParagraphFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+                WordStyle {
+                    id: "Normal".to_owned(),
+                    name: "Normal".to_owned(),
+                    kind: WordStyleKind::Paragraph,
+                    paragraph: ParagraphFormat {
+                        space_after: Some(ambre_core::PrintLength::new(10.0)),
+                        ..ParagraphFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+                WordStyle {
+                    id: "Strong".to_owned(),
+                    name: "Strong".to_owned(),
+                    kind: WordStyleKind::Character,
+                    run: RunFormat {
+                        bold: ambre_core::Weight::Bold,
+                        ..RunFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+            ],
+            body: vec![Block::Paragraph(Paragraph {
+                style: named("Fancy"),
+                align: Some(ambre_docx::model::Alignment::Center),
+                inlines: vec![
+                    Inline::Run(Run::plain("plain ")),
+                    Inline::Run(Run {
+                        style: named("Strong"),
+                        format: ambre_docx::model::RunFormat {
+                            bold: ambre_core::Weight::Bold,
+                            ..ambre_docx::model::RunFormat::default()
+                        },
+                        ..Run::plain("strong")
+                    }),
+                ],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        }
+    }
+
+    /// `PROSE-IO-136`, `PROSE-IO-137`, `PROSE-IO-138`: a Word import writes
+    /// each named style of the file into the store. Each keeps its parent
+    /// and the built-in it takes the place of. The paragraph names its style, and
+    /// the run its character style without a bold mark of its own. The look
+    /// the style carries is no loss the report names.
+    #[test]
+    fn a_word_import_keeps_the_named_styles_of_the_file() {
+        use crate::logic::document::sheet::{StyleKind, read_sheet};
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&styled_model())
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let sheet = read_sheet(&state.doc, &state.roots);
+        let id = |text: &str| crate::message::StyleId::new(text.to_owned());
+        let fancy = sheet.get(&id("Fancy")).expect("the paragraph style lands");
+        assert_eq!(fancy.based_on, Some(id("Normal")));
+        assert_eq!(fancy.paragraph.align, Some(crate::message::Align::Center));
+        let normal = sheet.get(&id("Normal")).expect("the body style lands");
+        assert_eq!(normal.overrides, Some(document::BuiltInStyle::Body));
+        let strong = sheet.get(&id("Strong")).expect("the character style lands");
+        assert_eq!(strong.kind, StyleKind::Character);
+        let tree = document::blocks(&state.doc);
+        let first = document::flow(&tree)
+            .into_iter()
+            .next()
+            .expect("a block lands");
+        assert_eq!(document::style_of(&tree, &first), Some(id("Fancy")));
+        let body = state.body_of(&first).expect("a body");
+        let runs = crate::logic::text::marked_runs(&body, crate::logic::text::body_span(&body));
+        let strong_run = runs
+            .iter()
+            .find(|run| run.text == "strong")
+            .expect("the styled run");
+        let keys: Vec<&str> = strong_run.marks.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["cs"], "the run names its style and sheds the bold");
+        assert!(
+            report.entries().iter().all(|e| e.construct
+                != ProseConstruct::Feature(
+                    crate::message::UnsupportedFeature::ParagraphFormatting
+                )),
+            "{report:?}"
+        );
+    }
+
+    /// `PROSE-IO-140`: a Word file that replaces the empty document brings
+    /// the family and the size of its text into the document defaults.
+    /// `PROSE-IO-141`: the report names a linked pair and a family Ambre
+    /// ships no face of.
+    #[test]
+    fn a_word_file_in_an_empty_document_brings_its_defaults() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(12.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        if let Some(fancy) = model.styles.first_mut() {
+            fancy.linked = Some("Strong".to_owned());
+            fancy.run.font = Some("Garamond".to_owned());
+        }
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let defaults = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(
+            defaults.font_family,
+            ambre_core::FontFamily::Other("Georgia".to_owned())
+        );
+        assert_eq!(defaults.font_size.points(), 12.0);
+        for feature in [
+            UnsupportedFeature::StyleLink,
+            UnsupportedFeature::FontFamily,
+        ] {
+            assert!(
+                report
+                    .entries()
+                    .iter()
+                    .any(|e| e.construct == ProseConstruct::Feature(feature)
+                        && e.outcome == Outcome::Approximated),
+                "{feature:?}: {report:?}"
+            );
+        }
+    }
+
+    /// `PROSE-IO-113`: an import refused after it wrote the styles and the
+    /// defaults of the file takes both back. The store holds no style, and
+    /// the defaults read as before.
+    #[test]
+    fn a_refused_import_takes_its_styles_and_defaults_back() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(15.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        let reviewed = reviewed_model();
+        model.body.extend(reviewed.body);
+        model.comments = reviewed.comments;
+        let mut state = signed_in();
+        let before = document::read_defaults(&state.doc, &state.roots);
+        crate::logic::sliced::fault::arm_after_threads();
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Import(ProseImport {
+                format: ImportFormat::Word,
+                data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(
+                    ambre_docx::write(&model)
+                        .expect("the model writes")
+                        .into_bytes(),
+                ),
+                now: IMPORTED_AT,
+                zone: crate::message::TimeZone::UTC,
+            }),
+        ));
+        let mut events = outcome.display;
+        while state.has_pending_work() {
+            events.extend(state.resume_in_place().display);
+        }
+        assert!(events.iter().any(|e| matches!(
+            e,
+            ProseEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                direction: Direction::Import,
+                ..
+            }))
+        )));
+        assert!(
+            crate::logic::document::sheet::read_sheet(&state.doc, &state.roots).is_empty(),
+            "no style stays"
+        );
+        let after = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(after.font_family, before.font_family);
+        assert_eq!(after.font_size, before.font_size);
+    }
+
+    /// `PROSE-IO-134`: a Word export writes the styles the document holds,
+    /// and the file imported again lands the same styles and the same names.
+    #[test]
+    fn a_word_export_keeps_the_named_styles_it_imported() {
+        use crate::logic::document::sheet::read_sheet;
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&styled_model())
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let before = state.walk();
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let mut again = signed_in();
+        import(&mut again, file.data.into_bytes());
+        assert_eq!(
+            read_sheet(&again.doc, &again.roots),
+            read_sheet(&state.doc, &state.roots)
+        );
+        let after = again.walk();
+        assert_eq!(after.styles, before.styles);
+        assert_eq!(after.blocks, before.blocks);
     }
 
     /// `PROSE-IO-014`: a Word export of a reviewed document reads back

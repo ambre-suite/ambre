@@ -106,8 +106,8 @@ pub fn ProseFormatBar(
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
                 {bar_kind_list(signals, bar.active.as_ref().map_or_else(
-                    || crate::message::SelectionValues::default().kind,
-                    |m| m.values.kind,
+                    crate::message::SelectionValues::default,
+                    |m| m.values.clone(),
                 ))}
                 {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
@@ -118,27 +118,54 @@ pub fn ProseFormatBar(
 }
 
 /// The paragraph style list of the bar: body, three headings, quote
-/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger names
+/// (`PROSE-UI-262`), then the paragraph styles of the document
+/// (`PROSE-UI-393`). A pick reaches the view as one write. The trigger names
 /// the style of the selection after the heading glyph, and the list marks it
 /// (`PROSE-UI-290`).
-fn bar_kind_list(
-    signals: ProseSignals,
-    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
-) -> impl IntoView {
+fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues) -> impl IntoView {
     use crate::ui::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
+    let styles = values.styles;
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
+        .chain(
+            styles
+                .iter()
+                .map(|style| ambre_chrome::ChoiceView::text(style.name.as_str())),
+        )
         .collect::<Vec<_>>();
-    let selected = bar_kind(kind)
-        .and_then(|marked| BAR_KINDS.iter().position(|(offered, _)| *offered == marked))
-        .map(Pos::<ambre_chrome::ChoiceRow>::from_usize);
+    let named = match &values.named {
+        ambre_commands::Reading::Uniform(Some(id)) => Some(id.clone()),
+        _ => None,
+    };
+    let selected = match &named {
+        Some(id) => styles
+            .iter()
+            .position(|style| style.id == *id)
+            .map(|at| at + BAR_KINDS.len()),
+        None => bar_kind(values.kind)
+            .and_then(|marked| BAR_KINDS.iter().position(|(offered, _)| *offered == marked)),
+    }
+    .map(Pos::<ambre_chrome::ChoiceRow>::from_usize);
+    let caption = named
+        .and_then(|id| styles.iter().find(|style| style.id == id))
+        .map_or_else(
+            || ambre_commands::shown(&bar_style_words(values.kind)).to_owned(),
+            |style| style.name.as_str().to_owned(),
+        );
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
-        if let Some((kind, _)) = p.to_index().and_then(|i| BAR_KINDS.get(i)) {
+        let Some(at) = p.to_index() else {
+            return;
+        };
+        if let Some((kind, _)) = BAR_KINDS.get(at) {
             signals.pick_text_write(TextValue::Kind(*kind));
+        } else if let Some(style) = at
+            .checked_sub(BAR_KINDS.len())
+            .and_then(|at| styles.get(at))
+        {
+            signals.pick_text_write(TextValue::Named(style.id.clone()));
         }
     });
-    let caption = ambre_commands::shown(&bar_style_words(kind)).to_owned();
     view! {
         <ambre_chrome::Select
             label=ambre_commands::tr!("Paragraph style", "Style de paragraphe")

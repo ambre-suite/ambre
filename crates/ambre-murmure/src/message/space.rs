@@ -194,14 +194,13 @@ pub enum SpaceEvent {
     Left,
 }
 
-/// The display name of `user` in `spaces`: in `first` when it lists them, else in the space
-/// of the lowest identifier that does. One name then holds whatever order the map keeps
-/// (`MURMURE-888`, audit `W478`).
-pub fn member_name_in(
+/// The display name of `user` in `spaces`: in `first` when it lists them,
+/// else in the space of the lowest identifier that does (`MURMURE-888`).
+pub fn name_in(
     spaces: &std::collections::HashMap<Id<ambre_core::id::Space>, Vec<MemberView>>,
     first: Option<Id<ambre_core::id::Space>>,
     user: Id<User>,
-) -> Option<Validated<ambre_core::DisplayName>> {
+) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
     let in_space = |space: &Id<ambre_core::id::Space>| {
         spaces
             .get(space)?
@@ -215,3 +214,8 @@ pub fn member_name_in(
         ids.into_iter().find_map(in_space)
     })
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "space_tests.rs"]
+mod tests;

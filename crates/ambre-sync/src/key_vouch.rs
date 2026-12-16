@@ -48,8 +48,10 @@
 //! The relay writes the Murmure label, so a document an open claimed under
 //! another type never takes a key a Murmure open brought (`SYNC-260`).
 
-use ambre_core::id::{Document, Id};
-use ambre_core::{ExchangePublicKey, FixedBytes, InviterPin, KeyId, PublicKey, RotationDebt, Seq};
+use ambre_core::id::{Document, Id, User};
+use ambre_core::{
+    ExchangePublicKey, FixedBytes, InviterPin, KeyId, PublicKey, RotationDebt, Seq, WrapDigest,
+};
 use ambre_crypto::DocumentKey;
 use ambre_protocol::{EntryDigest, KeyLink, LogPlaces};
 
@@ -99,6 +101,10 @@ pub(crate) enum KeyRefusal {
     /// signed walks back from this key to it. The key is older than the
     /// pin, or off its chain (`SYNC-299`).
     OffCatalogue,
+    /// No valid entry and no link a writer signed commits to this client's
+    /// copy of the key (`SYNC-348`). A copy wrapped before the commitments
+    /// landed reads so too, so the open names no fault.
+    Uncommitted,
 }
 
 impl KeyRefusal {
@@ -118,6 +124,7 @@ impl KeyRefusal {
             Self::Unanchored
             | Self::Unpinned
             | Self::WrapperUnverified
+            | Self::Uncommitted
             | Self::Superseded
             | Self::Backdated
             | Self::Departed
@@ -259,6 +266,13 @@ pub(crate) struct KeyVouch {
     walked: LogHead,
     /// The channel key the catalogue of the space pins (`SYNC-299`).
     catalogue: Option<CataloguePin>,
+    /// The copies valid entries commit to (`SYNC-348`).
+    copies: Vec<membership_log::CommittedCopy>,
+    /// The member the log binds this client's signing key to.
+    member: Option<Id<User>>,
+    /// The digest of the copy this client's row carries. `None` when the
+    /// rows were read for the members alone (`CALL-134`).
+    copy: Option<FixedBytes<WrapDigest>>,
 }
 
 impl KeyVouch {
@@ -277,7 +291,14 @@ impl KeyVouch {
         let rows = members
             .iter()
             .map(|m| (m.exchange_pub_key.key(), m.wrapper_exchange_pub_key.key()));
-        Self::of_rows(log, rule, own, rows, roots, debt)
+        let copy = members
+            .iter()
+            .find(|m| m.exchange_pub_key.key() == Some(own))
+            .map(|m| ambre_crypto::kem_wrap::wrap_digest(&m.doc_key_enc));
+        Self {
+            copy,
+            ..Self::of_rows(log, rule, own, rows, roots, debt)
+        }
     }
 
     /// [`KeyVouch::of`], over `rows`: each row's exchange key and the key of its wrapper,
@@ -325,7 +346,40 @@ impl KeyVouch {
             anchor: log.anchor(),
             walked: log.walked_head(),
             catalogue: roots.catalogue,
+            copies: log.copies().to_vec(),
+            member: roots.signer.as_ref().and_then(|key| log.member_of(key)),
+            copy: None,
         }
+    }
+
+    /// Whether a valid entry, or a link a writer signed that opens under
+    /// `key`, commits to this client's copy of `key` (`SYNC-348`). The
+    /// creation names the creator's copy by its key alone: that copy seals
+    /// the digest of the creation.
+    fn committed(&self, log_document: Id<Document>, key: &DocumentKey, links: &[KeyLink]) -> bool {
+        let (Some(member), Some(copy)) = (self.member, self.copy) else {
+            return false;
+        };
+        let id = key.id();
+        let commit = ambre_protocol::WrapCommit { member, wrap: copy };
+        self.copies
+            .iter()
+            .any(|c| c.member == member && c.key == id && c.wrap.is_none_or(|w| w == copy))
+            || links.iter().any(|link| {
+                link.key == id
+                    && link.wraps.contains(&commit)
+                    && pipeline::open_link(link, log_document, key).is_ok()
+            })
+    }
+
+    /// Names `member`, the user this session signed in as, as the holder of
+    /// the copy a commitment must name (`SYNC-348`). It stands in for the
+    /// member the log binds the session's signing key to.
+    pub(crate) fn held_by(mut self, member: Option<Id<User>>) -> Self {
+        if member.is_some() {
+            self.member = member;
+        }
+        self
     }
 
     /// Raises the latest departure to `known`, one this client walked
@@ -486,6 +540,13 @@ impl KeyVouch {
                 Err(KeyRefusal::OffCatalogue)
             }
             None | Some(CataloguePin::Key(_)) => Ok(()),
+        }?;
+        // Last, the copy itself: a signature must commit to it, so the relay
+        // cannot hand over a copy a writer never made (`SYNC-348`).
+        if self.committed(log_document, key, links) {
+            Ok(())
+        } else {
+            Err(KeyRefusal::Uncommitted)
         }
     }
 
@@ -745,12 +806,60 @@ mod tests {
     use ambre_protocol::{MembershipAct, MembershipEntry};
     use x25519_dalek::StaticSecret;
 
-    /// The roots of an open that the link pinned to `pin` drives.
+    /// The roots of an open that the link pinned to `pin` drives, on Bob's
+    /// client. The log binds his signing key to him, which finds the copy an
+    /// entry commits to (`SYNC-348`).
     fn pinned(pin: &FixedBytes<InviterPin>) -> Roots {
         Roots {
             pin: Some(*pin),
+            signer: Some(bob_key()),
             ..Roots::default()
         }
+    }
+
+    /// A link from `previous` to `next`, as `signer` seals it. It commits to
+    /// Alice's copy of `next` for Alice, Bob and Carol, as the rows of these
+    /// tests serve it (`SYNC-371`).
+    fn committing_link(
+        document_id: Id<Document>,
+        previous: &DocumentKey,
+        next: &DocumentKey,
+        head: LogHead,
+        signer: &ed25519_dalek::SigningKey,
+    ) -> Result<KeyLink, pipeline::PipelineError> {
+        let alice = Member::new(0x21);
+        let wraps = [0x21, 0x22, 0x23]
+            .map(Member::new)
+            .iter()
+            .map(|member| ambre_protocol::WrapCommit {
+                member: member.id(),
+                wrap: committed(member, next, &alice.xk),
+            })
+            .collect();
+        pipeline::seal_link_committing(document_id, (previous, next), head, wraps, signer)
+    }
+
+    thread_local! {
+        /// Every key a test made, by identifier, so an entry that names one
+        /// can commit to the copy of it (`SYNC-371`).
+        static KEYS: std::cell::RefCell<Vec<DocumentKey>> = std::cell::RefCell::default();
+    }
+
+    /// A new document key, kept for [`key_of`].
+    fn fresh_key() -> DocumentKey {
+        let key = DocumentKey::generate();
+        KEYS.with(|keys| keys.borrow_mut().push(key.clone()));
+        key
+    }
+
+    /// The key a test made under `id`.
+    fn key_of(id: FixedBytes<ambre_core::KeyId>) -> Option<DocumentKey> {
+        KEYS.with(|keys| keys.borrow().iter().find(|k| k.id() == id).cloned())
+    }
+
+    /// The signing key of Bob, the member of [`Shared`] who opens.
+    fn bob_key() -> FixedBytes<PublicKey> {
+        Member::new(0x22).person.public()
     }
 
     /// The roots of an open with no link, that `signer` signs for.
@@ -791,6 +900,9 @@ mod tests {
         bob: Member,
         k0: DocumentKey,
         entries: Vec<MembershipEntry>,
+        /// Whether each invite commits to the copy its member wraps for
+        /// itself, as a self-join does, in place of its author's.
+        own_copies: bool,
     }
 
     impl Shared {
@@ -802,19 +914,36 @@ mod tests {
         /// Bob, whoever holds her keys.
         fn created_by(document_id: Id<Document>, alice: Member) -> Self {
             let bob = Member::new(0x22);
-            let k0 = DocumentKey::generate();
+            let k0 = fresh_key();
             let mut shared = Self {
                 document_id,
                 alice,
                 bob,
                 k0,
                 entries: Vec::new(),
+                own_copies: false,
             };
             let create = shared.entry(&shared.alice, MembershipAct::Create, Role::Owner);
             shared.entries.push(create);
             let invite = shared.entry(&shared.bob, MembershipAct::Invite, Role::Editor);
             shared.entries.push(invite);
             shared
+        }
+
+        /// [`Shared::new`], where Bob's invite commits to the copy he wraps for
+        /// himself, as a member who joins alone holds (`SYNC-371`).
+        fn own_copies() -> Self {
+            Self::new().with_own_copies()
+        }
+
+        /// This document, its invite of Bob signed again to commit to the
+        /// copy he wraps for himself.
+        fn with_own_copies(mut self) -> Self {
+            self.own_copies = true;
+            self.entries.pop();
+            let invite = self.entry(&self.bob, MembershipAct::Invite, Role::Editor);
+            self.entries.push(invite);
+            self
         }
 
         /// The entry after the last one, signed by Alice, naming `k0`.
@@ -852,6 +981,16 @@ mod tests {
                 member_key: member.person.public(),
                 member_exchange_key: member.exchange(),
                 member_keys: crate::sharing::test_member_keys(&member.exchange()),
+                // An invite or a self-join commits to the copy its author
+                // wraps of its key (`SYNC-371`). In a document of
+                // [`Shared::own_copies`], the member wraps that copy itself.
+                wrap: matches!(act, MembershipAct::Invite | MembershipAct::SelfJoin)
+                    .then(|| key.and_then(key_of))
+                    .flatten()
+                    .map(|key| {
+                        let wrapper = if self.own_copies { member } else { author };
+                        committed(member, &key, &wrapper.xk)
+                    }),
                 act,
                 role,
                 key,
@@ -967,22 +1106,65 @@ mod tests {
     }
 
     /// The row of `member`, its copy of `key` wrapped by `wrapper`.
+    /// Each copy a test wrapped: by holder, key and wrapper.
+    type Copies = std::collections::HashMap<
+        ([u8; 32], [u8; 16], [u8; 32]),
+        ambre_core::Encoded<ambre_core::WrappedDocKey>,
+    >;
+
+    /// The copy of `key` for `holder`, wrapped by `wrapper`. A wrap draws a
+    /// fresh nonce, so each one is kept. An entry and a link then commit to
+    /// the very bytes the row serves later (`SYNC-348`).
+    fn copy(
+        holder: &FixedBytes<ExchangePublicKey>,
+        key: &DocumentKey,
+        wrapper: &StaticSecret,
+    ) -> ambre_core::Encoded<ambre_core::WrappedDocKey> {
+        thread_local! {
+            static COPIES: std::cell::RefCell<Copies> = std::cell::RefCell::default();
+        }
+        let wrapper_pub = crate::sharing::own_exchange_key(wrapper);
+        let slot = (
+            *holder.as_array(),
+            *key.id().as_array(),
+            *wrapper_pub.as_array(),
+        );
+        COPIES.with(|copies| {
+            copies
+                .borrow_mut()
+                .entry(slot)
+                .or_insert_with(|| {
+                    // No check here unwraps the copy, so the document it
+                    // binds is any one.
+                    crate::sharing::wrap_anchored_b64(
+                        wrapper,
+                        holder,
+                        Id::<Document>::from_bytes([0x6b; 16]),
+                        key,
+                        None,
+                    )
+                    .unwrap()
+                })
+                .clone()
+        })
+    }
+
+    /// The digest of [`copy`], as an entry or a link commits to it.
+    fn committed(
+        member: &Member,
+        key: &DocumentKey,
+        wrapper: &StaticSecret,
+    ) -> FixedBytes<WrapDigest> {
+        ambre_crypto::kem_wrap::wrap_digest(&copy(&member.exchange(), key, wrapper))
+    }
+
     fn row(member: &Member, key: &DocumentKey, wrapper: &StaticSecret) -> http::MemberEntry {
         let holder = member.exchange();
         http::MemberEntry {
             user_id: member.id(),
             signing_pub_key: http::ServedKey::of(member.person.public()),
             exchange_pub_key: http::ServedKey::of(holder),
-            // No check here unwraps the copy, so the document it binds is
-            // any one.
-            doc_key_enc: crate::sharing::wrap_anchored_b64(
-                wrapper,
-                &holder,
-                Id::<Document>::from_bytes([0x6b; 16]),
-                key,
-                None,
-            )
-            .unwrap(),
+            doc_key_enc: copy(&holder, key, wrapper),
             role: Role::Editor,
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
@@ -1024,8 +1206,8 @@ mod tests {
         assert_eq!(doc.bob_checks(&log, &members, &doc.k0, &[]), Ok(()));
 
         // Alice rotates: the new key is named by the link she signed alone.
-        let k1 = DocumentKey::generate();
-        let link = pipeline::seal_link(
+        let k1 = fresh_key();
+        let link = committing_link(
             doc.document_id,
             &doc.k0,
             &k1,
@@ -1044,8 +1226,8 @@ mod tests {
         );
         // A link relabelled to name the key, but sealed under another one,
         // does not open under it and vouches for nothing.
-        let other = DocumentKey::generate();
-        let mut relabelled = pipeline::seal_link(
+        let other = fresh_key();
+        let mut relabelled = committing_link(
             doc.document_id,
             &doc.k0,
             &other,
@@ -1063,7 +1245,7 @@ mod tests {
         // wrapper the space does not hold as a present writer is refused
         // (audit `P57`).
         let relay_xk = ambre_crypto::MasterSeed::from_array([0x66; 32]).derive_exchange_key();
-        let chosen = DocumentKey::generate();
+        let chosen = fresh_key();
         let forged = doc.rows(&chosen, &relay_xk);
         assert_eq!(
             doc.bob_checks_under_space(&log, &forged, &chosen, std::slice::from_ref(&link)),
@@ -1073,7 +1255,7 @@ mod tests {
         // nothing: no writer of the log holds its signing key.
         let relay_signer = ambre_crypto::MasterSeed::from_array([0x67; 32]).derive_signing_key();
         let own_link =
-            pipeline::seal_link(doc.document_id, &k1, &chosen, log.next(), &relay_signer).unwrap();
+            committing_link(doc.document_id, &k1, &chosen, log.next(), &relay_signer).unwrap();
         let kept = crate::chain::signed_by_writers(vec![own_link], &log.link_signers());
         assert_eq!(
             doc.bob_checks_under_space(&log, &forged, &chosen, &kept),
@@ -1120,7 +1302,7 @@ mod tests {
     /// started from and the head it reached.
     #[test]
     fn an_accepted_key_stands_on_the_anchor_and_head_of_its_log() {
-        let doc = Shared::new();
+        let doc = Shared::own_copies();
         let log = doc.log();
         let vouch = KeyVouch::of(
             &log,
@@ -1203,13 +1385,76 @@ mod tests {
         assert_eq!(footing, at(later));
     }
 
+    /// Holds `SYNC-348`. Bob takes his copy of a key only when a signed entry
+    /// or a link a writer signed commits to its bytes. A fresh copy of the
+    /// same key from the same wrapper passes every other check and is refused.
+    /// A link that commits to Carol's copy alone vouches nothing for Bob's.
+    #[test]
+    fn a_copy_no_signature_commits_to_is_refused() {
+        let doc = Shared::new();
+        let log = doc.log();
+        let served = doc.rows(&doc.k0, &doc.alice.xk);
+        assert_eq!(doc.bob_checks(&log, &served, &doc.k0, &[]), Ok(()));
+        let mut fresh = doc.rows(&doc.k0, &doc.alice.xk);
+        fresh[1].doc_key_enc = crate::sharing::wrap_anchored_b64(
+            &doc.alice.xk,
+            &doc.bob.exchange(),
+            Id::<Document>::from_bytes([0x6b; 16]),
+            &doc.k0,
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            doc.bob_checks(&log, &fresh, &doc.k0, &[]),
+            Err(KeyRefusal::Uncommitted)
+        );
+        assert_eq!(
+            KeyRefusal::Uncommitted.open_failure(),
+            ambre_bus::OpenFailure::KeyNotReceived
+        );
+
+        // A rotation's link commits to each copy it posts.
+        let k1 = fresh_key();
+        let rotated = doc.rows(&k1, &doc.alice.xk);
+        let link = |members: &[u8]| {
+            let wraps = members
+                .iter()
+                .map(|seed| {
+                    let member = Member::new(*seed);
+                    ambre_protocol::WrapCommit {
+                        member: member.id(),
+                        wrap: committed(&member, &k1, &doc.alice.xk),
+                    }
+                })
+                .collect();
+            let link = pipeline::seal_link_committing(
+                doc.document_id,
+                (&doc.k0, &k1),
+                log.next(),
+                wraps,
+                &doc.alice.person.key,
+            )
+            .unwrap();
+            crate::chain::signed_by_writers(vec![link], &log.link_signers())
+        };
+        assert_eq!(
+            doc.bob_checks(&log, &rotated, &k1, &link(&[0x21, 0x22])),
+            Ok(())
+        );
+        assert_eq!(
+            doc.bob_checks(&log, &rotated, &k1, &link(&[0x21, 0x23])),
+            Err(KeyRefusal::Uncommitted),
+            "Carol's copy alone"
+        );
+    }
+
     /// Holds `SYNC-201`. A copy Bob wrapped himself, or one wrapped under the
     /// exchange key the log signs for a verified member, passes. A copy under
     /// any other exchange key is refused, whatever key it carries and
     /// whichever row the relay serves that exchange key on.
     #[test]
     fn a_wrapper_the_log_does_not_verify_is_refused() {
-        let doc = Shared::new();
+        let doc = Shared::own_copies();
         let log = doc.log();
         let own = doc.rows(&doc.k0, &doc.bob.xk);
         assert_eq!(doc.bob_checks(&log, &own, &doc.k0, &[]), Ok(()));
@@ -1267,7 +1512,14 @@ mod tests {
         );
         let mut writer = reader;
         writer.writing.insert(space_writer);
-        assert_eq!(under(writer.clone()), Ok(()), "a present writer");
+        // The space writer's copy passes every check of the wrapper. No
+        // entry and no link commits to it, so the last check refuses it: a
+        // re-key commits to its copies in its link (`SYNC-348`).
+        assert_eq!(
+            under(writer.clone()),
+            Err(KeyRefusal::Uncommitted),
+            "a present writer"
+        );
         let mut rule = LogRule::document();
         rule.space = Some(writer);
         let vouch = KeyVouch::of(
@@ -1297,7 +1549,7 @@ mod tests {
         let invite = doc.entry(&carol, MembershipAct::Invite, Role::Editor);
         doc.entries.push(invite);
         let before_revoke = doc.log().next();
-        let k1 = DocumentKey::generate();
+        let k1 = fresh_key();
         let revoke = doc.entry_naming(&doc.bob, MembershipAct::Revoke, Role::Editor, k1.id());
         doc.entries.push(revoke);
         let log = doc.log();
@@ -1315,7 +1567,7 @@ mod tests {
                 &rows,
                 &crate::key_vouch::Roots {
                     pin: Some(pin),
-                    signer: None,
+                    signer: Some(carol.person.public()),
                     ..Default::default()
                 },
                 RotationDebt::Settled,
@@ -1323,7 +1575,7 @@ mod tests {
             .check(doc.document_id, key, &kept)
         };
         let seal = |previous: &DocumentKey, next: &DocumentKey, head, by: &Member| {
-            pipeline::seal_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
+            committing_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
         };
 
         // Alice's rotation signs the head she read before her revoke.
@@ -1331,7 +1583,7 @@ mod tests {
             carol_checks(&k1, vec![seal(&doc.k0, &k1, before_revoke, &doc.alice)]),
             Ok(())
         );
-        let chosen = DocumentKey::generate();
+        let chosen = fresh_key();
         assert_eq!(
             carol_checks(&chosen, vec![seal(&k1, &chosen, log.next(), &doc.bob)]),
             Err(KeyRefusal::Unvouched)
@@ -1357,13 +1609,13 @@ mod tests {
         let invite = doc.entry(&carol, MembershipAct::Invite, Role::Editor);
         doc.entries.push(invite);
         let before_revoke = doc.log().next();
-        let k1 = DocumentKey::generate();
+        let k1 = fresh_key();
         let revoke = doc.entry_naming(&carol, MembershipAct::Revoke, Role::Editor, k1.id());
         doc.entries.push(revoke);
         let log = doc.log();
         let past_revoke = log.next();
         let seal = |previous: &DocumentKey, next: &DocumentKey, head, by: &Member| {
-            pipeline::seal_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
+            committing_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
         };
         let checks = |key: &DocumentKey, links: Vec<KeyLink>| {
             let kept = crate::chain::signed_by_writers(links, &log.link_signers());
@@ -1373,12 +1625,18 @@ mod tests {
 
         assert_eq!(checks(&doc.k0, Vec::new()), Err(KeyRefusal::Unfollowed));
         assert_eq!(checks(&k1, vec![revoke_link.clone()]), Ok(()));
-        assert_eq!(checks(&k1, Vec::new()), Ok(()), "the revoke names k1");
+        // The revoke names k1 and commits to no copy of it: the link of
+        // the rotation does (`SYNC-348`).
+        assert_eq!(
+            checks(&k1, Vec::new()),
+            Err(KeyRefusal::Uncommitted),
+            "the revoke names k1"
+        );
 
-        let later = DocumentKey::generate();
+        let later = fresh_key();
         let paid = seal(&k1, &later, past_revoke, &doc.bob);
         assert_eq!(checks(&later, vec![revoke_link, paid]), Ok(()));
-        let astray = DocumentKey::generate();
+        let astray = fresh_key();
         let from_k0 = seal(&doc.k0, &astray, past_revoke, &doc.bob);
         assert_eq!(
             checks(&astray, vec![from_k0]),
@@ -1423,7 +1681,7 @@ mod tests {
                 &rows,
                 &crate::key_vouch::Roots {
                     pin: Some(pin),
-                    signer: None,
+                    signer: Some(carol.person.public()),
                     ..Default::default()
                 },
                 debt,
@@ -1431,11 +1689,11 @@ mod tests {
             .check(doc.document_id, key, &kept)
         };
         let seal = |previous: &DocumentKey, next: &DocumentKey, head, by: &Member| {
-            pipeline::seal_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
+            committing_link(doc.document_id, previous, next, head, &by.person.key).unwrap()
         };
-        let k1 = DocumentKey::generate();
+        let k1 = fresh_key();
         let rotation = seal(&doc.k0, &k1, before_leave, &doc.alice);
-        let chosen = DocumentKey::generate();
+        let chosen = fresh_key();
         let backdated = seal(&k1, &chosen, before_leave, &doc.bob);
         let served = [rotation.clone(), backdated];
         let kept = crate::chain::signed_by_writers(served.to_vec(), &log.link_signers());
@@ -1459,7 +1717,7 @@ mod tests {
         assert_eq!(carol_checks(&doc.k0, &[], RotationDebt::Owed), Ok(()));
 
         // Carol pays the debt at the head past the departure.
-        let k2 = DocumentKey::generate();
+        let k2 = fresh_key();
         let paid = seal(&k1, &k2, log.next(), &carol);
         assert_eq!(
             carol_checks(&k2, &[rotation, paid], RotationDebt::Settled),
@@ -1492,8 +1750,8 @@ mod tests {
         let full = doc.log();
         assert_eq!(full.departed_at(), Some(left));
         assert_eq!(cut.departed_at(), None);
-        let k1 = DocumentKey::generate();
-        let rotation = pipeline::seal_link(
+        let k1 = fresh_key();
+        let rotation = committing_link(
             doc.document_id,
             &doc.k0,
             &k1,
@@ -1501,9 +1759,9 @@ mod tests {
             &doc.alice.person.key,
         )
         .unwrap();
-        let k2 = DocumentKey::generate();
+        let k2 = fresh_key();
         let paid =
-            pipeline::seal_link(doc.document_id, &k1, &k2, full.next(), &carol.person.key).unwrap();
+            committing_link(doc.document_id, &k1, &k2, full.next(), &carol.person.key).unwrap();
         let carol_checks = |log: &Log, key: &DocumentKey, links: &[KeyLink], known| {
             let kept = crate::chain::signed_by_writers(links.to_vec(), &log.link_signers());
             let rows = vec![
@@ -1518,7 +1776,7 @@ mod tests {
                 &rows,
                 &crate::key_vouch::Roots {
                     pin: Some(pin),
-                    signer: None,
+                    signer: Some(carol.person.public()),
                     ..Default::default()
                 },
                 RotationDebt::Settled,
@@ -1561,7 +1819,7 @@ mod tests {
             None,
         );
         let left = leave.position;
-        let k1 = DocumentKey::generate();
+        let k1 = fresh_key();
         let fork = doc.entry_by(
             &doc.alice,
             &dave,
@@ -1589,14 +1847,25 @@ mod tests {
             &rows,
             &crate::key_vouch::Roots {
                 pin: Some(doc.alice_pin()),
-                signer: None,
+                signer: Some(carol.person.public()),
                 ..Default::default()
             },
             RotationDebt::Settled,
         )
         .knowing(Some(left));
         assert_eq!(vouch.departed(), Some(left));
-        assert_eq!(vouch.check(doc.document_id, &k1, &[]), Ok(()));
+        // The rotation's link, past the departure, commits to Carol's copy
+        // (`SYNC-348`).
+        let link = committing_link(
+            doc.document_id,
+            &doc.k0,
+            &k1,
+            log.next(),
+            &doc.alice.person.key,
+        )
+        .unwrap();
+        let kept = crate::chain::signed_by_writers(vec![link], &log.link_signers());
+        assert_eq!(vouch.check(doc.document_id, &k1, &kept), Ok(()));
     }
 
     /// Holds `SYNC-222`. Bob leaves with an entry that names a key of his
@@ -1605,7 +1874,7 @@ mod tests {
     #[test]
     fn a_departure_names_no_key() {
         let mut doc = Shared::new();
-        let chosen = DocumentKey::generate();
+        let chosen = fresh_key();
         let leave = doc.entry_by(
             &doc.bob,
             &doc.bob,
@@ -1627,7 +1896,7 @@ mod tests {
                 &rows,
                 &crate::key_vouch::Roots {
                     pin: Some(pin),
-                    signer: None,
+                    signer: Some(doc.alice.person.public()),
                     ..Default::default()
                 },
                 debt,
@@ -1645,8 +1914,8 @@ mod tests {
     fn a_key_a_writer_replaced_is_refused() {
         let doc = Shared::new();
         let log = doc.log();
-        let k1 = DocumentKey::generate();
-        let link = pipeline::seal_link(
+        let k1 = fresh_key();
+        let link = committing_link(
             doc.document_id,
             &doc.k0,
             &k1,
@@ -1680,6 +1949,7 @@ mod tests {
                 members,
                 &Roots {
                     session,
+                    signer: Some(bob_key()),
                     ..Roots::default()
                 },
                 RotationDebt::Settled,
@@ -1714,7 +1984,7 @@ mod tests {
             rooted(&doc, &stranger, &doc.k0, roots.clone()),
             Err(KeyRefusal::WrapperUnverified)
         );
-        let chosen = DocumentKey::generate();
+        let chosen = fresh_key();
         let own = doc.rows(&chosen, &doc.bob.xk);
         assert_eq!(
             rooted(&doc, &own, &chosen, roots),
@@ -1747,6 +2017,7 @@ mod tests {
         };
         let session = Roots {
             session: vec![doc.alice_pin()],
+            signer: Some(bob_key()),
             ..Roots::default()
         };
         let first = vouch(&doc, &honest, &session);
@@ -1762,6 +2033,7 @@ mod tests {
         );
         let restarted = Roots {
             pin: kept,
+            signer: Some(bob_key()),
             ..Roots::default()
         };
         assert_eq!(
@@ -1794,6 +2066,7 @@ mod tests {
                 &rows,
                 &Roots {
                     session,
+                    signer: Some(bob_key()),
                     ..Roots::default()
                 },
                 RotationDebt::Settled,
@@ -1834,9 +2107,9 @@ mod tests {
     /// the open does not hold yet decides nothing.
     #[test]
     fn a_channel_log_no_space_writer_created_is_refused() {
-        let doc = Shared::new();
+        let doc = Shared::own_copies();
         let viewer = Member::new(0x6a);
-        let forged = Shared::created_by(doc.document_id, viewer);
+        let forged = Shared::created_by(doc.document_id, viewer).with_own_copies();
         let mut rule = LogRule::document();
         let mut word = crate::membership_log::SpaceWord::default();
         word.writers.insert(doc.alice.person.public());
@@ -1848,7 +2121,10 @@ mod tests {
                 rule,
                 &shared.bob.exchange(),
                 &own,
-                &Roots::default(),
+                &Roots {
+                    signer: Some(bob_key()),
+                    ..Roots::default()
+                },
                 RotationDebt::Settled,
             )
             .check(shared.document_id, &shared.k0, &[])
@@ -1934,7 +2210,7 @@ mod tests {
     /// refused when the open knows no signing key of hers.
     #[test]
     fn an_open_with_no_link_is_refused_unless_this_client_vouches_for_the_log() {
-        let doc = Shared::new();
+        let doc = Shared::own_copies();
         let log = doc.log();
         let unpinned = |own: &Member, members: &[http::MemberEntry], signer: Option<&Member>| {
             let signer = signer.map(|member| member.person.public());
@@ -1969,8 +2245,10 @@ mod tests {
             Err(KeyRefusal::Unpinned)
         );
 
+        // His client knows its own signing key, which finds the entry that
+        // commits to his copy (`SYNC-348`).
         let own = doc.rows(&doc.k0, &doc.bob.xk);
-        assert_eq!(unpinned(&doc.bob, &own, None), Ok(()));
+        assert_eq!(unpinned(&doc.bob, &own, Some(&doc.bob)), Ok(()));
 
         let for_alice = vec![
             row(&doc.alice, &doc.k0, &doc.bob.xk),
@@ -1993,7 +2271,7 @@ mod tests {
     fn a_key_behind_the_latest_key_the_log_names_is_refused() {
         let mut doc = Shared::new();
         let dave = Member::new(0x24);
-        let k1 = DocumentKey::generate();
+        let k1 = fresh_key();
         let invite = doc.entry_naming(&dave, MembershipAct::Invite, Role::Editor, k1.id());
         doc.entries.push(invite);
         let log = doc.log();
@@ -2009,16 +2287,21 @@ mod tests {
             Err(KeyRefusal::Behind)
         );
 
-        let back = pipeline::seal_link(doc.document_id, &doc.k0, &k1, head, alice).unwrap();
+        let back = committing_link(doc.document_id, &doc.k0, &k1, head, alice).unwrap();
         let current = doc.rows(&k1, &doc.alice.xk);
         assert_eq!(
             doc.bob_checks(&log, &current, &k1, std::slice::from_ref(&back)),
             Ok(())
         );
-        assert_eq!(doc.bob_checks(&log, &current, &k1, &[]), Ok(()));
+        // Dave's invite names k1 and commits to Dave's copy alone
+        // (`SYNC-348`).
+        assert_eq!(
+            doc.bob_checks(&log, &current, &k1, &[]),
+            Err(KeyRefusal::Uncommitted)
+        );
 
-        let k2 = DocumentKey::generate();
-        let to_k1 = pipeline::seal_link(doc.document_id, &k1, &k2, head, alice).unwrap();
+        let k2 = fresh_key();
+        let to_k1 = committing_link(doc.document_id, &k1, &k2, head, alice).unwrap();
         let later = doc.rows(&k2, &doc.alice.xk);
         assert_eq!(
             doc.bob_checks(&log, &later, &k2, &[to_k1, back.clone()]),
@@ -2027,8 +2310,8 @@ mod tests {
 
         // A writer's link names `k3` and starts from `k0`, so it never
         // reaches `k1`.
-        let k3 = DocumentKey::generate();
-        let to_k0 = pipeline::seal_link(doc.document_id, &doc.k0, &k3, head, alice).unwrap();
+        let k3 = fresh_key();
+        let to_k0 = committing_link(doc.document_id, &doc.k0, &k3, head, alice).unwrap();
         let forked = doc.rows(&k3, &doc.alice.xk);
         assert_eq!(
             doc.bob_checks(&log, &forked, &k3, &[to_k0]),
@@ -2045,8 +2328,8 @@ mod tests {
         let doc = Shared::new();
         let head = doc.log().next();
         let alice = &doc.alice.person.key;
-        let k1 = DocumentKey::generate();
-        let rotated = pipeline::seal_link(doc.document_id, &doc.k0, &k1, head, alice).unwrap();
+        let k1 = fresh_key();
+        let rotated = committing_link(doc.document_id, &doc.k0, &k1, head, alice).unwrap();
         let at_k0 = doc.rows(&doc.k0, &doc.alice.xk);
         let at_k1 = doc.rows(&k1, &doc.alice.xk);
         let links = std::slice::from_ref(&rotated);
@@ -2062,7 +2345,7 @@ mod tests {
             Ok(())
         );
         // The same key, with a catalogue that pins a key no link reaches.
-        let elsewhere = DocumentKey::generate().id();
+        let elsewhere = fresh_key().id();
         assert_eq!(
             doc.bob_checks_listed(&at_k1, &k1, links, CataloguePin::Key(elsewhere)),
             Err(KeyRefusal::OffCatalogue)

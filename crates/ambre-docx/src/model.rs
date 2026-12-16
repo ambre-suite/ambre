@@ -19,6 +19,8 @@ use ambre_core::{
 };
 use serde::{Deserialize, Serialize};
 
+pub use crate::word_style::{KeepLines, KeepNext, ParagraphFormat, WordStyle, WordStyleKind};
+
 /// The date of a comment or a tracked change. Word writes `w:date` as the
 /// author's wall time with a `Z` it does not mean, so that text alone names
 /// no instant. Word since 2023 writes the true instant beside it, in
@@ -52,6 +54,13 @@ pub struct WordDocument {
     pub endnotes: Vec<Note>,
     /// Every comment, a reply included. A reply names its parent.
     pub comments: Vec<Comment>,
+    /// The paragraph and character styles of `styles.xml`, in the order of
+    /// the file. A table or a numbering style is left out.
+    pub styles: Vec<WordStyle>,
+    /// The run format of `w:docDefaults`, which every run starts from.
+    pub default_run: RunFormat,
+    /// The paragraph format of `w:docDefaults`.
+    pub default_paragraph: ParagraphFormat,
 }
 
 impl fmt::Debug for WordDocument {
@@ -65,6 +74,9 @@ impl fmt::Debug for WordDocument {
             .field("footnotes", &self.footnotes)
             .field("endnotes", &self.endnotes)
             .field("comments", &self.comments)
+            .field("styles", &self.styles)
+            .field("default_run", &self.default_run)
+            .field("default_paragraph", &self.default_paragraph)
             .finish()
     }
 }
@@ -106,6 +118,8 @@ pub enum Block {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Paragraph {
     pub role: ParagraphRole,
+    /// The `w:styleId` of the paragraph's style, as the file names it.
+    pub style: Option<Redacted<String>>,
     pub list: Option<ListMembership>,
     pub align: Option<Alignment>,
     /// The tab stops of the paragraph, by position, its style's merged in.
@@ -390,6 +404,8 @@ pub enum NoteKind {
 pub struct Run {
     pub text: String,
     pub format: RunFormat,
+    /// The `w:styleId` of the run's character style, as the file names it.
+    pub style: Option<Redacted<String>>,
     /// The tracked change the run belongs to.
     pub revision: Option<Revision>,
 }
@@ -410,6 +426,7 @@ impl fmt::Debug for Run {
         f.debug_struct("Run")
             .field("text", &Redacted::new(&self.text))
             .field("format", &self.format)
+            .field("style", &self.style)
             .field("revision", &self.revision)
             .finish()
     }

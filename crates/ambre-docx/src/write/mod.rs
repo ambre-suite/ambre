@@ -13,7 +13,7 @@ mod inlines;
 /// The package and its fixed parts.
 mod package;
 /// The styles and the numbering.
-mod styles;
+pub(crate) mod styles;
 /// The section properties and the values the format spells.
 mod values;
 

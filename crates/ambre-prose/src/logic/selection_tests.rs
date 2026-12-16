@@ -874,3 +874,69 @@ fn a_quote_is_laid_out_italic_and_set_in() {
     );
     let _ = MarkRoot::Bold.as_str();
 }
+
+/// `PROSE-UI-393`, `PROSE-UI-394`, `PROSE-UI-395`, `PROSE-UI-396`: the
+/// reading of a selection lists the paragraph styles of the document under
+/// their names, and no character style. A pick of one gives it to every
+/// block of the selection in one commit, and the reading names it. A pick
+/// of the body takes it off.
+#[test]
+fn a_style_of_the_document_lands_on_every_block_of_the_selection() {
+    use crate::logic::document::sheet::{NamedStyle, StyleKind, write_named_style};
+    use crate::message::StyleId;
+    let (mut state, first, second, anchor, focus) = fresh();
+    let fancy = StyleId::new("Fancy".to_owned());
+    for (id, kind) in [
+        ("Fancy", StyleKind::Paragraph),
+        ("Aside", StyleKind::Character),
+    ] {
+        write_named_style(
+            &state.doc,
+            &StyleId::new(id.to_owned()),
+            &NamedStyle {
+                name: Some(ambre_core::Opaque::new(format!("{id} name"))),
+                kind,
+                ..NamedStyle::default()
+            },
+        )
+        .expect("the style is written");
+    }
+    let listed: Vec<(String, String)> = values(&mut state, anchor, focus)
+        .styles
+        .iter()
+        .map(|style| (style.id.as_str().to_owned(), style.name.as_str().to_owned()))
+        .collect();
+    assert_eq!(listed, [("Fancy".to_owned(), "Fancy name".to_owned())]);
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: fancy.clone(),
+    });
+    for block in [first, second] {
+        assert_eq!(state.style_of(&block), Some(fancy.clone()));
+    }
+    assert_eq!(
+        values(&mut state, anchor, focus).named,
+        Reading::Uniform(Some(fancy.clone()))
+    );
+    let refused = state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: StyleId::new("Aside".to_owned()),
+    });
+    assert!(refused.update.is_none(), "a character style is no pick");
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor,
+        focus,
+        kind: ParagraphKind::Body,
+    });
+    assert_eq!(
+        values(&mut state, anchor, focus).named,
+        Reading::Uniform(None)
+    );
+    state.handle_command(ProseCommand::Undo);
+    state.handle_command(ProseCommand::Undo);
+    for block in [first, second] {
+        assert_eq!(state.style_of(&block), None, "one undo takes the pick back");
+    }
+}

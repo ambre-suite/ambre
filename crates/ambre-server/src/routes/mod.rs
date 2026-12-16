@@ -16,6 +16,8 @@ mod keys;
 mod limits;
 /// The routes of the media a document holds.
 mod media;
+/// The membership entry a route carries, and the checks it passes.
+mod membership_entry;
 /// The routes of an organization, its members and its recovery.
 mod orgs;
 /// The routes of the read cursors and the activity of a channel.

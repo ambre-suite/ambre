@@ -1311,6 +1311,15 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
             unwrap_from(secret, &alice, meta, &wrap.doc_key_enc).expect("member wrap");
         assert_eq!(opened_root, root);
         assert!(same_key(&key, &own_key));
+        // The invite of the member commits to the copy (`SYNC-371`).
+        let invite = entries
+            .iter()
+            .find(|e| e.member == wrap.user_id && e.act == ambre_protocol::MembershipAct::Invite)
+            .expect("an invite");
+        assert_eq!(
+            invite.wrap,
+            Some(ambre_crypto::kem_wrap::wrap_digest(&wrap.doc_key_enc))
+        );
     }
 }
 
@@ -1334,7 +1343,7 @@ fn a_self_join_extends_the_log_the_join_head_names() {
     };
     let exchange = FixedBytes::from_array([5; 32]);
     assert_eq!(
-        self_join_entry(&author, exchange, &head, key).expect("empty"),
+        self_join_entry(&author, exchange, &head, (key, None)).expect("empty"),
         None
     );
 
@@ -1346,6 +1355,7 @@ fn a_self_join_extends_the_log_the_join_head_names() {
             member_key: FixedBytes::from_array(owner.verifying_key().to_bytes()),
             member_exchange_key: FixedBytes::from_array([6; 32]),
             member_keys: crate::sharing::test_member_keys(&(FixedBytes::from_array([6; 32]))),
+            wrap: None,
             act: ambre_protocol::MembershipAct::Create,
             role: Role::Owner,
             key: Some(key),
@@ -1357,7 +1367,8 @@ fn a_self_join_extends_the_log_the_join_head_names() {
     .expect("sign");
     head.length = ambre_core::Seq::new(1);
     head.last = Some(membership_log::encode(&first).expect("encode"));
-    let entry = self_join_entry(&author, exchange, &head, key)
+    let copy = FixedBytes::<ambre_core::WrapDigest>::from_array([0x3c; 32]);
+    let entry = self_join_entry(&author, exchange, &head, (key, Some(copy)))
         .expect("joined")
         .expect("an entry");
     let joined = membership_log::decode(std::slice::from_ref(&entry));
@@ -1365,6 +1376,8 @@ fn a_self_join_extends_the_log_the_join_head_names() {
         panic!("one entry");
     };
     assert_eq!(joined.act, ambre_protocol::MembershipAct::SelfJoin);
+    // The entry commits to the copy the join posts (`SYNC-371`).
+    assert_eq!(joined.wrap, Some(copy));
     assert_eq!(
         (joined.document, joined.member, joined.role, joined.key),
         (

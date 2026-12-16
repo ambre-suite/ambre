@@ -327,22 +327,38 @@ fn a_registry_key_another_peer_rewrote_keeps_the_claim() {
         )
         .expect("the document");
     rewriter.set_peer_id(MALLORY.get()).expect("a PeerID");
+    // Loro takes an insert of the value a key already holds as no change.
+    // An import that deletes it and writes it back in one batch is none
+    // either. So the key is deleted in one delta and written in the next,
+    // each under Mallory's PeerID.
+    let registry = rewriter.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
     let base = rewriter.oplog_vv();
-    rewriter
-        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str())
+    registry
+        .delete(ambre_core::PeerKey::of(ALICE).as_str())
+        .expect("a delete");
+    rewriter.commit();
+    let deleted: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into();
+    let base = rewriter.oplog_vv();
+    registry
         .insert(
             ambre_core::PeerKey::of(ALICE).as_str(),
             crate::test_entry(ALICE).to_bytes(),
         )
         .expect("a rewritten entry");
-    let rewrite: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
+    rewriter.commit();
+    let written: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
         .export(ExportMode::updates(&base))
         .expect("an export")
         .into();
-    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
-        document_id: rig.document_id,
-        delta: signed(rewrite, MALLORY),
-    });
+    for rewrite in [deleted, written] {
+        rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id: rig.document_id,
+            delta: signed(rewrite, MALLORY),
+        });
+    }
     let peers = rig.state.docs[&rig.document_id]
         .state
         .crdt()
