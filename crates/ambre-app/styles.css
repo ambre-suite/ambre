@@ -3024,7 +3024,7 @@ body {
 /* A phone keeps the way back, the name, the join as the phone and its
    count, and the members (MURMURE-785). The narrow layout is the base, so
    the wider widths show the rest. A channel shows no way back beside the
-   sidebar (MURMURE-786); a thread keeps it at every width. Under the phone
+   sidebar (MURMURE-786); a thread keeps it under the desktop width. Under the phone
    width the switcher at the top of the list names the space, so the header
    over the list names nothing (MURMURE-869). */
 .murmure-channel-header[data-pane="channel"] .murmure-back,
@@ -3136,6 +3136,13 @@ body {
 @media (min-width: 1025px) {
     .murmure-thread-header {
         display: flex;
+    }
+
+    /* Over the desktop width a thread or the members sit beside the
+       channel, under a header of their own that closes them. The header of
+       the channel then shows no way back (MURMURE-786). */
+    .murmure-channel-header[data-pane="panel"] .murmure-back {
+        display: none;
     }
 }
 

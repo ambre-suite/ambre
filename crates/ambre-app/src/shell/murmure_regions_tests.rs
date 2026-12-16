@@ -3876,7 +3876,8 @@ impl Frame {
 /// `MURMURE-784`, `MURMURE-786`). It reads `#` and the name in bold, then the topic in a
 /// muted ink, on the ground of the page. The members and the search close it, each a named
 /// button that takes the focus. Beside the sidebar of a tablet or a desktop a channel shows no
-/// back control, and a thread keeps one.
+/// back control. A thread keeps one under the desktop width, and sits beside the channel over
+/// it, where the channel header shows none.
 #[wasm_bindgen_test]
 async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
     let acme = Acme::new();
@@ -3940,11 +3941,21 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a direct message"
     );
 
-    let frame = Frame::new(1025, thread()).await;
+    // A thread beside the channel closes from its own header: the channel header shows no
+    // way back over the desktop width. Under it the thread takes the view, and keeps one.
+    for width in [1025, 1440] {
+        let frame = Frame::new(width, thread()).await;
+        assert_eq!(
+            frame.style_of(".murmure-back", "display"),
+            "none",
+            "a thread beside the channel at {width} px"
+        );
+    }
+    let frame = Frame::new(1024, thread()).await;
     assert_ne!(
         frame.style_of(".murmure-back", "display"),
         "none",
-        "a thread"
+        "a thread under the desktop width"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
 }
