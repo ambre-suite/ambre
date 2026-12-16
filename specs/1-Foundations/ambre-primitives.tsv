@@ -5429,9 +5429,7 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | con
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | IPV6_SUBSCRIBER | const | u128	math	the /64 mask an anonymous IPv6 address is bucketed under (SRV-406)
-ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	foreign-api	the Lua script Redis evaluates to read and delete a hash in one command
 ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
-ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim of the identity provider
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
 ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
@@ -5464,12 +5462,8 @@ ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
 ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
-ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the localStorage key of an embed choice, the account and the loaded site, as web-sys takes it
-ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | [u8;16]	foreign-api	the random bytes getRandomValues fills, which the token wraps
 ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata() | ret | Vec<u8>	generic	generic byte/text API or codec
 ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata(bytes) | param | &[u8]	generic	generic byte/text API or codec
-ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert() | ret | String	free-text	the text of a CSV field, made inert for a desktop spreadsheet
-ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert(field) | param | String	free-text	the text of a CSV field
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
@@ -5480,10 +5474,3 @@ ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | merged
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps() | ret | bool	generic	predicate: whether one segment state may follow another
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document
-ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
-ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | IPV6_SUBSCRIBER | const | u128	math	the /64 mask an anonymous IPv6 address is bucketed under (SRV-406)
-ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	foreign-api	the Lua script Redis evaluates to read and delete a hash in one command
-ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
-ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim of the identity provider
-ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
-ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
