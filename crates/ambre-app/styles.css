@@ -8686,10 +8686,16 @@ body {
     font-size: var(--font-small);
 }
 
+/* A phone stacks the two fields and the two actions of the check inside its
+   screen (`CHROME-599`); a desktop sets each pair side by side. */
 .ambre-check {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
+}
+
+.ambre-words-check .ambre-face-actions {
+    flex-direction: column;
 }
 
 /* Print prints the words alone (`CHROME-564`). */
@@ -8812,6 +8818,14 @@ body {
     .ambre-btn,
     .ambre-inp {
         height: 44px;
+    }
+
+    .ambre-check {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .ambre-words-check .ambre-face-actions {
+        flex-direction: row;
     }
 
     .ambre-recovery-words {

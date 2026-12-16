@@ -443,3 +443,81 @@ async fn a_field_keeps_its_frame_and_each_refusal_reads_in_danger_ink() {
     assert_eq!(recovery["ink"], recovery["danger"], "recovery: {recovery}");
     assert_eq!(recovery["icon"], recovery["danger"], "recovery: {recovery}");
 }
+
+/// `CHROME-599`: on a phone 370 px wide, the check of the recovery words
+/// stacks its two fields and its two actions inside the screen. A refusal
+/// shows, and nothing scrolls sideways.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "sets the size of the screen through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn the_phone_check_of_the_words_stacks_inside_the_screen() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    page.browser
+        .cdp(
+            "Emulation.setDeviceMetricsOverride",
+            json!({ "width": 370, "height": 780, "deviceScaleFactor": 1, "mobile": true }),
+        )
+        .await;
+    set_up(&page, &unique("Ada")).await;
+    follow(&page, ".ambre-words-continue").await;
+    // A refusal widens nothing: the line wraps inside the screen.
+    page.browser
+        .script(
+            "for (const id of ['ambre-check-first', 'ambre-check-second']) \
+               document.getElementById(id).value = 'zzz'; \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of the check",
+            "return document.getElementById('ambre-words-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let laid = page
+        .browser
+        .script(
+            "const box = (selector) => document.querySelector(selector).getBoundingClientRect(); \
+             const dialog = document.querySelector('dialog[open].ambre-words-dialog'); \
+             const parts = ['.ambre-words-check', '#ambre-check-first', '#ambre-check-second', \
+               '.ambre-words-back', '.ambre-words-done', '#ambre-words-refusal'].map(box); \
+             return { \
+               inside: parts.every(part => part.left >= 0 && part.right <= innerWidth), \
+               sideways: dialog.scrollWidth > dialog.clientWidth \
+                 || document.documentElement.scrollWidth > innerWidth, \
+               fields: box('#ambre-check-second').top >= box('#ambre-check-first').bottom, \
+               actions: box('.ambre-words-done').top >= box('.ambre-words-back').bottom, \
+               widths: parts.map(part => [Math.round(part.left), Math.round(part.right)]), \
+               screen: innerWidth };",
+            json!([]),
+        )
+        .await;
+    assert_eq!(
+        laid["inside"],
+        Value::Bool(true),
+        "out of the screen: {laid}"
+    );
+    assert_eq!(
+        laid["sideways"],
+        Value::Bool(false),
+        "scrolls sideways: {laid}"
+    );
+    assert_eq!(
+        laid["fields"],
+        Value::Bool(true),
+        "fields side by side: {laid}"
+    );
+    assert_eq!(
+        laid["actions"],
+        Value::Bool(true),
+        "actions side by side: {laid}"
+    );
+}
