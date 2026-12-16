@@ -17,6 +17,7 @@ Commands:
   * no key, or an empty one;
   * a key that is not 64 hexadecimal digits;
   * the development key, unless `--dev` is given;
+  * the zero key, which reads as an empty slot;
   * no slot, or more than one, under `DIR`;
   * a slot that already holds a key, or that ends before its 32 bytes;
   * a `_headers` under `DIR` that does not serve the patched file under
@@ -24,6 +25,11 @@ Commands:
     (`SRV-372`).
   It then writes again the `.br` and `.gz` copies of the patched file. No
   other byte of `DIR` changes (`SRV-367`).
+* `publish VOLUME [--dev]` patches `VOLUME/next`, a fresh copy of the served
+  files, as `patch` does. It then renames that copy to a name of its own, and
+  points the link `VOLUME/live` at it in one rename. The web server serves
+  `live`, so it never reads a tree that is half copied or not yet patched
+  (`SRV-398`). The trees `live` no longer names are then removed.
 * `empty DIST` fails unless `DIST` holds exactly one slot, all zero: the gate
   of a release build (`ZK-057`).
 * `read FILE` prints the key the slot of `FILE` holds, or `empty`.
@@ -32,8 +38,8 @@ Commands:
 * `served ORIGIN` fetches the Sync worker that `ORIGIN` serves and fails
   unless its slot holds the key of `THREAD_LINK_KEY`. It also fails unless
   the answer carries `Cache-Control: no-cache` and an `ETag` (`SRV-373`). It
-  trusts any certificate, so it serves the tests of a stack under an
-  internal authority.
+  verifies the certificate of `ORIGIN`, unless `--insecure` names a stack
+  under test with a certificate of its own authority (`SRV-401`).
 * `lint` reads the build, the release, the compose file and the Rust sources,
   and fails on each of these:
   * the marker or the development key of this script differs from the Rust
@@ -45,7 +51,9 @@ Commands:
     follows in its `RUN`;
   * an `init` stage that does not carry this script and the `brotli` command;
   * a compose `web` service that serves another volume than the one a
-    `link-key` service of the init image patches first (`SRV-369`).
+    `link-key` service of the init image patches first (`SRV-369`);
+  * a `link-key` service that patches the volume in place, or a web server
+    that serves another tree than `live` (`SRV-398`).
 
 The key is public, and the seed stays with the relay of the install. The
 patch needs only the Python standard library, and `brotli` for a `.br` copy,
@@ -84,6 +92,13 @@ KEY_LEN = 32
 # `crates/ambre-protocol/src/thread_erasure.rs`, held the same way.
 DEV_KEY = "927308f53d6765503d2b64c103ab5aa47206ab39502cfe8f98442fdb543100b7"
 HEX = re.compile(r"[0-9a-fA-F]{64}")
+# The tree of the volume the web server serves, a link, and the copy that a
+# start of the compose stack writes before it replaces that link (`SRV-398`).
+LIVE = "live"
+STAGED = "next"
+# The root of the compose web server, under the volume it mounts.
+SERVED_ROOT = f"root * /srv/ambre/{LIVE}"
+CADDYFILE = ROOT / "deploy/compose/Caddyfile"
 EMPTY_GATE = "scripts/link_key.py empty /out/dist"
 # The headers file of the build (`scripts/trunk_post_build.py`), and the cache
 # rule it gives the patched file: the browser asks again before each use, so a
@@ -105,6 +120,8 @@ def key_refusal(value: str | None, dev: bool) -> str | None:
         return f"{VARIABLE} must be 64 hex digits"
     if value.lower() == DEV_KEY and not dev:
         return f"{VARIABLE} names the development key, under which any member signs a receipt"
+    if bytes.fromhex(value) == bytes(KEY_LEN):
+        return f"{VARIABLE} is the zero key, which the client reads as an empty slot"
     return None
 
 
@@ -213,16 +230,52 @@ def patch(tree: Path, value: str | None, dev: bool) -> Path:
     return path
 
 
-def sync_worker(origin: str) -> bytes:
+def publish(volume: Path, value: str | None, dev: bool) -> Path:
+    """Patch the copy `volume/next`, then make it the tree the web server serves (`SRV-398`).
+
+    The link `live` moves in one rename, so a reader finds the older tree or
+    the new one, whole. A refused patch leaves `live` as it was.
+    """
+    staged = volume / STAGED
+    patch(staged, value, dev)
+    fresh = volume / f"release-{os.urandom(8).hex()}"
+    staged.rename(fresh)
+    live, link = volume / LIVE, volume / f"{LIVE}.tmp"
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to(fresh.name)
+    if live.is_dir() and not live.is_symlink():
+        # A tree from before the link: it goes once, and the link replaces it.
+        shutil.rmtree(live)
+    os.replace(link, live)
+    for entry in volume.iterdir():
+        if entry.name in (LIVE, fresh.name):
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    return fresh
+
+
+def tls_context(verify: bool) -> ssl.SSLContext:
+    """The context of a served check: it verifies the certificate unless told otherwise (`SRV-401`)."""
+    context = ssl.create_default_context()
+    if not verify:
+        # A stack under test holds a certificate of its own authority.
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    return context
+
+
+def sync_worker(origin: str, verify: bool = True) -> bytes:
     """The wasm of the Sync worker that `origin` serves, found through its page.
 
     It fails unless the answer makes the browser ask again before each use
     (`SRV-373`): `Cache-Control: no-cache`, and an `ETag` the web server
     changes with the file.
     """
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+    context = tls_context(verify)
 
     def get(url: str) -> tuple[bytes, object]:
         request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
@@ -316,8 +369,8 @@ def check_release(text: str) -> list[str]:
     ]
 
 
-def check_compose(compose: dict) -> list[str]:
-    """The faults of the compose file against `SRV-369`."""
+def check_compose(compose: dict, caddyfile: str = "") -> list[str]:
+    """The faults of the compose file against `SRV-369` and `SRV-398`."""
     services = compose.get("services") or {}
     web, patcher = services.get("web") or {}, services.get("link-key")
     faults = []
@@ -332,8 +385,13 @@ def check_compose(compose: dict) -> list[str]:
     if "ambre-init" not in str(patcher.get("image", "")):
         faults.append("compose link-key: runs no init image, which alone carries the patch")
     command = " ".join(map(str, patcher.get("command") or [])) + str(patcher.get("entrypoint", ""))
-    if "link_key.py" not in command or "patch" not in command:
-        faults.append("compose link-key: runs no `link_key.py patch`")
+    if "link_key.py" not in command or "publish" not in command:
+        faults.append("compose link-key: runs no `link_key.py publish`, so it patches the served tree in place")
+    copy = " ".join(map(str, (services.get("web-files") or {}).get("entrypoint") or []))
+    if f"/work/{STAGED}" not in copy or "-mindepth" in copy:
+        faults.append(f"compose web-files: writes elsewhere than /work/{STAGED}, under the eyes of the web server")
+    if SERVED_ROOT not in caddyfile:
+        faults.append(f"compose web: the Caddyfile serves another tree than /srv/ambre/{LIVE}")
     if f"${{{VARIABLE}" not in str((patcher.get("environment") or {}).get(VARIABLE, "")):
         faults.append(f"compose link-key: {VARIABLE} does not come from the .env")
     after = (web.get("depends_on") or {}).get("link-key") if isinstance(web.get("depends_on"), dict) else None
@@ -352,7 +410,7 @@ def lint() -> list[str]:
         check_sources(ERASURE.read_text(), PROTOCOL.read_text())
         + check_dockerfile(DOCKERFILE.read_text())
         + check_release(RELEASE.read_text())
-        + check_compose(yaml.safe_load(COMPOSE.read_text()))
+        + check_compose(yaml.safe_load(COMPOSE.read_text()), CADDYFILE.read_text())
     )
 
 
@@ -374,9 +432,13 @@ def main(args: list[str]) -> int:
         if args[:1] == ["zero"] and len(args) == 3:
             Path(args[2]).write_bytes(with_slot(Path(args[1]).read_bytes(), bytes(KEY_LEN)))
             return 0
-        if args[:1] == ["served"] and len(args) == 2:
+        if args[:1] == ["publish"] and len(args) in (2, 3) and args[2:] in ([], ["--dev"]):
+            fresh = publish(Path(args[1]), os.environ.get(VARIABLE), args[2:] == ["--dev"])
+            print(f"link_key: serves {fresh.name}, patched with {os.environ[VARIABLE].strip().lower()}")
+            return 0
+        if args[:1] == ["served"] and len(args) in (2, 3) and args[2:] in ([], ["--insecure"]):
             named = (os.environ.get(VARIABLE) or "").strip().lower()
-            held = slot_bytes(sync_worker(args[1])).hex()
+            held = slot_bytes(sync_worker(args[1], verify=args[2:] != ["--insecure"])).hex()
             if held != named:
                 raise SlotError(f"the served client holds {held}, and {VARIABLE} names {named or 'none'}")
             print(f"link_key: the served client holds {held}")
@@ -389,7 +451,8 @@ def main(args: list[str]) -> int:
     except SlotError as e:
         print(f"link_key: {e}", file=sys.stderr)
         return 1
-    print("usage: link_key.py patch DIR [--dev] | empty DIST | read FILE | zero FILE OUT | served ORIGIN | lint", file=sys.stderr)
+    print("usage: link_key.py patch DIR [--dev] | publish VOLUME [--dev] | empty DIST | read FILE | zero FILE OUT | "
+        "served ORIGIN [--insecure] | lint", file=sys.stderr)
     return 2
 
 

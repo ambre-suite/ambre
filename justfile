@@ -1062,8 +1062,8 @@ selfhost-up:
     { AMBRE_ENV_FILE="$PWD/target/selfhost/.env" sh deploy/compose/setup.sh localhost 127.0.0.1 internal && printf 'AMBRE_DEV_MODE=true\nAMBRE_DEV_LOGIN=1\nTURN_LOOPBACK_PEERS=--allow-loopback-peers\n' >> target/selfhost/.env; }
     {{selfhost}} up -d --build
     python3 scripts/selfhost_wait.py "{{selfhost}}"
-    THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost
-    python3 scripts/store_origin.py served https://localhost https://store.localhost
+    THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost --insecure
+    python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
     python3 scripts/host_reach.py probe 127.0.0.1:3478 "$(sed -n 's/^TURN_SECRET=//p' target/selfhost/.env)" 127.0.0.1
 
 # Every browser reaches the stack from the loopback, and the relay admits 10 sockets a
@@ -1119,8 +1119,8 @@ chart-test:
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
     curl -skf -o /dev/null https://localhost/api/auth/config
     python3 scripts/chart.py probe kubectl $kube
-    python3 scripts/chart.py link-key served https://localhost kubectl $kube
-    python3 scripts/store_origin.py served https://localhost https://store.localhost
+    python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
+    python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
     node=$(kubectl $kube get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
     for t in prose::tests::the_self_hosted_stack_serves_two_members_one_document murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp; do sleep 61; BELT_CHROME_ARGS=--ignore-certificate-errors SELFHOST_ORIGIN=https://localhost SELFHOST_MEDIA_HOST="$node" cargo test -p ambre-belt -- --ignored --exact "$t"; done
     python3 scripts/chart.py link-key refuse kubectl $kube
@@ -1149,7 +1149,7 @@ chart-test-release LIST REF SHA:
     helm --kube-context kind-ambre-chart install ambre deploy/chart/ambre -f deploy/chart/test/values.yaml --wait --timeout 15m
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
     curl -skf -o /dev/null https://localhost/api/auth/config
-    python3 scripts/chart.py link-key served https://localhost kubectl $kube
+    python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
 
 # `SRV-354`, `SRV-355`, `SRV-356`: each job that pushes an image attests its
 # digest and alone holds the signing token, and the chart test of a release
