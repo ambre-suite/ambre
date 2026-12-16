@@ -5460,3 +5460,12 @@ ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
 ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the localStorage key of an embed choice, the account and the loaded site, as web-sys takes it
+ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | [u8;16]	foreign-api	the random bytes getRandomValues fills, which the token wraps
+ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata() | ret | Vec<u8>	generic	generic byte/text API or codec
+ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata(bytes) | param | &[u8]	generic	generic byte/text API or codec
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert() | ret | String	free-text	the text of a CSV field, made inert for a desktop spreadsheet
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert(field) | param | String	free-text	the text of a CSV field
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
