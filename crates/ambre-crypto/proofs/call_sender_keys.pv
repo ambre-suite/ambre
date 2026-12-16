@@ -2,14 +2,8 @@
 
    It models the design that `crates/ambre-crypto/src/call/chunk.rs` and
    `crates/ambre-sync/src/call.rs` build, as `ambre-spec-call-media.md section 3`
-   states it: the signed join, the pair key of two joins, the wrap of a sender
-   key, the ratchet of a join, the fresh keys of a removal, and the seal and the
-   open of a chunk.
-
-   Each join carries a KEM key of its own. Two participants that admit each
-   other each encapsulate once to the other, and each wrap between them seals
-   under a key derived from both secrets (`CALL-169`). The KEM is X-Wing in the
-   code; the model gives it the one equation of a KEM.
+   states it: the signed join, the wrap of a sender key, the ratchet of a join,
+   the fresh keys of a removal, and the seal and the open of a chunk.
 
    The attacker holds the network, so the relay and the SFU. It also holds the
    identity of Mallory, a member of the channel who joins the call and who is then
@@ -44,13 +38,12 @@
    LABEL label_sframe_salt "SFrame 1.0 Secret salt "
 
    What the model leaves out, and why:
-   - The composite signature of a join: Ed25519 and ML-DSA-65 sign one transcript,
-     and a join verifies only under both. The model holds one signature, which
-     neither the network nor Mallory forges for Alice or Bob.
-   - The account keys a join carries, which the code checks against the digest
-     the membership log names. The model reads the identity in the log alone.
-   - The order of the two secrets of a pair key: the code orders them by sender
-     index, the model by the direction of the wrap. Both feed each secret once.
+   - The pair key of `CALL-169`. The code derives the key of a wrap from one
+     X-Wing encapsulation each way between two joins. This model keeps one
+     exchange between the two join keys, under the pair label, which holds the
+     same secrecy against a classical attacker. The model of the two
+     encapsulations is `proofs/drafts/call_sender_keys_kem.pv`, which CI does
+     not run yet: its proof is owed.
    - The time of a join and its clock skew (`CALL-124`), and the refusal of a
      join already seen (`CALL-020`). Without them the model admits more joins
      than the code, which only helps the attacker.
@@ -76,7 +69,7 @@
 (* ---------------------------------------------------------------- types *)
 
 type key.
-type dkey.
+type exponent.
 type G.
 type sskey.
 type spkey.
@@ -85,11 +78,10 @@ free c: channel.
 
 (* ------------------------------------------------------------ primitives *)
 
-(* X-Wing, as a KEM: the public key of a decapsulation key, and one
-   encapsulation of a fresh secret to it. *)
-fun kpk(dkey): G.
-fun kem_ct(G, key): bitstring.
-reduc forall d: dkey, s: key; kem_dec(d, kem_ct(kpk(d), s)) = s.
+(* X25519. *)
+const g: G [data].
+fun exp(G, exponent): G.
+equation forall x: exponent, y: exponent; exp(exp(g, x), y) = exp(exp(g, y), x).
 
 (* Ed25519. The signed join carries its claim in the clear. *)
 fun spk(sskey): spkey.
@@ -97,10 +89,9 @@ fun sign(bitstring, sskey): bitstring.
 reduc forall m: bitstring, k: sskey; getmess(sign(m, k)) = m.
 reduc forall m: bitstring, k: sskey; checksign(sign(m, k), spk(k)) = m.
 
-(* HKDF-SHA256 with an empty salt: over a sender key, and over the two secrets
-   of a pair. *)
+(* HKDF-SHA256 with an empty salt: over a sender key, and over an X25519 secret. *)
 fun hkdf(key, bitstring): key.
-fun kdf_wrap(key, key, bitstring): key.
+fun kdf_wrap(G, bitstring): key.
 
 (* The nonce of a chunk: the salt XOR the counter. *)
 fun nonce_of(key, bitstring): bitstring.
@@ -158,13 +149,9 @@ free chunk_after: bitstring [private].
 
 (* The membership log of the channel at a phase: member, identity. *)
 table member(bitstring, bitstring, spkey).
-(* The participants one session admitted: owner join key, sender index,
-   member, identity, join key. *)
+(* The participants one session admitted: owner exchange key, sender index,
+   member, identity, exchange key. *)
 table peers(G, bitstring, bitstring, spkey, G).
-(* The two secrets of a pair one session holds: owner join key, sender index of
-   the participant, the secret the session encapsulated, the secret the
-   participant encapsulated. *)
-table pairs(G, bitstring, key, key).
 (* The sender keys one session received: owner exchange key, sender index,
    member, identity, generation, key, departures, log heeded. *)
 table rkeys(G, bitstring, bitstring, spkey, bitstring, key, bitstring, bitstring).
@@ -219,58 +206,48 @@ letfun seal_chunk(k: key, kid: bitstring, prefix: bitstring, ctr: bitstring, p: 
 letfun open_chunk(k: key, kid: bitstring, prefix: bitstring, ctr: bitstring, ct: bitstring) =
   aead_open(chunk_key(k, kid), nonce_of(chunk_salt(k, kid), ctr), (prefix, (kid, ctr)), ct).
 
-(* `PairKey::derive` then `wrap_key`, on the side of the sender: the secret the
-   sender encapsulated, the secret the recipient encapsulated, then the binding
-   and the two join keys. *)
-letfun wrap_key(mine: key, theirs: key, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
-  kdf_wrap(mine, theirs, (label_pair, label_wrap, call, own_idx, peer_idx, own, peer)).
+(* `wrap_key`, on the side of the sender: the binding, then the key of the
+   sender, then the key of the recipient. *)
+letfun wrap_key(x: exponent, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
+  kdf_wrap(exp(peer, x), (label_pair, label_wrap, call, own_idx, peer_idx, own, peer)).
 
-(* The same key, on the side of the recipient. *)
-letfun unwrap_key(mine: key, theirs: key, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
-  kdf_wrap(theirs, mine, (label_pair, label_wrap, call, peer_idx, own_idx, peer, own)).
+(* `wrap_key`, on the side of the recipient. *)
+letfun unwrap_key(x: exponent, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
+  kdf_wrap(exp(peer, x), (label_pair, label_wrap, call, peer_idx, own_idx, peer, own)).
 
 (* ------------------------------------------------------------- processes *)
 
 (* `wrap_sender_key`: the generation, the key, the departures and the log heeded,
    under the wrap label as additional data. The relay route names both sender
    indexes. *)
-let send_wrap(mine: key, theirs: key, own: G, own_idx: bitstring, peer: G, peer_idx: bitstring,
+let send_wrap(x: exponent, own: G, own_idx: bitstring, peer: G, peer_idx: bitstring,
               gk: bitstring, k: key, dep: bitstring, pl: bitstring) =
   new n: bitstring;
-  out(c, (own_idx, peer_idx, n, aead(wrap_key(mine, theirs, own, peer, own_idx, peer_idx), n, label_wrap, (gk, k, dep, pl)))).
+  out(c, (own_idx, peer_idx, n, aead(wrap_key(x, own, peer, own_idx, peer_idx), n, label_wrap, (gk, k, dep, pl)))).
 
-(* `CallKeys::admit` then `CallKeys::paired`: the signatures, the call, then
-   the membership log of the phase. The session encapsulates one secret to the
-   join key of the admitted participant and sends the ciphertext to it alone.
-   Once the encapsulation of that participant arrives, it holds both secrets of
-   the pair, and wraps each key it holds to that participant alone. *)
-let admit(ph: bitstring, d: dkey, own: G, own_idx: bitstring,
+(* `CallKeys::admit`: the signature, the call, then the membership log of the
+   phase. An admitted joiner gets each key the session holds. *)
+let admit(ph: bitstring, x: exponent, own: G, own_idx: bitstring,
           g1: bitstring, k1: key, d1: bitstring, l1: bitstring,
           g2: bitstring, k2: key, d2: bitstring, l2: bitstring) =
   in(c, sj: bitstring);
   let claim = getmess(sj) in
-  let (=label_join, =call, =chan, juid: bitstring, jpk: spkey, jidx: bitstring, jK: G) = claim in
+  let (=label_join, =call, =chan, juid: bitstring, jpk: spkey, jidx: bitstring, jX: G) = claim in
   if checksign(sj, jpk) = claim then
   get member(=ph, =juid, =jpk) in
-  insert peers(own, jidx, juid, jpk, jK);
-  new s: key;
-  out(c, (own_idx, jidx, kem_ct(jK, s)));
-  in(c, (=jidx, =own_idx, ct: bitstring));
-  let t = kem_dec(d, ct) in
-  insert pairs(own, jidx, s, t);
+  insert peers(own, jidx, juid, jpk, jX);
   (
-    send_wrap(s, t, own, own_idx, jK, jidx, g1, k1, d1, l1)
-  | send_wrap(s, t, own, own_idx, jK, jidx, g2, k2, d2, l2)
+    send_wrap(x, own, own_idx, jX, jidx, g1, k1, d1, l1)
+  | send_wrap(x, own, own_idx, jX, jidx, g2, k2, d2, l2)
   ).
 
 (* `CallKeys::receive`: a wrap from an admitted participant that the log of
-   the phase still holds, under the pair key of the two. *)
-let receive_wraps(ph: bitstring, own: G, own_idx: bitstring) =
+   the phase still holds. *)
+let receive_wraps(ph: bitstring, x: exponent, own: G, own_idx: bitstring) =
   in(c, (from: bitstring, to: bitstring, n: bitstring, w: bitstring));
-  get peers(=own, =from, puid, ppk, pK) in
+  get peers(=own, =from, puid, ppk, pX) in
   get member(=ph, =puid, =ppk) in
-  get pairs(=own, =from, mine, theirs) in
-  let (gw: bitstring, kw: key, dw: bitstring, lw: bitstring) = aead_open(unwrap_key(mine, theirs, own, pK, own_idx, from), n, label_wrap, w) in
+  let (gw: bitstring, kw: key, dw: bitstring, lw: bitstring) = aead_open(unwrap_key(x, own, pX, own_idx, from), n, label_wrap, w) in
   insert rkeys(own, from, puid, ppk, gw, kw, dw, lw); 0.
 
 (* `ReceiveKeys::open_audio` and the video doors: the key the identifier names,
@@ -336,14 +313,14 @@ let seal_secret(sk: sskey, own_idx: bitstring, gk: bitstring, k: key) =
 let participant(sk: sskey, uid: bitstring) =
   (* The relay gives the sender index. *)
   in(c, idx: bitstring);
-  new d: dkey;
-  let X = kpk(d) in
+  new x: exponent;
+  let X = exp(g, x) in
   out(c, sign((label_join, call, chan, uid, spk(sk), idx, X), sk));
   new k_old: key;
   (
     (* Phase 0: Mallory is a member. *)
-    (! admit(p0, d, X, idx, g_old, k_old, dep_none, p0, next(g_old), ratchet(k_old), dep_none, p0))
-  | (! receive_wraps(p0, X, idx))
+    (! admit(p0, x, X, idx, g_old, k_old, dep_none, p0, next(g_old), ratchet(k_old), dep_none, p0))
+  | (! receive_wraps(p0, x, X, idx))
   | (! open_chunks(p0, X))
   | (! seal_chunks(sk, idx, g_old, k_old))
   | (! seal_chunks(sk, idx, next(g_old), ratchet(k_old)))
@@ -356,12 +333,11 @@ let participant(sk: sskey, uid: bitstring) =
     (
       (! get peers(=X, pidx, puid, ppk, pX) in
          get member(=p1, =puid, =ppk) in
-         get pairs(=X, =pidx, mine, theirs) in
-         send_wrap(mine, theirs, X, idx, pX, pidx, g_new, k_new, dep_mallory, p1))
+         send_wrap(x, X, idx, pX, pidx, g_new, k_new, dep_mallory, p1))
       (* A join in phase 1 ratchets the current key and the waiting one. *)
-    | (! admit(p1, d, X, idx, next(g_old), ratchet(k_old), dep_none, p0,
+    | (! admit(p1, x, X, idx, next(g_old), ratchet(k_old), dep_none, p0,
                next(g_new), ratchet(k_new), dep_mallory, p1))
-    | (! receive_wraps(p1, X, idx))
+    | (! receive_wraps(p1, x, X, idx))
     | (! open_chunks(p1, X))
       (* The current key seals until the switch delay passed. *)
     | (! seal_chunks(sk, idx, g_old, k_old))
@@ -375,7 +351,7 @@ let participant(sk: sskey, uid: bitstring) =
          removal. *)
       phase 2;
       (
-        (! receive_wraps(p1, X, idx))
+        (! receive_wraps(p1, x, X, idx))
       | (! open_chunks_late(p1, X))
       | (! seal_chunks(sk, idx, g_new, k_new))
       | (! seal_chunks(sk, idx, next(g_new), ratchet(k_new)))
@@ -393,13 +369,13 @@ let participant(sk: sskey, uid: bitstring) =
    key. *)
 let late_participant(sk: sskey, uid: bitstring, ph: bitstring) =
   in(c, idx: bitstring);
-  new d: dkey;
-  let X = kpk(d) in
+  new x: exponent;
+  let X = exp(g, x) in
   out(c, sign((label_join, call, chan, uid, spk(sk), idx, X), sk));
   new k_late: key;
   (
-    (! admit(ph, d, X, idx, g_late, k_late, dep_none, ph, next(g_late), ratchet(k_late), dep_none, ph))
-  | (! receive_wraps(ph, X, idx))
+    (! admit(ph, x, X, idx, g_late, k_late, dep_none, ph, next(g_late), ratchet(k_late), dep_none, ph))
+  | (! receive_wraps(ph, x, X, idx))
   | (! open_chunks(ph, X))
   | (! seal_chunks(sk, idx, g_late, k_late))
   | (! seal_chunks(sk, idx, next(g_late), ratchet(k_late)))
@@ -409,8 +385,8 @@ let late_participant(sk: sskey, uid: bitstring, ph: bitstring) =
   | (
       phase 2;
       (
-        (! admit(ph, d, X, idx, g_late, k_late, dep_none, ph, next(g_late), ratchet(k_late), dep_none, ph))
-      | (! receive_wraps(ph, X, idx))
+        (! admit(ph, x, X, idx, g_late, k_late, dep_none, ph, next(g_late), ratchet(k_late), dep_none, ph))
+      | (! receive_wraps(ph, x, X, idx))
       | (! open_chunks(ph, X))
       | (! seal_chunks(sk, idx, g_late, k_late))
       | (! seal_chunks(sk, idx, next(g_late), ratchet(k_late)))

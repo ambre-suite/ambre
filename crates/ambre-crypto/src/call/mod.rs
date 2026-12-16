@@ -19,8 +19,8 @@
 //! keyframe bit of its first byte names. Its plaintext is not padded (`ZK-028`).
 //!
 //! A sender key is drawn from the generator of the OS. A join moves it one generation up by
-//! HKDF-SHA256. A wrap seals it to one recipient under the pair key of the two: one X-Wing
-//! encapsulation each way between their signed joins, then HKDF-SHA256 (`CALL-169`). No door
+//! HKDF-SHA256. A wrap seals it to one recipient under the pair key of the two. That key
+//! takes one X-Wing encapsulation each way between their signed joins (`CALL-169`). No door
 //! builds one from a channel key or a document key (`CALL-002`).
 
 use std::collections::{BTreeMap, HashMap};

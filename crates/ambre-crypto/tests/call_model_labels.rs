@@ -192,11 +192,11 @@ fn a_ratchet_derives_under_the_ratchet_label_of_the_model() {
     assert_eq!(sealed, expected);
 }
 
-/// A wrap built under the pair and wrap labels of the model opens through the code. The
-/// pair key is HKDF over the two shared secrets, the one of the lower sender index first,
-/// under the pair label, the call, both indexes, both join keys and both ciphertexts. The
-/// wrap key expands it under the wrap label, the call and the two indexes, and the wrap
-/// label is the additional data.
+/// `CALL-169`: a wrap built under the pair and wrap labels of the model opens through the
+/// code. The pair key is HKDF over the two shared secrets, the lower sender index first.
+/// Its info is the pair label, the call, both indexes, both join keys and both
+/// ciphertexts. The wrap key expands it under the wrap label, the call and the two indexes.
+/// The wrap label is the additional data.
 #[test]
 fn a_wrap_opens_under_the_wrap_label_of_the_model() {
     let wrap_label = label("label_wrap").expect("the model names the wrap label");
@@ -305,7 +305,7 @@ fn a_wrap_opens_under_the_wrap_label_of_the_model() {
 }
 
 /// Both signatures of a join the code signs cover the join label of the model, then the
-/// fields of the claim (`CALL-169`).
+/// fields of the claim.
 #[test]
 fn a_signed_join_covers_the_join_label_of_the_model() {
     let join_label = label("label_join").expect("the model names the join label");

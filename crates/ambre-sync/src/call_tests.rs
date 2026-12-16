@@ -12,20 +12,20 @@
 //! (`CALL-147`). It reads the pair from the cipher itself. ChaCha20 writes one keystream under
 //! one key and one nonce, so two chunks that share a pair share a keystream.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 use ambre_core::Role;
 use ambre_core::id::{Call, Channel, Id};
 use ambre_core::{
     Authored, ClearChunk, FixedBytes, Instant, KeyGeneration, KeyIdentifier, PageLoad, Payload,
-    SealedChunk, SenderIndex, Seq, Track, UnixMs,
+    SealedChunk, SenderIndex, SenderKeyWraps, Seq, Track, UnixMs, XWingPublicKey,
 };
 use ambre_crypto::call::{ChunkHeader, ChunkSealer, ReceiveKeys, SenderKey, SignedJoin};
 use ambre_protocol::MembershipAct;
 use proptest::prelude::*;
 
-use super::{Arrival, CallKeys, JOIN_CLOCK_SKEW, Joining, Moves, Refusal, SWITCH_DELAY};
-use crate::membership_log::tests::{DOC, Person, append};
+use super::{Arrival, CallKeys, Identity, JOIN_CLOCK_SKEW, Joining, Moves, Refusal, SWITCH_DELAY};
+use crate::membership_log::tests::{DOC, Person, append_account as append};
 use crate::membership_log::{Log, digest, no_self_join};
 use ambre_crypto::call::KeyHandoff;
 
@@ -160,6 +160,24 @@ struct World {
     met: BTreeMap<usize, BTreeSet<usize>>,
     /// The chunks sealed so far, with their sender and their time, newest last.
     archive: Vec<(usize, u64, Payload<SealedChunk>)>,
+    /// The frames the test relay carries, in the order they left: sender index, recipient
+    /// index, bytes. Each sender's frames arrive in order, as one socket carries them.
+    relay: VecDeque<(Seq<SenderIndex>, Seq<SenderIndex>, Payload<SenderKeyWraps>)>,
+}
+
+/// The session of `person` under `joining` and `log`, signed with its account keys.
+fn start_as(
+    person: &Person,
+    joining: Joining,
+    log: &Log,
+) -> Result<(CallKeys, KeyHandoff), Refusal> {
+    let (pq, keys) = person.account();
+    let identity = Identity {
+        signing: &person.key,
+        pq: &pq,
+        keys,
+    };
+    CallKeys::start(&identity, joining, log)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -255,6 +273,7 @@ impl World {
             switches: BTreeMap::new(),
             met: BTreeMap::new(),
             archive: Vec::new(),
+            relay: VecDeque::new(),
         }
     }
 
@@ -274,8 +293,8 @@ impl World {
         self.sessions.get(&actor).map(|(s, _)| s.keys.own())
     }
 
-    /// Carries every wrap to the session that holds its index, a gone one included.
-    fn deliver(&mut self, from: usize, moves: Moves) {
+    /// Hands the handoffs of `moves` to `from`, and puts each of its frames on the relay.
+    fn queue(&mut self, from: usize, moves: Moves) {
         let Some(from_index) = self.index_of(from) else {
             return;
         };
@@ -285,24 +304,39 @@ impl World {
             }
         }
         for wrap in moves.wraps {
+            self.relay.push_back((from_index, wrap.to, wrap.bytes));
+        }
+    }
+
+    /// Hands out `moves` of `from`, then carries every frame on the relay to the session
+    /// that holds its index, in order. A frame that completes a pair key puts the wraps of
+    /// its recipient on the relay in turn.
+    fn deliver(&mut self, from: usize, moves: Moves) {
+        self.queue(from, moves);
+        self.flush();
+    }
+
+    fn flush(&mut self) {
+        while let Some((from_index, to_index, bytes)) = self.relay.pop_front() {
             let to = self
                 .sessions
                 .iter()
-                .find(|(_, (s, _))| s.keys.own() == wrap.to)
+                .find(|(_, (s, _))| s.keys.own() == to_index)
                 .map(|(&actor, _)| actor);
-            let to = to.unwrap_or_else(|| panic!("a wrap to no session"));
-            // A wrap goes to a participant in the call alone (`CALL-030`, `CALL-019`).
+            let to = to.unwrap_or_else(|| panic!("a frame to no session"));
+            // A frame goes to a participant in the call alone (`CALL-030`, `CALL-019`).
             assert!(
                 matches!(self.sessions.get(&to), Some((_, Standing::In))),
-                "a wrap reached actor {to}, who is not in the call"
+                "a frame reached actor {to}, who is not in the call"
             );
-            if let Some((session, _)) = self.sessions.get_mut(&to) {
-                let now = Instant::<UnixMs>::new(self.now);
-                let handoffs = session.keys.receive(from_index, &wrap.wrapped, now);
-                let handoffs = handoffs.unwrap_or_else(|e| panic!("a wrap does not open: {e:?}"));
-                for handoff in handoffs {
-                    session.hand(handoff);
-                }
+            let now = Instant::<UnixMs>::new(self.now);
+            let moves = self
+                .sessions
+                .get_mut(&to)
+                .map(|(session, _)| session.keys.receive(from_index, &bytes, now));
+            if let Some(moves) = moves {
+                let moves = moves.unwrap_or_else(|e| panic!("a frame does not open: {e:?}"));
+                self.queue(to, moves);
             }
         }
     }
@@ -325,7 +359,7 @@ impl World {
         };
         self.next_index += 1;
         let (keys, handoff) =
-            CallKeys::start(&person.key, joining, &self.log).unwrap_or_else(|e| panic!("{e:?}"));
+            start_as(person, joining, &self.log).unwrap_or_else(|e| panic!("{e:?}"));
         let join: SignedJoin = keys.join().clone();
         let mut session = Session {
             keys,
@@ -356,22 +390,25 @@ impl World {
             Standing::Refused
         };
         self.sessions.insert(actor, (session, standing));
-        // Each participant admits the joiner, or refuses a joiner the log does not hold.
+        // Each participant admits the joiner, or refuses a joiner the log does not hold. The
+        // encapsulations of the participants and of the joiner left at their admits; the relay
+        // carries them, then the wraps each pair key lets out.
         for &other in &present {
             let result = self
                 .sessions
                 .get_mut(&other)
                 .map(|(s, _)| s.keys.admit(&join, &self.log, Arrival::New));
             match (member, result) {
-                (true, Some(Ok(moves))) => self.deliver(other, moves),
+                (true, Some(Ok(moves))) => self.queue(other, moves),
                 (false, Some(Err(Refusal::NotAMember))) => {}
                 (_, result) => panic!("admit of actor {actor} gave {result:?}"),
             }
         }
         if member {
             for moves in own_moves {
-                self.deliver(actor, moves);
+                self.queue(actor, moves);
             }
+            self.flush();
             let mut with: BTreeSet<usize> = present.iter().copied().collect();
             with.insert(actor);
             for &other in &present {
@@ -679,8 +716,8 @@ fn a_join_older_than_its_own_is_refused() {
     person_join(&mut world, 0);
     assert_eq!(admit_of(&mut world, 0, &old), Some(Err(Refusal::Stale)));
     let person = &world.people[1];
-    let (keys, _) = CallKeys::start(
-        &person.key,
+    let (keys, _) = start_as(
+        person,
         Joining {
             call: CALL,
             channel: CHANNEL,
@@ -706,8 +743,8 @@ fn a_joiner_outside_the_channel_gets_no_wrap() {
     let mut world = World::new();
     person_join(&mut world, 0);
     let outsider = &world.people[MEMBERS];
-    let (keys, _) = CallKeys::start(
-        &outsider.key,
+    let (keys, _) = start_as(
+        outsider,
         Joining {
             call: CALL,
             channel: CHANNEL,
@@ -736,8 +773,8 @@ fn join_of(
     sender: u64,
 ) -> SignedJoin {
     let person = &world.people[actor];
-    let (keys, _) = CallKeys::start(
-        &person.key,
+    let (keys, _) = start_as(
+        person,
         Joining {
             call,
             channel,
@@ -791,28 +828,30 @@ fn a_fresh_key_under_an_index_seen_before_is_refused() {
     );
 }
 
-/// The join `signer` signs for `member` under `sender`, carrying the exchange key `exchange`
-/// that another join drew.
+/// The join `signer` signs for `member` under `sender`, carrying the X-Wing key `kem` that
+/// another join drew.
 fn claiming(
     world: &World,
     signer: &Person,
     member: Id<ambre_core::id::User>,
     sender: u64,
-    exchange: FixedBytes<ambre_core::ExchangePublicKey>,
+    kem: Box<FixedBytes<XWingPublicKey>>,
 ) -> SignedJoin {
+    let (pq, keys) = signer.account();
     let claim = ambre_crypto::call::JoinClaim {
         call: CALL,
         channel: CHANNEL,
         member,
         identity: FixedBytes::from_array(signer.key.verifying_key().to_bytes()),
+        keys,
         at: Instant::<Authored>::new(world.now),
         sender: Seq::new(sender),
-        exchange,
+        kem,
     };
-    SignedJoin::sign(&signer.key, claim).unwrap_or_else(|e| panic!("{e:?}"))
+    SignedJoin::sign(&signer.key, &pq, claim).unwrap_or_else(|e| panic!("{e:?}"))
 }
 
-/// A join that claims the exchange key of a later joiner evicts nobody (`CALL-133`, audit
+/// A join that claims the X-Wing key of a later joiner evicts nobody (`CALL-133`, audit
 /// `N28`). A stranger's claim is refused and marks nothing. A member's claim under its own
 /// identity is admitted, and the genuine joiner is still admitted after both.
 #[test]
@@ -820,18 +859,18 @@ fn a_join_claiming_another_exchange_key_evicts_nobody() {
     let mut world = World::new();
     person_join(&mut world, 0);
     let genuine = join_of(&world, 1, CALL, CHANNEL, 70);
-    let exchange = genuine
+    let kem = genuine
         .verified()
-        .map(|claim| claim.exchange)
+        .map(|claim| claim.kem.clone())
         .unwrap_or_else(|e| panic!("{e:?}"));
     let stranger = Person::new(200);
-    let burn = claiming(&world, &stranger, stranger.id, 68, exchange);
+    let burn = claiming(&world, &stranger, stranger.id, 68, kem.clone());
     assert_eq!(
         admit_of(&mut world, 0, &burn),
         Some(Err(Refusal::NotAMember))
     );
     let mallory = &world.people[2];
-    let squat = claiming(&world, mallory, mallory.id, 69, exchange);
+    let squat = claiming(&world, mallory, mallory.id, 69, kem);
     assert_eq!(admit_of(&mut world, 0, &squat), Some(Ok(())));
     assert_eq!(admit_of(&mut world, 0, &genuine), Some(Ok(())));
     assert_eq!(
@@ -849,8 +888,8 @@ fn session_of(world: &World, actor: usize, sender: u64) -> CallKeys {
 /// `world`.
 fn session_under(world: &World, actor: usize, sender: u64, log: &Log) -> CallKeys {
     let person = &world.people[actor];
-    let (keys, _) = CallKeys::start(
-        &person.key,
+    let (keys, _) = start_as(
+        person,
         Joining {
             call: CALL,
             channel: CHANNEL,
@@ -864,15 +903,45 @@ fn session_under(world: &World, actor: usize, sender: u64, log: &Log) -> CallKey
     keys
 }
 
-/// The moves of `keys` as it admits each of `others`, already in the call.
-fn admit_each(keys: &mut CallKeys, others: &[&CallKeys], log: &Log) -> Vec<Moves> {
-    others
+/// The frame among `moves` for the session `to`.
+fn frame_to(moves: &Moves, to: Seq<SenderIndex>) -> Payload<SenderKeyWraps> {
+    moves
+        .wraps
         .iter()
-        .map(|other| {
-            keys.admit(other.join(), log, Arrival::Present)
-                .unwrap_or_else(|e| panic!("{e:?}"))
-        })
-        .collect()
+        .find(|wrap| wrap.to == to)
+        .map(|wrap| wrap.bytes.clone())
+        .unwrap_or_else(|| panic!("no frame to {to:?}"))
+}
+
+/// `a` admits `b` under `log_a` as `arrival` names it, and `b` admits `a` under `log_b`, both
+/// in the call already. Each sends the other its encapsulation, so the pair key of the two
+/// holds on both sides (`CALL-169`). Answers the moves each made then: the wraps of its keys
+/// to the other.
+fn meet(
+    (a, log_a, arrival): (&mut CallKeys, &Log, Arrival),
+    (b, log_b): (&mut CallKeys, &Log),
+) -> (Moves, Moves) {
+    let at = Instant::<UnixMs>::new(0);
+    let to_b = a
+        .admit(b.join(), log_a, arrival)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    let to_a = b
+        .admit(a.join(), log_b, Arrival::Present)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    let from_a = frame_to(&to_b, b.own());
+    let from_b = frame_to(&to_a, a.own());
+    let a_moves = a
+        .receive(b.own(), &from_b, at)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    let b_moves = b
+        .receive(a.own(), &from_a, at)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    (a_moves, b_moves)
+}
+
+/// `a` and `b` meet under one `log`, as two sessions already in the call.
+fn meet_in(a: &mut CallKeys, b: &mut CallKeys, log: &Log) -> (Moves, Moves) {
+    meet((a, log, Arrival::Present), (b, log))
 }
 
 /// The log of `world` once its owner revoked `actor`.
@@ -895,10 +964,12 @@ fn revoked(world: &World, actor: usize) -> Log {
 fn a_removal_departs_every_session_of_the_member_before_a_fresh_key() {
     let world = World::new();
     let mut alice = session_of(&world, 0, 1);
-    let roger = session_of(&world, 1, 2);
-    let eve_laptop = session_of(&world, 2, 3);
-    let eve_phone = session_of(&world, 2, 4);
-    admit_each(&mut alice, &[&roger, &eve_laptop, &eve_phone], &world.log);
+    let mut roger = session_of(&world, 1, 2);
+    let mut eve_laptop = session_of(&world, 2, 3);
+    let mut eve_phone = session_of(&world, 2, 4);
+    for other in [&mut roger, &mut eve_laptop, &mut eve_phone] {
+        meet_in(&mut alice, other, &world.log);
+    }
 
     let now = Instant::<UnixMs>::new(world.now);
     let moves = alice
@@ -930,20 +1001,12 @@ fn a_removal_closes_the_older_key_of_a_sender_whose_fresh_wrap_is_withheld() {
     let mut alice = session_of(&world, 0, 1);
     let mut roger = session_of(&world, 1, 2);
     let mut eve = session_of(&world, 2, 3);
-    let to_others = admit_each(&mut alice, &[&roger, &eve], &world.log);
-    admit_each(&mut roger, &[&alice, &eve], &world.log);
-    admit_each(&mut eve, &[&alice, &roger], &world.log);
+    let (alice_to_roger, _) = meet_in(&mut alice, &mut roger, &world.log);
+    let (alice_to_eve, _) = meet_in(&mut alice, &mut eve, &world.log);
+    meet_in(&mut roger, &mut eve, &world.log);
     let start = Instant::<UnixMs>::new(world.now);
-    let wrap_to = |moves: &[Moves], to: Seq<SenderIndex>| {
-        moves
-            .iter()
-            .flat_map(|m| &m.wraps)
-            .find(|wrap| wrap.to == to)
-            .map(|wrap| wrap.wrapped.clone())
-            .unwrap_or_else(|| panic!("no wrap to {to:?}"))
-    };
-    let old_to_roger = wrap_to(&to_others, roger.own());
-    let old_to_eve = wrap_to(&to_others, eve.own());
+    let old_to_roger = frame_to(&alice_to_roger, roger.own());
+    let old_to_eve = frame_to(&alice_to_eve, eve.own());
 
     // The call worker of Roger, on its own monotonic clock.
     let mut worker = ReceiveKeys::default();
@@ -951,6 +1014,7 @@ fn a_removal_closes_the_older_key_of_a_sender_whose_fresh_wrap_is_withheld() {
     for handoff in roger
         .receive(alice.own(), &old_to_roger, start)
         .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs
     {
         if let KeyHandoff::Open {
             sender,
@@ -964,6 +1028,7 @@ fn a_removal_closes_the_older_key_of_a_sender_whose_fresh_wrap_is_withheld() {
     let eve_key = eve
         .receive(alice.own(), &old_to_eve, start)
         .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs
         .into_iter()
         .find_map(|handoff| match handoff {
             KeyHandoff::Open { key, .. } => Some(key),
@@ -1016,14 +1081,15 @@ fn a_removal_closes_the_older_key_of_a_sender_whose_fresh_wrap_is_withheld() {
     assert_eq!(
         roger
             .receive(alice.own(), &old_to_roger, past)
-            .map(|h| h.len()),
+            .map(|m| m.handoffs.len()),
         Err(Refusal::Retired)
     );
     // The wrap of the fresh key, delivered late, opens with no close.
-    let fresh_to_roger = wrap_to(&[fresh], roger.own());
+    let fresh_to_roger = frame_to(&fresh, roger.own());
     let handoffs = roger
         .receive(alice.own(), &fresh_to_roger, past)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+        .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs;
     assert!(matches!(handoffs.as_slice(), [KeyHandoff::Open { .. }]));
 }
 
@@ -1035,10 +1101,11 @@ fn a_fresh_key_opened_first_clears_no_older_wrap_of_its_sender() {
     let world = World::new();
     let mut alice = session_of(&world, 0, 1);
     let mut roger = session_of(&world, 1, 2);
-    let eve = session_of(&world, 2, 3);
-    let to_others = admit_each(&mut alice, &[&roger, &eve], &world.log);
-    admit_each(&mut roger, &[&alice, &eve], &world.log);
-    let old_to_roger = wrap_among(&to_others, roger.own());
+    let mut eve = session_of(&world, 2, 3);
+    let (alice_to_roger, _) = meet_in(&mut alice, &mut roger, &world.log);
+    meet_in(&mut alice, &mut eve, &world.log);
+    meet_in(&mut roger, &mut eve, &world.log);
+    let old_to_roger = frame_to(&alice_to_roger, roger.own());
     let start = Instant::<UnixMs>::new(world.now);
     let log = revoked(&world, 2);
     let fresh = alice.heed(&log, start).unwrap_or_else(|e| panic!("{e:?}"));
@@ -1046,25 +1113,16 @@ fn a_fresh_key_opened_first_clears_no_older_wrap_of_its_sender() {
 
     let past = start.plus(SWITCH_DELAY);
     let handoffs = roger
-        .receive(alice.own(), &wrap_among(&[fresh], roger.own()), past)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+        .receive(alice.own(), &frame_to(&fresh, roger.own()), past)
+        .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs;
     assert!(matches!(handoffs.as_slice(), [KeyHandoff::Open { .. }]));
     assert_eq!(
         roger
             .receive(alice.own(), &old_to_roger, past)
-            .map(|h| h.len()),
+            .map(|m| m.handoffs.len()),
         Err(Refusal::Retired)
     );
-}
-
-/// The wrap among `moves` to the session `to`.
-fn wrap_among(moves: &[Moves], to: Seq<SenderIndex>) -> ambre_crypto::call::WrappedSenderKey {
-    moves
-        .iter()
-        .flat_map(|m| &m.wraps)
-        .find(|wrap| wrap.to == to)
-        .map(|wrap| wrap.wrapped.clone())
-        .unwrap_or_else(|| panic!("no wrap to {to:?}"))
 }
 
 /// `CALL-159`: Eve is removed, and Roger heeds it. Carol joins after the removal, and the relay
@@ -1078,9 +1136,10 @@ fn a_joiner_under_a_rolled_back_log_has_its_key_closed_at_the_removal() {
     let world = World::new();
     let mut alice = session_of(&world, 0, 1);
     let mut roger = session_of(&world, 1, 2);
-    let eve = session_of(&world, 2, 3);
-    admit_each(&mut alice, &[&roger, &eve], &world.log);
-    admit_each(&mut roger, &[&alice, &eve], &world.log);
+    let mut eve = session_of(&world, 2, 3);
+    meet_in(&mut alice, &mut roger, &world.log);
+    meet_in(&mut alice, &mut eve, &world.log);
+    meet_in(&mut roger, &mut eve, &world.log);
     let start = Instant::<UnixMs>::new(world.now);
     let log = revoked(&world, 2);
     alice.heed(&log, start).unwrap_or_else(|e| panic!("{e:?}"));
@@ -1088,15 +1147,17 @@ fn a_joiner_under_a_rolled_back_log_has_its_key_closed_at_the_removal() {
 
     // The relay serves Carol the log before the removal, and the roster with Eve in it.
     let mut carol = session_under(&world, 3, 4, &world.log);
-    let carol_moves = admit_each(&mut carol, &[&alice, &roger, &eve], &world.log);
-    wrap_among(&carol_moves, eve.own());
-    roger
-        .admit(carol.join(), &log, Arrival::New)
-        .unwrap_or_else(|e| panic!("{e:?}"));
-    let carol_to_roger = wrap_among(&carol_moves, roger.own());
+    let (carol_to_eve, _) = meet_in(&mut carol, &mut eve, &world.log);
+    frame_to(&carol_to_eve, eve.own());
+    let (carol_moves, _) = meet(
+        (&mut carol, &world.log, Arrival::Present),
+        (&mut roger, &log),
+    );
+    let carol_to_roger = frame_to(&carol_moves, roger.own());
     let handoffs = roger
         .receive(carol.own(), &carol_to_roger, start)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+        .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs;
     assert!(
         matches!(
             handoffs.as_slice(),
@@ -1109,19 +1170,17 @@ fn a_joiner_under_a_rolled_back_log_has_its_key_closed_at_the_removal() {
     assert_eq!(
         roger
             .receive(carol.own(), &carol_to_roger, past)
-            .map(|h| h.len()),
+            .map(|m| m.handoffs.len()),
         Err(Refusal::Retired)
     );
 
     // Dave reads the current log: his key names a place that holds the removal.
     let mut dave = session_under(&world, 4, 5, &log);
-    let dave_moves = admit_each(&mut dave, &[&alice, &roger], &log);
-    roger
-        .admit(dave.join(), &log, Arrival::New)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+    let (dave_moves, _) = meet((&mut dave, &log, Arrival::Present), (&mut roger, &log));
     let handoffs = roger
-        .receive(dave.own(), &wrap_among(&dave_moves, roger.own()), past)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+        .receive(dave.own(), &frame_to(&dave_moves, roger.own()), past)
+        .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs;
     assert!(matches!(handoffs.as_slice(), [KeyHandoff::Open { .. }]));
 }
 
@@ -1133,23 +1192,25 @@ fn a_joiner_under_a_rolled_back_log_has_its_key_closed_at_the_removal() {
 fn a_rolled_back_joiner_opens_again_once_it_heeds_the_removal() {
     let world = World::new();
     let mut roger = session_of(&world, 1, 2);
-    let eve = session_of(&world, 2, 3);
-    admit_each(&mut roger, &[&eve], &world.log);
+    let mut eve = session_of(&world, 2, 3);
+    meet_in(&mut roger, &mut eve, &world.log);
     let start = Instant::<UnixMs>::new(world.now);
     let log = revoked(&world, 2);
     roger.heed(&log, start).unwrap_or_else(|e| panic!("{e:?}"));
 
     let mut carol = session_under(&world, 3, 4, &world.log);
-    admit_each(&mut carol, &[&roger, &eve], &world.log);
-    roger
-        .admit(carol.join(), &log, Arrival::New)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+    meet_in(&mut carol, &mut eve, &world.log);
+    meet(
+        (&mut carol, &world.log, Arrival::Present),
+        (&mut roger, &log),
+    );
     let fresh = carol.heed(&log, start).unwrap_or_else(|e| panic!("{e:?}"));
     let to: Vec<_> = fresh.wraps.iter().map(|wrap| wrap.to).collect();
     assert_eq!(to, [roger.own()], "the fresh key of Carol reached Eve");
     let past = start.plus(SWITCH_DELAY);
     let handoffs = roger
-        .receive(carol.own(), &wrap_among(&[fresh], roger.own()), past)
-        .unwrap_or_else(|e| panic!("{e:?}"));
+        .receive(carol.own(), &frame_to(&fresh, roger.own()), past)
+        .unwrap_or_else(|e| panic!("{e:?}"))
+        .handoffs;
     assert!(matches!(handoffs.as_slice(), [KeyHandoff::Open { .. }]));
 }

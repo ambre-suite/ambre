@@ -1,5 +1,6 @@
-//! The X-Wing key of one call, the pair key two participants derive from one encapsulation
-//! each way, the wrap of a sender key to one recipient, and the departures a wrap carries.
+//! The X-Wing key of one call and the pair key of two participants. Each derives it from
+//! one encapsulation each way. Then the wrap of a sender key to one recipient, and the
+//! departures a wrap carries.
 
 use super::*;
 
@@ -121,8 +122,8 @@ pub fn encapsulate(
     Ok((Encapsulation { ct: ct.clone() }, PairHalf { ct, secret }))
 }
 
-/// One participant of a pair: its sender index, the X-Wing key of its join, and the half
-/// of the pair key it encapsulated to the other.
+/// One participant of a pair: its sender index and the X-Wing key of its join. It also
+/// holds the half of the pair key it encapsulated to the other.
 #[derive(Clone, Copy, Debug)]
 pub struct PairSide<'a> {
     pub sender: Seq<SenderIndex>,

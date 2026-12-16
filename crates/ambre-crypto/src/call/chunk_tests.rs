@@ -483,8 +483,8 @@ fn binding(sender: u64, recipient: u64) -> WrapBinding {
     }
 }
 
-/// The pair keys of the participants of indexes `a` and `b`, each derived on its own side
-/// from one encapsulation each way between their join keys: `a`'s, then `b`'s.
+/// The pair keys of the participants of indexes `a` and `b`: `a`'s, then `b`'s. Each side
+/// derives its own from one encapsulation each way between their join keys.
 fn pair(a: u64, b: u64) -> (PairKey, PairKey) {
     let call = binding(0, 0).call;
     let (key_a, key_b) = (CallKemKey::generate(), CallKemKey::generate());
@@ -546,9 +546,9 @@ fn a_wrap_opens_for_its_recipient_and_binding_alone() {
     assert!(unwrap_sender_key(&bob, binding(4, 2), &wrapped).is_err());
 }
 
-/// `CALL-169`: a pair key needs both encapsulations. A side that takes another
-/// participant's encapsulation in place of the one sent to it derives another key, and
-/// the wraps of the pair do not open under it.
+/// `CALL-169`: a pair key needs both encapsulations. Here a side takes another
+/// encapsulation in place of the one sent to it. It derives another key, and the wraps of
+/// the pair do not open under it.
 #[test]
 fn a_pair_key_needs_the_encapsulation_each_way() {
     let call = binding(0, 0).call;

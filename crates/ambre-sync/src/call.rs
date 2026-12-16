@@ -2,8 +2,9 @@
 //! (`ambre-spec-call-media.md section 3`, the join and the leave).
 //!
 //! The Sync worker holds the identity of the member and the membership log of the
-//! channel. It checks each joiner against that log, and wraps its sender key to each
-//! participant alone. It switches to a fresh key when a participant leaves or the log
+//! channel. It checks each joiner against that log, and encapsulates once to the X-Wing key
+//! of its join. It wraps its sender key to each participant alone, under the pair key of
+//! the two (`CALL-169`). It switches to a fresh key when a participant leaves or the log
 //! removes one. The call worker receives the symmetric keys alone, as handoffs, and seals
 //! and opens the chunks.
 //!
@@ -14,12 +15,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ambre_core::id::{Call, Channel, Id, User};
 use ambre_core::{
-    Authored, ExchangePublicKey, FixedBytes, Instant, KeyGeneration, LogPlaces, Ms, PublicKey,
-    SENDER_INDEX_LIMIT, SenderIndex, Seq, TimeSpan, UnixMs,
+    Authored, FixedBytes, Instant, KeyGeneration, LogPlaces, Ms, Payload, PublicKey,
+    SENDER_INDEX_LIMIT, SenderIndex, SenderKeyWraps, Seq, TimeSpan, UnixMs, XWingPublicKey,
 };
+use ambre_crypto::MlDsaKey;
 use ambre_crypto::call::{
-    CallExchangeKey, Departures, JoinClaim, KeyHandoff, SenderKey, SignedJoin, WrapBinding,
-    WrappedSenderKey, unwrap_sender_key, wrap_sender_key,
+    AccountKeys, CallKemKey, Departures, Encapsulation, JoinClaim, KeyHandoff, PairHalf, PairKey,
+    PairSide, SenderKey, SignedJoin, WrapBinding, WrappedSenderKey, encapsulate, unwrap_sender_key,
+    wrap_sender_key,
 };
 use ed25519_dalek::SigningKey;
 
@@ -52,8 +55,8 @@ pub(crate) enum Refusal {
     Signature,
     /// The join names another call or another channel.
     OtherCall,
-    /// The membership log of the channel does not hold the joiner under that identity
-    /// (`CALL-019`).
+    /// The membership log of the channel does not hold the joiner under that identity, or
+    /// under the account keys its join names (`CALL-019`, `CALL-169`).
     NotAMember,
     /// The client saw this exchange key or this sender index already (`CALL-020`).
     Replayed,
@@ -69,13 +72,14 @@ pub(crate) enum Refusal {
     Retired,
 }
 
-/// A wrap for one participant, which the relay route forwards.
+/// A frame for one participant, which the relay route forwards as a wrap. It holds a
+/// wrapped sender key, or the encapsulation that is one half of the pair key of the two.
 #[derive(Debug)]
 pub(crate) struct OutgoingWrap {
-    /// The participant the wrap is for.
+    /// The participant the frame is for.
     pub(crate) to: Seq<SenderIndex>,
-    /// The wrapped sender key.
-    pub(crate) wrapped: WrappedSenderKey,
+    /// The bytes of the frame.
+    pub(crate) bytes: Payload<SenderKeyWraps>,
 }
 
 /// What a change of the call hands out: the wraps to forward, the handoffs to the call
@@ -166,7 +170,13 @@ struct Pending {
 struct Peer {
     member: Id<User>,
     identity: FixedBytes<PublicKey>,
-    exchange: FixedBytes<ExchangePublicKey>,
+    /// The X-Wing key of its join.
+    kem: Box<FixedBytes<XWingPublicKey>>,
+    /// The secret this client encapsulated to it.
+    sent: PairHalf,
+    /// The pair key of the two, once its encapsulation arrived. No wrap leaves or opens
+    /// before it.
+    pair: Option<PairKey>,
     /// What each epoch of its key carried, by the first generation of the epoch.
     epochs: BTreeMap<Seq<KeyGeneration>, Drawn>,
 }
@@ -176,7 +186,7 @@ pub(crate) struct CallKeys {
     call: Id<Call>,
     channel: Id<Channel>,
     own: Seq<SenderIndex>,
-    exchange: CallExchangeKey,
+    kem: CallKemKey,
     join: SignedJoin,
     /// The time this session signed its join, on its own clock.
     joined: Instant<Authored>,
@@ -190,10 +200,10 @@ pub(crate) struct CallKeys {
     heeded: Seq<LogPlaces>,
     /// Every removal this client heeded in the call (`CALL-157`).
     removals: Vec<RemovalMark>,
-    /// Every exchange key, under the identity that signed it, and every sender index of a
-    /// join this client admitted. A refused join marks nothing, so a join that claims the
-    /// key or the index of another and fails a check evicts no one (`CALL-133`).
-    seen_keys: HashSet<(FixedBytes<PublicKey>, FixedBytes<ExchangePublicKey>)>,
+    /// Every join key, under the identity that signed it, and every sender index of a join
+    /// this client admitted. A refused join marks nothing, so a join that claims the key or
+    /// the index of another and fails a check evicts no one (`CALL-133`).
+    seen_keys: HashSet<(FixedBytes<PublicKey>, Box<FixedBytes<XWingPublicKey>>)>,
     seen_senders: HashSet<Seq<SenderIndex>>,
 }
 
@@ -206,34 +216,56 @@ pub(crate) struct Joining {
     pub(crate) at: Instant<Authored>,
 }
 
+/// The keys of the member who joins. The Ed25519 identity and the ML-DSA-65 key sign the
+/// join, which names the account keys (`CALL-169`).
+pub(crate) struct Identity<'a> {
+    pub(crate) signing: &'a SigningKey,
+    pub(crate) pq: &'a MlDsaKey,
+    pub(crate) keys: AccountKeys,
+}
+
+/// The account keys a Master Seed derives beside its signing key, `pq` its ML-DSA-65 key.
+/// A join names them for the log to check (`CALL-169`).
+pub(crate) fn account_keys(seed: &ambre_crypto::MasterSeed, pq: &MlDsaKey) -> AccountKeys {
+    let exchange = x25519_dalek::PublicKey::from(&seed.derive_exchange_key());
+    AccountKeys {
+        exchange: FixedBytes::from_array(exchange.to_bytes()),
+        xwing: Box::new(seed.derive_xwing_key().public_key()),
+        mldsa: Box::new(pq.public_key()),
+    }
+}
+
 impl CallKeys {
-    /// Joins a call: draws the exchange key and the first sender key of this session, and
-    /// signs the join with `identity`. The first key names the place of `log`, the
-    /// membership log this session admits joiners under (`CALL-159`).
+    /// Joins a call: draws the X-Wing key and the first sender key of this session, and
+    /// signs the join with both keys of `identity`. The first key names the place of `log`,
+    /// the membership log this session admits joiners under (`CALL-159`).
     ///
     /// # Errors
     ///
-    /// [`Refusal::Exhausted`] for a sender index past the width of a key identifier.
+    /// [`Refusal::Exhausted`] for a sender index past the width of a key identifier, and
+    /// [`Refusal::Signature`] when a key of `identity` refuses to sign.
     pub(crate) fn start(
-        identity: &SigningKey,
+        identity: &Identity<'_>,
         joining: Joining,
         log: &Log,
     ) -> Result<(Self, KeyHandoff), Refusal> {
         if joining.sender >= SENDER_INDEX_LIMIT {
             return Err(Refusal::Exhausted);
         }
-        let exchange = CallExchangeKey::generate();
-        let own_identity = FixedBytes::from_array(identity.verifying_key().to_bytes());
+        let kem = CallKemKey::generate();
+        let own_identity = FixedBytes::from_array(identity.signing.verifying_key().to_bytes());
         let claim = JoinClaim {
             call: joining.call,
             channel: joining.channel,
             member: joining.member,
             identity: own_identity,
+            keys: identity.keys.clone(),
             at: joining.at,
             sender: joining.sender,
-            exchange: exchange.public(),
+            kem: Box::new(kem.public()),
         };
-        let join = SignedJoin::sign(identity, claim).map_err(|_| Refusal::Signature)?;
+        let join = SignedJoin::sign(identity.signing, identity.pq, claim)
+            .map_err(|_| Refusal::Signature)?;
         let heeded = log.walked_head().position;
         let current = Held {
             generation: Seq::ZERO,
@@ -252,9 +284,9 @@ impl CallKeys {
             call: joining.call,
             channel: joining.channel,
             own: joining.sender,
-            seen_keys: HashSet::from([(own_identity, exchange.public())]),
+            seen_keys: HashSet::from([(own_identity, Box::new(kem.public()))]),
             seen_senders: HashSet::from([joining.sender]),
-            exchange,
+            kem,
             join,
             joined: joining.at,
             current,
@@ -277,9 +309,11 @@ impl CallKeys {
         self.own
     }
 
-    /// Admits a joiner: checks its signature, its call, the membership log of the
-    /// channel and its freshness, and the time of a new joiner. Then wraps this
-    /// participant's keys to the joiner alone. A joiner that `arrival` names new first
+    /// Admits a joiner: checks its signatures, its call, the membership log of the channel
+    /// and its freshness, and the time of a new joiner. The log must hold the account keys
+    /// the join names (`CALL-169`). Then encapsulates once to the X-Wing key of the join,
+    /// for the joiner alone. This participant's keys reach the joiner once the pair key of
+    /// the two holds, at [`CallKeys::receive`]. A joiner that `arrival` names new first
     /// moves this participant one generation up.
     ///
     /// # Errors
@@ -295,11 +329,18 @@ impl CallKeys {
         if claim.call != self.call || claim.channel != self.channel {
             return Err(Refusal::OtherCall);
         }
-        let seen = (claim.identity, claim.exchange);
+        let seen = (claim.identity, claim.kem.clone());
         if self.seen_keys.contains(&seen) || self.seen_senders.contains(&claim.sender) {
             return Err(Refusal::Replayed);
         }
-        if log.present_key(claim.member) != Some(claim.identity) {
+        let named = ambre_protocol::member_keys_digest(
+            &claim.keys.exchange,
+            &claim.keys.xwing,
+            &claim.keys.mldsa,
+        );
+        if log.present_key(claim.member) != Some(claim.identity)
+            || log.present_keys_digest(claim.member) != Some(named)
+        {
             return Err(Refusal::NotAMember);
         }
         // A joiner the roster names was in the call before this participant, so its join is
@@ -328,20 +369,85 @@ impl CallKeys {
                 key: self.current.key.clone(),
             });
         }
+        let (encapsulation, sent) = encapsulate(&claim.kem).map_err(|_| Refusal::Signature)?;
         self.peers.insert(
             claim.sender,
             Peer {
                 member: claim.member,
                 identity: claim.identity,
-                exchange: claim.exchange,
+                kem: claim.kem.clone(),
+                sent,
+                pair: None,
                 epochs: BTreeMap::new(),
             },
         );
+        moves.wraps.push(OutgoingWrap {
+            to: claim.sender,
+            bytes: encapsulation.to_bytes(),
+        });
+        Ok(moves)
+    }
+
+    /// Reads a frame a participant this client admitted sent it, at `now`: its
+    /// encapsulation, or a wrap of its key.
+    ///
+    /// The encapsulation completes the pair key of the two. This participant then wraps
+    /// each key it holds to that participant alone (`CALL-016`, `CALL-169`). A wrap opens
+    /// under the pair key alone, as [`CallKeys::open`] does.
+    ///
+    /// # Errors
+    ///
+    /// [`Refusal::UnknownSender`] for a frame from no admitted participant, a wrap before
+    /// the pair key, or one that does not open. [`Refusal::Retired`] for a key a removal
+    /// closed.
+    pub(crate) fn receive(
+        &mut self,
+        from: Seq<SenderIndex>,
+        bytes: &Payload<SenderKeyWraps>,
+        now: Instant<UnixMs>,
+    ) -> Result<Moves, Refusal> {
+        if let Some(encapsulation) = Encapsulation::from_bytes(bytes) {
+            return self.paired(from, &encapsulation);
+        }
+        let wrapped = WrappedSenderKey::from_bytes(bytes).map_err(|_| Refusal::UnknownSender)?;
+        let handoffs = self.open(from, &wrapped, now)?;
+        Ok(Moves {
+            wraps: Vec::new(),
+            handoffs,
+        })
+    }
+
+    /// The encapsulation of `from`, an admitted participant: the pair key of the two now
+    /// holds, and each key this participant holds goes to `from` alone. A second
+    /// encapsulation of the same participant changes nothing.
+    fn paired(
+        &mut self,
+        from: Seq<SenderIndex>,
+        encapsulation: &Encapsulation,
+    ) -> Result<Moves, Refusal> {
+        let got = self.kem.decapsulate(encapsulation);
+        let own_kem = self.kem.public();
+        let peer = self.peers.get_mut(&from).ok_or(Refusal::UnknownSender)?;
+        if peer.pair.is_some() {
+            return Ok(Moves::default());
+        }
+        peer.pair = Some(PairKey::derive(
+            self.call,
+            PairSide {
+                sender: self.own,
+                kem: &own_kem,
+                sent: &peer.sent,
+            },
+            PairSide {
+                sender: from,
+                kem: &peer.kem,
+                sent: &got,
+            },
+        ));
+        let mut moves = Moves::default();
         let held = std::iter::once(&self.current).chain(self.pending.as_ref().map(|p| &p.held));
         for held in held {
-            moves
-                .wraps
-                .push(self.wrap_to(claim.sender, &claim.exchange, held)?);
+            moves.wraps.push(self.wrap_to(from, held)?);
         }
         Ok(moves)
     }
@@ -357,20 +463,21 @@ impl CallKeys {
     ///
     /// [`Refusal::UnknownSender`] for a wrap from no admitted participant, or one that
     /// does not open, and [`Refusal::Retired`] for a key a removal closed.
-    pub(crate) fn receive(
+    fn open(
         &mut self,
         from: Seq<SenderIndex>,
         wrapped: &WrappedSenderKey,
         now: Instant<UnixMs>,
     ) -> Result<Vec<KeyHandoff>, Refusal> {
         let peer = self.peers.get_mut(&from).ok_or(Refusal::UnknownSender)?;
+        let pair = peer.pair.as_ref().ok_or(Refusal::UnknownSender)?;
         let binding = WrapBinding {
             call: self.call,
             sender: from,
             recipient: self.own,
         };
-        let opened = unwrap_sender_key(&self.exchange, &peer.exchange, binding, wrapped)
-            .map_err(|_| Refusal::UnknownSender)?;
+        let opened =
+            unwrap_sender_key(pair, binding, wrapped).map_err(|_| Refusal::UnknownSender)?;
         let epoch = opened.generation.epoch_start();
         let drawn = Drawn {
             departures: opened.departures,
@@ -454,13 +561,15 @@ impl CallKeys {
             .pending
             .as_ref()
             .map_or(now.plus(SWITCH_DELAY), |p| p.at);
+        // A participant whose pair key does not hold yet gets this key once it holds.
         let remaining: Vec<_> = self
             .peers
             .iter()
-            .map(|(&index, peer)| (index, peer.exchange))
+            .filter(|(_, peer)| peer.pair.is_some())
+            .map(|(&index, _)| index)
             .collect();
-        for (index, exchange) in remaining {
-            moves.wraps.push(self.wrap_to(index, &exchange, &held)?);
+        for index in remaining {
+            moves.wraps.push(self.wrap_to(index, &held)?);
         }
         self.pending = Some(Pending { held, at });
         Ok(moves)
@@ -535,21 +644,20 @@ impl CallKeys {
         })
     }
 
-    /// Wraps one held key to the participant at `index`.
-    fn wrap_to(
-        &self,
-        index: Seq<SenderIndex>,
-        exchange: &FixedBytes<ExchangePublicKey>,
-        held: &Held,
-    ) -> Result<OutgoingWrap, Refusal> {
+    /// Wraps one held key to the participant at `index`, under the pair key of the two.
+    fn wrap_to(&self, index: Seq<SenderIndex>, held: &Held) -> Result<OutgoingWrap, Refusal> {
+        let pair = self
+            .peers
+            .get(&index)
+            .and_then(|peer| peer.pair.as_ref())
+            .ok_or(Refusal::UnknownSender)?;
         let binding = WrapBinding {
             call: self.call,
             sender: self.own,
             recipient: index,
         };
         let wrapped = wrap_sender_key(
-            &self.exchange,
-            exchange,
+            pair,
             binding,
             held.generation,
             &held.drawn.departures,
@@ -557,7 +665,10 @@ impl CallKeys {
             &held.key,
         )
         .map_err(|_| Refusal::UnknownSender)?;
-        Ok(OutgoingWrap { to: index, wrapped })
+        Ok(OutgoingWrap {
+            to: index,
+            bytes: wrapped.to_bytes(),
+        })
     }
 }
 
