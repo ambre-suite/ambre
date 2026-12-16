@@ -261,7 +261,12 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
         paragraph(Parent::Op(Pos::<Op>::new(1)), "refused"),
     ];
     let report = ConversionReport::new(Direction::Import, ambre_bus::interop::FileFormat::Markdown);
-    let outcome = state.start_import(ops.to_vec(), report, None, Vec::new());
+    let outcome = state.start_import(
+        ops.to_vec(),
+        report,
+        None,
+        super::styles::ImportStyles::default(),
+    );
     assert!(outcome.update.is_none());
     assert!(matches!(outcome.display.as_slice(), [ProseEvent::Error(_)]));
     let vv = state.doc.oplog_vv();
@@ -901,6 +906,50 @@ mod word {
                 )),
             "{report:?}"
         );
+    }
+
+    /// `PROSE-IO-140`: a Word file that replaces the empty document brings
+    /// the family and the size of its text into the document defaults.
+    /// `PROSE-IO-141`: the report names a linked pair and a family Ambre
+    /// ships no face of.
+    #[test]
+    fn a_word_file_in_an_empty_document_brings_its_defaults() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(12.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        if let Some(fancy) = model.styles.first_mut() {
+            fancy.linked = Some("Strong".to_owned());
+            fancy.run.font = Some("Garamond".to_owned());
+        }
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let defaults = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(
+            defaults.font_family,
+            ambre_core::FontFamily::Other("Georgia".to_owned())
+        );
+        assert_eq!(defaults.font_size.points(), 12.0);
+        for feature in [
+            UnsupportedFeature::StyleLink,
+            UnsupportedFeature::FontFamily,
+        ] {
+            assert!(
+                report
+                    .entries()
+                    .iter()
+                    .any(|e| e.construct == ProseConstruct::Feature(feature)
+                        && e.outcome == Outcome::Approximated),
+                "{feature:?}: {report:?}"
+            );
+        }
     }
 
     /// `PROSE-IO-134`: a Word export writes the styles the document holds,

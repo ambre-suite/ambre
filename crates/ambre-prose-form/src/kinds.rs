@@ -289,6 +289,12 @@ pub enum UnsupportedFeature {
     /// The date of a tracked change: a suggestion holds its author and no
     /// date.
     SuggestionDate,
+    /// The link between a paragraph style and a character style. Each lands
+    /// as a style of its own, and an edit of one leaves the other.
+    StyleLink,
+    /// A font family Ambre ships no face of: the text keeps the name, and
+    /// shows in a face of the same kind.
+    FontFamily,
 }
 
 impl UnsupportedFeature {
@@ -332,6 +338,8 @@ impl UnsupportedFeature {
             Self::PictureCaption => "picture caption",
             Self::PictureWrap => "picture with text wrapped beside it",
             Self::SuggestionDate => "date of a suggestion",
+            Self::StyleLink => "link between a paragraph style and a character style",
+            Self::FontFamily => "font family not shipped",
         }
     }
 }

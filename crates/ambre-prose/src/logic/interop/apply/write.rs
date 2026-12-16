@@ -45,9 +45,10 @@ pub(in crate::logic) struct ImportWriter {
     /// it, over the runs of that block that carry it. The writer reads it off
     /// each operation as it lands, before the operation gives up its text.
     anchors: HashMap<Id<Comment>, comment::Span>,
-    /// The named styles the file brings that the document lacks. The last
-    /// slice writes them, beside the annotations (`PROSE-FEAT-020`).
-    styles: Vec<(crate::message::StyleId, document::sheet::NamedStyle)>,
+    /// The named styles the file brings that the document lacks, and its
+    /// defaults. The last slice writes them, beside the annotations
+    /// (`PROSE-IO-136`).
+    styles: ImportStyles,
     /// Whether the last slice wrote them, so a take-back removes them.
     styles_written: bool,
 }
@@ -55,10 +56,7 @@ pub(in crate::logic) struct ImportWriter {
 impl ImportWriter {
     /// A write after the last block of `state`, read once: nothing writes
     /// the document between two slices (`PROSE-IO-100`).
-    pub(in crate::logic) fn start(
-        state: &ProseState,
-        styles: Vec<(crate::message::StyleId, document::sheet::NamedStyle)>,
-    ) -> Self {
+    pub(in crate::logic) fn start(state: &ProseState, styles: ImportStyles) -> Self {
         let tree = document::blocks(&state.doc);
         let roots = document::roots(&tree);
         let blank = match roots.as_slice() {
@@ -215,6 +213,7 @@ impl ProseState {
             &document::sheet::read_sheet(&self.doc, &self.roots),
         );
         let ops = build(&ir, ids.as_ref(), &styles, &mut warnings);
+        styles.report(&ir.styles, &mut warnings);
         // The list now carries the text of the blocks, so the form gives up
         // its own copy before the first write.
         let ProseIr {
@@ -231,7 +230,7 @@ impl ProseState {
             suggestions,
             now,
         });
-        self.start_import(ops, warnings.report(), annotations, styles.written)
+        self.start_import(ops, warnings.report(), annotations, styles)
     }
 
     /// The entry of each thread and each suggestion the import marked. It
@@ -521,11 +520,19 @@ impl ProseState {
             }
             writer.hidden = Some(blank);
         }
-        for (id, style) in &writer.styles {
+        for (id, style) in &writer.styles.written {
             if let Err(e) = document::sheet::write_named_style(&self.doc, id, style) {
                 return Err(Self::err_write(e));
             }
             writer.styles_written = true;
+        }
+        // A file that replaces the lone empty paragraph is the document: its
+        // defaults become the document's (`PROSE-IO-140`). A file brought
+        // into a document of its own leaves the document's.
+        if writer.hidden.is_some()
+            && let Err(e) = writer.styles.write_defaults(&self.doc)
+        {
+            return Err(Self::err_write(e));
         }
         Ok(std::mem::take(&mut writer.anchors))
     }
@@ -556,7 +563,7 @@ impl ProseState {
         // The import wrote each style the document lacked, so no other
         // entry holds its key.
         if writer.styles_written {
-            for (id, _) in &writer.styles {
+            for (id, _) in &writer.styles.written {
                 document::sheet::remove_named_style(&self.doc, id)?;
             }
         }

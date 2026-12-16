@@ -14,6 +14,7 @@ mod walk;
 mod write;
 
 pub(in crate::logic) use build::ImportOp;
+pub(in crate::logic) use styles::ImportStyles;
 pub(in crate::logic) use walk::Walk;
 pub(in crate::logic) use write::{ImportAnnotations, ImportWriter};
 

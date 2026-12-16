@@ -150,10 +150,7 @@ impl ProseState {
         ops: Vec<ImportOp>,
         report: ConversionReport,
         annotations: Option<ImportAnnotations>,
-        styles: Vec<(
-            crate::message::StyleId,
-            crate::logic::document::sheet::NamedStyle,
-        )>,
+        styles: crate::logic::interop::ImportStyles,
     ) -> ProseOutcome {
         if ops.is_empty() {
             return ProseOutcome::display_only(vec![ProseEvent::Interop(

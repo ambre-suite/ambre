@@ -16,14 +16,15 @@ use loro::LoroValue;
 
 use super::build::marked_of;
 use super::walk::{WalkMaps, ir_run};
-use crate::logic::document::BuiltInStyle;
 use crate::logic::document::sheet::{
     MAX_STYLE_DEPTH, NamedStyle, StyleKind, StyleMarks, StyleSheet,
 };
-use crate::logic::interop::{IrLook, IrRun};
+use crate::logic::document::{BuiltInStyle, WriteError};
+use crate::logic::interop::{IrLook, IrRun, Warnings};
 use crate::logic::text::MarkedRun;
 use crate::message::{
     Align, HeadingLevel, KeepTogether, KeepWithNext, MarkKey, ParagraphStyle, StyleId,
+    UnsupportedFeature,
 };
 use ambre_prose_form::{IrStyles, Subscript, Superscript};
 
@@ -32,6 +33,9 @@ use ambre_prose_form::{IrStyles, Subscript, Superscript};
 pub(in crate::logic) struct ImportStyles {
     /// Each style the document lacks, as the store takes it.
     pub(super) written: Vec<(StyleId, NamedStyle)>,
+    /// The family and the size of the text of the file that sets none.
+    family: Option<FontFamily>,
+    size: Option<ambre_core::FontSize>,
     /// Each style of the file a block or a run may name: one the import
     /// writes, or one the document held already. A character style carries
     /// its marks with those of its parents, so a run sheds the marks it
@@ -90,7 +94,53 @@ impl ImportStyles {
                 )
             })
             .collect();
-        Self { written, named }
+        Self {
+            written,
+            family: styles
+                .default_run
+                .font
+                .as_deref()
+                .map(FontFamily::from_label),
+            size: styles.default_run.size,
+            named,
+        }
+    }
+
+    /// Write the family and the size of the file's text into the document
+    /// defaults. A default the file does not set leaves the document's.
+    ///
+    /// # Errors
+    /// The refusal of the defaults register, or of the CRDT engine.
+    pub(super) fn write_defaults(&self, doc: &loro::LoroDoc) -> Result<(), WriteError> {
+        if let Some(family) = &self.family {
+            crate::logic::document::write_default_font(doc, family)?;
+        }
+        if let Some(size) = self.size {
+            crate::logic::document::write_default_size(doc, size)?;
+        }
+        Ok(())
+    }
+
+    /// Name in `warnings` what the styles the import writes lose. A linked
+    /// pair lands as two styles, and a family Ambre ships no face of keeps
+    /// its name and shows in another face.
+    pub(super) fn report(&self, styles: &IrStyles, warnings: &mut Warnings) {
+        for (id, _) in &self.written {
+            let Some(style) = styles.named.iter().find(|style| style.id == id.as_str()) else {
+                continue;
+            };
+            if style.linked.is_some() {
+                warnings.approximated(UnsupportedFeature::StyleLink);
+            }
+            if style
+                .run
+                .font
+                .as_deref()
+                .is_some_and(|font| matches!(FontFamily::from_label(font), FontFamily::Other(_)))
+            {
+                warnings.approximated(UnsupportedFeature::FontFamily);
+            }
+        }
     }
 
     /// The style a paragraph or a heading names, when the document holds it

@@ -22,7 +22,7 @@
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
 | `prose-headings` | Six levels of section title. | implemented | 8 |  |
 | `prose-images` | A picture in the document. | implemented | 70 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 112 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 114 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 17 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 29 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 996 contract rows, 0 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 998 contract rows, 0 loose.**
