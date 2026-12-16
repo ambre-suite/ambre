@@ -682,7 +682,19 @@ fn drawable(path: &BezPath, t: Affine) -> bool {
     let finite = [bbox.x0, bbox.y0, bbox.x1, bbox.y1]
         .iter()
         .all(|v| v.is_finite());
+    // A NaN point drops out of the min and max of the bounding box, so each
+    // point is read as well.
+    let points_finite = path.elements().iter().all(|el| {
+        el.end_point()
+            .is_none_or(|p| p.x.is_finite() && p.y.is_finite())
+            && match el {
+                PathEl::QuadTo(a, _) => a.is_finite(),
+                PathEl::CurveTo(a, b, _) => a.is_finite() && b.is_finite(),
+                _ => true,
+            }
+    });
     finite
+        && points_finite
         && bbox.width() <= PATH_MAX_EXTENT
         && bbox.height() <= PATH_MAX_EXTENT
         && path.elements().len() <= PATH_MAX_ELEMENTS
