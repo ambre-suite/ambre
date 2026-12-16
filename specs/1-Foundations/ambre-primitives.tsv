@@ -5559,7 +5559,10 @@ ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret |
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | MAX_THREAD_NAMES_PER_DELTA | const | usize	math	a count of thread names, the bound of a budget row
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | thread_names() | ret | usize	math	a count of thread names, compared with the bound
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended() | ret | bool	generic	predicate result: whether each item lands at the end of its list
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_CHANNEL | const | usize	math	a count of erasures, the bound of a budget row
 ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel

@@ -4851,8 +4851,9 @@ async fn a_removal_past_the_bound_posts_its_erasures_in_batches() {
 /// `SYNC-333`: a hidden thread under no proof and no erasure is set
 /// apart until the owner confirms its erasure, and nothing posts. The
 /// set apart is the hidden threads alone, less those a held erasure
-/// covers. A confirmation erases those it names among them alone, and a
-/// thread it names past them takes no erasure.
+/// covers. Once the owner confirmed, the run erases every such thread it
+/// finds, one the writer named since included. A thread named past them
+/// takes no erasure.
 #[tokio::test]
 async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
     use crate::erasure::{Cleared, ErasureEntry, ErasureParams, erase_hidden, sign_erasure};
@@ -4885,10 +4886,7 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
         signature: sign_erasure(&author(), channel_id, held),
     }] });
 
-    for (confirmed, apart) in [
-        (Vec::new(), vec![phantom, other]),
-        (vec![phantom, stray], vec![other]),
-    ] {
+    for (confirmed, apart) in [(Vec::new(), vec![phantom, other])] {
         let http = FakeHttp::new(vec![Ok(members.clone()), Ok(listed.clone())]);
         assert_eq!(
             erase_hidden(&http, params(confirmed)).await.ok(),
@@ -4906,9 +4904,7 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
     let kept = serde_json::json!({ "erasures": [entry(held), entry(phantom), entry(other)] });
     let http = FakeHttp::new(vec![Ok(members), Ok(listed), Ok(erased), Ok(kept)]);
     assert_eq!(
-        erase_hidden(&http, params(vec![other, stray, phantom]))
-            .await
-            .ok(),
+        erase_hidden(&http, params(vec![phantom, stray])).await.ok(),
         Some(Cleared::All)
     );
     let posted: Vec<String> = http

@@ -338,13 +338,12 @@ pub(crate) async fn erase_hidden<H: ShareHttp>(
     }
     // Only the owner's word erases a thread no proof covers. The set apart
     // is a subset of `hidden`, so a forged field keeps no more than it names.
-    let unconfirmed: Vec<_> = left
-        .iter()
-        .copied()
-        .filter(|t| !p.confirmed.contains(t))
-        .collect();
-    if !unconfirmed.is_empty() {
-        return Ok(Cleared::Unproven(unconfirmed));
+    // Once the owner confirmed the erasure for this removal, a name the
+    // writer added since takes it too. The run asks no second time. A writer
+    // who keeps naming threads so delays its removal no longer (`SYNC-333`,
+    // audit W605).
+    if p.confirmed.is_empty() {
+        return Ok(Cleared::Unproven(left));
     }
     // One request carries a batch of erasures. A removal of many names then
     // costs a few requests of the rate budget, not one per name (`SRV-424`,
