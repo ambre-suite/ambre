@@ -3058,6 +3058,75 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
     );
 }
 
+/// A call of ten draws four faces on the entry of the channel shown, in their order of arrival,
+/// then `+6` (`MURMURE-690`). The sidebar scrolls across in no direction, and every count it
+/// holds stays inside it (`MURMURE-871`).
+#[wasm_bindgen_test]
+async fn a_crowded_call_keeps_four_faces_and_every_count_in_view() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .absorb(activity(
+            acme.general,
+            ambre_bus::Activity::Active,
+            Some((5, 2)),
+        ))
+        .await;
+    let seated: Vec<_> = (0..10).map(|_| Id::<User>::mint()).collect();
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.sales,
+            event: ambre_murmure::message::MurmureEvent::CallMembers {
+                call: Id::<ambre_core::id::Call>::mint(),
+                members: ambre_bus::CallMembers::Live(seated),
+            },
+        })
+        .await;
+    frame.select("sales").await;
+    let mark = frame
+        .entry("sales")
+        .query_selector(".murmure-call-live")
+        .unwrap()
+        .expect("the call mark");
+    assert_eq!(
+        mark.query_selector_all(".murmure-call-face")
+            .unwrap()
+            .length(),
+        4,
+        "four faces"
+    );
+    assert_eq!(
+        mark.query_selector(".murmure-call-more")
+            .unwrap()
+            .and_then(|m| m.text_content())
+            .as_deref(),
+        Some("+6")
+    );
+    let body = frame.query(".ambre-sidebar-body").expect("the sidebar");
+    assert!(
+        body.scroll_width() <= body.client_width(),
+        "the sidebar scrolls across: {} over {}",
+        body.scroll_width(),
+        body.client_width()
+    );
+    let right = body.get_bounding_client_rect().right();
+    let counts = frame
+        .inner
+        .query_selector_all(".murmure-count, .murmure-mention-badge, .murmure-call-live-count")
+        .unwrap();
+    assert!(
+        counts.length() >= 3,
+        "the counts of general and of the call"
+    );
+    for i in 0..counts.length() {
+        let count: web_sys::Element = counts.item(i).unwrap().dyn_into().unwrap();
+        assert!(
+            count.get_bounding_client_rect().right() <= right,
+            "a count past the edge of the sidebar"
+        );
+    }
+}
+
 /// Under the entry of the channel shown, a live call the page is not in reads that a call is
 /// in progress. The line counts the time since its call message (`MURMURE-763`). Each face
 /// takes the identity colour of its member. Another channel shows no such line.

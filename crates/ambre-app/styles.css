@@ -2662,6 +2662,18 @@ body {
     border-color: var(--surface);
 }
 
+/* The others of a crowded call, past the four faces (`MURMURE-690`): the
+   overflow pill of the scene strip, at the size of a face. */
+.murmure-call-more {
+    flex: none;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
 .murmure-call-since {
     display: flex;
     align-items: center;
