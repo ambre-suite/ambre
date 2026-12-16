@@ -1343,6 +1343,51 @@ mod tests {
         assert_eq!(samples(&mut state), 0, "an owed rotation drops the sample");
     }
 
+    /// `SYNC-354`, audit `W627`: no snapshot is sealed while a head is under
+    /// check or a rotation is owed. It would fold the edits they hold.
+    #[test]
+    fn no_snapshot_is_sealed_while_an_edit_would_wait() {
+        let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+        let mut entries = created(&alice, &bob);
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Invite,
+            Role::Editor,
+        );
+        let key = crate::DocumentKey::generate();
+        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 2);
+        state.signing_key = Some(bob.key.clone());
+        let upload = |state: &SyncState| {
+            state.snapshot_upload(
+                doc,
+                &b"fold".to_vec().into(),
+                ambre_core::Seq::<ambre_core::Relay>::new(0),
+            )
+        };
+        assert!(upload(&state).is_ok(), "control: a clear check seals");
+
+        state.receive_update(
+            ambre_core::Seq::nth(1),
+            alice_writes(&alice, doc, snapshot, &key, &entries),
+        );
+        assert!(
+            matches!(upload(&state), Err(crate::error::SyncError::LogUnsettled)),
+            "a head under check seals no snapshot"
+        );
+        answer(&mut state, doc, &alice, walk(&entries).heads());
+        assert!(upload(&state).is_ok(), "a cleared check seals again");
+
+        if let Some(doc_state) = state.documents.get_mut(&doc) {
+            doc_state.rekey.found_debt();
+        }
+        assert!(
+            matches!(upload(&state), Err(crate::error::SyncError::LogUnsettled)),
+            "an owed rotation seals no snapshot"
+        );
+    }
+
     /// The relay hides from Bob that Alice revoked Carol and rotated the
     /// key. A scripted relay then drops each update Alice sends and forwards
     /// her presence alone. Her cursor carries her head and its entry, so Bob

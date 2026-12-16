@@ -20,6 +20,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-007` | `CONC` | A reaction MUST be keyed by the person, not the session: the same user reacting from two devices MUST count once. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::same_user_two_devices_is_one_entry` -- it reacts from two states carrying one identity, syncs both ways and reads a single voter on each | none | verified |
+| `TOILE-FEAT-116` | `INV` | A reaction MUST count only when its last write resolves to the user its key names. | this spec section 3; `AUTHOR-039` | `ambre_toile::logic::state::comments::tests::a_reaction_under_the_key_of_another_member_counts_for_no_one` -- an entry Mallory writes under Alice's key counts for no one, and reads as no reaction of Alice | none | verified |
 | `TOILE-FEAT-055` | `CONC` | Two users reacting at once on the same target MUST both keep their reaction, however fresh the target is. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::concurrent_reactions_distinct_users_converge` -- it syncs two identities both ways and reads one chip counting two on each | none | verified |
 | `TOILE-FEAT-019` | `INV` | A count MUST be derived on read rather than stored. | this spec section 3; section 5 | structural -- no container holds a count (`ambre-spec-toile-schema.md section 3`) and both derivations fold the entry set on every read | none | verified |
 | `TOILE-FEAT-010` | `OBS` | A deleted target MUST NOT carry a badge on the board, rather than surface a dangling one. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::derive_viewport_carries_counts_and_skips_deleted_target` -- it deletes a reacted target and reads a derived map that no longer holds it | none | verified |
@@ -80,7 +81,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
   pass per element. It costs what the board has reacted to and not what it holds.
 * **Boundary.** none of its own: a reaction is written to the document, and `ZK-001` seals every
   payload before it leaves the client. The emoji is document data like any other.
-* **Verification.** 28 `verified`, 7 `unimplemented`. What holds is the convergence: two devices,
+* **Verification.** 29 `verified`, 7 `unimplemented`. What holds is the convergence: two devices,
   two users, a deleted target and a target out of view. Both refusals answer an error a test reads.
   The painting holds too: the chip count, its size through the zoom, the emoji order, the vote chip
   and the row's place above the peers. What stays open is the vote surface and the facilitation
@@ -107,6 +108,11 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 **Containers.** The `reactions` map, one entry per target and user under the composite key
 `"{target_id}/{user_id}"` (`ambre-spec-toile-schema.md section 3`). The deferred `timer` and
 `vote_session` maps are declared there too, and nothing writes them.
+
+**Whose reaction an entry is.** Any member can write any key of the map. So an entry counts only
+when its last write resolves to the user its key names (`TOILE-FEAT-116`,
+`ambre-spec-op-authorship.md`, `AUTHOR-039`). An entry another member wrote under the key of
+someone else counts for no one.
 
 **The value** (`ambre-bus`):
 

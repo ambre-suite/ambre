@@ -306,7 +306,7 @@ impl ProseState {
     /// anchors on no text, so no format could place it.
     fn walk_annotations(&self) -> (Vec<IrComment>, Vec<IrSuggestion>, WalkMaps) {
         let mut maps = WalkMaps::default();
-        let comments = comment::threads(&self.doc, &self.roots)
+        let comments = comment::threads(&self.doc, &self.roots, &self.binder())
             .into_iter()
             .filter(|thread| thread.orphaned == AnchorState::Anchored)
             .enumerate()
@@ -327,7 +327,7 @@ impl ProseState {
                 }
             })
             .collect();
-        let suggestions = suggest::pending(&self.doc, &self.roots)
+        let suggestions = suggest::pending(&self.doc, &self.roots, &self.binder())
             .into_iter()
             .enumerate()
             .map(|(at, suggestion)| {

@@ -613,7 +613,7 @@ async fn an_object_put_past_its_wait_leaves_the_frame_in_its_row(pool: sqlx::PgP
     forget(&state, doc_id).await;
 }
 
-/// `SRV-411`, audit `W618`: the retry loop makes a second attempt of the
+/// `SRV-415`, audit `W618`: the retry loop makes a second attempt of the
 /// index row of a large delta after a refused row. That attempt puts its
 /// object no second time.
 #[sqlx::test]

@@ -1,11 +1,28 @@
-use super::{Answer, Pick, WebFrames};
+use super::{Answer, Pick, WebFrames, embed_account};
 use ambre_core::Validated;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Element, Id, User};
 use ambre_draw::{Affine, Rect, Size};
 use ambre_toile::message::WebAddress;
 use ambre_toile::ui::embed::VisibleWebEmbed;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::wasm_bindgen_test;
+
+/// The account every consent test signs in as, unless it names another.
+fn alice() -> Id<User> {
+    Id::<User>::from_uuid(ambre_core::Uuid::from_bytes([0xA1; 16]))
+}
+
+/// The key the device store holds the choice of `user` for `site` under.
+fn stored_key(user: Id<User>, site: &str) -> String {
+    format!("ambre.embed-site.{user}.{site}")
+}
+
+/// What the device store holds under `key`.
+fn stored(key: &str) -> Option<String> {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(key).ok().flatten())
+}
 
 /// `TOILE-088`: the frame behind a web embed runs in an opaque origin,
 /// with no permission and no referrer. Without `allow-same-origin` the page
@@ -101,6 +118,7 @@ fn press(frames: &WebFrames, embed: &VisibleWebEmbed, pick: Pick) {
 /// loads, and the choice is in the store of this browser alone.
 #[wasm_bindgen_test]
 fn no_page_loads_before_its_site_is_chosen() {
+    embed_account(Some(alice()));
     let (layer, embed) = layer_and_embed("https://consent-always.invalid/a", "always");
     let mut frames = WebFrames::default();
     frames.sync(&layer, std::slice::from_ref(&embed));
@@ -124,14 +142,10 @@ fn no_page_loads_before_its_site_is_chosen() {
             .is_none(),
         "the prompt left with the answer"
     );
-    let stored = web_sys::window()
-        .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|s| {
-            s.get_item("ambre.embed-site.consent-always.invalid")
-                .ok()
-                .flatten()
-        });
-    assert_eq!(stored.as_deref(), Some("always"));
+    assert_eq!(
+        stored(&stored_key(alice(), "consent-always.invalid")).as_deref(),
+        Some("always")
+    );
 
     // A fresh session reads the choice back and loads at once.
     let mut later = WebFrames::default();
@@ -149,6 +163,7 @@ fn no_page_loads_before_its_site_is_chosen() {
 /// the store. Another embed of the same site still asks.
 #[wasm_bindgen_test]
 fn a_page_loaded_once_leaves_the_site_asking() {
+    embed_account(Some(alice()));
     let (layer, embed) = layer_and_embed("https://consent-once.invalid", "once");
     let (_, twin) = layer_and_embed("https://consent-once.invalid/twin", "twin");
     let both = [embed.clone(), twin];
@@ -166,20 +181,18 @@ fn a_page_loaded_once_leaves_the_site_asking() {
         1,
         "the other embed still asks"
     );
-    let stored = web_sys::window()
-        .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|s| {
-            s.get_item("ambre.embed-site.consent-once.invalid")
-                .ok()
-                .flatten()
-        });
-    assert_eq!(stored, None, "a load once is not remembered");
+    assert_eq!(
+        stored(&stored_key(alice(), "consent-once.invalid")),
+        None,
+        "a load once is not remembered"
+    );
 }
 
 /// A refused site loads nothing and says so, with one way
 /// back. Asking again brings the three answers back.
 #[wasm_bindgen_test]
 fn a_refused_site_loads_nothing_until_asked_again() {
+    embed_account(Some(alice()));
     let (layer, embed) = layer_and_embed("https://consent-never.invalid", "never");
     let mut frames = WebFrames::default();
     frames.sync(&layer, std::slice::from_ref(&embed));
@@ -197,4 +210,55 @@ fn a_refused_site_loads_nothing_until_asked_again() {
         .query_selector_all(".ambre-web-embed-ask button")
         .expect("a query");
     assert_eq!(buttons.length(), 3);
+}
+
+/// Audit `W418`: a choice is kept under the account that made
+/// it. Another account on the same browser is asked again, and a page with
+/// no account keeps and reads nothing. A choice an earlier build kept with
+/// no account is dropped unread.
+#[wasm_bindgen_test]
+fn a_choice_holds_for_the_account_that_made_it_alone() {
+    let storage = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .expect("a store");
+    storage
+        .set_item("ambre.embed-site.consent-account.invalid", "always")
+        .expect("an old entry");
+    embed_account(Some(alice()));
+    let (layer, embed) = layer_and_embed("https://consent-account.invalid", "account");
+    let mut frames = WebFrames::default();
+    frames.sync(&layer, std::slice::from_ref(&embed));
+    assert!(!loads_a_page(&layer), "an entry with no account is read");
+    assert_eq!(
+        stored("ambre.embed-site.consent-account.invalid"),
+        None,
+        "the entry with no account is dropped"
+    );
+    press(&frames, &embed, Pick::Always);
+    frames.sync(&layer, std::slice::from_ref(&embed));
+    assert!(loads_a_page(&layer));
+
+    let bob = Id::<User>::from_uuid(ambre_core::Uuid::from_bytes([0xB0; 16]));
+    embed_account(Some(bob));
+    let (other_layer, other) = layer_and_embed("https://consent-account.invalid/b", "bob");
+    let mut later = WebFrames::default();
+    later.sync(&other_layer, std::slice::from_ref(&other));
+    assert!(
+        !loads_a_page(&other_layer),
+        "the choice of Alice loads for Bob"
+    );
+
+    embed_account(None);
+    let mut nobody = WebFrames::default();
+    nobody.sync(&other_layer, std::slice::from_ref(&other));
+    assert!(
+        !loads_a_page(&other_layer),
+        "a page with no account reads a choice"
+    );
+
+    // Leave the store as the test found it.
+    storage
+        .remove_item(&stored_key(alice(), "consent-account.invalid"))
+        .expect("a clean store");
+    embed_account(Some(alice()));
 }

@@ -507,7 +507,7 @@ pub(in crate::ws::handler) async fn store_numbered(
     // given up on is a delta the index never names (`SRV-033`).
     tracing::debug!("[Server->Postgres] insert_update doc={doc_id} seq={seq} clock={clock}");
     let mut pauses = INDEX_WRITE_BACKOFF.iter();
-    // The object goes to the store once, whatever the row attempts (`SRV-411`).
+    // The object goes to the store once, whatever the row attempts (`SRV-415`).
     let mut object = ObjectPut::Owed;
     let stored = loop {
         let stored = store_index_row(
@@ -615,7 +615,7 @@ pub(in crate::ws::handler) enum Stored {
 }
 
 /// Where the object of a delta stands across the attempts of its index row.
-/// A retry of the row puts no object a second time (`SRV-411`, audit `W618`).
+/// A retry of the row puts no object a second time (`SRV-415`, audit `W618`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(in crate::ws::handler) enum ObjectPut {
     /// No attempt has put the object yet.
@@ -644,7 +644,7 @@ const INDEX_WRITE_BACKOFF: [Duration; 3] = [
 ///
 /// The put may last the wait of the budget register, so the tombstone is read
 /// again after it, before the row (`SRV-335`). `object` carries the put of an
-/// earlier attempt, so a retry of the row puts nothing again (`SRV-411`).
+/// earlier attempt, so a retry of the row puts nothing again (`SRV-415`).
 pub(in crate::ws::handler) async fn store_index_row(
     state: &Arc<AppState>,
     doc_id: Id<Document>,

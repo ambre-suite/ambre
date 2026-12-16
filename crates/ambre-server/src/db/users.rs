@@ -319,8 +319,8 @@ async fn reclaim_notices(
     }
     let accounts: Vec<uuid::Uuid> = reclaimed.iter().map(|id| id_to_uuid(*id)).collect();
     let rows = sqlx::query(
-        "SELECT DISTINCT document_id, invited_by, user_id FROM document_members \
-         WHERE user_id = ANY($1) AND invited_by IS NOT NULL AND invited_by <> user_id",
+        "SELECT DISTINCT document_id, admitted_by, user_id FROM document_members \
+         WHERE user_id = ANY($1) AND admitted_by IS NOT NULL AND admitted_by <> user_id",
     )
     .bind(accounts)
     .fetch_all(&mut **tx)
@@ -329,7 +329,9 @@ async fn reclaim_notices(
         .map(|row| {
             Ok(ReclaimNotice {
                 document: row.try_get::<PgId, _>("document_id")?.into(),
-                inviter: row.try_get::<PgId, _>("invited_by")?.into(),
+                // The inviter of record, which no rotation rewrites
+                // (`SRV-411`).
+                inviter: row.try_get::<PgId, _>("admitted_by")?.into(),
                 member: row.try_get::<PgId, _>("user_id")?.into(),
             })
         })

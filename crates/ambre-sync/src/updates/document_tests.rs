@@ -3062,6 +3062,65 @@ async fn an_uploaded_snapshot_is_confirmed_by_its_author_once_stored() {
     }
 }
 
+/// `SYNC-364`, audit `W633`: the relay records the snapshot under another
+/// identifier than the one it minted and the blob seals. The upload fails,
+/// and the author confirms nothing.
+#[tokio::test]
+async fn a_snapshot_recorded_under_another_identifier_is_not_confirmed() {
+    let base = "https://relay.test";
+    let (_state, _rx, doc, key, sk, reference) = setup();
+    let public_data = SnapshotPublicData {
+        document_id: doc,
+        pub_key: FixedBytes::<PublicKey>::from_array(sk.verifying_key().to_bytes()),
+        key_id: key.id(),
+        snapshot_id: reference,
+        covered_seq: Seq::<Relay>::new(3),
+        parent_snapshot_proof: None,
+        parent_snapshot_update_clocks: Vec::new(),
+    };
+    let upload = SnapshotUpload {
+        document_id: doc,
+        author_pubkey: FixedBytes::from_array(sk.verifying_key().to_bytes()),
+        draft: pipeline::SnapshotDraft::new(
+            ambre_core::Payload::new(b"base".to_vec()),
+            public_data,
+            key.clone(),
+            sk.clone(),
+        )
+        .unwrap(),
+    };
+    let (minted, other) = (Id::<Snapshot>::mint(), Id::<Snapshot>::mint());
+    let transport = Scripted::new([
+        Ok((
+            200,
+            serde_json::json!({ "snapshot_id": minted.to_string() }),
+        )),
+        Ok((
+            200,
+            serde_json::json!({
+                "upload_url": "https://store.test/o?sig=x",
+                "s3_key": "k",
+                "snapshot_id": minted.to_string(),
+            }),
+        )),
+        Ok((200, serde_json::Value::Null)),
+        Ok((200, serde_json::json!({ "snapshot_id": other.to_string() }))),
+        Ok((200, serde_json::json!({ "folded": null }))),
+    ]);
+    let auth = session("access-1", "refresh-1");
+    let uploaded = upload_snapshot(&transport, &auth, &root(), upload).await;
+    assert!(uploaded.is_err(), "{uploaded:?}");
+    let calls = transport.calls();
+    assert_eq!(calls.len(), 4, "no confirmation after the record");
+    assert_eq!(
+        calls[3],
+        (
+            http::Method::Post,
+            format!("{base}/api/documents/{doc}/snapshot")
+        )
+    );
+}
+
 /// A snapshot that does not open, or never arrived, stays unknown and is
 /// reported (`SYNC-030`); a blob sealed for another document is refused.
 #[test]
@@ -3901,6 +3960,22 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
         clock: Seq::<DeltaAuthor>::new(1),
     });
     assert!(drain_ws(&ws_rx).is_empty(), "a late refusal is stale");
+}
+
+/// `SYNC-355`, audit `W600`: a rotated key fetched while the document was
+/// closed ran no check of an open. Once the document is open, that key never
+/// becomes current.
+#[test]
+fn a_key_fetched_before_the_open_is_never_installed_unchecked() {
+    let (mut state, _rx, doc, k1, _sk, _snap) = setup();
+    let chosen = DocumentKey::generate();
+    state.handle_sync_event(SyncEvent::UncheckedKeyRotated {
+        document_id: doc,
+        new_doc_key: chosen.clone(),
+    });
+    let current = state.documents.get(&doc).map(|d| d.doc_key.id());
+    assert_eq!(current, Some(k1.id()), "the key of the open stays");
+    assert_ne!(current, Some(chosen.id()));
 }
 
 /// A refusal that names a key older than the current one is answered at
@@ -6953,4 +7028,25 @@ fn a_snapshot_fetched_while_the_log_walks_is_not_adopted() {
             .any(|e| matches!(e, LogicEvent::PendingSnapshot { .. }))
     );
     assert!(!state.documents[&doc].known_snapshots.contains(&forged));
+}
+
+/// `SYNC-362`, audit `W630`: one fetch of an announced snapshot runs per
+/// document. The announces that come meanwhile start none, and the latest of
+/// them runs once the fetch ends.
+#[test]
+fn one_snapshot_fetch_runs_per_document() {
+    use crate::document::SnapshotFetch;
+    let mut fetch = SnapshotFetch::Idle;
+    let (a, b, c) = (
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+    );
+    let at = |n| Seq::<Relay>::new(n);
+    assert_eq!(fetch.announce(a, at(1)), Some((a, at(1))), "the first runs");
+    assert_eq!(fetch.announce(b, at(2)), None, "a second waits");
+    assert_eq!(fetch.announce(c, at(3)), None, "a third replaces it");
+    assert_eq!(fetch.ended(), Some((c, at(3))), "the latest runs next");
+    assert_eq!(fetch.ended(), None, "nothing waits after it");
+    assert_eq!(fetch.announce(b, at(4)), Some((b, at(4))), "idle again");
 }

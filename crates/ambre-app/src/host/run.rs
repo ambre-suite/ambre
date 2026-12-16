@@ -96,12 +96,12 @@ where
         let child_pipe = text_input.clone();
         Rc::new(move |id, doc_type, size| make_child_fn(id, doc_type, size, child_pipe.clone()))
     };
-    // Per-page-load token proving a same-tab copy. It is written synchronously
-    // into the clipboard on `copy`/`cut` and read back on `paste`. A match means
+    // The token proving a same-tab copy. It is written synchronously into
+    // the clipboard on `copy`/`cut` and read back on `paste`. A match means
     // the OS clipboard still holds this tab's own copy. The async publish
     // re-writes it (`UI-THREAD-023`), and the Paste-button path compares it in
-    // `FrameHost` (`UI-THREAD-007`).
-    let clip_token = ambre_bus::ClipToken::draw((js_sys::Math::random() * 1e18) as u64);
+    // `FrameHost` (`UI-THREAD-007`). Each copy draws a new one.
+    let clip_token = super::pipe::draw_clip_token();
     let host = Rc::new(RefCell::new(FrameHost::new(
         view,
         perf,

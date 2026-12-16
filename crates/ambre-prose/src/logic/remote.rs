@@ -121,6 +121,29 @@ impl ProseState {
         &self.doc
     }
 
+    /// The signers of the deltas the document accepted (`AUTHOR-040`).
+    #[must_use]
+    pub fn signers(&self) -> &ambre_crdt::authored::Signers {
+        &self.signers
+    }
+
+    /// Record the signer of an accepted delta, before its import runs
+    /// (`AUTHOR-040`).
+    pub fn admit_signer(
+        &mut self,
+        peer: ambre_core::PeerId,
+        user: Option<ambre_core::id::Id<ambre_core::id::User>>,
+        nonce: ambre_core::FixedBytes<ambre_core::SessionNonce>,
+    ) {
+        self.signers.admit(peer, user, nonce);
+    }
+
+    /// The resolution of each PeerID of the document to its user
+    /// (`AUTHOR-039`).
+    pub(crate) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {
+        ambre_crdt::authored::Binder::new(&self.doc, self.my_user_id, &self.signers)
+    }
+
     /// Take in a whole document (`PROSE-055`).
     ///
     /// The schema gate runs first, on a scratch document, so a refused read

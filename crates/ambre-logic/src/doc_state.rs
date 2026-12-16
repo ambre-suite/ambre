@@ -319,6 +319,27 @@ impl DocState {
         }
     }
 
+    /// The signers of the deltas the document accepted (`AUTHOR-040`).
+    pub(super) fn signers(&self) -> &ambre_crdt::authored::Signers {
+        match self {
+            DocState::Trame(state) => state.signers(),
+            DocState::Toile(state) => state.signers(),
+            DocState::Prose(state) => state.signers(),
+        }
+    }
+
+    /// Record the signer of a delta the check accepted, before its import
+    /// runs. A comment and a reaction read their author through it
+    /// (`AUTHOR-039`), and the next delta under the PeerID reads its claim
+    /// (`AUTHOR-040`).
+    pub(super) fn admit_signer(&mut self, delta: &ambre_bus::SignedDelta) {
+        match self {
+            DocState::Trame(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+            DocState::Toile(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+            DocState::Prose(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+        }
+    }
+
     /// Seed the canonical `Id<User>` into the underlying app state once the
     /// session is authenticated. Only apps that key per-user state on it react;
     /// Trame's own `my_user_id` (`trame-engine`) is a separate slice.

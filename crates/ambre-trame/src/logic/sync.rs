@@ -192,6 +192,23 @@ impl TrameState {
         &self.doc
     }
 
+    /// The signers of the deltas the document accepted (`AUTHOR-040`).
+    #[must_use]
+    pub fn signers(&self) -> &ambre_crdt::authored::Signers {
+        &self.signers
+    }
+
+    /// Record the signer of an accepted delta, before its import runs
+    /// (`AUTHOR-040`).
+    pub fn admit_signer(
+        &mut self,
+        peer: ambre_core::PeerId,
+        user: Option<ambre_core::id::Id<ambre_core::id::User>>,
+        nonce: ambre_core::FixedBytes<ambre_core::SessionNonce>,
+    ) {
+        self.signers.admit(peer, user, nonce);
+    }
+
     pub fn export_snapshot(&self) -> ambre_core::Payload<ambre_core::SnapshotBytes> {
         ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
             self.doc.export(ExportMode::Snapshot).unwrap_or_else(|e| {

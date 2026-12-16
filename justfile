@@ -969,31 +969,37 @@ fixture-provenance:
 deny:
     cargo deny check --deny unused-wrapper
 
-# ProVerif over the model of the call sender keys (`CALL-142`). The model sits beside
-# the code it models, and `tests/call_model_labels.rs` of that crate ties its labels
-# to the code. A query ProVerif cannot prove reads `is false` or `cannot be proved`,
-# so the recipe fails unless every result line reads `is true`. A model that does
-# not parse exits non-zero and fails too. CI builds ProVerif 2.05 from its tarball.
+# ProVerif over each model of `ambre-crypto`: the call sender keys (`CALL-142`) and
+# the wrap of a document key (`SYNC-349`). A model sits beside the code it models,
+# and a test of that crate ties its labels to the code. A query ProVerif cannot
+# prove reads `is false` or `cannot be proved`, so the recipe fails unless every
+# result line reads `is true`. A model that does not parse exits non-zero and fails
+# too. CI builds ProVerif 2.05 from its tarball.
 
-# ProVerif: every query of the call sender keys model is true.
-proverif model="crates/ambre-crypto/proofs/call_sender_keys.pv":
+# ProVerif: every query of every model is true.
+proverif model="":
     #!/usr/bin/env bash
     set -euo pipefail
-    out="$(proverif "{{model}}")"
-    results="$(printf '%s\n' "$out" | grep '^RESULT' || true)"
-    printf '%s\n' "$results"
-    # A bare `query event(...)` is a sanity witness: it must read `is false`, a
-    # trace that reaches the event. Every other query must read `is true`.
-    total="$(printf '%s\n' "$results" | grep -c '^RESULT' || true)"
-    proved="$(printf '%s\n' "$results" | grep -v '^RESULT not event(' | grep -c ' is true\.$' || true)"
-    reached="$(printf '%s\n' "$results" | grep '^RESULT not event(' | grep -c ' is false\.$' || true)"
-    witnesses="$(printf '%s\n' "$results" | grep -c '^RESULT not event(' || true)"
-    if [ "$total" -eq 0 ] || [ "$witnesses" -eq 0 ] || [ "$witnesses" -ne "$reached" ] \
-        || [ "$total" -ne "$((proved + reached))" ]; then
-        printf '%s\n' "$out" >&2
-        echo "proverif: $proved proved, $reached of $witnesses witnesses reached, $total queries" >&2
-        exit 1
-    fi
+    # No model named: every model of `crates/ambre-crypto/proofs`, each held
+    # to the same reading.
+    if [ -n "{{model}}" ]; then models=("{{model}}"); else models=(crates/ambre-crypto/proofs/*.pv); fi
+    for model in "${models[@]}"; do
+        out="$(proverif "$model")"
+        results="$(printf '%s\n' "$out" | grep '^RESULT' || true)"
+        printf '%s: %s\n' "$model" "$results"
+        # A bare `query event(...)` is a sanity witness: it must read `is false`, a
+        # trace that reaches the event. Every other query must read `is true`.
+        total="$(printf '%s\n' "$results" | grep -c '^RESULT' || true)"
+        proved="$(printf '%s\n' "$results" | grep -v '^RESULT not event(' | grep -c ' is true\.$' || true)"
+        reached="$(printf '%s\n' "$results" | grep '^RESULT not event(' | grep -c ' is false\.$' || true)"
+        witnesses="$(printf '%s\n' "$results" | grep -c '^RESULT not event(' || true)"
+        if [ "$total" -eq 0 ] || [ "$witnesses" -eq 0 ] || [ "$witnesses" -ne "$reached" ] \
+            || [ "$total" -ne "$((proved + reached))" ]; then
+            printf '%s\n' "$out" >&2
+            echo "proverif: $model: $proved proved, $reached of $witnesses witnesses reached, $total queries" >&2
+            exit 1
+        fi
+    done
 
 # cargo-fuzz: each untrusted reader, for `seconds` apiece (`ambre-spec-testing.md
 # section 2`). The targets live in `fuzz/`, a workspace of its own, so the

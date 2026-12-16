@@ -241,6 +241,12 @@ impl TrameState {
             live,
         } = sheet;
         if let Some(excel) = verbatim_formula(&raw) {
+            // A peer can store any text behind the marker. One that reaches
+            // past the workbook leaves as the text the cell shows, so no
+            // desktop spreadsheet runs it (`TRAME-IO-106`, audit `W465`).
+            if reaches_out(excel) {
+                return BookContent::Literal(format!("={excel}"));
+            }
             // Restored as it came, byte for byte (`TRAME-IO-011`).
             return BookContent::Formula {
                 trame: None,
@@ -310,3 +316,53 @@ impl TrameState {
             .collect()
     }
 }
+
+/// The functions of a desktop spreadsheet that reach past the workbook: a
+/// fetch, a server, a library call or a link. Ambre runs none of them.
+const OUTSIDE_CALLS: [&str; 8] = [
+    "WEBSERVICE",
+    "RTD",
+    "CALL",
+    "REGISTER",
+    "REGISTER.ID",
+    "EXEC",
+    "HYPERLINK",
+    "IMAGE",
+];
+
+/// Whether the Excel formula `excel` reaches past the workbook. It does
+/// through a call of [`OUTSIDE_CALLS`], a dynamic data exchange (`|`) or a
+/// link to another workbook, which a part stores as `[1]`. A table column, `T[Col]`, stays
+/// inside. The text between double quotes is skipped, so a string that names
+/// one of them is no call.
+pub(super) fn reaches_out(excel: &str) -> bool {
+    let mut outside = excel.split('"').step_by(2);
+    outside.any(|code| {
+        let linked = code
+            .split('[')
+            .skip(1)
+            .any(|after| after.starts_with(|c: char| c.is_ascii_digit()));
+        if linked || code.contains('|') {
+            return true;
+        }
+        let upper = code.to_ascii_uppercase();
+        let mut rest = upper.as_str();
+        while let Some(open) = rest.find('(') {
+            let head = rest.get(..open).unwrap_or_default();
+            let name = head
+                .rsplit(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_')))
+                .next()
+                .unwrap_or_default();
+            let name = name.strip_prefix("_XLFN.").unwrap_or(name);
+            if OUTSIDE_CALLS.contains(&name) {
+                return true;
+            }
+            rest = rest.get(open + 1..).unwrap_or_default();
+        }
+        false
+    })
+}
+
+#[cfg(test)]
+#[path = "xlsx_export_tests.rs"]
+mod tests;

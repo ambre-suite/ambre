@@ -167,11 +167,12 @@ pub(crate) async fn settle_task<H: ShareHttp>(
         .route(format!("/documents/{}/members", document_id));
     let rotate_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/rotate-key", document_id));
-    let new_doc_key = DocumentKey::generate();
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
     loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
+        // Each try draws its own key (`SYNC-352`).
+        let new_doc_key = DocumentKey::generate();
         let resp = match http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
@@ -300,11 +301,12 @@ async fn rotate_channel<H: ShareHttp>(
     let meta = head.meta_id.document_id();
     let members_url = base.route(format!("/documents/{meta}/members"));
     let rotate_url = base.route(format!("/documents/{meta}/rotate-key"));
-    let new_key = DocumentKey::generate();
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
-    let footing = loop {
+    let (new_key, footing) = loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
+        // Each try draws its own key (`SYNC-352`).
+        let new_key = DocumentKey::generate();
         let resp = http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
@@ -370,7 +372,7 @@ async fn rotate_channel<H: ShareHttp>(
             // A re-key appends no entry, so the head it walked stays.
             Ok(http::RotateKeyResponse {
                 status: ambre_core::RotationStatus::Rotated,
-            }) => break log.footing(),
+            }) => break (new_key, log.footing()),
             // A member joined since the read (`SYNC-143`): read them again.
             Err(e) if e.is(RefusalCode::MembersChanged) && tries < ROTATION_TRIES => {}
             Err(e) => {
