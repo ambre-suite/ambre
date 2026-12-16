@@ -1783,3 +1783,43 @@ async fn write_the_murmure_shots() {
         json!({ "dir": dir.display().to_string(), "app": written })
     );
 }
+
+/// Waits until the call pill of `page` names a layout that is `scene` exactly when `scene`.
+async fn in_scene(page: &Page, scene: bool) {
+    page.browser
+        .wait_for(
+            &format!("the scene {}", if scene { "taken" } else { "left" }),
+            &format!(
+                "const p = document.querySelector('.murmure-channel-header .murmure-call-pill'); \
+                 return !!p && (p.getAttribute('data-layout') === 'scene') === {scene};"
+            ),
+            ROSTER_WAIT,
+        )
+        .await;
+}
+
+/// `CALL-166`, `CALL-167`: Ines shares, and the user's call takes the scene. Ines stops, and
+/// the user's call leaves it. Only the mark of the stop empties the screen slot of a receiver,
+/// once the SFU relays it as the end of the screen. The last picture stays there otherwise. Ines shares again, and the user's call takes the scene back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, the SFU, chromedriver and the services; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "five browsers in one call outrun the Firefox runner of CI"
+)]
+async fn a_stopped_share_leaves_the_scene_and_the_next_takes_it_again() {
+    let c = cast(Names::fresh(), None, Cams::Pattern).await;
+    seed(&c, Crowd::Without).await;
+    open(&c.me, "design").await;
+    band_call(&c).await;
+    ines_shares(&c).await;
+    in_scene(&c.me, true).await;
+    press_header(&c.ines, ".murmure-call-share").await;
+    share_pressed(&c.ines, "false").await;
+    in_scene(&c.me, false).await;
+    ines_shares(&c).await;
+    in_scene(&c.me, true).await;
+}

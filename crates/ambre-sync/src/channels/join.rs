@@ -45,7 +45,10 @@ impl SyncState {
                 let doc_key_enc =
                     wrap_join_key(head.meta_id.document_id(), &unsealed, &exchange_key)?;
                 let exchange = crate::sharing::own_exchange_key(&exchange_key);
-                let entry = self_join_entry(&author, exchange, &head, unsealed.0.id())?;
+                // The entry commits to the copy (`SYNC-371`).
+                let wrap = ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc);
+                let entry =
+                    self_join_entry(&author, exchange, &head, (unsealed.0.id(), Some(wrap)))?;
                 let body = http::JoinChannelRequest { doc_key_enc, entry };
                 http::post_json_auth_ok(&url, &body, auth).await?;
                 Ok::<_, http::HttpError>(())
@@ -239,12 +242,16 @@ pub(super) fn wrap_join_key(
 
 /// The `SelfJoin` entry that extends the log the join head names, at the
 /// role it grants (`SYNC-106`). `None` for an empty log: it predates the
-/// log, and no entry of it could link to a first one.
+/// log, and no entry of it could link to a first one. The entry names `key`
+/// and commits to the digest of the copy that carries it (`SYNC-371`).
 pub(crate) fn self_join_entry(
     author: &crate::sharing::Author,
     exchange: FixedBytes<ambre_core::ExchangePublicKey>,
     head: &http::JoinHeadResponse,
-    key: FixedBytes<KeyId>,
+    (key, wrap): (
+        FixedBytes<KeyId>,
+        Option<FixedBytes<ambre_core::WrapDigest>>,
+    ),
 ) -> Result<Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>, SyncError> {
     if head.length == ambre_core::Seq::ZERO {
         return Ok(None);
@@ -261,6 +268,7 @@ pub(crate) fn self_join_entry(
         member_key: author.public(),
         member_exchange_key: exchange,
         member_keys: author.member_keys,
+        wrap,
         act: ambre_protocol::MembershipAct::SelfJoin,
         role: head.role,
         key: Some(key),
@@ -322,17 +330,37 @@ pub(crate) fn direct_message_request(
     let mut next = membership_log::LogHead::EMPTY;
     let mut root = None;
     let mut entries = Vec::with_capacity(others.len().saturating_add(2));
+    let mut copies = HashMap::with_capacity(others.len());
     for (member, act, role) in ambre_protocol::ownerless_log(author.user_id, &others) {
         let (named, member_exchange_key) = member_keys
             .get(&member)
             .copied()
             .ok_or(SyncError::MemberUnsigned)?;
+        // An invite carries the member's copy, which seals the root, and
+        // commits to it (`SYNC-371`). The creation comes first, so the root is
+        // known by then.
+        let wrap = match (act, root) {
+            (ambre_protocol::MembershipAct::Invite, Some(root)) => {
+                let copy = crate::sharing::wrap_anchored_b64(
+                    exchange_key,
+                    &member_exchange_key,
+                    document,
+                    &key,
+                    Some(root),
+                )?;
+                let digest = ambre_crypto::kem_wrap::wrap_digest(&copy);
+                copies.insert(member, copy);
+                Some(digest)
+            }
+            _ => None,
+        };
         let draft = membership_log::Draft {
             document,
             member,
             member_key: named.signing,
             member_exchange_key,
             member_keys: named.keys,
+            wrap,
             act,
             role,
             key: (act != ambre_protocol::MembershipAct::ChangeRole).then(|| key.id()),
@@ -351,10 +379,13 @@ pub(crate) fn direct_message_request(
     let members = members
         .iter()
         .map(|(m, _)| {
-            wrap(&m.exchange_pub_key).map(|doc_key_enc| http::DirectMemberJson {
-                user_id: m.user_id,
-                doc_key_enc,
-            })
+            copies
+                .remove(&m.user_id)
+                .map(|doc_key_enc| http::DirectMemberJson {
+                    user_id: m.user_id,
+                    doc_key_enc,
+                })
+                .ok_or(SyncError::MemberUnsigned)
         })
         .collect::<Result<_, _>>()?;
     Ok(http::CreateDirectMessageRequest {

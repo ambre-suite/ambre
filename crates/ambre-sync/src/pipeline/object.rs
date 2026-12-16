@@ -131,20 +131,23 @@ pub fn open_object(
 
 // -- Key links -----------------------------------------------------------------
 
-/// Domain of a key link. Three fields follow it: the document id, the key it
-/// seals and the log head its rotator read. So a link opens for its own
-/// document, key and head only. Version 2 added the head
-/// (`SYNC-204`).
-const LINK_DOMAIN: &[u8] = b"ambre-key-link-v2";
+/// Domain of a key link. Four fields follow it: the document id, the key it
+/// seals, the log head its rotator read and the wraps of its key. So a link
+/// opens for its own document, key, head and wraps only. Version 2 added
+/// the head (`SYNC-204`), and version 3 the wraps (`SYNC-371`).
+const LINK_DOMAIN: &[u8] = b"ambre-key-link-v3";
 
 /// The additional data of a link: the domain, the document id, the
-/// identifier of the key it seals, then the head (`SYNC-204`). The head
-/// takes its place as 8 big-endian bytes, then a presence byte and the
-/// digest of the last entry when there is one.
+/// identifier of the key it seals, the head (`SYNC-204`), then the wraps
+/// (`SYNC-371`). The head takes its place as 8 big-endian bytes, then a
+/// presence byte and the digest of the last entry when there is one. The
+/// wraps follow as their count in 8 big-endian bytes, then each member and
+/// digest.
 fn link_aad(
     document_id: Id<Document>,
     previous: FixedBytes<KeyId>,
     head: ambre_protocol::LogHead,
+    wraps: &[ambre_protocol::WrapCommit],
 ) -> Aad {
     let mut aad = LINK_DOMAIN.to_vec();
     aad.extend_from_slice(document_id.as_bytes());
@@ -157,6 +160,11 @@ fn link_aad(
         }
         None => aad.push(0),
     }
+    aad.extend_from_slice(&(wraps.len() as u64).to_be_bytes());
+    for commit in wraps {
+        aad.extend_from_slice(commit.member.as_bytes());
+        aad.extend_from_slice(commit.wrap.as_array());
+    }
     Aad::new(aad)
 }
 
@@ -168,6 +176,7 @@ fn link_aad(
 /// # Errors
 ///
 /// [`PipelineError::Crypto`] from the envelope.
+#[cfg(test)]
 pub fn seal_link(
     document_id: Id<Document>,
     previous: &DocumentKey,
@@ -175,14 +184,32 @@ pub fn seal_link(
     head: ambre_protocol::LogHead,
     signing_key: &SigningKey,
 ) -> Result<ambre_protocol::KeyLink, PipelineError> {
+    seal_link_committing(document_id, (previous, next), head, Vec::new(), signing_key)
+}
+
+/// [`seal_link`], committing to `wraps`: the digest of each wrap of `next`
+/// the rotation posts (`SYNC-371`). They are put in ascending member order.
+///
+/// # Errors
+///
+/// [`PipelineError::Crypto`] from the envelope.
+pub fn seal_link_committing(
+    document_id: Id<Document>,
+    (previous, next): (&DocumentKey, &DocumentKey),
+    head: ambre_protocol::LogHead,
+    mut wraps: Vec<ambre_protocol::WrapCommit>,
+    signing_key: &SigningKey,
+) -> Result<ambre_protocol::KeyLink, PipelineError> {
+    wraps.sort_by_key(|commit| *commit.member.as_bytes());
     let key = next.id();
-    let aad = object_aad(key, &link_aad(document_id, previous.id(), head));
+    let aad = object_aad(key, &link_aad(document_id, previous.id(), head, &wraps));
     let sealed = next.seal_previous(previous, &aad, signing_key)?;
     Ok(ambre_protocol::KeyLink {
         document_id,
         key,
         previous: previous.id(),
         head,
+        wraps,
         sealed: object_bytes(key, signing_key, &sealed).into_previous_key(),
     })
 }
@@ -207,7 +234,10 @@ pub fn open_link(
     }
     check_key(link.key, next)?;
     let (key_id, author, sealed) = object_parts(&link.sealed, next)?;
-    let aad = object_aad(key_id, &link_aad(document_id, link.previous, link.head));
+    let aad = object_aad(
+        key_id,
+        &link_aad(document_id, link.previous, link.head, &link.wraps),
+    );
     let previous = next.open_previous(&sealed, &aad, &author)?;
     if previous.id() == link.previous {
         Ok(previous)

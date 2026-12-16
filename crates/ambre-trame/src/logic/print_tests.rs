@@ -982,3 +982,34 @@ fn a_page_setup_change_is_one_undo_item() {
     state.handle_command(TrameCommand::Redo);
     assert_eq!(state.page_setup(&sheet_id), changed);
 }
+
+/// `TRAME-IO-108`: one far cell would cut the sheet into more pages than
+/// the bound, so the export builds no page and stops with its reason. A
+/// range within the bound keeps every page.
+#[test]
+fn an_export_past_the_page_bound_stops_and_builds_no_page() {
+    let (w, h) = (HashMap::default(), HashMap::default());
+    let far = paginate(
+        range(100_000, 1_000),
+        &axes(&w, &h, &[]),
+        area(),
+        options(PrintFit::ActualSize, TitleRow::Off),
+    );
+    assert!(far.pages.is_empty());
+    let near = paginate(
+        range(200, 30),
+        &axes(&w, &h, &[]),
+        area(),
+        options(PrintFit::ActualSize, TitleRow::Off),
+    );
+    assert_eq!(near.pages.len(), 16);
+    let mut state = TrameState::new();
+    state.handle_command(TrameCommand::SetCellsBatch {
+        cells: vec![(CellPos::new(row(99_999), col(999)), "far".to_owned())],
+    });
+    assert_eq!(
+        state.print_start(options(PrintFit::ActualSize, TitleRow::Off)),
+        Err(StopCause::PastBound)
+    );
+    assert!(!state.is_printing());
+}

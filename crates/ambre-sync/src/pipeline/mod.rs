@@ -35,8 +35,11 @@ pub use frame::{
 #[cfg(test)]
 use object::OBJECT_HEADER;
 use object::object_aad;
+#[cfg(test)]
+pub use object::seal_link;
 pub use object::{
-    media_aad, name_aad, object_author, object_key, open_link, open_object, seal_link, seal_object,
+    media_aad, name_aad, object_author, object_key, open_link, open_object, seal_link_committing,
+    seal_object,
 };
 
 /// What leaves the worker: the wire frames, the stored blobs and the snapshot drafts.

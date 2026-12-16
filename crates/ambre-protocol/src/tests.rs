@@ -405,7 +405,7 @@ fn only_a_newer_wire_version_calls_for_an_update() {
 
 /// The digest of one frame per message variant, frozen under the version
 /// byte it was taken at (`ambre-spec-broadcast.md`, `SRV-166`).
-const FROZEN_LAYOUT: (u8, &str) = (7, "ad9d131978d1788f9a2983bbc605c7db");
+const FROZEN_LAYOUT: (u8, &str) = (8, "f0d39f6c40bf61ee4ea947ae37a0e6fe");
 
 fn sample_update(fill: u8) -> Update {
     Update {
@@ -430,6 +430,7 @@ fn sample_update(fill: u8) -> Update {
                 act: crate::MembershipAct::Create,
                 role: ambre_core::Role::Owner,
                 key: Some(FixedBytes::from_array([fill + 12; 16])),
+                wrap: Some(FixedBytes::from_array([fill + 13; 32])),
                 previous: None,
                 author: Id::<User>::from_bytes([fill + 9; 16]),
                 cap: None,
@@ -876,6 +877,10 @@ fn the_frames_outside_the_versioned_layout_keep_their_bytes() {
             position: ambre_core::Seq::<crate::LogPlaces>::new(2),
             previous: Some(FixedBytes::from_array([8; 32])),
         },
+        wraps: vec![crate::WrapCommit {
+            member: Id::<User>::from_bytes([9; 16]),
+            wrap: FixedBytes::from_array([10; 32]),
+        }],
         sealed: ambre_core::Payload::new(vec![7; 5]),
     };
     let entry = MembershipEntry {
@@ -888,6 +893,7 @@ fn the_frames_outside_the_versioned_layout_keep_their_bytes() {
         act: MembershipAct::Invite,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([4; 16])),
+        wrap: Some(FixedBytes::from_array([14; 32])),
         previous: Some(FixedBytes::from_array([5; 32])),
         author: Id::<User>::from_bytes([6; 16]),
         cap: None,
@@ -1012,16 +1018,19 @@ fn the_frames_outside_the_versioned_layout_keep_their_bytes() {
     assert_eq!(
         digests,
         [
-            // Version 2 of the link names the log head its rotator read
-            // (`SYNC-204`), and no stored link of version 1 counts.
-            ("key link", "adb8ebdc49084e76c0772f81c413eaad".to_owned()),
-            // Version 4 of the entry signs the digest of the member's keys
+            // Version 3 of the link commits to the wraps of its key
+            // (`SYNC-371`), after version 2 named the log head its rotator
+            // read (`SYNC-204`). No stored link of an older version counts.
+            ("key link", "91d1826b24ef34f5483b745b0c2540b5".to_owned()),
+            // Version 5 of the entry signs the digest of the wrap it carries
+            // (`SYNC-371`), and version 4 the digest of the member's keys
             // (`SYNC-369`). Version 3 signed the cap of a revoke (`SYNC-300`),
-            // and version 2 the member's exchange key (`SYNC-197`). No stored entry of an older version verifies.
-            ("entry", "2732efeb4cec7a3ee4e7d982c4a61907".to_owned()),
+            // and version 2 the member's exchange key (`SYNC-197`). No stored
+            // entry of an older version verifies.
+            ("entry", "f1726bbd697e1e5cd6277396fe4b3bc7".to_owned()),
             (
                 "entry signed",
-                "3ce013244152dd9e0b143caef1090911".to_owned()
+                "a18635fef95196b03d5126faf14e3c8c".to_owned()
             ),
             ("report", "d58f6df5ac304352e01488b1981f97be".to_owned()),
             // The admission carries the sender index and the member pseudonym of the
@@ -1081,10 +1090,11 @@ fn a_log_head_costs_an_update_at_most_43_bytes() {
 
 /// `SYNC-218`: the last log entry an update carries beside its head, by
 /// postcard. An empty log costs the one byte of an absent option. A revoke
-/// carries its cap. The field costs 264 B below 128 entries and clocks, and
-/// 282 B at a place and a cap of `u64::MAX`.
+/// carries its cap, and an invite the digest of its wrap. A
+/// revoke costs 283 B at a place and a cap of `u64::MAX`, and an invite
+/// 305 B at a place of `u64::MAX`.
 #[test]
-fn a_log_entry_costs_an_update_at_most_282_bytes() {
+fn a_log_entry_costs_an_update_at_most_305_bytes() {
     let size = |log_entry: Option<crate::MembershipEntry>| {
         let public_data = UpdatePublicData {
             document_id: Id::<Document>::from_bytes([1; 16]),
@@ -1110,6 +1120,7 @@ fn a_log_entry_costs_an_update_at_most_282_bytes() {
             act: crate::MembershipAct::Revoke,
             role: ambre_core::Role::Editor,
             key,
+            wrap: None,
             previous: Some(FixedBytes::from_array([8; 32])),
             author: Id::<User>::from_bytes([9; 16]),
             cap: cap.map(Seq::new),
@@ -1122,18 +1133,28 @@ fn a_log_entry_costs_an_update_at_most_282_bytes() {
     let without = size(None) - 1;
     let key = Some(FixedBytes::from_array([11; 16]));
     assert_eq!(size(None) - without, 1);
-    assert_eq!(size(Some(entry(1, None, None))) - without, 247);
-    assert_eq!(size(Some(entry(127, key, Some(127)))) - without, 264);
-    assert_eq!(size(Some(entry(128, key, Some(128)))) - without, 266);
+    assert_eq!(size(Some(entry(1, None, None))) - without, 248);
+    assert_eq!(size(Some(entry(127, key, Some(127)))) - without, 265);
+    assert_eq!(size(Some(entry(128, key, Some(128)))) - without, 267);
     assert_eq!(
         size(Some(entry(u64::MAX, key, Some(u64::MAX)))) - without,
-        282
+        283
     );
+    // An invite carries no cap and the digest of its wrap: the
+    // dearest entry of all.
+    let invite = |place: u64| {
+        let mut invite = entry(place, key, None);
+        invite.act = crate::MembershipAct::Invite;
+        invite.wrap = Some(FixedBytes::from_array([12; 32]));
+        invite
+    };
+    assert_eq!(size(Some(invite(127))) - without, 296);
+    assert_eq!(size(Some(invite(u64::MAX))) - without, 305);
     // A channel revoke caps each other document it names: 418 B more at the
     // bound of 16 documents and clocks of `u64::MAX` (`SYNC-311`).
     let mut channel = entry(u64::MAX, key, Some(u64::MAX));
     channel.document_caps = channel_caps();
-    assert_eq!(size(Some(channel)) - without, 282 + 418);
+    assert_eq!(size(Some(channel)) - without, 283 + 418);
 }
 
 /// The most document caps one revoke names, each at a clock of `u64::MAX`.
@@ -1148,10 +1169,11 @@ fn channel_caps() -> Vec<crate::DocumentCap> {
 
 /// `SYNC-262`: the log head and the entry it names on one presence sample,
 /// by postcard. An empty log costs 3 B: the empty head and the absent entry.
-/// The pair costs 298 B below 128 entries and clocks, and 325 B at a place
-/// and a cap of `u64::MAX`.
+/// With a revoke, the pair costs 299 B below 128 entries and clocks, and
+/// 326 B at a place and a cap of `u64::MAX`. With an invite, it costs 348 B
+/// at a place of `u64::MAX`.
 #[test]
-fn a_log_head_and_entry_cost_an_ephemeral_at_most_325_bytes() {
+fn a_log_head_and_entry_cost_an_ephemeral_at_most_348_bytes() {
     let size = |log_head: crate::LogHead, log_entry: Option<crate::MembershipEntry>| {
         let public_data = EphemeralPublicData {
             document_id: Id::<Document>::from_bytes([1; 16]),
@@ -1189,6 +1211,7 @@ fn a_log_head_and_entry_cost_an_ephemeral_at_most_325_bytes() {
         act: crate::MembershipAct::Revoke,
         role: ambre_core::Role::Editor,
         key: Some(FixedBytes::from_array([11; 16])),
+        wrap: None,
         previous: Some(FixedBytes::from_array([8; 32])),
         author: Id::<User>::from_bytes([9; 16]),
         cap: Some(Seq::new(cap)),
@@ -1197,12 +1220,18 @@ fn a_log_head_and_entry_cost_an_ephemeral_at_most_325_bytes() {
         signature: FixedBytes::from_array([10; 64]),
     };
     assert_eq!(size(crate::LogHead::EMPTY, None) - without, 3);
-    assert_eq!(size(head(127), Some(entry(126, 127))) - without, 298);
+    assert_eq!(size(head(127), Some(entry(126, 127))) - without, 299);
     assert_eq!(
         size(head(u64::MAX), Some(entry(u64::MAX, u64::MAX))) - without,
-        325
+        326
     );
+    // An invite carries no cap and the digest of its wrap.
+    let mut invite = entry(u64::MAX, u64::MAX);
+    invite.act = crate::MembershipAct::Invite;
+    invite.cap = None;
+    invite.wrap = Some(FixedBytes::from_array([12; 32]));
+    assert_eq!(size(head(u64::MAX), Some(invite)) - without, 348);
     let mut channel = entry(u64::MAX, u64::MAX);
     channel.document_caps = channel_caps();
-    assert_eq!(size(head(u64::MAX), Some(channel)) - without, 325 + 418);
+    assert_eq!(size(head(u64::MAX), Some(channel)) - without, 326 + 418);
 }

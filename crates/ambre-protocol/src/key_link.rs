@@ -7,9 +7,12 @@
 //! A link names the head of the membership log its rotator read, under the
 //! signature of the seal. A client counts the link only when its signer held
 //! a writing role at that head (`SYNC-204`).
+//!
+//! A link also commits to the digest of each wrap of the new key the rotation
+//! posted, one per member (`SYNC-371`).
 
-use ambre_core::id::{Document, Id};
-use ambre_core::{Encoded, EncodedKeyLink, FixedBytes, KeyId};
+use ambre_core::id::{Document, Id, User};
+use ambre_core::{Encoded, EncodedKeyLink, FixedBytes, KeyId, WrapDigest};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{SerializationError, ValidationError};
@@ -19,6 +22,16 @@ use crate::membership::LogHead;
 /// envelope fills about 220; the bound refuses a link padded to fill the
 /// relay's table.
 pub const MAX_SEALED_KEY_LEN: usize = 256;
+
+/// One wrap of the new key a rotation posted, as its link commits to it
+/// (`SYNC-371`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WrapCommit {
+    /// The member the wrap is for.
+    pub member: Id<User>,
+    /// The digest of the wrap (`ambre_crypto::kem_wrap::wrap_digest`).
+    pub wrap: FixedBytes<WrapDigest>,
+}
 
 /// The previous key of `document_id`, sealed under the key `key` names.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +46,10 @@ pub struct KeyLink {
     /// additional data of the seal binds it, so the signature covers it and
     /// the relay cannot move it (`SYNC-204`).
     pub head: LogHead,
+    /// The wraps of `key` the rotation posted, one per member in ascending
+    /// order of member. The additional data of the seal binds them, so the
+    /// rotator's signature commits to each (`SYNC-371`).
+    pub wraps: Vec<WrapCommit>,
     /// `previous`, sealed under `key` and signed by the rotator. Its header
     /// names `key` and the rotator's signing key.
     pub sealed: ambre_core::Payload<ambre_core::SealedPreviousKey>,
@@ -46,6 +63,8 @@ impl KeyLink {
     /// [`ValidationError::EmptyCiphertext`] for an empty seal,
     /// [`ValidationError::OversizedKeyLink`] past [`MAX_SEALED_KEY_LEN`], and
     /// [`ValidationError::SelfLink`] for a link that seals its own key.
+    /// [`ValidationError::UnorderedWraps`] refuses wraps out of member order or
+    /// two for one member.
     pub fn validate(&self) -> Result<(), ValidationError> {
         if self.sealed.is_empty() {
             return Err(ValidationError::EmptyCiphertext);
@@ -55,6 +74,12 @@ impl KeyLink {
         }
         if self.key == self.previous {
             return Err(ValidationError::SelfLink);
+        }
+        if !self
+            .wraps
+            .is_sorted_by(|a, b| a.member.as_bytes() < b.member.as_bytes())
+        {
+            return Err(ValidationError::UnorderedWraps);
         }
         Ok(())
     }
@@ -88,6 +113,7 @@ mod tests {
             key: FixedBytes::from_array([2; 16]),
             previous: FixedBytes::from_array([previous; 16]),
             head: LogHead::EMPTY,
+            wraps: Vec::new(),
             sealed: ambre_core::Payload::new(vec![7; sealed]),
         }
     }
@@ -103,6 +129,17 @@ mod tests {
             Err(ValidationError::OversizedKeyLink)
         );
         assert_eq!(link(220, 2).validate(), Err(ValidationError::SelfLink));
+        let commit = |member: u8| WrapCommit {
+            member: Id::from_bytes([member; 16]),
+            wrap: FixedBytes::from_array([member; 32]),
+        };
+        let mut wraps = link(220, 3);
+        wraps.wraps = vec![commit(1), commit(2)];
+        assert_eq!(wraps.validate(), Ok(()));
+        for unordered in [vec![commit(2), commit(1)], vec![commit(1), commit(1)]] {
+            wraps.wraps = unordered;
+            assert_eq!(wraps.validate(), Err(ValidationError::UnorderedWraps));
+        }
         let sent = link(220, 3);
         assert_eq!(KeyLink::decode(&sent.encode().unwrap()).unwrap(), sent);
     }

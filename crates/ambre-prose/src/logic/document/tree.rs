@@ -33,19 +33,88 @@ pub(crate) fn node_of(tree: &LoroTree, id: &TreeID) -> Option<Fields<NodeKey>> {
 }
 
 /// Whether the block, or a block on its parent chain, carries the hiding
-/// marker (`PROSE-119`). The walk is as long as the nesting is deep.
+/// marker (`PROSE-119`).
+///
+/// A peer chooses the depth of the tree, and a command reads blocks by a bare
+/// id many times. So an index keeps the answers of one state of the document.
+/// A climb stops at the first block it knew, and records each block it
+/// passed. Each block is climbed once per state (`PROSE-158`, audit `W455`).
 #[must_use]
 pub(crate) fn is_hidden(tree: &LoroTree, id: &TreeID) -> bool {
-    let mut current = *id;
-    loop {
-        if carries_hiding(tree, &current) {
-            return true;
+    use loro::ContainerTrait;
+    let Some(doc) = tree.doc() else {
+        return HiddenIndex::default().resolve(tree, id);
+    };
+    let state = IndexState {
+        tree: tree.id(),
+        peer: doc.peer_id(),
+        frontiers: doc.state_frontiers(),
+        pending: doc.get_pending_txn_len(),
+    };
+    HIDDEN.with(|index| {
+        let mut index = index.borrow_mut();
+        if index.state.as_ref() != Some(&state) {
+            *index = HiddenIndex {
+                state: Some(state),
+                hidden: ambre_core::hash::HashMap::default(),
+            };
         }
-        match tree.parent(current) {
-            Some(TreeParentId::Node(parent)) => current = parent,
-            _ => return false,
-        }
+        index.resolve(tree, id)
+    })
+}
+
+/// The state of a document an index holds the answers of. Each write moves
+/// the frontiers or grows the pending transaction, so an index of an older
+/// state is never read.
+#[derive(Debug, PartialEq, Eq)]
+struct IndexState {
+    /// The tree the answers are of.
+    tree: loro::ContainerID,
+    /// The session that holds the document.
+    peer: loro::PeerID,
+    /// The committed state.
+    frontiers: loro::Frontiers,
+    /// The operations written since the last commit.
+    pending: usize,
+}
+
+/// Whether each block climbed so far is hidden, for one state of a document.
+#[derive(Debug, Default)]
+struct HiddenIndex {
+    /// The state the answers are of.
+    state: Option<IndexState>,
+    /// The answer of each block climbed.
+    hidden: ambre_core::hash::HashMap<TreeID, bool>,
+}
+
+impl HiddenIndex {
+    /// Climbs from `id` until a block of a known answer, a block that carries
+    /// the marker, or a root. Records each block it passed.
+    fn resolve(&mut self, tree: &LoroTree, id: &TreeID) -> bool {
+        let mut passed = Vec::new();
+        let mut current = *id;
+        let answer = loop {
+            if let Some(&known) = self.hidden.get(&current) {
+                break known;
+            }
+            passed.push(current);
+            if carries_hiding(tree, &current) {
+                break true;
+            }
+            match tree.parent(current) {
+                Some(TreeParentId::Node(parent)) => current = parent,
+                _ => break false,
+            }
+        };
+        self.hidden
+            .extend(passed.into_iter().map(|block| (block, answer)));
+        answer
     }
+}
+
+thread_local! {
+    /// The index of the last state of a document read on this thread.
+    static HIDDEN: std::cell::RefCell<HiddenIndex> = std::cell::RefCell::default();
 }
 
 /// A block that a walk reached from a root through live blocks that carry no
@@ -153,6 +222,8 @@ pub(super) fn block_fields(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields
 
 /// Whether the block itself carries the hiding marker.
 fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
+    #[cfg(test)]
+    CHECKS.with(|checks| checks.set(checks.get() + 1));
     tree.get_meta(*id)
         .is_ok_and(|node| Fields::new(node).contains(NodeKey::Hidden))
 }
@@ -467,3 +538,14 @@ pub(crate) fn create_block(
     }
     Some(id)
 }
+
+#[cfg(test)]
+thread_local! {
+    /// The markers checked on this thread, for the test of the index.
+    static CHECKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "tree_tests.rs"]
+mod tests;
