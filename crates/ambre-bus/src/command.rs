@@ -356,9 +356,12 @@ pub enum SyncCommand {
     },
     /// Delete a channel with every document it groups (`SRV-142`). Answered
     /// by [`crate::LogicEvent::ChannelDeleted`] or by
-    /// [`crate::LogicEvent::ChannelRequestFailed`].
+    /// [`crate::LogicEvent::ChannelRequestFailed`]. `catalogue` names the
+    /// space whose catalogue lists the channel: the Sync worker signs the
+    /// removal of its entry (`SRV-431`).
     DeleteChannel {
         channel_id: Id<Channel>,
+        catalogue: Option<Id<Space>>,
     },
     /// Remove this user from a channel: a signed `Revoke` of themselves on
     /// its `meta`, posted with no rotation (`SYNC-127`). Answered by
