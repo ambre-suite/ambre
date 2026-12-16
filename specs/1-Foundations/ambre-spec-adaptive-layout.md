@@ -62,6 +62,12 @@ at the base and a restore upward (`CHROME-031`); the fourth overrides a length.
 | the floating menu | a full-width sheet at the bottom edge, with taller rows | a popover under the pointer | a popover under the pointer |
 | the header and command bar spacing | tightened | standard | standard |
 
+**A docked pane is a layout, not a removal.** Over the desktop width, a pane can dock beside the
+content in place of covering it. A Murmure thread docks beside its channel there, so no view stands
+behind the channel and its header shows no back control (`MURMURE-786`). The header learns the
+width from the `--desktop` token of the sheet, as a chord does (`CHROME-057`). So the sheet holds
+the threshold alone, and every query in it still only adds (`CHROME-031`).
+
 **What is designed and absent.** Each row is a region that does not exist at any width yet, so it
 adapts at none (`CHROME-033`).
 
@@ -83,7 +89,8 @@ grid rather than a different one (`CHROME-034`). The two halves of the interface
 narrow screen by two routes: the chrome by declared widths, the content by a continuous size.
 
 **Code:** `crates/ambre-app/styles.css` holds the three width queries and every rule under them.
-There is no Rust: no type names a display mode, and no view reads the window's width.
+No type names a display mode. The Rust reads the `--desktop` token of the sheet, never a
+threshold of its own.
 
 ---
 

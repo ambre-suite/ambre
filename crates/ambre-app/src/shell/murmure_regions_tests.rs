@@ -101,9 +101,10 @@ impl Frame {
         let send = Callback::new(move |command| sent.update(|s| s.push(command)));
         // No invite was made, so the toolbar shows no link.
         let invite_link = RwSignal::new(None);
+        let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default())>
+                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone()>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }
@@ -3930,13 +3931,50 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a direct message"
     );
 
-    let frame = Frame::new(1025, thread()).await;
+    let frame = Frame::new(600, thread()).await;
     assert_ne!(
         frame.style_of(".murmure-back", "display"),
         "none",
-        "a thread"
+        "a thread in place of its channel"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
+}
+
+/// A desktop docks an open thread beside its channel, so the header of the channel shows no
+/// back control at 1025 or 1440 pixels (`MURMURE-786`). A window narrowed under the desktop
+/// width brings it back, and a wider one takes it away again.
+#[wasm_bindgen_test]
+async fn a_desktop_thread_leaves_the_channel_header_with_no_back() {
+    for width in [1025, 1440] {
+        let frame = Frame::new(width, thread()).await;
+        assert!(
+            frame.query(".murmure-back").is_none(),
+            "a thread docked at {width} px"
+        );
+    }
+    let frame = Frame::new(1440, thread()).await;
+    let resize = |width: u32| {
+        frame
+            .frame
+            .set_attribute(
+                "style",
+                &format!("width:{width}px;height:{HEIGHT}px;border:0"),
+            )
+            .unwrap();
+        let _ = frame.frame.offset_width();
+        frame
+            .frame
+            .content_window()
+            .unwrap()
+            .dispatch_event(&web_sys::Event::new("resize").unwrap())
+            .unwrap();
+    };
+    resize(800);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_some(), "a tablet thread");
+    resize(1440);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_none(), "docked again");
 }
 
 /// The header of the thread pane over the desktop width (`MURMURE-804`, `MURMURE-805`,

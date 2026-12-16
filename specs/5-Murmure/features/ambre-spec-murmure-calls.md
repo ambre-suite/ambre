@@ -54,6 +54,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-850` | `OBS` | Over the phone width, the call bubble MUST round its corners by 16 px, and its grip MUST end on three dots in the faint ink. | this spec section 3, away from the channel of the call; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel` -- wasm tier: the computed radius of the bubble, the dots inside the grip, after the clock, and their computed colour | none | verified |
 | `MURMURE-852` | `OBS` | Over the phone width, the follow banner MUST read a middle dot and `presenting` after the name of the presenter, and a phone MUST show neither. | this spec section 3, present a document; `MURMURE-797` | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier at 1025 pixels: the text and the display of the word; `ambre_app::shell::murmure_regions::a_phone_banner_reads_no_presenting` -- wasm tier at 390 pixels: the word hides | none | verified |
 | `MURMURE-799` | `INV` | The follow banner MUST publish the part of the canvas it covers. | this spec section 3, present a document; `1-Foundations/ambre-spec-shell.md section 2` (`CHROME-171`) | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: the banner publishes its box, and clears it when it leaves | none | verified |
+| `MURMURE-872` | `OBS` | While the follow banner floats over a channel, the list of the channel MUST start under the banner, so the banner covers no line of it. | this spec section 3, present a document; `MURMURE-799` | `ambre_murmure::ui::view::state::tests::a_banner_over_the_channel_pushes_the_list_under_it` -- a banner of 48 pixels moves the list, its height and a press under it by 48, and its leave gives them back | none | verified |
 | `MURMURE-629` | `OBS` | While the page receives a screen, the video region MUST draw it in a tile taller than each tile of a camera. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_murmure::ui::call_videos::layout::tests::a_screen_takes_a_tile_taller_than_each_camera_above_their_row`; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: the moved pixels of Bob's canvas span more than the tallest tile of a camera | none | verified |
 | `MURMURE-630` | `OBS` | Given a share that the screen of another member took over, the header MUST say that another member shares. | this spec section 3, the screen; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-107`) | `ambre_murmure::ui::call_controls::tests::another_screen_takes_over_a_share_and_the_header_says_so`; `ambre_app::shell::murmure_regions::the_share_button_names_itself_and_carries_its_pressed_state` -- wasm tier: the take-over is a status; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's header reads that another member shares | none | verified |
 | `MURMURE-645` | `OBS` | Given a ring of the caller that ended with no answer, the header MUST say whether the member declined or did not answer, until the next call gesture. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::the_header_says_why_a_ring_ended_with_no_answer`; `ambre_app::shell::murmure_regions::the_header_says_why_a_call_rang_with_no_answer` -- wasm tier: the notice is a status beside the call button | none | verified |
@@ -252,7 +253,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 130 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 131 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -756,9 +757,11 @@ A member who follows reads the follow banner over the top of the content, in the
 banner shows the face of the presenter on their identity colour, their name, and `Stop following`
 (`MURMURE-797`). A press on `Stop following` leaves the member free, and the banner leaves
 (`MURMURE-798`). The banner floats over the canvas, so it publishes the box it covers
-(`MURMURE-799`, `CHROME-171`). Present sets the presenter once it lands (`MURMURE-705`). Over
-the phone width, a middle dot and `presenting` follow the name; a phone has no room for them
-(`MURMURE-852`).
+(`MURMURE-799`, `CHROME-171`). The list of a channel starts under the banner, so the banner
+covers none of its lines (`MURMURE-872`).
+
+Present sets the presenter once it lands (`MURMURE-705`). Over the phone width, a middle dot and
+`presenting` follow the name; a phone has no room for them (`MURMURE-852`).
 
 The presented document keeps its context panel. A bubble that no drag rested takes the bottom
 corner on the other side of the panel (`MURMURE-851`). It then covers neither the panel nor the

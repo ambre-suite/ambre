@@ -75,6 +75,7 @@ pub fn channel_of(
         save_file: Rc::new(|_, _| {}),
         warn: Rc::new(|_| {}),
         call: Rc::new(|| None),
+        covered_top: Rc::new(|| ambre_core::Px::<ambre_core::View>::ZERO),
         press_call: Rc::new(|_| {}),
         join_call: Rc::new(|_, _| {}),
     };

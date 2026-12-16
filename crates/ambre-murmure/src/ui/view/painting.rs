@@ -66,9 +66,15 @@ impl MurmureView {
         } else {
             LayerRepaint::Redraw
         };
-        let before = self.video_band();
+        let before = self.list_top();
         self.stage = stage;
-        if self.video_band() != before {
+        // A banner over the top of the channel region pushes the list under it
+        // (`MURMURE-872`).
+        self.covered = match self.region {
+            Region::Channel => (self.reads.covered_top)(),
+            Region::Thread => Px::<View>::ZERO,
+        };
+        if self.list_top() != before {
             self.dirty = Repaint::Due;
         }
         if let Some(step) = self.kinetic.tick(now)
@@ -214,7 +220,7 @@ impl MurmureView {
         // The list and the composer lie under the video region (`MURMURE-620`).
         surface.push_transform(ambre_draw::Affine::translate((
             0.0,
-            f64::from(self.video_band().get()),
+            f64::from(self.list_top().get()),
         )));
         let lists = Rc::clone(&self.lists);
         let lists = lists.borrow();
@@ -359,7 +365,7 @@ impl MurmureView {
         surface.pop_transform();
         // The caret, the mention list and the format bar sit in the region, under the video
         // region.
-        let top = self.video_band();
+        let top = self.list_top();
         let caret = caret.map(|mut caret| {
             caret.at = ambre_core::Point::new(caret.at.x, caret.at.y + top);
             caret
