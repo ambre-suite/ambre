@@ -381,6 +381,9 @@ fn a_held_language_change_reloads_once_the_copy_holds_it() {
     assert_eq!(reloads(&before), 0, "no copy holds the change yet");
 
     identify(&mut rig, FixedBytes::from_array([5; 16]));
+    // An empty document is claimed once the relay served its replay
+    // (`SETTINGS-066`).
+    ready(&mut rig);
     let writes: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
     assert_eq!(reloads(&writes), 1, "{writes:?}");
     let reload = writes
