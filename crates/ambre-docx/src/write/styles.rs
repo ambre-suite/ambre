@@ -130,7 +130,7 @@ fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
 
 /// The styles of a document that names none: one per role of the model, and
 /// the styles of the structures the writer draws.
-fn role_styles() -> Payload<PartBytes> {
+pub(crate) fn role_styles() -> Payload<PartBytes> {
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
     xml.open("w:docDefaults", &[]);

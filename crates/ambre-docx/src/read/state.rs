@@ -73,6 +73,10 @@ impl Fields {
 pub(super) struct Reader {
     pub(super) report: WordReport,
     pub(super) styles: BTreeMap<String, StyleDef>,
+    /// The ids of the styles the writer gives a document with none of its
+    /// own, as this file defines them. A paragraph or a run that names one
+    /// names no style of the file: its role carries it.
+    pub(super) own: BTreeSet<String>,
     pub(super) numbering: BTreeMap<String, [Option<ListLevel>; 9]>,
     /// The comments whose anchor has started, so a reference with no anchor
     /// reads as an anchor on its own position.

@@ -74,6 +74,11 @@ pub fn write(ir: &ProseIr, zone: &Zone) -> (WordDocument, FormReport) {
     };
     let mut document = WordDocument {
         title: ir.meta.title.clone(),
+        // The styles a file brought in leave with it, so a paragraph and a
+        // run name the style they named (`PROSE-IO-133`).
+        styles: ir.styles.named.clone(),
+        default_run: ir.styles.default_run.clone(),
+        default_paragraph: ir.styles.default_paragraph,
         ..WordDocument::default()
     };
     if ir.meta.paged == Paging::Paged {
@@ -299,18 +304,24 @@ impl Writer<'_> {
 
     fn block(&mut self, block: &IrBlock, out: &mut Vec<Block>) {
         match block {
-            IrBlock::Paragraph { styled, runs, tabs } => {
+            IrBlock::Paragraph {
+                styled,
+                style,
+                runs,
+                tabs,
+            } => {
                 if *styled == OwnStyle::Styled {
                     self.warnings
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
                 out.push(Block::Paragraph(Paragraph {
+                    style: style.clone(),
                     inlines: self.inlines(runs),
                     tabs: tabs.clone(),
                     ..Paragraph::default()
                 }));
             }
-            IrBlock::Heading { level, runs } => {
+            IrBlock::Heading { level, style, runs } => {
                 let depth = Bounded::<HeadingDepth>::new(level.get()).unwrap_or_else(|| {
                     self.warnings.approximated(UnsupportedFeature::HeadingLevel);
                     if level.get() == 0 {
@@ -321,6 +332,7 @@ impl Writer<'_> {
                 });
                 out.push(Block::Paragraph(Paragraph {
                     role: ParagraphRole::Heading(depth),
+                    style: style.clone(),
                     inlines: self.inlines(runs),
                     ..Paragraph::default()
                 }));
@@ -463,7 +475,7 @@ impl Writer<'_> {
         }
         Run {
             text: run.text.clone(),
-            style: None,
+            style: run.style.clone(),
             format: RunFormat {
                 bold: if run.bold == Weight::Bold {
                     Weight::Bold

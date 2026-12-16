@@ -179,6 +179,7 @@ impl Reader {
             .and_then(|p| p.child(Ns::W, "rStyle"))
             .and_then(|s| s.w_attr("val"))
             .filter(|id| self.styles.get(*id).is_none_or(|def| !def.structural))
+            .filter(|id| !self.own.contains(*id))
             .map(|id| ambre_core::Redacted::new(id.to_owned()));
         let mut text = String::new();
         let flush = |text: &mut String, out: &mut Vec<Inline>| {

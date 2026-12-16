@@ -39,8 +39,8 @@ pub use ambre_docx::model::{
 pub use bytes::{FormBytes, FormDecodeError, decode, encode};
 pub use ir::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrImage, IrImageAlign, IrImageBytes,
-    IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrSuggestion, IrTableCell, IrTableRow, IrThread,
-    Merging, OwnStyle, Paging, ProseIr, Referencing,
+    IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrStyles, IrSuggestion, IrTableCell, IrTableRow,
+    IrThread, Merging, OwnStyle, Paging, ProseIr, Referencing,
 };
 pub use kinds::{
     CodeLang, DroppedElement, EmptyCodeLang, FootnoteCall, HeadingLevel, HeadingLevelCode,

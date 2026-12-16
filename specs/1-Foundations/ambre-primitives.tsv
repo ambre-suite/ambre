@@ -297,6 +297,7 @@ ambre-docx | src/read/state.rs | crate::read::state | RunProps.small_caps | fiel
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.vanish | field | Option<bool>	foreign-api	whether a run carries Word's w:vanish, an on-off property the model approximates
 ambre-docx | src/read/state.rs | crate::read::state | StyleDef.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
 ambre-docx | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	free-text	the display name of a style as the file spells it, before its fold for the role parse
+ambre-docx | src/read/state.rs | crate::read::state | Reader.own | field | BTreeSet<String>	foreign-api	the style ids the file spells for the styles the writer gives a role
 ambre-docx | src/time.rs | crate::time | MS_PER_SECOND | const | i64	math	a scalar multiplier of the calendar arithmetic: milliseconds in one second
 ambre-docx | src/time.rs | crate::time | SECONDS_PER_DAY | const | i64	math	a scalar multiplier of the calendar arithmetic: seconds in one day
 ambre-docx | src/time.rs | crate::time | format() | ret | String	foreign-api	the text of an ST_DateTime attribute, around its parse into an authored instant
@@ -4136,6 +4137,9 @@ ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::htm
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | element(tag) | param | &str	generic	the HTML element name a copy writes, spelled from the block kind
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | is_own() | ret | bool	generic	whether the clipboard bytes hold a payload this application wrote
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Heading.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the heading, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Paragraph.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrStyles::is_empty() | ret | bool	generic	a predicate over the value
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | code_text() | ret | String	free-text	the text of a code paragraph or a comment, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | param | &str	free-text	the author a Word annotation names, text the parse checks
@@ -4775,6 +4779,7 @@ ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::b
 ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | read_look() | ret | bool	generic	whether a stored look mark read into the form, a fact that selects no mode
 ambre-prose-form | src/run.rs | crate::run | IrLook::is_plain() | ret | bool	generic	predicate
 ambre-prose-form | src/run.rs | crate::run | IrRun::carries_look() | ret | bool	generic	predicate
+ambre-prose-form | src/run.rs | crate::run | IrRun.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the character style id a file spells for the run, kept so the writer names it back
 ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	generic	predicate: whether the session behind a PeerID runs, a fact that selects no mode
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result

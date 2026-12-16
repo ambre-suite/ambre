@@ -32,8 +32,8 @@ use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
     IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrMeta, IrOrderedStyle, IrReply,
-    IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging, ProseIr,
-    StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrRun, IrStyles, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
+    ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -108,6 +108,11 @@ pub fn read_document(
         footnotes,
         comments,
         suggestions: std::mem::take(&mut reader.ir_suggestions),
+        styles: IrStyles {
+            named: document.styles.clone(),
+            default_run: document.default_run.clone(),
+            default_paragraph: document.default_paragraph,
+        },
     };
     (ir, reader.warnings)
 }
@@ -334,6 +339,7 @@ impl Reader<'_> {
                 },
                 ParagraphRole::Heading(depth) => IrBlock::Heading {
                     level: StoredLevel::from_stored(depth.get()),
+                    style: paragraph.style.clone(),
                     runs: self.runs(piece, &mut images),
                 },
                 ParagraphRole::Body | ParagraphRole::Title | ParagraphRole::Quote => {
@@ -341,6 +347,7 @@ impl Reader<'_> {
                         && matches!(paragraph.align, None | Some(Alignment::Start));
                     IrBlock::Paragraph {
                         styled: OwnStyle::from_bool(!plain),
+                        style: paragraph.style.clone(),
                         runs: self.runs(piece, &mut images),
                         tabs: paragraph.tabs.clone(),
                     }
@@ -514,6 +521,7 @@ impl Reader<'_> {
                 Subscript::Level
             },
             link,
+            style: run.style.clone(),
             styled: OwnStyle::from_bool(
                 format.size.is_some()
                     || format.color.is_some()

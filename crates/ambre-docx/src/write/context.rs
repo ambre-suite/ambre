@@ -7,7 +7,7 @@ use ambre_core::Payload;
 
 use crate::model::{
     Alignment, Block, Comment, CommentState, ListInstance, ListKind, ListMembership, Note,
-    NoteKind, Paragraph, RowRole, Table, VerticalMerge, WordId,
+    NoteKind, Paragraph, ParagraphRole, RowRole, Table, VerticalMerge, WordId,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::rel;
@@ -239,6 +239,12 @@ impl Context {
             .style
             .as_ref()
             .map(|style| style.as_str().to_owned());
+        // A heading under a style of the file says its level itself. That
+        // style may name no level, and the role would read back as body text.
+        let outline = match paragraph.role {
+            ParagraphRole::Heading(level) if named.is_some() => Some(level.get() - 1),
+            _ => None,
+        };
         let style = named.or_else(|| fallback_style(paragraph.role, default_style));
         if style.is_some()
             || paragraph.list.is_some()
@@ -263,6 +269,9 @@ impl Context {
                     Alignment::Justified => "both",
                 };
                 xml.empty("w:jc", &[("w:val", value)]);
+            }
+            if let Some(outline) = outline {
+                xml.empty("w:outlineLvl", &[("w:val", &outline.to_string())]);
             }
             xml.close("w:pPr");
         }

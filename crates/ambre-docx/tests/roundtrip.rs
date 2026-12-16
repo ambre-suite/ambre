@@ -607,7 +607,15 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             fancy,
             fancy_char,
             heading,
-            style("Normal", "Normal", WordStyleKind::Paragraph),
+            // A `Normal` that sets nothing is the writer's own, which reads
+            // back as no style; this one sets a field of its own.
+            WordStyle {
+                paragraph: ParagraphFormat {
+                    space_after: Some(pt(10.0)),
+                    ..ParagraphFormat::default()
+                },
+                ..style("Normal", "Normal", WordStyleKind::Paragraph)
+            },
             strong,
         ],
         default_run: RunFormat {
@@ -659,9 +667,10 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     assert_eq!(decoded.document, document.renumbered());
 }
 
-/// `PROSE-IO-133`: in a file that defines its own styles, a paragraph that
-/// names none names the style of its role. The writer defines that style, and
-/// the heading reads back as a heading.
+/// `PROSE-IO-133`, `PROSE-IO-135`: in a file that defines its own styles, a
+/// paragraph that names none names the style of its role. The writer defines
+/// that style as for a file with none. So the paragraph reads back as it
+/// left, a heading with no style of the file.
 #[test]
 fn a_paragraph_without_a_style_names_the_style_of_its_role() {
     use ambre_docx::model::{WordStyle, WordStyleKind};
@@ -679,20 +688,47 @@ fn a_paragraph_without_a_style_names_the_style_of_its_role() {
         })],
         ..WordDocument::default()
     };
-    let read_back = read(write(&document).expect("writes").as_ref())
-        .expect("reads")
-        .document;
-    let Some(Block::Paragraph(heading)) = read_back.body.first() else {
-        panic!("a paragraph: {:?}", read_back.body);
+    let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
+}
+
+/// `PROSE-IO-135`: a document with no style of its own reads back with none,
+/// though the writer gives its roles their styles.
+#[test]
+fn the_styles_of_the_roles_read_back_as_no_style() {
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            role: ParagraphRole::Heading(Bounded::new(1).expect("a level")),
+            inlines: vec![Inline::Run(Run::plain("Part"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
     };
-    assert_eq!(
-        heading.role,
-        ParagraphRole::Heading(Bounded::new(2).expect("a level"))
-    );
-    assert_eq!(
-        heading.style.as_ref().map(|s| s.as_str().to_owned()),
-        Some("Heading2".to_owned())
-    );
-    let ids: Vec<&str> = read_back.styles.iter().map(|s| s.id.as_str()).collect();
-    assert_eq!(ids, ["Fancy", "Heading2"]);
+    let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
+    assert!(decoded.document.styles.is_empty());
+    assert_eq!(decoded.document, document.renumbered());
+}
+
+/// `PROSE-IO-133`: a heading under a style of the file that names no level
+/// reads back as a heading of its level.
+#[test]
+fn a_heading_under_a_style_of_the_file_keeps_its_level() {
+    use ambre_docx::model::{WordStyle, WordStyleKind};
+    let document = WordDocument {
+        styles: vec![WordStyle {
+            id: "Chapter".to_owned(),
+            name: "Chapter".to_owned(),
+            kind: WordStyleKind::Paragraph,
+            ..WordStyle::default()
+        }],
+        body: vec![Block::Paragraph(Paragraph {
+            role: ParagraphRole::Heading(Bounded::new(3).expect("a level")),
+            style: Some(ambre_core::Redacted::new("Chapter".to_owned())),
+            inlines: vec![Inline::Run(Run::plain("Part"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
 }

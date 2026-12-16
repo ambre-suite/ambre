@@ -337,6 +337,7 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
     state.doc.commit();
     let ir = state.walk();
     assert!(ir.blocks.contains(&IrBlock::Heading {
+        style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
     }));
@@ -659,6 +660,7 @@ mod word {
         let ir = ProseIr {
             blocks: vec![
                 IrBlock::Paragraph {
+                    style: None,
                     styled: OwnStyle::Styled,
                     runs: vec![IrRun {
                         styled: OwnStyle::Styled,

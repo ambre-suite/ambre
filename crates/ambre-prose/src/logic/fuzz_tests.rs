@@ -3,6 +3,7 @@ use crate::logic::interop::{IrListStyle, IrRun};
 
 fn paragraph(text: &str) -> IrBlock {
     IrBlock::Paragraph {
+        style: None,
         styled: ambre_prose_form::OwnStyle::default(),
         runs: vec![IrRun {
             text: text.to_owned(),

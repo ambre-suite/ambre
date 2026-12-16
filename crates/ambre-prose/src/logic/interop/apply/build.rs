@@ -174,7 +174,12 @@ impl Builder<'_, '_> {
             return;
         };
         match block {
-            IrBlock::Paragraph { styled, runs, tabs } => {
+            IrBlock::Paragraph {
+                style: _,
+                styled,
+                runs,
+                tabs,
+            } => {
                 // The form carries the flag and none of the values, so the
                 // look is lost and named (`PROSE-IO-087`).
                 if *styled == OwnStyle::Styled {
@@ -186,7 +191,11 @@ impl Builder<'_, '_> {
                     held.clone_from(tabs);
                 }
             }
-            IrBlock::Heading { level, runs } => {
+            IrBlock::Heading {
+                style: _,
+                level,
+                runs,
+            } => {
                 let level = level.clamped();
                 self.push(ops, parent, BlockInit::Heading { level }, runs);
             }

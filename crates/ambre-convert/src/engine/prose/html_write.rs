@@ -183,7 +183,12 @@ impl Writer<'_> {
 
     fn block(&mut self, block: &IrBlock, headings: &[Validated<HeadingText>]) {
         match block {
-            IrBlock::Paragraph { styled, runs, tabs } => {
+            IrBlock::Paragraph {
+                style: _,
+                styled,
+                runs,
+                tabs,
+            } => {
                 // A stop has no form in the format, so it is lost.
                 if *styled == OwnStyle::Styled || !tabs.is_empty() {
                     self.report
@@ -191,7 +196,11 @@ impl Writer<'_> {
                 }
                 self.element("p", runs);
             }
-            IrBlock::Heading { level, runs } => {
+            IrBlock::Heading {
+                style: _,
+                level,
+                runs,
+            } => {
                 if !(1..=6).contains(&level.get()) {
                     self.report.approximated(UnsupportedFeature::HeadingLevel);
                 }

@@ -274,6 +274,7 @@ impl ProseState {
                 footnotes,
                 comments,
                 suggestions,
+                styles: ambre_prose_form::IrStyles::default(),
             },
             maps,
             roots: roots.into_iter(),
@@ -385,6 +386,7 @@ impl ProseState {
         };
         Some(match document::block_type_of(tree, &id)? {
             BlockType::Paragraph => IrBlock::Paragraph {
+                style: None,
                 styled: OwnStyle::from_bool(
                     !document::read_paragraph_style(tree, &id).is_empty()
                         || document::style_of(tree, &id).is_some_and(|style| {
@@ -396,6 +398,7 @@ impl ProseState {
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
+                style: None,
                 level: document::heading_level_of(tree, &id)
                     .unwrap_or(StoredLevel::of(HeadingLevel::H1)),
                 runs: runs(),
