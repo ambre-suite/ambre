@@ -64,12 +64,52 @@ impl Held {
     }
 }
 
+/// The deepest nesting a capture reads and a replay writes back, counting
+/// the captured container as the first level. A peer nests containers to any
+/// depth, and each walk here recurses once per level. A container nested
+/// deeper is captured with no body, and a replay puts nothing in its place
+/// (`UNDO-027`, audit `W409`).
+pub(super) const SHOT_MAX_DEPTH: ambre_core::Count<ShotDepth> =
+    ambre_core::Count::<ShotDepth>::new(64);
+
+/// How deep a container sits under the one a capture took.
+pub(super) enum ShotDepth {}
+
+impl ambre_core::NarrowCount for ShotDepth {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ShotDepth");
+}
+
 impl Shot {
+    /// A container captured with no body: past the depth bound, or in a step
+    /// no journal records.
+    pub(super) fn uncaptured(id: &ContainerID) -> Self {
+        Self {
+            id: id.clone(),
+            body: None,
+        }
+    }
+
     /// The container `id` as the mirror holds it, every nested container
-    /// with it. `None` when the mirror holds no such container.
+    /// with it down to [`SHOT_MAX_DEPTH`]. `None` when the mirror holds no
+    /// such container.
     pub(super) fn from_mirror(mirror: &Mirror, id: &ContainerID) -> Self {
+        Self::from_mirror_at(mirror, id, ambre_core::Count::ZERO)
+    }
+
+    fn from_mirror_at(
+        mirror: &Mirror,
+        id: &ContainerID,
+        depth: ambre_core::Count<ShotDepth>,
+    ) -> Self {
+        if depth >= SHOT_MAX_DEPTH {
+            return Self::uncaptured(id);
+        }
+        let below = depth.plus(ambre_core::Count::new(1));
         let held = |value: &LoroValue| match value {
-            LoroValue::Container(child) => Held::Container(Self::from_mirror(mirror, child)),
+            LoroValue::Container(child) => {
+                Held::Container(Self::from_mirror_at(mirror, child, below))
+            }
             value => Held::Value(value.clone()),
         };
         let body = match mirror.containers.get(id) {
@@ -90,10 +130,18 @@ impl Shot {
     }
 
     /// The container `id` as `doc` holds it now, the writes a replay has not
-    /// committed yet included.
+    /// committed yet included, down to [`SHOT_MAX_DEPTH`].
     pub(super) fn from_doc(doc: &LoroDoc, id: &ContainerID) -> Self {
+        Self::from_doc_at(doc, id, ambre_core::Count::ZERO)
+    }
+
+    fn from_doc_at(doc: &LoroDoc, id: &ContainerID, depth: ambre_core::Count<ShotDepth>) -> Self {
+        if depth >= SHOT_MAX_DEPTH {
+            return Self::uncaptured(id);
+        }
+        let below = depth.plus(ambre_core::Count::new(1));
         let held = |value: &LoroValue| match value {
-            LoroValue::Container(child) => Held::Container(Self::from_doc(doc, child)),
+            LoroValue::Container(child) => Held::Container(Self::from_doc_at(doc, child, below)),
             value => Held::Value(value.clone()),
         };
         let items = |value: LoroValue| match value {

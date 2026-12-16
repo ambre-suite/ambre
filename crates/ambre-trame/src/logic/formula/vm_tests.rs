@@ -514,6 +514,32 @@ fn a_chain_of_ranges_ten_thousand_deep_evaluates_on_a_small_stack() {
     assert_eq!(worker.join().expect("no overflow"), "1");
 }
 
+/// `TRAME-341`, audit `W437`: formulas that each read every cell below them
+/// settle with a stack of frames linear in the cells. No cell takes a frame
+/// per reader. Each cell reads the minimum of the cells under it.
+#[test]
+fn formulas_that_read_every_cell_below_settle_on_a_linear_stack() {
+    let rows: u32 = 2_000;
+    let indices = indices_with(rows as usize, 1);
+    let mut bcc = BytecodeCache::new();
+    for row in 0..rows - 1 {
+        let src = format!("MIN(A{}:A{rows})", row + 2);
+        bcc.insert(
+            cell(row, 0),
+            compile(&parse_formula(&src).unwrap(), &indices),
+        );
+    }
+    let mut cache = HashMap::default();
+    cache.insert(cell(rows - 1, 0), CellValue::Number(1.0));
+    let mut ctx = EvalContext::new(&bcc, &cache, &indices, Instant::<SheetDateTime>::new(0.0));
+    assert_eq!(ctx.eval_cell(cell(0, 0)).to_display(), "1");
+    let peak = usize::try_from(ctx.peak_frames.get()).expect("fits");
+    assert!(
+        peak <= 2 * rows as usize + 2,
+        "the settle held {peak} frames for {rows} cells"
+    );
+}
+
 /// A loop past the settle depth still shows `#CIRCULAR!` on each of its
 /// cells, from whichever cell the pass enters (`TRAME-281`, `TRAME-314`).
 #[test]

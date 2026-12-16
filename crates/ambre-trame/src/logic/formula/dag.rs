@@ -196,11 +196,19 @@ impl DependencyGraph {
         }
     }
 
-    /// Unregister every range `cell` reads, on every sheet.
+    /// Unregister every range `cell` reads. Only the sheets its ranges sit
+    /// on are walked, and a cell that reads no range walks none. A reseed
+    /// clears each cell it feeds. A scan of every entry per cell made it cost
+    /// the cells times the ranges (`TRAME-342`, audit `W438`).
     fn clear_range_deps(&mut self, cell: CellId) {
-        self.range_deps.remove(&cell);
-        for entries in self.range_index.values_mut() {
-            entries.retain(|(fc, _)| *fc != cell);
+        let Some(deps) = self.range_deps.remove(&cell) else {
+            return;
+        };
+        let sheets: HashSet<Pos<EngineSheet>> = deps.iter().map(|dep| dep.sheet).collect();
+        for sheet in sheets {
+            if let Some(entries) = self.range_index.get_mut(&sheet) {
+                entries.retain(|(fc, _)| *fc != cell);
+            }
         }
     }
 
