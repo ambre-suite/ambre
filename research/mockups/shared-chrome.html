@@ -632,7 +632,7 @@ const APP={
   /* the Page panel shows only while nothing in the document has focus */
   /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
   docPanel:()=>sec("Page",APP.prose.pageBody(true))
-   +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 600 ▾")))
+   +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 700 ▾")))
  },
  trame:{
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
@@ -661,7 +661,7 @@ const APP={
   selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",multiTitle:"2 elements",multiCtx:"Rectangle, Rectangle",
   /* Appearance and Text open; Align only for two elements or more, after Text; Arrange and Position folded, Position last */
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
-   +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
+   +sec("Text",row("Font",field("Noto Sans 10.5 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
    +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
    /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
