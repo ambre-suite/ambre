@@ -4699,11 +4699,21 @@ async fn an_owner_erases_a_hidden_thread_and_no_one_else_does() {
         author,
     };
     let none = serde_json::json!({ "erasures": [] });
-    let erased = serde_json::json!({ "thread": phantom.to_string() });
+    let erased = serde_json::json!({ "threads": [phantom.to_string()] });
 
-    let http = FakeHttp::new(vec![Ok(members.clone()), Ok(none.clone()), Ok(erased)]);
+    let held = serde_json::json!({ "erasures": [ErasureEntry {
+        thread: phantom,
+        signer: author().public(),
+        signature: sign_erasure(&author(), channel_id, phantom),
+    }] });
+    let http = FakeHttp::new(vec![
+        Ok(members.clone()),
+        Ok(none.clone()),
+        Ok(erased.clone()),
+        Ok(held.clone()),
+    ]);
     assert!(erase_hidden(&http, params(author())).await.is_ok());
-    let posted = match http.calls().last() {
+    let posted = match http.calls().get(2) {
         Some(Call::Post(url, body))
             if url.ends_with(&format!("/channels/{channel_id}/erasures")) =>
         {
@@ -4714,7 +4724,8 @@ async fn an_owner_erases_a_hidden_thread_and_no_one_else_does() {
     let entry = ErasureEntry {
         thread: phantom,
         signer: author().public(),
-        signature: serde_json::from_value(posted["signature"].clone()).expect("a signature"),
+        signature: serde_json::from_value(posted["erasures"][0]["signature"].clone())
+            .expect("a signature"),
     };
     let owners = std::collections::HashSet::from([author().public()]);
     assert!(
@@ -4722,11 +4733,6 @@ async fn an_owner_erases_a_hidden_thread_and_no_one_else_does() {
         "the posted erasure clears the thread for every census"
     );
 
-    let held = serde_json::json!({ "erasures": [ErasureEntry {
-        thread: phantom,
-        signer: author().public(),
-        signature: sign_erasure(&author(), channel_id, phantom),
-    }] });
     let http = FakeHttp::new(vec![Ok(members.clone()), Ok(held)]);
     assert!(erase_hidden(&http, params(author())).await.is_ok());
     assert_eq!(http.calls().len(), 2, "a held erasure posts nothing");
@@ -4744,8 +4750,102 @@ async fn an_owner_erases_a_hidden_thread_and_no_one_else_does() {
     assert_eq!(http.calls().len(), 2, "no owner, no erasure");
 
     let refused = http::HttpError::Local(LocalFailure::UnexpectedAnswer);
-    let http = FakeHttp::new(vec![Ok(members), Ok(none), Err(refused)]);
+    let http = FakeHttp::new(vec![Ok(members.clone()), Ok(none.clone()), Err(refused)]);
     assert!(erase_hidden(&http, params(author())).await.is_err());
+}
+
+/// `SYNC-366`: the relay answers a post as erased but keeps no erasure. The
+/// run reads the listing again, finds the thread still hidden, and fails.
+#[tokio::test]
+async fn an_erasure_the_relay_does_not_keep_fails_the_run() {
+    use crate::erasure::{ErasureParams, erase_hidden};
+    let (owner_xk, _) = keypair(1);
+    let meta = Id::<Document>::mint();
+    let channel_id = Id::<Channel>::mint();
+    let phantom = Id::<Document>::mint();
+    let (log, own) = log_inviting(meta, &author(), &owner_xk, &[]);
+    let members = serde_json::json!({ "members": [own], "log": log });
+    let params = ErasureParams {
+        url_scheme: crate::http::UrlScheme::Https,
+        api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
+        channel_id,
+        meta,
+        hidden: vec![phantom],
+        receipts: Vec::new(),
+        confirmed: vec![phantom],
+        footing: footing_of(meta, &log),
+        rule: LogRule::document(),
+        author: author(),
+    };
+    let none = serde_json::json!({ "erasures": [] });
+    let erased = serde_json::json!({ "threads": [phantom.to_string()] });
+    let http = FakeHttp::new(vec![Ok(members), Ok(none.clone()), Ok(erased), Ok(none)]);
+    assert!(matches!(
+        erase_hidden(&http, params).await,
+        Err(http::HttpError::Local(LocalFailure::ChannelDocumentHidden))
+    ));
+    assert!(
+        matches!(http.calls().last(), Some(Call::Get(url)) if url.ends_with("/erasures")),
+        "the run reads the listing again after its post"
+    );
+}
+
+/// `SYNC-367`: a removal that erases more threads than one request
+/// carries posts them in batches at the bound, each thread once.
+#[tokio::test]
+async fn a_removal_past_the_bound_posts_its_erasures_in_batches() {
+    use crate::erasure::{ErasureEntry, ErasureParams, erase_hidden, sign_erasure};
+    use ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST;
+    let (owner_xk, _) = keypair(1);
+    let meta = Id::<Document>::mint();
+    let channel_id = Id::<Channel>::mint();
+    let hidden: Vec<_> = (0..=ERASURES_MAX_PER_REQUEST)
+        .map(|_| Id::<Document>::mint())
+        .collect();
+    let (log, own) = log_inviting(meta, &author(), &owner_xk, &[]);
+    let members = serde_json::json!({ "members": [own], "log": log });
+    let params = ErasureParams {
+        url_scheme: crate::http::UrlScheme::Https,
+        api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
+        channel_id,
+        meta,
+        hidden: hidden.clone(),
+        receipts: Vec::new(),
+        confirmed: hidden.clone(),
+        footing: footing_of(meta, &log),
+        rule: LogRule::document(),
+        author: author(),
+    };
+    let (first, rest) = hidden.split_at(ERASURES_MAX_PER_REQUEST);
+    let answer = |threads: &[Id<Document>]| {
+        let threads: Vec<_> = threads.iter().map(ToString::to_string).collect();
+        Ok(serde_json::json!({ "threads": threads }))
+    };
+    let kept: Vec<_> = hidden
+        .iter()
+        .map(|&thread| ErasureEntry {
+            thread,
+            signer: author().public(),
+            signature: sign_erasure(&author(), channel_id, thread),
+        })
+        .collect();
+    let http = FakeHttp::new(vec![
+        Ok(members),
+        Ok(serde_json::json!({ "erasures": [] })),
+        answer(first),
+        answer(rest),
+        Ok(serde_json::json!({ "erasures": kept })),
+    ]);
+    assert!(erase_hidden(&http, params).await.is_ok());
+    let batches: Vec<usize> = http
+        .calls()
+        .iter()
+        .filter_map(|call| match call {
+            Call::Post(_, body) => body["erasures"].as_array().map(Vec::len),
+            Call::Get(_) | Call::Delete(..) | Call::Patch(..) => None,
+        })
+        .collect();
+    assert_eq!(batches, [ERASURES_MAX_PER_REQUEST, 1]);
 }
 
 /// `SYNC-333`: a hidden thread under no proof and no erasure is set
@@ -4797,13 +4897,14 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
         assert_eq!(http.calls().len(), 2, "nothing posts before the word");
     }
 
-    let erased = |t: Id<Document>| Ok(serde_json::json!({ "thread": t.to_string() }));
-    let http = FakeHttp::new(vec![
-        Ok(members),
-        Ok(listed),
-        erased(phantom),
-        erased(other),
-    ]);
+    let erased = serde_json::json!({ "threads": [phantom.to_string(), other.to_string()] });
+    let entry = |t| ErasureEntry {
+        thread: t,
+        signer: author().public(),
+        signature: sign_erasure(&author(), channel_id, t),
+    };
+    let kept = serde_json::json!({ "erasures": [entry(held), entry(phantom), entry(other)] });
+    let http = FakeHttp::new(vec![Ok(members), Ok(listed), Ok(erased), Ok(kept)]);
     assert_eq!(
         erase_hidden(&http, params(vec![other, stray, phantom]))
             .await
@@ -4813,11 +4914,24 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
     let posted: Vec<String> = http
         .calls()
         .iter()
-        .filter_map(|call| match call {
-            Call::Post(_, body) => body["thread"].as_str().map(str::to_owned),
-            Call::Get(_) | Call::Delete(..) | Call::Patch(..) => None,
+        .flat_map(|call| match call {
+            Call::Post(_, body) => body["erasures"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|erasure| erasure["thread"].as_str().map(str::to_owned))
+                .collect(),
+            Call::Get(_) | Call::Delete(..) | Call::Patch(..) => Vec::new(),
         })
         .collect();
+    assert_eq!(
+        http.calls()
+            .iter()
+            .filter(|call| matches!(call, Call::Post(..)))
+            .count(),
+        1,
+        "one request carries every erasure"
+    );
     assert_eq!(
         posted,
         [phantom.to_string(), other.to_string()],
@@ -4907,11 +5021,16 @@ async fn a_thread_a_signed_revoke_caps_takes_no_erasure() {
         assert_eq!(http.calls().len(), 1, "no erasure is read or posted");
     }
 
-    let erased = serde_json::json!({ "thread": phantom.to_string() });
-    let http = FakeHttp::new(vec![Ok(members), Ok(none), Ok(erased)]);
+    let erased = serde_json::json!({ "threads": [phantom.to_string()] });
+    let kept = serde_json::json!({ "erasures": [ErasureEntry {
+        thread: phantom,
+        signer: author().public(),
+        signature: sign_erasure(&author(), channel_id, phantom),
+    }] });
+    let http = FakeHttp::new(vec![Ok(members), Ok(none), Ok(erased), Ok(kept)]);
     assert!(erase_hidden(&http, params(vec![phantom])).await.is_ok());
     assert!(matches!(
-        http.calls().last(),
+        http.calls().get(2),
         Some(Call::Post(url, _)) if url.ends_with("/erasures")
     ));
 }
@@ -4957,7 +5076,7 @@ async fn a_thread_under_a_link_receipt_takes_no_erasure() {
         signature: sign_erasure(&author(), channel_id, thread),
     }] });
     let valid = receipt(&relay, channel_id, thread, thread);
-    for listed in [held, serde_json::json!({ "erasures": [] })] {
+    for listed in [held.clone(), serde_json::json!({ "erasures": [] })] {
         let http = FakeHttp::new(vec![Ok(members.clone()), Ok(listed)]);
         assert!(matches!(
             erase_hidden(&http, params(vec![valid])).await,
@@ -4974,12 +5093,17 @@ async fn a_thread_under_a_link_receipt_takes_no_erasure() {
         receipt(&author().signing_key, channel_id, thread, thread),
     ];
     for receipt in proving_nothing {
-        let erased = serde_json::json!({ "thread": thread.to_string() });
+        let erased = serde_json::json!({ "threads": [thread.to_string()] });
         let none = serde_json::json!({ "erasures": [] });
-        let http = FakeHttp::new(vec![Ok(members.clone()), Ok(none), Ok(erased)]);
+        let http = FakeHttp::new(vec![
+            Ok(members.clone()),
+            Ok(none),
+            Ok(erased),
+            Ok(held.clone()),
+        ]);
         assert!(erase_hidden(&http, params(vec![receipt])).await.is_ok());
         assert!(matches!(
-            http.calls().last(),
+            http.calls().get(2),
             Some(Call::Post(url, _)) if url.ends_with("/erasures")
         ));
     }
@@ -5059,7 +5183,7 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
     };
     let members = serde_json::json!({ "members": [], "log": log });
     let listing = |erasures: Vec<ErasureEntry>| serde_json::json!({ "erasures": erasures });
-    let erased = serde_json::json!({ "thread": phantom.to_string() });
+    let erased = serde_json::json!({ "threads": [phantom.to_string()] });
     let by = |who: &Author| ErasureEntry {
         thread: phantom,
         signer: who.public(),
@@ -5075,10 +5199,11 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
             Ok(members.clone()),
             Ok(listing(refused)),
             Ok(erased.clone()),
+            Ok(listing(vec![by(&author())])),
         ]);
         assert!(erase_hidden(&http, params(author(), &log)).await.is_ok());
         assert!(
-            matches!(http.calls().last(), Some(Call::Post(url, _)) if url.ends_with("/erasures")),
+            matches!(http.calls().get(2), Some(Call::Post(url, _)) if url.ends_with("/erasures")),
             "the leaver posts its own erasure"
         );
     }
@@ -5098,7 +5223,7 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
     ));
     assert_eq!(http.calls().len(), 2, "a stranger posts nothing");
 
-    let other = serde_json::json!({ "thread": Id::<Document>::mint().to_string() });
+    let other = serde_json::json!({ "threads": [Id::<Document>::mint().to_string()] });
     let http = FakeHttp::new(vec![Ok(members), Ok(listing(Vec::new())), Ok(other)]);
     assert!(erase_hidden(&http, params(author(), &log)).await.is_err());
 

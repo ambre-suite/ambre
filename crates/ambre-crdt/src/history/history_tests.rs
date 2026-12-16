@@ -250,7 +250,8 @@ fn an_undo_keeps_a_later_write_of_a_peer() {
 fn an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside() {
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a peer");
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch_nested(&doc, &[], None);
+    history.seal();
     let nested = doc
         .get_map("m")
         .insert_container("note", loro::LoroMap::new())
@@ -286,7 +287,8 @@ fn an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside() {
 fn an_undo_of_a_creation_removes_a_container_of_this_peer_alone() {
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a peer");
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch_nested(&doc, &[], None);
+    history.seal();
     let nested = doc
         .get_map("m")
         .insert_container("note", loro::LoroMap::new())
@@ -907,13 +909,13 @@ fn a_tree_a_peer_nests_deep_is_removed_on_a_small_stack() {
         .stack_size(1024 * 1024)
         .spawn(move || {
             let doc = LoroDoc::new();
-            let history = UndoHistory::watch(&doc, &[]);
+            let history = UndoHistory::watch_nested(&doc, &[], None);
             doc.import(&nested).expect("the nesting imports");
             doc.import(&removed).expect("the delete imports");
             let gone = read(&doc, "top").is_none();
 
             let local = LoroDoc::new();
-            let history_local = UndoHistory::watch(&local, &[]);
+            let history_local = UndoHistory::watch_nested(&local, &[], None);
             local.import(&nested).expect("the nesting imports");
             history_local.seal();
             local.get_map("m").delete("top").expect("a local delete");

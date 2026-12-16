@@ -423,6 +423,8 @@ struct FoldCommitRow {
     folded_by: Option<Id<Snapshot>>,
     #[sqlx(try_from = "PgOptSeq")]
     folded_seq: Option<ambre_core::Seq<ambre_core::Relay>>,
+    #[sqlx(try_from = "PgOptSeq")]
+    stored_seq: Option<ambre_core::Seq<ambre_core::Relay>>,
 }
 
 /// Record the fold of the amendments of `segment` up to their delta
@@ -432,15 +434,16 @@ struct FoldCommitRow {
 ///
 /// A commit without the live lease is refused with a 409. So is a snapshot of
 /// another document, one that does not cover the horizon, or a fold that
-/// reaches no further than the last one. A retry of an accepted commit
-/// answers `Ok`.
+/// reaches no further than the last one. So is a fold past the last delta
+/// the amendments hold, which `relayed` and the register answer
+/// (`SRV-425`). A retry of an accepted commit answers `Ok`.
 pub async fn commit_fold(
     pool: &PgPool,
     channel_id: &Id<Channel>,
     segment: Id<Segment>,
-    lease_id: Id<Lease>,
-    snapshot_id: Id<Snapshot>,
+    (lease_id, snapshot_id): (Id<Lease>, Id<Snapshot>),
     amendments_seq: ambre_core::Seq<ambre_core::Relay>,
+    relayed: impl AsyncFnOnce(Id<Document>) -> Result<ambre_core::Seq<ambre_core::Relay>, AppError>,
 ) -> Result<(), AppError> {
     let document = id_to_uuid(segment.document_id());
     let conflict = |detail: &str| AppError::Conflict {
@@ -451,7 +454,8 @@ pub async fn commit_fold(
     let mut tx = pool.begin().await?;
     let row: Option<FoldCommitRow> = sqlx::query_as(
         "SELECT d.state, d.lease_id AS held, COALESCE(d.lease_until > now(), false) AS live, \
-           d.horizon, d.final_snapshot, a.document_id AS amendments, a.folded_by, a.folded_seq \
+           d.horizon, d.final_snapshot, a.document_id AS amendments, a.folded_by, a.folded_seq, \
+           (SELECT max(u.seq) FROM updates u WHERE u.document_id = a.document_id) AS stored_seq \
          FROM channel_documents d \
          LEFT JOIN channel_documents a ON a.amends = d.document_id \
          WHERE d.document_id = $1 AND d.channel_id = $2 AND d.kind = 'segment' \
@@ -482,6 +486,17 @@ pub async fn commit_fold(
             .is_some_and(|folded| amendments_seq <= folded)
     {
         return Err(conflict("the fold reaches no further than the last one"));
+    }
+    // The caller names the reach of its fold. A reach past the deltas the
+    // amendments hold leaves later leases nothing to fold. Later erasures
+    // would then never fold (`SRV-425`, audit `W638`).
+    let held = relayed(amendments)
+        .await?
+        .max(row.stored_seq.unwrap_or_default());
+    if amendments_seq > held {
+        return Err(conflict(
+            "the fold reaches past the deltas the amendments hold",
+        ));
     }
     let covered = covered_seq_of(&mut tx, snapshot_id, segment.document_id()).await?;
     let snapshot_id = id_to_uuid(snapshot_id);

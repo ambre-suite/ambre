@@ -40,7 +40,7 @@ pub use segments::{
 };
 
 #[cfg(test)]
-pub use threads::{EraseThreadRequest, RegisterThreadRequest, ThreadJson};
+pub use threads::{EraseThreadRequest, EraseThreadsRequest, RegisterThreadRequest, ThreadJson};
 pub use threads::{erase_thread, list_thread_erasures, register_thread, thread_receipt};
 
 /// The channel routes: list, create, join, close a segment, delete, and the direct messages.

@@ -8,16 +8,36 @@
 //! The key is derived from the session's seed for each request and dropped at
 //! its end. It is never stored and never leaves this worker (`RESID-025`,
 //! `RESID-026`). Without a seed both answer [`RestEvent::LocalStoreLocked`].
-use ambre_bus::{RowPlace, SealedRow};
+use ambre_bus::{DocumentRow, RowPlace, SealedRow};
 
 use super::*;
 
-/// The associated data of a row: where it sits in the store.
+/// The associated data of a row: where it sits in the store. A document row
+/// binds the format of the row and whether it is a snapshot or a delta
+/// (`RESID-033`, audit `W434`).
 fn place_bytes(place: &RowPlace) -> ambre_core::Aad {
     ambre_core::Aad::new(match place {
-        RowPlace::Document(id) => [b"doc:".as_slice(), id.as_bytes()].concat(),
+        RowPlace::Document(id, row) => {
+            let kind: &[u8] = match row {
+                DocumentRow::Snapshot => b"doc-v2:snapshot:",
+                DocumentRow::Delta => b"doc-v2:delta:",
+            };
+            [kind, id.as_bytes()].concat()
+        }
         RowPlace::Draft(key) => [b"draft:".as_slice(), key.as_str().as_bytes()].concat(),
     })
+}
+
+/// The associated data a document row took before its seal bound the kind.
+/// A row a session sealed before the bump still opens, so an offline edit
+/// it holds survives the upgrade (`RESID-034`).
+fn legacy_place_bytes(place: &RowPlace) -> Option<ambre_core::Aad> {
+    match place {
+        RowPlace::Document(id, _) => Some(ambre_core::Aad::new(
+            [b"doc:".as_slice(), id.as_bytes()].concat(),
+        )),
+        RowPlace::Draft(_) => None,
+    }
 }
 
 impl SyncState {
@@ -55,7 +75,12 @@ impl SyncState {
         let rows = rows
             .iter()
             .map(|row| {
-                ambre_crypto::aead::open_row(&row.sealed, &place_bytes(&row.place), &key).ok()
+                ambre_crypto::aead::open_row(&row.sealed, &place_bytes(&row.place), &key)
+                    .ok()
+                    .or_else(|| {
+                        let legacy = legacy_place_bytes(&row.place)?;
+                        ambre_crypto::aead::open_row(&row.sealed, &legacy, &key).ok()
+                    })
             })
             .collect();
         self.reply(id, RestEvent::LocalRowsOpened { rows });
@@ -122,7 +147,7 @@ mod tests {
         let sealed = seal(
             &mut state,
             &rx,
-            RowPlace::Document(doc),
+            RowPlace::Document(doc, DocumentRow::Snapshot),
             b"the whole document",
         );
         assert!(
@@ -132,7 +157,7 @@ mod tests {
 
         let (mut later, rx) = worker(Some([9; 32]));
         let row = SealedRow {
-            place: RowPlace::Document(doc),
+            place: RowPlace::Document(doc, DocumentRow::Snapshot),
             sealed,
         };
         let RestEvent::LocalRowsOpened { rows } = open(&mut later, &rx, vec![row]) else {
@@ -152,7 +177,12 @@ mod tests {
         let doc = Id::<Document>::mint();
         let other = Id::<Document>::mint();
         let (mut stranger, rx) = worker(Some([3; 32]));
-        let foreign = seal(&mut stranger, &rx, RowPlace::Document(doc), b"theirs");
+        let foreign = seal(
+            &mut stranger,
+            &rx,
+            RowPlace::Document(doc, DocumentRow::Snapshot),
+            b"theirs",
+        );
         let (mut state, rx) = worker(Some([9; 32]));
         let mine = seal(
             &mut state,
@@ -160,18 +190,23 @@ mod tests {
             RowPlace::Draft(ambre_bus::DraftKey::new("u|c".into())),
             b"a draft",
         );
-        let moved = seal(&mut state, &rx, RowPlace::Document(other), b"elsewhere");
+        let moved = seal(
+            &mut state,
+            &rx,
+            RowPlace::Document(other, DocumentRow::Snapshot),
+            b"elsewhere",
+        );
         let rows = vec![
             SealedRow {
-                place: RowPlace::Document(doc),
+                place: RowPlace::Document(doc, DocumentRow::Snapshot),
                 sealed: foreign,
             },
             SealedRow {
-                place: RowPlace::Document(doc),
+                place: RowPlace::Document(doc, DocumentRow::Snapshot),
                 sealed: moved,
             },
             SealedRow {
-                place: RowPlace::Document(doc),
+                place: RowPlace::Document(doc, DocumentRow::Snapshot),
                 sealed: ambre_core::Payload::new(b"in the clear".to_vec()),
             },
             SealedRow {
@@ -189,6 +224,65 @@ mod tests {
         assert_eq!(opened, [None, None, None, Some(b"a draft".to_vec())]);
     }
 
+    /// A snapshot row served as a delta of its document does not open, nor
+    /// a delta row served as the snapshot (`RESID-033`). A row sealed before
+    /// the seal bound the kind still opens in either place (`RESID-034`).
+    #[test]
+    fn a_row_opens_as_the_kind_it_was_sealed_as() {
+        let doc = Id::<Document>::mint();
+        let (mut state, rx) = worker(Some([9; 32]));
+        let snapshot = seal(
+            &mut state,
+            &rx,
+            RowPlace::Document(doc, DocumentRow::Snapshot),
+            b"snapshot",
+        );
+        let delta = seal(
+            &mut state,
+            &rx,
+            RowPlace::Document(doc, DocumentRow::Delta),
+            b"delta",
+        );
+        let key = MasterSeed::from_array([9; 32]).derive_store_key();
+        let legacy_aad = ambre_core::Aad::new([b"doc:".as_slice(), doc.as_bytes()].concat());
+        let legacy = ambre_crypto::aead::seal_row(
+            &Confidential::<Plaintext>::new(b"legacy".to_vec()),
+            &legacy_aad,
+            &key,
+        )
+        .expect("seal");
+        let at = |sealed: &ambre_core::Payload<ambre_core::SealedRowBytes>, row| SealedRow {
+            place: RowPlace::Document(doc, row),
+            sealed: sealed.clone(),
+        };
+        let rows = vec![
+            at(&snapshot, DocumentRow::Delta),
+            at(&delta, DocumentRow::Snapshot),
+            at(&snapshot, DocumentRow::Snapshot),
+            at(&delta, DocumentRow::Delta),
+            at(&legacy, DocumentRow::Snapshot),
+            at(&legacy, DocumentRow::Delta),
+        ];
+        let RestEvent::LocalRowsOpened { rows } = open(&mut state, &rx, rows) else {
+            panic!("expected opened rows");
+        };
+        let opened: Vec<Option<Vec<u8>>> = rows
+            .into_iter()
+            .map(|r| r.map(Confidential::<Plaintext>::into_plaintext))
+            .collect();
+        assert_eq!(
+            opened,
+            [
+                None,
+                None,
+                Some(b"snapshot".to_vec()),
+                Some(b"delta".to_vec()),
+                Some(b"legacy".to_vec()),
+                Some(b"legacy".to_vec()),
+            ]
+        );
+    }
+
     /// Without a session there is no key: nothing is sealed or opened.
     #[test]
     fn without_a_session_the_store_is_locked() {
@@ -196,7 +290,7 @@ mod tests {
         state.handle_rest(
             Seq::nth(1),
             RestCommand::SealLocalRow {
-                place: RowPlace::Document(Id::<Document>::mint()),
+                place: RowPlace::Document(Id::<Document>::mint(), DocumentRow::Snapshot),
                 plaintext: Confidential::<Plaintext>::new(b"x".to_vec()),
             },
         );

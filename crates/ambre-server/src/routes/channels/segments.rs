@@ -228,7 +228,8 @@ pub async fn take_fold_lease(
 
 /// `POST /api/channels/{id}/segments/{segment}/fold`: record the snapshot that
 /// folds the amendments of a final segment, under the caller's live lease
-/// (`SRV-207`). It becomes the final snapshot once another member confirms
+/// (`SRV-207`). The fold reaches no further than the deltas the amendments
+/// hold (`SRV-425`). It becomes the final snapshot once another member confirms
 /// it (`SRV-208`).
 pub async fn fold_segment(
     State(state): State<Arc<AppState>>,
@@ -239,13 +240,15 @@ pub async fn fold_segment(
     let (channel_id, segment) = ids.into_inner();
     let req = body.into_inner();
     let (channel_id, segment) = finalize_target(&state, &auth, channel_id, segment).await?;
+    let relayed =
+        async |document: Id<Document>| crate::redis_ops::current_seq(&state.redis, &document).await;
     db::commit_fold(
         &state.db,
         &channel_id,
         segment,
-        req.lease_id,
-        req.snapshot_id,
+        (req.lease_id, req.snapshot_id),
         req.amendments_seq,
+        relayed,
     )
     .await?;
     tracing::debug!(channel_id = %channel_id, segment = %segment, snapshot_id = %req.snapshot_id, amendments_seq = req.amendments_seq.get(), "amendments folded");

@@ -242,9 +242,22 @@ impl ChannelState {
     /// holds, and that it neither holds nor loads. Each is asked for now:
     /// open it, and [`ChannelState::older_ready`] admits it. A document two
     /// entries name is asked for the first one alone.
+    ///
+    /// A `meta` mark that a fold erased the amendments is a claim. It holds
+    /// only when the segment this copy loaded names them in its fold header.
+    /// Amendments marked with no such proof are asked for all the same
+    /// (`MURMURE-887`, audit `W449`).
     pub fn amendments_to_open(&mut self) -> Vec<Id<Document>> {
         let mut asked = Vec::new();
-        for (segment, id) in amendments_entries(&self.meta.doc) {
+        let entries: Vec<(Id<Segment>, Id<Document>)> = amendments_entries(&self.meta.doc)
+            .into_iter()
+            .chain(
+                marked_entries(&self.meta.doc)
+                    .into_iter()
+                    .filter(|&(segment, id)| !self.fold_proven(segment, id)),
+            )
+            .collect();
+        for (segment, id) in entries {
             if self.doc(segment.document_id()).is_none()
                 || self.amendments.contains_key(&segment)
                 || self.loading_amendments(segment).is_some()
@@ -650,6 +663,31 @@ pub(super) fn swept_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, Option<Id<Docum
         };
         if entries.iter().all(|(listed, _)| *listed != segment) {
             entries.push((segment, live_amendments(&entry)));
+        }
+    });
+    entries
+}
+
+/// Every segment whose `meta` entry marks its named amendments folded, with
+/// those amendments, in list order.
+fn marked_entries(meta: &LoroDoc) -> Vec<(Id<Segment>, Id<Document>)> {
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
+    let mut entries: Vec<(Id<Segment>, Id<Document>)> = Vec::new();
+    list.for_each(|item| {
+        let Some(entry) = crate::logic::document::schema::fields_of::<SegmentKey>(item) else {
+            return;
+        };
+        let segment = schema::string(&entry, SegmentKey::Document)
+            .and_then(|s| Id::<Segment>::parse_str(&s).ok());
+        let named = schema::string(&entry, SegmentKey::Amendments);
+        let folded = schema::string(&entry, SegmentKey::Folded);
+        let amendments = named
+            .filter(|named| folded.as_ref() == Some(named))
+            .and_then(|named| Id::<Document>::parse_str(&named).ok());
+        if let (Some(segment), Some(amendments)) = (segment, amendments)
+            && !entries.iter().any(|(listed, _)| *listed == segment)
+        {
+            entries.push((segment, amendments));
         }
     });
     entries

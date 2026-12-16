@@ -15,7 +15,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use ambre_bus::{DocType, RowPlace, SealedRow};
+use ambre_bus::{DocType, DocumentRow, RowPlace, SealedRow};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{Count, NarrowCount};
 use ambre_logic::app::LogicCommand;
@@ -218,6 +218,12 @@ impl LocalStore {
     /// Take one write or signal from Logic. A snapshot or a delta waits for
     /// its seal, and every write behind it waits its turn.
     pub(crate) fn apply(&self, id: Id<Document>, write: PersistWrite) {
+        // The seal binds which row it is (`RESID-033`). Only a snapshot or a
+        // delta asks for one.
+        let row = match &write {
+            PersistWrite::Delta(_) => DocumentRow::Delta,
+            _ => DocumentRow::Snapshot,
+        };
         let seal = self.inner.queue.borrow_mut().push(id, write);
         let Some((ticket, plaintext)) = seal else {
             self.flush();
@@ -226,7 +232,7 @@ impl LocalStore {
         let this = self.clone();
         self.inner
             .vault
-            .seal(RowPlace::Document(id), plaintext, move |sealed| {
+            .seal(RowPlace::Document(id, row), plaintext, move |sealed| {
                 if sealed.is_none() {
                     tracing::warn!("Persistence: no session seals the copy, the write is dropped");
                     this.inner.lost.borrow_mut().insert(id);
@@ -327,9 +333,14 @@ impl LocalStore {
             let has_snapshot = snapshot.is_some();
             let rows: Vec<SealedRow> = snapshot
                 .into_iter()
-                .chain(deltas)
-                .map(|sealed| SealedRow {
-                    place: RowPlace::Document(document_id),
+                .map(|sealed| (sealed, DocumentRow::Snapshot))
+                .chain(
+                    deltas
+                        .into_iter()
+                        .map(|sealed| (sealed, DocumentRow::Delta)),
+                )
+                .map(|(sealed, row)| SealedRow {
+                    place: RowPlace::Document(document_id, row),
                     sealed,
                 })
                 .collect();
