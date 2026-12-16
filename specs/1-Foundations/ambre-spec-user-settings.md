@@ -165,8 +165,8 @@ A relay could point a client at another document of that user, whose log the use
 sealed kind refuses it, and no setting is written into a Prose document (`SETTINGS-030`). A device
 keeps the identifier it opened, and refuses an answer naming another (`SETTINGS-031`).
 
-**An empty document waits for the replay.** The Sync worker names the session before it fetches. So an empty document is claimed only once the replay is
-in (`SETTINGS-066`, audit `W429`).
+**An empty document waits for the replay.** The Sync worker names the session before it fetches.
+So an empty document is claimed only once the replay is in (`SETTINGS-066`, audit `W429`).
 
 **A refusal warns the user.** A relay that names another settings document tries to swap the
 settings of the user, which is a sign of attack. The client keeps its own, and an error toast says
