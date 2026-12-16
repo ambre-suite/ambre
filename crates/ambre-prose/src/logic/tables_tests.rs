@@ -1,7 +1,11 @@
 use super::*;
-use crate::logic::outcome::tree_id;
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::ProseCommand;
+use crate::message::{CellBorder, ProseEvent, VAlign};
+use ambre_core::crdt::CrdtName as _;
+use ambre_core::{Rgb, StepDirection};
+use loro::LoroValue;
 
 /// The first table at the root of the document.
 pub(crate) fn the_table(state: &ProseState) -> TreeID {
