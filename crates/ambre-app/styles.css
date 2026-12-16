@@ -291,6 +291,12 @@ body {
     white-space: nowrap;
 }
 
+/* The entry of the page the menu sits on, in the accent (`CHROME-611`). */
+.ambre-menu-item[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+}
+
 /* An entry whose command is still to build (`CHROME-305`). */
 .ambre-menu-item[aria-disabled="true"] {
     color: var(--text-faint);
@@ -7258,9 +7264,14 @@ body {
     position: relative;
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) 44px;
-    grid-template-areas: "tile name more" "tile line2 more";
+    /* Two flexible tracks take the room the tile and the More control add,
+       so the two lines stack with no gap and centre in the row
+       (`CHROME-608`). */
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas: "tile . more" "tile name more" "tile line2 more" "tile . more";
     column-gap: var(--space-5);
     align-items: center;
+    box-sizing: border-box;
     min-height: 60px;
     padding: var(--space-3) 0 var(--space-3) var(--space-2);
     border-bottom: 1px solid var(--border);
@@ -7400,6 +7411,14 @@ body {
     display: none;
 }
 
+/* On a phone, a field with no word takes no place on the second line, so
+   no separator ends it (`CHROME-607`). Only you, and an owner not named
+   yet, hold none there. A wider window shows the column. */
+.ambre-home-sharing:has(> .ambre-home-alone),
+.ambre-home-sharing:not(:has(> :not(:empty))) {
+    display: none;
+}
+
 .ambre-home-role {
     padding: 1px var(--space-3);
     border: 1px solid var(--border-strong);
@@ -7475,8 +7494,10 @@ body {
     background: transparent;
 }
 
-.ambre-home-delete,
-.ambre-home-leave {
+/* The entries that lose access, in the danger colour (`CHROME-612`). The
+   selector outweighs the inherited ink every button of the home takes. */
+.ambre-home-rowmenu .ambre-home-delete,
+.ambre-home-rowmenu .ambre-home-leave {
     color: var(--error);
 }
 
@@ -7835,6 +7856,18 @@ body {
         display: flex;
     }
 
+    /* A row that needs the network shows its note alone, first. */
+    .ambre-home-away .ambre-home-edited::before {
+        content: none;
+    }
+
+    /* The grab bar opens the sheet of a row and the New sheet
+       (`CHROME-613`). */
+    .ambre-home-rowmenu,
+    .ambre-home-sheet .ambre-dialog-body {
+        padding-top: 0;
+    }
+
     .ambre-home-phone,
     .ambre-home-kindlabel {
         display: inline;
@@ -7872,7 +7905,9 @@ body {
         display: inline;
     }
 
-    .ambre-home-away .ambre-home-sharing {
+    .ambre-home-away .ambre-home-sharing,
+    .ambre-home-sharing:has(> .ambre-home-alone),
+    .ambre-home-sharing:not(:has(> :not(:empty))) {
         display: flex;
     }
 
@@ -7893,6 +7928,7 @@ body {
     .ambre-home-cols,
     .ambre-home-row {
         grid-template-columns: 28px minmax(0, 1fr) 170px 96px var(--home-expiry, 0) 32px;
+        grid-template-rows: auto;
         grid-template-areas: "tile name sharing edited expiry more";
         column-gap: var(--space-6);
     }

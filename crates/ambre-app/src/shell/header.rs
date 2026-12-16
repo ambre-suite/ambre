@@ -77,7 +77,7 @@ pub(crate) fn HomedRows(
 /// [`listen_to_file_chords`] runs each one as its entry does (`CHROME-372`).
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
-const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
+pub(crate) const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
 /// The chord the mockup shows beside Settings (`CHROME-314`).
 pub(crate) use ambre_chrome::commands::shared::SETTINGS_CHORD;
 
