@@ -367,6 +367,7 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)),
         act,
         role,
         key: Some(k0.id()),
