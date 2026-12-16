@@ -1093,7 +1093,7 @@ selfhost-down:
 chart-check:
     python3 scripts/chart.py check
 
-# `SRV-309`, `CALL-141`: the chart on a local kind cluster, from the images that
+# `SRV-309`, `CALL-141`, `SRV-402`: the chart on a local kind cluster, from the images that
 # `just selfhost-up` built, then the browser tier through its web server on
 # port 443 of the host. The media of a call must reach the address of the node.
 # Between the two, two probe pods find each store and the relay refused
@@ -1121,6 +1121,7 @@ chart-test:
     python3 scripts/chart.py probe kubectl $kube
     python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
     python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
+    SELFHOST_ORIGIN=https://localhost cargo test -p ambre-belt -- --ignored --exact tls_front::tests::the_web_front_negotiates_the_hybrid_group
     node=$(kubectl $kube get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
     for t in prose::tests::the_self_hosted_stack_serves_two_members_one_document murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp; do sleep 61; BELT_CHROME_ARGS=--ignore-certificate-errors SELFHOST_ORIGIN=https://localhost SELFHOST_MEDIA_HOST="$node" cargo test -p ambre-belt -- --ignored --exact "$t"; done
     python3 scripts/chart.py link-key refuse kubectl $kube
@@ -1133,13 +1134,22 @@ chart-test:
 # stays on `just chart-test`. The released web image pins no link key: its pod
 # patches the fresh key of the test Secret into a copy of the client
 # (`SRV-365`). The recipe then reaches the relay through that web server, and
-# finds the key of the Secret in the served client.
-chart-test-release LIST REF SHA:
+# finds the key of the Secret in the served client. Before the install, it
+# audits the client files of the web image against MANIFEST, the manifest the
+# release published (`ZK-064`).
+chart-test-release LIST REF SHA MANIFEST:
     #!/usr/bin/env bash
     set -euo pipefail
     archives=target/release-images
     rm -rf "$archives"
     python3 scripts/image_provenance.py pull "{{LIST}}" --source-ref "{{REF}}" --source-digest "{{SHA}}" --archives "$archives"
+    # The client the web image serves is the client of the published manifest (`ZK-064`).
+    served=target/release-web
+    rm -rf "$served" && mkdir -p "$served"
+    web=$(docker create ambre-web:local)
+    docker cp "$web":/srv/ambre/. "$served"/
+    docker rm "$web" >/dev/null
+    python3 scripts/client_digest.py audit "$served" "{{MANIFEST}}"
     kube="--context kind-ambre-chart"
     kind delete cluster --name ambre-chart
     kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s

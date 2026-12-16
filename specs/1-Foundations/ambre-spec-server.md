@@ -79,11 +79,15 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-399` | `INV` | The web server of the chart MUST read a PROXY header from the load balancers that `web.proxyProtocol.allow` names alone. | this spec section 3; `SRV-285`; `SRV-361` | ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, renders the chart behind `PROXY_BLOCKS` and finds the listener on those blocks alone, finds no listener in the three renders that name none, and fails each render of `PROXY_REFUSALS` that succeeds. The `ProxyTest` tests of `scripts/test_chart.py` plant each fault | none | verified |
 | `SRV-400` | `INV` | An install MUST NOT pass a secret on the command line of a process. | README pillar "Security"; this spec section 3 | ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, fails a container of a render whose command or arguments name a secret the kubelet expands, and a service of the compose file whose command or entrypoint names a secret that compose writes in. The `SecretArgvTest` tests of `scripts/test_chart.py` plant each one | none | verified |
 | `SRV-401` | `INV` | A served check of an install MUST verify the certificate of the install, unless its caller names a stack under test. | this spec section 3, the link key of an install; `SRV-373`, `SRV-392` | ci-gate -- the `Served` tests of `scripts/test_link_key.py`, run by `just test-scripts` in the CI `lint` job, find a verifying context with no flag and none under `--insecure`. `scripts/store_origin.py served` and `scripts/chart.py link-key served` take the same flag, and the recipes of the CI `selfhost` job alone pass it | none | verified |
-| `SRV-354` | `INV` | A release MUST push, beside each image it publishes, a signed provenance attestation of the digest of that image. | this spec section 3; `SRV-308` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, reads each workflow of `.github/workflows/`. It refuses a job that pushes an image with no `actions/attest-build-provenance` step on the digest of that push, an attestation kept off the registry, an attestation action pinned by no commit, and a push outside `docker/build-push-action`. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
+| `SRV-402` | `INV` | The web front of an install MUST negotiate the hybrid group `X25519MLKEM768` with a client that offers it. | README pillar "Security"; this spec section 3, the front negotiates a hybrid key exchange; `ambre-spec-zero-knowledge.md`, `ZK-007` | `ambre_belt::tls_front::tests::the_web_front_negotiates_the_hybrid_group` -- through the web server on port 443 of the stack that `just chart-test` deploys on a kind cluster, in the CI `selfhost` job: a TLS 1.3 client that offers that group alone completes the handshake and reads it as the group negotiated; `ambre_belt::tls_front::tests::the_hybrid_group_agrees_with_a_server_of_the_same_layout` -- the client side of the group meets a server side of the same layout on one secret; `ambre_belt::tls_front::tests::a_server_share_of_another_length_is_refused` | none | verified |
+| `SRV-354` | `INV` | A release MUST push, beside each image it publishes, a signed provenance attestation of the digest of that image. | this spec section 3; `SRV-308` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, reads each workflow of `.github/workflows/`. It refuses a job that pushes an image with no `actions/attest-build-provenance` step on the digest of that push, an attestation kept off the registry, an attestation action pinned by no commit, and a push outside `docker/build-push-action`: `docker push`, a `buildx` push or registry output, `oras`, `crane` or `skopeo`. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-355` | `INV` | A job of a workflow that pushes no image MUST NOT hold the right to sign an attestation. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a workflow that grants `id-token` or `attestations` write to every job, a job that holds either and pushes no image, and a job that pushes an image without both. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-356` | `INV` | The chart test of a release MUST verify the provenance of each image by its digest, against the commit and the workflow of the release, before it pulls any image. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a release with no job that runs `just chart-test-release`, a chart pushed before that job, a step of it that loads an image, and a recipe that loads or pulls an image before `scripts/image_provenance.py pull`. The tests of `scripts/test_image_provenance.py` plant each one, and hold that one refusal pulls no image and that a tag with no digest fails before any call | none | verified |
 | `SRV-357` | `INV` | Each image a release publishes MUST pass `gh attestation verify` against the repository, the release workflow, the tag and the commit of that release. | this spec section 3; `SRV-354`; `SRV-356` | not built | unbuilt -- lands with the `The relay images carry their provenance` Story (`ambre-roadmap.md` MVP). The `chart-test` job of `.github/workflows/release.yml` runs the verification on a tag push alone, and no tag has run it yet | unimplemented |
 | `SRV-376` | `INV` | The chart test of a release MUST load each verified image into its cluster from an archive that `docker save` wrote for the one platform of the release. | this spec section 3; `SRV-356` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a recipe `chart-test-release` that loads an image by its name with `kind load docker-image`, that runs `pull` with no `--archives`, or that loads no archive with `kind load image-archive`. The `Archive` tests of `scripts/test_image_provenance.py` hold that `pull` pulls, tags and saves each image for `linux/amd64`, falls back to a plain save on an engine without that flag, and fails when both saves fail | none | verified |
+| `SRV-403` | `INV` | A release MUST push, beside the chart it publishes, a signed provenance attestation of the digest of that chart. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a job that pushes a chart with `helm push` from a step with no id, or with no attestation of the digest that step writes to its outputs, and a job that pushes one without both signing scopes. The `ChartAttestation` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
+| `SRV-404` | `INV` | A release MUST NOT publish from a commit that `main` does not hold. | this spec section 3; `SRV-308` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a release with no job that runs `git merge-base --is-ancestor` on the commit against `main`, and each job that waits for no such job. The `Publishing` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
+| `SRV-405` | `INV` | Each job of a release that writes the release or the registry MUST run under the environment `release`. | this spec section 3; `SRV-404` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a job of `release.yml` that holds `contents` or `packages` write outside that environment. The `Publishing` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 
 ### 1.2 A request is classified and limited
 
@@ -269,7 +273,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 172 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 176 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -668,6 +672,15 @@ names. The chart refuses a block that any caller could sit in.
 of its own. A served check verifies the certificate of the install, unless its caller names a
 stack under test (`SRV-401`, audit `W625`).
 
+**The front negotiates a hybrid key exchange** (`SRV-402`). TLS carries the access tokens and the
+metadata of `ZK-007`. A recording of it today must stay closed to a quantum computer tomorrow
+(audit `PQ-07`). Caddy offers `X25519MLKEM768` first by default, and current browsers offer it
+too. The rule stays best effort: a client that offers no hybrid group still connects.
+
+The chart test reads the group on one handshake. Its client offers the hybrid group alone, so a
+front that drops it fails the handshake. The ring provider of rustls carries no ML-KEM, so the belt
+takes the pure Rust `ml-kem` crate for that one test, beside `x25519-dalek`.
+
 **A rotated key reaches the browser at the next load.** A new key is a new patch and a restart.
 The file names stay those of the release, so a reader checks each file against the manifest by its
 name (`ZK-059`). The headers file of the build therefore serves the wasm of the Sync worker under
@@ -691,6 +704,16 @@ that pushes an image holds that token (`SRV-355`).
 release workflow, the tag and the commit. It pulls no image before every image passes (`SRV-356`),
 and the chart of the release waits for it. An operator runs the same check on `ambre-images.txt`
 with `scripts/image_provenance.py verify`.
+
+**The chart carries its provenance too** (`SRV-403`). An operator verifies each image, then
+installs the chart from the registry, so a chart replaced there would name other digests (audit
+`W619`). The chart job attests the digest that `helm push` reports, and the release lists it in
+`ambre-chart.txt`. An operator verifies that line with the images.
+
+**A release publishes a commit of `main` alone** (`SRV-404`). A tag on a commit no review saw would
+otherwise publish images whose attestation verifies (audit `W620`). The first job refuses a commit
+that `main` does not hold, and every other job waits for it. Each job that publishes runs under the
+environment `release`, whose reviewers the owners of the repository name (`SRV-405`).
 
 **The chart test loads an archive, never a name.** Under the containerd image store of Docker, a
 pulled image is the index of the registry. That index also names the provenance manifest of the

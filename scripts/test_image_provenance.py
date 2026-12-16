@@ -41,7 +41,11 @@ def attest_step(workflow: dict) -> dict:
 
 
 def faults(workflow: dict, justfile: str = JUSTFILE) -> list[str]:
-    return ip.check_workflow("release.yml", workflow) + ip.check_install(workflow, justfile)
+    return (
+        ip.check_workflow("release.yml", workflow)
+        + ip.check_install(workflow, justfile)
+        + ip.check_publishing(workflow)
+    )
 
 
 class Recorder:
@@ -97,6 +101,77 @@ class Attestation(unittest.TestCase):
         self.assertTrue(any("has no id" in f for f in faults(w)))
 
 
+class OtherPushes(unittest.TestCase):
+    """`SRV-354`, audit `W619`: each other way to push an image fails."""
+
+    def test_each_push_outside_build_push_action_fails(self) -> None:
+        for run in (
+            "docker buildx build --push -t ghcr.io/x/y .",
+            "docker buildx build --output type=registry .",
+            "oras push ghcr.io/x/y:z file",
+            "crane copy a b",
+            "skopeo copy docker://a docker://b",
+        ):
+            with self.subTest(run=run):
+                w = release()
+                w["jobs"]["chart-test"]["steps"].append({"run": run})
+                self.assertTrue(any("outside docker/build-push-action" in f for f in faults(w)))
+
+
+class ChartAttestation(unittest.TestCase):
+    """`SRV-403`, audit `W619`: the chart of a release carries its provenance."""
+
+    def chart_attest(self, w: dict) -> dict:
+        return next(s for s in w["jobs"]["chart"]["steps"] if ip.uses(s).startswith(ip.ATTEST))
+
+    def test_a_chart_pushed_with_no_attestation_fails(self) -> None:
+        w = release()
+        w["jobs"]["chart"]["steps"].remove(self.chart_attest(w))
+        self.assertTrue(any("job chart: the image of step chart is pushed with no attestation" in f for f in faults(w)))
+
+    def test_a_chart_pushed_from_a_step_with_no_id_fails(self) -> None:
+        w = release()
+        push = next(s for s in w["jobs"]["chart"]["steps"] if ip.CHART_PUSH in str(s.get("run", "")))
+        del push["id"]
+        self.assertTrue(any("has no id" in f for f in faults(w)))
+
+
+class Publishing(unittest.TestCase):
+    """`SRV-404`, `SRV-405`, audit `W620`: a release publishes a commit of `main`, under its environment."""
+
+    def test_a_release_with_no_ancestry_check_fails(self) -> None:
+        w = release()
+        del w["jobs"]["ancestry"]
+        self.assertTrue(any("does not hold" in f for f in faults(w)))
+
+    def test_a_job_that_runs_before_the_ancestry_check_fails(self) -> None:
+        w = release()
+        w["jobs"]["images"]["needs"] = []
+        self.assertTrue(any("job images: runs before the ancestry" in f for f in faults(w)))
+
+    def test_a_publishing_job_outside_the_environment_fails(self) -> None:
+        for job in ("client-digest", "images", "chart"):
+            with self.subTest(job=job):
+                w = release()
+                del w["jobs"][job]["environment"]
+                self.assertTrue(any(f"job {job}: publishes outside" in f for f in faults(w)))
+
+
+class ClientAudit(unittest.TestCase):
+    """`ZK-064`, audit `W610`: the chart test audits the client of the web image first."""
+
+    def test_a_recipe_with_no_audit_fails(self) -> None:
+        justfile = "\n".join(line for line in JUSTFILE.splitlines() if ip.AUDIT not in line)
+        self.assertTrue(any("before" in f and ip.AUDIT in f for f in faults(release(), justfile)))
+
+    def test_a_job_that_fetches_no_manifest_fails(self) -> None:
+        w = release()
+        w["jobs"]["chart-test"]["steps"] = [
+            s for s in w["jobs"]["chart-test"]["steps"] if ip.MANIFEST_FETCH not in str(s.get("run", ""))
+        ]
+        self.assertTrue(any("fetches no published manifest" in f for f in faults(w)))
+
+
 class SigningToken(unittest.TestCase):
     def test_a_pushing_job_with_no_signing_token_fails(self) -> None:
         w = release()
@@ -105,8 +180,8 @@ class SigningToken(unittest.TestCase):
 
     def test_a_job_that_pushes_no_image_and_signs_fails(self) -> None:
         w = release()
-        w["jobs"]["chart"]["permissions"]["id-token"] = "write"
-        self.assertTrue(any("job chart: the job pushes no image and holds id-token" in f for f in faults(w)))
+        w["jobs"]["chart-test"]["permissions"]["id-token"] = "write"
+        self.assertTrue(any("job chart-test: the job pushes no image and holds id-token" in f for f in faults(w)))
 
     def test_a_signing_grant_to_every_job_fails(self) -> None:
         w = release()

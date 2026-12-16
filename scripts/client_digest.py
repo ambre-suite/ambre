@@ -40,6 +40,13 @@ Commands, from the repository root:
 * `python3 scripts/client_digest.py reproduce [--rev REV] [--keep]` builds
   twice, compares, and writes the manifest and the digest into
   `target/client-digest/`. `just reproducible` runs it.
+* `python3 scripts/client_digest.py audit DIR MANIFEST` checks a copy of the
+  files a deployment serves against the published manifest, in one command
+  (`ZK-063`). It zeroes the link key slot of a copy, decodes each `.br` copy
+  against the file beside it, the patched one included, and fails on each
+  file that differs, that is missing or that the manifest does not name. A
+  browser asks the brotli encoding, so a `.br` copy that the audit skips would
+  serve another client to every user (audit `W609`).
 """
 
 from __future__ import annotations
@@ -129,6 +136,31 @@ def manifest(dist: Path, decode: Callable[[Path], bytes] = brotli_decode) -> str
     if not lines:
         raise DigestError(f"{dist} holds no file")
     return "".join(lines)
+
+
+def audit(served: Path, published: str, decode: Callable[[Path], bytes] = brotli_decode) -> list[str]:
+    """Each fault of the files `served` against the manifest `published` (`ZK-063`)."""
+    with tempfile.TemporaryDirectory(prefix="ambre-audit-") as scratch:
+        copy = Path(scratch) / "served"
+        shutil.copytree(served, copy, symlinks=False)
+        try:
+            path, at = link_key.find_slot(copy)
+        except link_key.SlotError as err:
+            return [str(err)]
+        data = path.read_bytes()
+        faults: list[str] = []
+        br = Path(f"{path}{BROTLI_SUFFIX}")
+        if br.exists():
+            # The copy a browser fetches holds the key of the install too.
+            if decode(br) != data:
+                faults.append(f"{br.relative_to(copy).as_posix()} does not decode to the file beside it")
+            br.unlink()
+        path.write_bytes(data[:at] + bytes(link_key.KEY_LEN) + data[at + link_key.KEY_LEN :])
+        try:
+            ours = manifest(copy, decode)
+        except DigestError as err:
+            return [*faults, str(err)]
+    return faults + [f"differs from the manifest: {name}" for name in differences(published, ours)]
 
 
 def client_digest(text: str) -> str:
@@ -274,6 +306,9 @@ def main(argv: list[str] | None = None) -> int:
     four = commands.add_parser("reproduce", help="build one commit twice and compare")
     four.add_argument("--rev", default="HEAD")
     four.add_argument("--keep", action="store_true", help="keep the two build trees")
+    five = commands.add_parser("audit", help="check the files a deployment serves against a manifest")
+    five.add_argument("dir", type=Path)
+    five.add_argument("manifest", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "manifest":
@@ -288,6 +323,13 @@ def main(argv: list[str] | None = None) -> int:
             for path in changed:
                 print(f"differs: {path}")
             return 1 if changed else 0
+        elif args.command == "audit":
+            faults = audit(args.dir, args.manifest.read_text(encoding="utf-8"))
+            for fault in faults:
+                print(f"client_digest: {fault}", file=sys.stderr)
+            if faults:
+                return 1
+            print(f"client_digest: {args.dir} serves the client of the manifest")
         else:
             return reproduce(args.rev, args.keep)
     except DigestError as err:
