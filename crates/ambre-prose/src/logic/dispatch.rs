@@ -343,6 +343,11 @@ impl ProseState {
                 focus,
                 kind,
             } => self.set_selection_kind(anchor, focus, kind),
+            ProseCommand::SetSelectionStyle {
+                anchor,
+                focus,
+                style,
+            } => self.set_selection_style(anchor, focus, &style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,

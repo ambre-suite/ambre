@@ -952,6 +952,55 @@ mod word {
         }
     }
 
+    /// `PROSE-IO-113`: an import refused after it wrote the styles and the
+    /// defaults of the file takes both back. The store holds no style, and
+    /// the defaults read as before.
+    #[test]
+    fn a_refused_import_takes_its_styles_and_defaults_back() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(15.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        let reviewed = reviewed_model();
+        model.body.extend(reviewed.body);
+        model.comments = reviewed.comments;
+        let mut state = signed_in();
+        let before = document::read_defaults(&state.doc, &state.roots);
+        crate::logic::sliced::fault::arm_after_threads();
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Import(ProseImport {
+                format: ImportFormat::Word,
+                data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(
+                    ambre_docx::write(&model)
+                        .expect("the model writes")
+                        .into_bytes(),
+                ),
+                now: IMPORTED_AT,
+                zone: crate::message::TimeZone::UTC,
+            }),
+        ));
+        let mut events = outcome.display;
+        while state.has_pending_work() {
+            events.extend(state.resume_in_place().display);
+        }
+        assert!(events.iter().any(|e| matches!(
+            e,
+            ProseEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                direction: Direction::Import,
+                ..
+            }))
+        )));
+        assert!(
+            crate::logic::document::sheet::read_sheet(&state.doc, &state.roots).is_empty(),
+            "no style stays"
+        );
+        let after = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(after.font_family, before.font_family);
+        assert_eq!(after.font_size, before.font_size);
+    }
+
     /// `PROSE-IO-134`: a Word export writes the styles the document holds,
     /// and the file imported again lands the same styles and the same names.
     #[test]

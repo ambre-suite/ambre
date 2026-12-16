@@ -346,11 +346,12 @@ impl Reader<'_> {
                     runs: self.runs(piece, &mut images),
                 },
                 ParagraphRole::Body | ParagraphRole::Title | ParagraphRole::Quote => {
-                    // A named style of the file carries its look and its
-                    // alignment: only an alignment of the paragraph's own is
-                    // a look the form flags.
+                    // A named style of the file carries its alignment: only
+                    // an alignment of the paragraph's own is a look the form
+                    // flags. A title and a quote stay flagged, as a format
+                    // with no named style reads them.
                     let named = paragraph.style.is_some();
-                    let plain = (paragraph.role == ParagraphRole::Body || named)
+                    let plain = paragraph.role == ParagraphRole::Body
                         && (matches!(paragraph.align, None | Some(Alignment::Start))
                             || (named && paragraph.align == self.style_align(paragraph)));
                     IrBlock::Paragraph {
