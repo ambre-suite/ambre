@@ -1016,7 +1016,7 @@ fn the_frames_outside_the_versioned_layout_keep_their_bytes() {
             // (`SYNC-204`), and no stored link of version 1 counts.
             ("key link", "adb8ebdc49084e76c0772f81c413eaad".to_owned()),
             // Version 4 of the entry signs the digest of the member's keys
-            // (`SYNC-366`). Version 3 signed the cap of a revoke (`SYNC-300`),
+            // (`SYNC-369`). Version 3 signed the cap of a revoke (`SYNC-300`),
             // and version 2 the member's exchange key (`SYNC-197`). No stored entry of an older version verifies.
             ("entry", "2732efeb4cec7a3ee4e7d982c4a61907".to_owned()),
             (

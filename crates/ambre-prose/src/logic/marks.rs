@@ -143,6 +143,7 @@ impl ProseState {
                 .map(document::StoredLevel::clamped),
         };
         let defaults = document::read_defaults(&self.doc, &self.roots);
+        let named = document::sheet::style_of_block(&tree, &tree_id(*id));
         let Some(LoroValue::List(runs)) = self.marks_of(id) else {
             return Vec::new();
         };
@@ -156,7 +157,15 @@ impl ProseState {
                 };
                 Some((
                     text.to_string(),
-                    resolve(&marks_of_run(run), context, &defaults),
+                    resolve(
+                        &document::sheet::styled_marks(
+                            &marks_of_run(run),
+                            named.as_ref(),
+                            &defaults.styles,
+                        ),
+                        context,
+                        &defaults,
+                    ),
                 ))
             })
             .collect()

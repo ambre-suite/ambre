@@ -60,7 +60,7 @@ impl FixedRole for MlDsaPublicKey {
 /// The role of the digest of the three exchange keys of an account: its X25519
 /// key, its X-Wing key and its ML-DSA-65 key. A signed membership entry names
 /// a member's keys by it, so the log binds every key a wrap goes to
-/// (`SYNC-366`). `FixedBytes<MemberKeysDigest>`.
+/// (`SYNC-369`). `FixedBytes<MemberKeysDigest>`.
 pub enum MemberKeysDigest {}
 
 impl FixedRole for MemberKeysDigest {

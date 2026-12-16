@@ -73,7 +73,7 @@ pub(crate) fn own_exchange_key(secret: &StaticSecret) -> FixedBytes<ambre_core::
 }
 
 /// The digest of the exchange key and of the two post-quantum keys
-/// `master_seed` derives, which an entry about this user signs (`SYNC-366`).
+/// `master_seed` derives, which an entry about this user signs (`SYNC-369`).
 pub(crate) fn own_member_keys(
     master_seed: &ambre_crypto::MasterSeed,
     exchange_key: &StaticSecret,
@@ -87,7 +87,7 @@ pub(crate) fn own_member_keys(
 
 /// The digest a test names for the account of the exchange key `exchange`.
 /// Its post-quantum keys are filled with the first byte of `exchange`, as
-/// the relay's test accounts register them (`SYNC-366`).
+/// the relay's test accounts register them (`SYNC-369`).
 #[cfg(test)]
 pub(crate) fn test_member_keys(
     exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
@@ -126,7 +126,7 @@ pub(crate) struct Author {
     pub user_id: Id<User>,
     pub signing_key: SigningKey,
     /// The digest of the author's own keys, which an entry about the author
-    /// signs (`SYNC-366`).
+    /// signs (`SYNC-369`).
     pub member_keys: FixedBytes<ambre_core::MemberKeysDigest>,
 }
 

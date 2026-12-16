@@ -250,7 +250,7 @@ impl Version<Protocol> {
     pub const V6: Self = Self::at(6);
 
     /// Version 7 - a membership entry signs the digest of the member's
-    /// post-quantum keys beside their exchange key (`SYNC-366`).
+    /// post-quantum keys beside their exchange key (`SYNC-369`).
     pub const V7: Self = Self::at(7);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds

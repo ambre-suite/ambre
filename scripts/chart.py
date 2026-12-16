@@ -133,6 +133,8 @@ EXTERNAL = [
 # chart must refuse to render (`SRV-392`).
 STORE_REFUSALS = (
     [*BASE, "--set", "storeDomain=ambre.example.org"],
+    [*BASE, "--set", "storeDomain=ambre.example.org:443"],
+    [*BASE, "--set", "storeDomain=192.168.1.10:443"],
     [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org/s3"],
     [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org:443/s3"],
 )
@@ -141,6 +143,10 @@ STORE_REFUSALS = (
 # chart must refuse: any caller there could forge its address (`SRV-399`).
 PROXY_BLOCKS = ["10.0.0.0/16", "2001:db8::/48"]
 PROXY_REFUSALS = (["0.0.0.0/0"], ["::/0"], ["10.0.0.0/7"], ["fc00::/31"], ["10.0.0.0"])
+# A store on a port of a LAN with no DNS (`SRV-392`): the web pod listens on
+# that port, and its Service and its policy open it.
+LAN_STORE_PORT = 8444
+LAN_STORE = [*BASE, "--set", f"storeDomain=192.168.1.10:{LAN_STORE_PORT}"]
 
 # A peer or a port a rule leaves out: every one.
 ANYWHERE = "anywhere"
@@ -473,6 +479,11 @@ def compose_argv_faults(compose: dict) -> list[str]:
     return faults
 
 
+def objects_with_pod(objects: list[dict]) -> list[dict]:
+    """The objects of one render that run a pod."""
+    return [o for o in objects if pod_of(o) is not None]
+
+
 def caddyfile_of(objects: list[dict]) -> str:
     """The Caddyfile of the web server of one render, or an empty text."""
     found = [o["data"]["Caddyfile"] for o in objects if o.get("kind") == "ConfigMap" and "Caddyfile" in o.get("data", {})]
@@ -510,8 +521,8 @@ def check_store_site(objects: list[dict]) -> list[str]:
     redirects = [a for addresses, _ in store_origin.sites(caddy[0]) for a in addresses if not store_origin.secure(a)]
     page = redirects[0].removeprefix("http://") if redirects else ""
     in_cluster = any(component(o) == "garage" for o in objects if pod_of(o) is not None)
-    faults = store_origin.check_caddyfile(caddy[0], page, public.hostname if in_cluster else None)
-    if public.hostname == page:
+    faults = store_origin.check_caddyfile(caddy[0], page, public.netloc if in_cluster else None)
+    if public.netloc in (page, f"{page}:443"):
         faults.append(f"the relay presigns links under the name of the page, {page}")
     return faults
 
@@ -633,6 +644,12 @@ def check(release: bool) -> int:
     for blocks in PROXY_REFUSALS:
         if rendered(*BASE, "--set-json", "web.proxyProtocol.allow=" + json.dumps(blocks)):
             faults.append(f"the chart renders under web.proxyProtocol.allow={json.dumps(blocks)}")
+    lan = render(*LAN_STORE)
+    faults += [f"a store on a LAN port: {f}" for f in check_store_site(lan)]
+    lan_present = {component(o) for o in objects_with_pod(lan)}
+    lan_table = flows_table(lan_present, acme=True, external=False, nodes=NODE_CIDRS)
+    lan_table.add(("web", "ingress", ANYWHERE, f"TCP/{LAN_STORE_PORT}"))
+    faults += [f"a store on a LAN port: {f}" for f in check_network(lan, lan_table)]
     for values in STORE_REFUSALS:
         if rendered(*values):
             faults.append(f"the chart renders the store under the name of the page: {values[-1]}")

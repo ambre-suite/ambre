@@ -1536,7 +1536,6 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | held_elsewhere() | ret | bool	generic	state flag/predicate: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.elsewhere | field | &'a dyn Fn(Id<Message>,&ContainerID)->bool	generic	a predicate the caller passes: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
@@ -3610,6 +3609,9 @@ ambre-canvas | src/render/atlas.rs | crate::render::atlas | glyph_slot(normalize
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | rasterize(normalized_coords) | param | &[swash::NormalizedCoord]	foreign-api	the normalized variation coordinate of swash, an alias of i16 the scaler takes
 ambre-canvas | src/render/mipmap.rs | crate::render::mipmap | sampler() | ret | wgpu::SamplerDescriptor<'static>	foreign-api	the sampler descriptor of wgpu, whose label is the Option<&str> wgpu takes
 ambre-canvas | src/render/surface.rs | crate::render::surface | screen_vertex(p) | param | lyon_path::math::Point	foreign-api	the point of lyon, an alias of Point2D<f32> the tessellator hands out
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_ELEMENTS | const | usize	math	the element count of a kurbo path, which BezPath::elements reads as a slice length
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_EXTENT | const | f64	math	a side of a screen box in kurbo coordinates, which Rect holds as f64
+ambre-canvas | src/render/surface.rs | crate::render::surface | drawable() | ret | bool	generic	predicate result: whether the tessellator may flatten a path
 ambre-canvas | src/theme.rs | crate::theme | ThemeControl.v | field | Arc<AtomicU8>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.defined | field | Vec<(String,String)>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.read | field | BTreeSet<String>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
@@ -3840,10 +3842,15 @@ ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Defau
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <LineHeightKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <MetaKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <NodeKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <StyleKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <PageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <RegionKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLE_DEPTH | const | usize	math	the bound of a walk up the parents of a style, a count of styles (PROSE-FEAT-365)
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::code() | ret | u8	newtype-inner	closed-set enum codec
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.structural | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZone as TryFrom<String>>::try_from(name) | param | String	newtype-inner	the decoded IANA name of a time zone, checked by TimeZone::named
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw | assoc | String	newtype-inner	the refused zone name, whose length alone the refusal prints
@@ -5428,8 +5435,6 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(tex
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
-ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | IPV6_SUBSCRIBER | const | u128	math	the /64 mask an anonymous IPv6 address is bucketed under (SRV-406)
-ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
 ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
@@ -5462,8 +5467,6 @@ ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
 ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
-ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata() | ret | Vec<u8>	generic	generic byte/text API or codec
-ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata(bytes) | param | &[u8]	generic	generic byte/text API or codec
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
@@ -5500,3 +5503,14 @@ ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Co
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::is_padded() | ret | bool	generic	predicate: whether a length and a padding follow the version byte
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
+ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
+ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed

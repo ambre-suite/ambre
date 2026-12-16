@@ -1012,7 +1012,7 @@ proverif model="":
 # statically, which the address sanitizer refuses when `build-std` rebuilds
 # `core`.
 fuzz seconds="60":
-    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import word excel opendocument powerpoint; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 || exit 1; done
+    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import word excel opendocument powerpoint peer_state; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 -timeout=10 || exit 1; done
 
 # The Docker daemon, started when it is down (`scripts/docker_up.py`), then the
 # backing services. The one entry point of a cloud session, where the daemon is
@@ -1057,7 +1057,8 @@ selfhost := 'docker compose -f deploy/compose/compose.yml --env-file target/self
 # Build and start the self-hosted stack under test, then wait for its page and its relay.
 # The served client must hold the link key of the `.env` in its slot (`SRV-369`),
 # and the store must answer under `store.localhost` alone (`SRV-392`). TURN must
-# refuse each private peer and grant the media address of the SFU (`SRV-396`).
+# refuse each private peer and grant the media address of the SFU (`SRV-396`), and
+# the front must hand a TLS hello that names no server to the page (`SRV-416`).
 # Each run drops the stack left by an earlier one with its volumes, then writes
 # fresh secrets: CI restores `target/` from its cache, and an `.env` kept from an
 # older `setup.sh` lacks the secrets added since.
@@ -1071,6 +1072,7 @@ selfhost-up:
     THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost --insecure
     python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
     python3 scripts/host_reach.py probe 127.0.0.1:3478 "$(sed -n 's/^TURN_SECRET=//p' target/selfhost/.env)" 127.0.0.1
+    python3 scripts/host_reach.py front 127.0.0.1:443
 
 # Every browser reaches the stack from the loopback, and the relay admits 10 sockets a
 # minute from one address. So each test runs alone, a minute after the one before it.

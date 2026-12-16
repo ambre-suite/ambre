@@ -1625,7 +1625,7 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
 /// member. Owner Alice revokes Bob. Each entry below adds Bob again under
 /// another pair. These are four owner's re-invites, an editor's re-invite
 /// and a self-join the rule admits. One re-invite keeps the pair under
-/// another digest of keys (`SYNC-366`).
+/// another digest of keys (`SYNC-369`).
 ///
 /// Each one stops the walk, and Bob stays revoked. An owner's re-invite
 /// under the pair the log last bound lands.
@@ -1664,7 +1664,7 @@ fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
     };
     joined.push(sign(forged, next, bob.id, &mallory.key).unwrap());
     // Bob's pair under the digest of keys of Mallory's: a wrap would go to
-    // an X-Wing key Bob does not hold (`SYNC-366`).
+    // an X-Wing key Bob does not hold (`SYNC-369`).
     let mut other_keys = base.clone();
     let mut swapped = draft(&bob, MembershipAct::Invite, Role::Editor);
     swapped.member_keys = crate::sharing::test_member_keys(&mallory.exchange());

@@ -67,7 +67,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
 .mark.big{width:36px;height:36px;border-radius:10px}.mark.big::after{inset:9px;border-width:3px}
 .kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
-.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#c9a227;flex:none}
+/* the initials take the ink the app picks for the identity colour, black or white by the higher contrast: black on this gold */
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#000;background:#c9a227;flex:none}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
 .btn.primary .spin{border-color:color-mix(in srgb,var(--accent-ink) 35%,transparent);border-top-color:var(--accent-ink)}
 .spin.big{width:22px;height:22px;border-width:3px}
@@ -88,6 +89,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .notice.off{border-left-color:var(--faint)}
 .notice svg.i{margin-top:2px;color:var(--muted)}
 .notice b{font-weight:600}
+/* the error toast of a refused passphrase, as the app stacks it on the bottom right; hidden from a screen reader, since the alert line of the face is the one announcement */
+.toast{position:absolute;right:16px;bottom:16px;z-index:9;min-width:200px;max-width:min(360px,calc(100% - 32px));padding:10px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--danger);border-radius:8px;box-shadow:var(--shadow);font-size:14px}
 
 /* ---------- the panel: one column, the same on both screens ---------- */
 .face{display:grid;gap:14px;width:100%}
@@ -374,8 +377,8 @@ function setupFace(){
   return `<div class="face">${brand()}${who()}${step(1)}
     <h1>Choose your passphrase</h1>
     <p class="lede">It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in.</p>
-    ${field("pp1","Passphrase",{auto:"new-password",val:weak?"password123":off?OFFER:"",bad:weak,show:off})}
-    ${field("pp2","Passphrase again",{auto:"new-password",val:weak?"password123":off?OFFER:"",show:off})}
+    ${field("pp1","Passphrase",{auto:"new-password",val:off?OFFER:"",bad:weak,show:off})}
+    ${field("pp2","Passphrase again",{auto:"new-password",val:off?OFFER:"",show:off})}
     ${offerLink()}
     <p class="hint">Four or more random words resist a guess. Ambre checks the strength on this device when you continue.</p>
     ${alertLine(weak?MSG.weak:"")}
@@ -443,6 +446,9 @@ function underHome(){
     <p style="margin:8px 0 0;color:var(--muted);font-size:13px">No document yet.</p></div></div></div>`;
 }
 const isWords=()=>S.state.startsWith("words");
+/* a passphrase the Sync worker refuses, wrong or weak, raises an error toast in the words of the refusal (CHROME-136) */
+const TOAST={"setup-weak":MSG.weak,"unlock-wrong":MSG.bad};
+const toast=()=>TOAST[S.state]?`<div class="toast" aria-hidden="true">${TOAST[S.state]}</div>`:"";
 const wordsFace=()=>S.state==="words"?wordsPanel():checkPanel();
 /* the language picker: the foot of each panel before the home; a first visit takes the browser language */
 const NOLANG=["boot","returning"];
@@ -452,7 +458,7 @@ function desktop(){
   const wide=S.state==="recover"||S.state==="recover-bad";
   return `<div class="mock" id="mock"><div class="mtop"></div>
     <main class="mmid">${S.state==="boot"?face():`<div class="card${wide?" wide":""}">${face()}</div>`}</main>
-    <footer class="mfoot">${NOLANG.includes(S.state)?"":lang()}</footer></div>`;
+    <footer class="mfoot">${NOLANG.includes(S.state)?"":lang()}</footer>${toast()}</div>`;
 }
 function phone(){
   const os=`<div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>`;
@@ -460,7 +466,7 @@ function phone(){
   const centred=S.state==="boot"||S.state==="returning";
   return `<div class="phone-frame" id="mock">${os}<main class="pgate">
     ${centred?`<div class="pmid">${face()}</div>`:face()}
-    ${centred?"":`<span class="grow"></span><div class="pfoot">${lang()}</div>`}</main></div>`;
+    ${centred?"":`<span class="grow"></span><div class="pfoot">${lang()}</div>`}</main>${toast()}</div>`;
 }
 
 /* ---------- the note of each state: the reason for what it shows ---------- */
@@ -474,13 +480,13 @@ const NOTES={
   offline:"<b>Relay unreachable.</b> The renewal at boot failed for another reason than a refusal: the network or the relay is down. The device keeps its session and tries again after a delay (<code>SRV-331</code>). The screen says so, counts down to the next try and offers Try now. It offers no sign-in button: the session is not lost, and a new sign-in needs the same relay.",
   setup:"<b>First passphrase.</b> The first sign-in of an account ends here. The account comes from the provider, which named the person, so the face shows that name and that address, and asks for neither (<code>CHROME-144</code>). The address sits in a read-only field marked as the user name, beside a passphrase field marked as a new password, so a password manager files the passphrase under this account. The field sends nothing: the setup carries the passphrase alone. Not you? Sign out is the way out of a wrong account (<code>CHROME-142</code>). The step line says that a second step follows, so the recovery words do not come as a surprise. Each field has a visible label and a Show control, which reveals the text in the field and copies it nowhere. The field is read once, at Continue (<code>CHROME-100</code>): no strength meter runs as the person types, because the estimator lives in the Sync worker.",
   "setup-offer":"<b>Suggested words.</b> Suggest six words asks the Sync worker for a passphrase (<code>CHROME-594</code>). The worker draws six words of the BIP39 English list from the random source of the device, and draws again until the strength floor admits them (<code>ZK-062</code>). The page holds no list and draws nothing. The words fill both fields and show, so the person reads them before Continue: nobody can reset a passphrase. Typing over them still works, and another press draws again. The offer is one press away, never in the fields from the start: a passphrase the person never read would pass one Enter. The recovery form and the passphrase change carry the same link under their two new fields.",
-  "setup-weak":"<b>Weak passphrase.</b> The Sync worker refused the passphrase under the strength floor, and its words name the reason and the way out (<code>ZK-036</code>, <code>CHROME-131</code>). The line sits under the fields, in the danger colour, and each field names it as its description, so a screen reader reads it from the field too. Both fields are empty again and the focus returns to the first one.",
+  "setup-weak":"<b>Weak passphrase.</b> The Sync worker refused the passphrase under the strength floor, and its words name the reason and the way out (<code>ZK-036</code>, <code>CHROME-131</code>). The line sits under the fields, in the danger colour, and each field names it as its description, so a screen reader reads it from the field too. Both fields are empty again and the focus returns to the first one (<code>CHROME-559</code>). The refusal also raises the error toast of <code>CHROME-136</code>, in the same words; a screen reader does not announce it, since the line of the face is the one announcement.",
   words:"<b>Recovery words.</b> Step 2 of 2. The words show once, in the shared modal over the list of the new account (<code>CHROME-099</code>, <code>CHROME-137</code>). Each word carries its number, because the order is part of the secret. Print prints the words alone: paper is offline. No Copy and no Download: a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Continue leads to a check of two words; Escape and the backdrop close nothing.",
   "words-check":"<b>Check two words.</b> The face asks for two places drawn at random among the 24, here 7 and 19, and hides the list, so the person reads them from the copy they made. Done checks both at the press, on the device, against the words the face holds: no field is read before its submission. Only a match closes the modal (<code>CHROME-137</code>). Back to the words shows the list again. The check replaces the tick, which proved nothing.",
   "words-bad":"<b>Check refused.</b> One word does not match its place. The line names the place, never the word, since a screen reader speaks the line aloud. The field marks itself invalid and takes the focus. The modal stays, and Back to the words shows the list to correct the copy on paper.",
   unlock:"<b>Unlock.</b> A new device, or a device after a sign-out: the account holds its keys, so the passphrase opens them (<code>CHROME-097</code>). A reload of a device that keeps its session does not come here. The face names the account and offers the sign-out, as the setup does. The address is the read-only user name field, and the passphrase field is marked as the current password, so a password manager fills the right entry. The recovery link sits under the action, worded as the question a person asks.",
   "unlock-busy":"<b>Unlocking.</b> The key derivation takes about one second on a laptop and up to two on a phone, by design (<code>ambre-spec-budgets.md</code>). The button names the wait and takes no second press; the field turns read-only. One line, read once to a screen reader, says why it is slow, so the wait reads as a guarantee and not as a fault.",
-  "unlock-wrong":"<b>Wrong passphrase.</b> The refusal of the Sync worker reads under the field, and names the passphrase alone: a corrupt account has a refusal of its own. The field marks itself invalid. The focus returns to the empty field for another try. Caps Lock is on, so the field says so: the line reads the state of the key, never the text. A refusal also raises the error toast of <code>CHROME-136</code>, which this page does not draw.",
+  "unlock-wrong":"<b>Wrong passphrase.</b> The refusal of the Sync worker reads under the field, and names the passphrase alone: a corrupt account has a refusal of its own. The field marks itself invalid. The focus returns to the empty field for another try. Caps Lock is on, so the field says so: the line reads the state of the key, never the text. A refusal also raises the error toast of <code>CHROME-136</code>, in the same words; a screen reader does not announce it, since the line of the face is the one announcement.",
   recover:"<b>Recovery.</b> Opened from the unlock face, it covers the gate (<code>CHROME-133</code>). One field takes the 24 words, so a paste works and the keyboard crosses one Tab stop, not 24. The words leave with the submission and nothing reads them before, as the passphrase. The lede answers the fear first: the documents stay. Cancel returns to the unlock face.",
   "recover-bad":"<b>Recovery refused.</b> The Sync worker refused the words before it derived any key (<code>ZK-043</code>), and the refusal reads on the form, not on the hidden gate (<code>CHROME-130</code>, <code>CHROME-134</code>). The refusal names the place of the unknown word, and the field marks that word: the check runs on the device, and the relay never sees a word. The line names the place, never the word, since a screen reader speaks it. The words stay in their field, so the person corrects one word and does not type 24 again. The focus returns to that field. The passphrase fields are empty again (<code>CHROME-129</code>)."
 };
@@ -501,6 +507,9 @@ function render(){
   const signinLike=["signin","leaving","returning","refused","expired"].includes(S.state);
   const prov=S.prov!=="google"&&signinLike?`<p>${PROV_NOTES[S.prov]}</p>`:"";
   document.getElementById("note").innerHTML=`<p>${NOTES[S.state]}</p>${prov}`;
+  /* after a refusal the focus moves to the field the refusal names (CHROME-559) */
+  const refused=stage.querySelector('[aria-invalid="true"]');
+  if(refused)refused.focus({preventScroll:true});
 }
 function seg(id,key){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;if(key==="state")enter();render();});}
 seg("seg-state","state");seg("seg-dev","dev");seg("seg-theme","theme");seg("seg-prov","prov");

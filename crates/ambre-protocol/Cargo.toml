@@ -13,7 +13,7 @@ postcard = { workspace = true }
 hex = { workspace = true }
 thiserror = { workspace = true }
 # The digest of the three exchange keys a membership entry names
-# (`member_keys_digest`, `SYNC-366`). A hash with no key: the relay computes it
+# (`member_keys_digest`, `SYNC-369`). A hash with no key: the relay computes it
 # too, to check an invite against the keys its account registered.
 sha2 = { workspace = true }
 

@@ -478,6 +478,10 @@ pub struct SettingsSession {
     copy: Step,
     /// Whether the relay served its whole replay, so `held` is worth reading.
     replay: Step,
+    /// The session identity of a document that held nothing when it
+    /// arrived. It is adopted once the replay is in: only then does an empty
+    /// document read as one this user claims (`SETTINGS-066`).
+    claim: Option<(PeerId, PeerEntry)>,
     /// The socket as the Sync worker last reported it.
     link: LinkState,
 }
@@ -495,6 +499,7 @@ impl SettingsSession {
             earlier: Vec::new(),
             copy: Step::Awaited,
             replay: Step::Awaited,
+            claim: None,
             link: LinkState::Connected,
         }
     }
@@ -537,6 +542,13 @@ impl SettingsSession {
     /// The session identity arrived: an empty document a first unlock just
     /// claimed takes its marker, then the waiting changes land.
     pub fn identified(&mut self, peer: PeerId, entry: &PeerEntry, now: Option<Instant<PageLoad>>) {
+        // The Sync worker names the session before it fetches. A document
+        // that holds nothing yet may be one the relay named falsely, so the
+        // marker waits for the replay (`SETTINGS-066`, audit `W429`).
+        if self.doc.kind() == SettingsKind::Empty && self.replay == Step::Awaited {
+            self.claim = Some((peer, entry.clone()));
+            return;
+        }
         if self.doc.adopt_session(peer, entry).is_err() {
             return;
         }
@@ -586,8 +598,11 @@ impl SettingsSession {
     }
 
     /// The relay served its whole replay.
-    pub fn replayed(&mut self) {
+    pub fn replayed(&mut self, now: Option<Instant<PageLoad>>) {
         self.replay = Step::Done;
+        if let Some((peer, entry)) = self.claim.take() {
+            self.identified(peer, &entry, now);
+        }
     }
 
     /// The whole document for the local copy, once the copy it replaces

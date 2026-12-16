@@ -528,7 +528,7 @@ impl SyncState {
     }
 
     /// Holds the keys `master_seed` derives for the session, with the digest
-    /// an entry about this user signs (`SYNC-366`). The two post-quantum keys
+    /// an entry about this user signs (`SYNC-369`). The two post-quantum keys
     /// are derived once here, and only their digest is kept.
     pub(crate) fn hold_keys(
         &mut self,

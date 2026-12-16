@@ -248,9 +248,13 @@ fn paint_peer<S: DrawSurface>(
     let p = &state.presence;
 
     // 1. Selection ghosts: outline each of the peer's selected elements that is
-    // in the culled set, in the peer's colour.
-    for id in &p.selection {
-        if let Some(wb) = element_bounds(vp, id) {
+    // in the culled set, in the peer's colour. The boxes are indexed once,
+    // and a selection past the bound draws its first ghosts alone: a peer
+    // sizes the list (`TOILE-320`, audit `W446`).
+    let bounds = element_bounds(vp);
+    let shown = usize::try_from(PRESENCE_MAX_GHOSTS.get()).unwrap_or(usize::MAX);
+    for id in p.selection.iter().take(shown) {
+        if let Some(&wb) = bounds.get(id) {
             surface.stroke_rect(
                 rect_to_screen(wb, w2s),
                 *color,
@@ -407,13 +411,28 @@ fn paint_cursor<S: DrawSurface>(
     }
 }
 
-/// The world-space AABB of a displayed element, or `None` when the id is not in
-/// the culled set. An off-screen selection ghost has no box this frame.
-fn element_bounds(vp: &DisplayViewport, id: &Id<Element>) -> Option<Rect> {
-    vp.nodes.iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => Some(e.bounds),
-        _ => None,
-    })
+/// The most selection ghosts one peer draws in a frame (`TOILE-320`).
+pub(crate) const PRESENCE_MAX_GHOSTS: ambre_core::Count<Ghosts> =
+    ambre_core::Count::<Ghosts>::new(1_024);
+
+/// The selection ghosts of one peer.
+pub(crate) enum Ghosts {}
+
+impl ambre_core::NarrowCount for Ghosts {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("Ghosts");
+}
+
+/// The world-space AABB of each displayed element, by id. An id not in the
+/// culled set has no box this frame, so an off-screen ghost draws nothing.
+fn element_bounds(vp: &DisplayViewport) -> ambre_core::hash::HashMap<&Id<Element>, Rect> {
+    vp.nodes
+        .iter()
+        .filter_map(|n| match n {
+            DisplayNode::Element(e) => Some((&e.id, e.bounds)),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Map a world-space rectangle to a screen-space rectangle through `w2s`.

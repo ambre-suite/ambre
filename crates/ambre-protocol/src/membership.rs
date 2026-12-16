@@ -20,7 +20,7 @@ use crate::transcript::SignedTranscript;
 
 /// The domain the signed bytes open with, so an entry's signature serves no
 /// other use. Version 2 signs the member's exchange key, version 3 the cap
-/// of a revoke, and version 4 the digest of the member's keys (`SYNC-366`).
+/// of a revoke, and version 4 the digest of the member's keys (`SYNC-369`).
 /// An entry of an older version checks under no key, so a log verifies
 /// nothing past one.
 pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v4";
@@ -176,7 +176,7 @@ pub enum Elsewhere {
 pub const MEMBER_KEYS_DOMAIN: &[u8] = b"ambre-member-keys-v1";
 
 /// The digest of the three public keys of an account beside its signing
-/// key, which a membership entry names (`SYNC-366`). It is SHA-256 over the
+/// key, which a membership entry names (`SYNC-369`). It is SHA-256 over the
 /// domain, the X25519 key, the X-Wing key and the ML-DSA-65 key. Each key
 /// has a fixed width, so no two sets share an input. SHA-256, so the relay computes it with the hash it
 /// already holds, to check an invite against the keys of the account.
@@ -215,7 +215,7 @@ pub struct MembershipEntry {
     /// The digest of the member's three public keys beside the signing key:
     /// X25519, X-Wing and ML-DSA-65 ([`member_keys_digest`]). A wrap to the
     /// X-Wing key goes to keys the log signs, never to keys the relay alone
-    /// serves (`SYNC-366`).
+    /// serves (`SYNC-369`).
     pub member_keys: FixedBytes<MemberKeysDigest>,
     /// What the entry records.
     pub act: MembershipAct,
@@ -459,7 +459,7 @@ impl MembershipEntry {
 mod tests {
     use super::*;
 
-    /// `SYNC-366`: the digest of a member's keys is SHA-256 over its domain
+    /// `SYNC-369`: the digest of a member's keys is SHA-256 over its domain
     /// and the three keys, as Python's `hashlib.sha256` computes it for the
     /// all-zero keys. Each of the three keys changes it.
     #[test]

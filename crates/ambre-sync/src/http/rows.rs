@@ -1098,7 +1098,7 @@ pub(crate) struct UserInfoEntry {
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
     /// The post-quantum keys of the account, absent before it registered
-    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-366`).
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
     #[serde(default)]
     pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
     #[serde(default)]
@@ -1110,7 +1110,7 @@ pub(crate) struct PubkeysResponse {
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
     /// The post-quantum keys of the account, absent before it registered
-    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-366`).
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
     #[serde(default)]
     pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
     #[serde(default)]
@@ -1282,7 +1282,7 @@ impl<R: FixedRole> Default for ServedKey<R> {
 }
 
 /// The digest of the three keys a member row serves beside its signing key
-/// (`SYNC-366`), or `None` when one of them is absent or malformed.
+/// (`SYNC-369`), or `None` when one of them is absent or malformed.
 pub(crate) fn served_member_keys(
     exchange: &ServedKey<ambre_core::ExchangePublicKey>,
     xwing: &ServedKey<ambre_core::XWingPublicKey>,
@@ -1321,7 +1321,7 @@ pub(crate) struct DocumentMemberEntry {
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
     /// The post-quantum keys of the member, absent before it registered
     /// them (`SRV-420`). An entry about the member signs their digest
-    /// (`SYNC-366`).
+    /// (`SYNC-369`).
     #[serde(default)]
     pub xwing_pub_key: ServedKey<ambre_core::XWingPublicKey>,
     #[serde(default)]

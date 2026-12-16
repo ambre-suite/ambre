@@ -189,7 +189,7 @@ pub fn fixture_post_quantum_keys(
 }
 
 /// The digest of the keys a test account registers under the exchange key
-/// `exchange`, as a membership entry names it (`SYNC-366`).
+/// `exchange`, as a membership entry names it (`SYNC-369`).
 #[must_use]
 pub fn fixture_member_keys(
     exchange: [u8; 32],

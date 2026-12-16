@@ -4515,3 +4515,96 @@ async fn a_lease_needs_a_writer_and_a_closing_segment(pool: sqlx::PgPool) {
         "the active segment is not closing"
     );
 }
+
+/// `SRV-417`: a removal and a role change on a segment of a channel are
+/// refused, with no owed rotation left behind. The rows of `meta` decide
+/// access to the segment, so the routes write on `meta` alone (audit
+/// `W637`).
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_route_on_a_channel_document_other_than_meta_is_refused(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let space = space(&state, alice, &[(carol, Role::Editor)]).await;
+    let channel = private_channel(&state, alice, space).await;
+    let meta = channel.meta.document_id();
+    let segment = channel.segment.document_id();
+    assert_eq!(
+        invite(&state, alice, meta, "carol@test.dev", [2; 16]).await,
+        StatusCode::OK
+    );
+    assert_eq!(
+        status(
+            crate::routes::share::revoke_from_document(
+                State(state.clone()),
+                session(carol),
+                PathId::new((segment, carol)),
+                None,
+            )
+            .await
+        ),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        status(
+            crate::routes::documents::update_document_member_role(
+                State(state.clone()),
+                session(alice),
+                PathId::new((segment, carol)),
+                Json::new(crate::routes::documents::UpdateMemberRoleRequest {
+                    role: Role::Viewer,
+                    entry: None,
+                }),
+            )
+            .await
+        ),
+        StatusCode::CONFLICT
+    );
+    let owed: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM documents WHERE id = $1 AND rotation_owed)",
+    )
+    .bind(uuid_of_doc(segment))
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(false);
+    assert!(!owed, "the refused removal marked the segment owing");
+    assert!(
+        db::get_document_member(&state.db, &segment, &carol)
+            .await
+            .expect("query")
+            .is_some(),
+        "carol still reaches the segment through meta"
+    );
+}
+
+/// `SRV-418`: no document of a channel is deleted alone, `meta` included.
+/// The channel is deleted whole, through its own route (audit `W603`).
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_document_of_a_channel_is_not_deleted_alone(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = private_channel(&state, alice, space).await;
+    for document in [channel.segment.document_id(), channel.meta.document_id()] {
+        assert_eq!(
+            status(
+                crate::routes::documents::delete_document(
+                    State(state.clone()),
+                    session(alice),
+                    PathId::new(document),
+                )
+                .await
+            ),
+            StatusCode::CONFLICT
+        );
+        assert!(
+            db::get_document(&state.db, &document)
+                .await
+                .expect("query")
+                .is_some(),
+            "a refused delete removed the document"
+        );
+    }
+}

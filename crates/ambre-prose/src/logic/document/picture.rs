@@ -493,11 +493,15 @@ pub(crate) fn read_image(tree: &loro::LoroTree, id: &loro::TreeID) -> Option<Ima
         _ => String::new(),
     };
     // A stored side is a whole number of pixels under the display bound, so
-    // it is exact in an `f32`.
+    // it is exact in an `f32`. A peer writes it, and it is held to that bound
+    // before the cast. A side of 1e300 cast to an `f32` is infinite
+    // (`PROSE-155`, audit `W457`).
     #[expect(clippy::cast_precision_loss, reason = "a stored display side")]
     let side = |key: AttrKey| match value(key) {
-        Some(LoroValue::I64(n)) => Px::<Doc>::new(n.max(0) as f32),
-        Some(LoroValue::Double(n)) if n.is_finite() => Px::<Doc>::new((n as f32).max(0.0)),
+        Some(LoroValue::I64(n)) => Px::<Doc>::new(n.clamp(0, 1 << 24) as f32).min(MAX_DISPLAY_EDGE),
+        Some(LoroValue::Double(n)) if n.is_finite() => {
+            Px::<Doc>::new(n.clamp(0.0, f64::from(MAX_DISPLAY_EDGE.get())) as f32)
+        }
         _ => Px::ZERO,
     };
     let align = match value(AttrKey::ImageAlign) {

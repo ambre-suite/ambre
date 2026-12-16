@@ -349,14 +349,15 @@ fn entry_view(
         .into_any(),
     };
     // A live call shows a mark and the count of its participants, and no name. The entry of the
-    // channel shown adds their faces (`MURMURE-689`, `MURMURE-690`).
+    // channel shown adds their faces, four at most, then `+N` for the others
+    // (`MURMURE-689`, `MURMURE-690`).
     let call = move || {
         let seated = relay.calls.with(|c| c.of(channel).cloned())?;
         let count = seated.count().get();
         let shown = relay.pane.get().shown_channel() == Some(channel);
         let faces = shown.then(|| {
-            let faces = seated
-                .members
+            let (shown, more) = seated.faces();
+            let faces = shown
                 .iter()
                 .map(|member| {
                     let name = relay.member_name(*member);
@@ -369,13 +370,22 @@ fn entry_view(
                     )
                 })
                 .collect_view();
-            view! { <span class="murmure-call-faces">{faces}</span> }
+            let more = (!more.is_zero()).then(|| {
+                let more = more.get();
+                view! {
+                    <span class="murmure-call-more" aria-label=ambre_commands::trf!("{more} more in the call", "{more} de plus dans l'appel")>
+                        {format!("+{more}")}
+                    </span>
+                }
+            });
+            view! { <span class="murmure-call-faces">{faces}</span> {more} }
         });
         Some(view! {
             <span class="murmure-call-live" aria-label=ambre_commands::trf!("Call in progress, {count} in it", "Appel en cours, {count} participants")>
                 <span class="murmure-call-live-icon" aria-hidden="true"></span>
+                // The faces and `+N` stand for the count on the channel shown (`MURMURE-689`).
+                {(!shown).then(|| view! { <span class="murmure-call-live-count">{count}</span> })}
                 {faces}
-                <span class="murmure-call-live-count">{count}</span>
             </span>
         })
     };

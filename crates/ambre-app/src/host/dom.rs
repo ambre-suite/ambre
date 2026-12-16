@@ -46,6 +46,38 @@ pub(crate) fn desktop_in(window: &web_sys::Window) -> bool {
         .is_some_and(|value| value.trim() == "1")
 }
 
+/// The resize listener of a window, removed when dropped.
+struct ResizeWatch {
+    window: web_sys::Window,
+    on_resize: wasm_bindgen::closure::Closure<dyn FnMut()>,
+}
+
+impl Drop for ResizeWatch {
+    fn drop(&mut self) {
+        let f = self.on_resize.as_ref().unchecked_ref();
+        let _ = self.window.remove_event_listener_with_callback("resize", f);
+    }
+}
+
+/// The width of `window`, kept as it resizes. The sheet's `--desktop` token
+/// decides it, so no width lives outside the sheet (`CHROME-056`). The watch
+/// ends with the reactive owner that called it.
+pub(crate) fn window_width_signal(
+    window: web_sys::Window,
+) -> leptos::prelude::ReadSignal<ambre_murmure::ui::view::WindowWidth> {
+    use ambre_murmure::ui::view::WindowWidth;
+    use leptos::prelude::{Dispose, Set, StoredValue, on_cleanup, signal};
+    let (width, set_width) = signal(WindowWidth::desktop_if(desktop_in(&window)));
+    let watched = window.clone();
+    let on_resize = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
+        set_width.try_set(WindowWidth::desktop_if(desktop_in(&watched)));
+    });
+    let _ = window.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+    let watch = StoredValue::new_local(ResizeWatch { window, on_resize });
+    on_cleanup(move || watch.dispose());
+    width
+}
+
 /// The margins of the frame of a Murmure channel's composer, from the sheet's
 /// `--composer-side` and `--composer-under` tokens. The sheet sets them per
 /// width, and lays the controls of the composer by them. So no width lives

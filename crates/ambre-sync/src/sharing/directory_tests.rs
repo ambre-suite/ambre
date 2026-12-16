@@ -3116,7 +3116,7 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
 }
 
-/// Holds `SYNC-366` at the invite: an account the relay serves with no
+/// Holds `SYNC-369` at the invite: an account the relay serves with no
 /// post-quantum key gets no entry, and nothing is posted. The relay would
 /// refuse an entry that names no digest of the keys it registered.
 #[tokio::test]
@@ -3179,7 +3179,7 @@ async fn an_invite_posts_its_signed_entry_beside_the_copy() {
     assert_eq!(entry.act, MembershipAct::Invite);
     assert_eq!(entry.member, invitee);
     assert_eq!(entry.key, Some(logged.doc_key.id()));
-    // The digest of the keys the search served (`SYNC-366`).
+    // The digest of the keys the search served (`SYNC-369`).
     assert_eq!(
         entry.member_keys,
         crate::sharing::test_member_keys(&invitee_hex)

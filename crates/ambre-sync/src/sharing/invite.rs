@@ -110,7 +110,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             );
         }
         // An account with no post-quantum key gets no entry: the relay
-        // refuses one that names no digest of its keys (`SYNC-366`).
+        // refuses one that names no digest of its keys (`SYNC-369`).
         let Some(member_keys) = invitee.member_keys else {
             return failed(
                 logic_tx,
@@ -202,7 +202,7 @@ struct InviteeKeys {
     exchange_pubkey: FixedBytes<ambre_core::ExchangePublicKey>,
     signing_pubkey: FixedBytes<ambre_core::PublicKey>,
     /// The digest of the served exchange key and post-quantum keys, `None`
-    /// when the relay served no post-quantum key (`SYNC-366`).
+    /// when the relay served no post-quantum key (`SYNC-369`).
     member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
 }
 

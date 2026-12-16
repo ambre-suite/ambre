@@ -44,7 +44,7 @@ pub(crate) struct SpaceWord {
 pub(crate) struct MemberKeys {
     pub(crate) key: FixedBytes<PublicKey>,
     pub(crate) exchange: FixedBytes<ExchangePublicKey>,
-    /// The digest of the member's keys the entry named (`SYNC-366`).
+    /// The digest of the member's keys the entry named (`SYNC-369`).
     pub(crate) keys: FixedBytes<MemberKeysDigest>,
 }
 
@@ -95,7 +95,7 @@ impl SpaceWord {
     }
 
     /// Whether the space holds the member a self-join adds present, under
-    /// the keys the self-join names (`SYNC-227`, `SYNC-366`). These are the
+    /// the keys the self-join names (`SYNC-227`, `SYNC-369`). These are the
     /// signing key, the exchange key and the digest of keys.
     /// The relay alone cannot sign a space entry, so it cannot add a member
     /// of its choice under a key of its own.
@@ -257,7 +257,7 @@ pub(super) struct Held {
     /// a rotation wraps the next key for (`SYNC-198`). A revoke keeps it too.
     pub(super) exchange: FixedBytes<ExchangePublicKey>,
     /// The digest of the member's keys the entry that added them named: the
-    /// X-Wing key a wrap goes to hashes into it (`SYNC-366`). A revoke keeps
+    /// X-Wing key a wrap goes to hashes into it (`SYNC-369`). A revoke keeps
     /// it too.
     pub(super) keys: FixedBytes<MemberKeysDigest>,
     /// Still a member: no later valid entry removed them.
@@ -599,7 +599,7 @@ impl Log {
     /// other keys than `key`, `exchange` and the digest `keys`. Every key derives from the Master Seed, and the
     /// relay writes them once. So no honest answer serves other keys for a
     /// member the log bound (`SYNC-217`, `SYNC-324`, `SYNC-325`, `SYNC-326`,
-    /// `SYNC-366`).
+    /// `SYNC-369`).
     pub(crate) fn holds_other_keys(
         &self,
         member: Id<User>,

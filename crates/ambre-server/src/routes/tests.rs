@@ -1556,7 +1556,7 @@ pub(super) mod handler_tests {
         );
     }
 
-    /// Holds `SRV-311` and `SRV-422`. The relay refuses an entry whose
+    /// Holds `SRV-311` and `SRV-427`. The relay refuses an entry whose
     /// exchange key is not the one its member registered. That holds at the
     /// creation, the invite, the role change and the revoke, and the log keeps
     /// nothing of it. An invite under the registered exchange key and the
@@ -1631,7 +1631,7 @@ pub(super) mod handler_tests {
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the invite");
         // The registered exchange key under the digest of other post-quantum
-        // keys: a wrap would go to an X-Wing key of the relay's (`SYNC-366`).
+        // keys: a wrap would go to an X-Wing key of the relay's (`SYNC-369`).
         let mut other_keys = invite.clone();
         other_keys.member_keys = crate::test_helpers::fixture_member_keys([98; 32]);
         let (status, _) = status_and_code(

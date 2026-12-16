@@ -282,7 +282,7 @@ pub(crate) fn self_join_entry(
 ///
 /// The keys the entries of a direct message name for one member: the
 /// signing key their invite binds, and the digest of their keys
-/// (`SYNC-366`).
+/// (`SYNC-369`).
 #[derive(Clone, Copy)]
 pub(crate) struct InvitedKeys {
     pub signing: FixedBytes<ambre_core::PublicKey>,
@@ -308,7 +308,7 @@ pub(crate) fn direct_message_request(
     let own_pub = crate::sharing::own_exchange_key(exchange_key);
     // Each entry signs the member's exchange key beside the signing key, so
     // a later rotation wraps for the key the log names (`SYNC-197`).
-    // It signs the digest of the member's keys too (`SYNC-366`).
+    // It signs the digest of the member's keys too (`SYNC-369`).
     let own = InvitedKeys {
         signing: own_key,
         keys: author.member_keys,

@@ -99,7 +99,7 @@ async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
     }
 }
 
-/// Waits until the status bar counts `figure`, such as "14 characters".
+/// Waits until the status bar counts `figure`, such as "17 characters".
 /// The Logic thread sends the count of the document it holds, so the
 /// figure says that a typed or loaded text has reached it.
 async fn wait_counted(page: &Page, figure: &str) {
@@ -127,7 +127,7 @@ async fn wait_counted(page: &Page, figure: &str) {
 async fn a_markdown_export_reaches_the_download_directory() {
     let page = Page::new_document("prose").await;
     write(&page, "Hello from the belt").await;
-    wait_counted(&page, "16 characters").await;
+    wait_counted(&page, "19 characters").await;
     page.command("Export to Markdown (.md)").await;
     let (name, bytes) = page.download().await;
     let text = String::from_utf8(bytes).expect("Markdown is text");
@@ -146,7 +146,7 @@ async fn a_markdown_export_reaches_the_download_directory() {
 async fn a_pdf_export_reaches_the_download_directory() {
     let page = Page::new_document("prose").await;
     write(&page, "Hello from the belt").await;
-    wait_counted(&page, "16 characters").await;
+    wait_counted(&page, "19 characters").await;
     page.export_with_options("Export to PDF (.pdf)").await;
     let (name, bytes) = page.download().await;
     assert!(name.ends_with(".pdf"), "{name}");
@@ -164,7 +164,7 @@ async fn a_native_prose_file_opens_from_the_home_screen() {
     let author = Page::new_document("prose").await;
     write(&author, "Carried in a file").await;
     // The save must not outrun the keys it carries.
-    wait_counted(&author, "14 characters").await;
+    wait_counted(&author, "17 characters").await;
     author
         .command("Save to a file (.ambre, not encrypted)")
         .await;
@@ -196,7 +196,7 @@ async fn a_native_prose_file_opens_from_the_home_screen() {
     reader.wait_canvas().await;
     // A laid-out canvas is not yet a loaded file: the export waits until
     // the opened paragraph is there.
-    wait_counted(&reader, "14 characters").await;
+    wait_counted(&reader, "17 characters").await;
 
     reader.command("Export to Markdown (.md)").await;
     let (_, bytes) = reader.download().await;
@@ -235,7 +235,7 @@ const RECORD_CLIPBOARD: &str = "window.beltClip = { token: null, writes: [], htm
 async fn the_token_reads_back_from_the_html_firefox_hands_back() {
     let page = Page::new_document("prose").await;
     write(&page, "Carried in the HTML").await;
-    wait_counted(&page, "16 characters").await;
+    wait_counted(&page, "19 characters").await;
     page.browser.script(RECORD_CLIPBOARD, json!([])).await;
 
     chord(&page, &[CONTROL], "a").await;
@@ -283,7 +283,7 @@ async fn enter_splits_a_paragraph_and_backspace_joins_it_back() {
 
     press(&page, &[LEFT, LEFT, LEFT, LEFT, LEFT, ENTER, "N", "e", "w"]).await;
     wait_counted(&page, "2 words").await;
-    wait_counted(&page, "13 characters").await;
+    wait_counted(&page, "14 characters").await;
     let text = export_markdown(&page).await;
     assert_eq!(text.trim(), "Hello\n\nNewworld", "{text}");
 

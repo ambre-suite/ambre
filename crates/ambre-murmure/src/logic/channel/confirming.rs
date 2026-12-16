@@ -9,7 +9,7 @@
 use ambre_bus::SnapshotVerdict;
 use ambre_core::id::{Document, Id};
 use ambre_core::{LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
-use loro::{LoroDoc, VersionVector};
+use loro::{Container, LoroDoc, LoroValue, VersionVector};
 
 use super::{ChannelState, folding};
 use crate::logic::error::MurmureError;
@@ -61,24 +61,73 @@ impl ChannelState {
             .sequences
             .get(&document_id)
             .map_or(&empty, Sequence::relayed);
+        // A delta the check refused, or one Loro holds pending, is no
+        // operation of this copy: the snapshot owes it nothing
+        // (`MURMURE-883`, audit `W424`).
         if relayed
             .iter()
-            .any(|(peer, &end)| held(&their_vv, peer) < end)
+            .any(|(peer, &end)| held(&their_vv, peer) < end.min(held(&own_vv, peer)))
         {
             return Ok(SnapshotVerdict::Mismatch);
         }
         let ours = if own_vv == their_vv {
-            own.get_deep_value()
+            reader_view(own)
         } else {
             match own.fork_at(&own.vv_to_frontiers(&their_vv)) {
-                Ok(fork) => fork.get_deep_value(),
+                Ok(fork) => reader_view(&fork),
                 Err(_) => return Ok(SnapshotVerdict::Unchecked),
             }
         };
-        Ok(if ours == theirs.get_deep_value() {
+        Ok(if ours == reader_view(&theirs) {
             SnapshotVerdict::Match { extras: Vec::new() }
         } else {
             SnapshotVerdict::Mismatch
         })
     }
 }
+
+/// What a reader reads of `doc`, as a snapshot check compares it
+/// (`MURMURE-881`, audit `W422`). Each container stands with its identity,
+/// and each text with its marks. A deep value holds the plain string of a
+/// text alone, so a changed link or mention would pass unseen.
+pub(super) fn reader_view(doc: &LoroDoc) -> LoroValue {
+    view_of(doc, &doc.get_value())
+}
+
+/// The view of one value: a plain value as it stands, and a container as
+/// its identity beside what it holds.
+fn view_of(doc: &LoroDoc, value: &LoroValue) -> LoroValue {
+    match value {
+        LoroValue::Container(id) => {
+            let held = match doc.get_container(id.clone()) {
+                Some(Container::Text(text)) => text.get_richtext_value(),
+                Some(Container::Map(map)) => view_of(doc, &map.get_value()),
+                Some(Container::List(list)) => view_of(doc, &list.get_value()),
+                Some(Container::MovableList(list)) => view_of(doc, &list.get_value()),
+                Some(Container::Tree(tree)) => tree.get_value(),
+                Some(_) => LoroValue::Null,
+                None => LoroValue::Null,
+            };
+            LoroValue::List(vec![LoroValue::from(id.to_string()), held].into())
+        }
+        LoroValue::Map(map) => LoroValue::Map(
+            map.iter()
+                .map(|(key, value)| (key.clone(), view_of(doc, value)))
+                .collect::<std::collections::HashMap<_, _>>()
+                .into(),
+        ),
+        LoroValue::List(items) => LoroValue::List(
+            items
+                .iter()
+                .map(|value| view_of(doc, value))
+                .collect::<Vec<_>>()
+                .into(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// The unit tests of the snapshot check.
+#[cfg(test)]
+#[path = "confirming_tests.rs"]
+mod tests;
