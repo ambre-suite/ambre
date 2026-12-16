@@ -37,6 +37,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-544` | `OBS` | The box of a thread's composer MUST name Alt+Enter after its words at the desktop width, where the row of the controls leaves it room, and never below that width. | this spec section 3; `MURMURE-534`; `CHROME-057`; `MURMURE-801` | `ambre_murmure::ui::view::state::tests::the_box_names_its_chord_at_the_desktop_width_only` -- a region 300 pixels wide leaves no room at the desktop width, and at 600 pixels the desktop width adds one run of the chord's glyphs, and a narrow window drops it; `ambre_app::shell::murmure_regions::the_canvas_reads_the_desktop_width_as_the_stylesheet_does` -- the host reads a desktop at 1025 pixels and not at 1024, where the stylesheet shows and hides a chord | none | verified |
 | `MURMURE-853` | `OBS` | At the desktop width, the words of the box MUST wrap onto a second line before the row drops the chord, and never onto a third. | this spec section 3, the box of a thread; `MURMURE-544` | `ambre_murmure::ui::view::state::tests::the_box_wraps_its_words_before_it_drops_its_chord` -- a region 359 pixels wide draws the words on two lines and the chord after them, its narrow width one line and no chord, and a region 310 pixels wide no chord | none | verified |
 | `MURMURE-854` | `OBS` | The chord of the box MUST read in a keycap: on the surface, under the strong line, in the muted ink of the words. | this spec section 3, the box of a thread; `MURMURE-544` | `ambre_murmure::ui::view::state::tests::the_chord_reads_in_a_keycap` -- one fill in the strong line under the chord, the words and the chord in one ink, and no keycap below the desktop width | none | verified |
+| `MURMURE-871` | `OBS` | At the desktop width, a row too narrow for the chord beside the words MUST set the words on one line and the chord on the line under them. | this spec section 3, the box of a thread; `MURMURE-544`; `MURMURE-853` | `ambre_murmure::ui::view::state::tests::the_box_of_a_thread_in_the_panel_shows_its_chord` -- a region 329 pixels wide, the panel of a desktop inside its border, draws the words in one run and the chord after them in a keycap | none | verified |
 | `MURMURE-787` | `OBS` | The composer of a channel MUST draw its field in a rounded frame that reads `Message #name` while the draft is empty. | this spec section 3, the frame | `ambre_murmure::ui::composer::state::tests::an_empty_channel_reads_message_and_its_name` -- `Message #name` in English and in French; `ambre_murmure::ui::view::state::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- one rounded frame on the surface ink under the strong line, and the hint in the faint ink | none | verified |
 | `MURMURE-788` | `OBS` | Under its field, the composer of a channel MUST show the attach, emoji and mention controls, and the send control at the right end. | this spec section 3, the frame; `MURMURE-196` | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: attach, emoji, mention, then send at the right end, over the foot of the frame | none | verified |
 | `MURMURE-789` | `INV` | Each control of the composer MUST carry an accessible name and take the keyboard focus. | this spec section 3, the frame; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: each control is a button with its name that takes the focus | none | verified |
@@ -123,7 +124,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
 * **Boundary.** none: a draft stays in the client until it is sent, and a sent message is sealed
   like any delta (`ZK-001`).
-* **Verification.** 63 `verified`. The host tier drives the view with the events the page sends: a
+* **Verification.** 64 `verified`. The host tier drives the view with the events the page sends: a
   press, a tap, text, keys, a paste. The marks are built, drawn in the field and sent, and the
   format bar shows. The host tier holds a stored draft over a store in memory. The wasm tier holds
   its store in a real browser database.
@@ -257,10 +258,13 @@ so a draft outlives it (`MURMURE-530`).
 #name` (`MURMURE-801`). It sends the next reply to the channel as well, and unchecks once it left
 (`MURMURE-531`). Alt+Enter turns it from the keys, and the turn is announced, since the box is drawn
 (`MURMURE-534`, `MURMURE-535`). At the desktop width, the label names the chord where the row leaves
-it room (`MURMURE-544`). The words wrap onto a second line to leave it that room, as in the
-panel of the mockup, and never onto a third (`MURMURE-853`). The chord reads in a keycap, the mono
-face on the surface under the strong line (`MURMURE-854`). The host reads a token the stylesheet
-sets at that width, so no width lives outside the sheet.
+it room (`MURMURE-544`). The words wrap onto a second line to leave it that room, and never onto
+a third (`MURMURE-853`).
+
+By a ruling of the owner of 2026-12-16, the panel of a desktop shows the chord too. It is too narrow
+for the chord beside two lines, so the chord takes the line under the words (`MURMURE-871`). The
+chord reads in a keycap, the mono face on the surface under the strong line (`MURMURE-854`). The
+host reads a token the stylesheet sets at that width, so no width lives outside the sheet.
 
 **The history of the slice.** The composer keeps one history per draft. A caret move, a space or a
 line break closes a step, and a paste or a cut is a step of its own.

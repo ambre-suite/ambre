@@ -208,7 +208,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .composer .bar .ib{width:28px;height:28px}
 .composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
 .composer .also{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-right:auto;margin-left:6px}
-.composer .also .kbd{margin-left:4px}
+/* the panel of a desktop is too narrow for the chord beside the words: the words keep one line, the chord takes the line under them (MURMURE-871) */
+.composer .also .lbl{display:grid;justify-items:start;white-space:nowrap;line-height:1.3}
 .composer .also i{width:14px;height:14px;border:1.5px solid var(--line-strong);border-radius:4px;display:inline-block}
 
 /* thread */
@@ -869,7 +870,7 @@ function composer(where="#design",thread=false){
   const held=S.cap!=="off"&&!thread;
   return `${capLine(thread)}<div class="composer${held?" held":""}"><div class="${held?"draft":"ph"}">${held?"Here is the export of the board, v6 attached. &#128206; board-v6.pdf":thread?"Reply…":"Message "+where}</div>
     <div class="bar">
-      ${thread?`<span class="also"><i></i>Also send to #design<span class="kbd">Alt+Enter</span></span>`:""}
+      ${thread?`<span class="also"><i></i><span class="lbl">Also send to #design<span class="kbd">Alt+Enter</span></span></span>`:""}
       <button class="ib" ${tip("attach")}>${ic("plus")}</button>
       <button class="ib" ${tip("emoji")}>${ic("smile")}</button>
       <button class="ib" ${tip("mention")}>${ic("at")}</button>

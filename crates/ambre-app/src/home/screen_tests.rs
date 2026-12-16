@@ -2179,3 +2179,51 @@ async fn a_query_marks_no_view_of_the_navigation() {
     assert_eq!(marked(&home), ["Documents"]);
     home.root.remove();
 }
+
+/// `CHROME-621`, `CHROME-622`: the account button of the home is 30 px tall
+/// and round around its avatar. The More button of a row and the open of a
+/// file read in the muted ink. A creation button sets its words at weight
+/// 500 in a corner of 10 px, and so does the More button of a phone row.
+#[wasm_bindgen_test]
+async fn the_account_row_and_creation_buttons_take_the_look_of_the_mockup() {
+    let owner = Owner::new();
+    owner.set();
+    let desktop = Frame::new(1300, ambre_canvas::Theme::Light, three()).await;
+    let account = desktop.rect(".ambre-account-menu .ambre-header-menu-button");
+    assert_eq!((account.width(), account.height()), (40.0, 30.0));
+    assert_eq!(
+        desktop.style(
+            ".ambre-account-menu .ambre-header-menu-button",
+            "border-radius"
+        ),
+        "999px"
+    );
+    let muted = desktop.style(".ambre-home-mcount", "color");
+    for control in [
+        ".ambre-home-row .ambre-home-more",
+        ".ambre-home-create-file",
+    ] {
+        assert_eq!(desktop.style(control, "color"), muted, "{control}");
+    }
+    assert_eq!(
+        desktop.style(".ambre-home-create-btn", "font-weight"),
+        "500"
+    );
+    assert_eq!(
+        desktop.style(".ambre-home-create-btn", "border-radius"),
+        "10px"
+    );
+    assert_eq!(
+        desktop.style(".ambre-home-row .ambre-home-more", "border-radius"),
+        "8px"
+    );
+    drop(desktop);
+
+    let phone = Frame::new(390, ambre_canvas::Theme::Light, three()).await;
+    let more = ".ambre-home-row .ambre-home-more";
+    assert_eq!(phone.style(more, "border-radius"), "10px");
+    assert_eq!(
+        phone.style(more, "color"),
+        phone.style(".ambre-home-mcount", "color")
+    );
+}

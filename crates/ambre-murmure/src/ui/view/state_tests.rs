@@ -4455,6 +4455,30 @@ fn the_chord_reads_in_a_keycap() {
     );
 }
 
+/// A thread in the panel of a desktop, 329 pixels wide inside its border,
+/// has no room for the chord beside its words. The words keep one line, and
+/// the chord reads in a keycap on the line under them (`MURMURE-871`).
+#[test]
+fn the_box_of_a_thread_in_the_panel_shows_its_chord() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, _channel_view, _, _) = threaded(channel);
+    page.view.resize(ambre_core::Size::new(
+        ambre_core::Px::new(329),
+        ambre_core::Px::new(400),
+    ));
+    page.view.set_width(WindowWidth::Desktop);
+    let (runs, caps) = box_row(&mut page, 400.0);
+    assert_eq!(caps, 1, "the chord's keycap: {runs:?}");
+    assert_eq!(
+        runs,
+        [
+            "Also send to #design".chars().count(),
+            "Alt+Enter".chars().count()
+        ],
+        "the words on one line, then the chord"
+    );
+}
+
 /// The files of each reply sent since the last call, with the copy it
 /// asks for. A message sent to the channel fails the test.
 fn replied_files(page: &Page) -> Vec<(Vec<Attachment>, ReplyEcho)> {
