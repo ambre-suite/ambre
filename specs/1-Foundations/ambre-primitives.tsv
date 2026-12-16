@@ -5557,3 +5557,4 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each message lands at the end
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
+ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
