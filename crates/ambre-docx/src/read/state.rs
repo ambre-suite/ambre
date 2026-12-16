@@ -73,6 +73,10 @@ impl Fields {
 pub(super) struct Reader {
     pub(super) report: WordReport,
     pub(super) styles: BTreeMap<String, StyleDef>,
+    /// The ids of the styles the writer gives a document with none of its
+    /// own, as this file defines them. A paragraph or a run that names one
+    /// names no style of the file: its role carries it.
+    pub(super) own: BTreeSet<String>,
     pub(super) numbering: BTreeMap<String, [Option<ListLevel>; 9]>,
     /// The comments whose anchor has started, so a reference with no anchor
     /// reads as an anchor on its own position.
@@ -219,6 +223,15 @@ impl RunProps {
 pub(super) struct StyleDef {
     /// The name, in lower case.
     pub(super) name: String,
+    /// The name as the file spells it.
+    pub(super) spelled: String,
+    /// A paragraph or a character style, or `None` for a table or a
+    /// numbering style.
+    pub(super) kind: Option<crate::model::WordStyleKind>,
+    /// The `w:link` of the style: the style of the other kind it pairs with.
+    pub(super) linked: Option<String>,
+    /// The paragraph properties the style itself sets.
+    pub(super) paragraph: crate::model::ParagraphFormat,
     pub(super) based_on: Option<String>,
     /// The outline level, 0 for a first-level heading.
     pub(super) outline: Option<u8>,

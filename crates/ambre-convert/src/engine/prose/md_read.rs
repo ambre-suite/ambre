@@ -263,6 +263,7 @@ impl Reader {
                 let runs = std::mem::take(&mut self.runs);
                 if let Some(Leaf::Heading(level)) = self.leaf.take() {
                     self.place(IrBlock::Heading {
+                        style: None,
                         level: StoredLevel::of(level),
                         runs,
                     });
@@ -302,6 +303,7 @@ impl Reader {
                     cells.push(IrTableCell {
                         styled: OwnStyle::Plain,
                         blocks: vec![IrBlock::Paragraph {
+                            style: None,
                             styled: OwnStyle::Plain,
                             runs,
                             tabs: Vec::new(),
@@ -388,6 +390,7 @@ impl Reader {
             return;
         }
         self.place(IrBlock::Paragraph {
+            style: None,
             styled: OwnStyle::Plain,
             runs,
             tabs: Vec::new(),

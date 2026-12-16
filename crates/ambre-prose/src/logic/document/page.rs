@@ -326,6 +326,26 @@ pub(crate) fn write_default_font(
     Ok(())
 }
 
+/// Write the body size of the document, as the import of a file that
+/// replaces the empty document does (`PROSE-IO-140`).
+///
+/// # Errors
+/// [`RefusalCause::DefaultsRefused`] when the document holds no defaults
+/// register, or the engine's own error when it refuses the write.
+pub(crate) fn write_default_size(doc: &LoroDoc, size: FontSize) -> Result<(), WriteError> {
+    let defaults = map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .ok_or(WriteError::Refused(RefusalCause::DefaultsRefused))?;
+    defaults.insert(
+        DefaultsKey::FontSizePt,
+        f64::from(
+            size.at_most(crate::logic::document::mark::FONT_SIZE_MAX)
+                .points(),
+        ),
+    )?;
+    Ok(())
+}
+
 /// Write the heading font of the document (`PROSE-UI-266`). `None` deletes
 /// the key, so the headings follow the body font again.
 ///

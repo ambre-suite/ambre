@@ -184,6 +184,7 @@ impl Reader {
         let run = Run {
             text: text.to_owned(),
             format: state.format.format(),
+            style: None,
             revision: self.insertion.clone(),
         };
         let runs = match &mut state.link {

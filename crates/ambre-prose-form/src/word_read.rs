@@ -32,8 +32,8 @@ use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
     IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrMeta, IrOrderedStyle, IrReply,
-    IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging, ProseIr,
-    StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrRun, IrStyles, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
+    ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -79,6 +79,7 @@ pub fn read_document(
     }
     let mut reader = Reader {
         zone,
+        styles: &document.styles,
         warnings,
         threads: BTreeMap::new(),
         suggestions: BTreeMap::new(),
@@ -108,6 +109,11 @@ pub fn read_document(
         footnotes,
         comments,
         suggestions: std::mem::take(&mut reader.ir_suggestions),
+        styles: IrStyles {
+            named: document.styles.clone(),
+            default_run: document.default_run.clone(),
+            default_paragraph: document.default_paragraph,
+        },
     };
     (ir, reader.warnings)
 }
@@ -121,6 +127,8 @@ struct NoteRef {
 
 struct Reader<'a> {
     zone: &'a Zone,
+    /// The named styles of the file, sorted by id.
+    styles: &'a [ambre_docx::model::WordStyle],
     warnings: FormReport,
     /// The thread each comment marker names: a reply's marker names its
     /// thread's.
@@ -334,13 +342,20 @@ impl Reader<'_> {
                 },
                 ParagraphRole::Heading(depth) => IrBlock::Heading {
                     level: StoredLevel::from_stored(depth.get()),
+                    style: paragraph.style.clone(),
                     runs: self.runs(piece, &mut images),
                 },
                 ParagraphRole::Body | ParagraphRole::Title | ParagraphRole::Quote => {
-                    let plain = paragraph.role == ParagraphRole::Body
-                        && matches!(paragraph.align, None | Some(Alignment::Start));
+                    // A named style of the file carries its look and its
+                    // alignment: only an alignment of the paragraph's own is
+                    // a look the form flags.
+                    let named = paragraph.style.is_some();
+                    let plain = (paragraph.role == ParagraphRole::Body || named)
+                        && (matches!(paragraph.align, None | Some(Alignment::Start))
+                            || (named && paragraph.align == self.style_align(paragraph)));
                     IrBlock::Paragraph {
                         styled: OwnStyle::from_bool(!plain),
+                        style: paragraph.style.clone(),
                         runs: self.runs(piece, &mut images),
                         tabs: paragraph.tabs.clone(),
                     }
@@ -362,6 +377,25 @@ impl Reader<'_> {
             }
             out.extend(images);
         }
+    }
+
+    /// The alignment the named style of `paragraph` gives it, its parents
+    /// read up to the chain bound.
+    fn style_align(&self, paragraph: &Paragraph) -> Option<Alignment> {
+        let mut next = paragraph.style.as_ref().map(|id| id.as_str().to_owned());
+        for _ in 0..16 {
+            let id = next.take()?;
+            let style = self
+                .styles
+                .binary_search_by(|style| style.id.as_str().cmp(&id))
+                .ok()
+                .and_then(|at| self.styles.get(at))?;
+            if style.paragraph.align.is_some() {
+                return style.paragraph.align;
+            }
+            next.clone_from(&style.based_on);
+        }
+        None
     }
 
     fn table(&mut self, table: &Table) -> IrBlock {
@@ -514,6 +548,7 @@ impl Reader<'_> {
                 Subscript::Level
             },
             link,
+            style: run.style.clone(),
             styled: OwnStyle::from_bool(
                 format.size.is_some()
                     || format.color.is_some()

@@ -322,6 +322,7 @@ pub(crate) fn creation(
         member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
         member_exchange_key: own_exchange_key(exchange_key),
         member_keys: author.member_keys,
+        wrap: None,
         act: MembershipAct::Create,
         role: Role::Owner,
         key: Some(doc_key.id()),
@@ -336,8 +337,8 @@ pub(crate) fn creation(
 
 /// Builds the `POST /documents/{id}/share` body: ECDH-wraps `doc_key` of
 /// `document` for the invitee whose exchange pubkey is `invitee_pub`. The wrap
-/// seals the log `anchor` beside the key (`SYNC-104`), and the body carries
-/// the signed `entry`.
+/// seals the log `anchor` beside the key (`SYNC-104`). `sign` signs the entry
+/// the body carries, given the digest of the copy (`SYNC-371`).
 #[expect(
     clippy::too_many_arguments,
     reason = "each part of the share is its own typed value, and none groups"
@@ -350,17 +351,23 @@ pub(crate) fn build_invite_request(
     doc_key: &DocumentKey,
     role: Role,
     anchor: Option<FixedBytes<EntryDigest>>,
-    entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    sign: impl FnOnce(
+        FixedBytes<ambre_core::WrapDigest>,
+    )
+        -> Result<Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>, SyncError>,
 ) -> Result<http::InviteRequest, SyncError> {
     let (invitee_email, invitee_id) = match invitee {
         InviteeName::Email(email) => (Some(email), None),
         InviteeName::Id(id) => (None, Some(id)),
     };
+    let doc_key_enc = wrap_anchored_b64(my_xk, invitee_pub, document, doc_key, anchor)?;
+    // The entry commits to the copy it carries (`SYNC-371`).
+    let entry = sign(ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc))?;
     Ok(http::InviteRequest {
         invitee_email,
         invitee_id,
         role,
-        doc_key_enc: wrap_anchored_b64(my_xk, invitee_pub, document, doc_key, anchor)?,
+        doc_key_enc,
         // The relay refuses the copy if a rotation replaced this key
         // between the read and the post (`SYNC-143`).
         key_id: doc_key.id(),

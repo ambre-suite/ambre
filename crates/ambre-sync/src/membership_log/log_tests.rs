@@ -48,6 +48,7 @@ pub(crate) fn append(
         member_key: member.public(),
         member_exchange_key: member.exchange(),
         member_keys: crate::sharing::test_member_keys(&member.exchange()),
+        wrap: None,
         act,
         role,
         key: Some(FixedBytes::from_array([log.len() as u8; 16])),
@@ -74,6 +75,7 @@ pub(crate) fn signing(members: &[(Id<User>, FixedBytes<ExchangePublicKey>)]) -> 
             member_key: Person::new(seed).public(),
             member_exchange_key: *exchange,
             member_keys: crate::sharing::test_member_keys(exchange),
+            wrap: None,
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: None,
@@ -91,7 +93,7 @@ pub(crate) fn created(alice: &Person, bob: &Person) -> Vec<MembershipEntry> {
     log
 }
 
-/// The bytes one entry signs, and its signature, as version 4 of the
+/// The bytes one entry signs, and its signature, as version 5 of the
 /// entry writes them. The exchange key, the digest of keys and the cap are
 /// among them. A change of either
 /// breaks every log a relay stores.
@@ -103,17 +105,17 @@ fn the_signed_bytes_and_the_signature_of_an_entry_stay_pinned() {
     let transcript = first.signed_bytes().unwrap();
     assert_eq!(
         hex::encode(transcript.as_bytes()),
-        "616d6272652d6d656d626572736869702d656e7472792d763407070707070707\
+        "616d6272652d6d656d626572736869702d656e7472792d763507070707070707\
          07070707070707070700010101010101010101010101010101018a88e3dd7409\
          f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5ca4e09292b651\
          c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209905f66500bc4\
          1a92a9ca2ccabe1efe35313d2143972e4495b7cb25e97e6db0df000001000000\
-         00000000000000000000000000000101010101010101010101010101010100"
+         0000000000000000000000000000000101010101010101010101010101010100"
     );
     assert_eq!(
         hex::encode(first.signature.as_slice()),
-        "230bc2c6e2eb69609cfc483668dac789826f316aa0327fcfae642354a32787da\
-         cc1199ee4fc4cd3b429adaab370c678017a27b166d3e3dae1c1e454fe97ded08"
+        "2b9ac2a1d1655e1efeb20a8b928ddb94d30b6a7fe94728330bfd369389aea9c2\
+         401f9349e4d4eec3cbc3e00a65c5700e4525d458dc75cb76ab8b21f22291760c"
     );
     assert!(signed_by(first, &alice.public()));
 }
@@ -163,6 +165,7 @@ fn a_key_bound_to_one_member_binds_no_other() {
         member_key: alice.public(),
         member_exchange_key: FixedBytes::from_array([3; 32]),
         member_keys: crate::sharing::test_member_keys(&(FixedBytes::from_array([3; 32]))),
+        wrap: None,
         act: MembershipAct::Invite,
         role: Role::Viewer,
         key: None,
@@ -411,6 +414,7 @@ fn draft(member: &Person, act: MembershipAct, role: Role) -> Draft {
         member_key: member.public(),
         member_exchange_key: member.exchange(),
         member_keys: crate::sharing::test_member_keys(&member.exchange()),
+        wrap: None,
         act,
         role,
         key: Some(FixedBytes::from_array([0; 16])),
@@ -660,6 +664,7 @@ fn the_exchange_key_is_the_one_the_adding_entry_signs() {
         Draft {
             member_exchange_key: carol.exchange(),
             member_keys: crate::sharing::test_member_keys(&carol.exchange()),
+            wrap: None,
             ..draft(&bob, MembershipAct::ChangeRole, Role::Viewer)
         },
     );
@@ -691,6 +696,7 @@ pub(crate) fn revoke_capped(
         member_key: member.public(),
         member_exchange_key: member.exchange(),
         member_keys: crate::sharing::test_member_keys(&member.exchange()),
+        wrap: None,
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([log.len() as u8; 16])),
@@ -760,6 +766,7 @@ fn a_cap_on_another_act_stops_the_walk() {
         member_key: bob.public(),
         member_exchange_key: bob.exchange(),
         member_keys: crate::sharing::test_member_keys(&bob.exchange()),
+        wrap: None,
         act: MembershipAct::ChangeRole,
         role: Role::Viewer,
         key: None,
@@ -813,6 +820,7 @@ fn a_departure_caps_the_clock_of_its_leaver() {
         member_key: carol.public(),
         member_exchange_key: carol.exchange(),
         member_keys: crate::sharing::test_member_keys(&carol.exchange()),
+        wrap: None,
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: None,
@@ -1131,6 +1139,7 @@ fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
         member_key: dave.public(),
         member_exchange_key: dave.exchange(),
         member_keys: crate::sharing::test_member_keys(&dave.exchange()),
+        wrap: None,
         ..plain.clone()
     };
     assert!(!after(&first, &alice, other, None), "another member");

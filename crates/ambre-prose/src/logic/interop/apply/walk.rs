@@ -20,6 +20,7 @@ use crate::message::{
 use crate::{logic::document::comment, logic::document::suggest};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::Flag as _;
+use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Comment, Footnote, Id, Suggestion};
 use ambre_core::index::Pos;
 use ambre_core::{Count, Ordinal};
@@ -116,6 +117,9 @@ pub(in crate::logic) struct WalkMaps {
     notes: HashMap<Id<Footnote>, Ordinal<FootnoteCall>>,
     threads: HashMap<Id<Comment>, Pos<IrThread>>,
     suggestions: HashMap<Id<Suggestion>, Pos<IrChange>>,
+    /// The named styles the document holds, which a run's character style
+    /// and a block's style name (`PROSE-FEAT-020`).
+    sheet: document::sheet::StyleSheet,
 }
 
 /// A walk of the document into the form, between two slices of an export
@@ -168,10 +172,50 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     }
 }
 
+/// The stored style the block `id` names, as the form names it.
+fn named_style(
+    tree: &loro::LoroTree,
+    id: &TreeID,
+    maps: &WalkMaps,
+) -> Option<ambre_core::Redacted<String>> {
+    document::style_of(tree, id)
+        .filter(|style| maps.sheet.get(style).is_some())
+        .map(|style| ambre_core::Redacted::new(style.as_str().to_owned()))
+}
+
 /// A run of the document as the form holds it.
-fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
-    let mut out = IrRun::plain(run.text);
-    for (key, value) in run.marks {
+pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
+    let MarkedRun { text, mut marks } = run;
+    let mut out = IrRun::plain(text);
+    // A run under a character style names it. It carries the flags the
+    // style sets as marks of its own, so a format with no styles keeps the
+    // weight and the slant. An import of the file sheds them again
+    // (`PROSE-IO-134`). The size, the colours and the family stay with the
+    // style, so a writer that names it loses none of them.
+    let character = marks.iter().find_map(|(key, value)| match value {
+        LoroValue::String(id) if key.as_str() == MarkRoot::CharStyle.as_str() => {
+            Some(crate::message::StyleId::new(id.to_string()))
+        }
+        _ => None,
+    });
+    if let Some(id) = character.filter(|id| maps.sheet.get(id).is_some()) {
+        let flags = [
+            MarkRoot::Bold,
+            MarkRoot::Italic,
+            MarkRoot::Underline,
+            MarkRoot::Strike,
+            MarkRoot::Superscript,
+            MarkRoot::Subscript,
+        ];
+        for (key, value) in maps.sheet.marks_of(&id) {
+            let flag = flags.iter().any(|root| key.as_str() == root.as_str());
+            if flag && !marks.iter().any(|(held, _)| *held == key) {
+                marks.push((key, LoroValue::from(value.as_str())));
+            }
+        }
+        out.style = Some(ambre_core::Redacted::new(id.as_str().to_owned()));
+    }
+    for (key, value) in marks {
         if let Some((kind, id)) = suggest::of_key(key.as_str()) {
             let at = maps.suggestions.get(&id).copied();
             match kind {
@@ -245,6 +289,7 @@ impl ProseState {
     pub(in crate::logic) fn walk_start(&self) -> Walk {
         let tree = document::blocks(&self.doc);
         let (comments, suggestions, mut maps) = self.walk_annotations();
+        maps.sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         maps.notes = crate::logic::document::note::ordinals(&self.doc, &self.roots)
             .into_iter()
             .collect();
@@ -274,6 +319,10 @@ impl ProseState {
                 footnotes,
                 comments,
                 suggestions,
+                styles: ambre_prose_form::IrStyles {
+                    named: super::styles::word_styles(&maps.sheet),
+                    ..ambre_prose_form::IrStyles::default()
+                },
             },
             maps,
             roots: roots.into_iter(),
@@ -384,18 +433,22 @@ impl ProseState {
                 .unwrap_or_default()
         };
         Some(match document::block_type_of(tree, &id)? {
+            // A stored style leaves named; a built-in one other than the
+            // body is a look the form flags.
             BlockType::Paragraph => IrBlock::Paragraph {
+                style: named_style(tree, &id, maps),
                 styled: OwnStyle::from_bool(
                     !document::read_paragraph_style(tree, &id).is_empty()
-                        || document::style_of(tree, &id).is_some_and(|style| {
-                            document::BuiltInStyle::of(&style) != Some(document::BuiltInStyle::Body)
-                        }),
+                        || document::style_of(tree, &id)
+                            .and_then(|style| document::BuiltInStyle::of(&style))
+                            .is_some_and(|style| style != document::BuiltInStyle::Body),
                 ),
                 runs: runs(),
                 tabs: document::read_tab_stops(tree, &id),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
+                style: named_style(tree, &id, maps),
                 level: document::heading_level_of(tree, &id)
                     .unwrap_or(StoredLevel::of(HeadingLevel::H1)),
                 runs: runs(),

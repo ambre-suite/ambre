@@ -98,7 +98,12 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
         paragraphs: 0,
         lists: BTreeMap::new(),
     };
-    context.relate_part(rel::STYLES, "word/styles.xml", TYPE_STYLES, styles());
+    context.relate_part(
+        rel::STYLES,
+        "word/styles.xml",
+        TYPE_STYLES,
+        styles(&document),
+    );
     context.relate_part(
         rel::SETTINGS,
         "word/settings.xml",

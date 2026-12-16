@@ -1073,6 +1073,7 @@ fn kept_log() -> ambre_bus::KeptLog {
                 position: ambre_core::Seq::new(2),
                 previous: Some(ambre_core::FixedBytes::from_array([14; 32])),
             },
+            wraps: Vec::new(),
             sealed: ambre_core::Payload::new(vec![15; 40]),
         }],
         writers: vec![ambre_core::FixedBytes::from_array([16; 32])],
