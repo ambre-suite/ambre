@@ -30,7 +30,7 @@
 | `murmure-emoji` | A member writes an emoji in a message, or reacts with one, from a picker. | partial | 14 |  |
 | `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 81 |  |
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 24 |  |
-| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 48 |  |
+| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 49 |  |
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | partial | 19 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 19 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 22 |  |
@@ -45,4 +45,4 @@
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 9 implemented, 13 partial, 7 design-only. 863 contract rows, 0 loose.**
+**29 features: 9 implemented, 13 partial, 7 design-only. 864 contract rows, 0 loose.**

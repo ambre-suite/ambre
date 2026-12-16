@@ -330,6 +330,31 @@ fn a_mention_paints_as_a_chip_in_the_mention_ink() {
     );
 }
 
+/// `MURMURE-889`: the marker of an edit paints in the muted ink. A body
+/// that ends with the same words paints them in the ink of a body.
+#[test]
+fn the_edit_marker_paints_in_an_ink_no_body_takes() {
+    let author = Id::<User>::mint();
+    let muted = |sent: MessageView| -> usize {
+        let list = list_of(vec![sent]);
+        let (surface, _) = paint_shown(plain(&list, None), 600.0);
+        runs(&surface, LIGHT.header_text).iter().map(|r| r.1).sum()
+    };
+    let plain_body = muted(message(author, Instant::<Authored>::new(0), "fixed"));
+    let mut edited = message(author, Instant::<Authored>::new(0), "fixed");
+    edited.edited = crate::message::Revision::Edited;
+    assert_eq!(
+        muted(edited),
+        plain_body + crate::ui::list::EDITED.chars().count()
+    );
+    let faked = message(
+        author,
+        Instant::<Authored>::new(0),
+        &format!("fixed {}", crate::ui::list::EDITED),
+    );
+    assert_eq!(muted(faked), plain_body, "a body takes no muted ink");
+}
+
 /// A live call message with its members.
 fn call_message(author: Id<User>, members: Vec<Id<User>>) -> (MessageView, Id<Call>) {
     let call = Id::<Call>::mint();
