@@ -24,6 +24,8 @@ ambre-trame = { path = "../crates/ambre-trame" }
 # The import of an arbitrary form, on an author and a peer.
 ambre-prose = { path = "../crates/ambre-prose", features = ["fuzz"] }
 ambre-toile = { path = "../crates/ambre-toile" }
+# The channel a peer writes, in the `peer_state` target.
+ambre-murmure = { path = "../crates/ambre-murmure" }
 # The readers of the tables, markup, images and office modules, linked in
 # place as the host links them: a hostile file reaches the same parser a
 # module runs. The office family carries the PowerPoint reader a board
@@ -36,6 +38,9 @@ ambre-docx = { path = "../crates/ambre-docx" }
 ambre-xlsx = { path = "../crates/ambre-xlsx" }
 ambre-odt = { path = "../crates/ambre-odt" }
 ambre-pptx = { path = "../crates/ambre-pptx", features = ["codec"] }
+# The document a peer writes in the `peer_state` target: the version the
+# workspace pins.
+loro = { version = "1.10", default-features = false }
 # The archive the office targets rebuild: the version the workspace pins.
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2"] }
 
@@ -119,6 +124,13 @@ bench = false
 [[bin]]
 name = "powerpoint"
 path = "fuzz_targets/powerpoint.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "peer_state"
+path = "fuzz_targets/peer_state.rs"
 test = false
 doc = false
 bench = false
