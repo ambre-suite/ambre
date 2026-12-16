@@ -147,6 +147,10 @@ pub fn SpaceList(
             })
             .collect_view()
     };
+    let search_tip = crate::ui::commands::COMMANDS
+        .iter()
+        .find(|c| c.id == crate::ui::commands::SEARCH)
+        .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     view! {
         <section class="murmure-spaces" aria-label=ambre_commands::tr!("Spaces", "Espaces")>
             <div class="murmure-space-switch">
@@ -171,6 +175,18 @@ pub fn SpaceList(
                 >
                     {button}
                 </button>
+                // A phone sets the search on the row of the switcher, which heads its list
+                // (`MURMURE-873`). The stylesheet lays it out under the phone width alone.
+                {search_tip.map(|tip| view! {
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuSearch
+                        tip=tip
+                        look=ambre_chrome::IconLook::Ghost
+                        size=ambre_chrome::ControlSize::Large
+                        class="murmure-switch-search"
+                        on_press=Callback::new(move |()| relay.choose_tab(crate::PhoneTab::Search))
+                    />
+                })}
                 <Show when=move || open.get() == ambre_chrome::Openness::Open>
                     <div class="murmure-space-backdrop" on:pointerdown=move |_| close()></div>
                     <div

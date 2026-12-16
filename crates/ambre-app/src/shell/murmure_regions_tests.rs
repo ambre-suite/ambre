@@ -2998,6 +2998,70 @@ async fn the_bar_of_tabs_sits_on_the_bottom_edge_of_a_phone() {
     }
 }
 
+/// Under the phone width the channel list holds the switcher and the search on one row. No empty
+/// row stands above it, in either theme (`MURMURE-873`). The search opens the search of the list.
+/// A tablet keeps its command bar and lays out no such search.
+#[wasm_bindgen_test]
+async fn a_phone_list_keeps_the_search_on_the_switcher_row() {
+    let acme = Acme::new();
+    for theme in ["light", "dark"] {
+        let frame = acme.frame_at(390).await;
+        frame
+            .inner
+            .document_element()
+            .unwrap()
+            .set_attribute("data-theme", theme)
+            .unwrap();
+        leptos::task::tick().await;
+        let rect = |selector: &str| {
+            frame
+                .query(selector)
+                .unwrap_or_else(|| panic!("{selector} in the {theme} theme"))
+                .get_bounding_client_rect()
+        };
+        assert!(
+            !on_screen(&frame, ".ambre-commandbar"),
+            "no empty row over the {theme} list"
+        );
+        let (header, switch, search) = (
+            rect(".ambre-header"),
+            rect(".murmure-space-button"),
+            rect(".murmure-switch-search"),
+        );
+        assert!(
+            search.width() > 0.0,
+            "the search shows in the {theme} theme"
+        );
+        assert!(
+            (switch.top() + switch.height() / 2.0 - search.top() - search.height() / 2.0).abs()
+                < 1.0,
+            "the search sits on the row of the switcher"
+        );
+        assert!(search.left() >= switch.right(), "after the switcher");
+        assert!(
+            switch.top() - header.bottom() < 24.0,
+            "the switcher heads the list, at {}",
+            switch.top() - header.bottom()
+        );
+        assert_eq!(
+            attribute(&frame, ".murmure-switch-search", "aria-label").as_deref(),
+            Some("Search messages")
+        );
+        frame.click(".murmure-switch-search").await;
+        assert_eq!(
+            frame.relay.tab.get_untracked(),
+            ambre_murmure::PhoneTab::Search
+        );
+        assert!(
+            on_screen(&frame, ".murmure-search"),
+            "the search of the list opens"
+        );
+    }
+    let tablet = acme.frame_at(600).await;
+    assert!(!on_screen(&tablet, ".murmure-switch-search"));
+    assert!(on_screen(&tablet, ".ambre-commandbar"));
+}
+
 /// A sidebar entry whose channel holds a live call shows a call mark and the count of its
 /// participants, and no name (`MURMURE-689`). The entry of the channel shown adds their initials
 /// (`MURMURE-690`). An answer of no state takes the mark away.
@@ -3102,6 +3166,12 @@ async fn a_crowded_call_keeps_four_faces_and_every_count_in_view() {
             .and_then(|m| m.text_content())
             .as_deref(),
         Some("+6")
+    );
+    assert!(
+        mark.query_selector(".murmure-call-live-count")
+            .unwrap()
+            .is_none(),
+        "the faces stand for the count on the channel shown"
     );
     let body = frame.query(".ambre-sidebar-body").expect("the sidebar");
     assert!(

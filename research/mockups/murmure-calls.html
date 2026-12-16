@@ -120,6 +120,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .item.unread{color:var(--ink);font-weight:650}
 .item .hash{width:16px;text-align:center;color:var(--faint);font-weight:500;flex:none}
 .item .count{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:500}
+/* a channel or a direct message not opened this session shows the activity mark of the relay, a dot, and its count only once it was opened (MURMURE-165, MURMURE-156) */
+.item .udot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--ink);flex:none}
 .item .badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--mention);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
 .sect{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600;padding:12px 8px 4px;display:flex;align-items:center;gap:6px}
 .sect.fold{width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:6px;font-family:inherit}
@@ -209,7 +211,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .composer .bar .ib{width:28px;height:28px}
 .composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
 .composer .also{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-right:auto;margin-left:6px}
-/* the panel of a desktop is too narrow for the chord beside the words: the words keep one line, the chord takes the line under them (MURMURE-873) */
+/* the panel of a desktop is too narrow for the chord beside the words: the words keep one line, the chord takes the line under them (MURMURE-874) */
 .composer .also .lbl{display:grid;justify-items:start;white-space:nowrap;line-height:1.3}
 .composer .also i{width:14px;height:14px;border:1.5px solid var(--line-strong);border-radius:4px;display:inline-block}
 
@@ -782,7 +784,7 @@ const inviteForm=()=>S.invite?`<form class="side-form" style="margin:0 10px 6px"
 function dmGroup(){
   return grp("dm","Direct messages",[
     {h:`<button class="item">${av("lea","").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Léa Martin</button>`},
-    {h:`<button class="item unread">${av("tom").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Tom Leroy<span class="count">1</span></button>`,unread:true}]);
+    {h:`<button class="item unread">${av("tom").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Tom Leroy<span class="udot" aria-label="New messages"></span></button>`,unread:true}]);
 }
 /* MURMURE-690: the entry of the channel shown draws at most four faces, in their order of
    arrival, then "+N" for the others, so a crowded call keeps every count of the sidebar in view */

@@ -4500,7 +4500,7 @@ fn the_chord_reads_in_a_keycap() {
 
 /// A thread in the panel of a desktop, 329 pixels wide inside its border,
 /// has no room for the chord beside its words. The words keep one line, and
-/// the chord reads in a keycap on the line under them (`MURMURE-873`).
+/// the chord reads in a keycap on the line under them (`MURMURE-874`).
 #[test]
 fn the_box_of_a_thread_in_the_panel_shows_its_chord() {
     let channel = Id::<Channel>::mint();
