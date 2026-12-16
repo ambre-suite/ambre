@@ -6821,7 +6821,7 @@ body {
 
 /* The rule above resets every button of the home, so the controls the
    mockup draws in the muted ink or at 500 name the home again
-   (`CHROME-622`). */
+   (`CHROME-624`). */
 .ambre-home .ambre-home-more,
 .ambre-home .ambre-home-create-file,
 .ambre-home .ambre-home-busy {
@@ -6838,7 +6838,7 @@ body {
 }
 
 /* The account button is 30 px tall and round around its avatar of 28 px
-   (`CHROME-621`). */
+   (`CHROME-623`). */
 .ambre-home .ambre-account-menu .ambre-header-menu-button {
     padding: 1px var(--space-3);
 }
@@ -8348,7 +8348,7 @@ body {
 }
 
 /* Each field and each button: 48 px tall on a phone. A desktop sets a field
-   at 44 px and a button at 40 px (`CHROME-619`). */
+   at 44 px and a button at 40 px (`CHROME-621`). */
 .ambre-btn {
     display: inline-flex;
     align-items: center;
@@ -8450,7 +8450,7 @@ body {
 }
 
 /* The title of a notice reads at 600, under the 700 of the face title
-   (`CHROME-620`). */
+   (`CHROME-622`). */
 .ambre-notice b {
     font-weight: 600;
 }

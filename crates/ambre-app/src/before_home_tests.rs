@@ -638,7 +638,7 @@ async fn button_and_notice_title(width: u32) -> (f64, String) {
     read
 }
 
-/// `CHROME-619`, `CHROME-620`: a button of a face before the home is 40 px
+/// `CHROME-621`, `CHROME-622`: a button of a face before the home is 40 px
 /// tall on a desktop and 48 px on a phone. The title of a notice reads at
 /// weight 600 at both widths.
 #[wasm_bindgen_test]

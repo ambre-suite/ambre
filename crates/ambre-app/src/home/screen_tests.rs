@@ -2180,7 +2180,7 @@ async fn a_query_marks_no_view_of_the_navigation() {
     home.root.remove();
 }
 
-/// `CHROME-621`, `CHROME-622`: the account button of the home is 30 px tall
+/// `CHROME-623`, `CHROME-624`: the account button of the home is 30 px tall
 /// and round around its avatar. The More button of a row and the open of a
 /// file read in the muted ink. A creation button sets its words at weight
 /// 500 in a corner of 10 px, and so does the More button of a phone row.
