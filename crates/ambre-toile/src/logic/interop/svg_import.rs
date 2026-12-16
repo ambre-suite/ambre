@@ -250,6 +250,7 @@ fn import_image(
     // A WebP picture arrives decoded, and is written as PNG for the board. A
     // JPEG picture arrives with its thumbnail decoded by the module, since
     // Main links no JPEG decoder (`TOILE-IO-131`).
+    super::raster::within_decode_budget(&batch.media)?;
     let blob = match &image.picture {
         SvgPicture::Png(d) => decode_media(d, limits, media.clone())?,
         SvgPicture::WebpPixels(pixels) => {

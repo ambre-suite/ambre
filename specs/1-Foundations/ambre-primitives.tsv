@@ -5544,3 +5544,10 @@ ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
 ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
 ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed
+ambre-canvas | src/render/gpu.rs | crate::render::gpu | grow_buffer_if_needed() | ret | bool	generic	predicate result: whether the buffer holds the need
+ambre-prose | src/logic/document/page.rs | crate::logic::document::page | PageFormat::has_content_floor() | ret | bool	generic	predicate result
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex.hidden | field | ambre_core::hash::HashMap<TreeID,bool>	generic	whether each block climbed is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex::resolve() | ret | bool	generic	predicate result: whether the block is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
+ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result

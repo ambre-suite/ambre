@@ -159,3 +159,25 @@ fn a_jpeg_keeps_its_picture_and_drops_its_camera_blocks() {
     assert_eq!(decoded(&kept), decoded(&jpeg));
     assert_eq!(strip(b"\xFF\xD8\xFF"), b"\xFF\xD8\xFF".to_vec());
 }
+
+/// `TOILE-325`, audit `W468`: once the pictures of one import take the
+/// decode budget, no further picture decodes. Three pictures at the edge
+/// bound leave room, and a fourth spends it.
+#[test]
+fn an_import_stops_decoding_at_its_budget() {
+    let edge = Px::<Image>::new(8_192);
+    let blob = || MediaBlob {
+        media: MediaRef::Pending(ambre_core::index::Pos::ZERO),
+        plaintext: Payload::new(Vec::new()),
+        mime: ambre_core::MediaType::from("image/png"),
+        size: ambre_core::Size::new(edge, edge),
+        thumb: Payload::new(Vec::new()),
+    };
+    let three: Vec<MediaBlob> = (0..3).map(|_| blob()).collect();
+    assert!(within_decode_budget(&three).is_ok());
+    let four: Vec<MediaBlob> = (0..4).map(|_| blob()).collect();
+    assert!(matches!(
+        within_decode_budget(&four),
+        Err(ImportError::Decode(_))
+    ));
+}
