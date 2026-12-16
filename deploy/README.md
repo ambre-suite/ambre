@@ -50,6 +50,22 @@ its own data. The stack backs up nothing. To keep a demonstration across a lost 
 volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them, by your own means. Redis
 keeps nothing that the relay cannot rebuild.
 
+### A LAN with no DNS
+
+A test between a computer and a phone on one LAN has no DNS record for `store.<domain>`. Give the
+store a port of the host instead, as the fourth argument of `setup.sh`:
+
+```bash
+./setup.sh <domain> 192.168.1.10 internal 192.168.1.10:8444
+```
+
+Another port is another origin, so the store still answers outside the origin of the page
+(`SRV-392`). The web server binds that port on every address of the host, with no TLS front, and
+holds a certificate of the same internal authority as the page. Open the port in the firewall, as
+`8444/tcp`, and trust that authority on the phone. A certificate of an ACME authority names no LAN
+address, so a LAN stack takes `internal`. A store on port 443 of the page host is the page origin,
+and `setup.sh` refuses it.
+
 ## Limits of an instance
 
 An instance stores all that its users upload, unless the operator caps it. Set
@@ -90,7 +106,8 @@ flowchart LR
   front of it.
 * **The stores publish nothing.** Postgres and Redis listen on the network of the stack alone. The
   relay and the S3 API of Garage listen on the loopback of the host, for Caddy.
-* **The object store answers under an origin of its own,** `store.<domain>` by default. A page
+* **The object store answers under an origin of its own,** `store.<domain>` by default, or a
+  `host:port` of a LAN with no DNS. A page
   that a member uploads then never runs in the origin of the client (`SRV-392`). Caddy answers
   each object as bytes to save (`SRV-393`), and admits the page origin alone (`SRV-395`). The
   name needs a DNS record to the host, as the domain does: `setup.sh` writes it into
