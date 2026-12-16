@@ -507,10 +507,15 @@ pub async fn delete_channel(
         .await?
         .ok_or(AppError::Forbidden)?;
     let meta_id = channel.meta_id.ok_or(AppError::Forbidden)?;
-    let space_owner = match channel
-        .space_id
-        .filter(|_| channel.visibility == ambre_core::Visibility::Public)
-    {
+    // An owner of the space stands in for a public channel, and for a
+    // private one that holds no owner. Its last owner left the space, so
+    // nobody else may delete it (`SRV-174`, `SRV-427`, audit `W640`).
+    let stands_in = match channel.space_id {
+        Some(_) if channel.visibility == ambre_core::Visibility::Public => true,
+        Some(_) => !db::holds_owner(&state.db, &meta_id.document_id()).await?,
+        None => false,
+    };
+    let space_owner = match channel.space_id.filter(|_| stands_in) {
         Some(space_id) => {
             db::member_role(&state.db, &space_id.document_id(), &auth.user_id).await?
                 == Some(Role::Owner)

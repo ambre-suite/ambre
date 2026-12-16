@@ -1475,6 +1475,39 @@ async fn an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left(pool
     assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
 }
 
+/// `SRV-427`: the sole owner of a private channel leaves its space while
+/// an editor stays. An owner of the space then deletes the channel, and an
+/// editor of the space does not.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn an_owner_of_the_space_deletes_a_private_channel_with_no_owner(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor), (carol, Role::Editor)]).await;
+    let private = private_channel(&state, bob, space).await;
+    let meta = private.meta.document_id();
+    grant(&state, meta, carol, Role::Editor).await;
+    assert_eq!(
+        delete(&state, alice, private.id).await,
+        StatusCode::FORBIDDEN,
+        "its owner stays"
+    );
+
+    assert_eq!(leave_space(&state, bob, space).await, StatusCode::OK);
+    assert!(!db::holds_owner(&state.db, &meta).await.expect("query"));
+    assert_eq!(
+        delete(&state, carol, private.id).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        delete(&state, alice, private.id).await,
+        StatusCode::NO_CONTENT
+    );
+    assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
+}
+
 /// A member who leaves a private channel leaves its key owed. A member
 /// who leaves a public channel leaves it as it was.
 #[sqlx::test]
