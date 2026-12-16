@@ -1169,6 +1169,7 @@ mod tests {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
+            wrapper_signing_pub_key: http::ServedKey::default(),
         }
     }
 

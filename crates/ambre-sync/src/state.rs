@@ -112,6 +112,9 @@ pub struct SyncState {
     /// The digest of this user's exchange key and post-quantum keys, which
     /// an entry about this user signs (`SYNC-369`). Derived with the keys.
     pub(super) member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
+    /// The X-Wing key this client opens a copy of version 2 with
+    /// (`SYNC-345`). Derived with the keys, dropped at the sign-out.
+    pub(super) xwing_key: Option<std::rc::Rc<ambre_crypto::XWingKey>>,
     /// The `meta` documents of the public channels a catalogue lists, with
     /// that space, as the Logic thread reports them on each open. Their logs
     /// admit a self-join (`SYNC-106`) and heed their space; no other log
@@ -350,6 +353,7 @@ impl SyncState {
             signing_key: None,
             exchange_key: None,
             member_keys: None,
+            xwing_key: None,
             self_join_logs: HashMap::new(),
             channel_metas: HashMap::new(),
             listed_channels: HashMap::new(),

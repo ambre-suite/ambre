@@ -100,7 +100,7 @@ impl SyncState {
                     document_id: meta,
                     url_scheme: self.url_scheme,
                     api_base: self.api_base.clone(),
-                    exchange_key,
+                    own: self.own_keys_with(exchange_key),
                     rule: self.log_rule(meta),
                     roots: self.roots(meta, ambre_core::DocType::Murmure),
                 }),

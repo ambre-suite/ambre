@@ -60,7 +60,7 @@ impl SyncState {
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let doc_id = document_id;
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             let auth = self.auth_context();
             // Needed inside the task to pick our own row out of the members
             // response. `None` only before the session is ready, which the guard
@@ -81,7 +81,7 @@ impl SyncState {
                     url_scheme,
                     doc_id,
                     doc_type,
-                    exchange_key,
+                    own,
                     auth,
                     my_user_id,
                     rule,
@@ -120,7 +120,7 @@ impl SyncState {
             url_scheme,
             doc_id,
             doc_type,
-            exchange_key,
+            own,
             auth,
             my_user_id,
             rule,
@@ -147,11 +147,11 @@ impl SyncState {
             http::get_json_opt_auth::<http::MembersResponse>(&members_url, auth.clone()).await,
         );
         let (doc_key, existence, signing_keys, role, rotation_owed) = match answer {
-            MembersAnswer::Exists(resp) => match &exchange_key {
-                Some(ek) => match Self::opened_from_members(
+            MembersAnswer::Exists(resp) => match &own {
+                Some(own) => match Self::opened_from_members(
                     &resp,
                     (log_document, doc_id),
-                    ek,
+                    own,
                     my_user_id,
                     &rule,
                     &roots,
@@ -490,7 +490,8 @@ impl SyncState {
         document: Id<Document>,
         members: &[http::MemberEntry],
     ) -> Result<DocumentKey, crate::error::SyncError> {
-        Self::unwrap_anchored(exchange_key, document, members).map(|(key, _)| key)
+        let own = crate::sharing::OwnKeys::classical(exchange_key.clone());
+        Self::unwrap_anchored(&own, document, members).map(|(key, _)| key)
     }
 
     /// Unwraps our own copy of the key, and the anchor of the membership log
@@ -498,7 +499,7 @@ impl SyncState {
     /// That is the document whose rows the answer serves, the `meta` of a
     /// document of a channel (`SRV-272`, audit `P59`).
     pub(crate) fn unwrap_anchored(
-        exchange_key: &x25519_dalek::StaticSecret,
+        own: &crate::sharing::OwnKeys,
         document: Id<Document>,
         members: &[http::MemberEntry],
     ) -> Result<
@@ -506,7 +507,7 @@ impl SyncState {
         crate::error::SyncError,
     > {
         crate::sharing::unwrap_own(
-            exchange_key,
+            own,
             document,
             // A row whose exchange key does not parse is no row of ours.
             members.iter().filter_map(|m| {
@@ -514,6 +515,7 @@ impl SyncState {
                     m.exchange_pub_key.key()?,
                     &m.doc_key_enc,
                     m.wrapper_exchange_pub_key.key(),
+                    m.wrapper_signing_pub_key.key(),
                 ))
             }),
         )

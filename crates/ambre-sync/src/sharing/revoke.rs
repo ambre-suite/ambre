@@ -240,7 +240,7 @@ pub(crate) struct LeaveParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// The last clock this user wrote in the document, which the departure
     /// names as its cap (`SYNC-306`).
     pub cap: Seq<DeltaAuthor>,
@@ -269,7 +269,7 @@ pub(crate) async fn leave_task<H: ShareHttp>(
         &p.author,
         (Some(p.cap), Vec::new()),
         (p.url_scheme, &p.api_base),
-        &p.exchange_key,
+        &p.own,
         p.footing.map(|footing| (footing, &p.rule)),
     )
     .await;
@@ -298,7 +298,7 @@ async fn leave_document<H: ShareHttp>(
         crate::http::UrlScheme,
         &crate::http::Url<crate::http::RelayHost>,
     ),
-    exchange_key: &StaticSecret,
+    own: &OwnKeys,
     held: Option<(Footing, &LogRule)>,
 ) -> Result<(), SyncError> {
     let me = author.user_id;
@@ -315,7 +315,7 @@ async fn leave_document<H: ShareHttp>(
             .await?;
         let next = match held {
             Some((footing, rule)) => footing.walk(&resp.log, rule)?.log().next(),
-            None => served_log(document_id, exchange_key, &resp).0.next(),
+            None => served_log(document_id, own, &resp).0.next(),
         };
         let role = resp
             .members
@@ -326,7 +326,7 @@ async fn leave_document<H: ShareHttp>(
             document: document_id,
             member: me,
             member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
-            member_exchange_key: own_exchange_key(exchange_key),
+            member_exchange_key: own_exchange_key(own.exchange()),
             member_keys: author.member_keys,
             wrap: None,
             act: MembershipAct::Revoke,
@@ -365,7 +365,7 @@ pub(crate) struct ChannelLeaveParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// Each document open here, the document whose log it walks, and the
     /// last clock this user wrote in it (`SYNC-306`, `SYNC-311`).
     pub written: Vec<(Id<Document>, Id<Document>, Seq<DeltaAuthor>)>,
@@ -415,7 +415,7 @@ pub(crate) async fn leave_channel_task<H: ShareHttp>(
         &p.author,
         (cap, others),
         (scheme, base),
-        &p.exchange_key,
+        &p.own,
         None,
     )
     .await

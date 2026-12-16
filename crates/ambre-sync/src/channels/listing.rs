@@ -68,7 +68,7 @@ impl SyncState {
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
         let auth = self.auth_context();
-        let exchange_key = self.exchange_key.clone();
+        let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
         // A listed name opens under the key the walked or kept log of its
         // meta accepted alone (`SYNC-291`), from an author it admits
         // (`SYNC-135`).
@@ -83,13 +83,13 @@ impl SyncState {
                 match http::get_json_auth::<http::MemberChannelsResponse>(&url, auth.clone()).await
                 {
                     Ok(answer) => {
-                        let names = match exchange_key.as_ref() {
-                            Some(key) => open_channel_names(&answer, &authors, key, &kept),
+                        let names = match own.as_ref() {
+                            Some(own) => open_channel_names(&answer, &authors, own, &kept),
                             None => Vec::new(),
                         };
-                        let keys = exchange_key
+                        let keys = own
                             .as_ref()
-                            .map(|key| listed_keys(&answer, key))
+                            .map(|own| listed_keys(&answer, own))
                             .unwrap_or_default();
                         let (channels, spaces, peers) = answer.listing();
                         Ok(MemberListing {
@@ -164,7 +164,7 @@ pub(crate) struct MemberListing {
 /// key. A key that does not open is left out: its channel is not watched.
 pub(super) fn listed_keys(
     answer: &http::MemberChannelsResponse,
-    exchange_key: &StaticSecret,
+    own: &crate::sharing::OwnKeys,
 ) -> Vec<(ambre_bus::ChannelMeta, DocumentKey)> {
     answer
         .channels
@@ -172,8 +172,11 @@ pub(super) fn listed_keys(
         .filter_map(|entry| {
             let key = crate::documents::unwrap_listed_key(
                 &entry.doc_key_enc,
-                entry.wrapper_exchange_pub_key.as_ref(),
-                exchange_key,
+                (
+                    entry.wrapper_exchange_pub_key.as_ref(),
+                    entry.wrapper_signing_pub_key.as_ref(),
+                ),
+                own,
                 entry.meta_id.document_id(),
             )?;
             let listed = ambre_bus::ChannelMeta {
@@ -196,7 +199,7 @@ pub(super) fn listed_keys(
 pub(super) fn open_channel_names(
     answer: &http::MemberChannelsResponse,
     authors: &crate::documents::NameAuthors,
-    exchange_key: &StaticSecret,
+    own: &crate::sharing::OwnKeys,
     kept: &crate::documents::KeptNames,
 ) -> Vec<ChannelName> {
     let mut names = Vec::new();
@@ -208,12 +211,13 @@ pub(super) fn open_channel_names(
             document_id: entry.meta_id.document_id(),
             doc_key_enc: &entry.doc_key_enc,
             wrapper_exchange_pub_key: entry.wrapper_exchange_pub_key.as_ref(),
+            wrapper_signing_pub_key: entry.wrapper_signing_pub_key.as_ref(),
             name_enc,
             kept: kept.keys.get(&entry.meta_id.document_id()).copied(),
             chain: kept.chains.get(&entry.meta_id.document_id()),
             authors,
         };
-        match listed.open(exchange_key) {
+        match listed.open(own) {
             Some(name) if !ambre_core::name_is_empty(&name) => names.push(ChannelName {
                 channel_id: entry.channel_id,
                 name,
