@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6096 rows: 5663 shipped, of which 20 loose. 433 unbuilt.**
+**6100 rows: 5665 shipped, of which 20 loose. 435 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2308 | 615 | 1032 | 986 | 702 | 5643 |
+| `verified` | 2310 | 615 | 1032 | 986 | 702 | 5645 |
 | `failing` | 2 |  |  |  |  | 2 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 147 | 61 | 34 | 23 | 168 | 433 |
+| `unimplemented` | 149 | 61 | 34 | 23 | 168 | 435 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -55,12 +55,12 @@
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-interop.md` | 26 | 25 | 23 | 2 | 1 |
 | `ambre-spec-key-rotation.md` | 42 | 42 | 42 |  |  |
-| `ambre-spec-key-verification.md` | 21 | 21 | 21 |  |  |
+| `ambre-spec-key-verification.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-launcher.md` | 151 | 150 | 149 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 20 | 20 | 20 |  |  |
-| `ambre-spec-membership.md` | 141 | 137 | 137 |  | 4 |
+| `ambre-spec-membership.md` | 143 | 138 | 138 |  | 5 |
 | `ambre-spec-message-bus.md` | 48 | 47 | 47 |  | 1 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 26 | 25 | 25 |  | 1 |
@@ -223,14 +223,14 @@
 | `ambre-spec-high-density.md` | CANVAS-031..035,043..046,071,098..099 |
 | `ambre-spec-interop.md` | INTEROP-001..026 |
 | `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,264..265,280,286,352..353,356 |
-| `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141 |
+| `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141,623..624 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
 | `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617 |
 | `ambre-spec-locale.md` | LOCALE-001..023 |
 | `ambre-spec-machine-access.md` | MACH-001..034 |
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288 |
-| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200..202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282..284,289..291,298..304,306..317,319..336,345..351,354..355,357 |
+| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200..202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282..284,289..291,298..304,306..317,319..336,345..351,354..355,357..359 |
 | `ambre-spec-message-bus.md` | BUS-001..048 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |

@@ -45,7 +45,9 @@ pub mod strength;
 pub use ecdh::WrapVersion;
 pub use envelope::{Sealed, open, seal};
 pub use error::CryptoError;
-pub use hash::{IdentityKeys, fingerprint, inviter_pin};
+pub use hash::{
+    IdentityKeys, PostQuantumKeys, fingerprint, fingerprint_v3, inviter_pin, inviter_pin_v2,
+};
 pub use keys::{DocumentKey, FileKey, MasterSeed, MlDsaKey, StoreKey, XWingKey};
 
 /// The host tests of the primitives and the envelope.
