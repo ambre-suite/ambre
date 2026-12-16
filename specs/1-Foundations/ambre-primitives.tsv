@@ -5423,3 +5423,10 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | cons
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
+ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
+ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | IPV6_SUBSCRIBER | const | u128	math	the /64 mask an anonymous IPv6 address is bucketed under (SRV-406)
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	foreign-api	the Lua script Redis evaluates to read and delete a hash in one command
+ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
+ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim of the identity provider
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
