@@ -562,8 +562,10 @@ fn measure_one(
             }
         }
         _ => {
-            let (text, marks) =
-                crate::logic::layout::measure::marked_text(&document::get_block_text(document, id));
+            let (text, marks) = crate::logic::layout::measure::marked_text(
+                &document::get_block_text(document, id),
+                &defaults.styles,
+            );
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
             let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
