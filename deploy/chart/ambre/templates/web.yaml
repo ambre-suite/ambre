@@ -21,6 +21,18 @@ data:
     	auto_https disable_redirects
     	# A user without privileges cannot write the trust store of the system.
     	skip_install_trust
+    {{- with .Values.web.proxyProtocol.allow }}
+    	# The address of each caller comes from the PROXY header of the load
+    	# balancers named here, and from no other peer (`SRV-399`).
+    	servers :8443 {
+    		listener_wrappers {
+    			proxy_protocol {
+    				allow {{ include "ambre.proxyBlocks" (dict "blocks" .) }}
+    			}
+    			tls
+    		}
+    	}
+    {{- end }}
     }
 
     http://{{ $domain }}{{ if .Values.garage.enabled }}, http://{{ include "ambre.storeDomain" . }}{{ end }} {
@@ -121,7 +133,7 @@ spec:
     metadata:
       labels: {{- include "ambre.labels" $c | nindent 8 }}
       annotations:
-        checksum/caddyfile: {{ printf "%s%s%s%s" $domain (include "ambre.storeDomain" .) $tls (toJson .Values.garage.enabled) | sha256sum }}
+        checksum/caddyfile: {{ printf "%s%s%s%s%s" $domain (include "ambre.storeDomain" .) $tls (toJson .Values.garage.enabled) (toJson .Values.web.proxyProtocol) | sha256sum }}
     spec:
       {{- include "ambre.podSecurity" (dict "uid" 1000) | nindent 6 }}
       # The web image serves a client whose link key slot is empty (`ZK-057`).

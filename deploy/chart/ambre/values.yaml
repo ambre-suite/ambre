@@ -69,6 +69,13 @@ sfu:
 # The web server: the client, and the routes to the relay, the object store
 # and the signalling of the SFU. It holds the certificate of `domain`.
 web:
+  # The load balancers whose PROXY header carries the address of the caller,
+  # as address blocks (`SRV-399`). The relay limits each caller by that
+  # address, so a balancer that hides it puts every user in one rate window.
+  # Empty reads the address of the connection. A block wider than /8 for IPv4
+  # or /32 for IPv6 renders nothing: any caller could then forge an address.
+  proxyProtocol:
+    allow: []
   service:
     type: LoadBalancer
     # Empty lets the cluster choose. A NodePort service takes them as given.

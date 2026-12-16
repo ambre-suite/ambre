@@ -48,7 +48,8 @@ http://{$AMBRE_DOMAIN}, http://{$AMBRE_STORE_DOMAIN} {
 	}
 
 	handle {
-		root * /srv/ambre
+		# The tree `link-key` published last (`SRV-398`).
+		root * /srv/ambre/live
 		import /etc/caddy/headers.caddy
 		try_files {path} /index.html
 		file_server {
