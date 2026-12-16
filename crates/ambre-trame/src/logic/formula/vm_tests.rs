@@ -458,9 +458,11 @@ fn replace_and_an_instance_substitute_hold_the_text_bound() {
         20_000,
         "a replacement that does not grow the text is never refused"
     );
-    // Two counts a peer chooses add without overflow.
+    // Two counts a peer chooses add without overflow. The grammar has no
+    // exponent, so the count of 1E300 is written out in digits.
+    let huge = format!("1{}", "0".repeat(300));
     assert_eq!(
-        eval_formula(r#"REPLACE("abc",2,1E300,"z")"#).to_display(),
+        eval_formula(&format!(r#"REPLACE("abc",2,{huge},"z")"#)).to_display(),
         "az"
     );
     assert_eq!(
