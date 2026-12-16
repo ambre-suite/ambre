@@ -23,7 +23,6 @@ pub(crate) struct RevokeParams {
     pub user_id: Id<User>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// The key the revoke replaces, sealed under the new one (`SYNC-116`).
     pub previous: DocumentKey,
     /// Signs the link the revoke leaves, and its entry in the log.
@@ -168,7 +167,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             Some(Err(e)) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
         let (keys, unwrapped) = rotate_entries_for(
-            &mut KeyWrapper::new(&p.exchange_key),
+            &mut ambre_crypto::kem_wrap::KemWrapper::new(p.author.public()),
             log.footing().document(),
             &new_doc_key,
             &log,
