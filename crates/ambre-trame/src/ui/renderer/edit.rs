@@ -43,6 +43,7 @@ pub fn draw_edit<S: DrawSurface>(
         color: palette.cell_text,
         underline: ambre_core::Underline::Plain,
         strikethrough: ambre_core::Strikethrough::Plain,
+        line_height: ambre_canvas::LineHeight::Metrics,
     });
 
     // Apply queued intents against this frame's layout. The text wraps to the

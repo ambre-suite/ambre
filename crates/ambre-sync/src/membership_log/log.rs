@@ -481,6 +481,17 @@ impl Log {
             .collect()
     }
 
+    /// The signing keys whose removal of a catalogue entry a client takes
+    /// (`SYNC-373`): the present owners and admins of the space. The walk
+    /// reads the roles from signed entries, so the relay cannot add a key.
+    pub(crate) fn removal_keys(&self) -> HashSet<FixedBytes<PublicKey>> {
+        self.held
+            .values()
+            .filter(|held| held.present && matches!(held.role, Role::Owner | Role::Admin))
+            .map(|held| held.key)
+            .collect()
+    }
+
     /// Whether a valid revoke of the log names a cap for `document`
     /// (`SYNC-329`). No erasure covers such a document.
     pub(crate) fn caps_document(&self, document: Id<Document>) -> bool {
@@ -584,6 +595,19 @@ impl Log {
             .get(&member)
             .filter(|held| held.present)
             .map(|held| held.key)
+    }
+
+    /// The digest of the keys a valid entry named for `member` beside its signing key,
+    /// while the log keeps them a member (`SYNC-369`). A call join names those keys, and a
+    /// participant checks them against this digest (`CALL-169`).
+    pub(crate) fn present_keys_digest(
+        &self,
+        member: Id<User>,
+    ) -> Option<FixedBytes<ambre_core::MemberKeysDigest>> {
+        self.held
+            .get(&member)
+            .filter(|held| held.present)
+            .map(|held| held.keys)
     }
 
     /// The exchange key a valid entry signed for `member` while the log keeps

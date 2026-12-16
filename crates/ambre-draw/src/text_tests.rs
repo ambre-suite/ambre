@@ -8,11 +8,16 @@ fn resolve_label(label: &str) -> BundledFamily {
     resolve_family(&FontFamily::from_label(label))
 }
 
+/// A face name resolves to its own face, save DejaVu Serif: it names the
+/// serif, which Noto Serif draws.
 #[test]
 fn a_face_name_resolves_to_itself() {
+    assert_eq!(
+        resolve_label(BundledFamily::Serif.face_name()),
+        BundledFamily::PageSerif
+    );
     for family in [
         BundledFamily::Sans,
-        BundledFamily::Serif,
         BundledFamily::Mono,
         BundledFamily::PageSerif,
     ]
@@ -72,9 +77,15 @@ fn an_unknown_label_lands_on_the_shipped_sans() {
     assert_eq!(resolve_family(&FontFamily::default()), BundledFamily::Sans);
 }
 
+/// The serif reaches Noto Serif, by a ruling of the owner of 2026-12-16
+/// (`CANVAS-107`).
 #[test]
 fn the_toolbar_labels_reach_their_face() {
-    assert_eq!(resolve_label("Serif"), BundledFamily::Serif);
+    assert_eq!(resolve_label("Serif"), BundledFamily::PageSerif);
+    assert_eq!(
+        BundledFamily::PageSerif.lazy_face(super::MetricStyle::Regular),
+        Some(LazyFont::PageSerif)
+    );
     assert_eq!(resolve_label("Monospace"), BundledFamily::Mono);
     assert_eq!(resolve_label("Sans"), BundledFamily::Sans);
 }

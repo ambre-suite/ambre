@@ -63,9 +63,26 @@ impl SyncState {
     /// Ask the relay to delete a channel with every document it groups
     /// (`SRV-142`). The documents stay open here until the Logic thread hears
     /// the answer and closes them, so a refusal leaves the channel whole.
-    pub(crate) fn handle_delete_channel(&self, channel_id: Id<Channel>) {
+    pub(crate) fn handle_delete_channel(
+        &self,
+        channel_id: Id<Channel>,
+        catalogue: Option<Id<Space>>,
+    ) {
         let Some(tx) = self.event_tx.clone() else {
             return self.channel_answered(channel_id, Err(SyncError::NoRelay.into()));
+        };
+        // A public channel leaves the catalogue of its space under the
+        // removal this user signs (`SRV-431`).
+        let removal = match catalogue {
+            Some(space_id) => match self.author() {
+                Some(author) => Some(crate::catalogue::sign_removal(
+                    &author, space_id, channel_id,
+                )),
+                None => {
+                    return self.channel_answered(channel_id, Err(SyncError::SessionLocked.into()));
+                }
+            },
+            None => None,
         };
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
@@ -73,7 +90,13 @@ impl SyncState {
         crate::spawn(async move {
             let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
                 .route(format!("/channels/{channel_id}"));
-            let result = http::delete_auth(&url, auth).await;
+            let result = match removal {
+                Some(removal) => {
+                    http::delete_json_auth(&url, &http::DeleteChannelRequest { removal }, auth)
+                        .await
+                }
+                None => http::delete_auth(&url, auth).await,
+            };
             let _ = tx.send(SyncEvent::ChannelDeleted { channel_id, result });
         });
     }

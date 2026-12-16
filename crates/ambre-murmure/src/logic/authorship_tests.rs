@@ -90,17 +90,15 @@ impl Member {
         .expect("encode")
     }
 
+    /// What `write` makes of the segment as both this member and `to` hold
+    /// it, under this member's PeerID, as one delta.
+    fn forge(&self, to: &Member, write: impl FnOnce(&LoroDoc)) -> Payload<DeltaBytes> {
+        crate::logic::delta::forged(self.doc(), to.doc(), write)
+    }
+
     /// The first message of the active segment, to write into it.
     fn first_message(&self) -> crate::logic::document::schema::Fields<MessageKey> {
-        let Some(message) = self
-            .doc()
-            .get_list(Root::Messages.as_str())
-            .get(0)
-            .and_then(crate::logic::document::schema::fields_of)
-        else {
-            panic!("a message is a map container");
-        };
-        message
+        message_at(self.doc(), 0)
     }
 
     /// Every document of the channel, as it reads now: its operations and its
@@ -113,6 +111,18 @@ impl Member {
             .filter_map(|id| self.state.doc(id).map(written))
             .collect()
     }
+}
+
+/// Message `at` of the segment `doc`, to write into it.
+fn message_at(doc: &LoroDoc, at: usize) -> crate::logic::document::schema::Fields<MessageKey> {
+    let Some(message) = doc
+        .get_list(Root::Messages.as_str())
+        .get(at)
+        .and_then(crate::logic::document::schema::fields_of)
+    else {
+        panic!("a message is a map container");
+    };
+    message
 }
 
 /// What `doc` holds that an update would carry: its operations, and its value
@@ -264,46 +274,8 @@ fn a_message_carries_the_author_who_signed_it_and_no_other() {
         .send(&draft("mine"), alice.user, NOW)
         .expect("send");
 
-    let forged = alice
-        .state
-        .send(&draft("as carol"), carol, NOW)
-        .expect("send");
-    let was = bob.everything();
-    assert_eq!(
-        refusal(bob.state.apply_signed(
-            segment,
-            Seq::<Relay>::new(1),
-            &forged.delta,
-            alice.signer()
-        )),
-        Some(Refusal::ForeignAuthor)
-    );
-    assert_eq!(bob.everything(), was);
-
-    // A message with no author names nobody, so it is no signer's either.
-    let before = alice.doc().oplog_vv();
-    let bare = crate::logic::document::schema::Fields::<MessageKey>::new(
-        alice
-            .doc()
-            .get_list(Root::Messages.as_str())
-            .push_container(LoroMap::new())
-            .expect("push"),
-    );
-    bare.insert(
-        MessageKey::Id,
-        ambre_core::id::Id::<ambre_core::id::Message>::mint().to_string(),
-    )
-    .expect("insert");
-    let anonymous = alice.json_since(&before);
-    assert_eq!(
-        refusal(
-            bob.state
-                .apply_signed(segment, Seq::<Relay>::new(2), &anonymous, alice.signer())
-        ),
-        Some(Refusal::ForeignAuthor)
-    );
-
     // A signer the directory does not name attributes nothing.
+    let was = bob.everything();
     let unnamed = Signer {
         user: None,
         ..alice.signer()
@@ -311,7 +283,7 @@ fn a_message_carries_the_author_who_signed_it_and_no_other() {
     assert_eq!(
         refusal(
             bob.state
-                .apply_signed(segment, Seq::<Relay>::new(3), &own.delta, unnamed)
+                .apply_signed(segment, Seq::<Relay>::new(1), &own.delta, unnamed)
         ),
         Some(Refusal::Unattributed)
     );
@@ -323,15 +295,53 @@ fn a_message_carries_the_author_who_signed_it_and_no_other() {
     assert_eq!(
         refusal(
             bob.state
-                .apply_signed(segment, Seq::<Relay>::new(4), &own.delta, elsewhere)
+                .apply_signed(segment, Seq::<Relay>::new(2), &own.delta, elsewhere)
         ),
         Some(Refusal::NotSigners)
     );
     assert_eq!(bob.everything(), was);
 
     bob.state
-        .apply_signed(segment, Seq::<Relay>::new(5), &own.delta, alice.signer())
+        .apply_signed(segment, Seq::<Relay>::new(3), &own.delta, alice.signer())
         .expect("accepted");
+    let was = bob.everything();
+    let forged = alice
+        .state
+        .send(&draft("as carol"), carol, NOW)
+        .expect("send");
+    assert_eq!(
+        refusal(bob.state.apply_signed(
+            segment,
+            Seq::<Relay>::new(4),
+            &forged.delta,
+            alice.signer()
+        )),
+        Some(Refusal::ForeignAuthor)
+    );
+    assert_eq!(bob.everything(), was);
+
+    // A message with no author names nobody, so it is no signer's either.
+    let anonymous = alice.forge(&bob, |doc| {
+        let bare = crate::logic::document::schema::Fields::<MessageKey>::new(
+            doc.get_list(Root::Messages.as_str())
+                .push_container(LoroMap::new())
+                .expect("push"),
+        );
+        bare.insert(
+            MessageKey::Id,
+            ambre_core::id::Id::<ambre_core::id::Message>::mint().to_string(),
+        )
+        .expect("insert");
+    });
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(5), &anonymous, alice.signer())
+        ),
+        Some(Refusal::ForeignAuthor)
+    );
+    assert_eq!(bob.everything(), was);
+
     let messages = bob.state.messages(bob.state.active_id()).expect("messages");
     assert_eq!(messages.len(), 1);
     assert_eq!(messages[0].author, alice.user);
@@ -352,14 +362,14 @@ fn an_edit_of_another_authors_message_is_refused_and_changes_nothing() {
         .apply_signed(segment, Seq::<Relay>::new(1), &sent.delta, alice.signer())
         .expect("accepted");
 
-    let before = bob.doc().oplog_vv();
-    let Some(ValueOrContainer::Container(Container::Text(content))) =
-        bob.first_message().get(MessageKey::Content)
-    else {
-        panic!("the content is a text");
-    };
-    content.insert(0, "bob: ").expect("type");
-    let edit = bob.json_since(&before);
+    let edit = bob.forge(&alice, |doc| {
+        let Some(ValueOrContainer::Container(Container::Text(content))) =
+            message_at(doc, 0).get(MessageKey::Content)
+        else {
+            panic!("the content is a text");
+        };
+        content.insert(0, "bob: ").expect("type");
+    });
 
     let was = alice.everything();
     assert_eq!(
@@ -394,11 +404,11 @@ fn a_delete_of_another_authors_message_is_refused() {
     let was = alice.everything();
 
     // A delete marks the message: a write into a map bob did not create.
-    let before = bob.doc().oplog_vv();
-    bob.first_message()
-        .insert(MessageKey::Deleted, true)
-        .expect("mark");
-    let marked = bob.json_since(&before);
+    let marked = bob.forge(&alice, |doc| {
+        message_at(doc, 0)
+            .insert(MessageKey::Deleted, true)
+            .expect("mark");
+    });
     assert_eq!(
         refusal(
             alice
@@ -409,12 +419,11 @@ fn a_delete_of_another_authors_message_is_refused() {
     );
 
     // Taking it out of the list is no delete at all.
-    let before = bob.doc().oplog_vv();
-    bob.doc()
-        .get_list(Root::Messages.as_str())
-        .delete(0, 1)
-        .expect("remove");
-    let removed = bob.json_since(&before);
+    let removed = bob.forge(&alice, |doc| {
+        doc.get_list(Root::Messages.as_str())
+            .delete(0, 1)
+            .expect("remove");
+    });
     assert_eq!(
         refusal(
             alice
@@ -479,31 +488,29 @@ fn a_later_session_of_the_author_edits_its_own_message() {
 fn a_registry_entry_its_signer_may_not_write_is_refused() {
     let alice = founder(ChannelType::Public);
     let bob = join(&alice);
+    let mut dave = join(&alice);
     let segment = bob.segment();
-    let peers = bob
-        .doc()
-        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    let peers = |doc: &LoroDoc| doc.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
 
     // An entry under another PeerID would hand bob what alice created.
-    let before = bob.doc().oplog_vv();
-    peers
-        .insert(
-            ambre_core::PeerKey::of(alice.signer().peer).as_str(),
-            entry(bob.user).into_bytes(),
-        )
-        .expect("insert");
-    let foreign_key = bob.json_since(&before);
+    let foreign_key = bob.forge(&dave, |doc| {
+        peers(doc)
+            .insert(
+                ambre_core::PeerKey::of(alice.signer().peer).as_str(),
+                entry(bob.user).into_bytes(),
+            )
+            .expect("insert");
+    });
     // An entry under bob's own PeerID that names alice.
-    let before = bob.doc().oplog_vv();
-    peers
-        .insert(
-            ambre_core::PeerKey::of(bob.signer().peer).as_str(),
-            entry(alice.user).into_bytes(),
-        )
-        .expect("insert");
-    let foreign_user = bob.json_since(&before);
+    let foreign_user = bob.forge(&dave, |doc| {
+        peers(doc)
+            .insert(
+                ambre_core::PeerKey::of(bob.signer().peer).as_str(),
+                entry(alice.user).into_bytes(),
+            )
+            .expect("insert");
+    });
 
-    let mut dave = join(&alice);
     let was = dave.everything();
     for (seq, delta) in [(1, &foreign_key), (2, &foreign_user)] {
         assert_eq!(
@@ -877,18 +884,11 @@ fn a_message_identifier_another_message_holds_is_refused() {
         .apply_signed(segment, Seq::<Relay>::new(3), &mine.delta, bob.signer())
         .expect("bob's own message");
     let was_with_bob = alice.everything();
-    let rewrite = bob.doc().oplog_vv();
-    let Some(own) = bob
-        .doc()
-        .get_list(Root::Messages.as_str())
-        .get(1)
-        .and_then(crate::logic::document::schema::fields_of::<MessageKey>)
-    else {
-        panic!("bob's message is a map");
-    };
-    own.insert(MessageKey::Id, held.to_string())
-        .expect("rewrite");
-    let renamed = bob.json_since(&rewrite);
+    let renamed = bob.forge(&alice, |doc| {
+        message_at(doc, 1)
+            .insert(MessageKey::Id, held.to_string())
+            .expect("rewrite");
+    });
     assert_eq!(
         refusal(
             alice
@@ -900,20 +900,19 @@ fn a_message_identifier_another_message_holds_is_refused() {
     assert_eq!(alice.everything(), was_with_bob);
 
     // Two new messages under one fresh identifier.
-    let twice = bob.doc().oplog_vv();
     let fresh = ambre_core::id::Id::<ambre_core::id::Message>::mint().to_string();
-    for _ in 0..2 {
-        let map = crate::logic::document::schema::Fields::<MessageKey>::new(
-            bob.doc()
-                .get_list(Root::Messages.as_str())
-                .push_container(LoroMap::new())
-                .expect("push"),
-        );
-        map.insert(MessageKey::Id, fresh.as_str()).expect("id");
-        map.insert(MessageKey::Author, bob.user.to_string())
-            .expect("author");
-    }
-    let doubled = bob.json_since(&twice);
+    let doubled = bob.forge(&alice, |doc| {
+        for _ in 0..2 {
+            let map = crate::logic::document::schema::Fields::<MessageKey>::new(
+                doc.get_list(Root::Messages.as_str())
+                    .push_container(LoroMap::new())
+                    .expect("push"),
+            );
+            map.insert(MessageKey::Id, fresh.as_str()).expect("id");
+            map.insert(MessageKey::Author, bob.user.to_string())
+                .expect("author");
+        }
+    });
     assert_eq!(
         refusal(
             alice
@@ -964,9 +963,7 @@ fn a_write_to_the_header_or_another_root_of_a_segment_is_refused() {
         },
     ];
     for (forge, seq) in forgeries.iter().zip(1..) {
-        let before = bob.doc().oplog_vv();
-        forge(bob.doc());
-        let forged = bob.json_since(&before);
+        let forged = bob.forge(&alice, forge);
         assert_eq!(
             refusal(alice.state.apply_signed(
                 segment,
@@ -1135,6 +1132,39 @@ fn a_message_placed_before_the_end_its_writer_held_is_refused() {
     bob.state
         .apply_signed(segment, Seq::<Relay>::new(4), &third.delta, alice.signer())
         .expect("the delta as sent lands");
+}
+
+/// Bob joins, takes Alice's message, then sends his first. His delta holds
+/// his registry entry in one change, and his message in a later change. The
+/// message change depends on the entry change, and the end of the list
+/// counts there too. The message lands.
+#[test]
+fn a_first_message_after_its_entry_in_one_delta_is_appended() {
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let segment = alice.segment();
+    let sent = alice
+        .state
+        .send(&draft("one"), alice.user, NOW)
+        .expect("send");
+    bob.state
+        .apply_signed(segment, Seq::<Relay>::new(1), &sent.delta, alice.signer())
+        .expect("lands");
+    let first = bob.state.send(&draft("two"), bob.user, NOW).expect("send");
+    let update = crate::logic::delta::read(&first.delta).expect("a JSON update");
+    assert!(update.changes.len() > 1, "the entry and the message apart");
+    alice
+        .state
+        .apply_signed(segment, Seq::<Relay>::new(2), &first.delta, bob.signer())
+        .expect("the first message of a session lands");
+    let texts: Vec<String> = alice
+        .state
+        .messages(alice.state.active_id())
+        .expect("read")
+        .into_iter()
+        .map(|message| message.text)
+        .collect();
+    assert_eq!(texts, ["one", "two"]);
 }
 
 // --- MURMURE-885 ---

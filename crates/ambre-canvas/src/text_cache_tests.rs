@@ -247,9 +247,38 @@ fn a_missing_script_arms_a_fetch_and_its_face_lands_later() {
     assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
 }
 
+/// `CANVAS-107`: a text in the serif arms Noto Serif once. Its arrival
+/// drops the layouts shaped on DejaVu Serif, so the next frame lays the
+/// text out again on Noto Serif.
+#[test]
+fn a_serif_text_arms_noto_serif_once_and_its_arrival_lays_it_out_again() {
+    let mut cx = font_cx();
+    let mut cache = TextCache::new();
+    shape(&mut cache, &mut cx, "Plain Latin");
+    assert_eq!(
+        cache.lazy_fonts_requested().get(),
+        0,
+        "the sans asks nothing"
+    );
+    let serif = ambre_core::FontFamily::Serif;
+    for text in ["Dear members", "Yours faithfully"] {
+        let mut look = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+        look.family = Some(&serif);
+        let _ = cache.get_or_build(&mut cx, text, look);
+    }
+    assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+    assert!(
+        cache.poll_lazy_fonts(&mut cx).is_empty(),
+        "nothing arrived yet"
+    );
+    cache.loader().deliver(b"face".to_vec());
+    assert_eq!(cache.poll_lazy_fonts(&mut cx).len(), 1);
+    assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
+}
+
 /// `CANVAS-106`: a text at the medium weight in the sans arms the
 /// medium face once. The regular and the bold weight arm nothing, and a
-/// medium text in the serif arms nothing either.
+/// medium text in the monospace arms nothing either.
 #[test]
 fn a_medium_sans_text_arms_the_medium_face_once() {
     let mut cx = font_cx();
@@ -261,19 +290,19 @@ fn a_medium_sans_text_arms_the_medium_face_once() {
     let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Regular));
     let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Bold));
     assert_eq!(cache.lazy_fonts_requested().get(), 0, "no base weight asks");
-    let serif = ambre_core::FontFamily::Serif;
+    let mono = ambre_core::FontFamily::Mono;
     let _ = cache.get_or_build(
         &mut cx,
         "Launch plan",
         crate::Look {
-            family: Some(&serif),
+            family: Some(&mono),
             ..look(super::FaceWeight::Medium)
         },
     );
     assert_eq!(
         cache.lazy_fonts_requested().get(),
         0,
-        "the serif ships none"
+        "the monospace ships none"
     );
     for text in ["Launch plan", "Review"] {
         let _ = cache.get_or_build(&mut cx, text, look(super::FaceWeight::Medium));
@@ -544,7 +573,8 @@ fn each_alignment_of_a_text_is_cached_apart() {
 
 #[test]
 fn family_labels_map_to_registered_faces() {
-    assert_eq!(face_of(Some("Serif")), "DejaVu Serif");
+    // The serif is Noto Serif, by a ruling of the owner (`CANVAS-107`).
+    assert_eq!(face_of(Some("Serif")), "Noto Serif");
     assert_eq!(face_of(Some("Monospace")), "DejaVu Sans Mono");
     // Sans / Default / None / any unknown label fall back to the bundled sans.
     assert_eq!(face_of(Some("Sans")), "Noto Sans");
@@ -563,6 +593,8 @@ fn registered_face_names_pass_through() {
     // A request that already names a loaded face resolves to itself.
     // Routing every family through this single authority never demotes a
     // genuine serif/mono face to the sans fallback.
-    assert_eq!(face_of(Some("DejaVu Serif")), "DejaVu Serif");
+    // DejaVu Serif names the serif, which Noto Serif draws (`CANVAS-107`).
+    assert_eq!(face_of(Some("DejaVu Serif")), "Noto Serif");
+    assert_eq!(face_of(Some("Noto Serif")), "Noto Serif");
     assert_eq!(face_of(Some("DejaVu Sans Mono")), "DejaVu Sans Mono");
 }

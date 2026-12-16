@@ -237,10 +237,16 @@ fn removing_a_reaction_deletes_only_ones_own() {
 
 /// The `reactions` map of the first message, as `member` holds it.
 fn reactions_map(member: &Member) -> LoroMap {
-    let doc = member
-        .state
-        .doc(member.segment().document_id())
-        .expect("held");
+    reactions_in(
+        member
+            .state
+            .doc(member.segment().document_id())
+            .expect("held"),
+    )
+}
+
+/// The `reactions` map of the first message of the segment `doc`.
+fn reactions_in(doc: &loro::LoroDoc) -> LoroMap {
     let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
         .and_then(crate::logic::document::schema::fields_of)
@@ -283,36 +289,36 @@ fn a_reaction_under_another_members_key_is_refused() {
             .expect("held")
             .get_deep_value()
     };
-    let held = doc(&alice);
 
-    // Bob's own first write, so the registry entry rides with it.
+    // Bob's own first write lands first, and his registry entry with it.
     let own = bob.react(message, "\u{1F389}");
-    let before = bob
-        .state
-        .doc(bob.segment().document_id())
-        .expect("held")
-        .oplog_vv();
+    alice.receive(&bob, &own, 3);
+    let held = doc(&alice);
+    let (from, to) = (
+        bob.state.doc(bob.segment().document_id()).expect("held"),
+        alice
+            .state
+            .doc(alice.segment().document_id())
+            .expect("held"),
+    );
     let forged =
         crate::logic::reaction::ReactionKey::of(alice.user, &ambre_bus::Emoji::from("\u{1F44E}"));
-    reactions_map(&bob)
-        .insert(forged.as_str(), 1_i64)
-        .expect("write");
-    let inserted = written_since(&bob, &before);
-    let removal_from = bob
-        .state
-        .doc(bob.segment().document_id())
-        .expect("held")
-        .oplog_vv();
-    reactions_map(&bob)
-        .delete(
-            crate::logic::reaction::ReactionKey::of(alice.user, &ambre_bus::Emoji::from(THUMB))
-                .as_str(),
-        )
-        .expect("delete");
-    let removed = written_since(&bob, &removal_from);
+    let inserted = crate::logic::delta::forged(from, to, |doc| {
+        reactions_in(doc)
+            .insert(forged.as_str(), 1_i64)
+            .expect("write");
+    });
+    let removed = crate::logic::delta::forged(from, to, |doc| {
+        reactions_in(doc)
+            .delete(
+                crate::logic::reaction::ReactionKey::of(alice.user, &ambre_bus::Emoji::from(THUMB))
+                    .as_str(),
+            )
+            .expect("delete");
+    });
 
     let document_id = alice.segment().document_id();
-    for (seq, forged) in [(3, &inserted), (4, &removed)] {
+    for (seq, forged) in [(4, &inserted), (5, &removed)] {
         let verdict =
             alice
                 .state
@@ -323,7 +329,6 @@ fn a_reaction_under_another_members_key_is_refused() {
         );
     }
     assert_eq!(doc(&alice), held, "a refused delta changes nothing");
-    alice.receive(&bob, &own, 5);
     assert_eq!(
         alice.only_message().reactions,
         vec![

@@ -57,6 +57,28 @@ impl FixedRole for MlDsaPublicKey {
     type Array = [u8; 1952];
 }
 
+/// The role of a 3 309-byte ML-DSA-65 signature: the post-quantum half of
+/// the composite signature of a call join (`CALL-169`).
+/// `FixedBytes<MlDsaSignature>`.
+pub enum MlDsaSignature {}
+
+impl FixedRole for MlDsaSignature {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("MlDsaSignature");
+    const DEBUG: DebugForm = DebugForm::HexPrefix;
+    type Array = [u8; 3309];
+}
+
+/// The role of a 1 120-byte X-Wing ciphertext: one encapsulation to an X-Wing
+/// key, as a call pair key takes one each way (`CALL-169`).
+/// `FixedBytes<XWingCiphertext>`.
+pub enum XWingCiphertext {}
+
+impl FixedRole for XWingCiphertext {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("XWingCiphertext");
+    const DEBUG: DebugForm = DebugForm::HexPrefix;
+    type Array = [u8; 1120];
+}
+
 /// The role of the digest of the three exchange keys of an account: its X25519
 /// key, its X-Wing key and its ML-DSA-65 key. A signed membership entry names
 /// a member's keys by it, so the log binds every key a wrap goes to

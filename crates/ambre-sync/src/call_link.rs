@@ -133,6 +133,9 @@ pub(crate) struct CallLink {
     meta: Id<Document>,
     /// The membership log of the channel, `None` until its first read.
     log: Option<Log>,
+    /// The ML-DSA-65 key of the account and the account keys a join names (`CALL-169`). They
+    /// derive from the Master Seed at the first frame of the relay, and drop with the link.
+    pq: Option<(Box<ambre_crypto::MlDsaKey>, ambre_crypto::call::AccountKeys)>,
     port: CallPort,
     /// The frames for the SFU, held until its socket opens.
     sfu_queue: Vec<SfuMsg>,
@@ -284,6 +287,7 @@ impl SyncState {
             client: CallClient::opening(target, member, opening),
             meta,
             log: None,
+            pq: None,
             port,
             sfu_queue: Vec::new(),
             choosing: Choosing::BeforeOffer(None),
@@ -509,13 +513,27 @@ impl SyncState {
             return;
         }
         let now = (self.clock)();
-        let (Some(identity), Some(link)) = (self.signing_key.as_ref(), self.call.as_mut()) else {
+        let (Some(signing), Some(seed), Some(link)) = (
+            self.signing_key.as_ref(),
+            self.master_seed.as_ref(),
+            self.call.as_mut(),
+        ) else {
             return;
         };
         let Some(log) = link.log.as_ref() else {
             return;
         };
-        let steps = link.client.on_relay(msg, identity, log, now);
+        let (pq, keys) = link.pq.get_or_insert_with(|| {
+            let pq = seed.derive_mldsa_key();
+            let keys = crate::call::account_keys(seed, &pq);
+            (Box::new(pq), keys)
+        });
+        let identity = crate::call::Identity {
+            signing,
+            pq,
+            keys: keys.clone(),
+        };
+        let steps = link.client.on_relay(msg, &identity, log, now);
         self.carry_call(steps);
     }
 

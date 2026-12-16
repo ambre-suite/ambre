@@ -176,6 +176,9 @@ mod signin;
 /// What the switchboard decides, testable on the host.
 #[cfg(any(target_arch = "wasm32", test))]
 mod switchboard;
+/// The word one tab sends the others when its session ends.
+#[cfg(target_arch = "wasm32")]
+mod tab_signal;
 /// The browser tab title, written when it changes.
 #[cfg(target_arch = "wasm32")]
 mod tab_title;

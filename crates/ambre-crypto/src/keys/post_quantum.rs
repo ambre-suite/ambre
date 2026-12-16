@@ -7,7 +7,7 @@
 //! FIPS 204 key generation. So one seed gives one key pair of each scheme, on
 //! every device, with nothing more to store.
 
-use ambre_core::{FixedBytes, MlDsaPublicKey, Secret, XWingPublicKey};
+use ambre_core::{FixedBytes, MlDsaPublicKey, MlDsaSignature, Secret, Transcript, XWingPublicKey};
 use ml_dsa::{Keypair, MlDsa65};
 use x_wing::KeyExport;
 
@@ -79,6 +79,53 @@ impl MlDsaKey {
     pub fn public_key(&self) -> FixedBytes<MlDsaPublicKey> {
         FixedBytes::from_array(Keypair::verifying_key(&self.0).encode().0)
     }
+}
+
+impl MlDsaKey {
+    /// The ML-DSA-65 signature of `message`, under the empty context of FIPS
+    /// 204: the transcript opens with its own domain. The signature is the
+    /// deterministic variant, so one message signs to one value.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::error::CryptoError::InvalidSignature`] when the scheme refuses
+    /// the message, which it does for a context past 255 bytes alone.
+    pub fn sign<T: Transcript>(
+        &self,
+        message: &T,
+    ) -> Result<FixedBytes<MlDsaSignature>, crate::error::CryptoError> {
+        let signature = self
+            .0
+            .expanded_key()
+            .sign_deterministic(message.covered_bytes(), &[])
+            .map_err(|_| crate::error::CryptoError::InvalidSignature)?;
+        Ok(FixedBytes::from_array(signature.encode().0))
+    }
+}
+
+/// Whether `signature` is the ML-DSA-65 signature of `message` under `key`,
+/// in the empty context [`MlDsaKey::sign`] uses.
+///
+/// # Errors
+///
+/// [`crate::error::CryptoError::InvalidSignature`] when the signature does not
+/// decode or does not verify.
+pub fn verify_ml_dsa<T: Transcript>(
+    key: &FixedBytes<MlDsaPublicKey>,
+    message: &T,
+    signature: &FixedBytes<MlDsaSignature>,
+) -> Result<(), crate::error::CryptoError> {
+    let refused = || crate::error::CryptoError::InvalidSignature;
+    let encoded =
+        ml_dsa::EncodedVerifyingKey::<MlDsa65>::try_from(key.as_slice()).map_err(|_| refused())?;
+    let verifying = ml_dsa::VerifyingKey::<MlDsa65>::decode(&encoded);
+    let encoded = ml_dsa::EncodedSignature::<MlDsa65>::try_from(signature.as_slice())
+        .map_err(|_| refused())?;
+    let signature = ml_dsa::Signature::<MlDsa65>::decode(&encoded).ok_or_else(refused)?;
+    verifying
+        .verify_with_context(message.covered_bytes(), &[], &signature)
+        .then_some(())
+        .ok_or_else(refused)
 }
 
 impl std::fmt::Debug for MlDsaKey {

@@ -5301,7 +5301,9 @@ ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping 
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
 ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
+ambre-protocol | src/catalogue_removal.rs | crate::catalogue_removal | REMOVAL_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
+ambre-sync | src/catalogue.rs | crate::catalogue | verifies() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
@@ -5534,6 +5536,8 @@ ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	ge
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-murmure | src/logic/runtime/vouching.rs | crate::logic::runtime::vouching | Hidden.asked | field | usize	local	how many receipts the last check of a hidden thread carried, compared with the count the root holds now
 ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
@@ -5554,7 +5558,14 @@ ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret 
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each message lands at the end
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended() | ret | bool	generic	predicate result: whether each item lands at the end of its list
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
+ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaSignature as FixedRole>::Array | assoc | [u8;3309]	generic	the byte array of a fixed-width role: an ML-DSA-65 signature
+ambre-core | src/public_key.rs | crate::public_key | <XWingCiphertext as FixedRole>::Array | assoc | [u8;1120]	generic	the byte array of a fixed-width role: an X-Wing ciphertext
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | const | usize	math	a byte length of the wire format of an encapsulation
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper

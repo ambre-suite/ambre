@@ -15,12 +15,21 @@ impl SyncState {
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
         let auth = self.auth_context();
+        // The removals verify against the log of the space, walked from the
+        // footing of its open. With none, no removal holds (`SYNC-373`).
+        let space_doc = space_id.document_id();
+        let footing = self.footing(space_doc);
+        let rule = self.log_rule(space_doc);
         crate::spawn(async move {
-            let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                .route(format!("/spaces/{space_id}/channels"));
-            let result = http::get_json_auth::<http::SpaceChannelsResponse>(&url, auth)
-                .await
-                .map(|resp| resp.channels);
+            let http = crate::sharing::GlooHttp { auth };
+            let result = crate::catalogue::list_space_channels(
+                &http,
+                &crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base),
+                space_id,
+                footing,
+                &rule,
+            )
+            .await;
             let _ = tx.send(SyncEvent::SpaceChannelsListed { space_id, result });
         });
     }
@@ -31,10 +40,14 @@ impl SyncState {
     pub(crate) fn space_channels_listed(
         &self,
         space_id: Id<Space>,
-        result: Result<Vec<Id<Channel>>, http::HttpError>,
+        result: Result<crate::catalogue::Listed, http::HttpError>,
     ) {
         match result {
-            Ok(channels) => self.send_to_logic(LogicEvent::SpaceChannels { space_id, channels }),
+            Ok(listed) => self.send_to_logic(LogicEvent::SpaceChannels {
+                space_id,
+                channels: listed.channels,
+                removed: listed.removed,
+            }),
             Err(message) => {
                 crate::log::warning!(
                     "Sync: listing the channels of space {space_id} failed: {message}"

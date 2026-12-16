@@ -267,6 +267,17 @@ pub enum SyncCommand {
         thread: Id<Document>,
         receipts: Vec<crate::LinkReceipt>,
     },
+    /// Check that a receipt of `receipts` proves the relay linked `thread`,
+    /// the thread `root` names in `channel_id`, under the link key of this
+    /// client (`SYNC-372`). Answered by [`crate::LogicEvent::ThreadVouched`]
+    /// when one does, and by nothing otherwise: the view then shows no thread
+    /// on that root.
+    CheckThread {
+        channel_id: Id<Channel>,
+        root: Id<Message>,
+        thread: Id<Document>,
+        receipts: Vec<crate::LinkReceipt>,
+    },
     /// Ask the relay for the finalize lease of the closing segment `segment`
     /// (the Murmure segments spec). Answered by
     /// [`crate::LogicEvent::FinalizeLeaseAnswered`] or by
@@ -345,9 +356,12 @@ pub enum SyncCommand {
     },
     /// Delete a channel with every document it groups (`SRV-142`). Answered
     /// by [`crate::LogicEvent::ChannelDeleted`] or by
-    /// [`crate::LogicEvent::ChannelRequestFailed`].
+    /// [`crate::LogicEvent::ChannelRequestFailed`]. `catalogue` names the
+    /// space whose catalogue lists the channel: the Sync worker signs the
+    /// removal of its entry (`SRV-431`).
     DeleteChannel {
         channel_id: Id<Channel>,
+        catalogue: Option<Id<Space>>,
     },
     /// Remove this user from a channel: a signed `Revoke` of themselves on
     /// its `meta`, posted with no rotation (`SYNC-127`). Answered by

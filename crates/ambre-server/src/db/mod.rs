@@ -47,9 +47,9 @@ mod users;
 
 pub use calls::is_channel_member;
 pub use channel_membership::{
-    DeletedChannel, DirectMessage, NewDirectMessage, add_channel_member_if_absent,
-    channel_document_kind, channel_place, delete_channel, find_or_create_direct_message,
-    private_channels_of_member,
+    CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,
+    add_channel_member_if_absent, channel_document_kind, channel_place, delete_channel,
+    find_or_create_direct_message, list_catalogue_removals, private_channels_of_member,
 };
 pub use channels::{
     NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,

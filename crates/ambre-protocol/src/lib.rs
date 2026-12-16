@@ -15,6 +15,8 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The payload a removal of a catalogue entry signs.
+pub mod catalogue_removal;
 /// The errors a decode or a version check returns.
 pub mod error;
 /// The wire form of one link of a key chain.

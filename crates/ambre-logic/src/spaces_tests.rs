@@ -976,7 +976,8 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
     });
     assert!(matches!(
         drain(&sync).as_slice(),
-        [SyncCommand::DeleteChannel { channel_id: id }] if *id == channel_id
+        [SyncCommand::DeleteChannel { channel_id: id, catalogue: Some(s) }]
+            if *id == channel_id && *s == space_id
     ));
     assert!(drain(&ui).is_empty(), "nothing shows before the answer");
     assert!(state.rt().channels().contains_key(&channel_id));
@@ -1024,8 +1025,9 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
 }
 
 /// A space admin's client asks the relay which channels it holds each
-/// time the space goes live. It unlists an entry the answer lacks, but
-/// never one listed since it asked. A viewer asks nothing.
+/// time the space goes live. It unlists an entry the answer lacks under a
+/// signed removal, but never one listed since it asked. A viewer asks
+/// nothing.
 #[test]
 fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     let (mut state, ui, sync) = harness();
@@ -1045,6 +1047,7 @@ fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     state.handle_logic_event(LogicEvent::SpaceChannels {
         space_id,
         channels: vec![kept],
+        removed: vec![gone],
     });
     assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 1);
     let (_, catalogue) = last_catalogue(&drain(&ui)).expect("the catalogue");
@@ -1058,6 +1061,7 @@ fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     state.handle_logic_event(LogicEvent::SpaceChannels {
         space_id,
         channels: Vec::new(),
+        removed: Vec::new(),
     });
     assert!(drain(&sync).is_empty());
 
@@ -2195,4 +2199,36 @@ fn a_catalogue_entry_of_another_space_opens_nothing() {
             .any(|c| matches!(c, SyncCommand::MarkChannelListed { .. })),
         "a channel was marked listed in a space it does not belong to"
     );
+}
+
+/// An answer of the relay that leaves out a channel with no signed removal
+/// takes no entry out. The relay alone never removes one, and the admin
+/// signs nothing.
+#[test]
+fn an_entry_the_relay_leaves_out_with_no_signed_removal_stays() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (hidden, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+    ready(&mut state, space_id.document_id(), Role::Editor);
+    drain(&sync);
+    drain(&ui);
+    state.handle_logic_event(LogicEvent::SpaceChannels {
+        space_id,
+        channels: vec![kept],
+        removed: Vec::new(),
+    });
+    assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 0);
+    let mut listed: Vec<Id<Channel>> = state
+        .rt()
+        .space(space_id)
+        .expect("an open space")
+        .catalogue()
+        .iter()
+        .map(|entry| entry.channel_id)
+        .collect();
+    listed.sort_by_key(|id| *id.as_bytes());
+    let mut expected = [hidden, kept];
+    expected.sort_by_key(|id| *id.as_bytes());
+    assert_eq!(listed, expected);
 }
