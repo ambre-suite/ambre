@@ -929,20 +929,14 @@ pub fn main() {
                         persist.signed_in(user_id);
                         // The embed choices of this account alone (`ZK-048`).
                         host::embed_account(Some(user_id));
+                        // A sign-out in another tab ends this one's session
+                        // too (`CHROME-627`).
+                        let keeper = draft_keeper.clone();
+                        tab_signal::on_sign_out(move || leave_tab(keeper));
                     }
                     switchboard::Effect::LeaveSession => {
-                        // Nothing of the account stays in the clear on the
-                        // device (`SETTINGS-039`).
-                        platform::forget_boot_hint();
-                        let keeper = draft_keeper.clone();
-                        wasm_bindgen_futures::spawn_local(async move {
-                            keeper.written().await;
-                            signin::leave_session(|| {
-                                if let Some(window) = web_sys::window() {
-                                    let _ = window.location().replace("/");
-                                }
-                            });
-                        });
+                        tab_signal::announce_sign_out();
+                        leave_tab(draft_keeper.clone());
                     }
                     switchboard::Effect::AskKeys(face) => {
                         gate.refusal.set(None);
@@ -1343,4 +1337,19 @@ pub fn main() {
     // Publish the canvas swap handle for the per-frame route poll. The poll
     // reruns every frame, so it binds the routed document as soon as this lands.
     *switcher_slot.borrow_mut() = Some(switcher);
+}
+
+/// Leaves the session of this tab: the boot hint goes, and once the drafts
+/// are written the page boots home afresh (`CHROME-108`). Nothing of the
+/// account stays in the clear on the device (`SETTINGS-039`).
+fn leave_tab(keeper: host::DraftKeeper) {
+    platform::forget_boot_hint();
+    wasm_bindgen_futures::spawn_local(async move {
+        keeper.written().await;
+        signin::leave_session(|| {
+            if let Some(window) = web_sys::window() {
+                let _ = window.location().replace("/");
+            }
+        });
+    });
 }
