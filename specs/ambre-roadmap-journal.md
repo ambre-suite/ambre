@@ -941,6 +941,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The settings marker waits for the replay of the relay | MVP | a document the relay names takes the settings marker and every setting, since the session identity lands before any content and an empty document reads as one this user claims (audit `W429`). Done when an empty document is claimed only once the replay is in, and a row reads `verified` |
 | `[x]` A display name shows as it is written | MVP | a display name takes any character, so a member passes for another or for a message: a line break, a right-to-left override and a zero-width space all pass (audit `W473`, medium). Done when a display name with a hidden character is refused, and a row reads `verified` |
 | `[x]` A member route takes only the document it is meant for | MVP | an owner deletes one document of a channel and every later removal fails; a member removes itself on a segment, which then refuses every delta for good (audit `W603`, `W637`). Done when each member route refuses a document that is not the one it serves, and a row reads `verified` |
+| `[x]` An organization keeps an owner against two writes at once | MVP | the last-owner guard of an organization locks the target row alone, so two removals or demotions of two owners each count two, and both commit (audit `W639`). Done when each such write locks the organization first, and a row reads `verified` |
 
 ### Foundations: platform and architecture
 
