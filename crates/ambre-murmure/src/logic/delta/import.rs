@@ -2,8 +2,8 @@
 //! arrival, and the order they land in.
 
 use super::{
-    Founding, Held, ThreadField, author_in, check, check_amendments, held_elsewhere, names_thread,
-    peer_unclaimed, registered, thread_field, thread_in,
+    Founding, Held, ThreadField, author_in, check, check_amendments, held_identifiers,
+    names_thread, peer_unclaimed, registered, thread_field, thread_in,
 };
 use crate::logic::document::schema::{self, Root};
 use crate::logic::error::MurmureError;
@@ -85,6 +85,28 @@ pub(crate) enum Rules<'a> {
     Amendments { segment: &'a LoroDoc },
 }
 
+/// Whether every operation `update` depends on is one `doc` holds, or one
+/// an earlier change of `update` writes (`MURMURE-880`). Loro holds back a
+/// change that waits on another, and applies it once that one lands with
+/// no check run again. So a delta checked against `doc` now must also land
+/// now (audit `W421`).
+fn lands_whole(doc: &LoroDoc, update: &JsonSchema) -> bool {
+    let mut held = doc.oplog_vv();
+    update.changes.iter().all(|change| {
+        let next = held.get(&change.id.peer).copied().unwrap_or(0);
+        let lands =
+            change.id.counter <= next && change.deps.iter().all(|dep| held.includes_id(*dep));
+        let len = i32::try_from(change.op_len()).unwrap_or(i32::MAX);
+        if lands && len > 0 {
+            held.extend_to_include_last_id(loro::ID::new(
+                change.id.peer,
+                change.id.counter.saturating_add(len - 1),
+            ));
+        }
+        lands
+    })
+}
+
 /// Check `update` against what its signer may write in `doc`, under `rules`.
 ///
 /// # Errors
@@ -98,8 +120,17 @@ pub(crate) fn verdict(
     if !peer_unclaimed(doc, signer) {
         return Err(Refusal::PeerClaimed);
     }
+    if !lands_whole(doc, update) {
+        return Err(Refusal::Waiting);
+    }
     let version = doc.oplog_vv();
-    let elsewhere = |key: Id<Message>, container: &ContainerID| held_elsewhere(doc, key, container);
+    let index = std::cell::OnceCell::new();
+    let elsewhere = |key: Id<Message>, container: &ContainerID| {
+        index
+            .get_or_init(|| held_identifiers(doc))
+            .get(&key)
+            .is_some_and(|maps: &Vec<ContainerID>| maps.iter().any(|map| map != container))
+    };
     let named = |thread: Id<Document>| match rules {
         Rules::Segment => names_thread(doc, thread),
         Rules::Thread => false,

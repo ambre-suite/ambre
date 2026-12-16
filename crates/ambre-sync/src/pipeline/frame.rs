@@ -159,18 +159,19 @@ impl StoredObject for Payload<ambre_core::SealedPreviousKey> {
     }
 }
 
-/// Seals `payload` into an update frame, through [`seal_update`].
+/// Seals `payload` into an update frame, through [`super::seal_update_as`].
 ///
 /// # Errors
 ///
-/// Every error [`seal_update`] raises.
+/// Every error [`super::seal_update_as`] raises.
 pub fn update_frame(
     payload: &UpdateFrame,
     public_data: UpdatePublicData,
     doc_key: &DocumentKey,
     signing_key: &SigningKey,
+    padding: super::Padding,
 ) -> Result<SealedFrame, PipelineError> {
-    seal_update(payload, public_data, doc_key, signing_key)
+    super::seal_update_as(payload, public_data, doc_key, signing_key, padding)
         .map(|update| SealedFrame(WsClientMsg::Update(update)))
 }
 

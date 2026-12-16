@@ -146,10 +146,13 @@ impl LogicState {
 
     /// The relay served the whole replay of the settings document.
     pub(crate) fn settings_ready(&mut self) {
+        let now = self.clock.now();
         if let Some(session) = self.settings.as_mut() {
-            session.replayed();
+            session.replayed(now);
         }
+        self.release_settings(now);
         self.send_settings_unsent();
+        self.settings_changed();
     }
 
     /// The socket of the settings document went down or came back. Back

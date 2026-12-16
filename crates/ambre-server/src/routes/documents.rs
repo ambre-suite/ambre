@@ -391,6 +391,14 @@ pub async fn delete_document(
     if m.role != Role::Owner {
         return Err(AppError::Forbidden);
     }
+    // A channel is deleted whole, through its own route (`SRV-142`). One
+    // document of it gone leaves a channel whose removals fail for good, and
+    // its `meta` gone leaves one no route reaches (`SRV-418`, audit `W603`).
+    if db::channel_of_document(&state.db, &doc_id).await?.is_some() {
+        return Err(AppError::Conflict {
+            detail: "a channel is deleted whole".into(),
+        });
+    }
     // A delete that fails past its mark still completes: the flusher's pass
     // finishes it (`SRV-165`).
     crate::deletion::delete_document(&state, &doc_id).await?;
@@ -643,6 +651,7 @@ pub async fn update_document_member_role(
             detail: "invalid role".into(),
         });
     }
+    super::share::refuse_off_meta(&state, doc_id).await?;
     let role = req.role;
     let expected = super::share::Expected {
         act: ambre_protocol::MembershipAct::ChangeRole,

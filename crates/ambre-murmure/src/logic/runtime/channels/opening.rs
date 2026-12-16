@@ -653,7 +653,9 @@ impl<D> Runtime<D> {
         if self.listing(channel_id).is_some() {
             return self.open_channel(channel_id);
         }
-        if self.no_space_left() {
+        // A channel no listing placed yet waits for one: only its place
+        // names the space that may list it (`MURMURE-875`).
+        if self.no_space_left() && self.listed_channels.answered() {
             return self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
         }
         tracing::info!("Logic: channel {channel_id} waits for a catalogue that lists it");
@@ -672,6 +674,7 @@ impl<D> Runtime<D> {
             .iter()
             .map(|entry| entry.channel_id)
             .filter(|channel_id| self.awaiting_listing.contains(channel_id))
+            .filter(|channel_id| self.home_space(*channel_id) == Some(space_id))
             .filter(|channel_id| space.state.sealed_key(*channel_id).is_ok())
             .collect();
         for channel_id in listed {

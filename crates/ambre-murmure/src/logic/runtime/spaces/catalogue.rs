@@ -228,15 +228,34 @@ impl<D> Runtime<D> {
 
     /// The open space whose catalogue lists `channel_id`, and the sealed
     /// channel key its entry holds. Each open of the channel hands the key
-    /// to the Sync worker, which trusts it (`SYNC-299`).
+    /// to the Sync worker, which trusts it (`SYNC-299`). Only the home space
+    /// of the channel counts (`MURMURE-875`).
     pub(crate) fn listing(&self, channel_id: Id<Channel>) -> Option<(Id<Space>, SealedChannelKey)> {
-        self.spaces.iter().find_map(|(space_id, space)| {
-            space
-                .state
-                .sealed_key(channel_id)
-                .ok()
-                .map(|key| (*space_id, key))
-        })
+        let home = self.home_space(channel_id)?;
+        let key = self.spaces.get(&home)?.state.sealed_key(channel_id).ok()?;
+        Some((home, key))
+    }
+
+    /// The one space whose catalogue may list `channel_id` (`MURMURE-875`).
+    ///
+    /// Any editor of any space can write an entry for any channel, so an
+    /// entry alone proves nothing. The home is the space the relay lists the
+    /// channel as public in, or the space this session created or joined it
+    /// from. A channel whose `meta` reads other than public has none, and
+    /// nor has a channel no listing placed yet: its open waits for one.
+    pub(crate) fn home_space(&self, channel_id: Id<Channel>) -> Option<Id<Space>> {
+        let public = self
+            .channels
+            .get(&channel_id)
+            .is_none_or(|channel| channel.channel_type() == Some(ChannelType::Public));
+        if !public {
+            return None;
+        }
+        match self.listed_channels.place(channel_id) {
+            Some(ambre_bus::ChannelPlace::Public(space)) => Some(space),
+            Some(ambre_bus::ChannelPlace::Private(_) | ambre_bus::ChannelPlace::Direct) => None,
+            None => self.homes.get(&channel_id).copied(),
+        }
     }
 
     /// The relay holds the new channel. List a public one in the catalogue
@@ -255,6 +274,7 @@ impl<D> Runtime<D> {
             return;
         };
         if let Some(draft) = listing {
+            self.homes.insert(channel_id, space_id);
             let Some(key) = key else {
                 return self.channel_failed(
                     space_id,
@@ -291,6 +311,7 @@ impl<D> Runtime<D> {
         let Some(space_id) = self.joining.remove(&channel_id) else {
             return;
         };
+        self.homes.insert(channel_id, space_id);
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::Joined { channel_id },

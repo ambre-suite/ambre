@@ -11,7 +11,9 @@ use std::collections::{HashMap, HashSet};
 use ambre_bus::{Relay, Seq, SyncCommand};
 use ambre_core::id::{Call, Channel, Document, Id, Space};
 
-use ambre_bus::{ChannelDocumentKind, ChannelMeta, ChannelName, DocumentActivity};
+use ambre_bus::{
+    ChannelDocumentKind, ChannelMeta, ChannelName, ChannelPlace, DocumentActivity, MemberChannel,
+};
 
 /// A name of a channel, as `meta` holds it or as the seal beside `meta` holds it.
 type HeldName = Option<ambre_core::Validated<ambre_core::Name>>;
@@ -41,15 +43,30 @@ pub(crate) struct ListedChannels {
     /// listing, `None` for a channel listed with no name that opened. It is a
     /// hint: a seal that failed, or two renames racing, leave an older one.
     hints: HashMap<Id<Channel>, HeldName>,
+    /// Where the latest listing places each channel: the space whose
+    /// catalogue may list a public one (`MURMURE-875`).
+    places: HashMap<Id<Channel>, ChannelPlace>,
 }
 
 impl ListedChannels {
+    /// Where the latest listing places `channel_id`, `None` before a listing
+    /// named it.
+    pub(crate) fn place(&self, channel_id: Id<Channel>) -> Option<ChannelPlace> {
+        self.places.get(&channel_id).copied()
+    }
+
     /// Forget a channel the user no longer reads, deleted or left, so no
     /// later answer watches it again.
     pub(crate) fn forget(&mut self, channel_id: Id<Channel>) {
         self.metas.remove(&channel_id);
         self.watched.remove(&channel_id);
         self.hints.remove(&channel_id);
+        self.places.remove(&channel_id);
+    }
+
+    /// Whether a listing answered in this session.
+    pub(crate) fn answered(&self) -> bool {
+        self.listed
     }
 
     /// Whether a listing answered, and every space it names is in `open`:
@@ -72,6 +89,7 @@ impl<D> Runtime<D> {
     /// still to read (`SYNC-230`).
     pub fn channels_listed(
         &mut self,
+        channels: &[MemberChannel],
         metas: &[ChannelMeta],
         names: &[ChannelName],
         spaces: &[Id<Space>],
@@ -99,6 +117,10 @@ impl<D> Runtime<D> {
             })
             .collect();
         listed.metas = fresh;
+        listed.places = channels
+            .iter()
+            .map(|channel| (channel.channel_id, channel.place))
+            .collect();
         for channel_id in gone {
             self.listed_channels.watched.remove(&channel_id);
             self.end_light_channel(channel_id);
@@ -107,6 +129,17 @@ impl<D> Runtime<D> {
             self.ask(SyncCommand::FetchActivity);
         }
         self.watch_unheld();
+        // A channel that waited for its place opens under the space the
+        // listing names, once that space lists it (`MURMURE-875`).
+        let placed: Vec<Id<Channel>> = self
+            .awaiting_listing
+            .iter()
+            .copied()
+            .filter(|channel_id| self.listing(*channel_id).is_some())
+            .collect();
+        for channel_id in placed {
+            self.open_channel(channel_id);
+        }
         if self.no_space_left() {
             self.fail_unlisted();
         }
