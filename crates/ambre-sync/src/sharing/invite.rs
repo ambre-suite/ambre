@@ -144,22 +144,30 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             // The key the user confirmed: the invite wraps for it alone.
             member_exchange_key: invitee.exchange_pubkey,
             member_keys,
+            wrap: None,
             act: MembershipAct::Invite,
             role: p.role,
             key: Some(p.doc_key.id()),
         };
-        let body = match entry_after(&log, draft, &p.author).and_then(|entry| {
-            build_invite_request(
-                &p.exchange_key,
-                &invitee.exchange_pubkey,
-                log.footing().document(),
-                invitee_named(&p),
-                &p.doc_key,
-                p.role,
-                Some(log.anchor()),
-                entry,
-            )
-        }) {
+        let body = match build_invite_request(
+            &p.exchange_key,
+            &invitee.exchange_pubkey,
+            log.footing().document(),
+            invitee_named(&p),
+            &p.doc_key,
+            p.role,
+            Some(log.anchor()),
+            |wrap| {
+                entry_after(
+                    &log,
+                    Draft {
+                        wrap: Some(wrap),
+                        ..draft
+                    },
+                    &p.author,
+                )
+            },
+        ) {
             Ok(req) => req,
             Err(message) => return failed(logic_tx, ApiRequest::InviteToDocument, message),
         };

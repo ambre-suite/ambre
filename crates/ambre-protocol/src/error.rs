@@ -69,4 +69,8 @@ pub enum ValidationError {
     /// A key link names one key as both its start and the key it seals.
     #[error("key link seals its own key")]
     SelfLink,
+    /// A key link names its wraps out of member order, or two for one member
+    /// (`SYNC-371`).
+    #[error("key link names its wraps out of member order")]
+    UnorderedWraps,
 }

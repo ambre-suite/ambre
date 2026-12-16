@@ -852,6 +852,7 @@ mod tests {
                 member_key: member.person.public(),
                 member_exchange_key: member.exchange(),
                 member_keys: crate::sharing::test_member_keys(&member.exchange()),
+                wrap: None,
                 act,
                 role,
                 key,

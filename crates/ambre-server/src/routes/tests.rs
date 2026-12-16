@@ -1212,6 +1212,7 @@ pub(super) mod handler_tests {
                     [member.1.to_bytes()[0]; 32],
                 ),
             member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
+            wrap: None,
             act,
             role,
             key: (act == ambre_protocol::MembershipAct::Invite)
@@ -2495,6 +2496,7 @@ pub(super) mod handler_tests {
             key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([key; 16]),
             previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([previous; 16]),
             head: ambre_protocol::LogHead::EMPTY,
+            wraps: Vec::new(),
             sealed: ambre_core::Payload::new(vec![key; 200]),
         };
         base64_encode(link.encode().unwrap().as_bytes())

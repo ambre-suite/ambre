@@ -10,7 +10,7 @@
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{
     Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, MemberKeysDigest,
-    MlDsaPublicKey, PublicKey, Role, Seq, XWingPublicKey,
+    MlDsaPublicKey, PublicKey, Role, Seq, WrapDigest, XWingPublicKey,
 };
 use serde::{Deserialize, Serialize};
 
@@ -19,11 +19,13 @@ use crate::messages::{DeltaAuthor, Signature};
 use crate::transcript::SignedTranscript;
 
 /// The domain the signed bytes open with, so an entry's signature serves no
-/// other use. Version 2 signs the member's exchange key, version 3 the cap
-/// of a revoke, and version 4 the digest of the member's keys (`SYNC-369`).
+/// other use. Version 2 signs the member's exchange key, and version 3 the
+/// cap of a revoke. Version 4 signs the digest of the member's keys
+/// (`SYNC-369`), and version 5 the digest of the wrap the entry carries
+/// (`SYNC-371`).
 /// An entry of an older version checks under no key, so a log verifies
 /// nothing past one.
-pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v4";
+pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v5";
 
 /// The length of an Ed25519 signature.
 pub const ENTRY_SIGNATURE_LEN: usize = 64;
@@ -224,6 +226,10 @@ pub struct MembershipEntry {
     /// The key an invite or a self-join wraps (`SYNC-123`), and the key a
     /// creation or a revoke installs.
     pub key: Option<FixedBytes<KeyId>>,
+    /// The digest of the wrap the entry carries, which its signature commits
+    /// to (`SYNC-371`). A creation, an invite and a self-join carry one; no
+    /// open trusts a copy no signed entry or key link commits to.
+    pub wrap: Option<FixedBytes<WrapDigest>>,
     /// The digest of the entry before this one, absent on the first alone.
     pub previous: Option<FixedBytes<EntryDigest>>,
     /// The member who made the change and signed it.
@@ -312,6 +318,7 @@ struct Wire {
     act: MembershipAct,
     role: Role,
     key: Option<FixedBytes<KeyId>>,
+    wrap: Option<FixedBytes<WrapDigest>>,
     previous: Option<FixedBytes<EntryDigest>>,
     author: Id<User>,
     cap: CapSlot,
@@ -330,6 +337,7 @@ impl From<MembershipEntry> for Wire {
             act: entry.act,
             role: entry.role,
             key: entry.key,
+            wrap: entry.wrap,
             previous: entry.previous,
             author: entry.author,
             cap: CapSlot::of(entry.cap, &entry.document_caps, entry.elsewhere),
@@ -353,6 +361,7 @@ impl TryFrom<Wire> for MembershipEntry {
             act: wire.act,
             role: wire.role,
             key: wire.key,
+            wrap: wire.wrap,
             previous: wire.previous,
             author: wire.author,
             cap,
@@ -375,6 +384,7 @@ struct Signed<'a> {
     act: MembershipAct,
     role: Role,
     key: &'a Option<FixedBytes<KeyId>>,
+    wrap: &'a Option<FixedBytes<WrapDigest>>,
     previous: &'a Option<FixedBytes<EntryDigest>>,
     author: &'a Id<User>,
     cap: CapSlot,
@@ -398,6 +408,7 @@ impl MembershipEntry {
             act: self.act,
             role: self.role,
             key: &self.key,
+            wrap: &self.wrap,
             previous: &self.previous,
             author: &self.author,
             cap: CapSlot::of(self.cap, &self.document_caps, self.elsewhere),
@@ -494,6 +505,7 @@ mod tests {
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: Some(FixedBytes::from_array([4; 16])),
+            wrap: Some(FixedBytes::from_array([12; 32])),
             previous: Some(FixedBytes::from_array([5; 32])),
             author: Id::<User>::from_bytes([6; 16]),
             cap: None,
@@ -511,7 +523,7 @@ mod tests {
         let base = entry();
         let signed = base.signed_bytes().unwrap();
         assert!(signed.as_bytes().starts_with(ENTRY_DOMAIN));
-        let changes: [fn(&mut MembershipEntry); 12] = [
+        let changes: [fn(&mut MembershipEntry); 13] = [
             |e| e.document = Id::<Document>::from_bytes([9; 16]),
             |e| e.position = Seq::<LogPlaces>::new(2),
             |e| e.member = Id::<User>::from_bytes([9; 16]),
@@ -521,6 +533,7 @@ mod tests {
             |e| e.act = MembershipAct::Revoke,
             |e| e.role = Role::Viewer,
             |e| e.key = None,
+            |e| e.wrap = None,
             |e| e.previous = Some(FixedBytes::from_array([9; 32])),
             |e| e.author = Id::<User>::from_bytes([9; 16]),
             |e| e.cap = Some(Seq::<DeltaAuthor>::new(9)),
@@ -548,6 +561,7 @@ mod tests {
         act: MembershipAct,
         role: Role,
         key: &'a Option<FixedBytes<KeyId>>,
+        wrap: &'a Option<FixedBytes<WrapDigest>>,
         previous: &'a Option<FixedBytes<EntryDigest>>,
         author: &'a Id<User>,
         cap: &'a Option<Seq<DeltaAuthor>>,
@@ -570,6 +584,7 @@ mod tests {
                 act: sent.act,
                 role: sent.role,
                 key: &sent.key,
+                wrap: &sent.wrap,
                 previous: &sent.previous,
                 author: &sent.author,
                 cap: &sent.cap,

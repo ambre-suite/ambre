@@ -95,7 +95,7 @@ fn invite_request_wraps_for_the_invitee_only() {
         &doc_key,
         Role::Editor,
         None,
-        None,
+        |_| Ok(None),
     )
     .expect("valid pubkey");
 
@@ -124,7 +124,7 @@ fn invite_request_propagates_bad_pubkey() {
         &DocumentKey::generate(),
         Role::Viewer,
         None,
-        None,
+        |_| Ok(None),
     );
     assert!(err.is_err());
 }
@@ -1140,6 +1140,7 @@ fn inviting_after(
             member_key: FixedBytes::from_array(*exchange.as_array()),
             member_exchange_key: **exchange,
             member_keys: crate::sharing::test_member_keys(exchange),
+            wrap: None,
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: None,
@@ -1306,6 +1307,25 @@ async fn a_revoke_posts_the_removal_and_the_copies_in_one_request() {
             assert_eq!(wrapped, [me.as_str(), a], "no copy for the member removed");
             assert_eq!(posted_entry(body).act, MembershipAct::Revoke);
             assert_eq!(posted_link(body), link);
+            // The link commits to each copy the revoke posted, in member
+            // order, under the rotator's signature (`SYNC-371`).
+            let mut committed: Vec<_> = keys
+                .iter()
+                .map(|k| ambre_protocol::WrapCommit {
+                    member: Id::<User>::parse_str(k["user_id"].as_str().unwrap()).unwrap(),
+                    wrap: ambre_crypto::kem_wrap::wrap_digest(
+                        &serde_json::from_value(k["doc_key_enc"].clone()).unwrap(),
+                    ),
+                })
+                .collect();
+            committed.sort_by_key(|c| *c.member.as_bytes());
+            assert_eq!(link.wraps, committed);
+            let mut dropped = link.clone();
+            dropped.wraps.pop();
+            assert!(
+                crate::pipeline::open_link(&dropped, document_id, &new_doc_key).is_err(),
+                "a link with a wrap dropped does not open"
+            );
         }
         other => panic!("expected the revoke POST, got {other:?}"),
     }
@@ -1491,7 +1511,7 @@ fn an_invitation_names_the_key_it_wraps() {
         &doc_key,
         Role::Editor,
         None,
-        None,
+        |_| Ok(None),
     )
     .unwrap();
     assert_eq!(req.key_id, doc_key.id());
@@ -2494,6 +2514,7 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
             member_key,
             member_exchange_key: exchange,
             member_keys: crate::sharing::test_member_keys(&exchange),
+            wrap: None,
             act: MembershipAct::SelfJoin,
             role: Role::Editor,
             key: None,
@@ -3041,6 +3062,7 @@ impl Logged {
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
             member_exchange_key: own_exchange_key(&peer.xk),
             member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
+            wrap: None,
             act: MembershipAct::Invite,
             role,
             key: Some(self.doc_key.id()),
@@ -3070,6 +3092,7 @@ impl Logged {
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
             member_exchange_key: own_exchange_key(&peer.xk),
             member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
+            wrap: None,
             act: MembershipAct::Revoke,
             role: Role::Editor,
             key: Some(DocumentKey::generate().id()),
@@ -3192,6 +3215,10 @@ async fn an_invite_posts_its_signed_entry_beside_the_copy() {
         entry.member_keys,
         crate::sharing::test_member_keys(&invitee_hex)
     );
+    // The entry commits to the copy beside it (`SYNC-371`).
+    let copy: ambre_core::Encoded<ambre_core::WrappedDocKey> =
+        serde_json::from_value(body["doc_key_enc"].clone()).unwrap();
+    assert_eq!(entry.wrap, Some(ambre_crypto::kem_wrap::wrap_digest(&copy)));
     let text = body["entry"].as_str().unwrap();
     assert_eq!(
         logged.walk(&[text]).standing(invitee),
@@ -4004,6 +4031,7 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
         member_key: FixedBytes::from_array(joiner.author.signing_key.verifying_key().to_bytes()),
         member_exchange_key: own_exchange_key(&joiner.xk),
         member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&joiner.xk))),
+        wrap: None,
         act: MembershipAct::SelfJoin,
         role: Role::Editor,
         key: Some(logged.doc_key.id()),
@@ -4823,6 +4851,7 @@ async fn a_thread_a_signed_revoke_caps_takes_no_erasure() {
         member_key: FixedBytes::from_array(*bob_xk.as_array()),
         member_exchange_key: bob_xk,
         member_keys: crate::sharing::test_member_keys(&bob_xk),
+        wrap: None,
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: None,

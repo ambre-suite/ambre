@@ -106,6 +106,7 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
                 member_key,
                 member_exchange_key,
                 member_keys,
+                wrap: None,
                 act: MembershipAct::ChangeRole,
                 role: p.role,
                 key: None,
@@ -140,9 +141,9 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
 /// `head` is the head of the log the rotator just read (`SYNC-204`).
 pub(super) fn link_to(
     document_id: Id<Document>,
-    previous: &DocumentKey,
-    next: &DocumentKey,
+    (previous, next): (&DocumentKey, &DocumentKey),
     head: LogHead,
+    keys: &[http::RotateKeyEntry],
     signing_key: &SigningKey,
 ) -> Result<
     (
@@ -151,7 +152,21 @@ pub(super) fn link_to(
     ),
     SyncError,
 > {
-    let link = crate::pipeline::seal_link(document_id, previous, next, head, signing_key)?;
+    // The link commits to each copy of `next` the rotation posts (`SYNC-371`).
+    let wraps = keys
+        .iter()
+        .map(|entry| ambre_protocol::WrapCommit {
+            member: entry.user_id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&entry.doc_key_enc),
+        })
+        .collect();
+    let link = crate::pipeline::seal_link_committing(
+        document_id,
+        (previous, next),
+        head,
+        wraps,
+        signing_key,
+    )?;
     let text = http::encode_link(&link)?;
     Ok((link, text))
 }
@@ -201,17 +216,6 @@ pub(crate) async fn settle_task<H: ShareHttp>(
             Ok(log) => log,
             Err(e) => return unsettled(e.to_string()),
         };
-        // The link signs the head this try read (`SYNC-204`).
-        let (link, text) = match link_to(
-            document_id,
-            &p.previous,
-            &new_doc_key,
-            log.log().next(),
-            &p.signing_key,
-        ) {
-            Ok(link) => link,
-            Err(e) => return unsettled(e.to_string()),
-        };
         let (keys, unwrapped) = rotate_entries_for(
             &mut KeyWrapper::new(&p.exchange_key),
             log.footing().document(),
@@ -219,6 +223,18 @@ pub(crate) async fn settle_task<H: ShareHttp>(
             &log,
             &resp.members,
         );
+        // The link signs the head this try read (`SYNC-204`), and the copies
+        // it posts (`SYNC-371`).
+        let (link, text) = match link_to(
+            document_id,
+            (&p.previous, &new_doc_key),
+            log.log().next(),
+            &keys,
+            &p.signing_key,
+        ) {
+            Ok(link) => link,
+            Err(e) => return unsettled(e.to_string()),
+        };
         if !unwrapped.is_empty() {
             crate::log::warning!(
                 "Sync: the owed rotation skips {} member(s) with an unreadable key",
@@ -340,14 +356,6 @@ async fn rotate_channel<H: ShareHttp>(
                 space: Some(p.word.clone()),
             },
         )?;
-        // The link signs the head of meta's log this try read (`SYNC-204`).
-        let (_, text) = link_to(
-            meta,
-            &p.previous,
-            &new_key,
-            log.log().next(),
-            &p.signing_key,
-        )?;
         // Every channel of one leave wraps through one wrapper, so each
         // member costs one exchange for the whole leave (`SYNC-264`). The
         // borrow ends before the next await, so a refusal never happens.
@@ -370,6 +378,15 @@ async fn rotate_channel<H: ShareHttp>(
                 unwrapped.len()
             );
         }
+        // The link signs the head of meta's log this try read (`SYNC-204`),
+        // and the copies it posts (`SYNC-371`).
+        let (_, text) = link_to(
+            meta,
+            (&p.previous, &new_key),
+            log.log().next(),
+            &keys,
+            &p.signing_key,
+        )?;
         let body = http::RotateKeyRequest {
             keys,
             members: resp.members.into_iter().map(|m| m.user_id).collect(),

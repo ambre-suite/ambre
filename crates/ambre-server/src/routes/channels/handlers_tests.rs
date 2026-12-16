@@ -96,6 +96,7 @@ fn shaped_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        wrap: None,
         act,
         role,
         key: None,
@@ -1801,6 +1802,7 @@ fn authored_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        wrap: None,
         act,
         role,
         key,
@@ -2501,6 +2503,7 @@ async fn a_removal_from_a_space_leaves_every_channel_of_it(pool: sqlx::PgPool) {
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let revoked = crate::routes::share::revoke_and_rotate(
@@ -2551,6 +2554,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let removed = crate::routes::share::revoke_and_rotate(
@@ -2760,6 +2764,7 @@ async fn rekey(
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let keys = members
