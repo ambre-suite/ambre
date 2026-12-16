@@ -369,10 +369,10 @@ async fn oidc_state_roundtrips() {
         ),
         nonce: openidconnect::Nonce::new("nonce-abc".to_owned()),
     };
-    oidc_state_set(&redis, &csrf, &kept)
+    oidc_state_set(&redis, &csrf, ambre_core::OidcProvider::Google, &kept)
         .await
         .expect("oidc state set");
-    let taken = oidc_state_take(&redis, &csrf)
+    let taken = oidc_state_take(&redis, &csrf, ambre_core::OidcProvider::Google)
         .await
         .expect("oidc state take");
     assert_eq!(
@@ -380,6 +380,45 @@ async fn oidc_state_roundtrips() {
         "verifier-xyz"
     );
     assert_eq!(taken.nonce.secret(), "nonce-abc");
+}
+
+/// `SRV-407`, audit `W614`: a state opened with one provider is refused to
+/// the callback of another, and once taken it is gone for every caller.
+#[tokio::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs redis; run with --features db")]
+async fn a_sign_in_state_holds_one_provider_and_one_take() {
+    let redis = connect_redis().await;
+    let state = || OidcAuthState {
+        pkce_verifier_secret: ambre_core::Confidential::<OidcSecret>::new("v".to_owned()),
+        nonce: openidconnect::Nonce::new("n".to_owned()),
+    };
+    let csrf =
+        ambre_core::Credential::<ambre_core::OidcState>::new(uuid::Uuid::new_v4().to_string());
+    oidc_state_set(&redis, &csrf, ambre_core::OidcProvider::Google, &state())
+        .await
+        .unwrap();
+    assert!(matches!(
+        oidc_state_take(&redis, &csrf, ambre_core::OidcProvider::Oidc).await,
+        Err(AppError::SessionExpired)
+    ));
+
+    let csrf =
+        ambre_core::Credential::<ambre_core::OidcState>::new(uuid::Uuid::new_v4().to_string());
+    oidc_state_set(&redis, &csrf, ambre_core::OidcProvider::Oidc, &state())
+        .await
+        .unwrap();
+    let (first, second) = tokio::join!(
+        oidc_state_take(&redis, &csrf, ambre_core::OidcProvider::Oidc),
+        oidc_state_take(&redis, &csrf, ambre_core::OidcProvider::Oidc),
+    );
+    assert_eq!(
+        [first.is_ok(), second.is_ok()]
+            .iter()
+            .filter(|ok| **ok)
+            .count(),
+        1,
+        "two callbacks under one state both passed the take"
+    );
 }
 
 #[tokio::test]
@@ -502,13 +541,15 @@ async fn a_record_is_written_with_its_lifetime() {
         pkce_verifier_secret: ambre_core::Confidential::<OidcSecret>::new("v".to_owned()),
         nonce: openidconnect::Nonce::new("n".to_owned()),
     };
-    oidc_state_set(&redis, &csrf, &kept).await.unwrap();
+    oidc_state_set(&redis, &csrf, ambre_core::OidcProvider::Google, &kept)
+        .await
+        .unwrap();
     let ttl: i64 = crate::secrets::token::oidc_state_key(&csrf, |key| redis.ttl(key))
         .await
         .unwrap();
     assert!((1..=600).contains(&ttl), "the sign-in state expires: {ttl}");
     let _ = refresh_delete(&redis, &token).await;
-    let _ = oidc_state_take(&redis, &csrf).await;
+    let _ = oidc_state_take(&redis, &csrf, ambre_core::OidcProvider::Google).await;
 }
 
 /// Reproduces the rotation race: two requests bearing the same token both

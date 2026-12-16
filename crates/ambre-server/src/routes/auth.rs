@@ -222,7 +222,7 @@ pub async fn oidc_login(
     State(state): State<Arc<AppState>>,
     Path(provider): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
-    let (_, oidc_state) = provider_client(&state, &provider)?;
+    let (provider, oidc_state) = provider_client(&state, &provider)?;
 
     let (login_resp, auth_state) = oidc::login_url(oidc_state).await?;
 
@@ -231,7 +231,7 @@ pub async fn oidc_login(
     // dropped, the client authenticates at the provider and only then hits a
     // `SessionExpired` on callback. That is a confusing failure after
     // credentials were already handed over. Surface the failure now instead.
-    redis_ops::oidc_state_set(&state.redis, &login_resp.state, &auth_state).await?;
+    redis_ops::oidc_state_set(&state.redis, &login_resp.state, provider, &auth_state).await?;
 
     Ok(axum::Json(login_resp))
 }
@@ -251,21 +251,12 @@ pub async fn oidc_callback(
     let req = body.into_inner();
     let (provider, provider_state) = provider_client(&state, &provider)?;
 
-    let stored_state = redis_ops::oidc_state_take(&state.redis, &req.state).await?;
+    let stored_state = redis_ops::oidc_state_take(&state.redis, &req.state, provider).await?;
 
     let claims = oidc::exchange_code(provider_state, &req.code, &stored_state).await?;
 
     let oidc_subject = claims.subject().clone();
-    // Reject an unverified email. It is the resolution key for document sharing
-    // (`get_user_by_email`). Binding an unverified address to an account would
-    // let an attacker squat a victim's email, and receive documents shared to it.
-    // A provider that omits the claim (`None`) is treated as unverified.
-    if claims.email().is_some() && claims.email_verified() != Some(true) {
-        return Err(AppError::BadRequest(
-            "OIDC provider returned an unverified email".into(),
-        ));
-    }
-    let email = ambre_core::Email::new(claims.email().map(|e| e.to_string()).unwrap_or_default());
+    let email = proven_address(claims.email().map(|e| e.as_str()), claims.email_verified())?;
     let display_name = provider_display_name(
         claims.name().and_then(|l| l.get(None)).map(|s| s.as_str()),
         claims
@@ -324,6 +315,28 @@ pub(crate) async fn tell_reclaims(state: &AppState, reclaims: &[db::ReclaimNotic
     }
 }
 
+/// The address a provider proves for a sign-in, or a refusal.
+///
+/// An unverified address is refused. The address is the resolution key for
+/// document sharing (`get_user_by_email`). An unverified one would let an
+/// attacker squat a victim's address, and receive what is shared to it. A
+/// provider that omits the claim is treated as unverified. A sign-in with no
+/// address is refused too. An empty address would sign in one person, and
+/// break the unique index for the next (`SRV-408`, audit `W615`).
+fn proven_address(
+    email: Option<&str>,
+    verified: Option<bool>,
+) -> Result<ambre_core::Email, AppError> {
+    match (email.map(str::trim), verified) {
+        (Some(address), Some(true)) if !address.is_empty() => {
+            Ok(ambre_core::Email::new(address.to_owned()))
+        }
+        _ => Err(AppError::BadRequest(
+            "OIDC provider returned no verified email".into(),
+        )),
+    }
+}
+
 /// The display name a provider's claims give. It is the first of the full
 /// name, the given name, the address and the subject that holds more than
 /// blanks. A name past the cap is cut to it (`SRV-234`). `None` only for a
@@ -343,6 +356,33 @@ fn provider_display_name(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `SRV-408`, audit `W615`: a sign-in with no address, a blank one or an
+    /// unproven one is refused, and a proven one is kept.
+    #[test]
+    fn a_sign_in_takes_a_proven_address_alone() {
+        for (email, verified) in [
+            (None, Some(true)),
+            (None, None),
+            (Some("  "), Some(true)),
+            (Some("ada@example.com"), None),
+            (Some("ada@example.com"), Some(false)),
+        ] {
+            assert!(
+                matches!(
+                    proven_address(email, verified),
+                    Err(AppError::BadRequest(_))
+                ),
+                "{email:?} {verified:?}"
+            );
+        }
+        assert_eq!(
+            proven_address(Some("ada@example.com"), Some(true))
+                .unwrap()
+                .as_str(),
+            "ada@example.com"
+        );
+    }
 
     /// `SRV-234`: a provider's name is trimmed and cut to the cap, and a blank
     /// one falls through to the next claim.

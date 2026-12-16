@@ -317,7 +317,25 @@ class Served(unittest.TestCase):
             asked.clear()
             with mock.patch.dict(lk.os.environ, {lk.VARIABLE: "22" * 32}), mock.patch.object(sys, "stderr", io.StringIO()):
                 self.assertEqual(lk.main(["served", "https://localhost"]), 1)
-        self.assertEqual(asked, ["https://localhost/", "https://localhost/ambre-sync-0123456789abcdef_bg.wasm"])
+        wasm_url = "https://localhost/ambre-sync-0123456789abcdef_bg.wasm"
+        self.assertEqual(asked, ["https://localhost/", wasm_url, wasm_url])
+
+    def test_a_brotli_answer_that_differs_from_the_plain_one_fails(self) -> None:
+        # Audit `W609`: a browser asks the brotli copy, so it must be the same client.
+        def urlopen(request: object, **_: object) -> mock.MagicMock:
+            answer = mock.MagicMock()
+            inner = answer.__enter__.return_value
+            brotli = request.headers.get("Accept-encoding") == "br"
+            page = request.full_url.endswith("/")
+            inner.read.return_value = self.PAGE if page else wasm(bytes.fromhex(KEY if not brotli else "22" * 32))
+            inner.headers = {} if page else self.FRESH
+            return answer
+
+        with mock.patch.object(lk.urllib.request, "urlopen", side_effect=urlopen), mock.patch.dict(
+            lk.os.environ, {lk.VARIABLE: KEY}
+        ), mock.patch.object(sys, "stderr", io.StringIO()) as err:
+            self.assertEqual(lk.main(["served", "https://localhost"]), 1)
+            self.assertIn("brotli answer", err.getvalue())
 
     def test_the_check_verifies_the_certificate_unless_told_a_test_stack(self) -> None:
         # Audit `W625`, `SRV-401`.

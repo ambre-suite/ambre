@@ -273,12 +273,13 @@ def sync_worker(origin: str, verify: bool = True) -> bytes:
 
     It fails unless the answer makes the browser ask again before each use
     (`SRV-373`): `Cache-Control: no-cache`, and an `ETag` the web server
-    changes with the file.
+    changes with the file. It also fails when the brotli answer, the one a
+    browser asks, decodes to other bytes than the plain one (`ZK-063`).
     """
     context = tls_context(verify)
 
-    def get(url: str) -> tuple[bytes, object]:
-        request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
+    def get(url: str, encoding: str = "identity") -> tuple[bytes, object]:
+        request = urllib.request.Request(url, headers={"Accept-Encoding": encoding})
         with urllib.request.urlopen(request, context=context, timeout=30) as answer:
             return answer.read(), answer.headers
 
@@ -295,6 +296,16 @@ def sync_worker(origin: str, verify: bool = True) -> bytes:
             f"the served Sync worker answers Cache-Control {headers.get('Cache-Control')!r} and ETag "
             f"{headers.get('ETag')!r}: a browser may keep an older key"
         )
+    encoded, encoded_headers = get(url.removesuffix("_loader.js") + "_bg.wasm", "br")
+    if (encoded_headers.get("Content-Encoding") or "").strip().lower() == "br":
+        if shutil.which("brotli") is None:
+            raise SlotError("the served Sync worker answers brotli, and no `brotli` command is on the path")
+        decoded = subprocess.run(["brotli", "--decompress", "--stdout"], input=encoded, capture_output=True, check=False)
+        if decoded.returncode != 0:
+            raise SlotError("the brotli answer of the served Sync worker is no brotli stream")
+        encoded = decoded.stdout
+    if encoded != wasm:
+        raise SlotError("the brotli answer of the served Sync worker differs from its plain answer")
     return wasm
 
 
