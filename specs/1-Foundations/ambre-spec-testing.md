@@ -353,6 +353,11 @@ A Leptos component mixes three things, and only one of them is pure Rust.
   run far better on host. Skip it for thin glue not worth a refactor.
 * **What never extracts:** anything intrinsically DOM. Popover positioning through
   `getBoundingClientRect`, focus, real keyboard selection. Those stay in `wasm-bindgen-test`.
+* **One page holds every test of a crate.** The runner runs one test at a time, but the address
+  bar, the session storage and each window listener outlive it. A test that moves the address
+  moves it through the router it mounted, never behind it. A router writes no address for the
+  last path of its own stack, and a raw `pushState` leaves that stack stale. The test reads what it
+  needs and puts the runner address back before its next `await`.
 
 | Applied to | Extracted to host | Left in wasm |
 | :--- | :--- | :--- |

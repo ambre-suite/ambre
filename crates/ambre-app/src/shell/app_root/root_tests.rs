@@ -456,9 +456,13 @@ async fn the_header_links_home_and_names_the_open_document() {
         .append_child(&container)
         .expect("appended");
     let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    // The router's own way to move the address, which the test takes below.
+    let router_navigate: RouterNavigate = StoredValue::new_local(None);
+    let held_navigate = router_navigate;
     let _mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
+                <TakeNavigate held=held_navigate />
                 <HeaderTitle
                     docs=docs
                     current_doc=current_doc
@@ -641,22 +645,25 @@ async fn the_header_links_home_and_names_the_open_document() {
     assert_eq!(name.value(), "Plan");
 
     // A plain click moves the address bar home, which the frame loop reads.
+    // The document address goes through the router, and the runner address
+    // comes back before the test yields: no later test meets either
+    // (`CHROME-205`).
     let window = web_sys::window().expect("a window");
     let history = window.history().expect("a history");
     let runner = window.location().href().expect("the runner address");
     let doc = crate::route::doc_path(DocType::Prose, document_id);
-    history
-        .push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&doc))
-        .expect("a document address");
+    router_navigate.with_value(|navigate| {
+        (navigate.as_ref().expect("the router's navigation"))(&doc);
+    });
     let button = query(brand).expect("the Ambre menu button");
     home.dyn_ref::<web_sys::HtmlElement>()
         .expect("an element")
         .click();
-    leptos::task::tick().await;
     let path = window.location().pathname().expect("a path");
     history
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
         .expect("the runner address back");
+    leptos::task::tick().await;
     assert_eq!(path, "/", "the address bar goes home");
     assert!(
         button.is_connected(),
@@ -1028,11 +1035,13 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
             crate::creating::created(doc_type, document_id);
         }
     }
-    leptos::task::tick().await;
+    // The open moves the address at once: it is read, and the runner
+    // address comes back, before the test yields.
     let path = window.location().pathname().expect("a path");
     history
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
         .expect("the runner address back");
+    leptos::task::tick().await;
     assert_eq!(path, crate::route::doc_path(DocType::Prose, created));
     assert!(
         query("a.ambre-menu-home").is_none(),
@@ -2191,4 +2200,20 @@ async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
         assert_eq!(field.get_attribute("aria-label").as_deref(), Some(search));
         container.remove();
     }
+}
+
+/// The way the router of a test moves the address, taken out of it.
+type RouterNavigate = StoredValue<Option<Box<dyn Fn(&str)>>, leptos::reactive::owner::LocalStorage>;
+
+/// Puts the navigation of the router around it into `held`. An address
+/// moved through it lands on the router's own stack of paths. One moved
+/// behind its back does not, and the router's next move to a path its
+/// stack ends on writes no address (`leptos_router` 0.8,
+/// `BrowserUrl::complete_navigation`).
+#[leptos::component]
+fn TakeNavigate(held: RouterNavigate) -> impl IntoView {
+    let navigate = leptos_router::hooks::use_navigate();
+    held.set_value(Some(Box::new(move |to: &str| {
+        navigate(to, leptos_router::NavigateOptions::default());
+    })));
 }
