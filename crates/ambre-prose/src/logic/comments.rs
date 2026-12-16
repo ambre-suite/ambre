@@ -11,7 +11,7 @@ use ambre_core::index::{self, Pos};
 use std::collections::HashMap;
 
 use crate::message::DocChar;
-use ambre_core::id::{Comment, Id, Reply};
+use ambre_core::id::{Comment, Id, Reply, User};
 use loro::{LoroList, LoroMap, LoroText, TreeID, UpdateOptions};
 
 use crate::logic::document;
@@ -190,7 +190,7 @@ impl ProseState {
     /// Every thread, marked or orphaned, as the view lists it.
     #[must_use]
     pub fn comments(&self) -> Vec<crate::message::CommentThread> {
-        comment::threads(&self.doc, &self.roots)
+        comment::threads(&self.doc, &self.roots, &self.binder())
     }
 
     /// Rewrite the cached anchor of every thread whose mark sits elsewhere
@@ -314,8 +314,8 @@ impl ProseState {
     /// The list holding reply `reply` of thread `id`, and its place, when the
     /// caller wrote it.
     ///
-    /// The check is a guard for an honest interface and not a protection: a
-    /// peer running other code writes to the CRDT directly.
+    /// A peer running other code writes to the CRDT directly, so the check
+    /// reads the user the reply binds to, never the field it fills.
     fn own_reply(
         &self,
         id: &Id<Comment>,
@@ -326,17 +326,28 @@ impl ProseState {
         let list = comment::replies_of(&entry)
             .ok_or_else(|| ProseOutcome::refused(ProseRefusal::NoSuchReply(*reply)))?;
         let wanted = reply.to_hyphenated();
-        let found = comment::reply_slots(&list).into_iter().find_map(|slot| {
-            let map = comment::reply_at(&list, slot)?;
-            (document::read_string(&map, document::ReplyKey::Id)? == wanted).then_some((slot, map))
-        });
-        let Some((index, map)) = found else {
+        let binder = self.binder();
+        let named: Vec<(Pos<ReplySlot>, Option<Id<User>>)> = comment::reply_slots(&list)
+            .into_iter()
+            .filter_map(|slot| {
+                let map = comment::reply_at(&list, slot)?;
+                (document::read_string(&map, document::ReplyKey::Id)? == wanted)
+                    .then(|| (slot, comment::reply_author(&map, &binder)))
+            })
+            .collect();
+        if named.is_empty() {
             return Err(ProseOutcome::refused(ProseRefusal::NoSuchReply(*reply)));
-        };
-        let mine = self.my_user_id.map(|user| user.to_string());
-        if mine.is_none() || document::read_string(&map, document::ReplyKey::User) != mine {
-            return Err(ProseOutcome::refused(ProseRefusal::NotYourReply));
         }
+        // The reply binds to its writer, never to the field it fills
+        // (`PROSE-FEAT-358`): a reply another member forged under this
+        // identifier is not this user's.
+        let me = self.my_user_id;
+        let Some((index, _)) = named
+            .into_iter()
+            .find(|(_, author)| me.is_some() && *author == me)
+        else {
+            return Err(ProseOutcome::refused(ProseRefusal::NotYourReply));
+        };
         Ok((list, index))
     }
 
@@ -356,7 +367,7 @@ impl ProseState {
     /// Commit a comment command out of the undo stack, and answer the list
     /// it leaves.
     fn commit_comments(&mut self) -> ProseOutcome {
-        let threads = comment::threads(&self.doc, &self.roots);
+        let threads = comment::threads(&self.doc, &self.roots, &self.binder());
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
         self.commit_with(vec![ProseEvent::CommentsUpdated { threads }])

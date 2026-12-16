@@ -39,6 +39,7 @@ history moves, so the two share a table rather than repeating one.
 |---|---|---|---|---|---|---|
 | `UNDO-001` | `POST` | An undo MUST revert this peer's own last operation. | this spec section 2, row 1; architecture section 2.D | Trame `ambre_trame::logic::tests::group2::undo_local_only_not_remote` -- on the half that reads the peer's own edit back as reverted; Toile `ambre_toile::logic::convergence_tests::undo_reverts_create_and_redo_restores`; Prose `ambre_prose::logic::blocks::tests::an_undone_deletion_brings_the_block_back_whole` | none | verified |
 | `UNDO-007` | `FRAME` | An undo MUST NOT revert a remote peer's operation. | this spec section 2, row 1; architecture section 2.D | Trame `ambre_trame::logic::tests::group2::undo_local_only_not_remote` -- on the half that reads the remote value back unchanged; `ambre_trame::logic::history_tests::an_undone_write_keeps_a_later_write_of_a_peer` -- the peer types over the cell the undone write wrote; `ambre_crdt::history::tests::an_undo_keeps_a_later_write_of_a_peer` -- a key a peer wrote after the edit keeps its value; `ambre_crdt::history::tests::an_undo_of_typing_keeps_a_peer_s_characters` -- a peer types on each side of the typing the undo takes out; Toile `ambre_toile::logic::convergence_tests::an_undo_leaves_a_remote_move_alone`; Prose `ambre_prose::logic::tests::an_undo_leaves_a_remote_edit_alone` | none | verified |
+| `UNDO-026` | `FRAME` | An undo or a redo MUST NOT remove a container that holds an operation of another peer. | this spec section 3; `UNDO-007` | `ambre_crdt::history::tests::an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside` -- the undo of a creation keeps the map a peer wrote in, and the redo writes nothing of the peer; `ambre_crdt::history::tests::an_undo_of_a_creation_removes_a_container_of_this_peer_alone`; `ambre_crdt::authored::tests::a_container_with_a_write_of_another_peer_is_not_its_creators_alone` -- the walk reads a peer's character, and a tree proves nothing unless empty | none | verified |
 | `UNDO-012` | `FRAME` | An undo MUST NOT bring back a container that a peer deleted. | this spec section 3 | `ambre_crdt::history::tests::an_undo_leaves_a_map_a_peer_deleted_deleted` -- a peer deletes the nested map a move wrote into, and the undo of the move writes nothing; `ambre_toile::logic::convergence_tests::an_undo_leaves_an_element_a_peer_deleted_deleted` | none | verified |
 | `UNDO-017` | `POST` | A commit that puts a container into a list the same commit created MUST record one step, whose undo takes the list out with every element. | this spec section 3 | `ambre_crdt::history::tests::a_map_pushed_into_a_list_its_commit_created_is_one_step` -- a map, its list and a map pushed into that list in one commit: one undo takes all three out, and one redo writes them back with their keys; `ambre_crdt::history::tests::a_map_pushed_into_an_older_list_clears_the_history` -- the frame: a list an earlier commit created still ends the history | none | verified |
 | `UNDO-023` | `POST` | An undo of a block's creation MUST hide the block's body with the block, and its redo MUST show the body as it stood. | this spec section 3; `PROSE-134` | `ambre_crdt::history::tests::an_undone_node_creation_hides_its_body_with_it` -- the step of the creation keeps the tree write alone, and a later edit of the body is a step of its own | none | verified |
@@ -62,7 +63,7 @@ history moves, so the two share a table rather than repeating one.
   `UI-THREAD-016`, one number for every application.
 * **Boundary.** none of its own: an undo emits the reverting operations into the document, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 25 `verified`. In every application, an undo reverts the peer's own edit,
+* **Verification.** 26 `verified`. In every application, an undo reverts the peer's own edit,
   reaches the other peers as a delta, and reports what the affordances show. The history dies with
   the document, and every cache equals a whole reseed. An undo leaves a peer's operation, container,
   mark and typing alone. An undo on an empty stack writes and emits nothing.
@@ -128,6 +129,10 @@ which is why one undo item is one commit rather than one container write.
   of a node the commit created rides the creation the same way. The undo hides the body with the
   node, and the redo shows it as it stood (`UNDO-023`).
 * A key a later write changed keeps that write, and a character a peer typed stays (`UNDO-007`).
+* A container that holds a write of another peer stays where it is (`UNDO-026`). Its removal would
+  revert that write, and its return would write the peer's work again under this peer (audit
+  `W411`). The step reads each key, character and item of the container by the PeerID that wrote
+  it last.
   An undo of typing compares the characters between its two cursors with its digest first. A
   peer that replaced one of them leaves the step unable to take them out: the replay writes nothing
   (`UNDO-018`). The digest is keyed like the hash tables of the history (`UNDO-014`).

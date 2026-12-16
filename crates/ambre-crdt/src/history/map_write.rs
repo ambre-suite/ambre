@@ -22,6 +22,14 @@ fn live_map(doc: &LoroDoc, id: &ContainerID) -> Option<LoroMap> {
     }
 }
 
+/// Whether every operation the container `id` holds is of this peer. A
+/// container the document no longer holds has nothing to protect.
+fn holds_own_writes_alone(doc: &LoroDoc, id: &ContainerID) -> bool {
+    let own = doc.peer_id();
+    doc.get_container(id.clone())
+        .is_none_or(|container| crate::authored::written_by(&container, &|peer| peer.get() == own))
+}
+
 impl MapWrite {
     /// Replay the write into `doc`. A key a later write changed keeps that
     /// write: the step reverts this peer's work and never a peer's
@@ -73,9 +81,15 @@ impl MapWrite {
             return;
         }
         // A container that leaves is captured as it stands, so the replay
-        // that brings it back brings what it held.
+        // that brings it back brings what it held. A container that holds a
+        // write of another peer stays (`UNDO-026`). Its removal would revert
+        // that write, and its return would write it again under this peer.
         if let Some(Held::Container(shot)) = from {
-            shot.body = Shot::from_doc(doc, &renames.resolve(&shot.id)).body;
+            let live = renames.resolve(&shot.id);
+            if !holds_own_writes_alone(doc, &live) {
+                return;
+            }
+            shot.body = Shot::from_doc(doc, &live).body;
         }
         match to {
             None => {

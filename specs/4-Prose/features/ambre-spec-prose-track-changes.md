@@ -23,6 +23,7 @@ of this feature: the suggestion converges under one, and it is painted under the
 | `PROSE-FEAT-258` | `INV` | A span MUST be able to carry a suggested insertion mark and a suggested deletion mark at once. | this spec section 3 | `ambre_prose::logic::suggestions::tests::deleting_another_peers_insertion_marks_it_rather_than_removing_it` | none | verified |
 | `PROSE-FEAT-259` | `INV` | A suggestion that crossed a block boundary MUST be held as several marked spans sharing one identity. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_deletion_across_a_break_is_one_suggestion_and_one_accept` | none | verified |
 | `PROSE-FEAT-260` | `INV` | The peer owning a marked span MUST be read from the annotation entry the mark points at, never inferred from where the span sits. | this spec section 3 | `ambre_prose::logic::suggestions::tests::deleting_another_peers_insertion_marks_it_rather_than_removing_it` | none | verified |
+| `PROSE-FEAT-359` | `INV` | A suggestion entry MUST have an owner only when every write to its author fields resolves to the user they name. | this spec section 3; `AUTHOR-039` | `ambre_prose::logic::suggestions::tests::a_suggestion_rewritten_to_name_another_member_is_no_ones` -- an entry Mallory rewrote to name Alice lists no suggestion, and a delete of Alice over its text marks the text rather than take it out | none | verified |
 | `PROSE-FEAT-261` | `INV` | The set of pending suggestions MUST be derived from the marks and the annotation entries, never stored beside them. | this spec section 3 | structural -- `ambre_prose::logic::document::suggest::pending` reads the marks and the entries, and no container holds a list; `ambre_prose::logic::suggestions::tests::an_undo_takes_back_the_whole_suggestion` | none | verified |
 | `PROSE-FEAT-262` | `INV` | Every edit intercepted while suggesting MUST carry the intercepting peer's current identity. | this spec section 3 | `ambre_prose::logic::suggestions::tests::typed_text_becomes_a_suggested_insertion_by_its_author`; `ambre_prose::logic::suggestions::tests::a_session_with_no_user_cannot_suggest` | none | verified |
 | `PROSE-FEAT-011` | `CONC` | Track changes MUST converge under concurrent accept and reject of the same suggestion: one outcome, never a half-applied edit. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_concurrent_accept_and_reject_converge_on_one_outcome` | none | verified |
@@ -101,7 +102,7 @@ of this feature: the suggestion converges under one, and it is painted under the
   a hundred suggestions is under 5 ms.
 * **Boundary.** none of its own: a suggestion is a mark and an annotation entry in the document.
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 45 `verified`, 2 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
+* **Verification.** 46 `verified`, 2 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
   on an undo interval no document defines. `PROSE-FEAT-301` is the structure a reviewer cannot
   suggest yet. Both land with the `Suggestions beyond typing` Story (`ambre-roadmap.md` E5).
 
@@ -134,6 +135,7 @@ waits on.
 a suggested insertion, `sd:{id}` for a suggested deletion. One key per suggestion, as a comment
 has, so two suggestions over one character never share a value. One annotation entry carries the
 kind, the author's name and `Id<User>`. Both are declared in `ambre-spec-prose-schema.md section 3`.
+An entry another member rewrote has no owner (`PROSE-FEAT-359`, `AUTHOR-039`).
 
 **The text is never two documents.** A suggestion is the real text plus a mark. A suggested
 insertion is already in the block, and a suggested deletion is still in it. That is what makes the
