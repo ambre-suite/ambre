@@ -780,7 +780,7 @@ function dmGroup(){
 /* MURMURE-690: the entry of the channel shown draws at most four faces, in their order of
    arrival, then "+N" for the others, so a crowded call keeps every count of the sidebar in view */
 function ring(){
-  const all=[...(S.count==="20"?ROSTER20:["lea","kar","ine"]),...(inCall()?["me"]:[])];
+  const all=[...roster(),...(inCall()?["me"]:[])];
   const more=all.length-4;
   return `<span class="ring">${all.slice(0,4).map(p=>av(p)).join("")}</span>${more>0?`<span class="more" aria-label="${more} more in the call">+${more}</span>`:""}`;
 }
