@@ -767,3 +767,33 @@ fn a_csv_import_and_export_owe_their_module_call_to_the_converter_thread() {
         .expect("the ticket is the workbook's");
     assert_eq!(export_bytes(&out), b"a,b\n".to_vec());
 }
+
+/// `TRAME-IO-105`, audit `W439`: a cell a desktop spreadsheet would read as
+/// a formula leaves a CSV export behind an apostrophe. A number with its sign
+/// leaves as it is, so the file still opens as numbers there.
+#[test]
+fn a_csv_export_writes_no_field_a_desktop_spreadsheet_runs() {
+    let mut state = TrameState::new();
+    let cells = ["@SUM(1)", "+1+cmd|x!A0", "-2+3+cmd|x!A0", "-5", "plain"];
+    for (row, text) in cells.iter().enumerate() {
+        state.handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(u32::try_from(row).expect("a row")),
+            col: Pos::<Col>::new(0),
+            text: (*text).to_owned(),
+        });
+    }
+    let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
+        sheet_id: None,
+        delimiter: None,
+        range: None,
+    }));
+    let text = String::from_utf8(export_bytes(&out)).expect("UTF-8");
+    let lines: Vec<String> = text
+        .lines()
+        .map(|line| line.trim_matches('"').to_owned())
+        .collect();
+    assert_eq!(
+        lines,
+        vec!["'@SUM(1)", "'+1+cmd|x!A0", "'-2+3+cmd|x!A0", "-5", "plain",]
+    );
+}

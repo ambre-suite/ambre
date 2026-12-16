@@ -927,6 +927,8 @@ pub fn main() {
                         before_home::join_pick(&pick_outbox);
                         draft_keeper.signed_in(user_id);
                         persist.signed_in(user_id);
+                        // The embed choices of this account alone (`ZK-048`).
+                        host::embed_account(Some(user_id));
                     }
                     switchboard::Effect::LeaveSession => {
                         // Nothing of the account stays in the clear on the

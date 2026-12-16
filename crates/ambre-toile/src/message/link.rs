@@ -97,6 +97,13 @@ impl Rule for WebAddress {
         if trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
             return Err(AddressError::NoHost);
         }
+        // A browser reads a backslash of an `https` address as a slash, so it
+        // would end the authority where this rule does not. The site a choice
+        // is kept under would then differ from the host the frame loads
+        // (`TOILE-318`, audit `W443`). No real address holds one.
+        if trimmed.contains('\\') {
+            return Err(AddressError::NoHost);
+        }
 
         let rest = match split_scheme(trimmed) {
             // An explicit scheme: `https` and nothing else.

@@ -37,6 +37,7 @@ frame later. What a cut deletes, and when, is each application's own policy.
 |---|---|---|---|---|---|---|
 | `UI-THREAD-010` | `POST` | A copy MUST be built by the Logic thread from the whole document, never culled to what the viewport holds. | this spec section 2 | `ambre_trame::logic::tests::group7::copy_range_covers_the_full_selection_not_a_viewport` -- Trame's half. `ambre_toile::ui::view::driver::view_tests::a_copy_names_the_whole_selection_and_sends_nothing_else` -- Toile's half, an id past the viewport included | none | verified |
 | `UI-THREAD-008` | `POST` | A deferred copy MUST prevent the browser default, so an empty write never clobbers what the clipboard already holds. | this spec section 2 | `ambre_app::host::pipe::tests::a_deferred_copy_writes_the_token_alone_and_prevents_the_default` -- a raised `copy` event ends prevented, with no `text/plain` written | none | verified |
+| `UI-THREAD-080` | `POST` | A deferred copy MUST write an ownership token of 128 bits from a secure source, drawn for that copy alone. | this spec section 2; `UI-THREAD-007` | `ambre_app::host::pipe::tests::a_deferred_copy_writes_the_token_alone_and_prevents_the_default` -- the token written is the one the host keeps, it holds 32 hex digits, and a second copy writes another | none | verified |
 | `UI-THREAD-009` | `POST` | The clipboard write MUST happen inside the user activation window the copy opened. | this spec section 2 | `ambre_belt::trame::tests::a_deferred_copy_writes_inside_the_activation_window` -- a trusted `Ctrl+C` copies a range, the page reads the activation where it calls the write, and the clipboard then holds the private type and the token, or on Firefox the mirror; `::a_copy_held_past_the_activation_window_writes_outside_it` -- the control: the Logic thread held past the window, the same reading says the window lapsed | none | verified |
 | `UI-THREAD-023` | `POST` | Where the browser accepts the `web ` types, the asynchronous write MUST publish everything the copy event published, so it never removes what the copy established. | this spec section 2 | `ambre_app::host::tests::the_asynchronous_item_carries_everything_the_copy_published` -- the item, read back, holds the mirror, the prefixed private type and the ownership token | none | verified |
 | `UI-THREAD-044` | `FRAME` | A copy MUST NOT change the document. | this spec section 2, the opening of the model; derived | Trame `ambre_trame::logic::tests::group7::copy_range_covers_the_full_selection_not_a_viewport` -- it asserts the outcome carries no delta; Prose `ambre_prose::ui::input_tests::a_copy_leaves_the_document_unchanged` -- the text reads back unchanged; Toile `ambre_toile::ui::view::driver::view_tests::a_copy_names_the_whole_selection_and_sends_nothing_else` -- the copy request goes alone, and the Logic thread answers it for display only | none | verified |
@@ -49,6 +50,8 @@ Four rungs of fidelity, in one order. The first that can answer does.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `UI-THREAD-007` | `POST` | A paste MUST decide same-tab full fidelity on the ownership token the copy wrote, never by comparing the `text/plain` mirror. | this spec section 2 | `ambre_bus::clipboard_tests::a_paste_takes_the_kept_copy_only_on_the_token` -- the same text without the token serves the read; `::an_empty_token_never_matches` -- an empty read and an empty HTML comment build no token, so neither matches | none | verified |
+| `UI-THREAD-081` | `FAIL` | A private payload that would decode past the clipboard bound MUST decode to nothing. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_app::host::tests::a_private_payload_past_the_bound_decodes_to_nothing` -- a text one block past the bound reads as no payload, and a payload at the bound decodes whole | none | verified |
+| `UI-THREAD-082` | `FAIL` | A board paste of more items than one import creates at most MUST be refused whole. | this spec section 2; `UI-THREAD-081` | `ambre_toile::logic::state::clipboard::tests::a_paste_past_the_import_count_is_refused_whole` -- one item past the count writes nothing and names the refusal, and two items land | none | verified |
 | `UI-THREAD-054` | `POST` | A paste raised after the copy's asynchronous write landed MUST read the clipboard back, so the token and the private bytes that write moved still decide it. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_after_a_landed_write_reads_the_clipboard_back` -- the browser's read answers with the item a landed write leaves, and the paste decides on its token | none | verified |
 | `UI-THREAD-055` | `POST` | Where the browser refuses the `web ` types, the asynchronous write MUST still publish the mirror and the HTML. | this spec section 2 | `ambre_app::host::tests::a_browser_refusing_the_web_types_still_gets_the_mirror_and_the_html` -- a constructor refusing the `web ` types gets a second item with the mirror and the marked HTML; `ambre_app::host::tests::a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html` -- a write refusing them, as Firefox 153 ESR does, is followed by a write of that second item; `ambre_belt::trame::tests::a_deferred_copy_writes_inside_the_activation_window` -- browser tier, Firefox: the mirror and the HTML land; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: the marked HTML lands | none | verified |
 | `UI-THREAD-057` | `POST` | A copy that writes HTML MUST carry its ownership token in that HTML, and the token MUST read back from it. | this spec section 2 | `ambre_bus::clipboard_tests::the_token_reads_back_from_the_marked_html` -- the token's round trip, through the HTML as Firefox 156 hands it back; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: a trusted copy and paste, and the paste event's HTML holds the token the copy event wrote | none | verified |
@@ -64,7 +67,7 @@ Four rungs of fidelity, in one order. The first that can answer does.
   outside the sealed path of `ambre-spec-zero-knowledge.md` and it is the only outbound
   surface the UI thread has besides the font fetch (`UI-THREAD-004`). Nothing here reaches the
   relay, holds a key or opens a socket.
-* **Verification.** 19 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
+* **Verification.** 22 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
   reads the written item back; the host tier drives each view's ladder. The browser tier holds the
   activation window, and on Firefox the token in the HTML. The unbuilt row is rung 2 without the
   `web ` types for Toile, whose copy writes no HTML.
@@ -186,8 +189,18 @@ what they copied, and whether pasting into another application yields readable t
 
 * **No tier drives a clipboard event.** The wasm tier mounts components in a document and never
   raises `copy`, `cut` or `paste`. The host half of every row here is held by reading it.
-* **Nothing caps a payload.** A copy of a whole document builds it twice in memory, once as text
-  and once as bytes. No rule says what happens when the clipboard refuses it.
+* **Nothing caps a copy.** A copy of a whole document builds it twice in memory, once as text
+  and once as bytes. No rule says what happens when the clipboard refuses it. A paste is capped.
+  The bytes of the private type stop at the clipboard bound (`UI-THREAD-081`). A board paste stops
+  at the count of one import (`UI-THREAD-082`).
+* **Any page can write the private type.** A browser hands a page the clipboard types another page
+  wrote, so the bytes of rung 3 can come from a stranger. No token proves where they came from: a
+  second tab of Ambre writes the same type, and rung 3 exists for that tab. Each application
+  therefore reads the bytes as foreign input, under the checks of a typed command. Prose checks
+  each mark, link and family, and Toile drops a key its schema does not name.
+* **A pasted formula runs.** A pasted text that
+  opens on `=` becomes a formula in a sheet, as a typed one does. No formula reaches the network
+  (audit `W412`, `W414`).
 * **A paste from another Ambre application falls to text.** The bytes are the writing application's
   own shape, so a spreadsheet range pasted into a page arrives as tab-separated text.
 * **Nothing rules on a drop.** Text or a file dropped onto the page is named as a gesture in three

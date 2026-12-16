@@ -10,10 +10,12 @@ use ambre_core::index::{IdxVec, Pos};
 use kurbo::{Point, Rect, Vec2};
 use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
+use crate::ToileError;
 use crate::logic::command::{
     ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipboardPayload, ToileEvent,
     ToileOutcome,
 };
+use crate::logic::interop::Limits;
 use ambre_core::id::{Connector, Element, Id};
 
 use crate::logic::document::values::NodeId;
@@ -157,6 +159,16 @@ impl ToileState {
     fn insert_clipboard(&mut self, payload: &ClipboardPayload, offset: Vec2) -> ToileOutcome {
         if payload.elements.is_empty() {
             return ToileOutcome::display_only(Vec::new());
+        }
+        // Any page can write the private type. A paste is held to the count
+        // one import creates at most, and refused whole past it
+        // (`UI-THREAD-082`, audit `W412`).
+        let items = payload
+            .elements
+            .len()
+            .saturating_add(payload.connectors.len());
+        if ambre_core::Count::<ambre_core::Elements>::of(items) > Limits::default().max_elements {
+            return ToileOutcome::display_only(vec![ToileEvent::Error(ToileError::PasteTooLarge)]);
         }
         // Mint every fresh id up front so membership / connectors can remap slots
         // to new ids before anything is written. A session out of fresh ids

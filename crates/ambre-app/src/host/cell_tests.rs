@@ -501,7 +501,7 @@ fn a_resized_or_restored_page_owes_a_present() {
         page(),
         web_sys::window().unwrap().performance().unwrap(),
         None,
-        ambre_bus::ClipToken::draw(1),
+        ambre_bus::ClipToken::draw([1; 16]),
         paste_rx,
         crate::outbox::ShellOutbox::new(to_logic),
     );

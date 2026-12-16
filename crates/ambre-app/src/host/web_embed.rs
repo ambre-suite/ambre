@@ -30,7 +30,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ambre_core::Validated;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Element, Id, User};
 use ambre_toile::message::WebAddress;
 use ambre_toile::ui::embed::{
     FrameLoad, LoadOnce, SiteChoice, SiteHost, VisibleWebEmbed, frame_load, site_of,
@@ -237,29 +237,58 @@ impl WebFrames {
     }
 }
 
-/// The choice the device store holds for `site`. A store the browser
-/// refuses, or a word this build does not know, reads as asking.
+thread_local! {
+    /// The account signed in on this page, whose choices the device store
+    /// holds. A sign-out reloads the page, so the cell never outlives it.
+    static ACCOUNT: std::cell::RefCell<Option<Id<User>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Name `user` as the account whose embed choices this page reads and
+/// keeps (`ZK-048`). `None` keeps and reads nothing: each embed asks.
+pub(crate) fn embed_account(user: Option<Id<User>>) {
+    ACCOUNT.with(|account| *account.borrow_mut() = user);
+}
+
+/// The key of the choice for `site` in the device store: the account that
+/// made it, then the site (`ZK-048`, audit `W418`). A choice of one
+/// account is never read for another on the same browser. `None` when no
+/// account is signed in.
+fn choice_key(site: &Validated<SiteHost>) -> Option<String> {
+    ACCOUNT.with(|account| {
+        account
+            .borrow()
+            .as_ref()
+            .map(|user| format!("ambre.embed-site.{user}.{}", site.as_str()))
+    })
+}
+
+/// The choice the device store holds for `site`, under the account signed
+/// in. A store the browser refuses, a word this build does not know, or no
+/// account reads as asking. A choice an earlier build kept with no account
+/// is dropped unread.
 fn read_choice(site: &Validated<SiteHost>) -> SiteChoice {
-    let stored = web_sys::window()
-        .and_then(|window| window.local_storage().ok().flatten())
-        .and_then(|storage| {
-            storage
-                .get_item(&format!("ambre.embed-site.{}", site.as_str()))
-                .ok()
-                .flatten()
-        });
+    let storage = web_sys::window().and_then(|window| window.local_storage().ok().flatten());
+    if let Some(storage) = &storage {
+        let _ = storage.remove_item(&format!("ambre.embed-site.{}", site.as_str()));
+    }
+    let stored = storage
+        .zip(choice_key(site))
+        .and_then(|(storage, key)| storage.get_item(&key).ok().flatten());
     SiteChoice::from_stored(stored.as_deref())
 }
 
-/// Keep `choice` for `site` in this browser alone. Asking
-/// again removes the entry. A store that refuses keeps nothing, and the
-/// site asks again at the next session.
+/// Keep `choice` for `site` in this browser alone, under the account signed
+/// in. Asking again removes the entry. A store that refuses, or no account,
+/// keeps nothing, and the site asks again at the next session.
 fn store_choice(site: &Validated<SiteHost>, choice: SiteChoice) {
     let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     else {
         return;
     };
-    let key = format!("ambre.embed-site.{}", site.as_str());
+    let Some(key) = choice_key(site) else {
+        return;
+    };
     let _ = match choice.stored() {
         Some(word) => storage.set_item(&key, word),
         None => storage.remove_item(&key),

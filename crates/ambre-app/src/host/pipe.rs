@@ -21,8 +21,10 @@ pub(crate) trait PipeHost {
     fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome;
     /// Hand a decoded paste to the active view (`UI-THREAD-024`).
     fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource);
-    /// The per-page-load ownership token (`UI-THREAD-007`).
+    /// The ownership token of the last copy (`UI-THREAD-007`).
     fn clip_token(&self) -> &ambre_bus::ClipToken;
+    /// Take `token` as the ownership token of the copy under way.
+    fn renew_clip_token(&mut self, token: ambre_bus::ClipToken);
     /// Whether the last copy's asynchronous write landed (`UI-THREAD-054`).
     fn clip_published(&self) -> Rc<std::cell::Cell<bool>>;
 }
@@ -42,6 +44,10 @@ impl PipeHost for FrameHost {
 
     fn clip_token(&self) -> &ambre_bus::ClipToken {
         FrameHost::clip_token(self)
+    }
+
+    fn renew_clip_token(&mut self, token: ambre_bus::ClipToken) {
+        FrameHost::renew_clip_token(self, token);
     }
 
     fn clip_published(&self) -> Rc<std::cell::Cell<bool>> {
@@ -224,7 +230,10 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                         // default so the browser does not clobber the clipboard
                         // with the empty textarea (`UI-THREAD-008`).
                         ambre_bus::CopyOutcome::Deferred => {
-                            let token = host_e.borrow().clip_token().clone();
+                            // A page the user pasted into read the last
+                            // token, so this copy draws a new one.
+                            let token = draw_clip_token();
+                            host_e.borrow_mut().renew_clip_token(token.clone());
                             if let Some(data) = event.clipboard_data() {
                                 let _ = data
                                     .set_data(ClipboardFormat::AmbreToken.mime(), token.as_str());
@@ -416,3 +425,20 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
 #[cfg(test)]
 #[path = "pipe_tests.rs"]
 mod tests;
+
+/// A clipboard token of 128 bits from `crypto.getRandomValues`
+/// (`UI-THREAD-007`, audit `W413`). A tab with no `crypto` draws no secret:
+/// it falls back to the bits of `Math.random`, so a paste still finds its
+/// own copy.
+pub(super) fn draw_clip_token() -> ambre_bus::ClipToken {
+    let mut bits = [0_u8; 16];
+    let drawn = web_sys::window()
+        .and_then(|window| window.crypto().ok())
+        .is_some_and(|crypto| crypto.get_random_values_with_u8_array(&mut bits).is_ok());
+    if !drawn {
+        for byte in &mut bits {
+            *byte = (js_sys::Math::random() * 256.0) as u8;
+        }
+    }
+    ambre_bus::ClipToken::draw(bits)
+}
