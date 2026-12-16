@@ -61,7 +61,9 @@ sequence has already moved.
 | `SRV-307` | `FAIL` | Given a loss of the ephemeral store, every delta the relay acknowledged MUST stay readable. | this spec section 3; `SRV-034`; `SRV-149` | `ambre_server::ws::handler::message::delivery_tests::a_large_delta_survives_a_loss_of_the_ephemeral_store` -- the object of a large delta exists once the relay handled it, no pending entry holds it, and a replay after every ephemeral key of the document is dropped delivers it; `ambre_server::ws::handler::message::delivery_tests::a_refused_object_leaves_the_frame_in_its_row` -- a refused object leaves the frame in the durable index. Database tier | none | verified |
 | `SRV-335` | `FRAME` | The relay MUST NOT write the object, the index row or the broadcast of a delta once it finds its document fenced. | this spec section 3; `SRV-034`; `ambre-spec-server.md`, `SRV-017`, `SRV-273`; `ambre-spec-object-store.md`, `SRV-057` | `ambre_server::ws::handler::message::delivery_tests::a_fenced_document_stores_and_sends_no_delta` -- a tombstone set after the number was given leaves an inline delta and a large one with no object, no row and no broadcast, and the author hears that the document is not found; `ambre_server::ws::handler::message::delivery_tests::a_delete_begun_during_the_object_put_takes_the_row_and_the_broadcast` -- a tombstone set while the object of a large delta is put leaves that object to the second sweep, and no row and no broadcast. Database tier | none | verified |
 | `SRV-336` | `FRAME` | The object write of a delta MUST take one request, given up past the wait of `ambre-spec-budgets.md section 3`. | this spec section 3; `SRV-034`; `SRV-307`; `ambre-spec-budgets.md section 3` | `ambre_server::ws::handler::message::delivery_tests::an_object_put_past_its_wait_leaves_the_frame_in_its_row` -- the object of a large delta is written once, and a write the store holds for twice the wait is given up within a second past the wait, its frame in the index row and the refusal counted. Database tier | none | verified |
+| `SRV-411` | `FRAME` | A retry of the index row of a delta MUST NOT put its object again. | this spec section 3; `SRV-336`; `SRV-307` | `ambre_server::ws::handler::message::delivery_tests::a_retried_index_row_puts_its_object_once` -- database tier: two attempts of the row of a large delta put its object once, and one row names it | none | verified |
 | `SRV-151` | `POST` | Past the inline cap, the relay MUST move the oldest inline deltas of the document into one batch object, and point their rows at it. | this spec section 3; `SRV-150` | `ambre_server::hot_tail::db_tests::a_move_takes_the_oldest_and_keeps_the_newest` -- of two hundred inline deltas the oldest 136 move to one batch their rows name, and the newest 64 stay; `ambre_server::hot_tail::tests::a_move_starts_at_three_quarters_of_either_bound` -- the move starts before the cap; `ambre_server::hot_tail::tests::a_move_keeps_a_quarter_of_the_cap` -- what stays | none | verified |
+| `SRV-413` | `FRAME` | The batch write of a move of the inline tail MUST be given up past the wait of a delta, and the move MUST then point no row at the batch. | this spec section 3; `SRV-151`; `SRV-336`; `ambre-spec-budgets.md section 3` | `ambre_server::hot_tail::db_tests::a_stalled_batch_put_gives_the_move_up_at_its_wait` -- database tier: a store that holds the batch for three times the wait sees the move given up within a second past it, each row keeping its frame | none | verified |
 | `SRV-152` | `POST` | A document with no write for the idle delay MUST have its inline deltas moved into one batch object. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::hot_tail::db_tests::an_idle_tail_moves_whole` -- a tail written a day ago moves whole, and one written since stays | none | verified |
 | `SRV-153` | `FRAME` | Moving deltas into a batch object MUST NOT change their numbers or their bytes. | this spec section 3 | `ambre_server::hot_tail::db_tests::a_move_takes_the_oldest_and_keeps_the_newest` -- the batch holds each number with its bytes unchanged; `ambre_server::hot_tail::tests::a_batch_keeps_each_number_and_frame` -- the encoding round trip; `ambre_server::ws::handler::message::hot_tail_tests::a_replay_reads_the_rows_and_each_batch_once` -- a replay after a move sends the bytes it sent before | none | verified |
 | `SRV-276` | `POST` | The move of an inline delta into its batch object MUST write no index entry. | this spec section 3; `SRV-151` | `ambre_server::hot_tail::db_tests::a_move_is_a_heap_only_update` -- of two hundred inline deltas of 256 bytes, the 136 moved count as 136 heap-only updates in the table statistics, and the tail count past the move reads the 64 kept | none | verified |
@@ -138,6 +140,7 @@ snapshot, and the relay arbitrates who writes it.
 | `SRV-120` | `FRAME` | Finalizing a segment MUST NOT touch a delta of any other document. | this spec section 3 | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon` -- database tier, the deltas of the segment and of `meta` all stay, and `meta` is not finalized | none | verified |
 | `SRV-147` | `POST` | A rotation of a channel key MUST lock every segment of the channel sealed under the previous key. | this spec section 3; `SRV-114`, `SYNC-125` | `ambre_server::routes::channels::tests::a_rotation_locks_the_closing_segment_at_once` -- database tier, the register and the store hold the lock at the last delta number, and the lease waits out no grace; `::a_rotation_locks_the_active_segment_at_its_close` -- the active segment stays open until its close locks it; `ambre_server::redis_ops::lua_tests::a_rotation_locks_a_segment_with_a_delta_still_pending` -- the lock waits for no pending delta | none | verified |
 | `SRV-199` | `FAIL` | Given a lease asked before the grace period has passed since the segment closed and since its latest delta, the relay MUST refuse it. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::a_lease_waits_out_the_grace_then_goes_to_one_writer_at_a_time` -- database tier, a fresh close and a delta an hour old each answer a wait, and lock nothing | none | verified |
+| `SRV-412` | `POST` | Given a lease asked past the ceiling of the grace since the close of the segment, the relay MUST NOT refuse it for a recent delta. | this spec section 3; `SRV-199`; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::a_late_delta_holds_no_segment_open_past_the_ceiling` -- database tier: a segment closed eight days ago, with a delta an hour old, is granted its lease | none | verified |
 
 ### 1.9 A locked segment is amended
 
@@ -213,7 +216,7 @@ it to every writer that asks.
 * **Boundary.** the relay orders bytes it cannot read. What it learns is the routing set of
   `ZK-007`: which key wrote to which document, at which clock, and how large the delta was.
   `SRV-001` keeps the delta out of the logs.
-* **Verification.** 94 `verified`. The ordering, the storage and the replay hold. So does each step
+* **Verification.** 97 `verified`. The ordering, the storage and the replay hold. So does each step
   of a segment's life, from its close to its fold, and the thread of a root. The recovery paths are
   driven through real failures: a register that refuses inserts, a queue that refuses pushes, an
   index that cannot be read.
@@ -306,7 +309,8 @@ reads a page of rows in one query (`SRV-155`). An oversized delta keeps an objec
 Scaleway does not guarantee a recovery after an incident. So the relay writes the object of an
 oversized delta before the row names it, and before the echo. The write costs one request to the
 object store on that delta alone, which the delta object row of `ambre-spec-budgets.md section 3`
-bounds (`SRV-336`). A refused write puts the frame in the row, which Postgres keeps.
+bounds (`SRV-336`). A refused write puts the frame in the row, which Postgres keeps. A retry of
+the row puts the object no second time (`SRV-411`, audit `W618`).
 
 **The index is keyed by the document and the number.** No query reads any other key of a row. The
 number grows within a document, so an insert writes the last page of that document's range. A
@@ -329,6 +333,9 @@ A trigger on the delete of a document row removes the rows of the index, the wor
 whole tail of a document idle for a day (`SRV-152`). Compaction trims the rest. So the inline bytes
 stay bounded by the documents in use at once, never by every document ever written. A batch
 object is dropped only once a retained snapshot covers every delta in it (`SRV-154`).
+
+The move holds a connection of the pool across its batch write, so that write takes the wait of a delta
+(`SRV-413`, audit `W643`). A stalled store then holds no pool.
 
 **The move writes no index entry** (`SRV-276`). Postgres writes an update in place on its page,
 with no index entry, when no index reads a column it changes. So no index reads the frame or the
@@ -429,6 +436,8 @@ registers, and the other is answered the winner (`SRV-195`). A close while a seg
 
 1. A writer of the channel asks for the finalize lease of a closing segment. The relay answers a
    wait until the grace period has passed since the close and since the latest delta (`SRV-199`).
+   A delta extends the grace up to a ceiling counted from the close, so one writer cannot keep the
+   segment open (`SRV-412`, audit `W642`).
 2. The first lease locks the segment for good, once no delta of it waits to be flushed. The lock
    is set in the ephemeral store first, then recorded with the last delta number, the horizon
    (`SRV-114`). The horizon is never under the highest number the register holds, since a reset

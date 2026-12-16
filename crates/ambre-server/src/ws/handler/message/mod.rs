@@ -13,7 +13,9 @@ pub(super) use handlers::{
     handle_unsubscribe, handle_update, refuse,
 };
 #[cfg(test)]
-pub(super) use handlers::{refusal, store_numbered, subscribe_refusal, update_refusal};
+pub(super) use handlers::{
+    ObjectPut, refusal, store_index_row, store_numbered, subscribe_refusal, update_refusal,
+};
 /// Who the relay serves on a live socket.
 // Who the relay serves on a live socket: the subscription set, the membership
 // recheck, and the presence path kept apart from the history. Each test reads

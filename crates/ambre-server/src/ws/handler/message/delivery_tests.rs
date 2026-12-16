@@ -612,3 +612,39 @@ async fn an_object_put_past_its_wait_leaves_the_frame_in_its_row(pool: sqlx::PgP
     ));
     forget(&state, doc_id).await;
 }
+
+/// `SRV-411`, audit `W618`: the retry loop makes a second attempt of the
+/// index row of a large delta after a refused row. That attempt puts its
+/// object no second time.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_retried_index_row_puts_its_object_once(pool: sqlx::PgPool) {
+    let stub = S3Stub::spawn([]).await;
+    let key = ed25519_dalek::SigningKey::from_bytes(&[61u8; 32]);
+    let (state, _conn, doc_id) = writer(pool, &stub, &key).await;
+    let large = crate::hot_tail::INLINE_DELTA_MAX_SIZE
+        .saturating_len()
+        .to_usize()
+        + 1024;
+    let update = signed_update(&key, doc_id, 1, large);
+    let seq = Seq::<Relay>::new(1);
+    let s3_key = crate::s3::format_s3_delta_key(&state.config.s3_env_prefix, &doc_id, seq);
+    let wire = StoredPayload::seal(&update).expect("a sealed update");
+    let mut object = ObjectPut::Owed;
+    for _ in 0..2 {
+        store_index_row(&state, doc_id, &update, seq, &s3_key, &wire, &mut object)
+            .await
+            .expect("the row is written");
+    }
+    assert_eq!(object, ObjectPut::Landed);
+    assert_eq!(
+        stub.puts(s3_key.as_str()),
+        1,
+        "the retry put the object again"
+    );
+    assert_eq!(rows_of(&state, doc_id).await.len(), 1);
+    forget(&state, doc_id).await;
+}
