@@ -32,6 +32,8 @@ mod testing;
 mod threads;
 /// The channels of the user this session never opened.
 mod unopened;
+/// The threads a receipt vouched for, and the heads that wait for a verdict.
+mod vouching;
 
 pub use channels::{HeldCommand, ReadCursor};
 pub use effect::{Effect, StoreWrite, UiEvent};

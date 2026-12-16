@@ -48,6 +48,18 @@ pub async fn list_channel_documents(
 pub struct SpaceChannelsJson {
     #[serde(with = "ambre_core::serde_id::text::vec")]
     pub channels: Vec<Id<id::Channel>>,
+    /// The signed removal of each public channel deleted from the
+    /// catalogue (`SRV-431`).
+    pub removals: Vec<CatalogueRemovalJson>,
+}
+
+/// One signed removal of a catalogue entry, as the listing answers it.
+#[derive(Debug, serde::Serialize)]
+pub struct CatalogueRemovalJson {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub channel: Id<id::Channel>,
+    pub signer: ambre_core::FixedBytes<ambre_core::PublicKey>,
+    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
 }
 
 /// Tells every connection of `user` that `meta` was shared with them. A
@@ -149,7 +161,9 @@ pub async fn list_member_channels(
 }
 
 /// `GET /api/spaces/{id}/channels`: the channels the relay holds as public
-/// in the space, to a member of the space document alone (`SRV-189`).
+/// in the space, to a member of the space document alone (`SRV-189`). The
+/// answer carries the signed removal of each one the catalogue lost
+/// (`SRV-432`).
 ///
 /// An unknown space and a space the caller is no member of answer the same
 /// 403. A private channel is never listed: the catalogue lists none.
@@ -163,7 +177,16 @@ pub async fn list_space_channels(
         .await?
         .ok_or(AppError::Forbidden)?;
     let channels = db::list_space_public_channels(&state.db, &space_id).await?;
-    Ok(axum::Json(SpaceChannelsJson { channels }))
+    let removals = db::list_catalogue_removals(&state.db, &space_id)
+        .await?
+        .into_iter()
+        .map(|row| CatalogueRemovalJson {
+            channel: row.channel,
+            signer: row.signer,
+            signature: row.signature,
+        })
+        .collect();
+    Ok(axum::Json(SpaceChannelsJson { channels, removals }))
 }
 
 /// The body of a channel registration. Every id is one the client generated,
@@ -489,9 +512,24 @@ pub async fn create_direct_message(
     }))
 }
 
+/// The body of a channel delete: the caller's signature over
+/// [`ambre_protocol::catalogue_removal::removal_transcript`]. A public
+/// channel of a space needs it, and any other goes without (`SRV-431`).
+#[derive(serde::Deserialize, serde::Serialize)]
+pub struct DeleteChannelRequest {
+    pub removal: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
 /// `DELETE /api/channels/{id}`: delete a channel with every document it
 /// groups, to an owner of its `meta` alone (`SRV-142`, `SRV-015`). An owner
-/// of its space stands in for one on a public channel (`SRV-174`).
+/// of its space stands in for one on a private channel that holds no owner
+/// (`SRV-174`, `SRV-429`).
+///
+/// A public channel of a space leaves its catalogue with it. An owner or an
+/// admin of the space deletes it, and signs that removal under the key its
+/// account holds. The relay checks the signature and keeps it beside the
+/// space, so each client removes the entry under a proof it verifies
+/// (`SRV-431`).
 ///
 /// Every refusal is the same 403, so a stranger learns nothing of which
 /// channels exist. Each document is marked in the same transaction, then
@@ -501,33 +539,71 @@ pub async fn delete_channel(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
     ids: OpaquePathId<Id<id::Channel>>,
+    body: axum::body::Bytes,
 ) -> Result<impl IntoResponse, AppError> {
     let channel_id = ids.into_inner();
+    // An empty body names no removal: a channel outside a catalogue needs
+    // none.
+    let body: Option<DeleteChannelRequest> = if body.is_empty() {
+        None
+    } else {
+        Some(
+            serde_json::from_slice(&body)
+                .map_err(|_| AppError::BadRequest("a removal is a signature".into()))?,
+        )
+    };
     let channel = db::get_channel(&state.db, &channel_id)
         .await?
         .ok_or(AppError::Forbidden)?;
     let meta_id = channel.meta_id.ok_or(AppError::Forbidden)?;
-    // An owner of the space stands in for a public channel, and for a
-    // private one that holds no owner. Its last owner left the space, so
-    // nobody else may delete it (`SRV-174`, `SRV-429`, audit `W640`).
-    let stands_in = match channel.space_id {
-        Some(_) if channel.visibility == ambre_core::Visibility::Public => true,
-        Some(_) => !db::holds_owner(&state.db, &meta_id.document_id()).await?,
-        None => false,
-    };
-    let space_owner = match channel.space_id.filter(|_| stands_in) {
-        Some(space_id) => {
-            db::member_role(&state.db, &space_id.document_id(), &auth.user_id).await?
-                == Some(Role::Owner)
+    let removal = match channel.space_id {
+        Some(space_id) if channel.visibility == ambre_core::Visibility::Public => {
+            let role = db::member_role(&state.db, &space_id.document_id(), &auth.user_id).await?;
+            if !matches!(role, Some(Role::Owner | Role::Admin)) {
+                return Err(AppError::Forbidden);
+            }
+            let signature = body.ok_or(AppError::Forbidden)?.removal;
+            let transcript =
+                ambre_protocol::catalogue_removal::removal_transcript(space_id, channel_id);
+            let key = ed25519_dalek::VerifyingKey::from_bytes(auth.signing_pubkey.as_array())
+                .map_err(|_| AppError::InvalidSignature)?;
+            key.verify_strict(
+                transcript.as_bytes(),
+                &ed25519_dalek::Signature::from_bytes(signature.as_array()),
+            )
+            .map_err(|_| AppError::InvalidSignature)?;
+            Some(db::CatalogueRemovalRow {
+                space: space_id,
+                channel: channel_id,
+                signer: auth.signing_pubkey,
+                signature,
+            })
         }
-        None => false,
+        // An owner of the space stands in for a private channel that holds
+        // no owner. Its last owner left the space, so nobody else may
+        // delete it (`SRV-174`, `SRV-429`, audit `W640`).
+        Some(space_id) => {
+            let meta_role =
+                db::member_role(&state.db, &meta_id.document_id(), &auth.user_id).await?;
+            let stands_in = !db::holds_owner(&state.db, &meta_id.document_id()).await?
+                && db::member_role(&state.db, &space_id.document_id(), &auth.user_id).await?
+                    == Some(Role::Owner);
+            if !stands_in && meta_role != Some(Role::Owner) {
+                return Err(AppError::Forbidden);
+            }
+            None
+        }
+        None => {
+            let meta_role =
+                db::member_role(&state.db, &meta_id.document_id(), &auth.user_id).await?;
+            if meta_role != Some(Role::Owner) {
+                return Err(AppError::Forbidden);
+            }
+            None
+        }
     };
-    let meta_role = db::member_role(&state.db, &meta_id.document_id(), &auth.user_id).await?;
-    if !space_owner && meta_role != Some(Role::Owner) {
-        return Err(AppError::Forbidden);
-    }
     let sweep_due = crate::deletion::sweep_due(&state);
-    let deleted = db::delete_channel(&state.db, &channel_id, sweep_due).await?;
+    let deleted = db::delete_channel(&state.db, &channel_id, sweep_due, removal.as_ref()).await?;
     tracing::debug!(channel_id = %channel_id, by = %auth.user_id, documents = deleted.documents.len(), "channel deleted");
     crate::deletion::empty_marked(&state, &deleted.documents, sweep_due).await;
     // Every client of every member drops it, the owner's own included

@@ -893,6 +893,11 @@ impl LogicState {
                 thread,
                 receipt,
             } => self.route(|m| m.thread_linked(channel_id, segment, root, thread, receipt)),
+            LogicEvent::ThreadVouched {
+                channel_id,
+                root,
+                thread,
+            } => self.route(|m| m.thread_vouched(channel_id, root, thread)),
             LogicEvent::ThreadLinkFailed {
                 channel_id,
                 segment: _,
@@ -988,8 +993,12 @@ impl LogicState {
                 channel_id,
                 failure,
             } => self.route(|m| m.channel_request_failed(channel_id, failure)),
-            LogicEvent::SpaceChannels { space_id, channels } => {
-                self.route(|m| m.space_channels(space_id, &channels));
+            LogicEvent::SpaceChannels {
+                space_id,
+                channels,
+                removed,
+            } => {
+                self.route(|m| m.space_channels(space_id, &channels, &removed));
             }
             // The sidebar learns of the channels, and none of them opens
             // (the Murmure channels spec). Each is watched unopened.

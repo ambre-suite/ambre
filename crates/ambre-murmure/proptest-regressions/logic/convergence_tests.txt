@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 430b1eac39835ca98e10136411ca2d5da3a9c107358d7034642bcc10c1e9a203 # shrinks to ops = [Close { peer: 1 }, Close { peer: 0 }]
+cc 90808e6031f72ae1e1e7b7805693d0ccdad1fcf56a2a2c9ec90f26696cf60fb8 # shrinks to ops = [React { peer: 2, pick: Index(0), emoji: 0 }, Deliver { peer: 1, pick: Index(0) }, Send { peer: 1, text: "a" }]

@@ -5301,7 +5301,9 @@ ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping 
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
 ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
+ambre-protocol | src/catalogue_removal.rs | crate::catalogue_removal | REMOVAL_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
+ambre-sync | src/catalogue.rs | crate::catalogue | verifies() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
@@ -5535,6 +5537,8 @@ ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedR
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-murmure | src/logic/runtime/vouching.rs | crate::logic::runtime::vouching | Hidden.asked | field | usize	local	how many receipts the last check of a hidden thread carried, compared with the count the root holds now
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec

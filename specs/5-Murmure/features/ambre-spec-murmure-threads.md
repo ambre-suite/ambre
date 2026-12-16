@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-261` | `INV` | A mention in a reply MUST count on the channel of its thread. | this spec section 3; `MURMURE-233` | `ambre_murmure::logic::thread_tests::a_mention_in_a_held_thread_counts_past_its_read_cursor` -- a reply naming me counts past my cursor, never at it; `ambre_logic::channels::tests::a_mention_in_a_held_thread_counts_on_its_open_channel` -- the mention marks the open channel, unread unmoved; `::a_mention_in_a_watched_thread_counts_on_its_channel` -- a watched thread marks its open and its closed channel | none | verified |
 | `MURMURE-532` | `OBS` | A reply also sent to the channel MUST read, in the channel, a line saying it was sent in a thread. | this spec section 3; `MURMURE-109` | `ambre_murmure::ui::list::messages::tests::a_reply_sent_to_the_channel_too_names_its_thread` -- the line under the copy, which a screen reader hears after the text | none | verified |
 | `MURMURE-290` | `INV` | A followed thread MUST stay in the Threads view until the user unfollows it, never leaving on a delay. | this spec section 3 | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-891` | `OBS` | A root MUST show no thread until the Sync worker vouched for a link receipt of that thread, under the link key of this client. | this spec section 3, a thread vouched for; `MURMURE-733`; `ambre-spec-membership.md`, `SYNC-372`; `ambre-spec-sequencer.md`, `SRV-363`, the role the relay checks at the registration it signs | `ambre_logic::channels::tests::a_root_shows_its_thread_only_once_a_receipt_vouched_for_it` -- the view asks the check with the receipt of the link, shows the root bare, and shows the thread once the verdict comes, while the document names it all along | none | verified |
 
 ### 1.2 Reply in a thread
 
@@ -83,7 +84,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 35 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 36 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
@@ -159,6 +160,10 @@ erases or shadows no receipt of another, and a garbage entry costs a hostile mem
 alone. The root holds one entry per member at most (`ambre-spec-budgets.md section 6`). The census
 counts the thread when any receipt verifies, and a fold carries the entries into the segment
 (`MURMURE-740`).
+
+**A thread vouched for** (audit W421). A verdict on a receipt would split the documents, since each
+client may hold another link key (`MURMURE-079`). So the delta lands, and the root shows no thread
+until the Sync worker vouched for a receipt (`MURMURE-891`, `SYNC-372`).
 
 **A thread with no proof.** A member can name a thread with code of its own, under no receipt. A
 relay can hide that thread, and nothing tells it from a phantom. So the census erases no such
