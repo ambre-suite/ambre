@@ -42,6 +42,7 @@ impl LogicState {
         {
             return;
         }
+        self.admit_signer(document_id, delta);
         self.apply_remote(
             document_id,
             delta.seq,
@@ -55,19 +56,37 @@ impl LogicState {
     /// replay registered under that PeerID, which the document does not hold
     /// yet. A document this thread does not hold is the Murmure engine's: an
     /// open space reads its own registry (`AUTHOR-033`).
+    ///
+    /// A document this thread holds reads the signers of the deltas it
+    /// accepted first, queued in a replay or not (`AUTHOR-040`). A rewrite
+    /// of the registry key lifts none of them (audit `W430`). The registry
+    /// answers for a PeerID no accepted delta named, such as one a snapshot
+    /// folded.
     fn peer_unclaimed(
         &mut self,
         document_id: Id<Document>,
         delta: &SignedDelta,
         in_batch: Option<&FixedBytes<SessionNonce>>,
     ) -> bool {
+        if let Some(doc) = self.docs.get(&document_id) {
+            return match doc.state.signers().claim(delta.peer, &delta.nonce) {
+                Claim::Same => true,
+                Claim::Taken => false,
+                Claim::Free => crate::peer_unclaimed(doc.state.crdt(), delta.peer, &delta.nonce),
+            };
+        }
         if let Some(nonce) = in_batch {
             return *nonce == delta.nonce;
         }
-        if let Some(doc) = self.docs.get(&document_id) {
-            return crate::peer_unclaimed(doc.state.crdt(), delta.peer, &delta.nonce);
-        }
         self.murmure_peer_unclaimed(document_id, delta.peer, &delta.nonce)
+    }
+
+    /// Record the signer of an accepted delta on the document this thread
+    /// holds, before its import runs (`AUTHOR-040`).
+    fn admit_signer(&mut self, document_id: Id<Document>, delta: &SignedDelta) {
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.state.admit_signer(delta);
+        }
     }
 
     /// Note what the deltas just applied wait on, and drop what the document
@@ -151,6 +170,9 @@ impl LogicState {
                     batch_nonces
                         .entry(delta.peer)
                         .or_insert_with(|| delta.nonce);
+                    // The claim holds from acceptance, so a live delta read
+                    // before the replay lands meets it (audit `W431`).
+                    self.admit_signer(document_id, &delta);
                     Some(delta)
                 } else {
                     tracing::warn!(

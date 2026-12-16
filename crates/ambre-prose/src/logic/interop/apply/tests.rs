@@ -459,7 +459,7 @@ mod word {
     fn a_word_comment_and_tracked_change_land_as_a_thread_and_a_suggestion() {
         let mut state = signed_in();
         let report = import(&mut state, reviewed());
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         let [thread] = threads.as_slice() else {
             panic!("one thread, got {}", threads.len());
         };
@@ -483,7 +483,7 @@ mod word {
             5,
             "the thread anchors on `world`"
         );
-        let suggestions = suggest::pending(&state.doc, &state.roots);
+        let suggestions = suggest::pending(&state.doc, &state.roots, &state.binder());
         let kinds: Vec<(SuggestionKind, Option<&str>)> = suggestions
             .iter()
             .map(|s| (s.kind, s.author.as_ref().map(|a| a.as_str())))
@@ -519,16 +519,16 @@ mod word {
         append(&mut state, BlockInit::Paragraph, "kept");
         let before = texts(&state);
         let _ = import(&mut state, reviewed());
-        let [thread] = comment::threads(&state.doc, &state.roots)
+        let [thread] = comment::threads(&state.doc, &state.roots, &state.binder())
             .try_into()
             .unwrap_or_else(|t: Vec<_>| panic!("one thread, got {}", t.len()));
         assert_eq!(thread.replies.len(), 2);
         state.handle_command(ProseCommand::Undo);
         assert_eq!(texts(&state), before);
-        assert!(comment::threads(&state.doc, &state.roots).is_empty());
-        assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+        assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+        assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         state.handle_command(ProseCommand::Redo);
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert_eq!(
             threads.iter().map(|t| t.replies.len()).collect::<Vec<_>>(),
             [2]
@@ -600,8 +600,8 @@ mod word {
         assert_eq!(author.shape(), before);
         assert_eq!(peer.shape(), before, "the peer received the withdrawal");
         for state in [&author, &peer] {
-            assert!(comment::threads(&state.doc, &state.roots).is_empty());
-            assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+            assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+            assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         }
         assert_eq!(
             author.history.can_redo(),
@@ -648,7 +648,7 @@ mod word {
                 .expect("the model writes")
                 .into_bytes(),
         );
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert_eq!(threads[0].replies[0].created_at, IMPORTED_AT);
     }
 
@@ -707,7 +707,7 @@ mod word {
         let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
         let mut state = signed_in();
         import(&mut state, bytes);
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert!(!threads.is_empty());
         assert!(
             threads
@@ -722,8 +722,8 @@ mod word {
     fn without_an_identity_annotations_are_reported_and_their_text_kept() {
         let mut state = document();
         let report = import(&mut state, reviewed());
-        assert!(comment::threads(&state.doc, &state.roots).is_empty());
-        assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+        assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+        assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         assert_eq!(texts(&state).concat(), "Hello world new old");
         assert!(
             !report

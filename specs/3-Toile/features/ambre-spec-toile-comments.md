@@ -25,6 +25,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 | `TOILE-025` | `OBS` | A pin whose element is gone MUST NOT be painted. | this spec section 3; `features/ambre-spec-toile-connectors.md section 3` | `ambre_toile::logic::convergence_tests::a_pin_leaves_the_board_with_its_anchor_element` -- it deletes the anchor element and reads no pin out of the derived viewport | none | verified |
 | `TOILE-FEAT-016` | `INV` | That thread MUST stay in the document and in the list: nothing deletes a discussion because the drawing changed. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::a_thread_survives_the_deletion_of_its_anchor_element` -- it deletes the element and reads the thread and its messages back out of the document | none | verified |
 | `TOILE-FEAT-014` | `INV` | A message MUST carry the person who wrote it, not the session they wrote it from, so it survives a reload and a second device. | this spec section 3; `features/ambre-spec-toile-reactions.md section 5` | `ambre_toile::logic::convergence_tests::a_message_author_is_the_user_id_of_the_session` -- it reads the author back as the resolved user rather than the peer that wrote it | none | verified |
+| `TOILE-FEAT-115` | `INV` | A message MUST read only when every write to it resolves to the user its `author` field names. | this spec section 3; `AUTHOR-039` | `ambre_toile::logic::state::comments::tests::a_message_under_the_name_of_another_member_is_shown_under_no_one` -- a message Mallory writes under Alice's identifier is left out, and Alice's own still reads as hers; `ambre_toile::logic::state::comments::tests::a_message_another_member_wrote_inside_is_shown_under_no_one` -- a body Mallory typed into, or an author she rewrote, leaves the message out | none | verified |
 | `TOILE-FEAT-011` | `CONC` | Two users commenting on the same spot at the same moment MUST each end up with a thread of their own. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::two_peers_commenting_on_one_spot_mint_distinct_threads` -- it merges two peers commenting on one anchor and reads two surviving threads, so a merge that folded them into one fails it | none | verified |
 | `TOILE-FEAT-068` | `CONC` | A thread's message list and its first message body MUST exist from its birth, so two users answering it first MUST converge. | this spec section 3; `TOILE-029` | `ambre_toile::logic::convergence_tests::two_peers_answering_one_brand_new_thread_both_keep_their_reply` -- it merges two first answers to one freshly seeded thread and reads all three messages back on both peers | none | verified |
 | `TOILE-FEAT-012` | `CONC` | Messages MUST read in the same order on every screen. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::concurrent_replies_converge_in_list_order_not_clock_order` -- it merges two peers replying concurrently and compares the two resulting sequences | none | verified |
@@ -80,7 +81,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 31 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+* **Verification.** 32 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
   drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
   pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
   and re-read are host-tested through the board view. The panel and the composer are mounted in a
@@ -150,6 +151,12 @@ before opening it; every other body arrives on `CommentThreadData` alone (`TOILE
 **Why the author is an `Id<User>`.** A message must carry the person, not the session: the same argument
 as a reaction, and it is written once in
 `features/ambre-spec-toile-reactions.md section 5` (`TOILE-FEAT-014`).
+
+**Whom a reader shows as the author.** The `author` field is one the writer fills, so a reader never
+trusts it alone. A message reads only when the user its writer resolves to equals the field, and
+when no other user wrote inside it (`TOILE-FEAT-115`, `ambre-spec-op-authorship.md`, `AUTHOR-039`).
+A message that fails reads as no one's, and no position of the thread counts it. A reaction counts
+only when its last write resolves to the user its key names (`TOILE-FEAT-116`).
 
 **Why the timestamp orders nothing.** A clock belongs to the machine that wrote it, and a board is
 open on machines nobody controls. The list order is the order the CRDT converges on, and the

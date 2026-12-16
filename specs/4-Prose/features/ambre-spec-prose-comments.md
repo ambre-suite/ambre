@@ -36,6 +36,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-FEAT-078` | `INV` | Each comment MUST own its own mark span. | this spec section 3 | `ambre_prose::logic::comments::tests::two_threads_over_shared_characters_keep_their_own_spans` | none | verified |
 | `PROSE-FEAT-186` | `INV` | The order of a thread's replies MUST be the list's own, never a timestamp's. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_lands_last_whatever_its_stamp` | none | verified |
 | `PROSE-FEAT-077` | `INV` | The author of a reply, its `Id<User>` and its name, MUST be stamped from the session identity, never read from the command. | this spec section 3 | structural -- no comment command carries an author, and `write_reply` reads the session's `Id<User>` and name; `ambre_prose::logic::comments::tests::the_author_is_stamped_from_the_session` | none | verified |
+| `PROSE-FEAT-358` | `INV` | A reply MUST read only when every write to it resolves to the user its `user_id` field names. | this spec section 3; `AUTHOR-039` | `ambre_prose::logic::comments::tests::a_reply_under_the_name_of_another_member_is_shown_under_no_one` -- a reply Mallory writes under Alice's name and identifier is left out, and Alice's own still reads as hers; `ambre_prose::logic::comments::tests::a_reply_another_member_wrote_inside_is_shown_under_no_one` | none | verified |
 | `PROSE-FEAT-187` | `INV` | Resolving, reopening or deleting a thread MUST NOT be refused on the caller's identity: only a reply is its author's alone. | this spec section 3 | `ambre_prose::logic::comments::tests::another_member_may_close_reopen_and_delete_a_thread` | none | verified |
 | `PROSE-FEAT-296` | `INV` | An undo MUST NOT retract a comment command: a thread, a reply, a resolve or a deletion. | this spec section 3; `TOILE-FEAT-017` | `ambre_prose::logic::comments::tests::an_undo_never_retracts_a_comment` | none | verified |
 | `PROSE-FEAT-009` | `CONC` | A comment thread MUST stay anchored to its text range across concurrent edits. | this spec section 3 | `ambre_prose::logic::comments::tests::a_thread_stays_on_its_text_under_concurrent_edits` | none | verified |
@@ -111,10 +112,10 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 * **Boundary.** none of its own: a thread is content in the document, and `ZK-001` seals every
   payload before it leaves the client. The author field is stamped locally, a rule of this document
   rather than a boundary the relay sees.
-* **Verification.** 38 `verified`. The painted rows read a recording surface, and the panel's
-  heights are read off the view on the host. `PROSE-FEAT-009`, `PROSE-FEAT-078` and
-  `PROSE-FEAT-297` need two peers. Each frame condition reads the fields the operation may not touch,
-  before and after. The reply field is mounted in headless Chrome (`PROSE-UI-231`).
+* **Verification.** 39 `verified`. The painted rows read a recording surface, and the panel's
+  heights are read off the view on the host. `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297`
+  need two peers. Each frame condition reads the fields the operation may not touch, before and
+  after. The reply field is mounted in headless Chrome (`PROSE-UI-231`).
 
 ---
 
@@ -169,6 +170,11 @@ other (`PROSE-FEAT-078`).
 stamp alone. The engine fills the reply's canonical `Id<User>` and display name from the **current
 session identity**, never from the payload (`PROSE-FEAT-077`). A session with no user cannot write
 a comment. The author of a thread is the author of its opening reply; the entry names none.
+
+**What a reader trusts.** A peer running other code writes the fields of a reply directly. So a
+reader shows a reply only when every write to it resolves to the user its `user_id` names
+(`PROSE-FEAT-358`, `ambre-spec-op-authorship.md`, `AUTHOR-039`). The edit and
+the delete of a reply read the same binding.
 
 Presence differs (`1-Foundations/ambre-spec-presence.md`, `PRESENCE-002`): it reads the author
 from the key that signed the frame, and stores none. A comment writes its author down.
@@ -253,7 +259,7 @@ draft whose thread leaves the panel is dropped, and the shell says the reply was
 | Overlap is layered, not merged | one mark carrying a list of identities | it turns every comment and every resolve into a read-modify-write of a value two peers race for. Two readers commenting on overlapping passages is the normal case, and a single-valued mark cannot hold two threads; giving each thread its own span keeps both discussions alive and makes a resolve a write to one span (`PROSE-FEAT-078`) |
 | One mark key per thread | one `cm` key for every thread | the newer thread's value overwrites the older one on the characters they share, and the older span loses its middle. A key per thread costs one registry root, `cm`, and makes two threads two marks that never compete (`PROSE-FEAT-078`) |
 | A comment is out of the undo stack | reverting it like any local edit | it lets `Ctrl+Z` retract a message a collaborator has already read, and answer it with nothing. Toile rules the same way (`TOILE-FEAT-017`); a comment is deleted with its own command (`PROSE-FEAT-296`) |
-| The author is stamped locally | trusting an author field on the command | it lets any member post under any other member's name. The name on a comment is what every reader judges it by, so it must not be a field the sender chooses; stamping it from the session identity leaves nothing to forge (`PROSE-FEAT-077`) |
+| The author is stamped locally | trusting an author field on the command | it lets any member post under any other member's name. The name on a comment is what every reader judges it by, so it must not be a field the sender chooses. The stamp holds the honest writer; the reader binds the field to its writer against the others (`PROSE-FEAT-077`, `PROSE-FEAT-358`) |
 | A reply reopens a resolved thread | keeping the thread closed | it hides the reply from everyone but the reader who went looking in the resolved list. Someone replying to a closed discussion is reopening it, whatever the control they used; requiring a separate reopen first means a reply that lands in a list nobody reads (`PROSE-FEAT-079`) |
 | A reply is its author's, a thread is everyone's | one permission for both | it either lets a member rewrite another's reply or stops a reviewer resolving a thread they did not open. Rewriting someone else's words is the one operation with no honest use; closing a discussion is what a reviewer is there to do (`PROSE-FEAT-080`) |
 | A draft lives in the panel's signals, keyed by thread | a signal owned by each card | the panel maps the list to fresh cards on each change, so every scroll emptied every field. A draft keyed by thread outlives its card, and the view can tell when its thread leaves (`PROSE-UI-231`, `PROSE-UI-232`) |

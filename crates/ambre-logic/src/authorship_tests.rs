@@ -304,6 +304,104 @@ fn an_entry_planted_by_another_peer_claims_nothing() {
     );
 }
 
+/// `AUTHOR-040`: a writer who rewrites the registry key of Alice's PeerID,
+/// with her own entry's bytes, lifts no claim. The next delta under that
+/// PeerID from another session is refused (audit `W430`).
+#[test]
+fn a_registry_key_another_peer_rewrote_keeps_the_claim() {
+    let mut rig = rig();
+    let [hers, forged] = two_by(ALICE);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(hers, ALICE),
+    });
+    // Mallory writes the registry key of Alice's PeerID, under her own.
+    let rewriter = LoroDoc::new();
+    rewriter
+        .import(
+            &rig.state.docs[&rig.document_id]
+                .state
+                .crdt()
+                .export(ExportMode::all_updates())
+                .expect("an export"),
+        )
+        .expect("the document");
+    rewriter.set_peer_id(MALLORY.get()).expect("a PeerID");
+    let base = rewriter.oplog_vv();
+    rewriter
+        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str())
+        .insert(
+            ambre_core::PeerKey::of(ALICE).as_str(),
+            crate::test_entry(ALICE).to_bytes(),
+        )
+        .expect("a rewritten entry");
+    let rewrite: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into();
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(rewrite, MALLORY),
+    });
+    let peers = rig.state.docs[&rig.document_id]
+        .state
+        .crdt()
+        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    assert_eq!(
+        peers.get_last_editor(ambre_core::PeerKey::of(ALICE).as_str()),
+        Some(MALLORY.get()),
+        "the rewrite did not land, so the test proves nothing"
+    );
+    let before = held(&rig);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: colliding(forged, ALICE),
+    });
+    assert_eq!(held(&rig), before, "a rewrite of the key lifted the claim");
+}
+
+/// `AUTHOR-040`: the first delta of Alice's session claims her PeerID once
+/// accepted, while the replay still queues its import. A live delta of
+/// another session under that PeerID is refused meanwhile (audit `W431`).
+#[test]
+fn a_claim_still_queued_in_a_replay_refuses_a_live_delta() {
+    let mut rig = rig();
+    let other = ambre_core::PeerId::new(ALICE.get() + 9);
+    // A first delta past the slice, so Alice's waits for a later pass.
+    let filler = written_by(
+        other,
+        &"x".repeat(usize::try_from(crate::replay::REPLAY_SLICE_BYTES.get()).expect("a size") + 1),
+    );
+    let [hers, forged] = two_by(ALICE);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![signed(filler, other), signed(hers, ALICE)],
+    });
+    assert!(
+        held(&rig).get(&ALICE.get()).is_none(),
+        "Alice's delta landed in the first slice, so the test proves nothing"
+    );
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: colliding(forged, ALICE),
+    });
+    while rig.state.replaying(rig.document_id) {
+        rig.state.resume_replay(rig.document_id);
+    }
+    let alone = {
+        let doc = LoroDoc::new();
+        doc.import(TrameState::new().export_snapshot().as_bytes())
+            .expect("the scaffolding");
+        doc.import(two_by(ALICE)[0].as_bytes()).expect("a delta");
+        doc.oplog_vv().get(&ALICE.get()).copied()
+    };
+    assert_eq!(
+        held(&rig).get(&ALICE.get()).copied(),
+        alone,
+        "the live delta of another session landed under Alice's PeerID"
+    );
+}
+
 /// `AUTHOR-007`: the verdict reads the delta and its signer alone, so two
 /// peers fed the same deltas keep the same ones.
 #[test]

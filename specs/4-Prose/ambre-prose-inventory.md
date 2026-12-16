@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 38 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 39 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 15 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
@@ -42,7 +42,7 @@
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 89 |  |
-| `prose-track-changes` | A reviewer edits without changing the document. | partial | 47 |  |
+| `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 975 contract rows, 1 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 977 contract rows, 1 loose.**

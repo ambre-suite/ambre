@@ -54,12 +54,17 @@ fn document(
     (state, ids)
 }
 
-fn join(from: &ProseState, peer: ambre_core::PeerId, user: Id<User>) -> ProseState {
+/// Each side resolves the other's PeerID to its user, as the Logic thread
+/// does for each signed delta it accepts (`AUTHOR-039`).
+fn join(from: &mut ProseState, peer: ambre_core::PeerId, user: Id<User>) -> ProseState {
     let mut state = ProseState::with_peer(peer).expect("a document");
     state.set_user_id(user);
     state
         .import_snapshot(&from.export_snapshot())
         .expect("the seed imports");
+    let nonce = ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]);
+    state.admit_signer(from.peer, from.my_user_id, nonce);
+    from.admit_signer(peer, Some(user), nonce);
     state
 }
 
@@ -174,7 +179,7 @@ fn a_keystroke_away_from_the_burst_starts_a_new_suggestion() {
 #[test]
 fn typing_inside_another_suggestion_leaves_its_span_alone() {
     let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["ab"]);
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     suggest(&mut alice);
     suggest(&mut bob);
     let typed = type_at(&mut alice, ids[0], Pos::<DocChar>::new(1), "XYZ");
@@ -238,7 +243,7 @@ fn backspaces_in_a_row_are_one_deletion() {
 #[test]
 fn deleting_another_peers_insertion_marks_it_rather_than_removing_it() {
     let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["ab"]);
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     suggest(&mut alice);
     suggest(&mut bob);
     let typed = type_at(&mut alice, ids[0], Pos::<DocChar>::new(1), "XY");
@@ -260,7 +265,7 @@ fn deleting_another_peers_insertion_marks_it_rather_than_removing_it() {
 #[test]
 fn a_delete_never_takes_over_another_peers_deletion() {
     let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["abcd"]);
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     suggest(&mut alice);
     suggest(&mut bob);
     let marked = delete(&mut alice, ids[0], (1, 3));
@@ -357,7 +362,7 @@ fn each_outcome_is_the_recorded_change_and_idempotent() {
 fn resolving_one_suggestion_leaves_the_other_one_its_span() {
     for accept in [true, false] {
         let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["abcd"]);
-        let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+        let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
         suggest(&mut alice);
         suggest(&mut bob);
         let a = delete(&mut alice, ids[0], (0, 1));
@@ -391,7 +396,7 @@ fn resolving_one_suggestion_leaves_the_other_one_its_span() {
 fn a_span_under_both_marks_goes_when_either_side_removes_it() {
     for (resolve_insertion, accept) in [(true, false), (false, true)] {
         let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["ab"]);
-        let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+        let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
         suggest(&mut alice);
         suggest(&mut bob);
         let typed = type_at(&mut alice, ids[0], Pos::<DocChar>::new(1), "XY");
@@ -471,7 +476,7 @@ fn resolving_all_is_each_resolved_alone() {
 #[test]
 fn a_suggestion_keeps_its_identity_on_every_peer() {
     let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["Hello"]);
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     suggest(&mut alice);
     let typed = type_at(&mut alice, ids[0], Pos::<DocChar>::new(5), " world");
     bob.apply_remote(&typed.update.expect("a delta"));
@@ -495,7 +500,7 @@ fn a_concurrent_accept_and_reject_converge_on_one_outcome() {
         } else {
             delete(&mut alice, ids[0], (1, 4));
         }
-        let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+        let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
         let id = only(&alice).suggestion_id;
         let a = alice.handle_command(ProseCommand::AcceptSuggestion { suggestion_id: id });
         let b = bob.handle_command(ProseCommand::RejectSuggestion { suggestion_id: id });
@@ -616,4 +621,37 @@ fn visible_positions(state: &ProseState, block: BlockId) -> Vec<u32> {
     })
     .flat_map(|run| run.start.get()..run.end.get())
     .collect()
+}
+
+const MALLORY: Id<User> = Id::from_bytes([3; 16]);
+
+/// `PROSE-FEAT-359`: a suggestion whose entry Mallory rewrote to name Alice
+/// is no one's. Alice's delete over its text marks the text, and never
+/// takes it out as a withdrawal of her own suggestion.
+#[test]
+fn a_suggestion_rewritten_to_name_another_member_is_no_ones() {
+    let (mut alice, ids) = document(ambre_core::PeerId::new(1), ALICE, &["Hello"]);
+    let mut mallory = join(&mut alice, ambre_core::PeerId::new(3), MALLORY);
+    suggest(&mut mallory);
+    let typed = type_at(&mut mallory, ids[0], Pos::<DocChar>::new(5), " world");
+    alice.apply_remote(&typed.update.expect("a delta"));
+    let id = only(&alice).suggestion_id;
+    let before = mallory.doc.oplog_vv();
+    crate::logic::document::suggest::entry(&mallory.doc, &mallory.roots, &id)
+        .expect("the entry")
+        .insert(crate::logic::document::AnnotKey::User, ALICE.to_string())
+        .expect("a rewrite");
+    mallory.doc.commit();
+    let rewrite = mallory
+        .doc
+        .export(loro::ExportMode::updates(&before))
+        .expect("an export");
+    alice.apply_remote(&ambre_core::Payload::<ambre_core::DeltaBytes>::new(rewrite));
+    assert!(
+        alice.suggestions().is_empty(),
+        "a rewritten entry kept an owner"
+    );
+    suggest(&mut alice);
+    delete(&mut alice, ids[0], (5, 11));
+    assert_eq!(text(&alice, ids[0]), "Hello world");
 }

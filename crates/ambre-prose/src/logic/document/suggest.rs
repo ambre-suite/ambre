@@ -11,6 +11,7 @@ use crate::message::DocChar;
 use ambre_core::crdt::CrdtName;
 use ambre_core::id::{self, Id, User};
 use ambre_core::index::{Pos, Span};
+use ambre_crdt::authored::Binder;
 use loro::{Container, LoroDoc, LoroText, TreeID, ValueOrContainer};
 
 use crate::logic::Roots;
@@ -58,10 +59,23 @@ pub(crate) fn entry(
     (document::kind_of(&map) == Some(document::AnnotKind::Suggestion)).then_some(map)
 }
 
-/// The user an entry names as its author (`PROSE-FEAT-260`).
+/// The user an entry names as its author (`PROSE-FEAT-260`). Every write to
+/// its author fields must resolve to that user (`PROSE-FEAT-359`,
+/// `AUTHOR-039`). Another entry has no owner, so no delete reads it as one's
+/// own.
 #[must_use]
-pub(crate) fn owner(entry: &document::Fields<document::AnnotKey>) -> Option<Id<User>> {
-    Id::<User>::parse_str(&document::read_string(entry, document::AnnotKey::User)?).ok()
+pub(crate) fn owner(
+    entry: &document::Fields<document::AnnotKey>,
+    binder: &Binder<'_>,
+) -> Option<Id<User>> {
+    let stored =
+        Id::<User>::parse_str(&document::read_string(entry, document::AnnotKey::User)?).ok()?;
+    let keys = [
+        document::AnnotKey::Kind,
+        document::AnnotKey::Author,
+        document::AnnotKey::User,
+    ];
+    binder.author(entry, &keys).filter(|user| *user == stored)
 }
 
 /// One run of text under the marks it carries, in its block's own offsets.
@@ -198,7 +212,7 @@ pub(crate) fn text_blocks(document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
 /// order of its first span. Derived each time, never stored
 /// (`PROSE-FEAT-261`).
 #[must_use]
-pub fn pending(document: &LoroDoc, roots: &Roots) -> Vec<Suggestion> {
+pub fn pending(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Suggestion> {
     let mut out: Vec<Suggestion> = Vec::new();
     for (id, kind, block, start, end) in spans(document, &text_blocks(document, roots)) {
         let span = SuggestionSpan {
@@ -213,7 +227,7 @@ pub fn pending(document: &LoroDoc, roots: &Roots) -> Vec<Suggestion> {
         let Some(entry) = entry(document, roots, &id) else {
             continue;
         };
-        let Some(user_id) = owner(&entry) else {
+        let Some(user_id) = owner(&entry, binder) else {
             continue;
         };
         out.push(Suggestion {

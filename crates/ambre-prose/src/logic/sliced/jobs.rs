@@ -279,7 +279,11 @@ impl ProseState {
                 return self.withdraw_import(flush, &writer, Some(annotations));
             }
             display.push(ProseEvent::CommentsUpdated {
-                threads: crate::logic::document::comment::threads(&self.doc, &self.roots),
+                threads: crate::logic::document::comment::threads(
+                    &self.doc,
+                    &self.roots,
+                    &self.binder(),
+                ),
             });
             display.push(self.suggestions_event());
         }

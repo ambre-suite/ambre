@@ -5422,3 +5422,15 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | cons
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by() | ret | bool	generic	predicate: whether every write to one key is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(key) | param | &str	foreign-api	the map key LoroMap::get and get_last_editor take
+ambre-crdt | src/authored.rs | crate::authored | value_written_by() | ret | bool	generic	predicate: whether every write inside a value is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | value_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | written_by() | ret | bool	generic	predicate: whether every operation a container holds is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_writes_alone() | ret | bool	generic	predicate: whether a container holds the writes of this peer alone
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
