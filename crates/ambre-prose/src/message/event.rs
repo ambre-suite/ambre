@@ -107,7 +107,9 @@ pub enum ProseEvent {
     SelectionMarks {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
-        marks: ActiveMarks,
+        /// Boxed: the style list makes it the largest event a view queue
+        /// holds, and every other event would pay its size.
+        marks: Box<ActiveMarks>,
     },
     /// The clipboard payload of the selection a [`ProseCommand::CopyRange`]
     /// named: its plain-text mirror (`PROSE-UI-108`), its HTML for another

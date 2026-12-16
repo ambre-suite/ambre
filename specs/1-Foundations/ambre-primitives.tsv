@@ -249,10 +249,10 @@ ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-ap
 ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
 ambre-docx | src/model.rs | crate::model | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
 ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
-ambre-docx | src/model.rs | crate::model | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
-ambre-docx | src/model.rs | crate::model | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
-ambre-docx | src/model.rs | crate::model | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
-ambre-docx | src/model.rs | crate::model | WordStyle.name | field | String	free-text	the display name of a style, which a person typed
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.name | field | String	free-text	the display name of a style, which a person typed
 ambre-docx | src/read/state.rs | crate::read::state | Fields::in_instruction() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/read/package.rs | crate::read::package | PartContext::part(id) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -5552,3 +5552,9 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexS
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
+ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
+ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each message lands at the end
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with

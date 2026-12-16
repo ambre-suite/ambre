@@ -51,6 +51,9 @@ pub(in crate::logic) struct ImportWriter {
     styles: ImportStyles,
     /// Whether the last slice wrote them, so a take-back removes them.
     styles_written: bool,
+    /// The document defaults the last slice replaced, so a take-back puts
+    /// them back (`PROSE-IO-113`).
+    defaults_before: Option<document::HeldDefaults>,
 }
 
 impl ImportWriter {
@@ -83,6 +86,7 @@ impl ImportWriter {
             anchors: HashMap::new(),
             styles,
             styles_written: false,
+            defaults_before: None,
         }
     }
 
@@ -529,10 +533,11 @@ impl ProseState {
         // A file that replaces the lone empty paragraph is the document: its
         // defaults become the document's (`PROSE-IO-140`). A file brought
         // into a document of its own leaves the document's.
-        if writer.hidden.is_some()
-            && let Err(e) = writer.styles.write_defaults(&self.doc)
-        {
-            return Err(Self::err_write(e));
+        if writer.hidden.is_some() {
+            writer.defaults_before = Some(document::hold_defaults(&self.doc));
+            if let Err(e) = writer.styles.write_defaults(&self.doc) {
+                return Err(Self::err_write(e));
+            }
         }
         Ok(std::mem::take(&mut writer.anchors))
     }
@@ -562,6 +567,9 @@ impl ProseState {
         }
         // The import wrote each style the document lacked, so no other
         // entry holds its key.
+        if let Some(held) = &writer.defaults_before {
+            document::restore_defaults(&self.doc, held)?;
+        }
         if writer.styles_written {
             for (id, _) in &writer.styles.written {
                 document::sheet::remove_named_style(&self.doc, id)?;

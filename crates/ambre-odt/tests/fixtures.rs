@@ -276,7 +276,10 @@ fn a_document_writes_the_same_bytes_twice() {
 #[test]
 fn an_odt_export_reads_back_as_the_word_export_of_the_same_form() {
     for pair in PAIRS {
+        // The form leaves without the Word styles: a named style such as
+        // `Title` gives a Word paragraph a role that OpenDocument reads none of.
         let (ir, _) = docx_form(&fixture(&format!("{pair}.docx")));
+        let ir = ir.without_styles();
         let (document, _) = ambre_prose_form::word_write::write(&ir, &Zone::utc());
         let odt = ambre_odt::write(&document).expect(pair);
         let docx = ambre_docx::write(&document).expect(pair);
