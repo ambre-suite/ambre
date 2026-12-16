@@ -59,6 +59,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 /* ---------- desktop frame ---------- */
 .mock{min-width:1040px;height:700px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);
   display:grid;grid-template-rows:48px 1fr;position:relative;box-shadow:var(--shadow)}
+/* Murmure: the channel header is the command bar of the shell, a row of its own over the sidebar, the channel and the thread (MURMURE-428) */
+.mock.mur-shell{grid-template-rows:48px 52px 1fr}
 .topbar{display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;font-weight:700}
 .logo:hover{background:var(--sunken)}
@@ -354,6 +356,10 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .p-head h2{font-size:16px;margin:0;font-weight:700;display:flex;align-items:center;gap:4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
 .p-head h2 .hash{color:var(--faint);font-weight:500}
 .p-head .ib{width:38px;height:38px}
+/* the header of the shell stays on a phone: the Ambre menu, the palette as its icon, the avatar */
+.p-shell{height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 6px;border-bottom:1px solid var(--line)}
+.p-shell .logo{gap:4px}
+.p-shell .ib{width:38px;height:38px;margin-left:auto}
 .phone-frame .msg{grid-template-columns:32px 1fr;padding:5px 12px}
 .phone-frame .msg .avatar{width:32px;height:32px}
 .phone-frame .composer{margin:6px 10px 18px}
@@ -988,21 +994,20 @@ function sjDialog(){
 }
 function spaceReady(){
   const sp=SPACES[S.cur];
-  return `<div class="chead"><h2>${sp.n}</h2><span class="topic">Only you, for now</span></div>
-    <div class="space-ready"><div class="card">${smark(sp)}<h2>${sp.n} is ready</h2>
+  return `<div class="space-ready"><div class="card">${smark(sp)}<h2>${sp.n} is ready</h2>
       <p>You are its owner, and its only member. Add a first channel, then invite the people who belong here.</p>
       <div class="acts"><button class="btn pri" data-act="noop">${ic("hash")}Create a channel</button><button class="btn" data-act="noop">${ic("users")}Invite people</button></div></div></div>`;
 }
 function murmureDesktop(){
-  if(S.cur!==0)return `<div class="mock">${topbar("Murmure")}
+  if(S.cur!==0)return `<div class="mock mur-shell">${topbar("Murmure")}<div class="chead"><h2>${SPACES[S.cur].n}</h2><span class="topic">Only you, for now</span></div>
     <div class="body mur ${S.sideFolded?"side-folded":""}">${sidebar()}<section class="main">${spaceReady()}</section></div></div>`;
   const thread=S.state==="channel";
   const call=inCall()&&!away();
   const listGone=call&&S.state!=="band";
-  return `<div class="mock">${topbar("Murmure")}
+  return `<div class="mock mur-shell">${topbar("Murmure")}${channelHead()}
     <div class="body mur ${thread?"with-thread":""} ${S.sideFolded?"side-folded":""}">
       ${sidebar()}
-      <section class="main">${channelHead()}
+      <section class="main">
         ${call?callRegion():""}
         <div class="list ${listGone?"gone":""}">${messages()}</div>
         ${composer()}
@@ -1070,6 +1075,7 @@ function bubble(leftDock=false){
 /* ---------- phone ---------- */
 function phone(){
   const status=`<div class="p-status"><span>14:32</span><span>●●● 5G</span></div>`;
+  const shell=`<div class="p-shell"><button class="logo" aria-label="Ambre menu"><span class="mark"></span>${ic("chev")}</button><button class="ib" aria-label="Search or go to">${ic("search")}</button><button class="av-btn" aria-label="Account">${av("me")}</button></div>`;
   if(away()){
     return `<div class="phone-frame">${status}
       <div class="p-head"><button class="ib">${ic("left")}</button><h2 style="font-size:15px">Scoping note</h2>${av("lea")}<button class="ib">${ic("dots")}</button></div>
@@ -1092,12 +1098,12 @@ function phone(){
   }
   if(S.pview==="list"){
     const sp=SPACES[S.cur];
-    return `<div class="phone-frame">${status}
+    return `<div class="phone-frame">${status}${shell}
       <div class="p-head p-spacehead"><button class="p-space" id="space-btn" aria-haspopup="dialog" aria-expanded="${S.spaceOpen}">${smark(sp)}<span class="nm">${sp.n}</span>${ic("chev","i chev")}</button><button class="ib">${ic("search")}</button></div>
       ${inCall()?`<div class="p-pill" data-act="pchan">${ic("phone")}#design <span class="t">${fmt(S.tick)}</span><span class="ring">${av("lea")}${av("kar","p-speak")}${av("ine")}</span>
         <button class="pb">${ic(S.micOff?"micoff":"mic")}</button><button class="pb end" data-act="leave">${ic("end")}</button></div>`:""}
       <div class="p-list">${sidebar(true)}</div>
-      <nav class="p-tabs"><button class="on">${ic("hash")}<span>Channels</span></button><button>${ic("inbox")}<span>Activity</span></button><button>${ic("search")}<span>Search</span></button></nav>
+      <nav class="p-tabs"><button class="on">${ic("hash")}<span>Channels</span></button><button>${ic("thread")}<span>Direct messages</span></button><button>${ic("search")}<span>Search</span></button></nav>
       ${S.sj==="created"&&!S.spaceOpen?`<div class="p-toast">${ic("check")}${sp.n} created</div>`:""}
       ${S.spaceOpen?`<div class="p-scrim" data-act="sheetclose"></div><div class="p-sheet" role="dialog" aria-label="Spaces"><div class="grab"></div><h4>Spaces</h4>
         ${SPACES.map((s2,k)=>`<button class="row ${k===S.cur?"sel":""}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(s2)}${s2.n}${k===S.cur?ic("check","i ok"):s2.dot?'<span class="dot"></span>':""}</button>`).join("")}
@@ -1108,13 +1114,13 @@ function phone(){
     ${inCall()?`<button class="ib" ${tip(S.state==="band"?"fill":"shrink")} data-act="fill">${ic(S.state==="band"?"expand":"shrink")}</button>`:`<button class="joinbtn" data-act="join">${ic("phone")}3</button>`}
     <button class="ib">${ic("users")}</button></div>`;
   if(S.state==="channel"||S.state==="band"){
-    return `<div class="phone-frame">${status}${head}
+    return `<div class="phone-frame">${status}${shell}${head}
       ${S.state==="band"?(()=>{const all=roster(),pages=Math.ceil(all.length/3);return `<div class="callreg band pband">${pages>1?`<div class="pgind" id="pdots">${Array.from({length:pages},(_,k)=>`<i class="${k===0?"on":""}"></i>`).join("")}<span>1–3 of ${all.length}</span></div>`:""}<div class="carousel" id="carousel">${all.map(p=>camTile(p,{speak:p===SPEAKER,pin:false})).join("")}</div></div>`})():""}
       <div class="list">${messages()}</div>${composer()}</div>`;
   }
   const others=["lea","kar","ine","tom"];
   const top=S.state==="scene"?`<div class="screen">${fakeScreen(true)}</div>`:camTile(S.pinned||"kar",{speak:true,cls:"p-big"});
-  return `<div class="phone-frame">${status}${head}
+  return `<div class="phone-frame">${status}${shell}${head}
     <div class="p-scene">${top}
       ${S.state==="scene"?`<div class="p-strip">${roster().map(p=>camTile(p,{speak:p===SPEAKER,pin:false})).join("")}</div>
         <div class="tile cam mirror small" style="--pic:${pic("me")};width:96px;aspect-ratio:3/4;align-self:flex-end;flex:none"><span class="nm">You</span></div>`
