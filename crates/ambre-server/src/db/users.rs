@@ -34,6 +34,12 @@ pub struct UserInfoRow {
     pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
     pub signing_pubkey: FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The X-Wing key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub xwing_pubkey: Option<FixedBytes<ambre_core::XWingPublicKey>>,
+    /// The ML-DSA-65 key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub mldsa_pubkey: Option<FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 /// Whether a provider proved an address. The type lives in `ambre-core`, so
@@ -444,7 +450,7 @@ pub async fn search_users(
     query: &Validated<UserSearch>,
 ) -> Result<Vec<UserInfoRow>, AppError> {
     let rows = sqlx::query(
-        "SELECT id, email, email_verified, display_name, signing_pubkey, exchange_pubkey FROM users WHERE signing_pubkey IS NOT NULL AND lower(email) = lower($1)"
+        "SELECT id, email, email_verified, display_name, signing_pubkey, exchange_pubkey, xwing_pubkey, mldsa_pubkey FROM users WHERE signing_pubkey IS NOT NULL AND lower(email) = lower($1)"
     )
     .bind(query.as_str())
     .fetch_all(pool)
@@ -459,6 +465,8 @@ pub async fn search_users(
                 display_name: decode_display_name(r.try_get("display_name")?)?,
                 signing_pubkey: decode_key(r.try_get("signing_pubkey")?)?,
                 exchange_pubkey: decode_exchange_key(r.try_get("exchange_pubkey")?)?,
+                xwing_pubkey: super::decode_opt_role(r.try_get("xwing_pubkey")?)?,
+                mldsa_pubkey: super::decode_opt_role(r.try_get("mldsa_pubkey")?)?,
             })
         })
         .collect()

@@ -282,8 +282,9 @@ impl World {
             .get(session)
             .and_then(|s| s.seat)
             .expect("a seat");
-        // A wrap of the length the client reads: the version byte (`CALL-168`), the nonce,
-        // the sender index, the key, the departures and the place, then the tag (`CALL-159`).
+        // A wrap of the length the client reads (`CALL-159`, `CALL-168`). It holds the
+        // version byte, the nonce, the sender index, the key, the departures, the place and
+        // the tag.
         let mut stranger_wrap = vec![1];
         stranger_wrap.extend([7; 24 + 8 + 32 + (1 + 8 * 16) + 8 + 16]);
         let stranger_wrap = Payload::new(stranger_wrap);

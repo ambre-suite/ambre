@@ -2763,6 +2763,57 @@ pub(super) mod handler_tests {
         assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
     }
 
+    /// `SRV-420`: the relay serves the post-quantum keys of an account
+    /// beside its classical pair. Its key read and each row of a member list
+    /// carry them, and the row names the signing key of its wrapper.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn the_relay_serves_the_post_quantum_keys_of_an_account(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool).await;
+        let app = build_test_router(state);
+        let (auth, account) = dev_sign_in(&app, "erin", DevSignInKeys::None).await;
+        let body = store_master_keys_body(account);
+        let stored = app
+            .clone()
+            .oneshot(
+                Request::put("/api/keys/master")
+                    .header("content-type", "application/json")
+                    .header("authorization", &auth)
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stored.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(stored.into_body(), 1 << 16)
+            .await
+            .unwrap();
+        let tokens: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let auth = format!("Bearer {}", tokens["access_token"].as_str().unwrap());
+        let read = |uri: String| {
+            let app = app.clone();
+            let auth = auth.clone();
+            async move {
+                let resp = app.oneshot(get_with(&uri, &auth)).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK, "{uri}");
+                let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
+                    .await
+                    .unwrap();
+                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+            }
+        };
+        let keys = read(format!("/api/users/{account}/pubkeys")).await;
+        assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
+        assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+
+        let doc = create_test_doc(&app, &auth).await;
+        let members = read(format!("/api/documents/{doc}/members")).await;
+        let row = &members["members"][0];
+        assert_eq!(row["xwing_pub_key"], body["xwing_pubkey"]);
+        assert_eq!(row["mldsa_pub_key"], body["mldsa_pubkey"]);
+        assert_eq!(row["wrapper_signing_pub_key"], body["signing_pubkey"]);
+    }
+
     /// `SRV-293`, audit `W69`: one signing key belongs to one account. A
     /// first key store under a key another account registered is refused with
     /// 409, even with the proof of that key, and writes nothing.
