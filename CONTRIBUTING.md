@@ -46,6 +46,10 @@ runs its own audits, and [`audits/security-audit.md`](audits/security-audit.md) 
 A problem you found yourself, and can demonstrate, is a bug report. The tool that helped you find it
 does not matter.
 
+**A vulnerability is never a public issue.** Report it in private, as
+[`SECURITY.md`](SECURITY.md) states. The same file holds the procedure that keeps an audit in a
+private advisory until its findings are fixed, from the first release on.
+
 ---
 
 ## 3. THE AUTHOR CHECKLIST
