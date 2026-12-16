@@ -19,6 +19,7 @@ fn style() -> TextEditorStyle {
         color: Color::from_rgba8(0, 0, 0, 255),
         underline: ambre_core::Underline::Plain,
         strikethrough: ambre_core::Strikethrough::Plain,
+        line_height: crate::LineHeight::Metrics,
     }
 }
 

@@ -69,6 +69,7 @@ struct CacheKey {
     /// Whether a long unbreakable token wraps onto more lines instead of
     /// overflowing (`trame-cell-rendering`).
     word_break: WordBreak,
+    line_height: LineHeight,
     /// The bundled face the family resolves to. Part of the key so each
     /// face of the same string is cached separately. Two families on one
     /// face shape the same layout, so they share the entry.
@@ -88,6 +89,7 @@ impl std::hash::Hash for CacheKey {
         self.weight.hash(state);
         self.slant.hash(state);
         self.word_break.hash(state);
+        self.line_height.hash(state);
         self.face.hash(state);
         self.spans.hash(state);
     }
@@ -127,6 +129,27 @@ impl From<Weight> for FaceWeight {
         match weight {
             Weight::Regular => FaceWeight::Regular,
             Weight::Bold => FaceWeight::Bold,
+        }
+    }
+}
+
+/// How far apart the lines of a text are set, baseline to baseline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineHeight {
+    /// The height the metrics of the face give: its ascent, its descent and
+    /// its line gap.
+    Metrics,
+    /// 1.45 times the font size: the `line-height` the shell sets on its
+    /// body, which a note of the mockup inherits.
+    Shell,
+}
+
+impl LineHeight {
+    /// The line height as the shaper reads it.
+    pub(crate) fn parley(self) -> parley::LineHeight {
+        match self {
+            LineHeight::Metrics => parley::LineHeight::MetricsRelative(1.0),
+            LineHeight::Shell => parley::LineHeight::FontSizeRelative(1.45),
         }
     }
 }
@@ -342,11 +365,13 @@ pub struct Look<'a, L> {
     /// The font family, `None` for the grid default.
     pub family: Option<&'a ambre_core::FontFamily>,
     pub word_break: WordBreak,
+    pub line_height: LineHeight,
 }
 
 impl<L> Look<'_, L> {
     /// A body text at `font_size` within `max_width`: start-aligned,
-    /// regular, upright, in the default family, broken on whole words. A
+    /// regular, upright, in the default family, broken on whole words. Its
+    /// lines stand as far apart as the metrics of the face set them. A
     /// caller sets any other axis with the struct update syntax.
     pub fn body(font_size: L, max_width: L) -> Self {
         Self {
@@ -357,6 +382,7 @@ impl<L> Look<'_, L> {
             slant: Slant::Upright,
             family: None,
             word_break: WordBreak::Whole,
+            line_height: LineHeight::Metrics,
         }
     }
 }
@@ -616,6 +642,7 @@ impl TextCache {
             slant,
             family,
             word_break,
+            line_height,
         } = look;
         let key = CacheKey {
             text: text.into(),
@@ -625,6 +652,7 @@ impl TextCache {
             weight,
             slant,
             word_break,
+            line_height,
             face: registered_face(family),
             spans: spans.into(),
         };
@@ -691,6 +719,7 @@ impl TextCache {
             slant,
             family,
             word_break,
+            line_height,
         } = look;
         // Resolve every requested family to an actually-loaded face through the
         // single family authority. A family is a toolbar label
@@ -702,6 +731,7 @@ impl TextCache {
         // Edit mode -- which already routed through here -- showed it fine.
         let mut builder = text_builder(layout_cx, font_cx, text, registered_face(family));
         builder.push_default(StyleProperty::FontSize(font_size.layout_units().get()));
+        builder.push_default(StyleProperty::LineHeight(line_height.parley()));
         match weight {
             FaceWeight::Regular => {}
             FaceWeight::Medium => {

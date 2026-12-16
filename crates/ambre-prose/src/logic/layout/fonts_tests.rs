@@ -14,7 +14,8 @@ fn a_family_no_face_carries_still_resolves_to_a_shipped_one() {
         resolve_label("No Face Named This 12345"),
         BundledFamily::Sans
     );
-    assert_eq!(resolve_label("Serif"), BundledFamily::Serif);
+    // The serif is Noto Serif (`CANVAS-107`).
+    assert_eq!(resolve_label("Serif"), BundledFamily::PageSerif);
 }
 
 #[test]

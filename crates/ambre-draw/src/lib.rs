@@ -62,7 +62,7 @@ pub use text::{
 
 /// The one constructor of a ranged text layout.
 pub mod shaping;
-pub use shaping::{TextBuilder, holds_emoji_sequence, text_builder};
+pub use shaping::{TextBuilder, family_stack, holds_emoji_sequence, text_builder};
 
 /// The walk each application draws its document with.
 pub mod walk;

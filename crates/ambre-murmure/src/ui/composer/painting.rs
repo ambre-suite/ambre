@@ -56,6 +56,7 @@ pub(super) fn body_style(color: Color) -> TextEditorStyle {
         color,
         underline: ambre_core::Underline::Plain,
         strikethrough: ambre_core::Strikethrough::Plain,
+        line_height: ambre_canvas::LineHeight::Metrics,
     }
 }
 
