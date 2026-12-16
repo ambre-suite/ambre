@@ -2240,12 +2240,12 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             passphrase: typed(),
         },
         RestCommand::SealLocalRow {
-            place: ambre_bus::RowPlace::Document(doc),
+            place: ambre_bus::RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot),
             plaintext: secret(),
         },
         RestCommand::OpenLocalRows {
             rows: vec![ambre_bus::SealedRow {
-                place: ambre_bus::RowPlace::Document(doc),
+                place: ambre_bus::RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot),
                 sealed: ambre_core::Payload::<ambre_core::SealedRowBytes>::new(vec![1]),
             }],
         },

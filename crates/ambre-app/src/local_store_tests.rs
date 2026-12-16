@@ -160,9 +160,20 @@ async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
     let RestCommand::SealLocalRow { place, plaintext } = cmd else {
         panic!("expected a seal");
     };
-    assert_eq!(place, RowPlace::Document(doc));
+    assert_eq!(
+        place,
+        RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot)
+    );
     assert_eq!(plaintext.into_plaintext(), b"the document");
-    let (second, _) = request(&vault_rx).await;
+    let (second, cmd) = request(&vault_rx).await;
+    // The seal of a delta binds its kind (`RESID-033`).
+    assert!(matches!(
+        cmd,
+        RestCommand::SealLocalRow {
+            place: RowPlace::Document(_, ambre_bus::DocumentRow::Delta),
+            ..
+        }
+    ));
     // The delta's seal answers first: the store still waits for the
     // snapshot's, so the delta never lands under it.
     vault.answer(
