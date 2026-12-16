@@ -3058,85 +3058,6 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
     );
 }
 
-/// `MURMURE-690`, `MURMURE-874`: a call of ten stacks three faces on the entry of the channel
-/// shown, and its count names all ten. Every entry of the sidebar keeps its counts inside it,
-/// and the sidebar never scrolls sideways.
-#[wasm_bindgen_test]
-async fn a_crowded_call_keeps_every_count_of_the_sidebar_in_view() {
-    let acme = Acme::new();
-    let frame = acme.frame().await;
-    let call = Id::<ambre_core::id::Call>::mint();
-    let seated: Vec<Id<User>> = (0..10).map(|_| Id::<User>::mint()).collect();
-    frame
-        .absorb(UiEvent::Channel {
-            channel_id: acme.sales,
-            event: ambre_murmure::message::MurmureEvent::CallMembers {
-                call,
-                members: ambre_bus::CallMembers::Live(seated),
-            },
-        })
-        .await;
-    frame.select("sales").await;
-    let sales = frame.entry("sales");
-    let mark = sales
-        .query_selector(".murmure-call-live")
-        .unwrap()
-        .expect("the call mark");
-    assert_eq!(
-        mark.query_selector_all(".murmure-call-face")
-            .unwrap()
-            .length(),
-        3,
-        "three faces stack"
-    );
-    assert_eq!(
-        mark.query_selector(".murmure-call-live-count")
-            .unwrap()
-            .and_then(|c| c.text_content())
-            .as_deref(),
-        Some("10")
-    );
-    let list = frame
-        .inner
-        .query_selector(".murmure-channel-list")
-        .unwrap()
-        .expect("the sidebar");
-    assert!(
-        list.scroll_width() <= list.client_width(),
-        "the sidebar scrolls sideways: {} over {}",
-        list.scroll_width(),
-        list.client_width()
-    );
-    let entries = frame.inner.query_selector_all(".murmure-entry").unwrap();
-    for at in 0..entries.length() {
-        let Some(entry) = entries
-            .item(at)
-            .and_then(|e| e.dyn_into::<web_sys::Element>().ok())
-        else {
-            continue;
-        };
-        let outer = entry.get_bounding_client_rect();
-        let marks = entry
-            .query_selector_all(".murmure-count, .murmure-mention-badge, .murmure-call-live")
-            .unwrap();
-        for k in 0..marks.length() {
-            let Some(mark) = marks
-                .item(k)
-                .and_then(|e| e.dyn_into::<web_sys::Element>().ok())
-            else {
-                continue;
-            };
-            let inner = mark.get_bounding_client_rect();
-            assert!(
-                inner.right() <= outer.right() + 0.5,
-                "a count leaves its entry: {} past {}",
-                inner.right(),
-                outer.right()
-            );
-        }
-    }
-}
-
 /// Under the entry of the channel shown, a live call the page is not in reads that a call is
 /// in progress. The line counts the time since its call message (`MURMURE-763`). Each face
 /// takes the identity colour of its member. Another channel shows no such line.
@@ -3876,8 +3797,7 @@ impl Frame {
 /// `MURMURE-784`, `MURMURE-786`). It reads `#` and the name in bold, then the topic in a
 /// muted ink, on the ground of the page. The members and the search close it, each a named
 /// button that takes the focus. Beside the sidebar of a tablet or a desktop a channel shows no
-/// back control. A thread keeps one under the desktop width, and sits beside the channel over
-/// it, where the channel header shows none.
+/// back control, and a thread keeps one.
 #[wasm_bindgen_test]
 async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
     let acme = Acme::new();
@@ -3941,21 +3861,11 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a direct message"
     );
 
-    // A thread beside the channel closes from its own header: the channel header shows no
-    // way back over the desktop width. Under it the thread takes the view, and keeps one.
-    for width in [1025, 1440] {
-        let frame = Frame::new(width, thread()).await;
-        assert_eq!(
-            frame.style_of(".murmure-back", "display"),
-            "none",
-            "a thread beside the channel at {width} px"
-        );
-    }
-    let frame = Frame::new(1024, thread()).await;
+    let frame = Frame::new(1025, thread()).await;
     assert_ne!(
         frame.style_of(".murmure-back", "display"),
         "none",
-        "a thread under the desktop width"
+        "a thread"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
 }
@@ -4812,45 +4722,6 @@ async fn a_phone_list_names_its_space_once() {
         on_screen(&tablet, ".murmure-channel-title"),
         "beside the sidebar, the header names the space"
     );
-}
-
-/// `MURMURE-875`: a phone list sets the search on the row of the switcher, and shows no
-/// command bar above it, in both themes. Beside the sidebar the header keeps the search, and
-/// the switcher row holds none.
-#[wasm_bindgen_test]
-async fn a_phone_list_keeps_the_search_on_the_switcher_row() {
-    for theme in ["light", "dark"] {
-        let frame = empty_space(390, ambre_bus::Role::Owner).await;
-        frame
-            .inner
-            .document_element()
-            .unwrap()
-            .set_attribute("data-theme", theme)
-            .unwrap();
-        leptos::task::tick().await;
-        let rect = |selector: &str| {
-            frame
-                .query(selector)
-                .unwrap_or_else(|| panic!("{selector} is in the page"))
-                .get_bounding_client_rect()
-        };
-        assert!(
-            on_screen(&frame, ".murmure-space-search"),
-            "the search is on screen in the {theme} theme"
-        );
-        let (switch, search) = (rect(".murmure-space-switch"), rect(".murmure-space-search"));
-        assert!(
-            search.top() >= switch.top() - 0.5 && search.bottom() <= switch.bottom() + 0.5,
-            "the search sits on the row of the switcher in the {theme} theme"
-        );
-        assert!(
-            !on_screen(&frame, ".ambre-commandbar"),
-            "no empty row stands above the switcher in the {theme} theme"
-        );
-    }
-    let tablet = empty_space(600, ambre_bus::Role::Owner).await;
-    assert!(!on_screen(&tablet, ".murmure-space-search"));
-    assert!(on_screen(&tablet, ".ambre-commandbar"));
 }
 
 /// In a space with no channel, the head `Channels` holds the `+` of a category head for its

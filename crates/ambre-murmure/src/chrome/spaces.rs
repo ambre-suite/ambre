@@ -68,13 +68,6 @@ pub fn SpaceList(
     now: Callback<(), Instant<Authored>>,
 ) -> impl IntoView {
     relay.take_pending_join();
-    // A phone list sets the search on the row of the switcher, and shows no command bar over
-    // it (`MURMURE-875`). The stylesheet shows this control under the phone width alone.
-    let search_open = Signal::derive(move || relay.search.with(|s| s.open));
-    let search_tip = crate::ui::commands::COMMANDS
-        .iter()
-        .find(|c| c.id == crate::ui::commands::SEARCH)
-        .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     let heads = relay.space_heads();
     let shown = relay.shown_space();
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
@@ -178,17 +171,6 @@ pub fn SpaceList(
                 >
                     {button}
                 </button>
-                {search_tip.map(|tip| view! {
-                    <ambre_chrome::IconButton
-                        icon=icondata::LuSearch
-                        tip=tip
-                        look=ambre_chrome::IconLook::Ghost
-                        size=ambre_chrome::ControlSize::Large
-                        class="murmure-space-search"
-                        expanded=Some(search_open)
-                        on_press=Callback::new(move |()| relay.toggle_search())
-                    />
-                })}
                 <Show when=move || open.get() == ambre_chrome::Openness::Open>
                     <div class="murmure-space-backdrop" on:pointerdown=move |_| close()></div>
                     <div
