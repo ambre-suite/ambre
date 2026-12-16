@@ -242,7 +242,7 @@ impl Composer {
             });
             // A row too narrow for the chord beside the words sets the
             // words on one line and the chord under them. The panel of a
-            // desktop is such a row (`MURMURE-871`).
+            // desktop is such a row (`MURMURE-873`).
             let under = match (keycap, beside) {
                 (Some(cap), None) => {
                     let words = shape(

@@ -101,9 +101,10 @@ impl Frame {
         let send = Callback::new(move |command| sent.update(|s| s.push(command)));
         // No invite was made, so the toolbar shows no link.
         let invite_link = RwSignal::new(None);
+        let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default())>
+                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone()>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }
@@ -3058,6 +3059,75 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
     );
 }
 
+/// A call of ten draws four faces on the entry of the channel shown, in their order of arrival,
+/// then `+6` (`MURMURE-690`). The sidebar scrolls across in no direction, and every count it
+/// holds stays inside it (`MURMURE-871`).
+#[wasm_bindgen_test]
+async fn a_crowded_call_keeps_four_faces_and_every_count_in_view() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .absorb(activity(
+            acme.general,
+            ambre_bus::Activity::Active,
+            Some((5, 2)),
+        ))
+        .await;
+    let seated: Vec<_> = (0..10).map(|_| Id::<User>::mint()).collect();
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.sales,
+            event: ambre_murmure::message::MurmureEvent::CallMembers {
+                call: Id::<ambre_core::id::Call>::mint(),
+                members: ambre_bus::CallMembers::Live(seated),
+            },
+        })
+        .await;
+    frame.select("sales").await;
+    let mark = frame
+        .entry("sales")
+        .query_selector(".murmure-call-live")
+        .unwrap()
+        .expect("the call mark");
+    assert_eq!(
+        mark.query_selector_all(".murmure-call-face")
+            .unwrap()
+            .length(),
+        4,
+        "four faces"
+    );
+    assert_eq!(
+        mark.query_selector(".murmure-call-more")
+            .unwrap()
+            .and_then(|m| m.text_content())
+            .as_deref(),
+        Some("+6")
+    );
+    let body = frame.query(".ambre-sidebar-body").expect("the sidebar");
+    assert!(
+        body.scroll_width() <= body.client_width(),
+        "the sidebar scrolls across: {} over {}",
+        body.scroll_width(),
+        body.client_width()
+    );
+    let right = body.get_bounding_client_rect().right();
+    let counts = frame
+        .inner
+        .query_selector_all(".murmure-count, .murmure-mention-badge, .murmure-call-live-count")
+        .unwrap();
+    assert!(
+        counts.length() >= 3,
+        "the counts of general and of the call"
+    );
+    for i in 0..counts.length() {
+        let count: web_sys::Element = counts.item(i).unwrap().dyn_into().unwrap();
+        assert!(
+            count.get_bounding_client_rect().right() <= right,
+            "a count past the edge of the sidebar"
+        );
+    }
+}
+
 /// Under the entry of the channel shown, a live call the page is not in reads that a call is
 /// in progress. The line counts the time since its call message (`MURMURE-763`). Each face
 /// takes the identity colour of its member. Another channel shows no such line.
@@ -3861,13 +3931,50 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a direct message"
     );
 
-    let frame = Frame::new(1025, thread()).await;
+    let frame = Frame::new(600, thread()).await;
     assert_ne!(
         frame.style_of(".murmure-back", "display"),
         "none",
-        "a thread"
+        "a thread in place of its channel"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
+}
+
+/// A desktop docks an open thread beside its channel, so the header of the channel shows no
+/// back control at 1025 or 1440 pixels (`MURMURE-786`). A window narrowed under the desktop
+/// width brings it back, and a wider one takes it away again.
+#[wasm_bindgen_test]
+async fn a_desktop_thread_leaves_the_channel_header_with_no_back() {
+    for width in [1025, 1440] {
+        let frame = Frame::new(width, thread()).await;
+        assert!(
+            frame.query(".murmure-back").is_none(),
+            "a thread docked at {width} px"
+        );
+    }
+    let frame = Frame::new(1440, thread()).await;
+    let resize = |width: u32| {
+        frame
+            .frame
+            .set_attribute(
+                "style",
+                &format!("width:{width}px;height:{HEIGHT}px;border:0"),
+            )
+            .unwrap();
+        let _ = frame.frame.offset_width();
+        frame
+            .frame
+            .content_window()
+            .unwrap()
+            .dispatch_event(&web_sys::Event::new("resize").unwrap())
+            .unwrap();
+    };
+    resize(800);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_some(), "a tablet thread");
+    resize(1440);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_none(), "docked again");
 }
 
 /// The header of the thread pane over the desktop width (`MURMURE-804`, `MURMURE-805`,
