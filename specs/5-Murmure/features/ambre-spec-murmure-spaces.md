@@ -48,7 +48,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-877` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
+| `MURMURE-873` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
 
 ### 1.4 Join a public channel alone
 
@@ -155,7 +155,7 @@ member with the viewer role reads it, and the relay refuses a write from them (`
 
 **What a delta of a space may write.** A client checks a copy of the space first. The `header`
 and the version register are the creating delta's alone, and any other root is refused
-(`MURMURE-877`).
+(`MURMURE-873`).
 
 **An entry can outlive its channel.** The owner's client unlists a deleted channel only once the
 relay answers (`MURMURE-247`). A closed tab loses that write, and so does an owner who is a viewer

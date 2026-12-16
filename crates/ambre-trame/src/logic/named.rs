@@ -116,7 +116,7 @@ impl TrameState {
                     engine_sheet_by_id: &self.engine_sheet_by_id,
                     named: &self.named,
                 };
-                self.engine.on_cell_changed(
+                self.engine.seed_cell(
                     CellId::bound(idx, rl, cl),
                     CellText::<StoredForm>::new(text.as_str().to_owned()),
                     &indices,

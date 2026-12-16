@@ -250,3 +250,31 @@ fn cycle_detection_kosaraju_returns_culprits() {
         .unwrap_err();
     assert_eq!(err.0.len(), 3);
 }
+
+/// `TRAME-342`, audit `W438`: clearing the ranges of a cell walks the
+/// sheets of its own ranges alone. A cell that reads no range walks none. The entries of every other formula stay, and the cleared cell
+/// leaves no entry behind.
+#[test]
+fn clearing_the_ranges_of_a_cell_leaves_every_other_entry() {
+    let mut dag = DependencyGraph::new();
+    let ranges: Vec<RangeId> = (0..1_300).map(|at| range(at, at, 0, 0)).collect();
+    for row in 0..30 {
+        dag.update(cell(row, 1), vec![], ranges.clone()).unwrap();
+    }
+    let entries = |dag: &DependencyGraph| dag.range_index.values().map(Vec::len).sum::<usize>();
+    assert_eq!(entries(&dag), 30 * 1_300);
+    // A plain cell reads no range: nothing moves.
+    for row in 0..20_000 {
+        dag.clear_deps(cell(row, 5));
+    }
+    assert_eq!(entries(&dag), 30 * 1_300);
+    dag.clear_deps(cell(0, 1));
+    assert_eq!(entries(&dag), 29 * 1_300);
+    assert!(!dag.range_deps.contains_key(&cell(0, 1)));
+    assert!(
+        dag.range_index
+            .values()
+            .flatten()
+            .all(|(formula, _)| *formula != cell(0, 1))
+    );
+}

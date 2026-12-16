@@ -240,7 +240,7 @@ impl<D> Runtime<D> {
     /// Take signed deltas of the space that holds `document_id`, each with
     /// its signer. An opening space keeps them, and its open checks each one
     /// against what it holds then (`AUTHOR-037`). An open space checks each
-    /// one now, and imports it alone when it passes (`MURMURE-877`). Returns
+    /// one now, and imports it alone when it passes (`MURMURE-873`). Returns
     /// `false` when no space, open or opening, holds it.
     pub fn space_signed(&mut self, document_id: Id<Document>, deltas: &[SignedDelta]) -> bool {
         let space_id = Id::<Space>::from_document(document_id);

@@ -83,7 +83,7 @@ pub fn jpeg_blob(
     let thumb = png_of(thumb)?;
     Ok(MediaBlob {
         media,
-        plaintext: ambre_core::Payload::new(jpeg_without_metadata(bytes.as_bytes())),
+        plaintext: jpeg_without_metadata(&bytes).into_role(),
         mime: mime_of(ImageFormat::Jpeg),
         size,
         thumb: thumb.into_role(),
@@ -158,7 +158,7 @@ pub(super) fn decode_media(
     // A JPEG leaves its camera blocks behind: the place of the photograph
     // among them (`TOILE-IO-206`).
     let plaintext = if format == ImageFormat::Jpeg {
-        ambre_core::Payload::new(jpeg_without_metadata(bytes))
+        jpeg_without_metadata(file).into_role()
     } else {
         file.clone().into_role()
     };
@@ -214,23 +214,26 @@ fn mime_of(format: ImageFormat) -> ambre_core::MediaType {
 /// JFIF (APP0), the colour profile (APP2) and the Adobe transform (APP14).
 /// The scan, from its first marker on, is copied as it came. A file whose
 /// markers do not read is kept whole: no decoder reads its picture either.
-pub(crate) fn jpeg_without_metadata(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn jpeg_without_metadata(
+    file: &ambre_core::Payload<ambre_client_core::FileBytes>,
+) -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    let bytes = file.as_bytes();
     let Some(mut rest) = bytes.strip_prefix(&[0xFF, 0xD8]) else {
-        return bytes.to_vec();
+        return file.clone();
     };
     let mut out = vec![0xFF, 0xD8];
     loop {
         let [0xFF, marker, high, low, ..] = *rest else {
-            return bytes.to_vec();
+            return file.clone();
         };
         // The start of scan: the entropy-coded data and the end follow.
         if marker == 0xDA {
             out.extend_from_slice(rest);
-            return out;
+            return ambre_core::Payload::new(out);
         }
         let length = usize::from(u16::from_be_bytes([high, low]));
         let Some((segment, after)) = rest.split_at_checked(2 + length) else {
-            return bytes.to_vec();
+            return file.clone();
         };
         let metadata = matches!(marker, 0xE1 | 0xE3..=0xED | 0xEF | 0xFE);
         if !metadata {

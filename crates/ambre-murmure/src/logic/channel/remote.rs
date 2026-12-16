@@ -148,7 +148,7 @@ impl ChannelState {
     ///
     /// A segment delta is a JSON update, checked with no document copied
     /// (`MURMURE-226`). `meta` travels binary, and each operation is checked
-    /// on a copy of it (`MURMURE-876`). A refused delta still counts as
+    /// on a copy of it (`MURMURE-872`). A refused delta still counts as
     /// delivered.
     ///
     /// # Errors

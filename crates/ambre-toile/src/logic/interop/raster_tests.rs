@@ -145,19 +145,17 @@ fn a_jpeg_keeps_its_picture_and_drops_its_camera_blocks() {
     tagged.extend(segment(0xFE, b"taken at home"));
     tagged.extend_from_slice(&jpeg[2..]);
 
-    let kept = jpeg_without_metadata(&tagged);
+    let strip = |bytes: &[u8]| {
+        jpeg_without_metadata(&Payload::new(bytes.to_vec()))
+            .as_bytes()
+            .to_vec()
+    };
+    let kept = strip(&tagged);
     let holds = |bytes: &[u8], needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
     assert!(!holds(&kept, b"GPS") && !holds(&kept, b"taken at home"));
-    assert_eq!(
-        kept,
-        jpeg_without_metadata(&jpeg),
-        "the same picture is left"
-    );
+    assert_eq!(kept, strip(&jpeg), "the same picture is left");
     assert!(holds(&kept, b"JFIF"), "the JFIF block stays");
     let decoded = |bytes: &[u8]| image::load_from_memory(bytes).expect("a JPEG").to_rgb8();
     assert_eq!(decoded(&kept), decoded(&jpeg));
-    assert_eq!(
-        jpeg_without_metadata(b"\xFF\xD8\xFF"),
-        b"\xFF\xD8\xFF".to_vec()
-    );
+    assert_eq!(strip(b"\xFF\xD8\xFF"), b"\xFF\xD8\xFF".to_vec());
 }

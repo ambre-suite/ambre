@@ -875,3 +875,57 @@ fn strings(list: &loro::LoroMovableList) -> Vec<String> {
         _ => Vec::new(),
     }
 }
+
+/// `UNDO-027`, `UNDO-029`, audit `W409`: a peer nests ten thousand maps, then deletes
+/// the top one. The receiver takes both imports on a small stack: a step no
+/// journal records copies nothing. A local delete of the same tree records
+/// its step down to the depth bound, on the same stack. Its undo puts the
+/// top map back.
+#[test]
+fn a_tree_a_peer_nests_deep_is_removed_on_a_small_stack() {
+    let peer = LoroDoc::new();
+    let mut parent = peer
+        .get_map("m")
+        .insert_container("top", loro::LoroMap::new())
+        .expect("a map");
+    for _ in 0..10_000 {
+        parent = parent
+            .insert_container("k", loro::LoroMap::new())
+            .expect("a nested map");
+    }
+    peer.commit();
+    let nested = peer
+        .export(loro::ExportMode::all_updates())
+        .expect("the nesting");
+    peer.get_map("m").delete("top").expect("a delete");
+    peer.commit();
+    let removed = peer
+        .export(loro::ExportMode::all_updates())
+        .expect("the delete");
+
+    let worker = std::thread::Builder::new()
+        .stack_size(1024 * 1024)
+        .spawn(move || {
+            let doc = LoroDoc::new();
+            let history = UndoHistory::watch(&doc, &[]);
+            doc.import(&nested).expect("the nesting imports");
+            doc.import(&removed).expect("the delete imports");
+            let gone = read(&doc, "top").is_none();
+
+            let local = LoroDoc::new();
+            let history_local = UndoHistory::watch(&local, &[]);
+            local.import(&nested).expect("the nesting imports");
+            history_local.seal();
+            local.get_map("m").delete("top").expect("a local delete");
+            local.commit();
+            let undone = replay(&local, &history_local, HistoryStep::Undo) == Replayed::Step;
+            let back = local.get_map("m").get("top").is_some();
+            drop(history);
+            (gone, undone, back)
+        })
+        .expect("a thread");
+    assert_eq!(
+        worker.join().expect("no stack overflow"),
+        (true, true, true)
+    );
+}

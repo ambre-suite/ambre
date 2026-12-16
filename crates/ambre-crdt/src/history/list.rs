@@ -2,7 +2,7 @@
 //! commit put in, took out or moved is named by its value. A replay places it
 //! after its old neighbour.
 
-use ambre_core::hash::HashSet;
+use ambre_core::hash::{HashMap, HashSet};
 
 use ambre_core::HistoryStep;
 use ambre_core::index::{Len, Pos};
@@ -183,6 +183,24 @@ pub(super) fn take_list(
     // the diff. A move is an insert of a value the diff also removes.
     let mut added = Vec::new();
     let mut moved = Vec::new();
+    // The removed elements by value, each value's places in order, so a move
+    // finds the one it takes in one lookup. A scan per move made a diff of n
+    // moves cost n squared compares (`UNDO-028`, audit `W410`).
+    let mut slots: Vec<Option<Placed>> = removed.into_iter().map(Some).collect();
+    let mut by_value: HashMap<LoroValue, std::collections::VecDeque<usize>> = HashMap::default();
+    if inserted
+        .iter()
+        .any(|(_, _, motion)| matches!(motion, Motion::Move))
+    {
+        for (i, slot) in slots.iter().enumerate() {
+            if let Some(placed) = slot {
+                by_value
+                    .entry(placed.value.clone())
+                    .or_default()
+                    .push_back(i);
+            }
+        }
+    }
     for (at, value, motion) in inserted {
         let pred = at
             .to_usize()
@@ -195,10 +213,10 @@ pub(super) fn take_list(
             pred,
         };
         let from = match motion {
-            Motion::Move => removed
-                .iter()
-                .position(|r: &Placed| r.value == value)
-                .map(|i| removed.remove(i)),
+            Motion::Move => by_value
+                .get_mut(&value)
+                .and_then(std::collections::VecDeque::pop_front)
+                .and_then(|i| slots.get_mut(i).and_then(Option::take)),
             Motion::Fresh => None,
         };
         match from {
@@ -208,7 +226,7 @@ pub(super) fn take_list(
     }
     ListWrite {
         list: id,
-        removed,
+        removed: slots.into_iter().flatten().collect(),
         added,
         moved,
     }

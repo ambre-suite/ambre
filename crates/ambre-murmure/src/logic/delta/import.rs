@@ -42,7 +42,7 @@ pub(crate) enum Kept {
 
 /// Import `kept` into `doc`, in order. A signed delta passes the check of a
 /// binary delta of `kind` first, against what `doc` holds so far
-/// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
+/// (`MURMURE-872`, `MURMURE-873`). A refused one is left out and changes
 /// nothing (`AUTHOR-037`). So the first session that registers a PeerID
 /// keeps it, as in an open document.
 ///
