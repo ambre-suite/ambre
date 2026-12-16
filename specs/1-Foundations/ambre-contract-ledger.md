@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6100 rows: 5665 shipped, of which 20 loose. 435 unbuilt.**
+**6102 rows: 5667 shipped, of which 20 loose. 435 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2310 | 615 | 1032 | 986 | 702 | 5645 |
+| `verified` | 2312 | 615 | 1032 | 986 | 702 | 5647 |
 | `failing` | 2 |  |  |  |  | 2 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 149 | 61 | 34 | 23 | 168 | 435 |
@@ -47,7 +47,7 @@
 | `ambre-spec-commands.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-delta-order.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-design-tokens.md` | 13 | 13 | 13 |  |  |
-| `ambre-spec-docfile.md` | 22 | 22 | 22 |  |  |
+| `ambre-spec-docfile.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-drawing-surface.md` | 18 | 12 | 12 |  | 6 |
 | `ambre-spec-find.md` | 15 | 10 | 10 |  | 5 |
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
@@ -83,7 +83,7 @@
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-user-settings.md` | 65 | 65 | 65 |  |  |
-| `ambre-spec-zero-knowledge.md` | 65 | 64 | 63 | 1 | 1 |
+| `ambre-spec-zero-knowledge.md` | 66 | 65 | 64 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
@@ -215,7 +215,7 @@
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276 |
 | `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072 |
-| `ambre-spec-docfile.md` | DOCFILE-001..022 |
+| `ambre-spec-docfile.md` | DOCFILE-001..023 |
 | `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092 |
 | `ambre-spec-find.md` | FIND-001..015 |
 | `ambre-spec-fixtures.md` | FIXTURE-001..037 |
@@ -371,5 +371,5 @@
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..025 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..065 |
-| `ambre-spec-zero-knowledge.md` | ZK-001..065 |
+| `ambre-spec-zero-knowledge.md` | ZK-001..066 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

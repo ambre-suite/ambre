@@ -100,8 +100,10 @@ pub fn prompt_line(
 /// A modal that asks for one passphrase.
 ///
 /// Submitting hands the text to `on_submit` and closes; cancelling (Escape, the
-/// backdrop, the button) closes and emits nothing. Both clear the fields, so a
-/// reopened dialog never shows the last one's text. The Sync worker may
+/// backdrop, the button) closes and emits nothing. The text lives in the two
+/// inputs alone. A submission reads each once into a wiping type, and every
+/// close empties them (`DOCFILE-023`). So a reopened dialog never shows the
+/// last one's text. The Sync worker may
 /// refuse a passphrase. A caller that reopens the prompt then sets
 /// `weakness`, and the line says why until the person types or cancels.
 #[component]
@@ -119,8 +121,8 @@ pub fn PassphraseDialog(
     #[prop(optional)]
     weakness: Option<RwSignal<Option<ambre_core::PassphraseWeakness>>>,
 ) -> impl IntoView {
-    let first = RwSignal::new(String::new());
-    let second = RwSignal::new(String::new());
+    let first = NodeRef::<leptos::html::Input>::new();
+    let second = NodeRef::<leptos::html::Input>::new();
     let error = RwSignal::new(None::<PassphraseRefusal>);
     let sealing = intent == PassphraseIntent::Seal;
     let forget_weakness = move || {
@@ -130,15 +132,16 @@ pub fn PassphraseDialog(
     };
 
     let clear = move || {
-        first.set(String::new());
-        second.set(String::new());
+        empty_field(first);
+        empty_field(second);
         error.set(None);
         forget_weakness();
     };
 
     let submit = move || {
-        let typed = Confidential::<Passphrase>::new(first.get_untracked());
-        let confirmed = Confidential::<Passphrase>::new(second.get_untracked());
+        // A refused submission keeps nothing either: the person types again.
+        let typed = take_field(first);
+        let confirmed = take_field(second);
         if let Err(refusal) = vet(&typed, &confirmed, intent) {
             error.set(Some(refusal));
             return;
@@ -178,7 +181,11 @@ pub fn PassphraseDialog(
     };
 
     view! {
-        <Dialog open=open class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-passphrase")}>
+        <Dialog
+            open=open
+            class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-passphrase")}
+            on_close=Callback::new(move |()| clear())
+        >
             <div class="ambre-passphrase-panel">
                 <h2>{heading}</h2>
                 <p class="ambre-passphrase-note">{note}</p>
@@ -186,9 +193,8 @@ pub fn PassphraseDialog(
                     type="password"
                     autocomplete="new-password"
                     placeholder=ambre_commands::tr!("Passphrase", "Phrase de passe")
-                    prop:value=move || first.get()
-                    on:input=move |ev| {
-                        first.set(event_target_value(&ev));
+                    node_ref=first
+                    on:input=move |_| {
                         error.set(None);
                         forget_weakness();
                     }
@@ -199,9 +205,8 @@ pub fn PassphraseDialog(
                         type="password"
                         autocomplete="new-password"
                         placeholder=ambre_commands::tr!("Passphrase again", "Phrase de passe, \u{e0} nouveau")
-                        prop:value=move || second.get()
-                        on:input=move |ev| {
-                            second.set(event_target_value(&ev));
+                        node_ref=second
+                        on:input=move |_| {
                             error.set(None);
                             forget_weakness();
                         }
@@ -222,6 +227,25 @@ pub fn PassphraseDialog(
                 </div>
             </div>
         </Dialog>
+    }
+}
+
+/// Reads `field` once into a wiping type and empties it, so its text
+/// outlives the submission nowhere on this thread (`DOCFILE-023`). A field the
+/// prompt does not render reads empty.
+fn take_field(field: NodeRef<leptos::html::Input>) -> Confidential<Passphrase> {
+    let Some(input) = field.get_untracked() else {
+        return Confidential::<Passphrase>::new(String::new());
+    };
+    let typed = Confidential::<Passphrase>::new(input.value());
+    input.set_value("");
+    typed
+}
+
+/// Empties `field`, when the prompt renders it.
+fn empty_field(field: NodeRef<leptos::html::Input>) {
+    if let Some(input) = field.get_untracked() {
+        input.set_value("");
     }
 }
 

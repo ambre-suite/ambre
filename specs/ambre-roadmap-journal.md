@@ -925,6 +925,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The web front negotiates a hybrid key exchange | MVP | Caddy offers `X25519MLKEM768` by default, but no rule states it and no check holds it, so a change of configuration drops it in silence (audit `PQ-07`). Done when a row states the hybrid group and the chart test reads it on one handshake |
 | `[x]` A deployment proves the client it serves | MVP | the audit of a deployment never reads the bytes a browser runs, no gate compares the client of the released web image with the published manifest, the chart carries no provenance, and a release runs on any version tag from any commit (audit `W609`, `W610`, `W619`, `W620`). Done when each finding is fixed under a row that reads `verified`, or answered in writing |
 | `[x]` A sign-in state holds one provider and one person | MVP | a sign-in state names no provider and is taken in two commands, a provider that sends no address signs in one person only, and the rate window of an address holds one IPv6 address (audit `W614`, `W615`, `W617`). Done when each finding is fixed under a row that reads `verified`, or answered in writing |
+| `[x]` A secret leaves no unwiped copy | MVP | the work memory of Argon2id is freed with no wipe, and the passphrase prompt of a sealed file keeps the passphrase in plain signals (audit `W459`, `W636`). Done when neither copy outlives its use unwiped, and a row reads `verified` |
 
 ### Foundations: platform and architecture
 
