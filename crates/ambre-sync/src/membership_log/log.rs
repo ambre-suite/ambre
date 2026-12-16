@@ -190,6 +190,17 @@ pub(crate) enum LinkStanding {
     Closed,
 }
 
+/// A copy of a document key a valid entry carries for its member
+/// (`SYNC-348`). An invite and a self-join commit to the digest of the copy.
+/// The creator's own copy seals the digest of the creation, so the creation
+/// names the key alone: `wrap` is `None` there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct CommittedCopy {
+    pub(crate) member: Id<User>,
+    pub(crate) key: FixedBytes<KeyId>,
+    pub(crate) wrap: Option<FixedBytes<ambre_core::WrapDigest>>,
+}
+
 /// A document key a writer named in a valid entry, at the place of that
 /// entry (`SYNC-200`, `SYNC-221`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,6 +405,9 @@ pub(crate) struct Log {
     /// key sits at the place of its entry, in log order (`SYNC-200`,
     /// `SYNC-221`).
     pub(super) named_at: Vec<NamedKey>,
+    /// Every copy a valid creation, invite or self-join carries, in log
+    /// order (`SYNC-348`).
+    pub(super) copies: Vec<CommittedCopy>,
     /// The place of the latest valid entry by which a member left on their
     /// own (`SYNC-222`).
     pub(super) departed: Option<Seq<LogPlaces>>,
@@ -501,6 +515,17 @@ impl Log {
     /// none names a key.
     pub(crate) fn named_at(&self) -> Option<&[NamedKey]> {
         self.anchored.then_some(self.named_at.as_slice())
+    }
+
+    /// The copies valid entries commit to (`SYNC-348`). Empty for a log
+    /// with no anchor, which checks no entry.
+    pub(crate) fn copies(&self) -> &[CommittedCopy] {
+        if self.anchored { &self.copies } else { &[] }
+    }
+
+    /// The member a valid entry last bound `key` to (`SYNC-215`).
+    pub(crate) fn member_of(&self, key: &FixedBytes<PublicKey>) -> Option<Id<User>> {
+        self.bound.get(key).copied()
     }
 
     /// The place of the latest departure the log holds: a valid entry by
