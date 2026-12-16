@@ -630,7 +630,8 @@ pub struct ThreadErasureRow {
 }
 
 /// Records an owner's erasure of `erasure.thread` in `channel_id`
-/// (`SRV-347`). A second erasure of the same thread keeps the first.
+/// (`SRV-347`). A later erasure of the same thread replaces the stored one
+/// (`SRV-420`): the signer of the first may have left the log since.
 ///
 /// The channel row lock orders the erasure against a thread registration,
 /// so no erasure lands for a document the channel groups.
@@ -666,7 +667,9 @@ pub async fn record_thread_erasure(
     }
     sqlx::query(
         "INSERT INTO channel_erasures (channel_id, thread_id, signer_pubkey, signature) \
-         VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+         VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (channel_id, thread_id) DO UPDATE \
+         SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
     )
     .bind(channel)
     .bind(id_to_uuid(erasure.thread))
@@ -1272,6 +1275,29 @@ mod tests {
                 "(linked, erased) after {first:?} won"
             );
         }
+    }
+
+    /// `SRV-420`: a later erasure of a thread replaces the stored one, so the
+    /// listing names the latest signer and one row alone.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_later_erasure_replaces_the_stored_one(pool: PgPool) {
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let thread = Id::<Document>::mint();
+        record_thread_erasure(&pool, &id, &erasure_of(thread))
+            .await
+            .expect("first erasure");
+        let later = ThreadErasureRow {
+            thread,
+            signer: FixedBytes::from_array([3; 32]),
+            signature: FixedBytes::from_array([4; 64]),
+        };
+        record_thread_erasure(&pool, &id, &later)
+            .await
+            .expect("later erasure");
+        let listed = list_thread_erasures(&pool, &id).await.expect("list");
+        assert_eq!(listed, [later], "one row per thread, the latest");
     }
 
     /// `SRV-196`: a close while another segment of the channel is closing is

@@ -283,12 +283,14 @@ fn hidden_error() -> http::HttpError {
 /// does a thread under a valid link receipt (`SYNC-330`).
 ///
 /// # Errors
-/// [`ambre_core::LocalFailure::ChannelDocumentHidden`] in four cases:
+/// [`ambre_core::LocalFailure::ChannelDocumentHidden`] in five cases:
 /// * a thread is left and this user holds no such key;
 /// * the log does not stand on the footing;
 /// * a hidden thread is one that a valid revoke of that log caps
 ///   (`SYNC-329`);
-/// * a hidden thread is under a valid link receipt (`SYNC-330`).
+/// * a hidden thread is under a valid link receipt (`SYNC-330`);
+/// * a thread it erased is still hidden when it reads the listing again
+///   (`SYNC-366`).
 ///
 /// The error of each request otherwise.
 pub(crate) async fn erase_hidden<H: ShareHttp>(
@@ -345,6 +347,13 @@ pub(crate) async fn erase_hidden<H: ShareHttp>(
         if erased.thread != thread {
             return Err(hidden_error());
         }
+    }
+    // The relay answers each post as erased, kept or not. Only a listing
+    // proves it kept one, so the run reads it again. A thread still hidden
+    // fails the run (`SYNC-366`, audit `W604`).
+    let kept: ErasuresResponse = http.get_json(&erasures_url).await?;
+    if !unerased(p.channel_id, &p.hidden, &kept.erasures, &owners).is_empty() {
+        return Err(hidden_error());
     }
     Ok(Cleared::All)
 }
