@@ -112,16 +112,26 @@ impl Writer {
 
     fn block(&mut self, block: &IrBlock, indent: &Indent) {
         match block {
-            IrBlock::Paragraph { styled, runs, tabs } => {
-                // A stop has no form in the format, so it is lost.
-                if *styled == OwnStyle::Styled || !tabs.is_empty() {
+            IrBlock::Paragraph {
+                style,
+                styled,
+                runs,
+                tabs,
+            } => {
+                // A stop and a named style have no form in the format, so
+                // they are lost.
+                if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
                 let text = self.inline(runs);
                 self.line(indent, &escape_line_start(&text));
             }
-            IrBlock::Heading { level, runs } => {
+            IrBlock::Heading { style, level, runs } => {
+                if style.is_some() {
+                    self.report
+                        .unsupported(UnsupportedFeature::ParagraphFormatting);
+                }
                 // The form carries the stored level (`PROSE-FEAT-091`); the
                 // syntax spells one to six.
                 let spelled = level.clamped();
@@ -278,9 +288,15 @@ impl Writer {
         let mut parts = Vec::new();
         for block in blocks {
             match block {
-                IrBlock::Paragraph { styled, runs, tabs } => {
-                    // A stop has no form in the format, so it is lost.
-                    if *styled == OwnStyle::Styled || !tabs.is_empty() {
+                IrBlock::Paragraph {
+                    style,
+                    styled,
+                    runs,
+                    tabs,
+                } => {
+                    // A stop and a named style have no form in the format,
+                    // so they are lost.
+                    if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
                         self.report
                             .unsupported(UnsupportedFeature::ParagraphFormatting);
                     }

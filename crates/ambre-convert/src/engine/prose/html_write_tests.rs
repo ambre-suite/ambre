@@ -10,6 +10,7 @@ use crate::markup::{HtmlData, HtmlTree};
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        style: None,
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
@@ -235,6 +236,7 @@ fn a_written_form_reads_back_as_itself() {
     let ir = ProseIr {
         blocks: vec![
             IrBlock::Heading {
+                style: None,
                 level: StoredLevel::from_stored(2),
                 runs: vec![IrRun::plain("Title")],
             },

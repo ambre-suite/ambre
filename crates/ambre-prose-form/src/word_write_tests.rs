@@ -18,6 +18,7 @@ fn at(seconds: u64) -> Instant<Authored> {
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        style: None,
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
@@ -47,6 +48,7 @@ fn representable() -> ProseIr {
         },
         blocks: vec![
             IrBlock::Heading {
+                style: None,
                 level: StoredLevel::of(HeadingLevel::H1),
                 runs: vec![IrRun::plain("Title")],
             },
@@ -126,6 +128,7 @@ fn representable() -> ProseIr {
             },
             IrBlock::PageBreak,
             IrBlock::Heading {
+                style: None,
                 level: StoredLevel::from_stored(9),
                 runs: vec![IrRun::plain("Deep")],
             },
@@ -171,6 +174,7 @@ fn representable() -> ProseIr {
                 date: None,
             },
         ],
+        styles: crate::IrStyles::default(),
     }
 }
 
@@ -242,6 +246,7 @@ fn what_word_lacks_is_reported_once_each() {
         },
         blocks: vec![
             IrBlock::Paragraph {
+                style: None,
                 tabs: Vec::new(),
                 styled: OwnStyle::Styled,
                 runs: vec![IrRun {
@@ -464,4 +469,60 @@ fn a_written_date_carries_its_wall_time_and_its_utc_instant() {
         "{text}"
     );
     assert!(text.contains("xmlns:w16du="));
+}
+
+/// `PROSE-IO-134`: the named styles of a file cross the form and leave it as
+/// they came. So does the style a paragraph, a heading and a run name.
+#[test]
+fn the_named_styles_of_a_file_cross_the_form() {
+    use ambre_docx::model::{ParagraphFormat, RunFormat, WordStyle, WordStyleKind};
+    let named = |id: &str| Some(ambre_core::Redacted::new(id.to_owned()));
+    let style = |id: &str, kind| WordStyle {
+        id: id.to_owned(),
+        name: format!("{id} name"),
+        kind,
+        run: RunFormat {
+            italic: Slant::Italic,
+            ..RunFormat::default()
+        },
+        ..WordStyle::default()
+    };
+    let ir = ProseIr {
+        blocks: vec![
+            IrBlock::Heading {
+                style: named("Chapter"),
+                level: StoredLevel::of(HeadingLevel::H1),
+                runs: vec![IrRun::plain("Title")],
+            },
+            IrBlock::Paragraph {
+                style: named("Fancy"),
+                styled: OwnStyle::Plain,
+                tabs: Vec::new(),
+                runs: vec![IrRun {
+                    style: named("Aside"),
+                    italic: Slant::Italic,
+                    ..IrRun::plain("aside")
+                }],
+            },
+        ],
+        styles: crate::IrStyles {
+            named: vec![
+                style("Aside", WordStyleKind::Character),
+                WordStyle {
+                    based_on: Some("Fancy".to_owned()),
+                    ..style("Chapter", WordStyleKind::Paragraph)
+                },
+                style("Fancy", WordStyleKind::Paragraph),
+            ],
+            default_run: RunFormat {
+                font: Some("Georgia".to_owned()),
+                ..RunFormat::default()
+            },
+            default_paragraph: ParagraphFormat::default(),
+        },
+        ..ProseIr::default()
+    };
+    let (back, _) = round_trip(&ir);
+    assert_eq!(back.styles, ir.styles);
+    assert_eq!(back.blocks, ir.blocks);
 }

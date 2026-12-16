@@ -40,6 +40,8 @@ mod xml;
 mod error;
 /// The ids of a document numbered again.
 mod renumber;
+/// The document without the styles of its file.
+mod unstyle;
 
 pub use construct::WordConstruct;
 pub use error::DocxError;

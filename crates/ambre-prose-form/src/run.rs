@@ -27,6 +27,9 @@ pub struct IrRun {
     /// The colour, the background, the size and the family the form
     /// carries the value of.
     pub look: IrLook,
+    /// The id of the character style the run carries, as the file spells it:
+    /// a key of [`crate::IrStyles::named`].
+    pub style: Option<ambre_core::Redacted<String>>,
     /// The threads whose anchor covers the run.
     pub comments: Vec<Pos<IrThread>>,
     /// The suggested insertion the run is part of.
@@ -109,6 +112,7 @@ impl std::fmt::Debug for IrRun {
             .field("link", &self.link)
             .field("styled", &self.styled)
             .field("look", &self.look)
+            .field("style", &self.style)
             .field("comments", &self.comments)
             .field("insertion", &self.insertion)
             .field("deletion", &self.deletion)
