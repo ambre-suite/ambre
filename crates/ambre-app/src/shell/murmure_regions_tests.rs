@@ -4814,6 +4814,45 @@ async fn a_phone_list_names_its_space_once() {
     );
 }
 
+/// `MURMURE-875`: a phone list sets the search on the row of the switcher, and shows no
+/// command bar above it, in both themes. Beside the sidebar the header keeps the search, and
+/// the switcher row holds none.
+#[wasm_bindgen_test]
+async fn a_phone_list_keeps_the_search_on_the_switcher_row() {
+    for theme in ["light", "dark"] {
+        let frame = empty_space(390, ambre_bus::Role::Owner).await;
+        frame
+            .inner
+            .document_element()
+            .unwrap()
+            .set_attribute("data-theme", theme)
+            .unwrap();
+        leptos::task::tick().await;
+        let rect = |selector: &str| {
+            frame
+                .query(selector)
+                .unwrap_or_else(|| panic!("{selector} is in the page"))
+                .get_bounding_client_rect()
+        };
+        assert!(
+            on_screen(&frame, ".murmure-space-search"),
+            "the search is on screen in the {theme} theme"
+        );
+        let (switch, search) = (rect(".murmure-space-switch"), rect(".murmure-space-search"));
+        assert!(
+            search.top() >= switch.top() - 0.5 && search.bottom() <= switch.bottom() + 0.5,
+            "the search sits on the row of the switcher in the {theme} theme"
+        );
+        assert!(
+            !on_screen(&frame, ".ambre-commandbar"),
+            "no empty row stands above the switcher in the {theme} theme"
+        );
+    }
+    let tablet = empty_space(600, ambre_bus::Role::Owner).await;
+    assert!(!on_screen(&tablet, ".murmure-space-search"));
+    assert!(on_screen(&tablet, ".ambre-commandbar"));
+}
+
 /// In a space with no channel, the head `Channels` holds the `+` of a category head for its
 /// owner, whose form sends the creation (`MURMURE-870`). A viewer reads no `+`.
 #[wasm_bindgen_test]

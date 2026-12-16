@@ -1712,6 +1712,19 @@ body {
 
 .murmure-space-switch {
     display: flex;
+    align-items: center;
+}
+
+/* The search of a phone list sits on the row of the switcher; beside the
+   sidebar the channel header holds it (MURMURE-875). */
+.murmure-space-search {
+    flex: none;
+}
+
+@media (min-width: 600px) {
+    .murmure-space-search {
+        display: none;
+    }
 }
 
 /* The switcher: the mark, the name, then the chevron at the end. */
@@ -3039,6 +3052,13 @@ body {
 @media (max-width: 599px) {
     .ambre-commandbar:has(> .murmure-channel-header) {
         padding: 0 var(--space-3);
+    }
+
+    /* Over a phone list the header names nothing and holds nothing: the
+       switcher names the space and carries the search, so no empty row
+       stands above it (MURMURE-869, MURMURE-875). */
+    .ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]) {
+        display: none;
     }
 
     .murmure-channel-header {
