@@ -2292,6 +2292,33 @@ async fn the_same_members_reach_the_same_direct_message(pool: sqlx::PgPool) {
     assert_eq!(direct_messages(&state).await, 2);
 }
 
+/// `SRV-428`: Mallory creates a direct message with Alice and Bob, then
+/// leaves it. A request for the direct message of Alice and Bob creates
+/// one of its own, and never answers the channel Mallory chose.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_direct_message_answers_the_set_it_was_created_for(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let mallory = user(&state, "mallory@test.dev").await;
+    let planted = direct_request(mallory, &[alice, bob]);
+    let (planted_id, planted_meta) = (planted.channel_id, planted.meta_id.document_id());
+    open_direct(&state, mallory, planted).await.expect("create");
+    sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
+        .bind(uuid_of_doc(planted_meta))
+        .bind(crate::db::id_to_uuid(mallory))
+        .execute(&state.db)
+        .await
+        .expect("leave");
+    assert_eq!(member_ids(&state, planted_meta).await.len(), 2);
+
+    let asked = direct_request(alice, &[bob]);
+    let answer = open_direct(&state, alice, asked).await.expect("create");
+    assert_eq!(answer.created, Creation::Created);
+    assert_ne!(answer.channel_id, planted_id);
+}
+
 /// `SRV-176`: two requests racing for one set of members create one
 /// direct message, and both answer it.
 #[sqlx::test]

@@ -356,8 +356,8 @@ pub enum DirectMessage {
     Existing(Id<Channel>),
 }
 
-/// Find the direct message of exactly `new.members`, or create it in one
-/// transaction (`SRV-175`, `SRV-176`).
+/// Find the direct message of exactly `new.members` whose creator is one of
+/// them, or create it in one transaction (`SRV-175`, `SRV-176`, `SRV-428`).
 ///
 /// An advisory lock on the sorted member set holds the lookup and the
 /// creation together. So two concurrent requests for one set meet there, and
@@ -380,10 +380,16 @@ pub async fn find_or_create_direct_message(
         .bind(format!("direct:{lock_key}"))
         .execute(&mut *tx)
         .await?;
+    // A direct message answers only while its creator is one of the set.
+    // The creator chose its channel identifier. One who left a direct
+    // message of three leaves no channel that answers for the two others
+    // (`SRV-428`, audit `W641`).
     let existing: Option<uuid::Uuid> = sqlx::query_scalar(
         "SELECT c.id FROM channels c \
          JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
-         WHERE c.space_id IS NULL AND (SELECT array_agg(m.user_id ORDER BY m.user_id) \
+         JOIN documents o ON o.id = d.document_id \
+         WHERE c.space_id IS NULL AND o.owner_id = ANY($1) \
+         AND (SELECT array_agg(m.user_id ORDER BY m.user_id) \
          FROM document_members m WHERE m.document_id = d.document_id) = $1 \
          ORDER BY c.id LIMIT 1",
     )
