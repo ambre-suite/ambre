@@ -3,7 +3,7 @@
 // resolve through the module glob mesh.
 
 use super::*;
-use crate::logic::formula::text::{TEXT_MAX_CHARS, TextTooLong};
+use crate::logic::formula::text::{BoundedText, TEXT_MAX_CHARS, TextTooLong};
 use crate::logic::formula::types::{Arg, Value};
 use ambre_core::index::{Axis, Len, MapsTo, MeasuresAs, Pos};
 
@@ -65,21 +65,22 @@ pub(crate) fn substitute(args: &[CellValue]) -> CellValue {
             text.replace(&old, &new)
         }
         Some(target) if target >= 1 => {
-            let mut out = String::new();
-            let mut rest = text.as_str();
-            let mut seen = 0;
-            while let Some(pos) = rest.find(&old) {
-                seen += 1;
-                out.push_str(&rest[..pos]);
-                if seen == target {
-                    out.push_str(&new);
-                } else {
-                    out.push_str(&old);
-                }
-                rest = &rest[pos + old.len()..];
-            }
-            out.push_str(rest);
-            out
+            // One occurrence grows the text by the new text. A chain of cells
+            // that each feed the one below doubles it, so the result is built
+            // through `BoundedText` (`TRAME-313`, audit `W436`).
+            let Some((pos, _)) = text.match_indices(old.as_str()).nth(target - 1) else {
+                return CellValue::Text(text);
+            };
+            let mut out = BoundedText::new();
+            let (head, tail) = (text.get(..pos), text.get(pos + old.len()..));
+            let built = out
+                .push(head.unwrap_or_default())
+                .and_then(|()| out.push(&new))
+                .and_then(|()| out.push(tail.unwrap_or_default()));
+            return match built {
+                Ok(()) => out.into_value(),
+                Err(too_long) => CellValue::Error(too_long.into()),
+            };
         }
         Some(_) => text,
     };

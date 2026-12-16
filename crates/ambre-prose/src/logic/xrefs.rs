@@ -37,6 +37,10 @@ impl ProseState {
             return Self::err_bad_range();
         }
         let value = xref::encode(*target, kind);
+        // A label past the bound would read back as no reference (`PROSE-154`).
+        if !value.fits() {
+            return Self::err_bad_range();
+        }
         let anchor = super::notes::OwnedAnchor::CrossRef(&value);
         if let Err(e) = Self::write_carrier(&body, at, &anchor) {
             return Self::err_write(e);

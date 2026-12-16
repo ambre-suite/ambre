@@ -9,7 +9,7 @@ use ambre_core::Bounded;
 use ambre_core::crdt::CrdtName;
 use ambre_core::crdt::FieldKey;
 use ambre_core::{Board, Payload, Px};
-use kurbo::{Affine, BezPath, Point, Rect, Size, Vec2};
+use kurbo::{Affine, BezPath, PathEl, Point, Rect, Size, Vec2};
 use loro::{Container, LoroText, LoroValue, ValueOrContainer};
 
 use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
@@ -204,10 +204,56 @@ pub(super) fn shape_of(em: &Fields<ElementKey>) -> ShapeKind {
         .unwrap_or(ShapeKind::Rect)
 }
 
+/// The longest outline text a path element is read from. A pen stroke of
+/// a few thousand samples writes some tens of kilobytes (`TOILE-316`,
+/// `ambre-spec-budgets.md section 6`).
+pub(super) const OUTLINE_MAX_BYTES: ambre_core::index::Len<ambre_core::Byte> =
+    ambre_core::index::Len::<ambre_core::Byte>::new(256 * 1024);
+
+/// The most segments an outline is read with (`TOILE-316`).
+pub(super) const OUTLINE_MAX_SEGMENTS: ambre_core::Count<OutlineSegments> =
+    ambre_core::Count::<OutlineSegments>::new(16_384);
+
+/// The segments of a stored path outline.
+pub(super) enum OutlineSegments {}
+
+impl ambre_core::NarrowCount for OutlineSegments {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("OutlineSegments");
+}
+
 /// The outline a path element stores, `None` when it holds none this build
 /// reads.
+///
+/// A peer writes the text, so it is read within a bound (`TOILE-316`, audit
+/// `W441`). A text past the byte bound, or an arc, reads as no outline. No
+/// writer of Ambre emits an arc, and `kurbo` cuts one into a count of cubics
+/// its radius sets. An outline past the segment bound reads as none too.
+/// Each point is held inside the world bound, as a stored box is
+/// (`TOILE-274`), so a huge cubic never reaches the tessellation.
 pub(super) fn path_of(em: &Fields<ElementKey>) -> Option<BezPath> {
-    BezPath::from_svg(&str_of(em, ElementKey::Path)?).ok()
+    let text = str_of(em, ElementKey::Path)?;
+    if ambre_core::index::Len::<ambre_core::Byte>::of(text.len()) > OUTLINE_MAX_BYTES
+        || text.contains(['A', 'a'])
+    {
+        return None;
+    }
+    let path = BezPath::from_svg(&text).ok()?;
+    if ambre_core::Count::<OutlineSegments>::of(path.elements().len()) > OUTLINE_MAX_SEGMENTS {
+        return None;
+    }
+    let held = |p: Point| Limits::default().clamp_point(p);
+    Some(
+        path.iter()
+            .map(|el| match el {
+                PathEl::MoveTo(p) => PathEl::MoveTo(held(p)),
+                PathEl::LineTo(p) => PathEl::LineTo(held(p)),
+                PathEl::QuadTo(a, p) => PathEl::QuadTo(held(a), held(p)),
+                PathEl::CurveTo(a, b, p) => PathEl::CurveTo(held(a), held(b), held(p)),
+                PathEl::ClosePath => PathEl::ClosePath,
+            })
+            .collect(),
+    )
 }
 
 /// The unrotated box an element map stores, its corner at `x, y`. A
