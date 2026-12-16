@@ -40,7 +40,7 @@ pub(crate) const MARK_MAX_HEX: ambre_core::index::Len<ambre_core::Byte> =
 
 impl CrossRefMark {
     /// Whether [`decode`] reads this value back: a value past
-    /// [`MARK_MAX_HEX`] reads as no reference, so no command writes one.
+    /// `MARK_MAX_HEX` reads as no reference, so no command writes one.
     #[must_use]
     pub fn fits(&self) -> bool {
         ambre_core::index::Len::<ambre_core::Byte>::of(self.0.len()) <= MARK_MAX_HEX
@@ -69,7 +69,7 @@ pub fn encode(target: TreeID, kind: &CrossRefKind) -> CrossRefMark {
 }
 
 /// The target and the kind a mark value names. A value that is not a record
-/// this build writes reads as `None`, and so does one past [`MARK_MAX_HEX`].
+/// this build writes reads as `None`, and so does one past `MARK_MAX_HEX`.
 #[must_use]
 pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)> {
     if !value.len().is_multiple_of(2)
