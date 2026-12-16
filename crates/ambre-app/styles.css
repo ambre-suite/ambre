@@ -291,6 +291,12 @@ body {
     white-space: nowrap;
 }
 
+/* The entry of the page the menu sits on, in the accent (`CHROME-611`). */
+.ambre-menu-item[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+}
+
 /* An entry whose command is still to build (`CHROME-305`). */
 .ambre-menu-item[aria-disabled="true"] {
     color: var(--text-faint);
@@ -7267,9 +7273,14 @@ body {
     position: relative;
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) 44px;
-    grid-template-areas: "tile name more" "tile line2 more";
+    /* Two flexible tracks take the room the tile and the More control add,
+       so the two lines stack with no gap and centre in the row
+       (`CHROME-608`). */
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas: "tile . more" "tile name more" "tile line2 more" "tile . more";
     column-gap: var(--space-5);
     align-items: center;
+    box-sizing: border-box;
     min-height: 60px;
     padding: var(--space-3) 0 var(--space-3) var(--space-2);
     border-bottom: 1px solid var(--border);
@@ -7409,6 +7420,14 @@ body {
     display: none;
 }
 
+/* On a phone, a field with no word takes no place on the second line, so
+   no separator ends it (`CHROME-607`). Only you, and an owner not named
+   yet, hold none there. A wider window shows the column. */
+.ambre-home-sharing:has(> .ambre-home-alone),
+.ambre-home-sharing:not(:has(> :not(:empty))) {
+    display: none;
+}
+
 .ambre-home-role {
     padding: 1px var(--space-3);
     border: 1px solid var(--border-strong);
@@ -7484,8 +7503,10 @@ body {
     background: transparent;
 }
 
-.ambre-home-delete,
-.ambre-home-leave {
+/* The entries that lose access, in the danger colour (`CHROME-612`). The
+   selector outweighs the inherited ink every button of the home takes. */
+.ambre-home-rowmenu .ambre-home-delete,
+.ambre-home-rowmenu .ambre-home-leave {
     color: var(--error);
 }
 
@@ -7844,6 +7865,18 @@ body {
         display: flex;
     }
 
+    /* A row that needs the network shows its note alone, first. */
+    .ambre-home-away .ambre-home-edited::before {
+        content: none;
+    }
+
+    /* The grab bar opens the sheet of a row and the New sheet
+       (`CHROME-613`). */
+    .ambre-home-rowmenu,
+    .ambre-home-sheet .ambre-dialog-body {
+        padding-top: 0;
+    }
+
     .ambre-home-phone,
     .ambre-home-kindlabel {
         display: inline;
@@ -7881,7 +7914,9 @@ body {
         display: inline;
     }
 
-    .ambre-home-away .ambre-home-sharing {
+    .ambre-home-away .ambre-home-sharing,
+    .ambre-home-sharing:has(> .ambre-home-alone),
+    .ambre-home-sharing:not(:has(> :not(:empty))) {
         display: flex;
     }
 
@@ -7902,6 +7937,7 @@ body {
     .ambre-home-cols,
     .ambre-home-row {
         grid-template-columns: 28px minmax(0, 1fr) 170px 96px var(--home-expiry, 0) 32px;
+        grid-template-rows: auto;
         grid-template-areas: "tile name sharing edited expiry more";
         column-gap: var(--space-6);
     }
@@ -8477,8 +8513,17 @@ body {
     background: var(--surface);
 }
 
-.ambre-inp:focus-within,
-.ambre-inp.bad,
+/* A focused field draws the accent with its ring, a refused field the
+   danger colour (`CHROME-615`). */
+.ambre-inp:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ambre-inp.bad {
+    border-color: var(--error);
+}
+
 .ambre-inp input {
     flex: 1;
     min-width: 0;
@@ -8488,6 +8533,12 @@ body {
     font: inherit;
     font-size: var(--font-subheading);
     letter-spacing: 0.02em;
+    outline: none;
+}
+
+/* The frame draws the focus of its field, so the field inside draws no
+   outline of its own. */
+.ambre-face .ambre-inp input:focus-visible {
     outline: none;
 }
 
@@ -8531,11 +8582,28 @@ body {
     color: var(--accent);
 }
 
-.ambre-alert {
+.ambre-alert,
+.ambre-dialog-body .ambre-alert {
     margin: 0;
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
     color: var(--error);
     font-size: var(--font-ui);
     font-weight: 500;
+}
+
+/* Each refusal line reads in the danger ink after its alert icon
+   (`CHROME-616`). */
+.ambre-alert::before {
+    content: "";
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    margin-top: var(--space-1);
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a8 8 0 1 0 .01 0 M12 8v5 M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a8 8 0 1 0 .01 0 M12 8v5 M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .ambre-alert:empty {
@@ -8685,6 +8753,8 @@ body {
     border: 1px solid var(--border);
     border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface-2);
+    /* A flex item is no list item, so the list counts its words itself. */
+    counter-reset: word;
 }
 
 .ambre-recovery-words li {
@@ -8692,20 +8762,27 @@ body {
     gap: var(--space-4);
     align-items: baseline;
     font: 500 var(--font-body)/1.7 ui-monospace, monospace;
+    counter-increment: word;
 }
 
 .ambre-recovery-words li::before {
-    content: counter(list-item);
+    content: counter(word);
     width: 2ch;
     text-align: right;
     color: var(--text-dim);
     font-size: var(--font-small);
 }
 
+/* A phone stacks the two fields and the two actions of the check inside its
+   screen (`CHROME-617`); a desktop sets each pair side by side. */
 .ambre-check {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
+}
+
+.ambre-words-check .ambre-face-actions {
+    flex-direction: column;
 }
 
 /* Print prints the words alone (`CHROME-564`). */
@@ -8830,17 +8907,30 @@ body {
         height: 44px;
     }
 
+    .ambre-check {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .ambre-words-check .ambre-face-actions {
+        flex-direction: row;
+    }
+
     .ambre-recovery-words {
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(8, auto);
         padding: var(--space-6);
     }
 
+    /* Centred by the translate of `.ambre-dialog`: an auto margin would
+       shift it, and a short window scrolls it inside its own box
+       (`CHROME-606`). */
     .ambre-dialog.ambre-words-dialog {
         width: 600px;
         max-width: calc(100vw - 32px);
         min-height: 0;
-        margin: auto;
+        max-height: calc(100dvh - 40px);
+        overflow: auto;
+        margin: 0;
         padding: var(--space-12) var(--space-14);
         border-radius: calc(var(--radius-lg) + var(--space-1));
     }
@@ -10241,11 +10331,11 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-1);
     height: auto;
     padding: var(--space-2) var(--space-7);
     color: var(--text-faint);
-    font-size: 11px;
+    font-size: var(--font-xs);
 }
 
 .murmure-tabs .ambre-segments > button::before {

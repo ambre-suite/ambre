@@ -2704,6 +2704,7 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
         placement: None,
         lone: None,
         kinds: Vec::new(),
+        drawn_size: None,
     }
 }
 
@@ -3013,7 +3014,10 @@ fn mount_rectangle(count: u32) -> web_sys::Element {
     use ambre_toile::ui::panel::{Lone, Placement};
     let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
     let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.base = ambre_toile::message::ElementStyle::for_kind(rect);
     model.kinds = (0..count).map(|_| rect).collect();
+    // A rectangle draws its automatic label at 10.5 points.
+    model.drawn_size = ambre_core::FontSize::new(10.5);
     if count == 1 {
         model.placement = Some(Placement {
             id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
@@ -3331,6 +3335,46 @@ async fn the_font_field_shows_the_family_before_the_size() {
     shape.remove();
     tokens.remove();
     sheet.remove();
+}
+
+/// `TOILE-UI-397`: the closed font field names the face of a fresh rectangle
+/// by its name, and the size it draws in points. The mockup reads it as
+/// `Noto Sans 13`. The default mark and `Auto` stay in the open lists.
+#[wasm_bindgen_test]
+async fn the_font_field_reads_the_face_and_the_size_it_draws() {
+    let shape = mount_rectangle(1);
+    settle().await;
+    let text = |selector: &str| {
+        shape
+            .query_selector(selector)
+            .unwrap()
+            .expect("the font field shows the control")
+            .text_content()
+            .unwrap_or_default()
+    };
+    assert_eq!(
+        text(".ambre-font-field .ambre-font .ambre-select-value"),
+        "Noto Sans"
+    );
+    assert_eq!(
+        text(".ambre-font-field .ambre-font-size .ambre-select-value"),
+        "10.5"
+    );
+    let options = |selector: &str| {
+        let found = shape.query_selector_all(selector).unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.text_content())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        options(".ambre-font [role=\"option\"]").contains(&"Noto Sans (default)".to_owned()),
+        "the list marks the default"
+    );
+    assert!(
+        options(".ambre-font-size [role=\"option\"]").contains(&"Auto".to_owned()),
+        "the list keeps Auto"
+    );
+    shape.remove();
 }
 
 /// `CHROME-446`: the frame rows the context menu adds differ by a direction

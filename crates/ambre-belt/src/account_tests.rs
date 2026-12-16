@@ -191,3 +191,333 @@ async fn the_unlock_face_leads_to_a_recovery_that_opens_the_account() {
     // The list shows, and no gate asks the new passphrase again (`SYNC-293`).
     wait_list(&page, &name).await;
 }
+
+/// `CHROME-553`, `CHROME-606`: the modal of the recovery words draws the
+/// number of each word, from 1 to 24. In a window of 1280 x 660 px, the
+/// modal shows whole and centred.
+///
+/// The drawn number lives in the generated content of each item. No DOM
+/// read returns it, so the test reads the layout snapshot of the DevTools
+/// Protocol.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "reads the laid-out text through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn the_words_draw_their_numbers_in_a_modal_that_fits_the_window() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    page.browser
+        .cdp(
+            "Emulation.setDeviceMetricsOverride",
+            json!({ "width": 1280, "height": 660, "deviceScaleFactor": 1, "mobile": false }),
+        )
+        .await;
+    set_up(&page, &unique("Ada")).await;
+
+    let expected: Vec<String> = (1..=24).map(|n| n.to_string()).collect();
+    assert_eq!(drawn_numbers(&page).await, expected, "the drawn numbers");
+
+    let fits = page
+        .browser
+        .script(
+            "const box = document.querySelector('dialog[open].ambre-words-dialog') \
+               .getBoundingClientRect(); \
+             const [w, h] = [innerWidth, innerHeight]; \
+             return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, \
+               whole: box.top >= 0 && box.left >= 0 && box.bottom <= h && box.right <= w, \
+               centred: Math.abs(box.left + box.right - w) <= 2 \
+                 && Math.abs(box.top + box.bottom - h) <= 2 };",
+            json!([]),
+        )
+        .await;
+    assert_eq!(
+        fits["whole"],
+        Value::Bool(true),
+        "cut by the window: {fits}"
+    );
+    assert_eq!(fits["centred"], Value::Bool(true), "off centre: {fits}");
+}
+
+/// Reads the text laid out in the `::before` box of each item of the list of
+/// the recovery words, in document order.
+async fn drawn_numbers(page: &Page) -> Vec<String> {
+    let snapshot = page
+        .browser
+        .cdp(
+            "DOMSnapshot.captureSnapshot",
+            json!({ "computedStyles": [] }),
+        )
+        .await;
+    let strings = &snapshot["strings"];
+    let text = |index: &Value| {
+        index
+            .as_u64()
+            .and_then(|i| strings[usize::try_from(i).ok()?].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let document = &snapshot["documents"][0];
+    let nodes = &document["nodes"];
+    let parent =
+        |node: u64| nodes["parentIndex"][usize::try_from(node).unwrap_or(usize::MAX)].as_u64();
+    let names = nodes["nodeName"].as_array().cloned().unwrap_or_default();
+    let name = |node: u64| text(&names[usize::try_from(node).unwrap_or(usize::MAX)]);
+    let in_the_list = |node: u64| {
+        let attributes = &nodes["attributes"][usize::try_from(node).unwrap_or(usize::MAX)];
+        attributes.as_array().into_iter().flatten().any(|value| {
+            text(value)
+                .split(' ')
+                .any(|class| class == "ambre-recovery-words")
+        })
+    };
+    let layout = &document["layout"];
+    let indices = layout["nodeIndex"].as_array().cloned().unwrap_or_default();
+    let texts = layout["text"].as_array().cloned().unwrap_or_default();
+    indices
+        .iter()
+        .zip(&texts)
+        .filter_map(|(node, laid)| {
+            // A box with no text of its own reads -1, a text run its string.
+            laid.as_u64()?;
+            let node = node.as_u64()?;
+            let item = parent(node)?;
+            let list = parent(item)?;
+            (name(node) == "::before" && name(item) == "LI" && in_the_list(list))
+                .then(|| text(laid))
+        })
+        .collect()
+}
+
+/// Reads the frame of the field `input` and the refusal line `line`, as
+/// computed colours beside the tokens they owe. It reads the border, the
+/// ring, the outline of the field inside, the ink, and the icon of the line.
+const FRAME_AND_LINE: &str = "\
+    const tone = (token) => { \
+      const probe = document.createElement('i'); \
+      probe.style.color = `var(${token})`; \
+      document.body.append(probe); \
+      const colour = getComputedStyle(probe).color; \
+      probe.remove(); \
+      return colour; \
+    }; \
+    const input = document.querySelector(arguments[0]); \
+    const frame = input && getComputedStyle(input.closest('.ambre-inp')); \
+    const inner = input && getComputedStyle(input); \
+    const line = document.querySelector(arguments[1]); \
+    const ink = line && getComputedStyle(line); \
+    const icon = line && getComputedStyle(line, '::before'); \
+    return { \
+      accent: tone('--accent'), danger: tone('--error'), \
+      border: frame && frame.borderTopColor, width: frame && frame.borderTopWidth, \
+      ring: frame && frame.boxShadow, inner: inner && inner.borderTopWidth, \
+      outline: inner && inner.outlineStyle, \
+      ink: ink && ink.color, text: line && line.textContent, \
+      icon: icon && icon.maskImage !== 'none' && icon.backgroundColor, \
+    };";
+
+/// `CHROME-615`, `CHROME-616`: a focused passphrase field draws an accent
+/// border with its ring, and a refused field a danger border. Three refusal
+/// lines read in the danger ink after an alert icon. They belong to the
+/// setup face, the check of the words and the recovery form.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_field_keeps_its_frame_and_each_refusal_reads_in_danger_ink() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    let name = unique("Ada");
+    provider_return(&page, &name).await;
+    page.browser
+        .wait_for(
+            "the setup face",
+            "const field = document.querySelector('.ambre-keys-passphrase'); \
+             if (!field) return false; field.focus(); return true;",
+            BOOT,
+        )
+        .await;
+    let focused = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-keys-passphrase", "#ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(focused["border"], focused["accent"], "focused: {focused}");
+    assert_eq!(focused["width"], "1px", "focused: {focused}");
+    assert_eq!(focused["inner"], "0px", "focused: {focused}");
+    // The frame alone draws the focus: the field inside draws no outline.
+    assert_eq!(focused["outline"], "none", "focused: {focused}");
+    assert!(
+        focused["ring"]
+            .as_str()
+            .is_some_and(|ring| ring != "none" && ring.contains("3px")),
+        "no ring: {focused}"
+    );
+
+    // A weak passphrase draws the refusal of the Sync worker.
+    page.browser
+        .script(
+            "for (const field of document.querySelectorAll('.ambre-secret')) \
+               field.value = 'password'; \
+             document.querySelector('.ambre-signin-btn').click(); \
+             document.activeElement.blur();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of a weak passphrase",
+            "return !!document.querySelector('.ambre-inp.bad') \
+               && document.getElementById('ambre-keys-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let refused = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-inp.bad input", "#ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(refused["border"], refused["danger"], "refused: {refused}");
+    assert_eq!(refused["width"], "1px", "refused: {refused}");
+    assert_eq!(refused["inner"], "0px", "refused: {refused}");
+    assert_eq!(refused["ink"], refused["danger"], "refused: {refused}");
+    assert_eq!(refused["icon"], refused["danger"], "refused: {refused}");
+
+    // The check of the words refuses a word typed wrong.
+    set_up_keys(&page).await;
+    follow(&page, ".ambre-words-continue").await;
+    page.browser
+        .script(
+            "for (const id of ['ambre-check-first', 'ambre-check-second']) \
+               document.getElementById(id).value = 'zzz'; \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of the check",
+            "return document.getElementById('ambre-words-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let check = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-inp.bad input", "#ambre-words-refusal"]),
+        )
+        .await;
+    assert_eq!(check["ink"], check["danger"], "check: {check}");
+    assert_eq!(check["icon"], check["danger"], "check: {check}");
+
+    // The recovery form, opened from the unlock face, refuses a phrase
+    // that spells no seed.
+    confirm_words(&page).await;
+    page.browser
+        .wait_for(
+            "the words closed",
+            "return !document.querySelector('.ambre-recovery-words');",
+            STEP,
+        )
+        .await;
+    provider_return(&page, &name).await;
+    follow(&page, ".ambre-keys-recover").await;
+    record_refusals(&page).await;
+    recover(&page, &["abandon"; 24].join(" ")).await;
+    wait_refusal(&page, BAD_CHECKSUM).await;
+    let recovery = page
+        .browser
+        .script(
+            FRAME_AND_LINE,
+            json!([".ambre-keys-passphrase", ".ambre-keys-refusal"]),
+        )
+        .await;
+    assert_eq!(recovery["ink"], recovery["danger"], "recovery: {recovery}");
+    assert_eq!(recovery["icon"], recovery["danger"], "recovery: {recovery}");
+}
+
+/// `CHROME-617`: on a phone 370 px wide, the check of the recovery words
+/// stacks its two fields and its two actions inside the screen. A refusal
+/// shows, and nothing scrolls sideways.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "sets the size of the screen through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn the_phone_check_of_the_words_stacks_inside_the_screen() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    page.browser
+        .cdp(
+            "Emulation.setDeviceMetricsOverride",
+            json!({ "width": 370, "height": 780, "deviceScaleFactor": 1, "mobile": true }),
+        )
+        .await;
+    set_up(&page, &unique("Ada")).await;
+    follow(&page, ".ambre-words-continue").await;
+    // A refusal widens nothing: the line wraps inside the screen.
+    page.browser
+        .script(
+            "for (const id of ['ambre-check-first', 'ambre-check-second']) \
+               document.getElementById(id).value = 'zzz'; \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+    page.browser
+        .wait_for(
+            "the refusal of the check",
+            "return document.getElementById('ambre-words-refusal').textContent !== '';",
+            STEP,
+        )
+        .await;
+    let laid = page
+        .browser
+        .script(
+            "const box = (selector) => document.querySelector(selector).getBoundingClientRect(); \
+             const dialog = document.querySelector('dialog[open].ambre-words-dialog'); \
+             const parts = ['.ambre-words-check', '#ambre-check-first', '#ambre-check-second', \
+               '.ambre-words-back', '.ambre-words-done', '#ambre-words-refusal'].map(box); \
+             return { \
+               inside: parts.every(part => part.left >= 0 && part.right <= innerWidth), \
+               sideways: dialog.scrollWidth > dialog.clientWidth \
+                 || document.documentElement.scrollWidth > innerWidth, \
+               fields: box('#ambre-check-second').top >= box('#ambre-check-first').bottom, \
+               actions: box('.ambre-words-done').top >= box('.ambre-words-back').bottom, \
+               widths: parts.map(part => [Math.round(part.left), Math.round(part.right)]), \
+               screen: innerWidth };",
+            json!([]),
+        )
+        .await;
+    assert_eq!(
+        laid["inside"],
+        Value::Bool(true),
+        "out of the screen: {laid}"
+    );
+    assert_eq!(
+        laid["sideways"],
+        Value::Bool(false),
+        "scrolls sideways: {laid}"
+    );
+    assert_eq!(
+        laid["fields"],
+        Value::Bool(true),
+        "fields side by side: {laid}"
+    );
+    assert_eq!(
+        laid["actions"],
+        Value::Bool(true),
+        "actions side by side: {laid}"
+    );
+}

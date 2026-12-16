@@ -58,6 +58,12 @@ pub fn Select(
     /// marks the current choice (`CHROME-246`).
     #[prop(default = None)]
     caption: Option<(icondata::Icon, String)>,
+    /// The words the closed trigger shows in place of the current choice,
+    /// while it holds some. A default entry shows its name alone, and an
+    /// automatic entry the size it draws. The list still
+    /// marks the current choice.
+    #[prop(optional)]
+    shown_as: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let at = RwSignal::new(None::<Point<Px<Css>>>);
@@ -175,6 +181,7 @@ pub fn Select(
     let shown = move || {
         caption_text
             .clone()
+            .or_else(|| shown_as.and_then(|s| s.get()))
             .unwrap_or_else(|| current().map_or_else(|| placeholder.get(), |c| c.label))
     };
     let shown_face = move || current_face().and_then(|c| c.face);
