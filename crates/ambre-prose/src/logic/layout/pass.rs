@@ -33,6 +33,10 @@ use std::sync::Arc;
 /// measurement table of the pagination spec.
 const RULE_HEIGHT: Px<Doc> = Px::<Doc>::new(1.0);
 
+/// The weight every heading is set in. The panel names it after the heading
+/// font, as the default styles of the mockup do.
+pub const HEADING_WEIGHT: ambre_core::Weight = ambre_core::Weight::Bold;
+
 /// The whole document laid out: the page box, and every block on a page.
 ///
 /// The single source of truth for both the screen and PDF export
@@ -510,7 +514,7 @@ fn measure_one(
     let (document, tree, defaults) = (scope.document, scope.tree, scope.defaults);
     let content_width = scope.content_width;
     let weight = if block_type == BlockType::Heading {
-        ambre_core::Weight::Bold
+        HEADING_WEIGHT
     } else {
         ambre_core::Weight::Regular
     };

@@ -142,7 +142,7 @@ fn every_spelling_of_a_family_reads_as_it_and_stores_one() {
     }
     assert_eq!(FontFamily::from_label("serif"), FontFamily::Serif);
     assert_eq!(FontFamily::from_label("Monospace"), FontFamily::Mono);
-    assert_eq!(FontFamily::Sans.picker_label(), Some("Sans"));
+    assert_eq!(FontFamily::Sans.picker_label(), Some("Noto Sans"));
     assert_eq!(FontFamily::Serif.label(), "Serif");
     assert_eq!(FontFamily::Mono.label(), "Monospace");
     let other = FontFamily::from_label("Comic Sans MS");
