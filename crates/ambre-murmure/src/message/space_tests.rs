@@ -1,5 +1,7 @@
 use super::*;
 use crate::message::Presence;
+use ambre_core::id::Space;
+use std::collections::HashMap;
 
 fn member(user: Id<User>, name: &str) -> MemberView {
     MemberView {

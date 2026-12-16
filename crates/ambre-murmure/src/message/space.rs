@@ -193,3 +193,29 @@ pub enum SpaceEvent {
     /// removed them, or it was deleted. Nothing of it is held.
     Left,
 }
+
+/// The display name of `user` in `spaces`: in `first` when it lists them,
+/// else in the space of the lowest identifier that does (`MURMURE-888`).
+pub fn name_in(
+    spaces: &std::collections::HashMap<Id<ambre_core::id::Space>, Vec<MemberView>>,
+    first: Option<Id<ambre_core::id::Space>>,
+    user: Id<User>,
+) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
+    let in_space = |space: &Id<ambre_core::id::Space>| {
+        spaces
+            .get(space)?
+            .iter()
+            .find(|member| member.user_id == user)
+            .map(|member| member.display_name.clone())
+    };
+    first.as_ref().and_then(in_space).or_else(|| {
+        let mut ids: Vec<&Id<ambre_core::id::Space>> = spaces.keys().collect();
+        ids.sort_unstable_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
+        ids.into_iter().find_map(in_space)
+    })
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "space_tests.rs"]
+mod tests;
