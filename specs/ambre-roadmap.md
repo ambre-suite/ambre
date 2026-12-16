@@ -178,7 +178,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The Toile font field reads as the mockup | MVP | at the default panel width the field reads "Noto Sans (d..." then "Auto", where the mockup reads "Noto Sans 13". The owner rules that the field follows the mockup: the family by its name and the size it draws, with the default mark in the list alone; `TOILE-UI-397` changes with it. Done when the field shows the whole family name and a size in points at the default width, in both themes, and the rewritten row reads `verified` |
 
 ### Prose
 

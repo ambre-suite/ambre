@@ -3849,6 +3849,7 @@ ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <MessageKe
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <ThreadKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/message/style.rs | crate::message::style | default_face_label() | ret | &'static str	free-text	the name of the default face a reader reads in the font picker
+ambre-toile | src/message/style.rs | crate::message::style | default_face_name() | ret | &'static str	free-text	the name of the default face the closed font field shows
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ConnectorKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ConnectorKey as message::clipboard::ClipKey>::parse_key(word) | param | &str	newtype-inner	the parse of the clipboard key from its word, the key's own spelling, written by clip_key!
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ElementKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -5087,9 +5088,12 @@ ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SLIDER_STEPS |
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
+ambre-chrome | src/controls/select.rs | crate::controls::select | Select(shown_as) | param | Option<Signal<Option<String>>>	free-text	the words a closed trigger shows in place of the current choice, display text
 ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, display text
+ambre-chrome | src/font.rs | crate::font | FontPicker(default_name) | param | Option<&'static str>	free-text	the name the closed picker shows while no family is named, display text
 ambre-chrome | src/kit.rs | crate::kit | FontField(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, handed to the picker, display text
+ambre-chrome | src/kit.rs | crate::kit | FontField(default_name) | param | Option<&'static str>	free-text	the name the closed field shows while no family is named, handed to the picker, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Slider(label) | param | String	free-text	the accessible name of a range input, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(label) | param | String	free-text	the accessible name of a stepper, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(on_text) | param | Callback<String>	foreign-api	the value an `<input>` reports; the property shim of `kit` parses it into its length at once

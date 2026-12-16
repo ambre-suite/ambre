@@ -327,6 +327,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             })
         });
         let size = Signal::derive(move || base().and_then(|(b, _)| b.font.size.as_fixed()));
+        // The size an automatic entry draws, which the closed field shows
+        // (`TOILE-UI-397`).
+        let drawn = Signal::derive(move || model.with(|m| m.as_ref().and_then(|m| m.drawn_size)));
         let toggle = move |prop_id,
                            icon,
                            on: fn(&ElementStyle) -> bool,
@@ -355,6 +358,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     <FontField
                         property=prop(panel::FONT)
                         default_label=crate::message::default_face_label()
+                        default_name=crate::message::default_face_name()
                         value=font
                         on_write=Callback::new(move |f: Option<FontFamily>| commit(StyleEdit::Font(f)))
                     />
@@ -365,6 +369,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                                 commit(StyleEdit::Size(FontSizeChoice::picked(p)))
                             })
                             auto_label=ambre_commands::tr!("Auto", "Auto")
+                            drawn=drawn
                         />
                     </span>
                 </div>

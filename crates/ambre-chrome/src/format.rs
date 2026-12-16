@@ -58,6 +58,10 @@ pub fn FontSizeSelect(
     /// shows the number alone.
     #[prop(optional)]
     unit: Option<&'static str>,
+    /// The size the unset entry draws at, which the closed list shows in
+    /// place of `auto_label`. `None` shows `auto_label`.
+    #[prop(optional)]
+    drawn: Option<Signal<Option<FontSize>>>,
 ) -> impl IntoView {
     // The unset entry comes first, then each preset in order.
     let choices: Vec<crate::ChoiceView> = std::iter::once(crate::ChoiceView::text(auto_label))
@@ -98,6 +102,12 @@ pub fn FontSizeSelect(
                 selected=selected
                 on_pick=pick
                 placeholder=unlisted
+                shown_as=Signal::derive(move || {
+                    drawn
+                        .and_then(|d| d.get())
+                        .filter(|_| current.get().is_none())
+                        .map(|size| size_label(size, unit))
+                })
             />
         </span>
     }

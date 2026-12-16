@@ -301,3 +301,24 @@ fn a_lone_element_carries_its_kind_and_its_text() {
         vec![ElementKind::Sticky, ElementKind::Shape(ShapeKind::Rect)]
     );
 }
+
+/// `TOILE-UI-397`: the font field names the face by its name alone, and the
+/// size the selection draws. A rectangle born with an automatic size draws its
+/// label at 14 px, which the field reads as 10.5 points. A named size reads as
+/// itself, and two elements that draw at different sizes read none.
+#[test]
+fn the_font_field_reads_the_face_and_the_size_it_draws() {
+    use ambre_core::FontSize;
+    assert_eq!(crate::message::default_face_name(), "Noto Sans");
+    let born = ElementStyle::for_kind(ElementKind::Shape(ShapeKind::Rect));
+    let dv = viewport(vec![elem("a", born.clone())]);
+    let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
+    assert_eq!(model.drawn_size, FontSize::new(10.5), "the label size");
+    let mut named = born.clone();
+    named.font.size = crate::message::FontSizeChoice::from_whole_points(Some(18));
+    let dv = viewport(vec![elem("a", born), elem("b", named.clone())]);
+    let both = style_scope_for(&[eid("b")], &els(&dv)).expect("model");
+    assert_eq!(both.drawn_size, FontSize::new(18.0), "a named size");
+    let mixed = style_scope_for(&[eid("a"), eid("b")], &els(&dv)).expect("model");
+    assert_eq!(mixed.drawn_size, None, "two sizes read none");
+}

@@ -122,6 +122,10 @@ pub struct StyleModel {
     /// which the head of the panel names for two elements or more
     /// (`CHROME-435`). Empty for an arrow.
     pub kinds: Vec<crate::message::ElementKind>,
+    /// The size the selection draws its text at, in points, which the font
+    /// field shows when the size is automatic (`TOILE-UI-397`). `None` when
+    /// two elements draw at different sizes, or none carries text.
+    pub drawn_size: Option<ambre_core::FontSize>,
 }
 
 /// What a styled selection holds. An arrow is a selection of its own, never
@@ -153,6 +157,7 @@ pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Optio
         placement: None,
         lone: None,
         kinds: Vec::new(),
+        drawn_size: None,
     })
 }
 
@@ -198,7 +203,26 @@ pub fn style_scope_for(
             .iter()
             .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| e.kind))
             .collect(),
+        drawn_size: drawn_size_of(selection, selected),
     })
+}
+
+/// The size in points every selected element with a body draws it at, or
+/// `None` when two differ or none has a body. An automatic size is the one
+/// its box gives it, before a note body shrinks to fit (`TOILE-UI-397`).
+fn drawn_size_of(
+    selection: &[Id<Element>],
+    selected: &[DisplayElement],
+) -> Option<ambre_core::FontSize> {
+    let mut sizes = selection.iter().filter_map(|id| {
+        let e = selected.iter().find(|e| &e.id == id)?;
+        let host = super::walk::TextHost::of(e.kind)?;
+        ambre_core::FontSize::from_px(super::walk::sticky_or_style_font_size(
+            host, &e.style, e.bounds,
+        ))
+    });
+    let first = sizes.next()?;
+    sizes.all(|s| s == first).then_some(first)
 }
 
 /// The kind and the text of the lone selected element, locked or not.
