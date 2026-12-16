@@ -5559,3 +5559,8 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
 ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
+ambre-core | src/authorship.rs | crate::authorship | <RowTag as FixedRole>::Array | assoc | [u8;16]	newtype-inner	the storage of FixedBytes<RowTag>, which states its width
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_TAG_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey::tag(label) | param | &[u8]	generic	the bytes an HMAC reads
+ambre-sync | src/local_store.rs | crate::local_store | label_bytes() | ret | Vec<u8>	generic	the bytes an HMAC reads

@@ -466,6 +466,7 @@ impl SyncState {
                 self.handle_seal_local_row(id, place, plaintext);
             }
             RestCommand::OpenLocalRows { rows } => self.handle_open_local_rows(id, rows),
+            RestCommand::TagLocalRows { labels } => self.handle_tag_local_rows(id, &labels),
 
             // -- Meetings ------------------------------------------------------
             RestCommand::CreateMeeting { name } => {

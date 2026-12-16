@@ -126,6 +126,16 @@ impl FixedRole for SessionNonce {
     type Array = [u8; SESSION_NONCE_LEN];
 }
 
+/// The role of the 16 bytes that stand for a user, a document or a contact
+/// in a row key of the local store (`RESID-035`). The
+/// Sync worker derives each one, so the Main thread never holds the key.
+pub enum RowTag {}
+
+impl FixedRole for RowTag {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("RowTag");
+    type Array = [u8; 16];
+}
+
 /// One row of the peer registry: who wrote under a PeerID, and with which
 /// nonce. It carries that user's signature over the document, the PeerID and
 /// the nonce (`AUTHOR-019`).
