@@ -797,3 +797,34 @@ fn a_csv_export_writes_no_field_a_desktop_spreadsheet_runs() {
         vec!["'@SUM(1)", "'+1+cmd|x!A0", "'-2+3+cmd|x!A0", "-5", "plain",]
     );
 }
+
+/// `TRAME-IO-107`, audit `W464`: a CSV export of a rectangle past the cell
+/// bound is refused before it builds a string, and names the bound.
+#[test]
+fn a_csv_export_past_the_cell_bound_is_refused() {
+    let mut state = TrameState::new();
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "a".to_owned(),
+    });
+    let far = crate::CellRect::spanning(
+        crate::CellPos::ORIGIN,
+        crate::CellPos::new(Pos::<Row>::new(99_999), Pos::<Col>::new(999)),
+    );
+    let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
+        sheet_id: None,
+        delimiter: None,
+        range: Some(far),
+    }));
+    assert!(
+        out.display.iter().any(|e| matches!(
+            e,
+            TrameEvent::Interop(InteropAnswer::Failed(ambre_bus::interop::InteropFailure {
+                error: InteropError::Stopped(ambre_core::StopCause::PastBound),
+                ..
+            }))
+        )),
+        "the export names the bound"
+    );
+}

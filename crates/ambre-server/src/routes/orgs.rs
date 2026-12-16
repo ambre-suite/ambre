@@ -1503,6 +1503,45 @@ mod tests {
             );
         }
 
+        /// `SRV-419`: two owners removed at once leave one owner. Each removal
+        /// locks the organization first, so the second counts what the first
+        /// left (audit `W639`).
+        #[sqlx::test]
+        #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+        async fn two_owners_removed_at_once_leave_one(pool: sqlx::PgPool) {
+            let state = crate::test_helpers::test_app_state(pool).await;
+            let app = build_org_router(state.clone());
+
+            let owner = setup_org_user(&app, "owner@ambre.app", 45).await;
+            let _second = setup_org_user(&app, "second@ambre.app", 46).await;
+            let org_id = create_org(&app, &owner).await;
+            let second_uid = user_id(&state, "second@ambre.app").await;
+            assert_eq!(
+                post_member(&app, &owner, &org_id, &second_uid, "owner").await,
+                StatusCode::CREATED
+            );
+            let org = Id::<Org>::parse_str(&org_id).expect("an organization");
+            let first =
+                Id::<User>::parse_str(&user_id(&state, "owner@ambre.app").await).expect("a user");
+            let second = Id::<User>::parse_str(&second_uid).expect("a user");
+            let (a, b) = tokio::join!(
+                crate::db::remove_org_member(&state.db, &org, &first),
+                crate::db::remove_org_member(&state.db, &org, &second),
+            );
+            assert!(
+                a.is_ok() != b.is_ok(),
+                "one removal lands, the other is refused"
+            );
+            let owners: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM organization_members WHERE org_id = $1 AND role = 'owner'",
+            )
+            .bind(uuid::Uuid::from_bytes(*org.as_bytes()))
+            .fetch_one(&state.db)
+            .await
+            .expect("count");
+            assert_eq!(owners, 1);
+        }
+
         // -- Unknown target user (B2) ---------------------------------------
 
         /// Adding a well-formed but unknown `user_id` must surface as a clean

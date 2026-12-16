@@ -145,7 +145,14 @@ fn pieces(
                 Some(next) => *next,
                 None => *cuts.last()?,
             };
-            let inner: Vec<Counter> = cuts.range(op.counter + 1..op_end).copied().collect();
+            // Loro hands the operations in counter order. A start past the
+            // end names no span, and the check answers it unreadable rather
+            // than panic (audit `W433`).
+            let first = op.counter.checked_add(1)?;
+            if first > op_end {
+                return None;
+            }
+            let inner: Vec<Counter> = cuts.range(first..op_end).copied().collect();
             if inner.is_empty() {
                 out.push(piece(change, op.counter, op)?);
                 continue;

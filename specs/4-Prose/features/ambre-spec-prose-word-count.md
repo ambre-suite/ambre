@@ -25,8 +25,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-038` | `OBS` | The page count shown MUST be the number of pages of the layout that is applied. | this spec section 2 | `ambre_prose::logic::derived::tests::the_page_count_is_the_one_of_the_layout_taken` | none | verified |
 | `PROSE-FEAT-336` | `OBS` | An empty document MUST count one page, before any layout and after one. | this spec section 2; `PROSE-FEAT-038` | `ambre_prose::logic::derived::tests::an_empty_document_counts_one_page` -- before the first layout, the layout of an empty document, and a recount | none | verified |
 | `PROSE-FEAT-039` | `INV` | The character count MUST be taken over grapheme clusters, never over bytes or code points. | this spec section 2; `PROSE-FEAT-006` | `ambre_prose::logic::document::count::tests::a_character_is_a_grapheme_cluster_and_not_a_code_point` | none | verified |
-| `PROSE-FEAT-120` | `INV` | The character count MUST exclude every whitespace cluster, including the break between two paragraphs. | this spec section 2 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
-| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and including the whitespace, MUST be taken beside it. | this spec section 2; this spec section 4 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
+| `PROSE-FEAT-120` | `INV` | The character count shown MUST include every whitespace cluster, and one cluster per break between two paragraphs. | this spec section 2, by a ruling of the owner of 2026-12-16 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` -- the count with the spaces; `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- the status bar reads that count | none | verified |
+| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and excluding every whitespace cluster, MUST be taken beside it. | this spec section 2; this spec section 4 | `ambre_prose::logic::document::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
 | `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::logic::document::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
 | `PROSE-FEAT-312` | `OBS` | Each figure the status bar shows MUST carry its label, in the order it shows them, and a count past a thousand MUST read in groups of three digits. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` | none | verified |
 | `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
@@ -68,8 +68,9 @@ page count is read from the layout the engine took last (`PROSE-FEAT-038`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WordCount {
     pub words:                  Count<Words>,
-    /// Grapheme clusters that are not whitespace (`PROSE-FEAT-039`).
+    /// Grapheme clusters that are not whitespace (`PROSE-FEAT-039`, `PROSE-FEAT-121`).
     pub characters:             Count<Graphemes>,
+    /// The same clusters and the breaks: the count shown (`PROSE-FEAT-120`).
     pub characters_with_spaces: Count<Graphemes>,
     pub paragraphs:             Count<Paragraphs>,
     /// From the layout taken last, not from the count (`PROSE-FEAT-038`).
@@ -89,8 +90,8 @@ pub fn compute_word_count(document: &LoroDoc) -> WordCount;
 | Unit | What it is |
 |---|---|
 | character | a grapheme cluster, never a byte or a code point (`PROSE-FEAT-006`, `PROSE-FEAT-039`) |
-| character, without spaces | a cluster that is not whitespace; the break between two paragraphs is whitespace (`PROSE-FEAT-120`) |
-| character, with spaces | every cluster, and one per break between two paragraphs (`PROSE-FEAT-121`) |
+| character, with spaces | every cluster, and one per break between two paragraphs (`PROSE-FEAT-120`) |
+| character, without spaces | a cluster that is not whitespace; the break between two paragraphs is whitespace (`PROSE-FEAT-121`) |
 | word | a UAX #29 word segment holding a letter or a digit: `well-known` is two, `3.14` is one |
 | paragraph | a text block holding a visible character; an empty one, an image and a page break are none |
 
@@ -99,9 +100,10 @@ so it counts one page (`PROSE-FEAT-336`).
 
 **Where it goes.** One event, `WordCountUpdated`, declared in
 `features/ambre-spec-prose-engine.md section 3`. The view feeds it into the slot the shared status bar
-offers each application (`PROSE-FEAT-040`): the words, the characters without the spaces, and
-`page 1 of 2`. The count with the spaces and the paragraphs stay counted and shown nowhere, as the
-owner ruled on 2026-12-01 for the chrome mockup. Trame fills the same slot with its own summary
+offers each application (`PROSE-FEAT-040`): the words, the characters with the spaces, and
+`page 1 of 2`. The count without the spaces and the paragraphs stay counted and shown nowhere. The
+owner ruled so on 2026-12-16 for the chrome mockup (`PROSE-FEAT-120`).
+Trame fills the same slot with its own summary
 (`2-Trame/features/ambre-spec-trame-status-bar.md`), and neither application builds a bar.
 
 **Code:** `crates/ambre-prose/src/logic/document/count.rs` holds the counts; `logic/derived.rs`

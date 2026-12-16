@@ -1555,7 +1555,6 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | held_elsewhere() | ret | bool	generic	state flag/predicate: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.elsewhere | field | &'a dyn Fn(Id<Message>,&ContainerID)->bool	generic	a predicate the caller passes: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
@@ -3629,6 +3628,9 @@ ambre-canvas | src/render/atlas.rs | crate::render::atlas | glyph_slot(normalize
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | rasterize(normalized_coords) | param | &[swash::NormalizedCoord]	foreign-api	the normalized variation coordinate of swash, an alias of i16 the scaler takes
 ambre-canvas | src/render/mipmap.rs | crate::render::mipmap | sampler() | ret | wgpu::SamplerDescriptor<'static>	foreign-api	the sampler descriptor of wgpu, whose label is the Option<&str> wgpu takes
 ambre-canvas | src/render/surface.rs | crate::render::surface | screen_vertex(p) | param | lyon_path::math::Point	foreign-api	the point of lyon, an alias of Point2D<f32> the tessellator hands out
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_ELEMENTS | const | usize	math	the element count of a kurbo path, which BezPath::elements reads as a slice length
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_EXTENT | const | f64	math	a side of a screen box in kurbo coordinates, which Rect holds as f64
+ambre-canvas | src/render/surface.rs | crate::render::surface | drawable() | ret | bool	generic	predicate result: whether the tessellator may flatten a path
 ambre-canvas | src/theme.rs | crate::theme | ThemeControl.v | field | Arc<AtomicU8>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.defined | field | Vec<(String,String)>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.read | field | BTreeSet<String>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
@@ -5495,8 +5497,6 @@ ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
 ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
 ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
-ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata() | ret | Vec<u8>	generic	generic byte/text API or codec
-ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata(bytes) | param | &[u8]	generic	generic byte/text API or codec
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
@@ -5507,3 +5507,38 @@ ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | merged
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps() | ret | bool	generic	predicate: whether one segment state may follow another
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its layout with, the first byte of a signed join and of a call wrap
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::from_byte(byte) | param | u8	newtype-inner	the first byte of a signed join or a call wrap a fieldless enum reads its layout from
+ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_V3_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/hash.rs | crate::hash | INVITER_PIN_V2_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/hash.rs | crate::hash | spell_fingerprint(digest) | param | &[u8;FINGERPRINT_LEN]	generic	the truncated digest the base32 encoder spells: bytes of a codec, typed by the Opaque<KeyFingerprints> it returns
+ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.host | field | &'a str	generic	a host sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
+ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.scheme | field | &'a str	generic	a scheme sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
+ambre-sync | src/http/object_link.rs | crate::http::object_link | is_private() | ret | bool	generic	predicate result: whether a host names a private address
+ambre-sync | src/http/object_link.rs | crate::http::object_link | is_private(host) | param | &str	generic	a host sliced from a presigned link while it is checked: text of the URL codec
+ambre-sync | src/http/object_link.rs | crate::http::object_link | parts(link) | param | &str	foreign-api	the presigned link a Credential lends through present_link, a closure over &str
+ambre-sync | src/http/object_link.rs | crate::http::object_link | private_v4() | ret | bool	generic	predicate result: whether an IPv4 address is private
+ambre-sync | src/http/object_link.rs | crate::http::object_link | private_v6() | ret | bool	generic	predicate result: whether an IPv6 address is private
+ambre-sync | src/http/object_link.rs | crate::http::object_link | vet_object_link(link) | param | &str	foreign-api	the presigned link a Credential lends through present_link, a closure over &str
+ambre-sync | src/http/object_link.rs | crate::http::object_link | vet_object_link(page_host) | param | &str	foreign-api	the host WorkerLocation::host returns, a String of web-sys
+ambre-sync | src/http/rows.rs | crate::http::rows | page_host() | ret | String	foreign-api	the host WorkerLocation::host returns, a String of web-sys
+ambre-sync | src/log.rs | crate::log::console | MESSAGE_LIMIT | const | usize	math	a count of characters that char_indices().nth takes as usize
+ambre-sync | src/log.rs | crate::log::console | cut() | ret | &str	generic	a slice of a formatted log message, text of the console codec
+ambre-sync | src/log.rs | crate::log::console | cut(message) | param | &str	generic	a formatted log message, text of the console codec
+ambre-sync | src/log.rs | crate::log::console | kept() | ret | bool	generic	predicate result: whether a line is printed
+ambre-sync | src/log.rs | crate::log::console | performance_clear_marks(name) | param | &str	foreign-api	the mark name performance.clearMarks takes through wasm-bindgen
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::bound_by() | ret | bool	generic	predicate result: whether one key bound another along the chain
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs() | ret | bool	generic	predicate result: whether the chain of bindings meets a key
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
+ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
+ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::is_padded() | ret | bool	generic	predicate: whether a length and a padding follow the version byte
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
+ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
+ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed

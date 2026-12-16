@@ -1180,7 +1180,7 @@ fn post_quantum(xwing: u8, mldsa: u8) -> hash::PostQuantumKeys {
     }
 }
 
-/// `CHROME-619`: Python's `hashlib.blake2b` and `base64.b32encode` spell the
+/// `CHROME-625`: Python's `hashlib.blake2b` and `base64.b32encode` spell the
 /// fingerprint of version 3 of the all-zero keys. Each of the four keys
 /// changes it.
 #[test]

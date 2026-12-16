@@ -175,3 +175,51 @@ fn an_out_of_range_pressure_reads_clamped() {
         "a clamped pressure is no decode failure"
     );
 }
+
+/// `TOILE-319`, audit `W445`: a stroke a peer wrote is read within the
+/// sample bound, each sample inside the world bound. A coordinate that is
+/// not finite reads as zero. A style's lengths are held inside the style
+/// bound.
+#[test]
+fn a_peer_stroke_and_style_are_read_within_their_bounds() {
+    let mut st = ToileState::new();
+    let sample =
+        |x: f32| StrokePoint::full_pressure(Px::<StoredBoard>::new(x), Px::<StoredBoard>::new(x));
+    let id = st
+        .handle_command(ToileCommand::CommitStroke {
+            points: vec![sample(0.0), sample(10.0)],
+            style: ElementStyle::default(),
+        })
+        .display
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id),
+            _ => None,
+        })
+        .expect("a stroke");
+    let bound = usize::try_from(super::super::derive::STROKE_MAX_SAMPLES.get()).expect("fits");
+    let mut forged: Vec<(f32, f32, f32)> = vec![(f32::NAN, f32::INFINITY, 1.0), (1e30, -1e30, 1.0)];
+    forged.extend((0..bound).map(|at| (at as f32, 0.0, 1.0)));
+    let bytes = postcard::to_allocvec(&forged).expect("the samples encode");
+    let em = st.element_map(&id).expect("the stroke");
+    let _ = em.insert(ElementKey::Points, LoroValue::Binary(bytes.into()));
+    st.doc.commit();
+    let em = st.element_map(&id).expect("the stroke");
+    let points = st.stroke_of(&em);
+    assert!(!points.is_empty());
+    assert!(
+        points
+            .iter()
+            .all(|p| p.x.is_finite() && p.y.is_finite() && p.x.abs() <= 1e6 && p.y.abs() <= 1e6),
+        "each sample is finite and inside the world bound"
+    );
+
+    let huge = ElementStyle {
+        stroke_w: Px::<StoredBoard>::new(f32::INFINITY),
+        corner: Px::<StoredBoard>::new(1e30),
+        ..ElementStyle::default()
+    };
+    let read = ElementStyle::try_from_bytes(&huge.to_bytes()).expect("a style");
+    assert_eq!(read.stroke_w, Px::<StoredBoard>::new(0.0));
+    assert_eq!(read.corner, crate::message::STYLE_MAX_LENGTH);
+}

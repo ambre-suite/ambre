@@ -424,6 +424,29 @@ pub struct RemovalRequest {
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
 
+/// Refuse a member, role or removal route on a document of a channel other
+/// than its `meta` (`SRV-417`). The rows of the `meta` decide access to every
+/// document of the channel. Such a route would write on a document no row
+/// grants, and mark it owing a rotation no client posts (audit `W637`).
+pub(super) async fn refuse_off_meta(
+    state: &AppState,
+    doc_id: Id<Document>,
+) -> Result<(), AppError> {
+    let Some(channel_id) = db::channel_of_document(&state.db, &doc_id).await? else {
+        return Ok(());
+    };
+    let meta = db::get_channel(&state.db, &channel_id)
+        .await?
+        .and_then(|channel| channel.meta_id);
+    if meta.map(|meta| meta.document_id()) == Some(doc_id) {
+        Ok(())
+    } else {
+        Err(AppError::Conflict {
+            detail: "a channel takes its members on its meta document".into(),
+        })
+    }
+}
+
 pub async fn revoke_from_document(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
@@ -435,6 +458,7 @@ pub async fn revoke_from_document(
     let m = db::get_document_member(&state.db, &doc_id, &s.user_id)
         .await?
         .ok_or(AppError::Forbidden)?;
+    refuse_off_meta(&state, doc_id).await?;
     // A member may always remove themselves (`SRV-145`). Removing anyone else
     // is the owner's alone (`SRV-015`).
     if target != s.user_id && m.role != Role::Owner {
@@ -551,6 +575,7 @@ pub async fn revoke_and_rotate(
     if m.role != Role::Owner {
         return Err(AppError::Forbidden);
     }
+    refuse_off_meta(&state, doc_id).await?;
     let keys = decode_keys(&req.keys);
     let members = req.members;
     let link = decode_link(&req.link, doc_id)?;

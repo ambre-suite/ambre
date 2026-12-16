@@ -67,6 +67,15 @@ pub struct MemberWithUserRow {
     /// this peer key to perform the ECDH unwrap -- their own key is the wrong DH
     /// partner. `None` only for legacy rows with no `invited_by`.
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The X-Wing key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub xwing_pubkey: Option<FixedBytes<ambre_core::XWingPublicKey>>,
+    /// The ML-DSA-65 key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub mldsa_pubkey: Option<FixedBytes<ambre_core::MlDsaPublicKey>>,
+    /// The signing key of the member who wrapped `doc_key_enc`, which a wrap
+    /// of version 2 binds (`SRV-420`).
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
 }
 
 /// One signed membership entry a request carries, checked by the route that
@@ -426,7 +435,7 @@ pub async fn list_document_members(
 ) -> Result<Vec<MemberWithUserRow>, AppError> {
     let did = id_to_uuid(*document_id);
     let rows = sqlx::query(concat!(
-        "SELECT dm.user_id, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
+        "SELECT dm.user_id, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE u.signing_pubkey IS NOT NULL AND dm.document_id = ",
         access_document!()
     ))
@@ -448,6 +457,9 @@ pub async fn list_document_members(
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
                 )?,
+                xwing_pubkey: decode_opt_role(r.try_get("xwing_pubkey")?)?,
+                mldsa_pubkey: decode_opt_role(r.try_get("mldsa_pubkey")?)?,
+                wrapper_signing_pubkey: decode_opt_role(r.try_get("wrapper_signing_pubkey")?)?,
             })
         })
         .collect()

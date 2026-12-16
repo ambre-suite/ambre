@@ -490,6 +490,14 @@ impl TrameState {
                 Some(last) => CellRect::spanning(CellPos::ORIGIN, last),
             },
         };
+        // A peer can append lines and write one far cell, and the dense grid
+        // would then hold a string per position. A rectangle past the bound
+        // is refused before any string is built (`TRAME-IO-107`, audit `W464`).
+        let cells =
+            u64::from(rect.rows().len().get()).saturating_mul(u64::from(rect.cols().len().get()));
+        if cells > u64::from(CSV_EXPORT_MAX_CELLS.get()) {
+            return Err(nothing(ambre_core::StopCause::PastBound));
+        }
 
         let records: Vec<Vec<String>> = rect
             .rows()
@@ -586,6 +594,20 @@ impl TrameState {
         let style = self.stored_style(sheet_id, index, at).unwrap_or_default();
         self.format_display(at, text, &style, &self.export_forms())
     }
+}
+
+/// The most cells a CSV export writes: a hundred thousand rows of fifty
+/// columns. The CSV import keeps a file of 8 MiB, under it
+/// (`TRAME-IO-107`, `ambre-spec-budgets.md section 6`).
+pub(crate) const CSV_EXPORT_MAX_CELLS: ambre_core::Count<ExportCells> =
+    ambre_core::Count::<ExportCells>::new(5_000_000);
+
+/// The cells of one export.
+pub(crate) enum ExportCells {}
+
+impl ambre_core::NarrowCount for ExportCells {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ExportCells");
 }
 
 /// A field a desktop spreadsheet reads as text, never as a formula

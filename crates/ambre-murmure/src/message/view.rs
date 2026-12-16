@@ -180,6 +180,14 @@ impl MessageView {
         let mut shown = String::with_capacity(self.text.len());
         let mut bytes = IdxVec::<Char, _>::new();
         let mut at = Pos::<Char>::ZERO;
+        // The mentions by the char they start at, so each char finds its own
+        // in one lookup. A scan of every mention per char cost each paint the
+        // chars times the mentions a peer wrote (audit `W476`).
+        let mut starts: ambre_core::hash::HashMap<Pos<Char>, &Mention> =
+            ambre_core::hash::HashMap::default();
+        for m in &self.mentions {
+            starts.entry(m.range.start).or_insert(m);
+        }
         let chars = self.text.chars().enumerate();
         for (i, c) in chars.map(|(i, c)| (Len::<Char>::of(i).as_end(), c)) {
             if i < at {
@@ -187,7 +195,7 @@ impl MessageView {
                 continue;
             }
             bytes.push(Pos::<Byte>::from_usize(shown.len()));
-            let mention = self.mentions.iter().find(|m| m.range.start == i);
+            let mention = starts.get(&i).copied();
             let named = mention.and_then(|m| match m.target {
                 MentionTarget::User(user) => name_of(user).map(|name| (m, name)),
                 MentionTarget::Channel => None,

@@ -159,6 +159,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-160` | `FAIL` | Given a wire message on a document of an archived channel, the relay MUST refuse it. | this spec section 3 | not built | unbuilt -- lands with the `Archived channels` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `SRV-016` | `FAIL` | A caller MUST NOT grant a role above its own. | audit `N2`; this spec section 3 | `ambre_server::routes::share::tests::editor_cannot_grant_owner` -- the refusal; `::owner_can_grant_any_valid_role`; `::doc_role_rank_ordering` -- the ordering the clamp is read off | none | verified |
 | `SRV-190` | `FAIL` | Given an invite on a document of a channel other than its `meta`, the relay MUST refuse it and add no row. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-channels.md` | `ambre_server::routes::channels::tests::an_invite_on_meta_opens_every_document_of_the_channel` -- an invite on the segment answers `409` and adds no row, database tier | none | verified |
+| `SRV-417` | `FAIL` | Given a removal, a revoke or a role change on a document of a channel other than its `meta`, the relay MUST refuse it and write nothing. | this spec section 3; `SRV-190`; `SRV-122` | `ambre_server::routes::channels::tests::a_member_route_on_a_channel_document_other_than_meta_is_refused` -- a removal and a role change on the segment answer `409`, and no rotation is owed, database tier | none | verified |
+| `SRV-418` | `FAIL` | Given a delete of one document of a channel, `meta` included, the relay MUST refuse it and delete nothing. | this spec section 3; `SRV-142` | `ambre_server::routes::channels::tests::a_document_of_a_channel_is_not_deleted_alone` -- the segment and `meta` each answer `409` and stay, database tier | none | verified |
 | `SRV-224` | `POST` | An invite MUST name its invitee by id or by email, exactly one, so a member known by id alone can be invited. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-channels.md` | `ambre_server::routes::tests::handler_tests::an_invite_names_its_invitee_by_id_or_by_email_once` -- both or neither answer `409` and add no row, an unknown id `404`, an id alone invites, database tier | none | verified |
 | `SRV-280` | `POST` | A search by address MUST answer only the account whose whole address is the query, after the normalization of section 3, and never an account for a part of its address or of its name. | this spec section 3; `SRV-163` | `ambre_server::routes::tests::handler_tests::a_search_answers_a_whole_address_and_nothing_less` -- a fragment of an address, a fragment of a name and a name answer no user, and a padded address in another case answers its one account, database tier | none | verified |
 | `SRV-225` | `FAIL` | Given an invite into a channel of a space whose invitee is no member of that space, the relay MUST refuse it and add no row. | this spec section 3; `SRV-105`; `5-Murmure/features/ambre-spec-murmure-channels.md` | `ambre_server::routes::channels::tests::an_invite_into_a_channel_of_a_space_needs_a_member_of_it` -- a private and a public channel each answer `409` with no row, and the same invite lands once the invitee joins the space, database tier | none | verified |
@@ -275,7 +277,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 178 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 180 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -507,7 +509,10 @@ equal address matches, so the answer holds one account at most (`SRV-280`). A ca
 a known address has an account. No part of an address or of a name lists anyone.
 
 **A channel is invited into on `meta`.** The rows of `meta` grant every document of the channel.
-A row on a segment would grant nothing, so an invite there is refused (`SRV-190`).
+A row on a segment would grant nothing, so an invite there is refused (`SRV-190`). So is a removal,
+a revoke and a role change. Each would write on a document no row grants, and mark it owing a
+rotation no client posts (`SRV-417`). A channel is deleted whole, and no document of it alone
+(`SRV-418`).
 
 **The request pipeline.** Four gates, in this order, and each one is the reason the next is cheap.
 

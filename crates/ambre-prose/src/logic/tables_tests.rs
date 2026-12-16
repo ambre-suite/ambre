@@ -814,3 +814,39 @@ fn a_deep_cell_finds_its_text_on_a_small_stack() {
         .expect("no stack overflow");
     assert_eq!(found, (true, true));
 }
+
+/// `PROSE-156`, audit `W452`: a region whose rectangle a row backs with no
+/// cell at its right edge resolves to nothing. A ragged table has five
+/// thousand rows, one cell in the first and five thousand in the last. One
+/// region between those two corners lists no position. A region every
+/// row backs still resolves.
+#[test]
+fn a_region_over_a_ragged_table_resolves_to_nothing() {
+    let id = |counter: usize| TreeID::new(1, i32::try_from(counter).expect("fits"));
+    let rows = 5_000;
+    let mut next = 0;
+    let mut mint = || {
+        next += 1;
+        id(next)
+    };
+    let mut cells: Vec<Vec<TreeID>> = (0..rows).map(|_| vec![mint()]).collect();
+    if let Some(last) = cells.last_mut() {
+        last.extend((1..rows).map(|_| mint()));
+    }
+    let grid = Grid {
+        table: mint(),
+        rows: (0..rows).map(|_| mint()).collect(),
+        cells,
+    };
+    let corner = |row: usize, col: usize| grid.cells[row][col];
+    let region = |anchor, extent| document::Region {
+        anchor,
+        extent,
+        stamp: ambre_core::LamportStamp::new(1),
+    };
+    assert_eq!(
+        rect_of(&grid, &region(corner(0, 0), corner(rows - 1, rows - 1))),
+        None
+    );
+    assert!(rect_of(&grid, &region(corner(0, 0), corner(rows - 1, 0))).is_some());
+}

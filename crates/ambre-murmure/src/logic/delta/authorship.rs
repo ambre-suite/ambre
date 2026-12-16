@@ -8,6 +8,7 @@ use crate::{Refusal, Signer};
 use ambre_core::authorship::PeerEntry;
 use ambre_core::crdt::CrdtName;
 use ambre_core::crdt::{ContainerName, FoundationRoot};
+use ambre_core::hash::HashSet;
 use ambre_core::id::{Document, Id, Message, User};
 use loro::json::{JsonOpContent, JsonSchema, ListOp, MapOp};
 use loro::{
@@ -46,7 +47,7 @@ pub(crate) fn check(
         return Err(Refusal::NotSigners);
     }
     // The identifiers this delta gives its new messages, each once.
-    let mut identities: Vec<Id<Message>> = Vec::new();
+    let mut identities: HashSet<Id<Message>> = HashSet::default();
     // A container this session created is the signer's own.
     let owner = |peer: ambre_core::PeerId| {
         if peer == signer.peer {
@@ -55,24 +56,24 @@ pub(crate) fn check(
             registered(peer)
         }
     };
-    let mut created: Vec<&ContainerID> = Vec::new();
-    let mut authored: Vec<&ContainerID> = Vec::new();
+    let mut created: HashSet<&ContainerID> = HashSet::default();
+    let mut authored: HashSet<&ContainerID> = HashSet::default();
     // The `reactions` maps of the messages this delta creates.
-    let mut fresh: Vec<&ContainerID> = Vec::new();
+    let mut fresh: HashSet<&ContainerID> = HashSet::default();
     // The `call_end` maps of the call messages this delta creates.
-    let mut fresh_ends: Vec<&ContainerID> = Vec::new();
+    let mut fresh_ends: HashSet<&ContainerID> = HashSet::default();
     for op in update.changes.iter().flat_map(|c| &c.ops) {
         match &op.container {
             id @ ContainerID::Normal { peer, .. } => {
                 // A reactions map is open to every member, each under their
                 // own key (`MURMURE-094`).
-                if fresh.contains(&id) || reactions(id) {
+                if fresh.contains(id) || reactions(id) {
                     reaction_allowed(&op.content, user)?;
                     continue;
                 }
                 // The end of a call is open to every member, each under their own
                 // key, and is never removed (`MURMURE-593`).
-                if fresh_ends.contains(&id) || call_ends(id) {
+                if fresh_ends.contains(id) || call_ends(id) {
                     end_allowed(&op.content, user)?;
                     continue;
                 }
@@ -94,7 +95,7 @@ pub(crate) fn check(
                         if !names(value, user) {
                             return Err(Refusal::ForeignAuthor);
                         }
-                        authored.push(id);
+                        authored.insert(id);
                     }
                     // A message takes its identifier once, with its map. An
                     // amendment and a fold name a message by it, so no other
@@ -106,13 +107,13 @@ pub(crate) fn check(
                             LoroValue::String(text) => message_key(text),
                             _ => None,
                         };
-                        let Some(message) = message.filter(|_| created.contains(&id)) else {
+                        let Some(message) = message.filter(|_| created.contains(id)) else {
                             return Err(Refusal::MessageId);
                         };
                         if identities.contains(&message) || (held.elsewhere)(message, id) {
                             return Err(Refusal::MessageId);
                         }
-                        identities.push(message);
+                        identities.insert(message);
                     }
                     JsonOpContent::Map(MapOp::Delete { key })
                         if MessageKey::parse(key) == Some(MessageKey::Id) =>
@@ -128,10 +129,10 @@ pub(crate) fn check(
                     {
                         match value {
                             LoroValue::Container(map)
-                                if created.contains(&id)
+                                if created.contains(id)
                                     && creates(map, ID::new(signer.peer.get(), op.counter)) =>
                             {
-                                fresh.push(map);
+                                fresh.insert(map);
                             }
                             _ => return Err(Refusal::ForeignReaction),
                         }
@@ -148,10 +149,10 @@ pub(crate) fn check(
                     {
                         match value {
                             LoroValue::Container(map)
-                                if created.contains(&id)
+                                if created.contains(id)
                                     && creates(map, ID::new(signer.peer.get(), op.counter)) =>
                             {
-                                fresh_ends.push(map);
+                                fresh_ends.insert(map);
                             }
                             _ => return Err(Refusal::ForeignCallEnd),
                         }
@@ -178,7 +179,7 @@ pub(crate) fn check(
                         if !creates(id, ID::new(signer.peer.get(), counter)) {
                             return Err(Refusal::Malformed);
                         }
-                        created.push(id);
+                        created.insert(id);
                     }
                 }
                 _ => return Err(Refusal::Removed),
@@ -445,22 +446,30 @@ fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey
     found.next().is_none().then_some(first)
 }
 
-/// Whether a message map of `doc` other than `container` holds the
-/// identifier `key`.
-pub(super) fn held_elsewhere(doc: &LoroDoc, key: Id<Message>, container: &ContainerID) -> bool {
-    let key = key.to_string();
-    let key = key.as_str();
+/// The message maps of `doc`, by the identifier each holds. A check reads it
+/// once per delta, so a delta of many messages walks the list once
+/// (`MURMURE-226`, audit `W425`).
+pub(super) fn held_identifiers(
+    doc: &LoroDoc,
+) -> ambre_core::hash::HashMap<Id<Message>, Vec<ContainerID>> {
+    let mut held: ambre_core::hash::HashMap<Id<Message>, Vec<ContainerID>> =
+        ambre_core::hash::HashMap::default();
     let Some(list) = schema::held_root_list(doc, Root::Messages) else {
-        return false;
+        return held;
     };
-    (0..list.len()).any(|index| match list.get(index) {
-        Some(ValueOrContainer::Container(Container::Map(map))) => {
-            loro::ContainerTrait::id(&map) != *container
-                && schema::string(&Fields::<MessageKey>::new(map), MessageKey::Id).as_deref()
-                    == Some(key)
+    for index in 0..list.len() {
+        let Some(ValueOrContainer::Container(Container::Map(map))) = list.get(index) else {
+            continue;
+        };
+        let id = loro::ContainerTrait::id(&map);
+        let key = schema::string(&Fields::<MessageKey>::new(map), MessageKey::Id)
+            .as_deref()
+            .and_then(message_key);
+        if let Some(key) = key {
+            held.entry(key).or_default().push(id);
         }
-        _ => false,
-    })
+    }
+    held
 }
 
 /// The author `segment` holds for the message `key` names, `None` when it

@@ -382,3 +382,34 @@ fn a_reaction_never_counts_as_unread() {
         "her reaction adds nothing"
     );
 }
+
+/// `MURMURE-884`: a reaction under Bob's own key whose emoji is free text is
+/// refused, and the message keeps the reactions it had (audit `W426`).
+#[test]
+fn a_reaction_whose_emoji_is_free_text_is_refused() {
+    let (mut alice, mut bob, message) = pair();
+    let own = bob.react(message, "\u{1F389}");
+    alice.receive(&bob, &own, 2);
+    let before = bob
+        .state
+        .doc(bob.segment().document_id())
+        .expect("held")
+        .oplog_vv();
+    let forged = format!("{} vote for me", bob.user);
+    reactions_map(&bob).insert(&forged, 1_i64).expect("write");
+    let written = written_since(&bob, &before);
+    let verdict = alice.state.apply_signed(
+        alice.segment().document_id(),
+        Seq::<Relay>::new(3),
+        &written,
+        bob.signer(),
+    );
+    assert_eq!(
+        verdict.map(|_| ()),
+        Err(MurmureError::Refused(Refusal::ForeignReaction))
+    );
+    assert_eq!(
+        alice.only_message().reactions,
+        vec![one("\u{1F389}", vec![bob.user])]
+    );
+}

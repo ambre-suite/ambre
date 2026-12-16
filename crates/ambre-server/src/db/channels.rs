@@ -186,6 +186,9 @@ pub struct MemberChannelRow {
     /// wrapped it, `None` for a self-wrapped row.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped the caller's copy, which a wrap of
+    /// version 2 binds (`SRV-420`). `None` as `wrapper_exchange_pubkey` is.
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
     /// For a direct message, the display names of its other members, by
     /// name then id. Empty for a channel of a space (`SRV-220`).
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -203,7 +206,7 @@ pub async fn list_member_channels(
 ) -> Result<Vec<MemberChannelRow>, AppError> {
     let rows = sqlx::query(
         "SELECT c.id, c.space_id, c.is_public, d.document_id, doc.name_enc, m.doc_key_enc, \
-         inv.exchange_pubkey AS wrapper_exchange_pubkey, \
+         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          CASE WHEN c.space_id IS NULL THEN ARRAY(SELECT u.display_name \
            FROM document_members pm JOIN users u ON u.id = pm.user_id \
            WHERE pm.document_id = d.document_id AND pm.user_id <> $1 \
@@ -238,6 +241,9 @@ pub async fn list_member_channels(
                 doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
+                )?,
+                wrapper_signing_pubkey: super::decode_opt_role(
+                    r.try_get("wrapper_signing_pubkey")?,
                 )?,
                 peers: decode_display_names(r.try_get("peers")?)?,
                 meta_durable_last: decode_seq(r.try_get("meta_durable_last")?)?,

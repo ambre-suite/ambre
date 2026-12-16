@@ -494,7 +494,9 @@ pub async fn snapshot_upload_url(
     // One identifier, one digest: a second link for other bytes would put
     // them over the snapshot once it is recorded and confirmed (`SRV-414`,
     // audit `W608`).
-    if !db::pin_upload_digest(&state.db, &doc_id, &req.snapshot_id, &req.checksum).await? {
+    if db::pin_upload_digest(&state.db, &doc_id, &req.snapshot_id, &req.checksum).await?
+        == db::DigestPin::Other
+    {
         return Err(AppError::Conflict {
             detail: "this snapshot id is signed for other bytes".to_owned(),
         });

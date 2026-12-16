@@ -26,13 +26,23 @@ fn bare(now: f64) -> Rig {
 }
 
 /// A state whose relay named the settings document, its clock at `now`.
-/// The store kept none.
+/// The store kept none, and the relay served a replay that holds nothing:
+/// the document is one this user claims.
 fn rig(now: f64) -> Rig {
     let mut rig = bare(now);
     rig.state
         .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
     named(&mut rig.state, rig.document_id);
+    ready(&mut rig);
     rig
+}
+
+/// The relay served the whole replay of the settings document.
+fn ready(rig: &mut Rig) {
+    rig.state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: rig.document_id,
+        role: ambre_core::Role::Owner,
+    });
 }
 
 /// The relay names `document_id` as the settings document.
@@ -830,4 +840,48 @@ fn signing_out_erases_the_local_copy_of_the_settings() {
     assert!(rig.persist.try_iter().any(|(document_id, write)| {
         document_id == rig.document_id && matches!(write, PersistWrite::Erase)
     }));
+}
+
+/// `SETTINGS-066`: the relay names a workbook of the user as the settings
+/// document of a new device, and the session identity lands before any
+/// content. The device writes no marker and sends nothing. The content
+/// that arrives then reads as foreign, and stays as it was (audit `W429`).
+#[test]
+fn an_identity_before_the_content_claims_no_document_the_relay_named() {
+    let mut rig = bare(0.0);
+    let me = Id::<User>::mint();
+    rig.state.my_user_id = Some(me);
+    rig.state
+        .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+    named(&mut rig.state, rig.document_id);
+    identify(&mut rig, FixedBytes::from_array([3; 16]));
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::Theme(ThemeChoice::Dark),
+    });
+    let other = loro::LoroDoc::new();
+    let writer = crate::test_peer();
+    other.set_peer_id(writer.get()).expect("a peer");
+    other
+        .get_text("body")
+        .insert(0, "a novel")
+        .expect("a write");
+    other.commit();
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: SignedDelta {
+            seq: Seq::<Relay>::new(1),
+            payload: other
+                .export(loro::ExportMode::all_updates())
+                .expect("an export")
+                .into(),
+            nonce: FixedBytes::from_array([4; 16]),
+            peer: writer,
+            user: Some(me),
+            summary: None,
+        },
+    });
+    ready(&mut rig);
+    rig.state.clock = SendClock::At(Instant::<PageLoad>::new(5000.0));
+    rig.state.release_windows();
+    assert!(updates(&rig.sync).is_empty(), "nothing was sent into it");
 }

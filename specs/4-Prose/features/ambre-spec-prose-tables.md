@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-179` | `OBS` | A cell MUST be painted with its stored fill, its four border widths and its border colour. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::ui::paint::tests::a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline` | none | verified |
 | `PROSE-UI-180` | `OBS` | A cell's text MUST sit inside its stored padding and at its stored vertical alignment, and the row height MUST count the padding. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::ui::paint::tests::the_padding_insets_the_text_and_the_alignment_places_it` | none | verified |
 | `PROSE-UI-181` | `OBS` | A cell that stores no border MUST be drawn with the theme's hairline, so the grid never vanishes. | this spec section 3 | `ambre_prose::ui::paint::tests::a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline` | none | verified |
+| `PROSE-156` | `INV` | A region MUST resolve to no rectangle when a row of it holds no cell at its right edge. | this spec section 3; `PROSE-FEAT-253` | `ambre_prose::logic::tables::tests::a_region_over_a_ragged_table_resolves_to_nothing` -- a ragged table of five thousand rows, and a region every row backs | none | verified |
 
 ### 1.2 Insert a row or a column
 
@@ -120,11 +121,10 @@ status values are normative in `ambre-spec-template.md`.
   measurement, and `features/ambre-spec-prose-pagination.md section 2` owns it.
 * **Boundary.** none of its own: a cell is a block like any other, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 47 `verified`: every command and the painter are built and tested in
-  `crates/ambre-prose`.
-  `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their deltas; the rest a single
-  writer reaches. `PROSE-009` also holds by the schema: a stored span would be a key in its table,
-  and it has none.
+* **Verification.** 48 `verified`: every command and the painter are built and tested in
+  `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their
+  deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a stored span
+  would be a key in its table, and it has none.
 
 ---
 
