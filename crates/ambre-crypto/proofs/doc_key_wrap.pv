@@ -1,0 +1,163 @@
+(* The wrap of a document key, version 2: a ProVerif model (`SYNC-349`).
+
+   It models the design that `crates/ambre-crypto/src/kem_wrap.rs` builds, as
+   `ambre-spec-membership.md section 3` states it: the wrapper encapsulates to
+   the X-Wing key of the recipient, derives the wrapping key from the shared
+   secret, and seals the document key under it. The signed entry of the
+   membership log that carries the wrap commits to the digest of the wrap. A
+   recipient takes a key from a wrap only when an entry, signed by a member of
+   the document, names it as the recipient and commits to that digest.
+
+   The attacker holds the network, so the relay: it serves any wrap, any entry
+   and any signer, and it encapsulates to any public key. It also holds the
+   identity of Mallory, an account that owns a document of her own and invites
+   Bob to it. Mallory is no member of the document of Alice.
+
+   Two properties, three queries:
+   1. The key of the document of Alice stays secret from the attacker.
+   2. A key Bob takes for the document of Alice, under an entry of any signer,
+      is a key that signer wrapped for Bob. So the relay never makes Bob take a
+      key of its own, which a KEM alone would let it do (audit `R-02`).
+
+   Domain labels. The test `crates/ambre-crypto/tests/doc_key_wrap_model_labels.rs`
+   reads each LABEL line below, and checks that the code derives with the same
+   bytes.
+   LABEL label_kem_wrap "ambre-kem-wrap-v1"
+   LABEL label_wrap_aad "ambre-wrap"
+   LABEL label_wrap_digest "ambre-wrap-digest-v1"
+
+   What the model leaves out, and why:
+   - The classical half of X-Wing, and the strength of each half. The KEM here
+     is ideal: the model proves the protocol above the KEM, and X-Wing holds
+     while either of its halves holds.
+   - The signature as Ed25519 or as a hybrid. A signature here is ideal, as the
+     trust anchor story of V1 makes it against a quantum computer.
+   - The anchor of the log sealed beside the key, and the walk of the log. The
+     member table stands for a log the recipient walked and verified.
+   - The batch of one encapsulation for many documents. The derivation names
+     the document, so a batch is one more output of one secret: the model
+     wraps one key per encapsulation, which only helps the attacker less. *)
+
+(* ---------------------------------------------------------------- types *)
+
+type key.
+type sskey.
+type spkey.
+type kemsk.
+type kempk.
+type seed.
+
+free c: channel.
+
+(* ------------------------------------------------------------ primitives *)
+
+(* Ed25519, ideal. *)
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall m: bitstring, k: sskey; getmess(sign(m, k)) = m.
+reduc forall m: bitstring, k: sskey; checksign(sign(m, k), spk(k)) = m.
+
+(* X-Wing, ideal: anyone encapsulates to a public key with a seed of their own,
+   and the holder of the secret key alone decapsulates. *)
+fun kempk_of(kemsk): kempk.
+fun kem_ct(kempk, seed): bitstring.
+fun kem_ss(kempk, seed): key.
+reduc forall k: kemsk, r: seed; decap(k, kem_ct(kempk_of(k), r)) = kem_ss(kempk_of(k), r).
+
+(* HKDF-BLAKE2b from a shared secret, under an info. *)
+fun kdf(key, bitstring): key.
+
+(* XChaCha20-Poly1305. *)
+fun aead(key, bitstring, key): bitstring.
+reduc forall k: key, a: bitstring, p: key; aead_open(k, a, aead(k, a, p)) = p.
+
+(* BLAKE2b under a domain. *)
+fun digest(bitstring, bitstring): bitstring.
+
+(* ------------------------------------------------------------- constants *)
+
+const label_kem_wrap: bitstring.
+const label_wrap_aad: bitstring.
+const label_wrap_digest: bitstring.
+(* The version byte of a wrap of version 2. *)
+const v2: bitstring.
+
+(* The document of Alice, and the document of Mallory. *)
+const doc_a: bitstring.
+const doc_m: bitstring.
+
+(* The accounts. Mallory's keys are public: the attacker plays her. *)
+free skA: sskey [private].
+free skB: sskey [private].
+free skM: sskey.
+free kskB: kemsk [private].
+free kskM: kemsk.
+
+(* The key of the document of Alice. Query 1 asks whether the attacker learns
+   it. *)
+free kd: key [private].
+
+(* ---------------------------------------------------------------- tables *)
+
+(* The members of each document, as the recipient's verified log names them. *)
+table member(bitstring, spkey).
+
+(* ---------------------------------------------------------------- events *)
+
+event Wrapped(bitstring, spkey, spkey, key).
+event Accepted(bitstring, spkey, spkey, key).
+
+(* --------------------------------------------------------------- queries *)
+
+query attacker(kd).
+
+query w: spkey, k: key;
+  event(Accepted(doc_a, w, spk(skB), k)) ==> event(Wrapped(doc_a, w, spk(skB), k)).
+
+(* Sanity witness: Bob does take the key Alice wraps for him. *)
+query event(Accepted(doc_a, spk(skA), spk(skB), kd)).
+
+(* ------------------------------------------------------------- functions *)
+
+letfun wrapping_key(ss: key, d: bitstring, wrapper: spkey, recipient: spkey,
+                    rx: kempk, ct: bitstring) =
+  kdf(ss, (label_kem_wrap, d, wrapper, recipient, rx, ct)).
+
+(* ------------------------------------------------------------- processes *)
+
+(* A member wraps the key `k` of `d` for the holder of `recipient` and `rx`,
+   and signs the entry that commits to the wrap. *)
+let wrapper(sk: sskey, d: bitstring, k: key, recipient: spkey, rx: kempk) =
+  new r: seed;
+  let ct = kem_ct(rx, r) in
+  let wk = wrapping_key(kem_ss(rx, r), d, spk(sk), recipient, rx, ct) in
+  let w = (ct, aead(wk, (label_wrap_aad, v2, d), k)) in
+  let e = sign((d, recipient, digest(label_wrap_digest, w)), sk) in
+  event Wrapped(d, spk(sk), recipient, k);
+  out(c, (w, e)).
+
+(* Bob takes a wrap the network serves, under an entry and a signer the
+   network names. *)
+let recipient() =
+  in(c, (d: bitstring, w: bitstring, e: bitstring, signer: spkey));
+  get member(=d, =signer) in
+  let (=d, =spk(skB), dg: bitstring) = checksign(e, signer) in
+  if digest(label_wrap_digest, w) = dg then
+  let (ct: bitstring, body: bitstring) = w in
+  let wk = wrapping_key(decap(kskB, ct), d, signer, spk(skB), kempk_of(kskB), ct) in
+  let k = aead_open(wk, (label_wrap_aad, v2, d), body) in
+  event Accepted(d, signer, spk(skB), k).
+
+process
+  insert member(doc_a, spk(skA));
+  insert member(doc_a, spk(skB));
+  insert member(doc_m, spk(skM));
+  insert member(doc_m, spk(skB));
+  out(c, (spk(skA), spk(skB), kempk_of(kskB)));
+  (
+    (* Alice wraps the key of her document for Bob, as often as the network
+       asks. Mallory needs no process: the attacker holds her keys, so it
+       wraps and signs for her document what it likes. *)
+    (!wrapper(skA, doc_a, kd, spk(skB), kempk_of(kskB)))
+  | (!recipient())
+  )

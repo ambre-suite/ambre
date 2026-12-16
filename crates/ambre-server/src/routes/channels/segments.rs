@@ -8,6 +8,11 @@ use super::*;
 /// close and since its latest delta (`ambre-spec-budgets.md section 8`).
 pub const FINALIZE_GRACE: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
 
+/// How long after its close a segment waits for its finalization at most,
+/// whatever deltas reach it (`SRV-412`, `ambre-spec-budgets.md section 8`).
+pub const FINALIZE_GRACE_CEILING: std::time::Duration =
+    std::time::Duration::from_secs(7 * 24 * 3600);
+
 /// How long a finalize lease lasts (`ambre-spec-budgets.md section 8`).
 pub const FINALIZE_LEASE: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -79,6 +84,7 @@ pub async fn take_finalize_lease(
     let (channel_id, segment) = finalize_target(&state, &auth, channel_id, segment).await?;
     let terms = db::LeaseTerms {
         grace: FINALIZE_GRACE,
+        ceiling: FINALIZE_GRACE_CEILING,
         lease: FINALIZE_LEASE,
         pending_retry: FINALIZE_PENDING_RETRY,
     };

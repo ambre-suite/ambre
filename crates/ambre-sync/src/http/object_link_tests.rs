@@ -1,0 +1,53 @@
+use super::{LinkRefusal, vet_object_link};
+
+const PAGE: &str = "app.example.com";
+
+/// `SYNC-360`, audit `W629`: a link of the store passes on `https` and a
+/// public host. A plain scheme, a private or loopback host, a link with
+/// credentials and a text with no host are refused, before any request.
+#[test]
+fn an_object_link_names_https_and_a_public_host() {
+    assert_eq!(
+        vet_object_link("https://store.example.com/b/o?X-Amz-Signature=1", PAGE),
+        Ok(())
+    );
+    for (link, refusal) in [
+        ("http://store.example.com/b/o", LinkRefusal::PlainScheme),
+        ("https://127.0.0.1/b/o", LinkRefusal::PrivateHost),
+        ("https://localhost:3900/b/o", LinkRefusal::PrivateHost),
+        ("https://10.1.2.3/b/o", LinkRefusal::PrivateHost),
+        ("https://192.168.1.1:9000/b/o", LinkRefusal::PrivateHost),
+        ("https://169.254.169.254/latest", LinkRefusal::PrivateHost),
+        ("https://[::1]/b/o", LinkRefusal::PrivateHost),
+        ("https://[fd00::1]/b/o", LinkRefusal::PrivateHost),
+        ("https://[::ffff:10.0.0.1]/b/o", LinkRefusal::PrivateHost),
+        (
+            "https://user:pass@store.example.com/b/o",
+            LinkRefusal::Credentials,
+        ),
+        ("store.example.com/b/o", LinkRefusal::Malformed),
+        ("https:///b/o", LinkRefusal::Malformed),
+    ] {
+        assert_eq!(vet_object_link(link, PAGE), Err(refusal), "{link}");
+    }
+}
+
+/// A development stack serves the store on the host of the page, over plain
+/// `http` and on the loopback. A link there passes: the relay serves the page,
+/// so the link teaches it nothing.
+#[test]
+fn a_link_on_the_host_of_the_page_passes() {
+    assert_eq!(
+        vet_object_link("http://localhost:3900/b/o", "localhost:8080"),
+        Ok(())
+    );
+    assert_eq!(
+        vet_object_link("http://localhost:9000/b/o", "127.0.0.1:41234"),
+        Ok(()),
+        "a page on the loopback is a development stack"
+    );
+    assert_eq!(
+        vet_object_link("http://localhost:3900/b/o", "app.example.com"),
+        Err(LinkRefusal::PlainScheme)
+    );
+}

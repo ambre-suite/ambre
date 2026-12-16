@@ -380,11 +380,48 @@ pub(crate) enum Confirmers {
 /// What an anchored log grants a confirmer.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ConfirmerKeys {
-    /// The key of each present member, with the keys that signed a binding
-    /// of it, every binding kept.
-    members: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
+    /// The key of each present member.
+    present: HashSet<FixedBytes<PublicKey>>,
+    /// The keys that signed a binding of each key the log bound, every
+    /// binding kept. A key no longer present stays, since the chains of
+    /// bindings run through it (`AUTHOR-041`).
+    binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
     /// The key of each present member whose role is owner.
     owners: HashSet<FixedBytes<PublicKey>>,
+}
+
+impl ConfirmerKeys {
+    /// Whether `from` reaches `to` up the chain of bindings: `to` bound
+    /// `from`, or bound a key that bound it, and so on. A key never reaches
+    /// itself through its own binding.
+    fn bound_by(&self, from: &FixedBytes<PublicKey>, to: &FixedBytes<PublicKey>) -> bool {
+        self.climbs(from, |key| key == to, None)
+    }
+
+    /// Whether the chain of bindings above `from` meets a key `found` names,
+    /// passing through no key equal to `avoid`. Each key is visited once, so
+    /// a cycle of bindings ends the climb.
+    fn climbs(
+        &self,
+        from: &FixedBytes<PublicKey>,
+        found: impl Fn(&FixedBytes<PublicKey>) -> bool,
+        avoid: Option<&FixedBytes<PublicKey>>,
+    ) -> bool {
+        let mut seen: HashSet<FixedBytes<PublicKey>> = HashSet::from([*from]);
+        let mut frontier = vec![*from];
+        while let Some(key) = frontier.pop() {
+            for binder in self.binders.get(&key).into_iter().flatten() {
+                if Some(binder) == avoid || !seen.insert(*binder) {
+                    continue;
+                }
+                if found(binder) {
+                    return true;
+                }
+                frontier.push(*binder);
+            }
+        }
+        false
+    }
 }
 
 impl Confirmers {
@@ -398,12 +435,8 @@ impl Confirmers {
         }
         let present = || log.held.values().filter(|held| held.present);
         Self::Granted(ConfirmerKeys {
-            members: present()
-                .map(|held| {
-                    let binders = log.binders.get(&held.key).cloned().unwrap_or_default();
-                    (held.key, binders)
-                })
-                .collect(),
+            present: present().map(|held| held.key).collect(),
+            binders: log.binders.clone(),
             owners: present()
                 .filter(|held| held.role == Role::Owner)
                 .map(|held| held.key)
@@ -418,14 +451,20 @@ impl Confirmers {
         members: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
         owners: HashSet<FixedBytes<PublicKey>>,
     ) -> Self {
-        Self::Granted(ConfirmerKeys { members, owners })
+        Self::Granted(ConfirmerKeys {
+            present: members.keys().copied().collect(),
+            binders: members,
+            owners,
+        })
     }
 
     /// Whether a confirmation `confirmer` signed may stand for a member other
     /// than `author`, the author of the snapshot. The log holds `confirmer`
-    /// as a present member (`AUTHOR-030`, `AUTHOR-035`). `author` signed none
-    /// of its bindings, unless `author` is a present owner (`AUTHOR-034`,
-    /// `AUTHOR-036`).
+    /// as a present member (`AUTHOR-030`, `AUTHOR-035`). A present owner on
+    /// either side counts (`AUTHOR-036`). Otherwise neither one bound the
+    /// other along the whole chain of bindings (`AUTHOR-034`, `AUTHOR-041`).
+    /// And the chain above the confirmer reaches a present owner without
+    /// passing through the author (audit `W607`).
     pub(crate) fn admits(
         &self,
         confirmer: &FixedBytes<PublicKey>,
@@ -433,10 +472,17 @@ impl Confirmers {
     ) -> bool {
         match self {
             Self::Unchecked => true,
-            Self::Granted(keys) => keys
-                .members
-                .get(confirmer)
-                .is_some_and(|binders| keys.owners.contains(author) || !binders.contains(author)),
+            Self::Granted(keys) => {
+                if !keys.present.contains(confirmer) {
+                    return false;
+                }
+                if keys.owners.contains(author) || keys.owners.contains(confirmer) {
+                    return true;
+                }
+                !keys.bound_by(confirmer, author)
+                    && !keys.bound_by(author, confirmer)
+                    && keys.climbs(confirmer, |key| keys.owners.contains(key), Some(author))
+            }
         }
     }
 }

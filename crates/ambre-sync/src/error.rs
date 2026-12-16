@@ -45,6 +45,10 @@ pub(crate) enum SyncError {
     /// A members answer holds no row for this user's exchange key.
     #[error("own member entry not found")]
     OwnRowMissing,
+    /// A members answer holds no row for a member the walked log holds
+    /// present, so no removal can be signed (audit `W606`).
+    #[error("the relay serves no row for a present member")]
+    PresentRowMissing,
     /// Bytes too short, or of the wrong size, for the `part` they stand for.
     #[error("{0} does not decode")]
     Malformed(Part),
@@ -142,7 +146,9 @@ impl SyncError {
             Self::Malformed(_) => LocalFailure::Malformed,
             Self::KeyOutOfReach => LocalFailure::KeyOutOfReach,
             Self::Unanchored => LocalFailure::Unanchored,
-            Self::LogDiverged => LocalFailure::LogDiverged,
+            // The served rows disagree with the walked log, as a diverged
+            // log does: the user reads the same failure.
+            Self::LogDiverged | Self::PresentRowMissing => LocalFailure::LogDiverged,
             Self::NoDigest => LocalFailure::NoDigest,
             Self::TooManyMembers => LocalFailure::TooManyMembers,
             Self::MemberUnsigned => LocalFailure::MemberUnsigned,

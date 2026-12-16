@@ -25,9 +25,9 @@ pub(super) struct NewKeys<'a> {
 /// Store a new seed on the account `auth` signed in, sealed under the
 /// passphrase (`SYNC-255`).
 ///
-/// The one write carries the sealed seed, its salt and the two public keys the
-/// seed derives. It adds the proof of the signing key, and nothing else
-/// (`SYNC-256`, `SRV-294`). The relay answers a fresh pair, bound to the new
+/// The one write carries the sealed seed, its salt and the four public keys
+/// the seed derives. It adds the proof of the signing key, and nothing else
+/// (`SYNC-256`, `SRV-294`, `SYNC-344`). The relay answers a fresh pair, bound to the new
 /// signing key, and the identity is read under it. The stored pair is stale
 /// from the write on, so it reads nothing more.
 ///
@@ -53,10 +53,18 @@ pub(super) async fn store_new_keys(
     let signing_key = master_seed.derive_signing_key();
     let signing_pubkey = ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes());
     let exchange_pubkey = crate::sharing::own_exchange_key(&master_seed.derive_exchange_key());
+    // The two post-quantum keys ride in the same write, so no account holds
+    // its classical pair without them (`SYNC-344`).
+    let xwing_pubkey = master_seed.derive_xwing_key().public_key();
+    let mldsa_pubkey = master_seed.derive_mldsa_key().public_key();
     let transcript = ambre_protocol::key_registration::registration_transcript(
         &account,
-        &signing_pubkey,
-        &exchange_pubkey,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing_pubkey,
+            exchange: &exchange_pubkey,
+            xwing: &xwing_pubkey,
+            mldsa: &mldsa_pubkey,
+        },
     );
     let signature = ed25519_dalek::Signer::sign(&signing_key, transcript.as_bytes()).to_bytes();
     let body = http::StoreMasterKeysRequest {
@@ -64,6 +72,8 @@ pub(super) async fn store_new_keys(
         master_key_salt,
         signing_pubkey,
         exchange_pubkey,
+        xwing_pubkey,
+        mldsa_pubkey,
         signature: ambre_core::FixedBytes::from_array(signature),
     };
     let stored: http::KeysStoredResponse = match http::send_json_auth_read_via(

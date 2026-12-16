@@ -122,3 +122,40 @@ fn garbage_bytes_fail_to_decode() {
     let err = import_raster(&Payload::new(vec![0u8, 1, 2, 3]), &Limits::default()).unwrap_err();
     assert!(matches!(err, ImportError::Decode(_)));
 }
+
+/// `TOILE-IO-206`, audit `W472`: a JPEG leaves its EXIF block and its
+/// comment behind at insert, and keeps JFIF and every byte of its picture.
+/// A file whose markers do not read is kept whole.
+#[test]
+fn a_jpeg_keeps_its_picture_and_drops_its_camera_blocks() {
+    let picture = image::RgbImage::from_pixel(8, 8, image::Rgb([200, 40, 10]));
+    let mut jpeg = Vec::new();
+    image::DynamicImage::ImageRgb8(picture)
+        .write_to(&mut Cursor::new(&mut jpeg), ImageFormat::Jpeg)
+        .expect("a JPEG");
+    let segment = |marker: u8, body: &[u8]| {
+        let length = u16::try_from(body.len() + 2).expect("a short block");
+        let mut out = vec![0xFF, marker];
+        out.extend_from_slice(&length.to_be_bytes());
+        out.extend_from_slice(body);
+        out
+    };
+    let mut tagged = jpeg[..2].to_vec();
+    tagged.extend(segment(0xE1, b"Exif\0\0GPS 48.85N 2.35E"));
+    tagged.extend(segment(0xFE, b"taken at home"));
+    tagged.extend_from_slice(&jpeg[2..]);
+
+    let strip = |bytes: &[u8]| {
+        jpeg_without_metadata(&Payload::new(bytes.to_vec()))
+            .as_bytes()
+            .to_vec()
+    };
+    let kept = strip(&tagged);
+    let holds = |bytes: &[u8], needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+    assert!(!holds(&kept, b"GPS") && !holds(&kept, b"taken at home"));
+    assert_eq!(kept, strip(&jpeg), "the same picture is left");
+    assert!(holds(&kept, b"JFIF"), "the JFIF block stays");
+    let decoded = |bytes: &[u8]| image::load_from_memory(bytes).expect("a JPEG").to_rgb8();
+    assert_eq!(decoded(&kept), decoded(&jpeg));
+    assert_eq!(strip(b"\xFF\xD8\xFF"), b"\xFF\xD8\xFF".to_vec());
+}

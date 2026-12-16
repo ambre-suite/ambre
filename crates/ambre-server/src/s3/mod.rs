@@ -86,7 +86,6 @@ use flusher::{DrainSink, drain_front};
 mod flusher;
 /// The object names, the store texts, the public endpoint, the presigning and the object calls.
 mod store;
-#[cfg(test)]
 pub(super) use store::DELTA_PUT_TIMEOUT;
 pub use store::{
     BucketName, EnvPrefix, PublicEndpoint, SnapshotCustody, StoreText, delete_prefix, fetch_object,

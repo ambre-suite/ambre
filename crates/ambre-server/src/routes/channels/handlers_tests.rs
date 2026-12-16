@@ -3689,6 +3689,32 @@ async fn forget_store(state: &AppState, channel: &Channel) {
     let _: usize = state.redis.del(keys.texts()).await.expect("del");
 }
 
+/// `SRV-412`, audit `W642`: a segment closed longer ago than the ceiling of
+/// the grace goes to a lease. A delta of an hour ago holds it no longer.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_late_delta_holds_no_segment_open_past_the_ceiling(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let (alice, _bob, channel) = closed_channel(&state, 4).await;
+    let segment = channel.segment.document_id();
+    on_segment(
+        &state,
+        &channel,
+        "UPDATE channel_documents SET closed_at = now() - interval '8 days' \
+         WHERE document_id = $1",
+    )
+    .await;
+    delta(&state, segment, 4, "1 hour").await;
+    let granted = lease(&state, alice, &channel).await.expect("lease");
+    assert!(
+        granted.lease.is_some(),
+        "a delta held the segment open past the ceiling"
+    );
+}
+
 /// `SRV-199`, `SRV-113`, `SRV-114`: no lease before the grace period has
 /// passed since the close and since the latest delta. The first lease
 /// locks the segment at its last delta number, and a second writer waits

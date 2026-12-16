@@ -111,7 +111,8 @@ pub mod ordinal;
 pub mod payload;
 /// The identity providers a person signs in with.
 pub mod provider;
-/// The roles of a public key: [`PublicKey`], [`ExchangePublicKey`].
+/// The roles of a public key: [`PublicKey`], [`ExchangePublicKey`],
+/// [`XWingPublicKey`], [`MlDsaPublicKey`].
 pub mod public_key;
 /// A rank in an order a person or a rule sets: [`Rank`].
 pub mod rank;
@@ -192,7 +193,7 @@ pub use encoded::{
 };
 pub use envelope::{
     Aad, ChainHash, Ciphertext, CommitmentTag, EntryDigest, Nonce, ObjectChecksum, Signature,
-    SnapshotDigest, Transcript,
+    SnapshotDigest, Transcript, WrapDigest,
 };
 pub use error::{DocTypeError, Error, UuidError, VersionError};
 pub use fingerprint::{InviterPin, KeyFingerprints};
@@ -238,7 +239,7 @@ pub use payload::{
     SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
-pub use public_key::{ExchangePublicKey, PublicKey};
+pub use public_key::{ExchangePublicKey, MlDsaPublicKey, PublicKey, XWingPublicKey};
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;
 pub use refused::{Refused, Refuses};

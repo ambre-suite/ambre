@@ -258,12 +258,21 @@ impl Mirror {
                 }
                 let mut writes = Vec::new();
                 let mut gone = Vec::new();
+                // A step no journal records needs no copy. An import a peer
+                // wrote removes a container of any size, and each receiver
+                // copied it whole only to drop the copy (`UNDO-029`, audit
+                // `W409`).
+                let keep = journal.is_some();
                 for (key, before, after) in written {
                     // A container that leaves is kept by value, read from the
                     // mirror before the mirror forgets it.
                     let before = before.map(|value| match value {
                         LoroValue::Container(id) => {
-                            let shot = Shot::from_mirror(self, &id);
+                            let shot = if keep {
+                                Shot::from_mirror(self, &id)
+                            } else {
+                                Shot::uncaptured(&id)
+                            };
                             gone.push(id);
                             Held::Container(shot)
                         }

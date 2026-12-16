@@ -581,3 +581,50 @@ fn an_empty_board_exports_an_empty_document() {
     assert!(svg.starts_with("<svg "), "{svg}");
     assert!(svg.ends_with("</svg>\n"), "{svg}");
 }
+
+/// Store `thumb` as the thumbnail of the media address `hash` of `st`.
+fn store_thumbnail(st: &ToileState, hash: &str, thumb: Vec<u8>) {
+    use super::super::names::{Fields, MediaKey, Root};
+    use ambre_core::crdt::CrdtName as _;
+    let entry = st
+        .doc
+        .get_map(Root::Media.as_str())
+        .insert_container(hash, loro::LoroMap::new())
+        .map(Fields::<MediaKey>::new)
+        .expect("a media entry");
+    entry.insert(MediaKey::Thumb, thumb).expect("a thumbnail");
+    st.doc.commit();
+}
+
+/// `TOILE-IO-205`, audit `W469`: an export writes the pixels the board
+/// decoded, encoded again. Bytes a peer appended to a thumbnail never leave,
+/// and bytes the board shows as a placeholder leave as no picture.
+#[test]
+fn an_export_writes_the_thumbnail_the_board_decoded() {
+    let st = ToileState::new();
+    let picture = image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]));
+    let mut png = Vec::new();
+    picture
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a PNG");
+    let mut smuggled = png.clone();
+    smuggled.extend_from_slice(b"SMUGGLED");
+    let (kept, broken) = ("b2b0ffee".repeat(8), "deadbeef".repeat(8));
+    store_thumbnail(&st, &kept, smuggled);
+    store_thumbnail(&st, &broken, b"not a picture".to_vec());
+    let hash =
+        |text: &str| ambre_core::Validated::<ambre_core::ContentHash>::parse(text).expect("a hash");
+    let written = st.export_thumbnail(&hash(&kept)).expect("a thumbnail");
+    assert!(
+        !written
+            .as_bytes()
+            .windows(8)
+            .any(|bytes| bytes == b"SMUGGLED"),
+        "no appended byte leaves"
+    );
+    let back = image::load_from_memory(written.as_bytes())
+        .expect("a PNG")
+        .to_rgba8();
+    assert_eq!(back, picture, "the pixels the board decoded leave");
+    assert!(st.export_thumbnail(&hash(&broken)).is_none());
+}

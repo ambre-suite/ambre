@@ -72,3 +72,59 @@ fn a_paste_writes_only_the_keys_the_schema_names() {
         "the schema keys land, offset to the cursor"
     );
 }
+
+/// `UI-THREAD-082`, audit `W412`: a paste of more items than one import may
+/// create is refused whole, and writes nothing. Any page can write the
+/// private type, so the count is a stranger's.
+#[test]
+fn a_paste_past_the_import_count_is_refused_whole() {
+    let mut st = ToileState::new();
+    let out = st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Rect),
+        at: Point::new(10.0, 10.0),
+        size: Size::new(20.0, 20.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: None,
+    });
+    let id = out
+        .display
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id),
+            _ => None,
+        })
+        .expect("an element");
+    let copied = st
+        .handle_command(ToileCommand::CopyElements { ids: vec![id] })
+        .display
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::Clipboard(p) => Some(p),
+            _ => None,
+        })
+        .expect("a copy");
+    let bound = usize::try_from(crate::logic::interop::Limits::default().max_elements.get())
+        .expect("a count fits");
+    let mut payload = copied.clone();
+    payload.elements = vec![copied.elements[0].clone(); bound + 1];
+    let before = st.doc.oplog_vv();
+    let paste = st.handle_command(ToileCommand::PasteElements {
+        payload,
+        at: Point::new(100.0, 100.0),
+    });
+    assert!(
+        paste
+            .display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::Error(crate::ToileError::PasteTooLarge)))
+    );
+    assert_eq!(st.doc.oplog_vv(), before, "nothing is written");
+    let mut payload = copied.clone();
+    payload.elements = vec![copied.elements[0].clone(); 2];
+    st.handle_command(ToileCommand::PasteElements {
+        payload,
+        at: Point::new(100.0, 100.0),
+    });
+    assert_ne!(st.doc.oplog_vv(), before, "a paste inside the bound lands");
+}

@@ -52,6 +52,10 @@ impl PipeHost for Recorder {
         &self.token
     }
 
+    fn renew_clip_token(&mut self, token: ambre_bus::ClipToken) {
+        self.token = token;
+    }
+
     fn clip_published(&self) -> Rc<Cell<bool>> {
         Rc::clone(&self.published)
     }
@@ -293,7 +297,8 @@ fn the_three_clipboard_events_reach_the_host() {
 }
 
 /// `UI-THREAD-008`: a deferred copy writes the token and nothing else, and
-/// prevents the default. A text copy writes its mirror; a copy with nothing
+/// prevents the default. Each such copy draws a new token of 128 bits
+/// (audit `W413`). A text copy writes its mirror; a copy with nothing
 /// selected leaves the browser alone.
 #[wasm_bindgen_test]
 fn a_deferred_copy_writes_the_token_alone_and_prevents_the_default() {
@@ -303,11 +308,25 @@ fn a_deferred_copy_writes_the_token_alone_and_prevents_the_default() {
     let ev = rig.clip("copy", &data);
     assert!(ev.default_prevented());
     assert_eq!(data.get_data("text/plain").ok().as_deref(), Some(""));
-    assert_eq!(
+    let written = |data: &web_sys::DataTransfer| {
         data.get_data(ClipboardFormat::AmbreToken.mime())
             .ok()
-            .as_deref(),
-        Some("ambre-test-token")
+            .unwrap_or_default()
+    };
+    let first = written(&data);
+    assert_eq!(first, rig.host.borrow().token.as_str(), "the host keeps it");
+    assert_ne!(first, "ambre-test-token", "each copy draws its own token");
+    assert_eq!(
+        first.len(),
+        "ambre-".len() + 32,
+        "128 bits of a secure draw"
+    );
+    let again = transfer(&[]);
+    rig.clip("copy", &again);
+    assert_ne!(
+        written(&again),
+        first,
+        "a token read once never matches again"
     );
 
     rig.host.borrow_mut().outcome = Some(ambre_bus::CopyOutcome::Text("a\tb".to_owned()));

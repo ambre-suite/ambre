@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-088` | `INV` | A web page on the board MUST reach neither the board, its keys nor its storage. | README pillar "E2EE"; this spec section 4 | `ambre_toile::ui::embed::address_tests::a_scheme_that_could_run_in_the_boards_stead_is_refused`; `ambre_toile::ui::embed::address_tests::a_scheme_hidden_behind_a_control_character_is_refused`; `ambre_toile::ui::embed::address_tests::plain_http_is_refused_and_not_upgraded`; `ambre_app::host::web_embed::tests::a_web_embed_runs_sandboxed_in_an_opaque_origin` -- the frame's sandbox, `allow` and referrer attributes | none | verified |
 | `TOILE-267` | `INV` | An address a peer wrote MUST pass the same check as a typed one before a frame loads it. | this spec section 4; `TOILE-088` | `ambre_toile::logic::convergence_tests::a_peers_unsafe_web_address_never_reaches_a_frame` -- a `javascript:`, `data:`, `blob:`, `http` and empty address written past the commands; `ambre_toile::message::tests::a_received_address_is_checked_again`; type-level -- the rule of `Validated<WebAddress>` is its only door, and deserialisation goes through it | none | verified |
 | `TOILE-301` | `INV` | The choice for a site MUST stay on this device, keyed by the host alone: the document, the relay and every peer MUST NOT receive it. | this spec section 4; `ZK-048` | `ambre_toile::ui::embed::consent_tests::a_choice_is_keyed_by_the_host_alone`; `ambre_app::host::web_embed::tests::no_page_loads_before_its_site_is_chosen` -- the choice reads back from the storage of the browser in a fresh session; type-level -- `SiteChoice` derives no serde, and no command, event or register of the board names it | none | verified |
+| `TOILE-317` | `INV` | The choice for a site MUST be kept and read under the account signed in, and a page with no account MUST keep and read none. | this spec section 4; `TOILE-301`; `ZK-048` | `ambre_app::host::web_embed::tests::a_choice_holds_for_the_account_that_made_it_alone` -- a choice of one account loads no page for another, nor for a page with no account, and an entry with no account is dropped unread | none | verified |
 | `TOILE-224` | `INV` | Which embed is entered MUST be this user's own view state: a peer entering an embed MUST NOT change what this user has focused. | this spec section 5 | `ambre_toile::logic::convergence_tests::doc_embed_reference_survives_the_crdt_round_trip` -- it reads no embed as entered, whatever the document holds, so no field carries it | none | verified |
 | `TOILE-UI-016` | `INV` | At most one embed MUST hold focus. | this spec section 3 | `ambre_toile::ui::embed::tests::only_the_focused_embed_comes_back_focused`; type-level -- the focus is one `Option<Id<Element>>`, so a second is unrepresentable | none | verified |
 | `TOILE-UI-090` | `INV` | One session MUST serve one nested document, however many embeds point at it. | this spec section 3 | `ambre_toile::ui::embed::tests::a_visible_embed_opens_once_and_only_once`; `ambre_toile::ui::embed::tests::two_embeds_of_the_same_document_share_one_session` | none | verified |
@@ -43,6 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-086` | `POST` | A user MUST be able to place another Ambre document on the board. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_placement_entries_are_shell_intents` -- the entry and its resolution; `chrome_ui::the_document_picker_places_a_reference_and_never_offers_the_open_board`; `ambre_toile::ui::embed::placement_tests::a_picked_document_lands_as_a_reference_in_the_middle_of_the_view` | none | verified |
 | `TOILE-087` | `POST` | A user MUST be able to place a web page on the board. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_placement_entries_are_shell_intents` -- the entry and its resolution; `ambre_toile::ui::embed::address_tests::a_bare_host_becomes_an_https_address`; `ambre_toile::ui::embed::address_tests::an_https_address_survives_verbatim`; `ambre_toile::ui::embed::address_tests::a_host_with_a_port_keeps_its_port`; `chrome_ui::the_web_dialog_places_a_normalised_address_and_keeps_a_refusal`; `ambre_toile::ui::embed::placement_tests::a_web_address_lands_centred_under_its_drop_point`; `ambre_toile::ui::embed::address_tests::an_address_with_no_site_in_it_is_refused` -- an address that names no host is refused before it is placed; `ambre_toile::ui::embed::address_tests::every_refusal_says_what_to_do` -- each refusal carries a sentence for the user | none | verified |
+| `TOILE-318` | `PRE` | An address with a backslash MUST be refused before it is placed. | this spec section 4; `TOILE-301` | `ambre_toile::ui::embed::address_tests::an_address_the_browser_reads_another_way_is_refused` -- a backslash before a user part, inside a path and in a bare host are each refused, and a user part reads as the browser reads it | none | verified |
 | `TOILE-225` | `FRAME` | Placing an embed MUST NOT touch the document it points at. | this spec section 3 | structural -- a placement writes two scalar fields of a new element, and the picker reads the names the launcher's document list already carries rather than opening anything | none | verified |
 
 ### 1.3 Click into an embed
@@ -126,7 +128,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the board stores a reference and no content, so the relay sees no embedding table
   (`TOILE-021`). A child opens through the ordinary document path, with its own key, session and
   permission (`TOILE-084`). The web page is the exception (`TOILE-088`).
-* **Verification.** 53 `verified`, 1 `unimplemented`. Host tests hold what the board decides alone:
+* **Verification.** 55 `verified`, 1 `unimplemented`. Host tests hold what the board decides alone:
   the reference, the transforms, the focus, the routing, the address gate and the sessions. Browser
   tests hold the launcher's half: the child paint, the remap, the fan-out, the dialogs and the
   sandbox.
@@ -257,6 +259,11 @@ The answer is one of three: this embed once, every page of the
 site, or no page of the site. The shell keeps the last two in the storage of the browser, keyed by
 the host (`TOILE-301`). The choice is no part of the document, so a peer never learns it and never
 makes it. A storage the browser refuses keeps nothing, and the embed asks again (`TOILE-302`).
+
+The key also names the account that answered (`TOILE-317`). Two people share a browser, and a
+choice of one never loads a page for the other. A page with no account signed in keeps and reads
+no choice. The site is the host a browser loads: an address it would read another way, through a
+backslash, is refused (`TOILE-318`).
 
 The deployment decides which sites a frame may load at all. The page policy admits the sites it
 names, and no frame when it names none (`ambre-spec-server.md section 3`, `SRV-312`). The answer of

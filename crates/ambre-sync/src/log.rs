@@ -40,12 +40,14 @@ pub(crate) enum Level {
 pub(crate) fn emit(level: Level, message: Arguments<'_>) {
     let at = Location::caller();
     #[cfg(target_arch = "wasm32")]
-    console::print(&console::Printed::new(
-        level,
-        at,
-        &message.to_string(),
-        &console::MARKS,
-    ));
+    if console::kept(level, cfg!(debug_assertions)) {
+        console::print(&console::Printed::new(
+            level,
+            at,
+            &message.to_string(),
+            &console::MARKS,
+        ));
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let (file, line) = (at.file(), at.line());
@@ -80,6 +82,25 @@ mod console {
     /// The style of the third segment of a line: the message.
     pub(super) const TEXT_STYLE: &str = "color: inherit";
 
+    /// The most characters of a message a line keeps. A message may quote
+    /// a text of the relay, up to the ceiling of an answer, so the rest is cut
+    /// (`SYNC-363`, audit `W631`).
+    pub(super) const MESSAGE_LIMIT: usize = 512;
+
+    /// Whether a release worker prints a message at `level`. A release prints
+    /// no debug line, which may name a document or a user (`SYNC-363`).
+    pub(super) const fn kept(level: Level, debug_build: bool) -> bool {
+        debug_build || !matches!(level, Level::Debug)
+    }
+
+    /// `message`, cut at [`MESSAGE_LIMIT`] characters.
+    fn cut(message: &str) -> &str {
+        message
+            .char_indices()
+            .nth(MESSAGE_LIMIT)
+            .map_or(message, |(end, _)| message.get(..end).unwrap_or(message))
+    }
+
     /// What one message hands to the browser.
     #[derive(Clone, PartialEq, Eq, Debug)]
     pub(super) struct Printed {
@@ -104,6 +125,7 @@ mod console {
             marks: &AtomicU64,
         ) -> Self {
             let word = word(level);
+            let message = cut(message);
             let (file, line) = (at.file(), at.line());
             let mark = marks.fetch_add(1, Ordering::Relaxed);
             Self {
@@ -144,6 +166,8 @@ mod console {
         fn performance_mark(name: &str);
         #[wasm_bindgen(catch, js_namespace = performance, js_name = measure)]
         fn performance_measure(name: &str, start: &str) -> Result<(), wasm_bindgen::JsValue>;
+        #[wasm_bindgen(js_namespace = performance, js_name = clearMarks)]
+        fn performance_clear_marks(name: &str);
     }
 
     /// Hands one message to the console, then to the performance profile.
@@ -154,6 +178,10 @@ mod console {
         // A measure the browser refuses loses a blip in the profile, and
         // nothing else.
         let _ = performance_measure(&printed.measure, &printed.mark);
+        // The measure holds the blip, so the mark it started at goes. The
+        // timeline of a long session keeps one entry per line, not two
+        // (`SYNC-363`).
+        performance_clear_marks(&printed.mark);
     }
 }
 
@@ -316,6 +344,24 @@ pub(crate) mod tests {
         assert_eq!(printed.level_style, "color: orange; background: #444");
         assert_eq!(console::ORIGIN_STYLE, "color: gray; font-style: italic");
         assert_eq!(console::TEXT_STYLE, "color: inherit");
+    }
+
+    /// `SYNC-363`, audit `W631`: a line keeps 512 characters of its message,
+    /// and a release worker prints no debug line.
+    #[test]
+    fn a_line_is_cut_and_a_release_prints_no_debug_line() {
+        let at = Location::caller();
+        let long = "\u{e9}".repeat(console::MESSAGE_LIMIT + 40);
+        let printed = Printed::new(Level::Info, at, &long, &AtomicU64::new(0));
+        let kept = "\u{e9}".repeat(console::MESSAGE_LIMIT);
+        assert!(printed.line.ends_with(&format!("%c {kept}")));
+        assert!(printed.measure.ends_with(&kept));
+        assert!(!printed.measure.ends_with(&format!("{kept}\u{e9}")));
+        assert!(!console::kept(Level::Debug, false));
+        assert!(console::kept(Level::Debug, true));
+        for level in [Level::Error, Level::Warn, Level::Info] {
+            assert!(console::kept(level, false));
+        }
     }
 
     /// Each level prints its own word in the colour the layer drew.

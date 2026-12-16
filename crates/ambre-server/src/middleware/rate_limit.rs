@@ -97,8 +97,10 @@ impl std::fmt::Display for RateBucket {
     }
 }
 
-/// The bits of an IPv6 address that name its subscriber: the `/64` prefix.
-const IPV6_SUBSCRIBER: u128 = !0u128 << 64;
+/// The mask of the bits of an IPv6 address that name its subscriber: the
+/// `/64` prefix.
+const IPV6_SUBSCRIBER: std::net::Ipv6Addr =
+    std::net::Ipv6Addr::new(0xffff, 0xffff, 0xffff, 0xffff, 0, 0, 0, 0);
 
 /// The peer a request without a caller counts against.
 ///
@@ -124,7 +126,7 @@ impl Peer {
     fn of(addr: std::net::IpAddr) -> Self {
         Self::Addr(match addr.to_canonical() {
             std::net::IpAddr::V6(v6) => std::net::IpAddr::V6(std::net::Ipv6Addr::from_bits(
-                v6.to_bits() & IPV6_SUBSCRIBER,
+                v6.to_bits() & IPV6_SUBSCRIBER.to_bits(),
             )),
             v4 => v4,
         })

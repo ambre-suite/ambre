@@ -2612,7 +2612,7 @@ pub(super) mod handler_tests {
     }
 
     /// A first key store of `account` that registers the key `key`, with the
-    /// proof `key` signs over the account and the two keys (`SRV-294`).
+    /// proof `key` signs over the account and the four keys (`SRV-294`).
     fn store_body_signed_by(
         key: &ed25519_dalek::SigningKey,
         account: Id<User>,
@@ -2623,14 +2623,24 @@ pub(super) mod handler_tests {
         );
         let exchange =
             ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array([4u8; 32]);
+        let xwing = ambre_core::FixedBytes::<ambre_core::XWingPublicKey>::from_array([6u8; 1216]);
+        let mldsa = ambre_core::FixedBytes::<ambre_core::MlDsaPublicKey>::from_array([7u8; 1952]);
         let transcript = ambre_protocol::key_registration::registration_transcript(
-            &account, &signing, &exchange,
+            &account,
+            ambre_protocol::key_registration::RegisteredKeys {
+                signing: &signing,
+                exchange: &exchange,
+                xwing: &xwing,
+                mldsa: &mldsa,
+            },
         );
         serde_json::json!({
             "master_key_enc": base64_encode(&[1u8; 73]),
             "master_key_salt": hex::encode([2u8; 32]),
             "signing_pubkey": hex::encode(signing.as_slice()),
             "exchange_pubkey": hex::encode(exchange.as_slice()),
+            "xwing_pubkey": hex::encode(xwing.as_slice()),
+            "mldsa_pubkey": hex::encode(mldsa.as_slice()),
             "signature": hex::encode(key.sign(transcript.as_bytes()).to_bytes()),
         })
     }
@@ -2717,6 +2727,42 @@ pub(super) mod handler_tests {
         );
     }
 
+    /// `SRV-410`: a first key store lands the X-Wing key and the ML-DSA-65
+    /// key on the account, and the key read answers both. A store with no
+    /// post-quantum key is refused and writes nothing.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_key_store_lands_the_post_quantum_keys_on_the_account(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool).await;
+        let app = build_test_router(state);
+        let (auth, account) = dev_sign_in(&app, "dora", DevSignInKeys::None).await;
+
+        for field in ["xwing_pubkey", "mldsa_pubkey"] {
+            let mut short = store_master_keys_body(account);
+            short.as_object_mut().unwrap().remove(field);
+            assert_ne!(
+                put_body(&app, &auth, &short).await,
+                StatusCode::OK,
+                "no {field}"
+            );
+        }
+
+        let body = store_master_keys_body(account);
+        assert_eq!(put_body(&app, &auth, &body).await, StatusCode::OK);
+        let resp = app
+            .clone()
+            .oneshot(get_with("/api/keys/master", &auth))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1 << 16)
+            .await
+            .unwrap();
+        let keys: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
+        assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+    }
+
     /// `SRV-293`, audit `W69`: one signing key belongs to one account. A
     /// first key store under a key another account registered is refused with
     /// 409, even with the proof of that key, and writes nothing.
@@ -2793,6 +2839,16 @@ pub(super) mod handler_tests {
         assert_ne!(put_body(&app, &auth, &bare).await, StatusCode::OK);
         assert!(unsigned().await, "a body with no proof");
 
+        // The proof covers the post-quantum keys: one swapped after the
+        // signature registers nothing.
+        for field in ["xwing_pubkey", "mldsa_pubkey"] {
+            let mut swapped = store_master_keys_body(account);
+            let width = swapped[field].as_str().unwrap().len() / 2;
+            swapped[field] = hex::encode(vec![9u8; width]).into();
+            assert_ne!(put_body(&app, &auth, &swapped).await, StatusCode::OK);
+            assert!(unsigned().await, "a swapped {field}");
+        }
+
         assert_eq!(put_master_keys(&app, &auth, account).await, StatusCode::OK);
         assert!(!unsigned().await, "the proof of the key lands");
     }
@@ -2846,6 +2902,61 @@ pub(super) mod handler_tests {
         assert_eq!(
             session.signing_pubkey.as_slice(),
             store_key().verifying_key().to_bytes().as_slice()
+        );
+    }
+
+    /// `SRV-411`, audit `W616`: a rotation makes the rotator the wrapper of
+    /// each row, and leaves the inviter of record. A reclaim of the address
+    /// of an invited account then tells the member who invited it.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_reclaim_after_a_rotation_tells_the_member_who_invited(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let squatter_email = "victim@example.com";
+        let _squatter = setup_named(&app, squatter_email, 5).await;
+        let _rotator = setup_named(&app, "rotator@example.com", 6).await;
+        invite(&app, &owner, &doc_id, squatter_email, "editor").await;
+        let owner_id = Id::<User>::parse_str(&doc_user_id(&state, "user@ambre.app").await).unwrap();
+        let squatter_id =
+            Id::<User>::parse_str(&doc_user_id(&state, squatter_email).await).unwrap();
+        let rotator_id =
+            Id::<User>::parse_str(&doc_user_id(&state, "rotator@example.com").await).unwrap();
+        let document = Id::<Document>::parse_str(&doc_id).unwrap();
+        // The statement a rotation runs for each row (`db::key_rotation`):
+        // the rotator becomes the wrapper of record.
+        sqlx::query(
+            "UPDATE document_members SET doc_key_enc = $3, invited_by = $4 \
+             WHERE document_id = $1 AND user_id = $2",
+        )
+        .bind(crate::db::id_to_uuid(document))
+        .bind(crate::db::id_to_uuid(squatter_id))
+        .bind(vec![1u8; 73])
+        .bind(crate::db::id_to_uuid(rotator_id))
+        .execute(&state.db)
+        .await
+        .unwrap();
+
+        let signed_in = crate::db::sign_in_from_oidc(
+            &state.db,
+            ambre_core::OidcProvider::Google,
+            &crate::oidc::provider_issuer(ambre_core::OidcProvider::Google, None).unwrap(),
+            &openidconnect::SubjectIdentifier::new("sub-victim".to_owned()),
+            &ambre_core::Email::from(squatter_email),
+            &ambre_core::Validated::<ambre_core::DisplayName>::parse("Victim").unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            signed_in.reclaims,
+            [crate::db::ReclaimNotice {
+                document,
+                inviter: owner_id,
+                member: squatter_id,
+            }],
+            "the inviter of record, never the rotator"
         );
     }
 
@@ -3114,8 +3225,9 @@ pub(super) mod handler_tests {
     }
 
     /// `SRV-232`: a public key of the wrong length is refused before any row
-    /// is written. So is it at the dev sign-in and the key registration, for
-    /// the signing key and for the exchange key.
+    /// is written. The dev sign-in and the registration refuse a short signing
+    /// key and a short exchange key. The registration refuses a short
+    /// post-quantum key too.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn a_public_key_of_the_wrong_length_is_refused_and_written_nowhere(pool: sqlx::PgPool) {
@@ -3143,7 +3255,12 @@ pub(super) mod handler_tests {
         assert_eq!(users().await, 0, "no account was created");
 
         let (auth, alice) = dev_sign_in(&app, "alice", DevSignInKeys::Derived).await;
-        for key in ["signing_pubkey", "exchange_pubkey"] {
+        for key in [
+            "signing_pubkey",
+            "exchange_pubkey",
+            "xwing_pubkey",
+            "mldsa_pubkey",
+        ] {
             let mut body = store_master_keys_body(alice);
             body[key] = serde_json::json!(short);
             assert_eq!(
@@ -4503,6 +4620,49 @@ pub(super) mod handler_tests {
         );
         let sealed = put(crate::s3::SEALED_CONTENT_TYPE).await.unwrap();
         assert!(sealed.status().is_success(), "upload: {}", sealed.status());
+    }
+
+    /// `SRV-414`, audit `W608`: one snapshot id is signed for one digest. A
+    /// second link of the id for other bytes is refused, and a link for the
+    /// same bytes is signed again.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state);
+        let owner = setup_and_get_auth(&app).await;
+        let doc = create_test_doc(&app, &owner).await;
+        let id = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/snapshot/upload-id"),
+            serde_json::json!({ "size_bytes": 64 }),
+        )
+        .await;
+        let minted = id["snapshot_id"].as_str().unwrap().to_owned();
+        let link = |digest: [u8; 32]| {
+            json_request(
+                "POST",
+                &format!("/api/documents/{doc}/snapshot/upload-url"),
+                &owner,
+                &serde_json::json!({
+                    "size_bytes": 64,
+                    "snapshot_id": minted,
+                    "sha256": hex::encode(digest),
+                }),
+            )
+        };
+        assert_eq!(status_and_code(&app, link([1; 32])).await.0, StatusCode::OK);
+        assert_eq!(
+            status_and_code(&app, link([2; 32])).await.0,
+            StatusCode::CONFLICT,
+            "other bytes under the same id"
+        );
+        assert_eq!(
+            status_and_code(&app, link([1; 32])).await.0,
+            StatusCode::OK,
+            "the same bytes again"
+        );
     }
 
     // `SRV-313`, audit `P40`: a snapshot link signs the SHA-256 digest of its

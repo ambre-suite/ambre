@@ -100,10 +100,27 @@ name = "argon2"
 wrappers = ["ambre-crypto"]
 
 # X25519 key agreement. `ambre-sync` needs it for the sharing handshake; the
-# relay does not (`ZK-004`).
+# relay does not (`ZK-004`). The belt, tests alone, offers the hybrid group of
+# the web front in its handshake probe (`SRV-402`), as `ml-kem` below.
 [[bans.deny]]
 name = "x25519-dalek"
-wrappers = ["ambre-crypto", "ambre-sync", "dimpl"]
+wrappers = ["ambre-crypto", "ambre-sync", "dimpl", "x-wing", "ambre-belt"]
+
+# The post-quantum keys of an account (`ZK-065`). The X-Wing KEM derives a
+# shared secret and ML-KEM is its lattice half, so the relay links neither
+# (`ZK-004`). ML-DSA-65 signs in the Sync worker alone, until a rule grants the
+# relay its verification.
+[[bans.deny]]
+name = "x-wing"
+wrappers = ["ambre-crypto"]
+
+[[bans.deny]]
+name = "ml-kem"
+wrappers = ["x-wing", "ambre-belt"]
+
+[[bans.deny]]
+name = "ml-dsa"
+wrappers = ["ambre-crypto"]
 
 # Ed25519. The one crypto operation the server is allowed: signature
 # verification, plus minting its own access tokens (`SRV-012`). The SFU verifies

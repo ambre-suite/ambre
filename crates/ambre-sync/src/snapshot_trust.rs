@@ -248,14 +248,15 @@ mod tests {
         }
     }
 
-    /// Members whose bindings a key no test authors signed.
+    /// Members whose bindings a key no test authors signed: the owner whose
+    /// chain each confirmer reaches (`AUTHOR-041`).
     fn members(keys: &[&SigningKey]) -> Confirmers {
         let binder = public(&key(99));
         Confirmers::granted(
             keys.iter()
                 .map(|k| (public(k), HashSet::from([binder])))
                 .collect::<HashMap<_, _>>(),
-            HashSet::new(),
+            HashSet::from([binder]),
         )
     }
 
@@ -411,7 +412,8 @@ mod tests {
                 (public(&guest), HashSet::from([public(&mallory)])),
                 (public(&alice), HashSet::from([public(&alice)])),
             ]),
-            HashSet::new(),
+            // Alice created the document, so every chain ends at her.
+            HashSet::from([public(&alice)]),
         );
         let bytes = blob(b"snapshot");
         let by_mallory = named(&mallory, 9);

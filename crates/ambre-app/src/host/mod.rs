@@ -99,6 +99,7 @@ use dom::is_other_editable;
 pub(crate) use dom::offset_of;
 pub(crate) use links::open_address;
 pub use view::{AppView, DocSwitcher};
+pub(crate) use web_embed::embed_account;
 
 // -- Tests (wasm tier) -------------------------------------------------------
 // Pure helpers only (base64 transport codec + the FPS sliding window). The crate

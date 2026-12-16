@@ -108,14 +108,19 @@ pub async fn move_to_batch(
     };
     let key = batch_key(&state.config.s3_env_prefix, document_id, *first, *last);
     let body = encode_batch(moved)?;
-    state
+    let put = state
         .s3
         .put_object()
         .bucket(state.s3_bucket.as_str())
         .key(&key)
         .body(body.into_body())
-        .send()
+        .send();
+    // The transaction holds a connection of the pool across the put. So the
+    // put takes the deadline of a delta, and a stalled store holds no pool
+    // (`SRV-413`, audit `W643`).
+    tokio::time::timeout(crate::s3::DELTA_PUT_TIMEOUT, put)
         .await
+        .map_err(|_| AppError::S3(crate::error::FaultText::bare("batch put timed out")))?
         // The key names the document, and the caller logs this error at warn,
         // so the text carries the store's cause alone (`ZK-030`, `SRV-298`).
         .map_err(|e| AppError::S3(crate::error::FaultText::of("batch put", e)))?;
