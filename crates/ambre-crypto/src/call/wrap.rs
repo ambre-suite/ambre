@@ -53,20 +53,22 @@ pub struct WrappedSenderKey {
 }
 
 impl WrappedSenderKey {
-    /// The bytes the relay forwards: the nonce, then the ciphertext.
+    /// The bytes the relay forwards: the version byte, the nonce, then the ciphertext.
     #[must_use]
     pub fn size(&self) -> ambre_core::Count<Octets> {
         ambre_core::Count::new(
-            (self.nonce.as_slice().len() as u64).saturating_add(self.ciphertext.len().get()),
+            (1 + self.nonce.as_slice().len() as u64).saturating_add(self.ciphertext.len().get()),
         )
     }
 }
 
 impl WrappedSenderKey {
-    /// The bytes the relay forwards: the nonce, then the ciphertext and its tag.
+    /// The bytes the relay forwards: the version byte, the nonce, then the ciphertext and its
+    /// tag.
     #[must_use]
     pub fn to_bytes(&self) -> Payload<SenderKeyWraps> {
         let mut bytes = Vec::with_capacity(WRAP_LEN);
+        bytes.push(CALL_FORMAT_VERSION);
         bytes.extend_from_slice(self.nonce.as_slice());
         bytes.extend_from_slice(self.ciphertext.as_bytes());
         Payload::new(bytes)
@@ -76,12 +78,17 @@ impl WrappedSenderKey {
     ///
     /// # Errors
     ///
-    /// [`CryptoError::InvalidKeyLength`] for bytes of another length.
+    /// [`CryptoError::InvalidKeyLength`] for bytes of another length, and
+    /// [`CryptoError::UnversionedWrap`] for a first byte no layout names.
     pub fn from_bytes(bytes: &Payload<SenderKeyWraps>) -> Result<Self, CryptoError> {
         let bytes: &[u8; WRAP_LEN] = bytes
             .as_bytes()
             .try_into()
             .map_err(|_| CryptoError::InvalidKeyLength)?;
+        let (&version, bytes) = bytes.split_first().ok_or(CryptoError::InvalidKeyLength)?;
+        if version != CALL_FORMAT_VERSION {
+            return Err(CryptoError::UnversionedWrap);
+        }
         let (nonce, ciphertext) = bytes
             .split_first_chunk::<24>()
             .ok_or(CryptoError::InvalidKeyLength)?;
