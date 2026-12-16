@@ -66,6 +66,11 @@ holds a certificate of the same internal authority as the page. Open the port in
 address, so a LAN stack takes `internal`. A store on port 443 of the page host is the page origin,
 and `setup.sh` refuses it.
 
+Give the address of the host as the domain too, and a phone opens `https://192.168.1.10` directly.
+A browser names no server when it opens an address, and the front still hands that hello to the
+page (`SRV-416`). Calls reach TURN on the same port: the client speaks plain TCP to it, which the
+front tells apart from TLS by its first bytes.
+
 ## Limits of an instance
 
 An instance stores all that its users upload, unless the operator caps it. Set
@@ -84,7 +89,7 @@ document first (`SRV-388`). An empty or absent value keeps every document.
 
 ```mermaid
 flowchart LR
-    B[Browser] -- "443/tcp, TLS with a server name" --> F[nginx front]
+    B[Browser] -- "443/tcp, TLS" --> F[nginx front]
     B -- "443/tcp, plain TURN" --> F
     B -- "3481/udp, media" --> S[SFU]
     F -- page --> C[Caddy]
@@ -99,7 +104,8 @@ flowchart LR
 ```
 
 * **One port 443 serves the page and TURN.** The front reads the first bytes of each connection. A
-  TLS hello that names a server goes to Caddy, and anything else goes to coturn. The front opens no
+  TLS hello goes to Caddy, whether it names a server or not, and anything else goes to coturn
+  (`SRV-416`). The front opens no
   TLS session, so Caddy holds the one certificate.
 * **The SFU runs on the network of the host.** It announces its own address as the one candidate
   of its media, so that address must be the public one (`CALL-141`). No load balancer stands in

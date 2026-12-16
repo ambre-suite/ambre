@@ -75,6 +75,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-395` | `INV` | The store site of an install MUST admit the origin of the page alone. | this spec section 3, the origin of the object store; `SRV-392` | ci-gate -- `scripts/store_origin.py lint` and `scripts/chart.py`, as `SRV-392` runs them, fail a store site that admits another origin, or none; ci-gate -- `scripts/store_origin.py served`, run by `just selfhost-up` and `just chart-test`, reads the admitted origin on an answer of the store and sends a preflight from the page. The `Served` tests of `scripts/test_store_origin.py` plant a refused preflight | none | verified |
 | `SRV-396` | `INV` | The TURN server of the compose stack MUST NOT grant a permission toward a private, loopback, reserved or IPv4-mapped peer. | README pillar "Security"; this spec section 3, TURN relays to the SFU alone; `ambre-spec-call-media.md`, `CALL-042` | ci-gate -- `scripts/host_reach.py lint`, run by `just host-reach` in the CI `lint` job, fails a coturn that relays over TCP, leaves out a range of `DENIED`, admits a peer other than the public address, or runs a release before 4.13.0; ci-gate -- `scripts/host_reach.py probe`, run by `just selfhost-up` in the CI `selfhost` job, allocates a relay on the running coturn and finds each peer of `PROBED` refused and the media address of the SFU granted. The `Coturn` and `Probe` tests of `scripts/test_host_reach.py` plant each fault | none | verified |
 | `SRV-397` | `INV` | The web server of an install MUST NOT keep the admin interface of Caddy. | README pillar "Security"; this spec section 3, no web server keeps the admin interface of Caddy | ci-gate -- `scripts/host_reach.py lint`, run by `just host-reach` in the CI `lint` job, fails a compose Caddyfile or a chart web server whose global options lack `admin off`. The `Admin` tests of `scripts/test_host_reach.py` plant the line in a site and leave out the global options | none | verified |
+| `SRV-416` | `INV` | The TLS front of the compose stack MUST hand each TLS hello to the web server, one that names no server included, and every other connection to TURN. | this spec section 3, one address serves the page and TURN; `ambre-spec-call-media.md`, `CALL-042` | ci-gate -- `scripts/host_reach.py lint`, run by `just host-reach` in the CI `lint` job, fails a front whose map keys on anything but `$ssl_preread_protocol` or swaps its two listeners, and a compose Caddyfile whose global options name no `default_sni`; ci-gate -- `scripts/host_reach.py front`, run by `just selfhost-up` in the CI `selfhost` job, completes a TLS handshake that names no server through port 443 of the running stack. The `Front` and `FrontProbe` tests of `scripts/test_host_reach.py` plant each fault; `ambre_belt::murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_through_turn_on_443` -- plain TURN still reaches coturn through the front | none | verified |
 | `SRV-398` | `INV` | The web server of the compose stack MUST NOT serve a tree of client files that the link-key service has not patched in full. | this spec section 3, the link key of an install; `SRV-369` | ci-gate -- `scripts/link_key.py lint`, run by `just link-key` in the CI `lint` job, fails a `web-files` service that copies over the served tree, a `link-key` service that patches in place, and a Caddyfile that serves another tree than `live`; ci-gate -- the `Publish` tests of `scripts/test_link_key.py` find `live` on the patched copy after a publish, on the older tree after a refused key, and no tree left beside it | none | verified |
 | `SRV-399` | `INV` | The web server of the chart MUST read a PROXY header from the load balancers that `web.proxyProtocol.allow` names alone. | this spec section 3; `SRV-285`; `SRV-361` | ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, renders the chart behind `PROXY_BLOCKS` and finds the listener on those blocks alone, finds no listener in the three renders that name none, and fails each render of `PROXY_REFUSALS` that succeeds. The `ProxyTest` tests of `scripts/test_chart.py` plant each fault | none | verified |
 | `SRV-400` | `INV` | An install MUST NOT pass a secret on the command line of a process. | README pillar "Security"; this spec section 3 | ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, fails a container of a render whose command or arguments name a secret the kubelet expands, and a service of the compose file whose command or entrypoint names a secret that compose writes in. The `SecretArgvTest` tests of `scripts/test_chart.py` plant each one | none | verified |
@@ -274,7 +275,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 177 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 178 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -732,9 +733,13 @@ import on the node fails on a missing blob. So `pull` saves each image for the o
 release, and kind imports that archive (`SRV-376`).
 
 **One address serves the page and TURN.** A host with one address has one port 443, and TURN over
-TCP needs that port on networks that open nothing else (`CALL-042`). The compose file puts one TLS
-front before both, and the front routes each connection by its server name. A second address for
-TURN is rare on a self-hosted server.
+TCP needs that port on networks that open nothing else (`CALL-042`). A second address for TURN is
+rare on a self-hosted server. The compose file therefore puts one TLS front before both.
+
+The front routes each connection by its first bytes: a TLS hello goes to the page, and anything
+else to TURN (`SRV-416`). The server name cannot route, since a browser that opens
+`https://<address>` on a LAN names none. The web server answers that hello with the certificate of
+the page. No client speaks TURN over TLS, so coturn holds no certificate.
 
 **TURN relays to the SFU alone** (`SRV-396`). coturn runs on the network of the host. A peer of
 the caller's choice then reaches the relay off its proxy, the stores and the metadata service of a

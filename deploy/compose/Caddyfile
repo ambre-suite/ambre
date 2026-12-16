@@ -17,6 +17,9 @@
 	https_port 8443
 	# The front owns port 443, so the redirect below names no port.
 	auto_https disable_redirects
+	# A browser that opens `https://<address>` names no server, and gets the
+	# certificate of the page (`SRV-416`).
+	default_sni {$AMBRE_DOMAIN}
 	servers 127.0.0.1:8443 {
 		listener_wrappers {
 			proxy_protocol {
