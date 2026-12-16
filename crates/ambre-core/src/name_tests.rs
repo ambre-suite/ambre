@@ -127,3 +127,35 @@ fn a_name_travels_as_its_bare_text() {
         postcard::to_allocvec("Ada").unwrap()
     );
 }
+
+/// `SRV-416`: a display name with a hidden character is refused, so no
+/// member passes for another or for a message. A line break, a mark of
+/// writing direction and a character of no width each count. A name in
+/// another script stays (audit `W473`).
+#[test]
+fn a_display_name_with_a_hidden_character_is_refused() {
+    for hidden in [
+        "Alice\nApproved by the owner",
+        "Ali\u{202E}ec",
+        "Ali\u{200B}ce",
+        "Alice\u{2066}",
+        "\u{FEFF}Alice",
+        "Al\tice",
+    ] {
+        assert!(
+            Validated::<DisplayName>::parse(hidden).is_err(),
+            "{hidden:?} passed"
+        );
+    }
+    for shown in [
+        "Alice",
+        "Zo\u{eb} M\u{fc}ller",
+        "\u{5D3}\u{5E0}\u{5D4}",
+        "\u{674e}\u{96f7}",
+    ] {
+        assert!(
+            Validated::<DisplayName>::parse(shown).is_ok(),
+            "{shown:?} refused"
+        );
+    }
+}
