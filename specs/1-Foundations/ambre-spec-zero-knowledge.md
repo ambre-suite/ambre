@@ -41,6 +41,7 @@ that component's prefix instead.
 | `ZK-036` | `INV` | A refusal under the strength floor MUST carry the weakness that dominated the estimate as its only content. | this spec section 2, the strength floor; `ZK-035` | type-level -- `ambre_bus::AuthFailure::WeakPassphrase` holds an `ambre_core::PassphraseWeakness`, a fieldless enum, so no figure of the estimate is representable; `ambre_crypto::strength::tests::a_known_weak_password_is_refused_with_its_weakness`; `::a_tie_between_two_chains_keeps_the_chain_found_first`; `ambre_sync::integration::a_setup_under_the_strength_floor_is_refused_before_any_key_exists` -- the weakness is the one event the worker sends; `ambre_sync::auth::set_up_keys_tests::a_weak_setup_passphrase_draws_its_weakness_alone` -- the same on the setup of a signed-in account | none | verified |
 | `ZK-042` | `INV` | A passphrase change or an account recovery MUST refuse a new passphrase whose strength estimate falls under the floor of `ZK-035`. | this spec section 2, the strength floor; `ZK-035`; `ZK-036` | `ambre_sync::integration::a_passphrase_change_under_the_strength_floor_is_refused`; `::a_recovery_under_the_strength_floor_is_refused` -- the weakness is the one event the worker sends, and no frame leaves; `::a_change_or_a_recovery_above_the_strength_floor_draws_no_refusal` -- a strong passphrase passes the floor | none | verified |
 | `ZK-043` | `INV` | The recovery words MUST spell the Master Seed as 24 BIP39 English words with their checksum, and a recovery MUST refuse a phrase with an unknown word or a bad checksum before it derives any key. | README pillar "Zero-Knowledge"; this spec section 2, the recovery words | `ambre_crypto::keys::seed::tests::the_recovery_words_match_the_bip39_vectors` -- the official 24-word vectors, both ways; `::any_seed_round_trips_through_its_recovery_words`; `::the_word_list_is_the_bip39_english_list` -- the SHA-256 digest of the list is pinned; `::a_mistyped_recovery_word_is_refused`; `::a_recovery_phrase_with_a_bad_checksum_is_refused`; `::a_recovery_phrase_of_the_wrong_length_is_refused`; `ambre_sync::integration::a_recovery_with_a_mistyped_word_or_a_bad_checksum_is_refused` -- the refusal is the one event the worker sends, and no frame leaves | none | verified |
+| `ZK-062` | `INV` | A passphrase the client offers MUST be six words of the BIP39 English list that the Sync worker draws from the random source of the device, and that the strength floor of `ZK-035` admits. | this spec section 2, the offered passphrase; `ZK-035`; `ZK-043` | type-level -- `ambre_bus::RestCommand::OfferPassphrase` carries no field, and `ambre_crypto::offer::offer` answers it in the worker, from the CSPRNG of `getrandom`; `ambre_crypto::offer::tests::an_offer_is_six_list_words_that_the_floor_admits` -- 200 draws, each word on the list and each phrase admitted by `ChosenPassphrase::check`; `::a_draw_under_the_floor_is_drawn_again` -- a phrase of one word said six times is drawn again; `::eleven_bits_name_each_word_of_the_list_alike` -- each of the 2 048 indexes names its word, and the five high bits of a pair change none; `ambre_sync::integration::an_offer_is_drawn_in_the_worker_before_any_session_and_sends_no_frame` -- two offers differ, and no frame leaves | none | verified |
 | `ZK-047` | `INV` | A sealed Master Seed MUST carry the version of its Argon2id cost, and its seal MUST bind that version, its salt and the signing key of its account as additional data. A seed sealed without the version MUST NOT open. | this spec section 2, the sealed seed | `ambre_crypto::tests::a_stored_seed_opens_under_its_user_key_its_salt_and_its_account_alone` -- another salt or another account beside the same blob does not open, and a seed with no account is refused; `ambre_crypto::tests::a_sealed_seed_whose_version_byte_moves_does_not_open` -- a changed or stripped version byte does not open; `ambre_crypto::tests::a_seed_sealed_before_the_version_byte_is_refused` -- the unversioned layout under the right key is refused at its length, and behind an unknown byte before the AEAD; `ambre_crypto::tests::a_wrap_has_a_length_the_wire_reads` -- the one layout is the one length the wire reads | none | verified |
 | `ZK-013` | `INV` | The relay MUST see no field of an ephemeral beyond `document_id`, `pub_key`, `key_id`, `counter`, the log head and the log entry. | `ambre-spec-broadcast.md`, `SRV-050`; `ambre-spec-membership.md`, `SYNC-262` | `ambre_protocol::tests::the_relay_reads_only_the_listed_fields` -- the ephemeral public data destructures to exactly these six fields | none | verified |
 | `ZK-014` | `INV` | A presigned S3 URL MUST expire within 15 minutes. | `ambre-spec-object-store.md`, `SRV-052` | `ambre_server::s3::tests::a_presigned_url_never_outlives_fifteen_minutes` -- a configured lifetime of one day signs both URLs for 900 s | none | verified |
@@ -85,7 +86,7 @@ that component's prefix instead.
   `ambre-crypto/benches`, which no CI job runs.
 * **Boundary.** this document **is** the boundary. Every other document either refines one of these
   rows on its own side, or answers `none` and says why.
-* **Verification.** 59 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
+* **Verification.** 60 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
   document owns no gesture, so it declares no operation table, and each rule binds the boundary at
   every instant.
 
@@ -327,6 +328,7 @@ The relay takes `ed25519-dalek` directly, for signatures alone (`SRV-012`). Ever
     typed method:
     `MasterSeed::recovery_words`, `MasterSeed::from_recovery_words`, `MasterSeed::open_from_storage`,
     `Credential<AccessToken>::present_bearer`, `Confidential<RecoveryWords>::present_words`,
+    `Confidential<Passphrase>::present_offer`,
     `Confidential<Plaintext>::with_plaintext`,
     `Confidential<Plaintext>::into_plaintext`, `seal_row` and `seal_file`. A sink that lends the text to one
     foreign call is named in the file of that call alone (`ARCH-049`). Only the Secret module names
@@ -405,6 +407,19 @@ sits in `ambre-crypto`, and a BIP39 crate would bring its PBKDF2 step and its ot
 matches a word without regard to ASCII case. It refuses a phrase of another length, an unknown word
 and a bad checksum. Each refusal comes before the seed leaves `ambre-crypto`, so a refused phrase
 derives no key.
+
+**The offered passphrase.** The setup, the passphrase change and the recovery each offer a
+passphrase, which the person may take or type over (`ambre-spec-launcher.md`, `CHROME-594`). The
+Sync worker draws it, so the UI thread holds no word list and no draw (`ZK-062`):
+
+* six words of the BIP39 English list above, each from 11 bits of the random source of the device;
+* 2 048 words are 2^11, so an index takes 11 bits of 16 and no word is likelier than another;
+* six words give 66 bits, against the 48 bits of the floor;
+* the worker draws again until the estimator admits the phrase: six words of three letters read
+  under the floor. A redraw is rare, so it takes less than 1 bit of the 66.
+
+The estimator rates a guess order learnt from human choices, and a drawn phrase owes nothing to
+that order. The offer leaves the worker in a wrapper that wipes it, as a typed passphrase does.
 
 **The sealed seed.** The relay stores the seed sealed under the passphrase key, beside its salt
 (`ZK-047`):

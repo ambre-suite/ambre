@@ -604,18 +604,22 @@ async fn the_three_pages_lay_out_one_creation_bar_at_one_place() {
 
 /// What the shell stylesheet shows of a context menu in a frame of one
 /// width. It holds the width, whether the chord, the head and the scrim
-/// show, and the top edge of the scrim.
+/// show, and the top edge of the scrim. It also holds the height of the
+/// row and the size of its chord.
 struct MenuLook {
     width: i32,
+    row: f64,
+    chord_size: String,
     chord: bool,
     head: bool,
     scrim: bool,
     scrim_top: Option<f64>,
 }
 
-/// Open a context menu of one chorded row in a frame of `width` pixels.
-/// A title and a count head it. Read what shows of it.
-async fn menu_look_at(width: u32) -> MenuLook {
+/// Open a context menu of one chorded row in a frame of `width` pixels,
+/// under the theme and the shell stylesheet, in `theme`. A title and a
+/// count head it. Read what shows of it.
+async fn menu_look_at(width: u32, theme: &str) -> MenuLook {
     const CHORDS: &[ambre_chrome::commands::KeyBinding] =
         &[ambre_chrome::commands::KeyBinding::primary(
             ambre_chrome::commands::KeyChar::C,
@@ -630,8 +634,13 @@ async fn menu_look_at(width: u32) -> MenuLook {
     document().body().unwrap().append_child(&frame).unwrap();
     let inner = frame.content_document().unwrap();
     let sheet = inner.create_element("style").unwrap();
-    sheet.set_text_content(Some(STYLES));
+    sheet.set_text_content(Some(&format!("{TOKENS}\n{STYLES}")));
     inner.head().unwrap().append_child(&sheet).unwrap();
+    inner
+        .document_element()
+        .unwrap()
+        .set_attribute("data-theme", theme)
+        .unwrap();
 
     let pos = RwSignal::new(Some(css_point(20.0, 20.0)));
     let copy = Command {
@@ -673,8 +682,25 @@ async fn menu_look_at(width: u32) -> MenuLook {
         .expect("the menu is on screen")
         .dyn_into()
         .unwrap();
+    let view = frame.content_window().unwrap();
+    let chord = inner
+        .query_selector(".ambre-ctx-kbd .ambre-kbd")
+        .unwrap()
+        .expect("the chord");
     let look = MenuLook {
         width: menu.offset_width(),
+        row: inner
+            .query_selector(".ambre-ctx-item")
+            .unwrap()
+            .expect("the row")
+            .get_bounding_client_rect()
+            .height(),
+        chord_size: view
+            .get_computed_style(&chord)
+            .unwrap()
+            .unwrap()
+            .get_property_value("font-size")
+            .unwrap(),
         chord: shown(".ambre-ctx-kbd"),
         head: shown(".ambre-ctx-sheet-head"),
         scrim: shown(".ambre-ctx-scrim"),
@@ -697,11 +723,11 @@ async fn menu_look_at(width: u32) -> MenuLook {
 /// scrim starts under the header, which it leaves bare (`CHROME-377`).
 #[wasm_bindgen_test]
 async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone() {
-    let desk = menu_look_at(1280).await;
+    let desk = menu_look_at(1280, "light").await;
     assert!(desk.width >= 252, "the desktop menu is {} px", desk.width);
     assert!(desk.chord, "a desktop row shows its chord");
     assert!(!desk.head && !desk.scrim, "a desktop menu floats");
-    let phone = menu_look_at(360).await;
+    let phone = menu_look_at(360, "light").await;
     assert!(!phone.chord, "a phone row shows no chord");
     assert!(phone.head, "the phone sheet shows its head");
     assert!(phone.scrim, "the phone sheet lies over a scrim");
@@ -710,6 +736,23 @@ async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_ph
         Some(48.0),
         "the scrim leaves the header bare"
     );
+}
+
+/// On a desktop a chorded row of the context menu is 32 px tall
+/// (`CHROME-598`). Its chord is set at 12 px (`CHROME-603`). Both themes
+/// hold it.
+#[wasm_bindgen_test]
+async fn a_desktop_row_of_the_context_menu_is_32_px_tall() {
+    for theme in ["light", "dark"] {
+        let look = menu_look_at(1280, theme).await;
+        assert!(look.chord, "{theme}: the row shows its chord");
+        assert!(
+            (look.row - 32.0).abs() <= 1.0,
+            "{theme}: the row is {} px tall",
+            look.row
+        );
+        assert_eq!(look.chord_size, "12px", "{theme}");
+    }
 }
 
 /// The computed value of each `(selector, property)` of `asked` in `markup`,

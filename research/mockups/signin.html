@@ -217,6 +217,7 @@ textarea.bad{border-color:var(--danger)}
         <button data-v="offline">Relay unreachable</button>
         <button data-v="setup">First passphrase</button>
         <button data-v="setup-weak">Weak passphrase</button>
+        <button data-v="setup-offer">Suggested words</button>
         <button data-v="words">Recovery words</button>
         <button data-v="words-check">Check two words</button>
         <button data-v="words-bad">Check refused</button>
@@ -292,7 +293,7 @@ const MSG={
 
 /* ---------- state, from the address first ---------- */
 const S={state:"signin",dev:"desktop",theme:"auto",prov:"google",reveal:false};
-const ALLOWED={state:["boot","signin","leaving","returning","refused","expired","offline","setup","setup-weak","words","words-check","words-bad","unlock","unlock-busy","unlock-wrong","recover","recover-bad"],dev:["desktop","phone"],theme:["auto","light","dark"],prov:["google","org","dev"]};
+const ALLOWED={state:["boot","signin","leaving","returning","refused","expired","offline","setup","setup-weak","setup-offer","words","words-check","words-bad","unlock","unlock-busy","unlock-wrong","recover","recover-bad"],dev:["desktop","phone"],theme:["auto","light","dark"],prov:["google","org","dev"]};
 try{const u=new URLSearchParams(location.search);for(const k of Object.keys(ALLOWED)){const v=u.get(k);if(v&&ALLOWED[k].includes(v))S[k]=v;}}catch(e){}
 function enter(){S.reveal=false;}
 
@@ -308,14 +309,17 @@ function step(n){
     <span><b>Step ${n} of 2.</b> ${n===1?"Next: your recovery words.":"Last step."}</span></div>`;
 }
 /* a passphrase field: a visible label, the show control, and the Caps Lock line when it holds */
-function field(id,label,{auto="current-password",val="",bad=false,caps=false,ro=false}={}){
-  const shown=S.reveal&&!ro;
+function field(id,label,{auto="current-password",val="",bad=false,caps=false,ro=false,show=false}={}){
+  const shown=(S.reveal||show)&&!ro;
   return `<div class="fld"><label for="${id}">${label}</label>
     <div class="inp${bad?" bad":""}"><input id="${id}" type="${shown?"text":"password"}" autocomplete="${auto}" aria-describedby="gate-alert" ${bad?'aria-invalid="true"':""} ${ro?"readonly":""} value="${esc(val)}" spellcheck="false" autocapitalize="off">
       <button class="eye" data-act="reveal" aria-pressed="${shown}" aria-label="${shown?"Hide":"Show"} the passphrase"${ro?" disabled":""}>${ic(shown?"eyeoff":"eye")}</button></div>
     ${caps?`<p class="caps">${ic("up")}Caps Lock is on.</p>`:""}</div>`;
 }
 const alertLine=t=>`<p class="alert" id="gate-alert" role="alert">${t?ic("alert")+`<span>${t}</span>`:""}</p>`;
+/* the offer: the Sync worker draws six words, which fill both fields and show */
+const OFFER="bundle orbit timber velvet humble crane";
+const offerLink=()=>`<button class="link" style="justify-self:start" data-go="setup-offer">Suggest six words</button>`;
 const zk=()=>`<div class="zk">${ic("lock")}<span>Your documents are encrypted on your devices. The server stores them and can read none of them, and it never receives your passphrase.</span></div>`;
 
 /* ---------- the faces ---------- */
@@ -363,12 +367,13 @@ function offlineFace(){
     <p class="hint">Check the connection of this device. Nothing you wrote is lost: it waits on the device.</p></div>`;
 }
 function setupFace(){
-  const weak=S.state==="setup-weak";
+  const weak=S.state==="setup-weak", off=S.state==="setup-offer";
   return `<div class="face">${brand()}${who()}${step(1)}
     <h1>Choose your passphrase</h1>
     <p class="lede">It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in.</p>
-    ${field("pp1","Passphrase",{auto:"new-password",val:weak?"password123":"",bad:weak})}
-    ${field("pp2","Passphrase again",{auto:"new-password",val:weak?"password123":""})}
+    ${field("pp1","Passphrase",{auto:"new-password",val:weak?"password123":off?OFFER:"",bad:weak,show:off})}
+    ${field("pp2","Passphrase again",{auto:"new-password",val:weak?"password123":off?OFFER:"",show:off})}
+    ${offerLink()}
     <p class="hint">Four or more random words resist a guess. Ambre checks the strength on this device when you continue.</p>
     ${alertLine(weak?MSG.weak:"")}
     <button class="btn primary wide">Continue</button></div>`;
@@ -394,6 +399,7 @@ function recoverFace(){
       <div class="marked">${bad?`<div class="hl" aria-hidden="true">${typed.replace("harbour","<mark>harbour</mark>")}</div>`:""}<textarea id="rw" class="${bad?"bad":""}" aria-describedby="gate-alert" ${bad?'aria-invalid="true"':""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="24 words, separated by spaces">${bad?typed:""}</textarea></div></div>
     ${field("np1","New passphrase",{auto:"new-password"})}
     ${field("np2","New passphrase again",{auto:"new-password"})}
+    ${offerLink().replace(' data-go="setup-offer"',"")}
     ${alertLine(bad?MSG.word:"")}
     <div class="actions"><button class="btn" data-go="unlock">Cancel</button><button class="btn primary">Recover the account</button></div></div>`;
 }
@@ -420,7 +426,7 @@ function face(){
     case "boot":return bootFace();
     case "returning":return returningFace();
     case "offline":return offlineFace();
-    case "setup":case "setup-weak":return setupFace();
+    case "setup":case "setup-weak":case "setup-offer":return setupFace();
     case "unlock":case "unlock-busy":case "unlock-wrong":return unlockFace();
     case "recover":case "recover-bad":return recoverFace();
     default:return signinFace();
@@ -464,6 +470,7 @@ const NOTES={
   expired:"<b>Session ended.</b> The device kept a session, and the relay refused its renewal at boot: the session was signed out on another device or ran past its life (<code>SRV-326</code>). The kept record is erased, and the panel says so, in grey: it is information, not a fault of the person.",
   offline:"<b>Relay unreachable.</b> The renewal at boot failed for another reason than a refusal: the network or the relay is down. The device keeps its session and tries again after a delay (<code>SRV-331</code>). The screen says so, counts down to the next try and offers Try now. It offers no sign-in button: the session is not lost, and a new sign-in needs the same relay.",
   setup:"<b>First passphrase.</b> The first sign-in of an account ends here. The account comes from the provider, which named the person, so the face shows that name and that address, and asks for neither (<code>CHROME-144</code>). The address sits in a read-only field marked as the user name, beside a passphrase field marked as a new password, so a password manager files the passphrase under this account. The field sends nothing: the setup carries the passphrase alone. Not you? Sign out is the way out of a wrong account (<code>CHROME-142</code>). The step line says that a second step follows, so the recovery words do not come as a surprise. Each field has a visible label and a Show control, which reveals the text in the field and copies it nowhere. The field is read once, at Continue (<code>CHROME-100</code>): no strength meter runs as the person types, because the estimator lives in the Sync worker.",
+  "setup-offer":"<b>Suggested words.</b> Suggest six words asks the Sync worker for a passphrase (<code>CHROME-594</code>). The worker draws six words of the BIP39 English list from the random source of the device, and draws again until the strength floor admits them (<code>ZK-062</code>). The page holds no list and draws nothing. The words fill both fields and show, so the person reads them before Continue: nobody can reset a passphrase. Typing over them still works, and another press draws again. The offer is one press away, never in the fields from the start: a passphrase the person never read would pass one Enter. The recovery form and the passphrase change carry the same link under their two new fields.",
   "setup-weak":"<b>Weak passphrase.</b> The Sync worker refused the passphrase under the strength floor, and its words name the reason and the way out (<code>ZK-036</code>, <code>CHROME-131</code>). The line sits under the fields, in the danger colour, and each field names it as its description, so a screen reader reads it from the field too. Both fields are empty again and the focus returns to the first one.",
   words:"<b>Recovery words.</b> Step 2 of 2. The words show once, in the shared modal over the list of the new account (<code>CHROME-099</code>, <code>CHROME-137</code>). Each word carries its number, because the order is part of the secret. Print prints the words alone: paper is offline. No Copy and no Download: a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Continue leads to a check of two words; Escape and the backdrop close nothing.",
   "words-check":"<b>Check two words.</b> The face asks for two places drawn at random among the 24, here 7 and 19, and hides the list, so the person reads them from the copy they made. Done checks both at the press, on the device, against the words the face holds: no field is read before its submission. Only a match closes the modal (<code>CHROME-137</code>). Back to the words shows the list again. The check replaces the tick, which proved nothing.",

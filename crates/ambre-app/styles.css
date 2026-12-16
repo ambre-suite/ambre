@@ -183,13 +183,17 @@ body {
     background: var(--surface-2);
 }
 
+/* The wordmark takes the 14 px of the header, in a button 32 px tall
+   (`CHROME-599`, `CHROME-602`). */
 .ambre-brand .ambre-header-menu-button {
     gap: var(--space-3);
-    padding: calc(var(--space-2) + 1px) var(--space-4);
+    padding: var(--space-3) var(--space-4);
 }
 
+/* The avatar sits 6 px inside its button on each side, so Share keeps
+   14 px from the avatar (`CHROME-600`). */
 .ambre-account-menu .ambre-header-menu-button {
-    padding: 0;
+    padding: 0 var(--space-3);
     border-radius: var(--radius-full);
 }
 
@@ -461,10 +465,9 @@ body {
         top: calc(-1 * var(--space-3));
     }
 
-    /* Each format of Export holds on one line, as the mockup draws it. */
-    .ambre-export-menu {
-        width: max-content;
-        max-width: 420px;
+    /* Export is 300 px wide, and a longer format wraps (`CHROME-597`). */
+    .ambre-submenu.ambre-export-menu {
+        min-width: 300px;
     }
 }
 
@@ -5057,6 +5060,25 @@ body {
         max-height: none;
     }
 
+    /* A held sheet heads its title and its count on one line, as the quick
+       sheet does. */
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-heading {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+    }
+
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-title {
+        flex: none;
+        font-size: var(--font-body);
+        font-weight: 700;
+    }
+
+    .ambre-ctx-panel[data-sheet] .ambre-ctx-subtitle {
+        min-width: 0;
+        font-size: var(--font-small);
+    }
+
     /* The close button of a held sheet takes the place of the collapse
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
@@ -5152,6 +5174,14 @@ body {
         color: var(--text-faint);
         font-size: var(--font-small);
         white-space: nowrap;
+    }
+
+    /* The mode chip opens the pinch chip, slimmer than in the status bar
+       and pulled into the padding of the pinch chip, as the mockup draws. */
+    .ambre-pinch .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+        height: auto;
+        padding: 1px var(--space-4);
+        margin-left: calc(-1 * var(--space-3));
     }
 
     /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
@@ -5479,14 +5509,15 @@ body {
     gap: var(--space-7);
 }
 
-/* The mode chip of Prose (PROSE-UI-329): a pill of the band that reads
-   Editing or Suggesting, in the accent while suggesting. */
+/* The mode chip of Prose (PROSE-UI-329): a pill that reads Editing or
+   Suggesting, in the accent while suggesting. The status bar holds it on a
+   desktop and the pinch chip on a phone, so no rule names the bar. */
 .ambre-statusbar .statusbar-mode {
     display: flex;
     align-items: center;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -5500,12 +5531,12 @@ body {
     white-space: nowrap;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
     width: var(--icon-sm);
     height: var(--icon-sm);
 }
 
-.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
+.statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
@@ -5734,6 +5765,8 @@ body {
     max-height: 430px;
     overflow: auto;
     padding: var(--space-3);
+    /* A step of the ladder is 35 px tall (`CHROME-601`). */
+    line-height: 1.45;
     list-style: none;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -5755,7 +5788,7 @@ body {
     font-size: var(--font-ui);
     font-variant-numeric: tabular-nums;
     text-align: left;
-    padding: calc(var(--space-3) + 1px) calc(var(--space-4) + 1px);
+    padding: var(--space-4) var(--space-5);
     border-radius: calc(var(--radius) + 1px);
 }
 
@@ -6256,6 +6289,9 @@ body {
     font-family: var(--font-sans);
     font-size: var(--font-ui);
     font-weight: 400;
+    /* With the 12 px cap of a chord, a desktop row is 32 px tall
+       (`CHROME-598`, `CHROME-603`). */
+    line-height: 1.45;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -6346,7 +6382,9 @@ body {
 }
 
 .ambre-ctx-kbd .ambre-kbd {
-    font: var(--font-xs) ui-monospace, monospace;
+    font-family: ui-monospace, monospace;
+    font-size: var(--font-small);
+    line-height: inherit;
     color: var(--text-faint);
     background: var(--surface);
     border: 1px solid var(--border-strong);
@@ -6591,8 +6629,10 @@ body {
         display: inline;
     }
 
+    /* The cap is a box of its own, so its borders count in the height of
+       the row (`CHROME-598`). */
     .ambre-ctx-kbd {
-        display: inline;
+        display: flex;
     }
 
     .ambre-command-search {
@@ -8132,7 +8172,9 @@ body {
     color: var(--text-dim);
 }
 
-.ambre-brand {
+/* The brand above a screen before the home. The Ambre menu is a brand too,
+   and its rows and wordmark keep the type of the header (`CHROME-596`). */
+.ambre-brand:not(.ambre-header-menu) {
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -8634,6 +8676,8 @@ body {
     border: 1px solid var(--border);
     border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface-2);
+    /* A flex item is no list item, so the list counts its words itself. */
+    counter-reset: word;
 }
 
 .ambre-recovery-words li {
@@ -8641,10 +8685,11 @@ body {
     gap: var(--space-4);
     align-items: baseline;
     font: 500 var(--font-body)/1.7 ui-monospace, monospace;
+    counter-increment: word;
 }
 
 .ambre-recovery-words li::before {
-    content: counter(list-item);
+    content: counter(word);
     width: 2ch;
     text-align: right;
     color: var(--text-dim);
@@ -8785,11 +8830,16 @@ body {
         padding: var(--space-6);
     }
 
+    /* Centred by the translate of `.ambre-dialog`: an auto margin would
+       shift it, and a short window scrolls it inside its own box
+       (`CHROME-596`). */
     .ambre-dialog.ambre-words-dialog {
         width: 600px;
         max-width: calc(100vw - 32px);
         min-height: 0;
-        margin: auto;
+        max-height: calc(100dvh - 40px);
+        overflow: auto;
+        margin: 0;
         padding: var(--space-12) var(--space-14);
         border-radius: calc(var(--radius-lg) + var(--space-1));
     }

@@ -314,6 +314,11 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "content-cut" => icondata::LuScissors,
         "content-copy" => icondata::LuCopy,
         "content-paste" => icondata::LuClipboard,
+        "file-import-outline" => icondata::LuArrowUpFromLine,
+        "file-export-outline" => icondata::LuArrowDownToLine,
+        "content-save" => icondata::LuSave,
+        "undo" => icondata::LuUndo2,
+        "redo" => icondata::LuRedo2,
         _ => return None,
     })
 }

@@ -1298,6 +1298,11 @@ impl HeaderFrame {
         self.el(selector).get_bounding_client_rect().height()
     }
 
+    /// The rendered box of the first element `selector` names.
+    fn rect(&self, selector: &str) -> web_sys::DomRect {
+        self.el(selector).get_bounding_client_rect()
+    }
+
     fn shown(&self, selector: &str) -> bool {
         self.inner
             .query_selector(selector)
@@ -1312,6 +1317,11 @@ impl HeaderFrame {
             })
     }
 }
+
+/// The reset the page `index.html` sets before the shell stylesheet: each
+/// box counts its padding and its border in its width.
+const PAGE_RESET: &str =
+    "*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }";
 
 /// Mount the header of a Prose page in a shell frame of `width` pixels,
 /// under the theme and the shell stylesheet. The open document is named
@@ -1335,7 +1345,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
     let inner = frame.content_document().expect("the frame's page");
     let sheet = inner.create_element("style").expect("a sheet");
     sheet.set_text_content(Some(&format!(
-        "{}\n{}",
+        "{PAGE_RESET}\n{}\n{}",
         ambre_canvas::theme::THEME_CSS,
         include_str!("../../../styles.css")
     )));
@@ -1438,6 +1448,40 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
 async fn the_desktop_header_takes_the_measures_of_the_mockup() {
     let h = mount_header(1280, Some("Plan")).await;
     assert_eq!(h.height(".ambre-header"), 48.0);
+    // The word Ambre takes the type of the header, in a button 32 px tall
+    // (`CHROME-599`, `CHROME-602`). The name follows the button by 10 px,
+    // Share keeps 14 px from the avatar, and the avatar 16 px from the
+    // edge (`CHROME-600`).
+    let root = h.inner.document_element().expect("a root");
+    for theme in ["light", "dark"] {
+        root.set_attribute("data-theme", theme).expect("a theme");
+        let brand = ".ambre-brand .ambre-header-menu-button";
+        assert_eq!(h.css(".ambre-brand-name", "font-size"), "14px", "{theme}");
+        assert_eq!(h.css(".ambre-brand-name", "font-weight"), "700", "{theme}");
+        let button = h.rect(brand);
+        assert!(
+            (button.height() - 32.0).abs() <= 1.0,
+            "{theme}: the button is {} px tall",
+            button.height()
+        );
+        let to_name = h.rect(".ambre-doc-name").left() - button.right();
+        assert!(
+            (to_name - 10.0).abs() <= 1.0,
+            "{theme}: the name starts {to_name} px after the button"
+        );
+        let avatar = h.rect(".ambre-account-menu .ambre-avatar");
+        let to_avatar = avatar.left() - h.rect(".ambre-primary-button").right();
+        assert!(
+            (to_avatar - 14.0).abs() <= 1.0,
+            "{theme}: Share is {to_avatar} px from the avatar"
+        );
+        let to_edge = h.rect(".ambre-header").right() - avatar.right();
+        assert!(
+            (to_edge - 16.0).abs() <= 1.0,
+            "{theme}: the avatar is {to_edge} px from the edge"
+        );
+    }
+    root.remove_attribute("data-theme").expect("no theme");
     assert!(
         h.css(".ambre-mark", "background-image")
             .starts_with("linear-gradient"),
@@ -1777,6 +1821,161 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
     let home = shown(".ambre-menu-home");
     frame.remove();
     (search, label, on_edge, home)
+}
+
+/// What [`export_measures_at`] reads of the Ambre menu and its Export
+/// submenu.
+struct ExportMeasures {
+    /// The computed weight of each row of the menu and of Export.
+    weights: Vec<String>,
+    /// The width of Export.
+    width: f64,
+    /// The height of each row of Export.
+    rows: Vec<f64>,
+}
+
+/// Mount the Ambre menu of a Prose page in a frame of `width` pixels. The
+/// theme, the shell stylesheet and the reset of the page style it, in
+/// `theme`. Open the menu, then Export, and read their rows.
+async fn export_measures_at(width: u32, theme: &str) -> ExportMeasures {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let frame: web_sys::HtmlIFrameElement = page
+        .create_element("iframe")
+        .expect("a frame")
+        .dyn_into()
+        .expect("an iframe");
+    let style = format!("width:{width}px;height:600px;border:0");
+    frame.set_attribute("style", &style).expect("a style");
+    page.body()
+        .expect("a body")
+        .append_child(&frame)
+        .expect("appended");
+    let inner = frame.content_document().expect("the frame's page");
+    let sheet = inner.create_element("style").expect("a sheet");
+    sheet.set_text_content(Some(&format!(
+        "{PAGE_RESET}\n{}\n{}",
+        ambre_canvas::theme::THEME_CSS,
+        include_str!("../../../styles.css")
+    )));
+    inner
+        .head()
+        .expect("a head")
+        .append_child(&sheet)
+        .expect("appended");
+    inner
+        .document_element()
+        .expect("a root")
+        .set_attribute("data-theme", theme)
+        .expect("a theme");
+    let docs = RwSignal::new(Vec::new());
+    let current_doc = RwSignal::new(None);
+    let _mounted = mount_owned(inner.body().expect("a body"), move || {
+        view! {
+            <leptos_router::components::Router>
+                <div class="ambre-shell">
+                    <header class="ambre-header">
+                        <HeaderTitle
+                            docs=docs
+                            current_doc=current_doc
+                            palette=palette_command(DocType::Prose)
+                            table=ambre_prose::ui::commands::COMMANDS
+                            on_command=Callback::new(|_| {})
+                            about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                            file_menu=file_menu(DocType::Prose)
+                        />
+                    </header>
+                </div>
+            </leptos_router::components::Router>
+        }
+    });
+    let _ = frame.offset_width();
+    let click = |selector: &str| {
+        inner
+            .query_selector(selector)
+            .expect("a selector")
+            .unwrap_or_else(|| panic!("{selector}"))
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+    };
+    click(".ambre-brand .ambre-header-menu-button");
+    leptos::task::tick().await;
+    click(".ambre-menu-export");
+    leptos::task::tick().await;
+    let view = frame.content_window().expect("the frame's window");
+    let all = |selector: &str| {
+        let list = inner.query_selector_all(selector).expect("a selector");
+        (0..list.length())
+            .filter_map(|i| list.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .collect::<Vec<_>>()
+    };
+    let weights = all(".ambre-header-menu-list .ambre-menu-item")
+        .iter()
+        .map(|row| {
+            view.get_computed_style(row)
+                .expect("a style")
+                .expect("a computed style")
+                .get_property_value("font-weight")
+                .expect("a weight")
+        })
+        .collect();
+    let width = inner
+        .query_selector(".ambre-export-menu")
+        .expect("a selector")
+        .expect("the Export rows")
+        .get_bounding_client_rect()
+        .width();
+    let rows = all(".ambre-export-row")
+        .iter()
+        .map(|row| row.get_bounding_client_rect().height())
+        .collect();
+    frame.remove();
+    ExportMeasures {
+        weights,
+        width,
+        rows,
+    }
+}
+
+/// The rows of the Ambre menu and of Export draw at the regular weight
+/// (`CHROME-596`). This holds on a desktop and on the phone sheet, in
+/// both themes. On a desktop Export is 300 px wide, and its longest
+/// format wraps (`CHROME-597`).
+#[wasm_bindgen_test]
+async fn the_ambre_menu_draws_its_rows_at_the_weight_and_width_of_the_mockup() {
+    for theme in ["light", "dark"] {
+        let desk = export_measures_at(1280, theme).await;
+        assert!(desk.weights.len() > 9, "{theme}: {:?}", desk.weights);
+        assert!(
+            desk.weights.iter().all(|w| w == "400"),
+            "{theme}: {:?}",
+            desk.weights
+        );
+        assert!(
+            (desk.width - 300.0).abs() <= 1.0,
+            "{theme}: Export is {} px wide",
+            desk.width
+        );
+        let (low, high) = desk
+            .rows
+            .iter()
+            .fold((f64::MAX, 0.0_f64), |(lo, hi), h| (lo.min(*h), hi.max(*h)));
+        assert!(
+            high > low + 10.0,
+            "{theme}: no format wraps: {:?}",
+            desk.rows
+        );
+        let phone = export_measures_at(400, theme).await;
+        assert!(
+            phone.weights.iter().all(|w| w == "400"),
+            "{theme}, the phone sheet: {:?}",
+            phone.weights
+        );
+    }
 }
 
 /// On a phone the search field keeps its icon alone (`CHROME-240`), and

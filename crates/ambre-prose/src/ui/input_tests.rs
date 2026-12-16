@@ -1098,6 +1098,36 @@ fn escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag() {
     assert!(rig.ui.toolbar().visible(), "a new selection shows the bar");
 }
 
+/// `PROSE-UI-164`: once the selection an Escape dismissed the bar over has
+/// gone, the same range selected again shows the bar.
+#[test]
+fn the_same_range_selected_again_after_escape_shows_the_bar() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    let select = |rig: &mut Rig, at: f64| {
+        rig.press(rig.point_of(block, 0), false, Instant::<PageLoad>::new(at));
+        let (x, y) = rig.point_of(block, 5);
+        rig.input(ProseInput::Drag { at: view_at(x, y) });
+        rig.input(ProseInput::Release);
+    };
+    select(&mut rig, 0.0);
+    assert!(rig.ui.toolbar().visible());
+    rig.key(ProseKey::Escape, false, false);
+    assert!(!rig.ui.toolbar().visible(), "Escape hides the bar");
+    rig.press(
+        rig.point_of(block, 9),
+        false,
+        Instant::<PageLoad>::new(5000.0),
+    );
+    rig.input(ProseInput::Release);
+    assert_eq!(rig.ui.selection(), None, "the press drops the selection");
+    select(&mut rig, 10000.0);
+    assert!(
+        rig.ui.toolbar().visible(),
+        "the range selected again shows the bar"
+    );
+}
+
 /// `PROSE-UI-167`, `PROSE-UI-168`: select all runs from the start of the
 /// first block to the end of the last, and the reader stays on their page.
 #[test]

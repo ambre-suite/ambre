@@ -562,6 +562,15 @@ impl ProseUiState {
         self.drag_pointer = None;
     }
 
+    /// End the dismissal of the format bar once its selection has gone. The
+    /// same range selected again then shows the bar, and the panel and the
+    /// menu name it (`PROSE-UI-164`).
+    pub(crate) fn settle_bar_dismissal(&mut self) {
+        if self.bar_dismissed.is_some() && self.bar_dismissed != self.selection() {
+            self.bar_dismissed = None;
+        }
+    }
+
     /// The place under a canvas point, in document offsets.
     ///
     /// A point on a block without text resolves to the edge on the pointer's

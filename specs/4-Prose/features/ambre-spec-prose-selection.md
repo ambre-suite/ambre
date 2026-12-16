@@ -74,7 +74,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it | none | verified |
+| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it; `ambre_prose::ui::input_tests::the_same_range_selected_again_after_escape_shows_the_bar` -- a press drops the selection, and the same range selected again shows the bar | none | verified |
 | `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 | `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 
