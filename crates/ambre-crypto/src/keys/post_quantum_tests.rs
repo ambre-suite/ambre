@@ -13,7 +13,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// `ZK-063`: the seed of each post-quantum key is the first 32 bytes of
+/// `ZK-065`: the seed of each post-quantum key is the first 32 bytes of
 /// BLAKE2b-512 over its domain, then the Master Seed. The two seeds were
 /// computed outside this crate, by Python's `hashlib.blake2b`. The digest of
 /// each public key was computed by a program that calls `x-wing` and `ml-dsa`

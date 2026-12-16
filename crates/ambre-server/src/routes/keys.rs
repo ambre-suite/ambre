@@ -23,9 +23,9 @@ pub struct StoreMasterKeysRequest {
     pub master_key_salt: FixedBytes<MasterKeySalt>,
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
-    /// The X-Wing key of the account (`SRV-406`).
+    /// The X-Wing key of the account (`SRV-410`).
     pub xwing_pubkey: FixedBytes<XWingPublicKey>,
-    /// The ML-DSA-65 key of the account (`SRV-406`).
+    /// The ML-DSA-65 key of the account (`SRV-410`).
     pub mldsa_pubkey: FixedBytes<MlDsaPublicKey>,
     /// The signature of `signing_pubkey` over the account and the four keys
     /// (`ambre_protocol::key_registration`). It proves that the caller holds

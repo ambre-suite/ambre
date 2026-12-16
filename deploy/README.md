@@ -138,6 +138,8 @@ new build:
 2. run `docker compose up -d --force-recreate relay web-files link-key web`. The relay checks the
    new seed against the new key (`SRV-364`), and `link-key` patches a fresh copy (`SRV-369`);
 3. check the served client: `THREAD_LINK_KEY=<key> python3 scripts/link_key.py served https://<domain>`.
+   To audit every file it serves, copy them into a directory and run
+   `python3 scripts/client_digest.py audit <dir> ambre-client.manifest` (`ZK-063`).
 
 The older key then counts nothing, in no client. The relay keeps no receipt: it signs each one when
 it answers a registration, so every link it holds gets a receipt under the new key at its next

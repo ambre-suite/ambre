@@ -87,7 +87,7 @@ fn a_wrap_of_the_code_opens_under_the_labels_of_the_model() {
     let (ct, sealed) = rest.split_at(CT_LEN);
     let (nonce, body) = sealed.split_at(NONCE_LEN);
 
-    // The decapsulation key of Bob, derived as `ZK-063` states it.
+    // The decapsulation key of Bob, derived as `ZK-065` states it.
     let decap = x_wing::DecapsulationKey::from(blake32(&[b"ambre-xwing-v1", &bob_seed]));
     let ct_array: [u8; CT_LEN] = ct.try_into().unwrap();
     let shared = x_wing::Decapsulate::decapsulate(&decap, &ct_array.into());

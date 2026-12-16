@@ -2727,7 +2727,7 @@ pub(super) mod handler_tests {
         );
     }
 
-    /// `SRV-406`: a first key store lands the X-Wing key and the ML-DSA-65
+    /// `SRV-410`: a first key store lands the X-Wing key and the ML-DSA-65
     /// key on the account, and the key read answers both. A store with no
     /// post-quantum key is refused and writes nothing.
     #[sqlx::test]

@@ -76,6 +76,9 @@ mod settings;
 /// The local store of the browser.
 #[cfg(test)]
 mod store;
+/// The handshake probe of the web front: a client that offers the hybrid group alone.
+#[cfg(test)]
+mod tls_front;
 /// A Toile board.
 #[cfg(test)]
 mod toile;

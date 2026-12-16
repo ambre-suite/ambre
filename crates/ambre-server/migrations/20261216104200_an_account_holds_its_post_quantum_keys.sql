@@ -1,4 +1,4 @@
--- The two post-quantum public keys of an account (`SRV-406`): the X-Wing key
+-- The two post-quantum public keys of an account (`SRV-410`): the X-Wing key
 -- a document key is wrapped to, and the ML-DSA-65 key that verifies a trust
 -- anchor. The first key store writes both with the classical pair. An account
 -- set up before this migration holds none, so each column admits NULL; a

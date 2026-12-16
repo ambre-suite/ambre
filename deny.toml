@@ -105,7 +105,7 @@ wrappers = ["ambre-crypto"]
 name = "x25519-dalek"
 wrappers = ["ambre-crypto", "ambre-sync", "dimpl", "x-wing"]
 
-# The post-quantum keys of an account (`ZK-063`). The X-Wing KEM derives a
+# The post-quantum keys of an account (`ZK-065`). The X-Wing KEM derives a
 # shared secret and ML-KEM is its lattice half, so the relay links neither
 # (`ZK-004`). ML-DSA-65 signs in the Sync worker alone, until a rule grants the
 # relay its verification.

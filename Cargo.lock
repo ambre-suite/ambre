@@ -155,6 +155,7 @@ dependencies = [
  "hex",
  "image",
  "insta",
+ "ml-kem",
  "openidconnect",
  "postcard",
  "reqwest",
@@ -164,6 +165,7 @@ dependencies = [
  "tokio-rustls",
  "tokio-tungstenite 0.29.0",
  "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
@@ -5186,6 +5188,7 @@ dependencies = [
  "hybrid-array",
  "kem",
  "module-lattice",
+ "pkcs8 0.11.0",
  "rand_core 0.10.1",
  "sha3",
  "shake",

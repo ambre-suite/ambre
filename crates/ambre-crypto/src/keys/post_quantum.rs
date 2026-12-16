@@ -1,5 +1,5 @@
 //! The two post-quantum keys of an account: an X-Wing key and an ML-DSA-65
-//! key, each derived from the Master Seed under a frozen domain (`ZK-063`).
+//! key, each derived from the Master Seed under a frozen domain (`ZK-065`).
 //!
 //! The seed of each key is 32 bytes of the BLAKE2b derivation the classical
 //! keys take. X-Wing expands its seed into the X25519 half and the ML-KEM-768

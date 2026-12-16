@@ -57,13 +57,13 @@ impl MasterSeed {
     }
 
     /// Derives the X-Wing key under `ambre-xwing-v1` (deterministic for a
-    /// given seed, `ZK-063`).
+    /// given seed, `ZK-065`).
     pub fn derive_xwing_key(&self) -> super::XWingKey {
         super::XWingKey::derive(&self.0)
     }
 
     /// Derives the ML-DSA-65 key under `ambre-mldsa-v1` (deterministic for a
-    /// given seed, `ZK-063`).
+    /// given seed, `ZK-065`).
     pub fn derive_mldsa_key(&self) -> super::MlDsaKey {
         super::MlDsaKey::derive(&self.0)
     }
