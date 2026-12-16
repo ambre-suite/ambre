@@ -78,8 +78,13 @@ fn mockup_note(family: FontFamily) -> DisplayNode {
     })
 }
 
-/// Each glyph run of the body, as its glyph count, its colour and its origin.
-async fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, Affine)> {
+/// Each glyph run of the body, as its glyph count, its colour and its origin,
+/// shaped on `font_cx`.
+fn body_runs(
+    font_cx: &mut ambre_draw::FontContext,
+    node: DisplayNode,
+    theme: Theme,
+) -> Vec<(u32, Option<Color>, Affine)> {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: ambre_toile::ui::grid::BASE_GRID,
@@ -91,7 +96,10 @@ async fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, 
         nodes: vec![node],
     };
     let mut surface = RecordingSurface::new();
-    let (mut font_cx, mut cache) = (shipped_fonts().await, TextCache::new());
+    // The context holds every face the body asks for. A cache that fetches
+    // would arm the lazy serif in the background. Those fetches would still
+    // run when the next test of the page fetches its own faces.
+    let mut cache = TextCache::over_held_faces();
     paint_content(
         &mut surface,
         &ViewportTransform::new(ambre_draw::Size::new(1000.0, 800.0)),
@@ -103,7 +111,7 @@ async fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, 
             anim: &Default::default(),
         },
         BoardWalk {
-            font_cx: &mut font_cx,
+            font_cx,
             text_cache: &mut cache,
         },
         None,
@@ -135,8 +143,13 @@ fn baselines(runs: &[(u32, Option<Color>, Affine)]) -> Vec<f64> {
 #[wasm_bindgen_test]
 async fn a_note_body_sets_its_lines_as_the_mockup() {
     let pitch = f64::from(FontSize::from_whole_points(10).to_px().get()) * 1.45;
+    let mut font_cx = shipped_fonts().await;
     for theme in [Theme::Light, Theme::Dark] {
-        let lines = baselines(&body_runs(mockup_note(FontFamily::Serif), theme).await);
+        let lines = baselines(&body_runs(
+            &mut font_cx,
+            mockup_note(FontFamily::Serif),
+            theme,
+        ));
         assert!(!lines.is_empty(), "{theme:?}: the body paints no line");
         let (first, last) = (lines.first().unwrap(), lines.last().unwrap());
         let gaps = u32::try_from(lines.len() - 1).unwrap();
@@ -161,8 +174,9 @@ async fn a_note_body_sets_its_lines_as_the_mockup() {
 /// width left between the two insets holds "offer mostly by word".
 #[wasm_bindgen_test]
 async fn a_note_body_wraps_as_the_mockup() {
+    let mut font_cx = shipped_fonts().await;
     for theme in [Theme::Light, Theme::Dark] {
-        let runs = body_runs(mockup_note(FontFamily::Serif), theme).await;
+        let runs = body_runs(&mut font_cx, mockup_note(FontFamily::Serif), theme);
         let counts: Vec<u32> = runs.iter().map(|(count, _, _)| *count).collect();
         let mockup: Vec<u32> = MOCKUP_LINES
             .iter()
@@ -186,8 +200,9 @@ async fn a_note_body_wraps_as_the_mockup() {
 #[wasm_bindgen_test]
 async fn a_note_body_draws_the_ink_of_the_mockup() {
     let [r, g, b, a] = MOCKUP_INK.channels();
+    let mut font_cx = shipped_fonts().await;
     for theme in [Theme::Light, Theme::Dark] {
-        let runs = body_runs(mockup_note(FontFamily::Serif), theme).await;
+        let runs = body_runs(&mut font_cx, mockup_note(FontFamily::Serif), theme);
         assert!(!runs.is_empty(), "{theme:?}: the body paints");
         for (_, color, _) in runs {
             assert_eq!(
