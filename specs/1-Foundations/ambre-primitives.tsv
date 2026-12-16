@@ -68,6 +68,7 @@ ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signa
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
@@ -714,7 +715,7 @@ ambre-bus | src/conduit.rs | crate::conduit | backlog(factor) | param | u32	math
 ambre-bus | src/event/api_request.rs | crate::event::api_request | ApiRequest::as_str() | ret | &'static str	newtype-inner	the wire word of the ApiRequest enum
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken.0 | field | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::as_str() | ret | &str	newtype-inner	ViewportVersion/ClipToken newtype
-ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | u64	newtype-inner	the random draw the token text is formatted from, at page load
+ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | [u8;16]	foreign-api	the 128 bits crypto.getRandomValues fills for one copy, formatted into the token text
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::new(text) | param | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.html | field | Option<String>	free-text	clipboard text/html halves
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.text | field | String	free-text	clipboard text/html halves
@@ -2778,6 +2779,8 @@ ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass() | 
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass(operand) | param | &str	free-text	the filter operand the user typed, compared as a number when it spells a finite one, else as text
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | filter_pass() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/interop.rs | crate::logic::interop | TrameState::export_cell_text() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert() | ret | String	free-text	the text of one CSV field, a cell as a person wrote it
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert(field) | param | String	free-text	the text of one CSV field, a cell as a person wrote it
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::cell_has_raw() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::delete_merge_at() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | has_raw_value() | ret | bool	generic	predicate or did-it-change return
@@ -5430,3 +5433,6 @@ ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) 
 ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim of the identity provider
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the names of Excel functions that reach past the workbook, as the Excel formula grammar spells them
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result: whether a kept Excel formula reaches past the workbook
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	an Excel formula as a worksheet part stores it, read by the Excel grammar
