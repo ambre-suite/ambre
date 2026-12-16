@@ -289,6 +289,12 @@ impl FrameHost {
         &self.clip_token
     }
 
+    /// Take `token` as the ownership token of the copy under way: each copy
+    /// draws its own (`UI-THREAD-007`).
+    pub(crate) fn renew_clip_token(&mut self, token: ambre_bus::ClipToken) {
+        self.clip_token = token;
+    }
+
     /// Whether the last copy's asynchronous write reached the clipboard
     /// (`UI-THREAD-054`). A new copy clears it; the write sets it on success.
     pub(crate) fn clip_published(&self) -> Rc<std::cell::Cell<bool>> {
