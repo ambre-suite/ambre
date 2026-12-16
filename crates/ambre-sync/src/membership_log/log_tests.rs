@@ -47,6 +47,7 @@ pub(crate) fn append(
         member: member.id,
         member_key: member.public(),
         member_exchange_key: member.exchange(),
+        member_keys: crate::sharing::test_member_keys(&member.exchange()),
         act,
         role,
         key: Some(FixedBytes::from_array([log.len() as u8; 16])),
@@ -72,6 +73,7 @@ pub(crate) fn signing(members: &[(Id<User>, FixedBytes<ExchangePublicKey>)]) -> 
             member: *member,
             member_key: Person::new(seed).public(),
             member_exchange_key: *exchange,
+            member_keys: crate::sharing::test_member_keys(exchange),
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: None,
@@ -89,8 +91,9 @@ pub(crate) fn created(alice: &Person, bob: &Person) -> Vec<MembershipEntry> {
     log
 }
 
-/// The bytes one entry signs, and its signature, as version 3 of the
-/// entry writes them, the exchange key and the cap included. A change of either
+/// The bytes one entry signs, and its signature, as version 4 of the
+/// entry writes them. The exchange key, the digest of keys and the cap are
+/// among them. A change of either
 /// breaks every log a relay stores.
 #[test]
 fn the_signed_bytes_and_the_signature_of_an_entry_stay_pinned() {
@@ -100,16 +103,17 @@ fn the_signed_bytes_and_the_signature_of_an_entry_stay_pinned() {
     let transcript = first.signed_bytes().unwrap();
     assert_eq!(
         hex::encode(transcript.as_bytes()),
-        "616d6272652d6d656d626572736869702d656e7472792d763307070707070707\
+        "616d6272652d6d656d626572736869702d656e7472792d763407070707070707\
          07070707070707070700010101010101010101010101010101018a88e3dd7409\
          f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5ca4e09292b651\
-         c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209000001000000\
+         c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209905f66500bc4\
+         1a92a9ca2ccabe1efe35313d2143972e4495b7cb25e97e6db0df000001000000\
          00000000000000000000000000000101010101010101010101010101010100"
     );
     assert_eq!(
         hex::encode(first.signature.as_slice()),
-        "311ea066eea57e245c1fe970aca14e488d29cb279e2684b26d6beac9728a0019\
-         cb95d5cf65e7be8419d1aaa8afa6551c66545db4fc43b998f75d19dbdcfc0703"
+        "230bc2c6e2eb69609cfc483668dac789826f316aa0327fcfae642354a32787da\
+         cc1199ee4fc4cd3b429adaab370c678017a27b166d3e3dae1c1e454fe97ded08"
     );
     assert!(signed_by(first, &alice.public()));
 }
@@ -158,6 +162,7 @@ fn a_key_bound_to_one_member_binds_no_other() {
         member: carol.id,
         member_key: alice.public(),
         member_exchange_key: FixedBytes::from_array([3; 32]),
+        member_keys: crate::sharing::test_member_keys(&(FixedBytes::from_array([3; 32]))),
         act: MembershipAct::Invite,
         role: Role::Viewer,
         key: None,
@@ -405,6 +410,7 @@ fn draft(member: &Person, act: MembershipAct, role: Role) -> Draft {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: member.exchange(),
+        member_keys: crate::sharing::test_member_keys(&member.exchange()),
         act,
         role,
         key: Some(FixedBytes::from_array([0; 16])),
@@ -653,6 +659,7 @@ fn the_exchange_key_is_the_one_the_adding_entry_signs() {
         &alice,
         Draft {
             member_exchange_key: carol.exchange(),
+            member_keys: crate::sharing::test_member_keys(&carol.exchange()),
             ..draft(&bob, MembershipAct::ChangeRole, Role::Viewer)
         },
     );
@@ -683,6 +690,7 @@ pub(crate) fn revoke_capped(
         member: member.id,
         member_key: member.public(),
         member_exchange_key: member.exchange(),
+        member_keys: crate::sharing::test_member_keys(&member.exchange()),
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([log.len() as u8; 16])),
@@ -751,6 +759,7 @@ fn a_cap_on_another_act_stops_the_walk() {
         member: bob.id,
         member_key: bob.public(),
         member_exchange_key: bob.exchange(),
+        member_keys: crate::sharing::test_member_keys(&bob.exchange()),
         act: MembershipAct::ChangeRole,
         role: Role::Viewer,
         key: None,
@@ -803,6 +812,7 @@ fn a_departure_caps_the_clock_of_its_leaver() {
         member: carol.id,
         member_key: carol.public(),
         member_exchange_key: carol.exchange(),
+        member_keys: crate::sharing::test_member_keys(&carol.exchange()),
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: None,
@@ -1120,6 +1130,7 @@ fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
         member: dave.id,
         member_key: dave.public(),
         member_exchange_key: dave.exchange(),
+        member_keys: crate::sharing::test_member_keys(&dave.exchange()),
         ..plain.clone()
     };
     assert!(!after(&first, &alice, other, None), "another member");
@@ -1532,6 +1543,7 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
     let own = |p: &Person| MemberKeys {
         key: p.public(),
         exchange: p.exchange(),
+        keys: crate::sharing::test_member_keys(&p.exchange()),
     };
 
     // Dave, present in the space under his own keys, joins.
@@ -1557,6 +1569,7 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
                 MemberKeys {
                     key: dave.public(),
                     exchange: mallory.exchange(),
+                    keys: crate::sharing::test_member_keys(&mallory.exchange()),
                 },
                 &dave,
             ),
@@ -1610,10 +1623,12 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
 
 /// Holds `SYNC-325`: a revoke keeps the pair the log last bound to its
 /// member. Owner Alice revokes Bob. Each entry below adds Bob again under
-/// another pair. These are three owner's re-invites, an editor's
-/// re-invite and a self-join the rule admits. Each one stops the walk,
-/// and Bob stays revoked. An owner's
-/// re-invite under the pair the log last bound lands.
+/// another pair. These are four owner's re-invites, an editor's re-invite
+/// and a self-join the rule admits. One re-invite keeps the pair under
+/// another digest of keys (`SYNC-369`).
+///
+/// Each one stops the walk, and Bob stays revoked. An owner's re-invite
+/// under the pair the log last bound lands.
 #[test]
 fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
     let (alice, bob, carol, mallory) = (
@@ -1648,10 +1663,20 @@ fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
         previous: joined.last().and_then(digest),
     };
     joined.push(sign(forged, next, bob.id, &mallory.key).unwrap());
+    // Bob's pair under the digest of keys of Mallory's: a wrap would go to
+    // an X-Wing key Bob does not hold (`SYNC-369`).
+    let mut other_keys = base.clone();
+    let mut swapped = draft(&bob, MembershipAct::Invite, Role::Editor);
+    swapped.member_keys = crate::sharing::test_member_keys(&mallory.exchange());
+    append_draft(&mut other_keys, &alice, swapped);
     let refused = [
         (
             "an owner's re-invite under another pair",
             re_invite(&alice, mallory.public(), mallory.exchange()),
+        ),
+        (
+            "an owner's re-invite under other post-quantum keys",
+            other_keys,
         ),
         (
             "an owner's re-invite under another exchange key",
@@ -1680,7 +1705,12 @@ fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
             "{case}: Bob stays revoked"
         );
         assert!(
-            view.holds_other_keys(bob.id, &mallory.public(), &mallory.exchange()),
+            view.holds_other_keys(
+                bob.id,
+                &mallory.public(),
+                &mallory.exchange(),
+                &crate::sharing::test_member_keys(&mallory.exchange()),
+            ),
             "{case}"
         );
         assert!(
@@ -1697,7 +1727,12 @@ fn a_revoked_member_returns_under_the_pair_the_log_last_bound() {
     );
     assert_eq!(view.present_key(bob.id), Some(bob.public()));
     assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()));
-    assert!(!view.holds_other_keys(bob.id, &bob.public(), &bob.exchange()));
+    assert!(!view.holds_other_keys(
+        bob.id,
+        &bob.public(),
+        &bob.exchange(),
+        &crate::sharing::test_member_keys(&bob.exchange()),
+    ));
 }
 
 /// Holds `SYNC-217`: no entry replaces the keys of a present member.
@@ -1768,7 +1803,12 @@ fn no_entry_replaces_a_present_members_keys() {
         assert_eq!(view.present_key(bob.id), Some(bob.public()), "{case}");
         assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()), "{case}");
         assert!(
-            view.holds_other_keys(bob.id, &mallory.public(), &mallory.exchange()),
+            view.holds_other_keys(
+                bob.id,
+                &mallory.public(),
+                &mallory.exchange(),
+                &crate::sharing::test_member_keys(&mallory.exchange()),
+            ),
             "{case}"
         );
         assert!(
@@ -1785,5 +1825,10 @@ fn no_entry_replaces_a_present_members_keys() {
     );
     assert_eq!(view.present_key(bob.id), Some(bob.public()));
     assert_eq!(view.exchange_key(bob.id), Some(bob.exchange()));
-    assert!(!view.holds_other_keys(bob.id, &bob.public(), &bob.exchange()));
+    assert!(!view.holds_other_keys(
+        bob.id,
+        &bob.public(),
+        &bob.exchange(),
+        &crate::sharing::test_member_keys(&bob.exchange()),
+    ));
 }

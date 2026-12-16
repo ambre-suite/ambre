@@ -50,7 +50,7 @@ pub use documents::{
     create_document, delete_document, get_document, get_pubkeys, list_document_members,
     list_documents, logout, me, rename_document, search_users, update_document_member_role,
 };
-pub use keys::{get_master_keys, rotate_master_keys, store_master_keys};
+pub use keys::{get_master_keys, rotate_master_keys, store_master_keys, store_post_quantum_keys};
 pub use limits::get_limits;
 pub use media::{media_confirm_upload, media_download_url, media_erase, media_upload_url};
 pub use orgs::{

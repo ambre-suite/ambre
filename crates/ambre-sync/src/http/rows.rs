@@ -332,6 +332,30 @@ pub(crate) struct MasterKeyResponse {
     /// it with the key its words derive (`SYNC-249`).
     #[serde(default)]
     pub signing_pubkey: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    /// The post-quantum keys the relay holds for the account. Each is `None`
+    /// for an account set up before it held any. An unlock then registers
+    /// the keys its seed derives (`SYNC-370`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
+}
+
+/// The post-quantum keys of an account set up before it held any
+/// (`PUT /api/keys/post-quantum`). The proof of its signing key over the
+/// account and the four keys rides along (`SYNC-370`, `SRV-428`).
+#[derive(Serialize)]
+pub(crate) struct StorePostQuantumKeysRequest {
+    pub xwing_pubkey: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    pub mldsa_pubkey: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
+/// The relay's answer to a post-quantum key store.
+#[derive(Deserialize)]
+pub(crate) struct PostQuantumStoredResponse {
+    #[serde(rename = "status")]
+    pub _status: ambre_core::WriteStatus,
 }
 
 /// The first key store of a signed-in account (`PUT /api/keys/master`). It
@@ -1097,12 +1121,24 @@ pub(crate) struct UserInfoEntry {
     /// The key an invitation's entry names for the invitee (`SYNC-132`).
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Deserialize)]
 pub(crate) struct PubkeysResponse {
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Serialize)]
@@ -1261,6 +1297,28 @@ impl<R: FixedRole> ServedKey<R> {
     }
 }
 
+/// No key: the relay served none, as for an account that registered no
+/// post-quantum key yet.
+impl<R: FixedRole> Default for ServedKey<R> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+/// The digest of the three keys a member row serves beside its signing key
+/// (`SYNC-369`), or `None` when one of them is absent or malformed.
+pub(crate) fn served_member_keys(
+    exchange: &ServedKey<ambre_core::ExchangePublicKey>,
+    xwing: &ServedKey<ambre_core::XWingPublicKey>,
+    mldsa: &ServedKey<ambre_core::MlDsaPublicKey>,
+) -> Option<ambre_core::FixedBytes<ambre_core::MemberKeysDigest>> {
+    Some(ambre_protocol::member_keys_digest(
+        exchange.key()?,
+        xwing.key()?,
+        mldsa.key()?,
+    ))
+}
+
 impl<'de, R: FixedRole> Deserialize<'de> for ServedKey<R> {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
@@ -1285,6 +1343,13 @@ pub(crate) struct DocumentMemberEntry {
     /// Exchange key of whoever wrapped `doc_key_enc`. Our own row unwraps
     /// against it, which yields the log anchor (`SYNC-104`).
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the member, absent before it registered
+    /// them (`SRV-420`). An entry about the member signs their digest
+    /// (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pub_key: ServedKey<ambre_core::XWingPublicKey>,
+    #[serde(default)]
+    pub mldsa_pub_key: ServedKey<ambre_core::MlDsaPublicKey>,
 }
 
 /// Asks for a link to put one sealed blob. It names the keyed address and the

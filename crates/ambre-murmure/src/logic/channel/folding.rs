@@ -382,9 +382,15 @@ impl ChannelState {
     /// `meta` marks them folded as [`ChannelState::mark_folded`] does
     /// (`MURMURE-483`).
     ///
+    /// The answer of the relay proves no fold. The mark is written only when
+    /// the segment this copy holds names those amendments in its fold header
+    /// (`MURMURE-886`, audit `W449`). Otherwise the mark of the member who
+    /// confirmed the fold settles them.
+    ///
     /// # Errors
     /// [`MurmureError::NotHeld`] when this copy holds no such linked
-    /// amendments, and every refusal of [`ChannelState::mark_folded`].
+    /// amendments, [`MurmureError::UnprovenFold`] when its segment names no
+    /// fold of them, and every refusal of [`ChannelState::mark_folded`].
     pub fn amendments_gone(
         &mut self,
         amendments: Id<Document>,
@@ -395,7 +401,18 @@ impl ChannelState {
             .find(|(_, held)| held.id == amendments && held.created.is_none())
             .map(|(segment, _)| *segment)
             .ok_or(MurmureError::NotHeld(amendments))?;
+        if !self.fold_proven(segment, amendments) {
+            return Err(MurmureError::UnprovenFold(amendments));
+        }
         self.mark_folded(segment, amendments)
+    }
+
+    /// Whether the segment this copy holds names `amendments` in its fold
+    /// header: the only proof a member holds that a fold erased them.
+    pub(super) fn fold_proven(&self, segment: Id<Segment>, amendments: Id<Document>) -> bool {
+        self.doc(segment.document_id())
+            .and_then(header_fold)
+            .is_some_and(|(folded, _)| folded == amendments)
     }
 
     /// Fold every held amendments document `meta` marks folded into its

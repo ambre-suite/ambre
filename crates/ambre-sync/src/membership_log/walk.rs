@@ -295,6 +295,7 @@ impl Log {
                         role: entry.role,
                         key: entry.member_key,
                         exchange: entry.member_exchange_key,
+                        keys: entry.member_keys,
                         present: true,
                         wraps: entry.key,
                     },
@@ -402,7 +403,13 @@ fn allowed(
     // after a revoke too: another pair is a key the relay chose
     // (`SYNC-217`, `SYNC-325`).
     let replaced = binds
-        && bound.is_some_and(|held| !held.names(&entry.member_key, &entry.member_exchange_key));
+        && bound.is_some_and(|held| {
+            !held.names(
+                &entry.member_key,
+                &entry.member_exchange_key,
+                &entry.member_keys,
+            )
+        });
     let key = match entry.act {
         MembershipAct::SelfJoin => Some(&entry.member_key),
         _ => author.map(|held| &held.key),

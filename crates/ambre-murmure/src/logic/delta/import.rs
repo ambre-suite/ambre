@@ -149,11 +149,22 @@ pub(crate) fn verdict(
                 })
         }
     };
+    let placed = |deps: &[loro::ID]| {
+        let seen = doc.frontiers_to_vv(&loro::Frontiers::from(deps.to_vec()))?;
+        let list = schema::root_list(doc, Root::Messages);
+        Some(
+            (0..list.len())
+                .filter_map(|at| list.get_id_at(at))
+                .filter(|id| seen.includes_id(*id))
+                .count(),
+        )
+    };
     let held = Held {
         founding: Founding::of(doc),
         version: &version,
         elsewhere: &elsewhere,
         named: &named,
+        placed: &placed,
     };
     match rules {
         Rules::Segment => check(

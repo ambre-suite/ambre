@@ -109,6 +109,9 @@ pub struct SyncState {
     /// X25519 exchange key, derived from the master seed. Used to wrap/unwrap
     /// document keys when sharing (invite + key rotation on revoke).
     pub(super) exchange_key: Option<StaticSecret>,
+    /// The digest of this user's exchange key and post-quantum keys, which
+    /// an entry about this user signs (`SYNC-369`). Derived with the keys.
+    pub(super) member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
     /// The `meta` documents of the public channels a catalogue lists, with
     /// that space, as the Logic thread reports them on each open. Their logs
     /// admit a self-join (`SYNC-106`) and heed their space; no other log
@@ -346,6 +349,7 @@ impl SyncState {
             master_seed: None,
             signing_key: None,
             exchange_key: None,
+            member_keys: None,
             self_join_logs: HashMap::new(),
             channel_metas: HashMap::new(),
             listed_channels: HashMap::new(),

@@ -118,6 +118,9 @@ pub struct RowWords {
     pub mentions: Vec<Span<Byte>>,
     /// The card of a call message, in place of its body (`MURMURE-745`).
     pub call: Option<CallCard>,
+    /// The bytes of the edit marker after the body, which paint in the
+    /// muted ink no body takes (`MURMURE-889`).
+    pub edited: Option<Span<Byte>>,
 }
 
 /// What the summary of a thread shows beside its count (`MURMURE-742`).
@@ -223,6 +226,7 @@ impl std::fmt::Debug for RowWords {
             .field("files", &self.files.len())
             .field("thread", &self.thread)
             .field("mentions", &self.mentions.len())
+            .field("edited", &self.edited)
             .field("call", &self.call)
             .finish()
     }
@@ -325,6 +329,7 @@ impl<'a> Row<'a> {
             }
         });
         let mut mentions = Vec::new();
+        let mut edited = None;
         let (body, ink, marks) = match message.notice {
             Some(Notice::MemberAdded { member }) => {
                 let body = ambre_commands::trf!(
@@ -352,7 +357,9 @@ impl<'a> Row<'a> {
                 let marks = body_marks(message, &bytes);
                 mentions = mention_bytes(message, &bytes, &name_of);
                 if message.edited == Revision::Edited {
+                    let start = body.len().saturating_add(1);
                     body = format!("{body} {EDITED}");
+                    edited = Some(Span::<Byte>::from_usize_range(start..body.len()));
                 }
                 (body, BodyInk::Plain, marks)
             }
@@ -432,6 +439,7 @@ impl<'a> Row<'a> {
             thread,
             mentions,
             call: call.filter(|_| message.deleted == Deletion::Live),
+            edited,
         }
     }
 
@@ -527,6 +535,7 @@ fn band_words(band: &Band, time_of: impl Fn(Instant<Authored>) -> String) -> Row
         thread: None,
         mentions: Vec::new(),
         call: None,
+        edited: None,
     }
 }
 

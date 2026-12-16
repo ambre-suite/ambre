@@ -224,6 +224,10 @@ fn a_sign_out_closes_the_socket_and_clears_every_key() {
     let master_seed = MasterSeed::from_array([7u8; 32]);
     state.signing_key = Some(master_seed.derive_signing_key());
     state.exchange_key = Some(master_seed.derive_exchange_key());
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     state.master_seed = Some(master_seed);
     let id = *state.documents.keys().next().expect("one document");
     state

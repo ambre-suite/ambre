@@ -89,6 +89,9 @@ mod tests {
         let author = sharing::Author {
             user_id: Id::<User>::mint(),
             signing_key: ed25519_dalek::SigningKey::from_bytes(&[7; 32]),
+            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                [0; 32],
+            )),
         };
         (author, x25519_dalek::StaticSecret::from([9; 32]))
     }
@@ -128,6 +131,9 @@ mod tests {
         let author = sharing::Author {
             user_id: Id::<User>::mint(),
             signing_key: seed.derive_signing_key(),
+            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                [0; 32],
+            )),
         };
         let first = seed.derive_exchange_key();
         let document = Id::<Document>::mint();

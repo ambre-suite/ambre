@@ -5531,6 +5531,8 @@ ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Co
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs() | ret | bool	generic	predicate result: whether the chain of bindings meets a key
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
+ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
 ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads

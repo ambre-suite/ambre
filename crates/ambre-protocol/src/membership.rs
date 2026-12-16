@@ -9,7 +9,8 @@
 
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{
-    Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, PublicKey, Role, Seq,
+    Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, MemberKeysDigest,
+    MlDsaPublicKey, PublicKey, Role, Seq, XWingPublicKey,
 };
 use serde::{Deserialize, Serialize};
 
@@ -18,10 +19,11 @@ use crate::messages::{DeltaAuthor, Signature};
 use crate::transcript::SignedTranscript;
 
 /// The domain the signed bytes open with, so an entry's signature serves no
-/// other use. Version 2 signs the member's exchange key, and version 3 the
-/// cap of a revoke. An entry of an older version checks under no key, so a
-/// log verifies nothing past one.
-pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v3";
+/// other use. Version 2 signs the member's exchange key, version 3 the cap
+/// of a revoke, and version 4 the digest of the member's keys (`SYNC-369`).
+/// An entry of an older version checks under no key, so a log verifies
+/// nothing past one.
+pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v4";
 
 /// The length of an Ed25519 signature.
 pub const ENTRY_SIGNATURE_LEN: usize = 64;
@@ -170,6 +172,29 @@ pub enum Elsewhere {
     Zero,
 }
 
+/// The domain the digest of a member's keys opens with.
+pub const MEMBER_KEYS_DOMAIN: &[u8] = b"ambre-member-keys-v1";
+
+/// The digest of the three public keys of an account beside its signing
+/// key, which a membership entry names (`SYNC-369`). It is SHA-256 over the
+/// domain, the X25519 key, the X-Wing key and the ML-DSA-65 key. Each key
+/// has a fixed width, so no two sets share an input. SHA-256, so the relay computes it with the hash it
+/// already holds, to check an invite against the keys of the account.
+#[must_use]
+pub fn member_keys_digest(
+    exchange: &FixedBytes<ExchangePublicKey>,
+    xwing: &FixedBytes<XWingPublicKey>,
+    mldsa: &FixedBytes<MlDsaPublicKey>,
+) -> FixedBytes<MemberKeysDigest> {
+    use sha2::Digest as _;
+    let mut hasher = sha2::Sha256::new();
+    hasher.update(MEMBER_KEYS_DOMAIN);
+    hasher.update(exchange.as_slice());
+    hasher.update(xwing.as_slice());
+    hasher.update(mldsa.as_slice());
+    FixedBytes::from_array(hasher.finalize().into())
+}
+
 /// One signed change of membership.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "Wire", into = "Wire")]
@@ -187,6 +212,11 @@ pub struct MembershipEntry {
     /// The member's exchange key. A rotation wraps the next key for the key
     /// the log signs, never for one the relay alone serves (`SYNC-197`).
     pub member_exchange_key: FixedBytes<ExchangePublicKey>,
+    /// The digest of the member's three public keys beside the signing key:
+    /// X25519, X-Wing and ML-DSA-65 ([`member_keys_digest`]). A wrap to the
+    /// X-Wing key goes to keys the log signs, never to keys the relay alone
+    /// serves (`SYNC-369`).
+    pub member_keys: FixedBytes<MemberKeysDigest>,
     /// What the entry records.
     pub act: MembershipAct,
     /// The member's role after the entry.
@@ -278,6 +308,7 @@ struct Wire {
     member: Id<User>,
     member_key: FixedBytes<PublicKey>,
     member_exchange_key: FixedBytes<ExchangePublicKey>,
+    member_keys: FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
     key: Option<FixedBytes<KeyId>>,
@@ -295,6 +326,7 @@ impl From<MembershipEntry> for Wire {
             member: entry.member,
             member_key: entry.member_key,
             member_exchange_key: entry.member_exchange_key,
+            member_keys: entry.member_keys,
             act: entry.act,
             role: entry.role,
             key: entry.key,
@@ -317,6 +349,7 @@ impl TryFrom<Wire> for MembershipEntry {
             member: wire.member,
             member_key: wire.member_key,
             member_exchange_key: wire.member_exchange_key,
+            member_keys: wire.member_keys,
             act: wire.act,
             role: wire.role,
             key: wire.key,
@@ -338,6 +371,7 @@ struct Signed<'a> {
     member: &'a Id<User>,
     member_key: &'a FixedBytes<PublicKey>,
     member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
+    member_keys: &'a FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
     key: &'a Option<FixedBytes<KeyId>>,
@@ -360,6 +394,7 @@ impl MembershipEntry {
             member: &self.member,
             member_key: &self.member_key,
             member_exchange_key: &self.member_exchange_key,
+            member_keys: &self.member_keys,
             act: self.act,
             role: self.role,
             key: &self.key,
@@ -424,6 +459,30 @@ impl MembershipEntry {
 mod tests {
     use super::*;
 
+    /// `SYNC-369`: the digest of a member's keys is SHA-256 over its domain
+    /// and the three keys, as Python's `hashlib.sha256` computes it for the
+    /// all-zero keys. Each of the three keys changes it.
+    #[test]
+    fn the_digest_of_a_members_keys_covers_the_three_keys() {
+        let keys = |exchange: u8, xwing: u8, mldsa: u8| {
+            member_keys_digest(
+                &FixedBytes::from_array([exchange; 32]),
+                &FixedBytes::from_array([xwing; 1216]),
+                &FixedBytes::from_array([mldsa; 1952]),
+            )
+        };
+        const MEMBER_KEYS_ZERO: [u8; 32] = [
+            0x39, 0x52, 0xe0, 0xfc, 0x49, 0x58, 0x9b, 0x63, 0x0b, 0x24, 0x4f, 0x79, 0xf0, 0xf9,
+            0x23, 0xfe, 0xd3, 0x75, 0xae, 0x5f, 0xda, 0xb7, 0xdc, 0x53, 0x4b, 0x65, 0x87, 0x76,
+            0x50, 0x88, 0x01, 0x72,
+        ];
+        let base = keys(0, 0, 0);
+        assert_eq!(base.as_array(), &MEMBER_KEYS_ZERO);
+        for other in [keys(1, 0, 0), keys(0, 1, 0), keys(0, 0, 1)] {
+            assert_ne!(base, other);
+        }
+    }
+
     fn entry() -> MembershipEntry {
         MembershipEntry {
             document: Id::<Document>::from_bytes([1; 16]),
@@ -431,6 +490,7 @@ mod tests {
             member: Id::<User>::from_bytes([2; 16]),
             member_key: FixedBytes::from_array([3; 32]),
             member_exchange_key: FixedBytes::from_array([10; 32]),
+            member_keys: FixedBytes::from_array([11; 32]),
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: Some(FixedBytes::from_array([4; 16])),
@@ -451,12 +511,13 @@ mod tests {
         let base = entry();
         let signed = base.signed_bytes().unwrap();
         assert!(signed.as_bytes().starts_with(ENTRY_DOMAIN));
-        let changes: [fn(&mut MembershipEntry); 11] = [
+        let changes: [fn(&mut MembershipEntry); 12] = [
             |e| e.document = Id::<Document>::from_bytes([9; 16]),
             |e| e.position = Seq::<LogPlaces>::new(2),
             |e| e.member = Id::<User>::from_bytes([9; 16]),
             |e| e.member_key = FixedBytes::from_array([9; 32]),
             |e| e.member_exchange_key = FixedBytes::from_array([9; 32]),
+            |e| e.member_keys = FixedBytes::from_array([9; 32]),
             |e| e.act = MembershipAct::Revoke,
             |e| e.role = Role::Viewer,
             |e| e.key = None,
@@ -483,6 +544,7 @@ mod tests {
         member: &'a Id<User>,
         member_key: &'a FixedBytes<PublicKey>,
         member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
+        member_keys: &'a FixedBytes<MemberKeysDigest>,
         act: MembershipAct,
         role: Role,
         key: &'a Option<FixedBytes<KeyId>>,
@@ -504,6 +566,7 @@ mod tests {
                 member: &sent.member,
                 member_key: &sent.member_key,
                 member_exchange_key: &sent.member_exchange_key,
+                member_keys: &sent.member_keys,
                 act: sent.act,
                 role: sent.role,
                 key: &sent.key,

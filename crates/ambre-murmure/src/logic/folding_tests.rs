@@ -620,10 +620,12 @@ fn a_marked_fold_settles_every_copy_and_replays_what_never_left() {
     ));
 }
 
-// --- MURMURE-483 ---
+// --- MURMURE-483, MURMURE-886 ---
 
-/// Amendments the relay reports gone are marked folded, once. The change
-/// it refused is replayed, and only linked amendments are marked so.
+/// Amendments the relay reports gone are no fold while the segment this
+/// copy holds names none of them. Once it names them in its fold header,
+/// they are marked folded, once. The change the relay refused is
+/// replayed, and only linked amendments are marked so.
 #[test]
 fn amendments_reported_gone_are_marked_folded_and_replay_the_refused_change() {
     let mut amended = amended();
@@ -633,6 +635,15 @@ fn amendments_reported_gone_are_marked_folded_and_replay_the_refused_change() {
         amended.alice.amendments_gone(Id::<Document>::mint()),
         Err(MurmureError::NotHeld(_))
     ));
+    assert!(
+        matches!(
+            amended.alice.amendments_gone(amendments),
+            Err(MurmureError::UnprovenFold(id)) if id == amendments
+        ),
+        "a not found of the relay proves no fold"
+    );
+    // The segment this copy holds now names the fold in its header.
+    amended.alice.fold_in_place(segment).expect("fold");
     // The relay refuses this edit: it erased the amendments meanwhile.
     amended
         .alice
@@ -661,6 +672,32 @@ fn amendments_reported_gone_are_marked_folded_and_replay_the_refused_change() {
     bob.apply_remote(bob.meta_id().document_id(), (&meta).into())
         .expect("meta");
     assert_eq!(bob.settle_folds().expect("settle").len(), 1, "every copy");
+}
+
+// --- MURMURE-887 ---
+
+/// A `meta` mark of folded amendments is a claim. A copy that loaded the
+/// final snapshot from before the fold asks for the amendments all the
+/// same. A copy that loaded the fold asks nothing
+/// (`the_lease_holder_folds_the_amendments_into_the_segment`).
+#[test]
+fn a_fold_mark_no_loaded_segment_proves_opens_the_amendments() {
+    let amended = amended();
+    let (segment, amendments) = (amended.segment, amended.amendments);
+    let mut bob = amended.bob(3);
+    let marked = bob
+        .mark_folded(segment, amendments)
+        .expect("mark")
+        .expect("a delta");
+    let mut stale = peer_of(&amended.alice);
+    let meta = stale.meta_id().document_id();
+    for delta in [&amended.meta, &marked] {
+        stale.apply_remote(meta, delta.into()).expect("meta");
+    }
+    stale
+        .load_older(segment, &amended.sealed)
+        .expect("the final snapshot loads");
+    assert_eq!(stale.amendments_to_open(), [amendments]);
 }
 
 /// Amendments `meta` marks folded while they still arrive are dropped

@@ -91,6 +91,11 @@ pub enum MurmureError {
     #[error("segment {0} is final")]
     Final(Id<Document>),
 
+    /// The relay reports amendments gone, and the segment this copy holds
+    /// names no fold of them (`MURMURE-886`).
+    #[error("no segment this copy holds names a fold of amendments {0}")]
+    UnprovenFold(Id<Document>),
+
     /// A change of a locked segment before the channel holds its amendments
     /// document, which the change waits for.
     #[error("segment {0} has no amendments document held")]
