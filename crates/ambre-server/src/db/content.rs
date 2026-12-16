@@ -324,7 +324,7 @@ pub async fn pin_upload_digest(
     document_id: &Id<Document>,
     snapshot_id: &Id<Snapshot>,
     digest: &FixedBytes<ambre_core::ObjectChecksum>,
-) -> Result<bool, AppError> {
+) -> Result<DigestPin, AppError> {
     let (doc, snap) = (id_to_uuid(*document_id), id_to_uuid(*snapshot_id));
     sqlx::query(
         "INSERT INTO snapshot_upload_digests (document_id, snapshot_id, sha256) VALUES ($1, $2, $3) \
@@ -342,7 +342,20 @@ pub async fn pin_upload_digest(
     .bind(snap)
     .fetch_one(pool)
     .await?;
-    Ok(pinned.as_slice() == digest.as_slice())
+    Ok(if pinned.as_slice() == digest.as_slice() {
+        DigestPin::This
+    } else {
+        DigestPin::Other
+    })
+}
+
+/// The digest an upload link of a snapshot id may be signed for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DigestPin {
+    /// The digest asked is the one the id is pinned to.
+    This,
+    /// The id is pinned to another digest.
+    Other,
 }
 
 /// Callers authorize membership on a document, and must only ever resolve

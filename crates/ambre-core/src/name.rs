@@ -79,14 +79,34 @@ pub fn name_plaintext(name: &Validated<Name>) -> crate::Confidential<crate::Plai
     crate::Confidential::new(name.as_str().as_bytes().to_vec())
 }
 
-/// A text refused as a display name: blank, or past [`NAME_MAX_CHARS`]
-/// characters once trimmed.
+/// A text refused as a display name: blank, past [`NAME_MAX_CHARS`]
+/// characters once trimmed, or holding a character a reader does not see as
+/// written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("a display name is blank or longer than {NAME_MAX_CHARS} characters")]
+#[error(
+    "a display name is blank, longer than {NAME_MAX_CHARS} characters, or holds a hidden character"
+)]
 pub struct InvalidDisplayName;
 
+/// Whether `c` shows as it is written. A control or a line break breaks what
+/// a reader sees. A mark of writing direction reorders it, and a character
+/// of no width hides itself. A name holding one passes for another member or
+/// for a message (`SRV-422`, audit `W473`).
+fn shows_as_written(c: char) -> bool {
+    !c.is_control()
+        && !matches!(
+            c,
+            '\u{061C}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{2028}'..='\u{202E}'
+                | '\u{2060}'..='\u{2069}'
+                | '\u{FEFF}'
+        )
+}
+
 /// The rule of the name an account shows to other members, as its owner sets
-/// it: trimmed, never blank, at most [`NAME_MAX_CHARS`] characters. A
+/// it. It is trimmed, never blank, and at most [`NAME_MAX_CHARS`] characters,
+/// each shown as written. A
 /// `Validated<DisplayName>` holds one. It travels as its text, and a read of
 /// one that breaks the rule is refused, the relay's row reads too. `Debug`
 /// prints the length alone, so a log carries none of the text.
@@ -97,7 +117,7 @@ impl Rule for DisplayName {
 
     fn admit(text: String) -> Result<String, InvalidDisplayName> {
         let trimmed = text.trim();
-        if trimmed.is_empty() || !name_fits(trimmed) {
+        if trimmed.is_empty() || !name_fits(trimmed) || !trimmed.chars().all(shows_as_written) {
             Err(InvalidDisplayName)
         } else if trimmed.len() == text.len() {
             Ok(text)

@@ -35,7 +35,7 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-clipboard` | Copy, cut and paste. | partial | 31 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 31 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 38 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 50 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | partial | 62 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 981 contract rows, 0 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 988 contract rows, 0 loose.**

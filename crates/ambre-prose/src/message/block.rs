@@ -47,7 +47,7 @@ impl fmt::Display for BlockId {
 /// (`ambre-spec-prose-schema.md`). The tree stores the name itself, so the
 /// newtype exists only to keep it apart from the other strings of a command.
 /// A user may have typed the name, so `Debug` prints its length alone.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct StyleId(Redacted<String>);
 
 impl StyleId {

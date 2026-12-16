@@ -63,13 +63,14 @@ fn a_written_file_is_handed_to_the_host_once() {
 }
 
 /// `PROSE-FEAT-312`: each figure has its label, in the order the status
-/// bar shows them, and a count past a thousand reads grouped.
+/// bar shows them, and a count past a thousand reads grouped. The
+/// characters read with the spaces (`PROSE-FEAT-120`).
 #[test]
 fn the_status_bar_reads_the_words_the_characters_and_the_page() {
     let count = WordCount {
         words: ambre_core::Count::<crate::message::Words>::new(312),
-        characters: ambre_core::Count::<crate::message::Graphemes>::new(1840),
-        characters_with_spaces: ambre_core::Count::<crate::message::Graphemes>::new(2100),
+        characters: ambre_core::Count::<crate::message::Graphemes>::new(1530),
+        characters_with_spaces: ambre_core::Count::<crate::message::Graphemes>::new(1840),
         paragraphs: ambre_core::Count::<crate::message::Paragraphs>::new(3),
         pages: Len::<crate::message::Page>::new(2),
     };
@@ -80,6 +81,7 @@ fn the_status_bar_reads_the_words_the_characters_and_the_page() {
     let one = WordCount {
         words: ambre_core::Count::<crate::message::Words>::new(1),
         characters: ambre_core::Count::<crate::message::Graphemes>::new(1),
+        characters_with_spaces: ambre_core::Count::<crate::message::Graphemes>::new(1),
         pages: Len::<crate::message::Page>::ZERO,
         ..count
     };

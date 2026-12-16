@@ -253,6 +253,9 @@ pub(crate) struct DevLoginRequest {
     pub username: ambre_core::Validated<ambre_core::DisplayName>,
     pub signing_pub_key: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pub_key: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys the name derives (`SRV-421`).
+    pub xwing_pub_key: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    pub mldsa_pub_key: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
 }
 
 #[cfg(feature = "dev-login")]

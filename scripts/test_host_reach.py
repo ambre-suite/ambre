@@ -66,6 +66,61 @@ class Admin(unittest.TestCase):
         self.assertEqual(len(hr.admin_faults("x", "site {\n}\n")), 1)
 
 
+FRONT = """stream {
+    map $ssl_preread_protocol $ambre_inner {
+        ""      127.0.0.1:8445;
+        default 127.0.0.1:8444;
+    }
+}
+"""
+
+
+class Front(unittest.TestCase):
+    def test_a_front_that_routes_on_the_protocol_holds(self) -> None:
+        self.assertEqual(hr.front_faults(FRONT), [])
+
+    def test_the_stack_holds(self) -> None:
+        self.assertEqual(hr.front_faults(hr.FRONT.read_text(encoding="utf-8")), [])
+        self.assertEqual(hr.sni_faults("x", hr.CADDYFILE.read_text(encoding="utf-8")), [])
+
+    def test_a_front_that_routes_on_the_server_name_is_a_fault(self) -> None:
+        # A hello to an address names no server, and would reach TURN.
+        text = FRONT.replace("$ssl_preread_protocol", "$ssl_preread_server_name")
+        self.assertEqual(len(hr.front_faults(text)), 1)
+
+    def test_swapped_listeners_are_two_faults(self) -> None:
+        text = FRONT.replace("8445", "TURN").replace("8444", "8445").replace("TURN", "8444")
+        self.assertEqual(len(hr.front_faults(text)), 2)
+
+    def test_no_map_is_a_fault(self) -> None:
+        self.assertEqual(len(hr.front_faults("stream {\n}\n")), 1)
+
+    def test_a_web_server_without_a_default_name_is_a_fault(self) -> None:
+        self.assertEqual(hr.sni_faults("x", "{\n\tadmin off\n\tdefault_sni a.test\n}\n"), [])
+        self.assertEqual(len(hr.sni_faults("x", "{\n\tadmin off\n}\n")), 1)
+
+
+class FrontProbe(unittest.TestCase):
+    def test_a_listener_that_speaks_no_tls_is_a_fault(self) -> None:
+        # coturn behind a front that routes on the server name: the hello
+        # meets a listener that closes on it.
+        server = socket.create_server(("127.0.0.1", 0))
+        port = server.getsockname()[1]
+
+        def close_one() -> None:
+            conn, _ = server.accept()
+            conn.recv(1024)
+            conn.close()
+
+        thread = threading.Thread(target=close_one)
+        thread.start()
+        try:
+            self.assertEqual(len(hr.front_probe_faults("127.0.0.1", port)), 1)
+        finally:
+            thread.join()
+            server.close()
+
+
 def peer_of(value: bytes, txid: bytes) -> str:
     """The address an XOR-PEER-ADDRESS names."""
     family = value[1]

@@ -282,6 +282,22 @@ fn map_member_user_fk(e: sqlx::Error) -> AppError {
     }
 }
 
+/// Lock the row of `org_id` for the rest of the transaction (`SRV-419`). Every
+/// write that may remove or demote an owner takes it first, so two of them
+/// on one organization run one after the other. A lock of the target row
+/// alone let two removals of two owners each count two, and both commit
+/// (audit `W639`).
+async fn lock_organization(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    org_id: &Id<Org>,
+) -> Result<(), AppError> {
+    sqlx::query("SELECT 1 FROM organizations WHERE id = $1 FOR UPDATE")
+        .bind(id_to_uuid(*org_id))
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
 /// Adds a member to an organization with an optional encrypted Shamir share.
 ///
 /// The upsert doubles as the role-change path (`ON CONFLICT DO UPDATE`), so it
@@ -297,6 +313,7 @@ pub async fn add_org_member(
     role: ambre_core::Role,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
+    lock_organization(&mut tx, org_id).await?;
 
     let current_role: Option<String> = sqlx::query_scalar(
         "SELECT role FROM organization_members WHERE org_id = $1 AND user_id = $2 FOR UPDATE",
@@ -402,6 +419,7 @@ pub async fn remove_org_member(
     user_id: &Id<User>,
 ) -> Result<bool, AppError> {
     let mut tx = pool.begin().await?;
+    lock_organization(&mut tx, org_id).await?;
 
     let current_role: Option<String> = sqlx::query_scalar(
         "SELECT role FROM organization_members WHERE org_id = $1 AND user_id = $2 FOR UPDATE",
@@ -441,6 +459,7 @@ pub async fn update_org_member_role(
     role: ambre_core::Role,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
+    lock_organization(&mut tx, org_id).await?;
 
     let current_role: Option<String> = sqlx::query_scalar(
         "SELECT role FROM organization_members WHERE org_id = $1 AND user_id = $2 FOR UPDATE",

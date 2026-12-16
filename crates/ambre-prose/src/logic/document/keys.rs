@@ -24,6 +24,26 @@ ambre_core::crdt_names! {
 }
 
 ambre_core::crdt_names! {
+    /// The keys of one entry of `styles` that are no paragraph field. The
+    /// paragraph fields sit flat in the entry, under the names of the block
+    /// node map. Each field takes one key, so two peers setting two fields
+    /// keep both (`PROSE-FEAT-360`).
+    pub(crate) enum StyleKey: FieldKey {
+        /// The name the file or the user gave the style.
+        Name = "n",
+        /// 0 for a paragraph style, 1 for a character style.
+        Kind = "k",
+        /// The style this one is based on: a key of `styles` or a built-in name.
+        BasedOn = "p",
+        /// The built-in name this style takes the place of (`PROSE-FEAT-361`).
+        Overrides = "o",
+        /// The character defaults: a map keyed by mark key, each value in the
+        /// grammar of its mark (`ambre-spec-prose-schema.md section 3`).
+        Run = "r",
+    }
+}
+
+ambre_core::crdt_names! {
     /// The keys of the `meta` register.
     pub(crate) enum MetaKey: FieldKey {
         Title = "title",

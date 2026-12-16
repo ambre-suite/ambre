@@ -97,6 +97,7 @@ pub use dom::TouchPhase;
 pub(crate) use dom::desktop_in;
 use dom::is_other_editable;
 pub(crate) use dom::offset_of;
+pub(crate) use dom::window_width_signal;
 pub(crate) use links::open_address;
 pub use view::{AppView, DocSwitcher};
 pub(crate) use web_embed::embed_account;

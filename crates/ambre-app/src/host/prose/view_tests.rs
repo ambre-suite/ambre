@@ -303,7 +303,7 @@ async fn the_page_count_reaches_the_shared_status_slot() {
         .filter_map(|i| stats.item(i))
         .filter_map(|n| n.text_content())
         .collect();
-    assert_eq!(shown, ["12 words", "60 characters", "page 1 of 2"]);
+    assert_eq!(shown, ["12 words", "71 characters", "page 1 of 2"]);
     cell.remove();
     slot.remove();
 }

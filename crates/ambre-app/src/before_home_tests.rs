@@ -585,3 +585,72 @@ async fn a_failed_sign_in_names_its_failure_and_shows_the_control_idle() {
     );
     container.remove();
 }
+
+/// The sign-in panel of an ended session, in a frame `width` pixels wide
+/// under the stylesheet. The answer is the height of its button and the
+/// weight of the title of its notice.
+async fn button_and_notice_title(width: u32) -> (f64, String) {
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    frame
+        .set_attribute("style", &format!("width:{width}px;height:700px;border:0"))
+        .unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    for css in [
+        ambre_canvas::theme::THEME_CSS,
+        include_str!("../styles.css"),
+    ] {
+        let sheet = inner.create_element("style").unwrap();
+        sheet.set_text_content(Some(css));
+        inner.head().unwrap().append_child(&sheet).unwrap();
+    }
+    let (to_logic, _rx) = outbox();
+    let handle = mount_to(inner.body().unwrap(), move || {
+        sign_in_panel(
+            RwSignal::new(Some(SignInMode::Oidc)),
+            RwSignal::new(None),
+            crate::account::KeysSignals::new(),
+            RwSignal::new(Arrival::Ended),
+            to_logic,
+        )
+    });
+    tick().await;
+    let view = inner.default_view().unwrap();
+    let button = inner.query_selector(".ambre-signin-btn").unwrap().unwrap();
+    let title = inner
+        .query_selector(".ambre-signin-ended b")
+        .unwrap()
+        .unwrap();
+    let read = (
+        button.get_bounding_client_rect().height(),
+        view.get_computed_style(&title)
+            .unwrap()
+            .unwrap()
+            .get_property_value("font-weight")
+            .unwrap(),
+    );
+    drop(handle);
+    frame.remove();
+    read
+}
+
+/// `CHROME-621`, `CHROME-622`: a button of a face before the home is 40 px
+/// tall on a desktop and 48 px on a phone. The title of a notice reads at
+/// weight 600 at both widths.
+#[wasm_bindgen_test]
+async fn a_desktop_button_is_40_px_and_a_notice_title_weighs_600() {
+    let owner = Owner::new();
+    owner.set();
+    for (width, height) in [(1300, 40.0), (390, 48.0)] {
+        let (button, weight) = button_and_notice_title(width).await;
+        assert!(
+            (button - height).abs() < 0.5,
+            "a button {button} px tall at {width} px"
+        );
+        assert_eq!(weight, "600", "the notice title at {width} px");
+    }
+}

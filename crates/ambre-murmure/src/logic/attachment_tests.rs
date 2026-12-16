@@ -297,7 +297,7 @@ fn a_delete_of_a_reply_names_the_files_no_other_own_message_carries() {
     );
 }
 
-/// `MURMURE-875`, audit `W474`: a message a peer wrote with more attachments
+/// `MURMURE-880`, audit `W474`: a message a peer wrote with more attachments
 /// than the bound is read with the first ones alone. Each viewer fetches and
 /// decodes no more pictures than the bound for one row.
 #[test]

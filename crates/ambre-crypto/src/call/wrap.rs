@@ -68,7 +68,7 @@ impl WrappedSenderKey {
     #[must_use]
     pub fn to_bytes(&self) -> Payload<SenderKeyWraps> {
         let mut bytes = Vec::with_capacity(WRAP_LEN);
-        bytes.push(CALL_FORMAT_VERSION);
+        bytes.push(CallFormat::V1.byte());
         bytes.extend_from_slice(self.nonce.as_slice());
         bytes.extend_from_slice(self.ciphertext.as_bytes());
         Payload::new(bytes)
@@ -86,9 +86,7 @@ impl WrappedSenderKey {
             .try_into()
             .map_err(|_| CryptoError::InvalidKeyLength)?;
         let (&version, bytes) = bytes.split_first().ok_or(CryptoError::InvalidKeyLength)?;
-        if version != CALL_FORMAT_VERSION {
-            return Err(CryptoError::UnversionedWrap);
-        }
+        CallFormat::from_byte(version).ok_or(CryptoError::UnversionedWrap)?;
         let (nonce, ciphertext) = bytes
             .split_first_chunk::<24>()
             .ok_or(CryptoError::InvalidKeyLength)?;

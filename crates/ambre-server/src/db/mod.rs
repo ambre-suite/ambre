@@ -62,7 +62,7 @@ use channels::{decode_kind, insert_channel_document};
 #[cfg(test)]
 pub(super) use content::vouched_by;
 pub use content::{
-    Deltas, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
+    Deltas, DigestPin, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
     create_snapshot, delete_snapshot, document_holds_media, drop_pending_snapshot,
     erase_media_claim, find_compactable_snapshots, get_latest_snapshot, get_reference_snapshot,
     get_snapshot, insert_media, pin_upload_digest, served_horizon,
@@ -104,6 +104,7 @@ pub use orgs::{
     get_org_member, get_organization, list_org_members, list_user_organizations, log_org_recovery,
     remove_org_member, update_org_member_role, update_organization,
 };
+use post_quantum::decode as decode_opt_role;
 pub use post_quantum::post_quantum_keys;
 pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
 pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};

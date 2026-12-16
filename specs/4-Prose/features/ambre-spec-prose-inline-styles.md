@@ -19,7 +19,14 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-007` | `INV` | An inline mark MUST expand or not expand at its boundaries according to the registry alone (`ambre-spec-prose-schema.md section 3`), never according to the applying feature. | this spec section 3; `PROSE-007` | `ambre_prose::logic::marks::tests::typing_at_a_span_edge_follows_the_registry`; `ambre_prose::logic::document::mark::tests::a_formatting_mark_swallows_an_insertion_at_its_edge`; `ambre_prose::logic::document::mark::tests::an_anchor_mark_never_swallows_an_insertion`; structural -- `ambre_prose::logic::document::mark::expand_type_for` is the one reader of the key, and no handler of `ambre_prose::logic::marks` states a policy | none | verified |
 | `PROSE-FEAT-311` | `INV` | The value of a property MUST be taken from the first level that carries it, in the order inline mark, block type, document default. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_mark_wins_over_the_block_which_wins_over_the_defaults` | none | verified |
-| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | not built | unbuilt -- lands with the `A Word file keeps its named styles` Story (`ambre-roadmap.md` MVP). No command writes a named paragraph style yet | unimplemented |
+| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_named_paragraph_style_sits_between_the_inline_mark_and_the_block_type` -- a body and a heading take the size of their style, and an inline size wins over it | none | verified |
+| `PROSE-FEAT-362` | `INV` | A character style MUST sit between the inline mark and the paragraph style: a property it carries MUST win over the paragraph style and lose to the inline mark. | this spec section 3; `PROSE-FEAT-020` | `ambre_prose::logic::document::sheet::tests::a_character_style_sits_between_the_inline_mark_and_the_paragraph_style` | none | verified |
+| `PROSE-FEAT-363` | `INV` | A character MUST hold one character style at most. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::document::sheet::tests::a_character_holds_one_character_style_and_typing_at_its_edge_continues_it` -- a second style over part of a run replaces the first there alone | none | verified |
+| `PROSE-FEAT-364` | `INV` | A character typed at the edge of a character style MUST take that style. | this spec section 3; `PROSE-FEAT-007` | `ambre_prose::logic::document::sheet::tests::a_character_holds_one_character_style_and_typing_at_its_edge_continues_it` -- the registry expands the key, and a character typed at the end takes it | none | verified |
+| `PROSE-FEAT-365` | `INV` | The resolution of a named style MUST stop at a style it already read, or once it read 16 styles up its parents. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::the_walk_up_the_parents_stops_at_a_cycle_and_at_the_bound`; `::a_field_comes_from_the_nearest_style_that_sets_it` -- each field from the nearest style that sets it | none | verified |
+| `PROSE-FEAT-366` | `INV` | A block whose style the store does not hold MUST resolve as its block type. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_style_the_store_does_not_hold_resolves_as_the_block_type` | none | verified |
+| `PROSE-FEAT-361` | `INV` | A stored style that names a built-in MUST take its place: a property it carries MUST win over the built-in settings of that name. | this spec section 3; `ambre-spec-prose-schema.md`, `PROSE-093` | `ambre_prose::logic::document::sheet::tests::a_style_takes_the_place_of_the_built_in_it_names` -- the heading-1 name resolves to the style that names it, a built-in name is refused as a key and a stored one reads absent | none | verified |
+| `PROSE-FEAT-360` | `CONC` | Two peers setting two fields of one named style MUST both keep their field. | this spec section 3; `PROSE-FEAT-176` | `ambre_prose::logic::document::sheet::tests::two_peers_setting_two_fields_of_one_style_keep_both` -- a paragraph field and a mark each side, after both merges | none | verified |
 | `PROSE-FEAT-177` | `INV` | The cascade MUST terminate: a property no level carries MUST resolve to a decided absence, and a reader of the resolved style MUST NOT look further up. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_property_no_level_carries_resolves_to_a_decided_absence`; type-level -- every field of `ambre_prose::logic::document::style::ResolvedStyle` is a decided value, and none of them is a "look further up" | none | verified |
 | `PROSE-FEAT-173` | `INV` | Superscript and subscript MUST both be storable on one range: writing either one MUST NOT clear the other. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_raising_and_lowering_one_word_resolve_one_style` | none | verified |
 | `PROSE-FEAT-174` | `INV` | Where both are stored on one range, the resolved style MUST be the raised one, by a priority fixed in the reader and not by which mark was written last. | this spec section 3 | `ambre_prose::logic::document::style::tests::raised_beats_lowered_by_a_fixed_priority` | none | verified |
@@ -74,10 +81,10 @@ status values are normative in `ambre-spec-template.md`.
   pagination path rather than beside it.
 * **Boundary.** none of its own: a mark is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 29 `verified`, 2 `unimplemented`. `PROSE-FEAT-311` holds the three levels of the
-  cascade that resolve today. `PROSE-FEAT-020` is the named paragraph style, the fourth level: no
-  command writes one yet. `PROSE-FEAT-310` is the hanging indent. The layout carries the first-line
-  indent as a box ahead of the text, and a box has no negative width.
+* **Verification.** 37 `verified`, 1 `unimplemented`. `PROSE-FEAT-311` holds the three levels of the
+  cascade it was written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels.
+  `PROSE-FEAT-310` is the hanging indent. The layout carries the first-line indent as a box ahead of
+  the text, and a box has no negative width.
 
   `PROSE-FEAT-021`, `PROSE-FEAT-008`, `PROSE-FEAT-184` and `PROSE-FEAT-176` are the four the
   two-peer table below is written for. The four `FRAME` rows are each held by the same test as
@@ -113,12 +120,23 @@ declared there. This document states the rules whose cause is that format, and r
 (`PROSE-FEAT-020`):
 
 1. the inline mark on the character;
-2. the paragraph's own settings, through its style identifier;
-3. the built-in settings of the block type -- a heading level, a code block;
-4. the document defaults.
+2. the character style the `cs` mark names (`PROSE-FEAT-362`);
+3. the named paragraph style, through the style identifier of the block (`PROSE-FEAT-020`);
+4. the built-in settings of the block type -- a heading level, a code block;
+5. the document defaults.
 
-Levels one, three and four resolve today. Level two reads a store no command writes into, so it
-carries nothing: see section 6.
+A paragraph field the block sets itself wins over its named style. A block with no identifier
+reads the built-in of its type, so a stored style that names that built-in reaches it
+(`PROSE-FEAT-361`). A style reads each field from the nearest style up its `based_on` parents
+that sets it. The walk reads 16 styles at most and stops at a style it met already
+(`PROSE-FEAT-365`). An identifier no style holds resolves as the block type (`PROSE-FEAT-366`).
+
+**The style store.** Each entry of `styles` keeps one key per field
+(`ambre-spec-prose-schema.md section 3`), so two peers that set two fields of one style keep both
+(`PROSE-FEAT-360`). The cascade reads the store once per layout, with the document defaults, so a
+change of a style lays the document out again. A character style is the value of the `cs` mark.
+The key holds one value, so a character holds one character style (`PROSE-FEAT-363`). The
+registry expands the key to a character typed at its edge (`PROSE-FEAT-364`).
 
 ```rust
 /// The result of the cascade for one run of text. Every field is a decided value: a caller
@@ -271,15 +289,9 @@ Which control sits where, and what the format bar shows for the current selectio
 * **The font family is resolved against what the device loaded**, and pagination depends on the
   result (`features/ambre-spec-prose-pagination.md`). No rule says what an unknown family name
   resolves to for the reader who does not have it, only that measurement may then differ.
-* **A named paragraph style carries nothing yet.** Level two of the cascade reads the `styles`
-  store, and no command writes an entry into it. Every property therefore falls through to the
-  block type and the document defaults, which is why `PROSE-FEAT-020` is `unimplemented`. The store and
-  the command that fills it land with "A Word file keeps its named styles" (`ambre-roadmap.md`).
-* **A named paragraph style cannot inherit from another.** The style store is flat and the cascade
-  above has no level for a base style. The deferred design gives a style a `based_on` key and walks
-  the chain, capped at five levels with a cycle guard. No container carries the key
-  (`ambre-spec-prose-schema.md section 3`), and the Story is
-  "A Word file keeps its named styles" (`ambre-roadmap.md`).
+* **No path writes the style store yet.** The cascade reads it, and only a test writes an entry.
+  The import of a Word or an OpenDocument file fills it with "A Word file keeps its named styles"
+  (`ambre-roadmap.md`).
 * **Nothing rules on a link's target.** The link mark carries a string, and no rule constrains the
   scheme, the length or what happens on an empty one. Opening it is a click rule
   (`PROSE-UI-070`, `PROSE-UI-071`, `features/ambre-spec-prose-selection.md`), and the shared

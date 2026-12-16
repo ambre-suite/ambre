@@ -77,11 +77,12 @@ impl NotePlan {
         if document::blocks_read(document, roots).is_none() {
             return Vec::new();
         }
+        let sheet = crate::logic::document::sheet::read_sheet(document, roots);
         note::ordinals(document, roots)
             .into_iter()
             .map(|(id, ordinal)| {
                 let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::logic::layout::measure::marked_text(&body))
+                    .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet))
                     .unwrap_or_default();
                 NoteKey {
                     id,

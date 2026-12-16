@@ -328,12 +328,23 @@ impl ChannelState {
         seq: Seq<Relay>,
     ) -> SnapshotVerdict {
         let segment = Id::<Segment>::from_document(document_id);
+        // A fold names the amendments `meta` names for its segment: a
+        // header naming others folds nothing a member wrote (`MURMURE-882`,
+        // audit `W423`).
+        let named = super::amending::segment_entry(&self.meta.doc, segment)
+            .and_then(|entry| schema::string(&entry, SegmentKey::Amendments));
+        if named != Some(amendments.to_string()) {
+            return SnapshotVerdict::Mismatch;
+        }
         let held = self.amendments.get(&segment).map(|held| held.id);
         if held != Some(amendments) || self.delivered(amendments) != seq {
             return SnapshotVerdict::Unchecked;
         }
         match self.folded(segment, amendments, seq) {
-            Ok(ours) if ours.get_deep_value() == theirs.get_deep_value() => {
+            Ok(ours)
+                if super::confirming::reader_view(&ours)
+                    == super::confirming::reader_view(theirs) =>
+            {
                 SnapshotVerdict::Match { extras: Vec::new() }
             }
             Ok(_) => SnapshotVerdict::Mismatch,

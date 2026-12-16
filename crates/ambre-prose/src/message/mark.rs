@@ -31,6 +31,10 @@ ambre_core::crdt_names! {
         Highlight = "bg",
         FontSize = "fs",
         FontFamily = "ff",
+        /// A character style: the key of an entry of `styles`. A character
+        /// holds one at most, since the key holds one value
+        /// (`PROSE-FEAT-363`).
+        CharStyle = "cs",
         /// A comment thread. Each thread writes its own key under it,
         /// `cm:{id}`, so two threads over one character never share a value.
         Comment = "cm",
