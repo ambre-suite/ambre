@@ -5442,3 +5442,21 @@ ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_wr
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <XWingPublicKey as FixedRole>::Array | assoc | [u8;1216]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.ct | field | Box<[u8;KEM_CT_LEN]>	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.shared | field | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_WRAP_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | WRAP_DIGEST_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(ct) | param | &[u8;KEM_CT_LEN]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(shared) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MLDSA_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MlDsaKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWING_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate() | ret | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
