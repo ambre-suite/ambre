@@ -130,15 +130,16 @@ impl LogicState {
         self.route(|m| m.apply_channel_signed(document_id, deltas))
     }
 
-    /// Keep signed deltas, with their signers, for the space still opening
-    /// that holds `document_id` (`AUTHOR-037`). Returns `false` when no
-    /// opening space holds it.
+    /// Hand signed deltas, with their signers, to the space that holds
+    /// `document_id`. An opening space keeps them (`AUTHOR-037`), and an open
+    /// one checks each operation before import. Returns `false` when no
+    /// space holds it.
     pub(crate) fn murmure_space_signed(
         &mut self,
         document_id: Id<Document>,
         deltas: &[SignedDelta],
     ) -> bool {
-        self.route(|m| m.keep_space_signed(document_id, deltas))
+        self.route(|m| m.space_signed(document_id, deltas))
     }
 
     /// Apply a trusted payload the relay placed at `seq` to the channel or

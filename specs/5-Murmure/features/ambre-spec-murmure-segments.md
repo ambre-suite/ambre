@@ -73,15 +73,22 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-436` | `FAIL` | Given a gap in the deltas of a final segment, the client MUST load its final snapshot, never wait for the purged deltas. | this spec section 3; `SYNC-031`; `SRV-118` | `ambre_murmure::logic::finalizing_tests::a_copy_missing_purged_deltas_loads_the_final_snapshot` -- a copy missing a delta takes the final snapshot whole, and reads the messages of the copy that sealed it | none | verified |
 
+### 1.8 Receive a delta of `meta`
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass` | none | verified |
+| `MURMURE-878` | `FAIL` | Given a signed delta on a channel `meta` or a space document that waits on an operation the document lacks, the client MUST refuse it. | this spec section 3; `MURMURE-876` | `ambre_murmure::logic::delta::binary::tests::a_delta_waiting_on_a_missing_operation_is_refused` | none | verified |
+
 * **Budget.** the grace period, the lease and the erasure delay are rows
   of `ambre-spec-budgets.md section 8`. The segment size row of section 6 bounds every snapshot here,
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 26 `verified`. The engine tests hold the close on one peer and on two, the
-  byte bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the
-  final mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold
-  the close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
+* **Verification.** 28 `verified`. The engine tests hold the close on one peer and on two, the byte
+  bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
+  mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
+  close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
   lease, the upload, the commit, the report, the quarantine and the fold.
 
 ---
@@ -102,6 +109,23 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **CRDT containers.** the segment and amendments documents, and the `segments` list of `meta`, of
 `ambre-spec-murmure-schema.md section 3`.
+
+**What a member writes in `meta`.** Every member writes `meta`: a close, a finalization, an
+amendments document and a fold each mark it. It travels as a binary update. So each client imports
+a signed delta into a copy of `meta` first, and reads what it wrote there (`MURMURE-876`):
+
+1. The `header` and the version register are the creating delta's alone (`MURMURE-679`).
+2. The `channel` map takes a name. Its type is the creating delta's alone.
+3. The `segments` list takes new entries after every entry it holds, each active. It takes no
+   delete.
+4. A state moves from `active` to `closing`, then to `final`. A channel with an active segment
+   keeps one, so a close lists its successor.
+5. An entry takes its amendments once, and again only after a fold erased them. Its fold names
+   its own amendments, once the entry is final.
+6. Every other container is refused.
+
+A delta that waits on an operation the copy lacks names nothing yet, and is refused
+(`MURMURE-878`). A `meta` is small, so the copy costs little.
 
 **The life of a segment.**
 
@@ -249,6 +273,9 @@ The segments have no control of their own. A user meets them only as a channel t
 * **A dropped final snapshot is sealed again only by a member holding the segment open.** A member
   who loads it later reads its deltas, and waits for the next seal.
 * **A fold waits for a member holding the segment open.** Until one loads it, the fold stays owed.
+* **The check of `meta` cannot see the relay erase amendments.** A member may mark the amendments
+  of a final segment folded before the relay erased them. A later opener then loads the final
+  snapshot alone, and reads none of those amendments.
 * **A copy short of the fold folds what it holds.** One socket delivers the amendments before the
   mark, so only a lost delta leaves it short. It reads the relay's fold at its next load.
 * **A final snapshot carries no search index.** The index lands with the `Search on a new device`
