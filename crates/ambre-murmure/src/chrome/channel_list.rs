@@ -272,6 +272,11 @@ fn section_view(
     }
 }
 
+/// The most faces the sidebar entry of a live call stacks (`MURMURE-690`). A
+/// call of ten would push the counts of the other entries out of the sidebar,
+/// so the count beside the faces names the rest.
+const CALL_FACES: usize = 3;
+
 /// The avatar of a member: the initials on the identity colour (`MURMURE-759`,
 /// `MURMURE-690`). A direct message reads the colour of the member of that name.
 fn avatar_view<F>(
@@ -349,7 +354,8 @@ fn entry_view(
         .into_any(),
     };
     // A live call shows a mark and the count of its participants, and no name. The entry of the
-    // channel shown adds their faces (`MURMURE-689`, `MURMURE-690`).
+    // channel shown adds the faces of the first few, and the count names them all
+    // (`MURMURE-689`, `MURMURE-690`).
     let call = move || {
         let seated = relay.calls.with(|c| c.of(channel).cloned())?;
         let count = seated.count().get();
@@ -358,6 +364,7 @@ fn entry_view(
             let faces = seated
                 .members
                 .iter()
+                .take(CALL_FACES)
                 .map(|member| {
                     let name = relay.member_name(*member);
                     let text = name.as_ref().map_or("", Validated::as_str).to_owned();

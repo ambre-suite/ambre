@@ -2596,6 +2596,9 @@ body {
 .murmure-entry-name,
 .murmure-shortcut-name {
     flex: 1 1 auto;
+    /* A name gives way before a count or a call mark: the entry never grows
+       past the sidebar (`MURMURE-874`). */
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2612,6 +2615,7 @@ body {
 /* The counts at the end of an entry (`MURMURE-761`): the unread messages in
    plain figures, the mentions on a badge of the mention colour. */
 .murmure-count {
+    flex: none;
     margin-left: auto;
     color: var(--text-faint);
     font-size: var(--font-xs);
@@ -2619,6 +2623,7 @@ body {
 }
 
 .murmure-mention-badge {
+    flex: none;
     display: grid;
     place-items: center;
     min-width: 18px;
@@ -2636,6 +2641,7 @@ body {
    the faces of the participants on the channel shown alone (`MURMURE-690`),
    and under it the time since the call started (`MURMURE-763`). */
 .murmure-call-live {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
