@@ -69,7 +69,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
 .mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
 .kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
-.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;border:2px solid var(--surface);background:#c9a227}
+/* the initials take the ink the app picks for the identity colour, black or white by the higher contrast: black on this gold (CHROME-556) */
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#000;border:2px solid var(--surface);background:#c9a227}
 .me{position:relative;border-radius:50%}
 .anchor{position:relative;display:inline-flex}
 .sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;white-space:nowrap}
