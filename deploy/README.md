@@ -7,7 +7,7 @@ deployment runs on any host".
 | File | What it holds |
 | :--- | :--- |
 | `Dockerfile` | the images of the relay, the SFU and the client, and the one-shot preparation of the object store |
-| `compose/compose.yml` | the whole suite on one server (`SRV-310`) |
+| `compose/compose.yml` | the whole suite on one server, for tests and demonstrations (`SRV-310`) |
 | `compose/setup.sh` | writes the `.env` of a new stack: its domain, its address and a fresh secret for each service |
 | `compose/nginx.conf` | the TLS front on port 443 |
 | `compose/Caddyfile` | the web server: the certificate, the client, and the routes to the relay, the object store and the SFU |
@@ -16,6 +16,15 @@ deployment runs on any host".
 | `chart/` | the Helm chart of a Kubernetes cluster (`SRV-309`), and `chart/README.md` says how to install it |
 
 ## Run Ambre on one server
+
+**The compose stack is for tests and demonstrations.** It has no redundancy: the object store keeps
+one copy of each object (`replication_factor = 1` in `garage.toml`), and Postgres runs one
+instance. It ships no backup, so a lost disk loses every document. A team that keeps its documents
+runs the chart of `chart/` on a cluster, with stores it backs up (`SRV-310`).
+
+A public demonstration should set the two optional limits of the next section: the bytes each
+account stores (`AMBRE_STORAGE_CAP_BYTES`) and how long the instance keeps a document
+(`AMBRE_DOCUMENT_RETENTION_DAYS`). Both are off unless set.
 
 The server needs Docker with the compose plugin, `openssl`, a public IPv4 address, and a domain
 and its `store.` name whose DNS records point at that address. The firewall opens three ports:
@@ -37,8 +46,9 @@ The first build compiles the relay, the SFU and the client, which takes 20 to 40
 is then at `https://ambre.example.org`.
 
 Keep `.env`. Each secret in it guards a store of the stack, and a new secret locks the stack out of
-its own data. Back up the volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them.
-Redis keeps nothing that the relay cannot rebuild.
+its own data. The stack backs up nothing. To keep a demonstration across a lost disk, copy the
+volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them, by your own means. Redis
+keeps nothing that the relay cannot rebuild.
 
 ## Limits of an instance
 
