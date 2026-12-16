@@ -2633,7 +2633,7 @@ body {
 }
 
 /* A live call in the sidebar (`MURMURE-689`): a green phone and the count,
-   the faces of the participants on the channel shown alone (`MURMURE-690`),
+   or on the channel shown the faces of the participants (`MURMURE-690`),
    and under it the time since the call started (`MURMURE-763`). */
 .murmure-call-live {
     display: inline-flex;

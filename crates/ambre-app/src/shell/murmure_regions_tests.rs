@@ -3103,6 +3103,12 @@ async fn a_crowded_call_keeps_four_faces_and_every_count_in_view() {
             .as_deref(),
         Some("+6")
     );
+    assert!(
+        mark.query_selector(".murmure-call-live-count")
+            .unwrap()
+            .is_none(),
+        "the faces stand for the count on the channel shown"
+    );
     let body = frame.query(".ambre-sidebar-body").expect("the sidebar");
     assert!(
         body.scroll_width() <= body.client_width(),
