@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6148 rows: 5712 shipped, of which 20 loose. 436 unbuilt.**
+**6153 rows: 5717 shipped, of which 20 loose. 436 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2334 | 620 | 1040 | 991 | 707 | 5692 |
+| `verified` | 2335 | 620 | 1044 | 991 | 707 | 5697 |
 | `failing` | 2 |  |  |  |  | 2 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 150 | 61 | 34 | 23 | 168 | 436 |
@@ -69,7 +69,7 @@
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 10 | 2 | 2 |  | 8 |
-| `ambre-spec-render-assets.md` | 34 | 31 | 31 |  | 3 |
+| `ambre-spec-render-assets.md` | 35 | 32 | 32 |  | 3 |
 | `ambre-spec-residency.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-sealed-envelope.md` | 32 | 32 | 32 |  |  |
@@ -124,7 +124,7 @@
 | `ambre-spec-toile-frames.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-toile-freehand.md` | 15 | 14 | 14 |  | 1 |
 | `ambre-spec-toile-groups.md` | 32 | 31 | 31 |  | 1 |
-| `ambre-spec-toile-import-export.md` | 81 | 80 | 80 |  | 1 |
+| `ambre-spec-toile-import-export.md` | 85 | 84 | 84 |  | 1 |
 | `ambre-spec-toile-links.md` | 19 | 17 | 17 |  | 2 |
 | `ambre-spec-toile-media.md` | 37 | 36 | 36 |  | 1 |
 | `ambre-spec-toile-menus.md` | 61 | 60 | 60 |  | 1 |
@@ -299,7 +299,7 @@
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
 | `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256,297..299 |
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
-| `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..107 |
+| `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..108 |
 | `ambre-spec-residency.md` | RESID-001..032 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297,364 |
@@ -322,7 +322,7 @@
 | `ambre-spec-toile-frames.md` | TOILE-011,048..051,099..102,237,247..256,261..262,272,298; TOILE-UI-390 |
 | `ambre-spec-toile-freehand.md` | TOILE-008,038..041,103..108,259,268,297; TOILE-UI-446 |
 | `ambre-spec-toile-groups.md` | TOILE-009..010,052..056,149..162,246,264,266,273,275..276,294,306; TOILE-UI-119..120,398 |
-| `ambre-spec-toile-import-export.md` | TOILE-IO-001..004,010..012,014..028,068..098,104,137..145,181..192,197,199..201,205..206 |
+| `ambre-spec-toile-import-export.md` | TOILE-321..324; TOILE-IO-001..004,010..012,014..028,068..098,104,137..145,181..192,197,199..201,205..206 |
 | `ambre-spec-toile-links.md` | TOILE-062..066,109..115,288,295..296,308; TOILE-UI-404..406 |
 | `ambre-spec-toile-media.md` | TOILE-307; TOILE-IO-006..009,013,034..037,049..067,101..103,105,130..132,196 |
 | `ambre-spec-toile-menus.md` | TOILE-UI-018,047..052,121..160,355,364..366,375,384,395,415..418,422..423,441 |

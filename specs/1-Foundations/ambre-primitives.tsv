@@ -3610,6 +3610,9 @@ ambre-canvas | src/render/atlas.rs | crate::render::atlas | glyph_slot(normalize
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | rasterize(normalized_coords) | param | &[swash::NormalizedCoord]	foreign-api	the normalized variation coordinate of swash, an alias of i16 the scaler takes
 ambre-canvas | src/render/mipmap.rs | crate::render::mipmap | sampler() | ret | wgpu::SamplerDescriptor<'static>	foreign-api	the sampler descriptor of wgpu, whose label is the Option<&str> wgpu takes
 ambre-canvas | src/render/surface.rs | crate::render::surface | screen_vertex(p) | param | lyon_path::math::Point	foreign-api	the point of lyon, an alias of Point2D<f32> the tessellator hands out
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_ELEMENTS | const | usize	math	the element count of a kurbo path, which BezPath::elements reads as a slice length
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_EXTENT | const | f64	math	a side of a screen box in kurbo coordinates, which Rect holds as f64
+ambre-canvas | src/render/surface.rs | crate::render::surface | drawable() | ret | bool	generic	predicate result: whether the tessellator may flatten a path
 ambre-canvas | src/theme.rs | crate::theme | ThemeControl.v | field | Arc<AtomicU8>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.defined | field | Vec<(String,String)>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.read | field | BTreeSet<String>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR

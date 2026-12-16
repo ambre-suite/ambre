@@ -111,11 +111,14 @@ impl ToileState {
                     }
                 }
             };
-            if built.is_some() {
+            if let Some(id) = &built {
                 // Seed the fresh group's derived bounds now, so a later
                 // `Group(i)` member passes `group_inner`'s existence check
-                // (bounds-keyed) before the final `rebuild_caches`.
-                self.recompute_groups();
+                // (bounds-keyed) before the final `rebuild_caches`. The one
+                // new group alone: a recompute of every group per group cost
+                // an import the groups times the elements (`TOILE-323`, audit
+                // `W467`).
+                self.seed_group_bounds(id);
             }
             job.group_ids.push(built);
         }
@@ -159,9 +162,10 @@ impl ToileState {
             }
         }
         if !members.is_empty() {
-            self.frame_children_inner(&frame, &members, &[]);
             // A member taken into the frame leaves no box behind in a group.
-            self.recompute_groups();
+            // The final `rebuild_caches` recomputes every group once, rather
+            // than once per frame (`TOILE-323`, audit `W467`).
+            self.frame_children_inner(&frame, &members, &[]);
         }
     }
 
