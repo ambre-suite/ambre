@@ -72,10 +72,62 @@ pub(crate) fn own_exchange_key(secret: &StaticSecret) -> FixedBytes<ambre_core::
     FixedBytes::from_array(x25519_dalek::PublicKey::from(secret).to_bytes())
 }
 
+/// The digest of the exchange key and of the two post-quantum keys
+/// `master_seed` derives, which an entry about this user signs (`SYNC-366`).
+pub(crate) fn own_member_keys(
+    master_seed: &ambre_crypto::MasterSeed,
+    exchange_key: &StaticSecret,
+) -> FixedBytes<ambre_core::MemberKeysDigest> {
+    ambre_protocol::member_keys_digest(
+        &own_exchange_key(exchange_key),
+        &master_seed.derive_xwing_key().public_key(),
+        &master_seed.derive_mldsa_key().public_key(),
+    )
+}
+
+/// The digest a test names for the account of the exchange key `exchange`.
+/// Its post-quantum keys are filled with the first byte of `exchange`, as
+/// the relay's test accounts register them (`SYNC-366`).
+#[cfg(test)]
+pub(crate) fn test_member_keys(
+    exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
+) -> FixedBytes<ambre_core::MemberKeysDigest> {
+    let fill = exchange.as_array()[0];
+    ambre_protocol::member_keys_digest(
+        exchange,
+        &FixedBytes::from_array([fill; 1216]),
+        &FixedBytes::from_array([fill; 1952]),
+    )
+}
+
+/// The X-Wing key [`test_member_keys`] names beside the exchange key whose
+/// serializes to `exchange`, in hexadecimal, as a test relay serves it.
+#[cfg(test)]
+pub(crate) fn xwing_hex(exchange: &impl serde::Serialize) -> String {
+    first_hex_byte(exchange).repeat(1216)
+}
+
+/// The ML-DSA-65 key [`test_member_keys`] names beside the exchange key whose
+/// serializes to `exchange`, in hexadecimal.
+#[cfg(test)]
+pub(crate) fn mldsa_hex(exchange: &impl serde::Serialize) -> String {
+    first_hex_byte(exchange).repeat(1952)
+}
+
+/// The first byte of the hexadecimal `exchange` serializes to.
+#[cfg(test)]
+fn first_hex_byte(exchange: &impl serde::Serialize) -> String {
+    let text = serde_json::to_value(exchange).expect("a key serializes");
+    text.as_str().expect("a key serializes as text")[..2].to_owned()
+}
+
 /// The user who signs the entries a change appends (`SYNC-132`).
 pub(crate) struct Author {
     pub user_id: Id<User>,
     pub signing_key: SigningKey,
+    /// The digest of the author's own keys, which an entry about the author
+    /// signs (`SYNC-366`).
+    pub member_keys: FixedBytes<ambre_core::MemberKeysDigest>,
 }
 
 impl Author {
@@ -269,6 +321,7 @@ pub(crate) fn creation(
         member: author.user_id,
         member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
         member_exchange_key: own_exchange_key(exchange_key),
+        member_keys: author.member_keys,
         act: MembershipAct::Create,
         role: Role::Owner,
         key: Some(doc_key.id()),

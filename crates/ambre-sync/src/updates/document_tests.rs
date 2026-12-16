@@ -233,6 +233,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -277,7 +278,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         serde_json::json!({
             "user_id": who.id.to_string(),
             "signing_pub_key": who.public().to_hex(),
-            "exchange_pub_key": holder_pub.to_hex(),
+            "exchange_pub_key": holder_pub.to_hex(), "xwing_pub_key": crate::sharing::xwing_hex(&holder_pub.to_hex()), "mldsa_pub_key": crate::sharing::mldsa_hex(&holder_pub.to_hex()),
             "doc_key_enc": wrapped,
             "role": "editor",
             "wrapper_exchange_pub_key": crate::sharing::own_exchange_key(wrapper).to_hex(),
@@ -368,6 +369,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -525,6 +527,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             member: member.id,
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             act,
             role,
             key: Some(key.id()),
@@ -621,6 +624,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -882,6 +886,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
             member: member.id,
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             act,
             role,
             key: Some(key.id()),
@@ -5678,6 +5683,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         member: bob.id,
         member_key: bob.public(),
         member_exchange_key: bob.exchange(),
+        member_keys: crate::sharing::test_member_keys(&bob.exchange()),
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([9; 16])),
@@ -6088,6 +6094,7 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     let author = crate::sharing::Author {
         user_id: Id::<User>::mint(),
         signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let own = author.public();
     let at = Seq::<DeltaAuthor>::new;
@@ -6111,6 +6118,10 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     state.user_id = Some(author.user_id);
     state.signing_key = Some(sk);
     state.exchange_key = Some(x25519_dalek::StaticSecret::from([7; 32]));
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     state.set_event_tx(ambre_bus::conduit::unbounded().0);
     let id = Seq::<Request>::new(1);
     // The census opens a document not open first (`SYNC-314`). The
@@ -6384,6 +6395,7 @@ fn a_channel_opened_before_its_space_walks_its_log_again_under_the_spaces_rule()
             crate::membership_log::MemberKeys {
                 key: erin.public(),
                 exchange: erin.exchange(),
+                keys: crate::sharing::test_member_keys(&erin.exchange()),
             },
         )]),
         ..SpaceWord::default()

@@ -44,6 +44,8 @@ pub(crate) struct SpaceWord {
 pub(crate) struct MemberKeys {
     pub(crate) key: FixedBytes<PublicKey>,
     pub(crate) exchange: FixedBytes<ExchangePublicKey>,
+    /// The digest of the member's keys the entry named (`SYNC-366`).
+    pub(crate) keys: FixedBytes<MemberKeysDigest>,
 }
 
 impl SpaceWord {
@@ -84,6 +86,7 @@ impl SpaceWord {
                     let keys = MemberKeys {
                         key: held.key,
                         exchange: held.exchange,
+                        keys: held.keys,
                     };
                     (*member, keys)
                 })
@@ -92,12 +95,15 @@ impl SpaceWord {
     }
 
     /// Whether the space holds the member a self-join adds present, under
-    /// the signing key and the exchange key the self-join names (`SYNC-227`).
+    /// the keys the self-join names (`SYNC-227`, `SYNC-366`). These are the
+    /// signing key, the exchange key and the digest of keys.
     /// The relay alone cannot sign a space entry, so it cannot add a member
     /// of its choice under a key of its own.
     pub(crate) fn admits_joiner(&self, entry: &MembershipEntry) -> bool {
         self.present.get(&entry.member).is_some_and(|keys| {
-            keys.key == entry.member_key && keys.exchange == entry.member_exchange_key
+            keys.key == entry.member_key
+                && keys.exchange == entry.member_exchange_key
+                && keys.keys == entry.member_keys
         })
     }
 }
@@ -250,6 +256,10 @@ pub(super) struct Held {
     /// The exchange key the entry that added the member named: the one key
     /// a rotation wraps the next key for (`SYNC-198`). A revoke keeps it too.
     pub(super) exchange: FixedBytes<ExchangePublicKey>,
+    /// The digest of the member's keys the entry that added them named: the
+    /// X-Wing key a wrap goes to hashes into it (`SYNC-366`). A revoke keeps
+    /// it too.
+    pub(super) keys: FixedBytes<MemberKeysDigest>,
     /// Still a member: no later valid entry removed them.
     pub(super) present: bool,
     /// The key the entry that added the member wraps (`SYNC-123`).
@@ -257,14 +267,15 @@ pub(super) struct Held {
 }
 
 impl Held {
-    /// Whether the member holds `key` and `exchange`, the pair an entry
-    /// names for them.
+    /// Whether the member holds `key`, `exchange` and the digest `keys`,
+    /// the keys an entry names for them.
     pub(super) fn names(
         &self,
         key: &FixedBytes<PublicKey>,
         exchange: &FixedBytes<ExchangePublicKey>,
+        keys: &FixedBytes<MemberKeysDigest>,
     ) -> bool {
-        self.key == *key && self.exchange == *exchange
+        self.key == *key && self.exchange == *exchange && self.keys == *keys
     }
 }
 
@@ -585,19 +596,20 @@ impl Log {
     }
 
     /// Whether the log last bound `member`, present or revoked since, under
-    /// a signing key or an exchange key other than `key` and `exchange`.
-    /// Both keys derive from the Master Seed, and the relay writes them once.
-    /// So no honest answer serves another pair for a member the log bound
-    /// (`SYNC-217`, `SYNC-324`, `SYNC-325`, `SYNC-326`).
+    /// other keys than `key`, `exchange` and the digest `keys`. Every key derives from the Master Seed, and the
+    /// relay writes them once. So no honest answer serves other keys for a
+    /// member the log bound (`SYNC-217`, `SYNC-324`, `SYNC-325`, `SYNC-326`,
+    /// `SYNC-366`).
     pub(crate) fn holds_other_keys(
         &self,
         member: Id<User>,
         key: &FixedBytes<PublicKey>,
         exchange: &FixedBytes<ExchangePublicKey>,
+        keys: &FixedBytes<MemberKeysDigest>,
     ) -> bool {
         self.held
             .get(&member)
-            .is_some_and(|held| !held.names(key, exchange))
+            .is_some_and(|held| !held.names(key, exchange, keys))
     }
 
     /// The anchor the walk started from.

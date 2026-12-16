@@ -52,12 +52,14 @@ mod directory;
 use directory::entry_at;
 pub(super) use directory::{
     Author, GlooHttp, RemovalEntries, ShareHttp, build_invite_request, creation, map_members,
-    own_exchange_key, own_role, presence_directory_under, rotate_entries_for, served_log,
-    served_log_under, unwrap_own, walk_from_footing, wrap_anchored_b64,
+    own_exchange_key, own_member_keys, own_role, presence_directory_under, rotate_entries_for,
+    served_log, served_log_under, unwrap_own, walk_from_footing, wrap_anchored_b64,
 };
 use directory::{advanced, api_error, entry_after, entry_at_channel_capped, failed};
 #[cfg(test)]
-pub(super) use directory::{presence_directory, walk_served_under};
+pub(super) use directory::{
+    mldsa_hex, presence_directory, test_member_keys, walk_served_under, xwing_hex,
+};
 /// The invite of a member, and the fetch of the keys an invite or a member needs.
 mod invite;
 /// The readings of who is in a document or a call: its members, its call log and its roster.

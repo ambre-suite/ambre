@@ -26,6 +26,12 @@ fn member(
         doc_key_enc: ambre_core::Encoded::new(Vec::new()),
         role: Role::Editor,
         wrapper_exchange_pub_key: http::ServedKey::of(exchange_pub_key),
+        xwing_pub_key: http::ServedKey::of(FixedBytes::from_array(
+            [exchange_pub_key.as_array()[0]; 1216],
+        )),
+        mldsa_pub_key: http::ServedKey::of(FixedBytes::from_array(
+            [exchange_pub_key.as_array()[0]; 1952],
+        )),
     }
 }
 
@@ -65,7 +71,7 @@ fn decode_exchange_pubkey_rejects_bad_input() {
     let read = |exchange_pubkey: String| {
         serde_json::from_value::<http::PubkeysResponse>(serde_json::json!({
             "signing_pubkey": "cd".repeat(32),
-            "exchange_pubkey": exchange_pubkey,
+            "exchange_pubkey": exchange_pubkey, "xwing_pubkey": crate::sharing::xwing_hex(&exchange_pubkey), "mldsa_pubkey": crate::sharing::mldsa_hex(&exchange_pubkey),
         }))
     };
     assert!(read("not-hex".to_owned()).is_err());
@@ -296,7 +302,7 @@ fn a_malformed_exchange_key_reaches_the_report_by_name() {
         serde_json::json!({
             "user_id": user_id,
             "display_name": name, "email": "m@test.local",
-            "signing_pub_key": "cd".repeat(32), "exchange_pub_key": exchange,
+            "signing_pub_key": "cd".repeat(32), "exchange_pub_key": exchange, "xwing_pub_key": crate::sharing::xwing_hex(&exchange), "mldsa_pub_key": crate::sharing::mldsa_hex(&exchange),
             "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]),
             "role": "editor", "wrapper_exchange_pub_key": "ab".repeat(32),
         })
@@ -344,7 +350,7 @@ fn map_members_parses_roles_and_refuses_malformed_ids() {
                 "display_name": "Member",
                 "email": "m@test.local",
                 "signing_pub_key": "cd".repeat(32),
-                "exchange_pub_key": "ab".repeat(32),
+                "exchange_pub_key": "ab".repeat(32), "xwing_pub_key": crate::sharing::xwing_hex(&("ab".repeat(32))), "mldsa_pub_key": crate::sharing::mldsa_hex(&("ab".repeat(32))),
                 "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]),
                 "role": role,
                 "wrapper_exchange_pub_key": "ab".repeat(32),
@@ -480,6 +486,7 @@ fn author() -> Author {
     Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     }
 }
 
@@ -516,7 +523,7 @@ fn user_search_json(
         "email": email,
         "display_name": "Invitee",
         "signing_pubkey": "00".repeat(32),
-        "exchange_pubkey": exchange_pub_hex,
+        "exchange_pubkey": exchange_pub_hex, "xwing_pubkey": crate::sharing::xwing_hex(&exchange_pub_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&exchange_pub_hex),
     } ] })
 }
 
@@ -670,7 +677,7 @@ async fn an_invite_by_id_fetches_the_keys_of_that_id_and_shares_by_it() {
     let http = FakeHttp::new(vec![
         Ok(serde_json::json!({
             "signing_pubkey": "00".repeat(32),
-            "exchange_pubkey": invitee_pub_hex,
+            "exchange_pubkey": invitee_pub_hex, "xwing_pubkey": crate::sharing::xwing_hex(&invitee_pub_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&invitee_pub_hex),
         })),
         Ok(serde_json::json!({ "members": [] })),
         Ok(serde_json::json!({ "user_id": INVITEE, "display_name": "Invitee" })),
@@ -715,7 +722,7 @@ async fn an_invite_by_id_refuses_a_key_other_than_the_pin() {
     let (_, substituted_hex) = keypair(9);
     let http = FakeHttp::new(vec![Ok(serde_json::json!({
         "signing_pubkey": "00".repeat(32),
-        "exchange_pubkey": substituted_hex,
+        "exchange_pubkey": substituted_hex, "xwing_pubkey": crate::sharing::xwing_hex(&substituted_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&substituted_hex),
     }))]);
     let (etx, erx, sink, lrx) = channels();
     let params = InviteParams {
@@ -979,7 +986,7 @@ async fn a_member_key_is_fetched_by_user_id_and_wraps_nothing() {
     let user_id = Id::<User>::mint();
     let http = FakeHttp::new(vec![Ok(serde_json::json!({
         "signing_pubkey": "00".repeat(32),
-        "exchange_pubkey": member_pub_hex,
+        "exchange_pubkey": member_pub_hex, "xwing_pubkey": crate::sharing::xwing_hex(&member_pub_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&member_pub_hex),
     }))]);
     let (etx, erx, sink, lrx) = channels();
     fetch_member_key_task(&http, member_key_params(user_id), &etx, &sink).await;
@@ -1016,7 +1023,7 @@ async fn a_member_key_is_fetched_by_user_id_and_wraps_nothing() {
 async fn a_member_key_that_fails_or_is_malformed_answers_an_error() {
     let malformed = serde_json::json!({
         "signing_pubkey": "00".repeat(32),
-        "exchange_pubkey": "ab".repeat(31),
+        "exchange_pubkey": "ab".repeat(31), "xwing_pubkey": crate::sharing::xwing_hex(&("ab".repeat(31))), "mldsa_pubkey": crate::sharing::mldsa_hex(&("ab".repeat(31))),
     });
     for answer in [
         Err(http::HttpError::Local(ambre_core::LocalFailure::NoRelay)),
@@ -1085,7 +1092,7 @@ fn member_row(
     serde_json::json!({
         "user_id": uid,
         "display_name": name, "email": "m@test.local",
-        "signing_pub_key": "00".repeat(32), "exchange_pub_key": pub_hex,
+        "signing_pub_key": "00".repeat(32), "exchange_pub_key": pub_hex, "xwing_pub_key": crate::sharing::xwing_hex(&pub_hex), "mldsa_pub_key": crate::sharing::mldsa_hex(&pub_hex),
         "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "editor",
         "wrapper_exchange_pub_key": pub_hex,
     })
@@ -1132,6 +1139,7 @@ fn inviting_after(
             // the bytes of its own exchange key.
             member_key: FixedBytes::from_array(*exchange.as_array()),
             member_exchange_key: **exchange,
+            member_keys: crate::sharing::test_member_keys(exchange),
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: None,
@@ -1437,6 +1445,7 @@ async fn an_owed_rotation_refused_for_a_newcomer_is_paid_for_them() {
     let owner = Author {
         user_id: Id::<User>::parse_str(me).unwrap(),
         signing_key: params.signing_key.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let (log, own) = log_inviting(params.document_id, &owner, &my_xk, &[]);
     let log_after = inviting_after(params.document_id, &owner, &log, &[(newcomer, &n_pub)]);
@@ -2199,6 +2208,7 @@ async fn an_owed_rotation_is_paid_for_every_member() {
     let owner = Author {
         user_id: Id::<User>::mint(),
         signing_key: params.signing_key.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let a = "22222222-2222-2222-2222-222222222222";
     let (log, own) = log_inviting(params.document_id, &owner, &my_xk, &[(a, &a_pub)]);
@@ -2249,6 +2259,7 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
     let creator = Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([8; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let (log, _) = log_inviting(meta.document_id(), &creator, &keypair(8).0, &[(a, &a_pub)]);
     let anchor = membership_log::decode(&log[..1])
@@ -2399,6 +2410,7 @@ async fn a_footing_of_another_document_ends_the_rekey() {
     let creator = Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([8; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let (log, _) = log_inviting(meta.document_id(), &creator, &keypair(8).0, &[]);
     let anchor = membership_log::decode(&log[..1])
@@ -2449,6 +2461,7 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
     let creator = Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([8; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let (mut log, _) = log_inviting(meta.document_id(), &creator, &keypair(8).0, &[]);
     let mut entries = membership_log::decode(&log);
@@ -2466,6 +2479,9 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
         let joiner = Author {
             user_id: Id::<User>::parse_str(uid).unwrap(),
             signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
+            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                [0; 32],
+            )),
         };
         let member_key = FixedBytes::from_array(joiner.signing_key.verifying_key().to_bytes());
         let next = LogHead {
@@ -2477,6 +2493,7 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
             member: joiner.user_id,
             member_key,
             member_exchange_key: exchange,
+            member_keys: crate::sharing::test_member_keys(&exchange),
             act: MembershipAct::SelfJoin,
             role: Role::Editor,
             key: None,
@@ -2488,6 +2505,7 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
         let keys = membership_log::MemberKeys {
             key: member_key,
             exchange,
+            keys: crate::sharing::test_member_keys(&exchange),
         };
         word.present.insert(joiner.user_id, keys);
     }
@@ -2667,7 +2685,7 @@ async fn revoke_reports_a_member_it_could_not_rewrap_for() {
             {
                 "user_id": "11111111-1111-1111-1111-111111111111",
                 "display_name": "A", "email": "a@test.local",
-                "signing_pub_key": "00".repeat(32), "exchange_pub_key": a_pub,
+                "signing_pub_key": "00".repeat(32), "exchange_pub_key": a_pub, "xwing_pub_key": crate::sharing::xwing_hex(&a_pub), "mldsa_pub_key": crate::sharing::mldsa_hex(&a_pub),
                 "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "editor",
                 "wrapper_exchange_pub_key": a_pub,
             },
@@ -2675,7 +2693,7 @@ async fn revoke_reports_a_member_it_could_not_rewrap_for() {
                 // The identity point: a key no wrap takes (`SYNC-035`).
                 "user_id": "22222222-2222-2222-2222-222222222222",
                 "display_name": "Broken", "email": "b@test.local",
-                "signing_pub_key": "00".repeat(32), "exchange_pub_key": "00".repeat(32),
+                "signing_pub_key": "00".repeat(32), "exchange_pub_key": "00".repeat(32), "xwing_pub_key": crate::sharing::xwing_hex(&("00".repeat(32))), "mldsa_pub_key": crate::sharing::mldsa_hex(&("00".repeat(32))),
                 "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "editor",
                 "wrapper_exchange_pub_key": "00".repeat(32),
             },
@@ -2740,7 +2758,7 @@ async fn list_members_maps_on_success_and_errors_otherwise() {
     let http = FakeHttp::new(vec![Ok(serde_json::json!({ "members": [ {
         "user_id": "11111111-1111-1111-1111-111111111111",
         "display_name": "A", "email": "a@test.local",
-        "signing_pub_key": "00".repeat(32), "exchange_pub_key": "ab".repeat(32),
+        "signing_pub_key": "00".repeat(32), "exchange_pub_key": "ab".repeat(32), "xwing_pub_key": crate::sharing::xwing_hex(&("ab".repeat(32))), "mldsa_pub_key": crate::sharing::mldsa_hex(&("ab".repeat(32))),
         "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "viewer",
         "wrapper_exchange_pub_key": "ab".repeat(32),
     } ] }))]);
@@ -2819,7 +2837,7 @@ fn presence_directory_skips_unparsable_rows_without_inventing_ids() {
         serde_json::json!({
             "user_id": user_id,
             "display_name": "A", "email": "a@test.local",
-            "signing_pub_key": signing_pub_key, "exchange_pub_key": "ab".repeat(32),
+            "signing_pub_key": signing_pub_key, "exchange_pub_key": "ab".repeat(32), "xwing_pub_key": crate::sharing::xwing_hex(&("ab".repeat(32))), "mldsa_pub_key": crate::sharing::mldsa_hex(&("ab".repeat(32))),
             "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]),
             "role": "viewer", "wrapper_exchange_pub_key": "ab".repeat(32),
         })
@@ -2885,7 +2903,7 @@ async fn list_members_refreshes_the_presence_directory() {
     let http = FakeHttp::new(vec![Ok(serde_json::json!({ "members": [ {
         "user_id": uid,
         "display_name": "A", "email": "a@test.local",
-        "signing_pub_key": key_hex, "exchange_pub_key": "ab".repeat(32),
+        "signing_pub_key": key_hex, "exchange_pub_key": "ab".repeat(32), "xwing_pub_key": crate::sharing::xwing_hex(&("ab".repeat(32))), "mldsa_pub_key": crate::sharing::mldsa_hex(&("ab".repeat(32))),
         "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "viewer",
         "wrapper_exchange_pub_key": "ab".repeat(32),
     } ] }))]);
@@ -2917,6 +2935,7 @@ fn same(author: &Author) -> Author {
     Author {
         user_id: author.user_id,
         signing_key: author.signing_key.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     }
 }
 
@@ -2933,6 +2952,9 @@ impl Peer {
             author: Author {
                 user_id: Id::<User>::from_bytes([seed; 16]),
                 signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
+                member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                    [0; 32],
+                )),
             },
             xk: keypair(seed).0,
         }
@@ -2989,7 +3011,7 @@ impl Logged {
             "user_id": peer.author.user_id.to_string(),
             "display_name": "Member", "email": "m@test.local",
             "signing_pub_key": signing_hex(&peer.author.signing_key),
-            "exchange_pub_key": peer.exchange_hex(),
+            "exchange_pub_key": peer.exchange_hex(), "xwing_pub_key": crate::sharing::xwing_hex(&peer.exchange_hex()), "mldsa_pub_key": crate::sharing::mldsa_hex(&peer.exchange_hex()),
             "wrapper_exchange_pub_key": self.owner_exchange,
             "doc_key_enc": doc_key_enc, "role": role.to_string(),
         }));
@@ -3018,6 +3040,7 @@ impl Logged {
             member: peer.author.user_id,
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
             member_exchange_key: own_exchange_key(&peer.xk),
+            member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
             act: MembershipAct::Invite,
             role,
             key: Some(self.doc_key.id()),
@@ -3046,6 +3069,7 @@ impl Logged {
             member: peer.author.user_id,
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
             member_exchange_key: own_exchange_key(&peer.xk),
+            member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
             act: MembershipAct::Revoke,
             role: Role::Editor,
             key: Some(DocumentKey::generate().id()),
@@ -3092,6 +3116,35 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
 }
 
+/// Holds `SYNC-366` at the invite: an account the relay serves with no
+/// post-quantum key gets no entry, and nothing is posted. The relay would
+/// refuse an entry that names no digest of the keys it registered.
+#[tokio::test]
+async fn an_invitee_with_no_post_quantum_key_gets_no_entry() {
+    let owner = Peer::new(1);
+    let logged = Logged::new(&owner);
+    let (_, invitee_hex) = keypair(2);
+    let mut params = invite_params(&owner.xk, invitee_hex);
+    params.document_id = logged.document_id;
+    params.doc_key = logged.doc_key.clone();
+    params.author = same(&owner.author);
+    params.footing = logged.footing();
+    let mut search = user_search_json("invitee@test.local", &invitee_hex);
+    let row = search["users"][0].as_object_mut().unwrap();
+    row.remove("xwing_pubkey");
+    row.remove("mldsa_pubkey");
+    let http = FakeHttp::new(vec![Ok(search), Ok(logged.answer())]);
+    let (etx, erx, sink, _lrx) = channels();
+    invite_task(&http, params, &etx, &sink).await;
+    assert!(erx.try_recv().is_err(), "no invite is sent");
+    assert!(
+        http.calls()
+            .iter()
+            .all(|call| !matches!(call, Call::Post(..))),
+        "nothing is posted"
+    );
+}
+
 /// Holds `SYNC-105`, `SYNC-123` and `SYNC-132` at the invite. One request
 /// carries the copy and the entry. The entry names the key the copy wraps
 /// and links to the log, and the copy seals the anchor (`SYNC-104`).
@@ -3126,6 +3179,11 @@ async fn an_invite_posts_its_signed_entry_beside_the_copy() {
     assert_eq!(entry.act, MembershipAct::Invite);
     assert_eq!(entry.member, invitee);
     assert_eq!(entry.key, Some(logged.doc_key.id()));
+    // The digest of the keys the search served (`SYNC-366`).
+    assert_eq!(
+        entry.member_keys,
+        crate::sharing::test_member_keys(&invitee_hex)
+    );
     let text = body["entry"].as_str().unwrap();
     assert_eq!(
         logged.walk(&[text]).standing(invitee),
@@ -3221,7 +3279,7 @@ async fn invite_by_id(
     let http = FakeHttp::new(vec![
         Ok(serde_json::json!({
             "signing_pubkey": signing_hex(&peer.author.signing_key),
-            "exchange_pubkey": exchange,
+            "exchange_pubkey": exchange, "xwing_pubkey": crate::sharing::xwing_hex(&exchange), "mldsa_pubkey": crate::sharing::mldsa_hex(&exchange),
         })),
         Ok(logged.answer()),
         Ok(serde_json::json!({
@@ -3260,7 +3318,7 @@ async fn refused_invite_by_id(
     let http = FakeHttp::new(vec![
         Ok(serde_json::json!({
             "signing_pubkey": signing_hex(signing),
-            "exchange_pubkey": exchange,
+            "exchange_pubkey": exchange, "xwing_pubkey": crate::sharing::xwing_hex(&exchange), "mldsa_pubkey": crate::sharing::mldsa_hex(&exchange),
         })),
         Ok(logged.answer()),
     ]);
@@ -3937,6 +3995,7 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
         member: joiner.author.user_id,
         member_key: FixedBytes::from_array(joiner.author.signing_key.verifying_key().to_bytes()),
         member_exchange_key: own_exchange_key(&joiner.xk),
+        member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&joiner.xk))),
         act: MembershipAct::SelfJoin,
         role: Role::Editor,
         key: Some(logged.doc_key.id()),
@@ -3951,6 +4010,7 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
     let joiner_keys = membership_log::MemberKeys {
         key: FixedBytes::from_array(joiner.author.signing_key.verifying_key().to_bytes()),
         exchange: own_exchange_key(&joiner.xk),
+        keys: crate::sharing::test_member_keys(&(own_exchange_key(&joiner.xk))),
     };
     let space = membership_log::SpaceWord {
         present: HashMap::from([(joiner.author.user_id, joiner_keys)]),
@@ -4477,6 +4537,7 @@ fn a_reopen_before_its_space_refuses_the_self_join_it_kept() {
                     let keys = MemberKeys {
                         key: p.public(),
                         exchange: p.exchange(),
+                        keys: crate::sharing::test_member_keys(&p.exchange()),
                     };
                     (p.id, keys)
                 })
@@ -4637,6 +4698,7 @@ async fn an_owner_erases_a_hidden_thread_and_no_one_else_does() {
     let stranger = Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([7; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let http = FakeHttp::new(vec![Ok(members.clone()), Ok(none.clone())]);
     assert!(matches!(
@@ -4752,6 +4814,7 @@ async fn a_thread_a_signed_revoke_caps_takes_no_erasure() {
         member: bob,
         member_key: FixedBytes::from_array(*bob_xk.as_array()),
         member_exchange_key: bob_xk,
+        member_keys: crate::sharing::test_member_keys(&bob_xk),
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: None,
@@ -4898,6 +4961,7 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
     let signer = |seed| Author {
         user_id: Id::<User>::mint(),
         signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let (carol, bob, eve) = (signer(3), signer(5), signer(7));
     let (carol_xk, _) = keypair(3);
@@ -4919,7 +4983,18 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
             bob.public(),
         ),
     ];
-    let invited: Vec<_> = invited.iter().map(|(m, key)| (m, *key)).collect();
+    let invited: Vec<_> = invited
+        .iter()
+        .map(|(m, key)| {
+            (
+                m,
+                crate::channels::InvitedKeys {
+                    signing: *key,
+                    keys: crate::sharing::test_member_keys(&m.exchange_pub_key),
+                },
+            )
+        })
+        .collect();
     let channel_id = Id::<Channel>::mint();
     let meta = Id::<ambre_core::id::Meta>::mint();
     let log = crate::channels::direct_message_request(

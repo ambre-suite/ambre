@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V6;
+    const CURRENT: Version<Self> = Version::V7;
 }
 
 impl Version<Protocol> {
@@ -248,6 +248,10 @@ impl Version<Protocol> {
     /// Version 6 - a refusal may name a storage cap the owner reached
     /// (`STORAGE_FULL`).
     pub const V6: Self = Self::at(6);
+
+    /// Version 7 - a membership entry signs the digest of the member's
+    /// post-quantum keys beside their exchange key (`SYNC-366`).
+    pub const V7: Self = Self::at(7);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

@@ -1207,6 +1207,7 @@ pub(super) mod handler_tests {
                 ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
                     [member.1.to_bytes()[0]; 32],
                 ),
+            member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
             act,
             role,
             key: (act == ambre_protocol::MembershipAct::Invite)
@@ -1555,10 +1556,12 @@ pub(super) mod handler_tests {
         );
     }
 
-    /// Holds `SRV-311`. The relay refuses an entry whose exchange key is not
-    /// the one its member registered. That holds at the creation, the invite,
-    /// the role change and the revoke, and the log keeps nothing of it. The
-    /// same entries under the registered key land.
+    /// Holds `SRV-311` and `SRV-422`. The relay refuses an entry whose
+    /// exchange key is not the one its member registered. That holds at the
+    /// creation, the invite, the role change and the revoke, and the log keeps
+    /// nothing of it. An invite under the registered exchange key and the
+    /// digest of other post-quantum keys is refused too. The same entries
+    /// under the registered keys land.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn an_entry_naming_another_exchange_key_than_the_registered_one_is_refused(
@@ -1627,6 +1630,21 @@ pub(super) mod handler_tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the invite");
+        // The registered exchange key under the digest of other post-quantum
+        // keys: a wrap would go to an X-Wing key of the relay's (`SYNC-366`).
+        let mut other_keys = invite.clone();
+        other_keys.member_keys = crate::test_helpers::fixture_member_keys([98; 32]);
+        let (status, _) = status_and_code(
+            &app,
+            json_request(
+                "POST",
+                &share,
+                &owner,
+                &invitation(sealed(other_keys, &owner_key)),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "the digest");
         assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(

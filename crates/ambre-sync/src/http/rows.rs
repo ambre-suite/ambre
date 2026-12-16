@@ -1097,12 +1097,24 @@ pub(crate) struct UserInfoEntry {
     /// The key an invitation's entry names for the invitee (`SYNC-132`).
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-366`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Deserialize)]
 pub(crate) struct PubkeysResponse {
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-366`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Serialize)]
@@ -1261,6 +1273,28 @@ impl<R: FixedRole> ServedKey<R> {
     }
 }
 
+/// No key: the relay served none, as for an account that registered no
+/// post-quantum key yet.
+impl<R: FixedRole> Default for ServedKey<R> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+/// The digest of the three keys a member row serves beside its signing key
+/// (`SYNC-366`), or `None` when one of them is absent or malformed.
+pub(crate) fn served_member_keys(
+    exchange: &ServedKey<ambre_core::ExchangePublicKey>,
+    xwing: &ServedKey<ambre_core::XWingPublicKey>,
+    mldsa: &ServedKey<ambre_core::MlDsaPublicKey>,
+) -> Option<ambre_core::FixedBytes<ambre_core::MemberKeysDigest>> {
+    Some(ambre_protocol::member_keys_digest(
+        exchange.key()?,
+        xwing.key()?,
+        mldsa.key()?,
+    ))
+}
+
 impl<'de, R: FixedRole> Deserialize<'de> for ServedKey<R> {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
@@ -1285,6 +1319,13 @@ pub(crate) struct DocumentMemberEntry {
     /// Exchange key of whoever wrapped `doc_key_enc`. Our own row unwraps
     /// against it, which yields the log anchor (`SYNC-104`).
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the member, absent before it registered
+    /// them (`SRV-420`). An entry about the member signs their digest
+    /// (`SYNC-366`).
+    #[serde(default)]
+    pub xwing_pub_key: ServedKey<ambre_core::XWingPublicKey>,
+    #[serde(default)]
+    pub mldsa_pub_key: ServedKey<ambre_core::MlDsaPublicKey>,
 }
 
 /// Asks for a link to put one sealed blob. It names the keyed address and the

@@ -239,7 +239,9 @@ pub use payload::{
     SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
-pub use public_key::{ExchangePublicKey, MlDsaPublicKey, PublicKey, XWingPublicKey};
+pub use public_key::{
+    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, PublicKey, XWingPublicKey,
+};
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;
 pub use refused::{Refused, Refuses};

@@ -187,7 +187,18 @@ impl SyncState {
                     let served =
                         http::get_json_auth::<http::PubkeysResponse>(&url, auth.clone()).await?;
                     check_pinned(member, &served, shown.as_ref())?;
-                    signing_keys.push(served.signing_pubkey);
+                    let digest = match (&served.xwing_pubkey, &served.mldsa_pubkey) {
+                        (Some(xwing), Some(mldsa)) => ambre_protocol::member_keys_digest(
+                            &member.exchange_pub_key,
+                            xwing,
+                            mldsa,
+                        ),
+                        _ => return Err(SyncError::Malformed(Part::PostQuantumKeys).into()),
+                    };
+                    signing_keys.push(InvitedKeys {
+                        signing: served.signing_pubkey,
+                        keys: digest,
+                    });
                 }
                 let invited: Vec<_> = members.iter().zip(signing_keys).collect();
                 let body =
@@ -249,6 +260,7 @@ pub(crate) fn self_join_entry(
         member: author.user_id,
         member_key: author.public(),
         member_exchange_key: exchange,
+        member_keys: author.member_keys,
         act: ambre_protocol::MembershipAct::SelfJoin,
         role: head.role,
         key: Some(key),
@@ -268,6 +280,15 @@ pub(crate) fn self_join_entry(
 /// The request that creates a direct message of the signer and `members`
 /// under a fresh key.
 ///
+/// The keys the entries of a direct message name for one member: the
+/// signing key their invite binds, and the digest of their keys
+/// (`SYNC-366`).
+#[derive(Clone, Copy)]
+pub(crate) struct InvitedKeys {
+    pub signing: FixedBytes<ambre_core::PublicKey>,
+    pub keys: FixedBytes<ambre_core::MemberKeysDigest>,
+}
+
 /// Meta's log makes every member an editor, and leaves no owner. The signer
 /// creates it, invites each member as an editor, then lowers its own role to
 /// editor. Each member comes with the signing key their invite names. Every
@@ -278,7 +299,7 @@ pub(crate) fn direct_message_request(
     exchange_key: &StaticSecret,
     channel_id: Id<Channel>,
     (meta, segment): (Id<Meta>, Id<Segment>),
-    members: &[(&DirectMember, FixedBytes<ambre_core::PublicKey>)],
+    members: &[(&DirectMember, InvitedKeys)],
 ) -> Result<http::CreateDirectMessageRequest, SyncError> {
     let key = DocumentKey::generate();
     let document = meta.document_id();
@@ -287,30 +308,31 @@ pub(crate) fn direct_message_request(
     let own_pub = crate::sharing::own_exchange_key(exchange_key);
     // Each entry signs the member's exchange key beside the signing key, so
     // a later rotation wraps for the key the log names (`SYNC-197`).
-    let member_keys: HashMap<
-        Id<User>,
-        (
-            FixedBytes<ambre_core::PublicKey>,
-            FixedBytes<ambre_core::ExchangePublicKey>,
-        ),
-    > = members
-        .iter()
-        .map(|(m, signing)| (m.user_id, (*signing, m.exchange_pub_key)))
-        .chain([(author.user_id, (own_key, own_pub))])
-        .collect();
+    // It signs the digest of the member's keys too (`SYNC-366`).
+    let own = InvitedKeys {
+        signing: own_key,
+        keys: author.member_keys,
+    };
+    let member_keys: HashMap<Id<User>, (InvitedKeys, FixedBytes<ambre_core::ExchangePublicKey>)> =
+        members
+            .iter()
+            .map(|(m, keys)| (m.user_id, (*keys, m.exchange_pub_key)))
+            .chain([(author.user_id, (own, own_pub))])
+            .collect();
     let mut next = membership_log::LogHead::EMPTY;
     let mut root = None;
     let mut entries = Vec::with_capacity(others.len().saturating_add(2));
     for (member, act, role) in ambre_protocol::ownerless_log(author.user_id, &others) {
-        let (member_key, member_exchange_key) = member_keys
+        let (named, member_exchange_key) = member_keys
             .get(&member)
             .copied()
             .ok_or(SyncError::MemberUnsigned)?;
         let draft = membership_log::Draft {
             document,
             member,
-            member_key,
+            member_key: named.signing,
             member_exchange_key,
+            member_keys: named.keys,
             act,
             role,
             key: (act != ambre_protocol::MembershipAct::ChangeRole).then(|| key.id()),

@@ -439,9 +439,7 @@ impl SyncState {
         exchange_key: StaticSecret,
         tokens: http::TokenPair,
     ) {
-        self.master_seed = Some(master_seed);
-        self.signing_key = Some(signing_key);
-        self.exchange_key = Some(exchange_key);
+        self.hold_keys(master_seed, signing_key, exchange_key);
         self.hold_tokens(tokens);
         self.setup_owed = KeySetupDebt::Settled;
         self.open_websocket();

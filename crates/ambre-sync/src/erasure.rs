@@ -358,6 +358,9 @@ mod tests {
         Author {
             user_id: Id::<ambre_core::id::User>::mint(),
             signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
+            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                [0; 32],
+            )),
         }
     }
 

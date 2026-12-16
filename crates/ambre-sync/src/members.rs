@@ -523,7 +523,23 @@ impl SyncState {
         Some(sharing::Author {
             user_id: self.user_id?,
             signing_key: self.signing_key.clone()?,
+            member_keys: self.member_keys?,
         })
+    }
+
+    /// Holds the keys `master_seed` derives for the session, with the digest
+    /// an entry about this user signs (`SYNC-366`). The two post-quantum keys
+    /// are derived once here, and only their digest is kept.
+    pub(crate) fn hold_keys(
+        &mut self,
+        master_seed: MasterSeed,
+        signing_key: SigningKey,
+        exchange_key: StaticSecret,
+    ) {
+        self.member_keys = Some(sharing::own_member_keys(&master_seed, &exchange_key));
+        self.master_seed = Some(master_seed);
+        self.signing_key = Some(signing_key);
+        self.exchange_key = Some(exchange_key);
     }
 
     /// Leaves a document: DELETEs this user's own share and nothing else
@@ -1380,6 +1396,10 @@ mod tests {
         let (tx, _events) = ambre_bus::conduit::unbounded::<SyncEvent>();
         state.set_event_tx(tx);
         state.exchange_key = Some(StaticSecret::from([2; 32]));
+        state.member_keys = state
+            .exchange_key
+            .as_ref()
+            .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
         let document_id = Id::<Document>::mint();
         state.documents.insert(
             document_id,
@@ -1460,13 +1480,20 @@ mod tests {
         state.user_id = Some(user);
         assert!(state.author().is_none(), "no signing key yet");
         state.signing_key = Some(signing_key.clone());
+        assert!(state.author().is_none(), "no digest of keys yet");
+        state.member_keys = Some(crate::sharing::test_member_keys(
+            &ambre_core::FixedBytes::from_array([0; 32]),
+        ));
         let author = state.author().expect("signed in");
         assert_eq!(author.user_id, user);
         assert_eq!(
             author.public(),
             sharing::Author {
                 user_id: user,
-                signing_key
+                signing_key,
+                member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                    [0; 32]
+                )),
             }
             .public()
         );

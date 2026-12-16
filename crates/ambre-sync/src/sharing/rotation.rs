@@ -89,13 +89,23 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
                     .copied()
                     .ok_or(SyncError::Malformed(Part::ExchangeKey))
                     .map(|exchange| (member_key, exchange))
+            })
+            .and_then(|(member_key, exchange)| {
+                http::served_member_keys(
+                    &target.exchange_pub_key,
+                    &target.xwing_pub_key,
+                    &target.mldsa_pub_key,
+                )
+                .ok_or(SyncError::Malformed(Part::PostQuantumKeys))
+                .map(|digest| (member_key, exchange, digest))
             });
-        let entry = keys.and_then(|(member_key, member_exchange_key)| {
+        let entry = keys.and_then(|(member_key, member_exchange_key, member_keys)| {
             let draft = Draft {
                 document: p.document_id,
                 member: p.user_id,
                 member_key,
                 member_exchange_key,
+                member_keys,
                 act: MembershipAct::ChangeRole,
                 role: p.role,
                 key: None,

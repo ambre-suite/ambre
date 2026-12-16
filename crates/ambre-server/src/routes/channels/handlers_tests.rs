@@ -95,6 +95,7 @@ fn shaped_entry(
         member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
             [4; 32],
         ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
         act,
         role,
         key: None,
@@ -172,6 +173,7 @@ async fn named_user(state: &AppState, email: &str, display_name: &str) -> Id<Use
     )
     .await
     .expect("user");
+    crate::test_helpers::register_fixture_post_quantum_keys(&state.db, row.id, [4; 32]).await;
     sqlx::query("UPDATE users SET signing_pubkey = $2 WHERE id = $1")
         .bind(uuid::Uuid::from_bytes(*row.id.as_bytes()))
         .bind(signing_key_of(row.id).verifying_key().to_bytes().to_vec())
@@ -1798,6 +1800,7 @@ fn authored_entry(
         member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
             [4; 32],
         ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
         act,
         role,
         key,
