@@ -383,8 +383,9 @@ fn entry_view(
         Some(view! {
             <span class="murmure-call-live" aria-label=ambre_commands::trf!("Call in progress, {count} in it", "Appel en cours, {count} participants")>
                 <span class="murmure-call-live-icon" aria-hidden="true"></span>
+                // The faces and `+N` stand for the count on the channel shown (`MURMURE-689`).
+                {(!shown).then(|| view! { <span class="murmure-call-live-count">{count}</span> })}
                 {faces}
-                <span class="murmure-call-live-count">{count}</span>
             </span>
         })
     };
