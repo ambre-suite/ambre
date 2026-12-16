@@ -15,7 +15,7 @@ impl SyncState {
         snapshot_id: Id<Snapshot>,
         covered_seq: Seq<Relay>,
     ) {
-        let Some(doc_state) = self.documents.get(&document_id) else {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
             crate::log::warning!("Sync: SnapshotAvailable for unopened doc {document_id:?}");
             return;
         };
@@ -25,6 +25,13 @@ impl SyncState {
         }
         let Some(tx) = self.event_tx.clone() else {
             crate::log::info!("Sync: snapshot {snapshot_id:?} announced, no storage");
+            return;
+        };
+        // One fetch per document: an announce that comes while one runs waits
+        // for it, and only the latest one waits (`SYNC-362`, audit `W630`).
+        let Some((snapshot_id, covered_seq)) =
+            doc_state.snapshot_fetch.announce(snapshot_id, covered_seq)
+        else {
             return;
         };
         let api_base = self.api_base.clone();
@@ -64,6 +71,14 @@ impl SyncState {
         covered_seq: Seq<Relay>,
         blob: Option<Payload<pipeline::FetchedBlob>>,
     ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        // The fetch ended: the announce that waited, if any, runs next.
+        let waiting = doc_state.snapshot_fetch.ended();
+        if let Some((next_id, next_seq)) = waiting {
+            self.fetch_announced_snapshot(document_id, next_id, next_seq);
+        }
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };

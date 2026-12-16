@@ -6970,3 +6970,24 @@ fn a_snapshot_fetched_while_the_log_walks_is_not_adopted() {
     );
     assert!(!state.documents[&doc].known_snapshots.contains(&forged));
 }
+
+/// `SYNC-362`, audit `W630`: one fetch of an announced snapshot runs per
+/// document. The announces that come meanwhile start none, and the latest of
+/// them runs once the fetch ends.
+#[test]
+fn one_snapshot_fetch_runs_per_document() {
+    use crate::document::SnapshotFetch;
+    let mut fetch = SnapshotFetch::Idle;
+    let (a, b, c) = (
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+    );
+    let at = |n| Seq::<Relay>::new(n);
+    assert_eq!(fetch.announce(a, at(1)), Some((a, at(1))), "the first runs");
+    assert_eq!(fetch.announce(b, at(2)), None, "a second waits");
+    assert_eq!(fetch.announce(c, at(3)), None, "a third replaces it");
+    assert_eq!(fetch.ended(), Some((c, at(3))), "the latest runs next");
+    assert_eq!(fetch.ended(), None, "nothing waits after it");
+    assert_eq!(fetch.announce(b, at(4)), Some((b, at(4))), "idle again");
+}

@@ -322,6 +322,14 @@ impl SyncState {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
+        // A clock at or below one the relay echoed back is refused, and the
+        // deltas keep their clocks (`SYNC-361`, audit `W634`).
+        if !doc_state.rekey.admits_clock(expected) {
+            crate::log::warning!(
+                "[Sync] doc={document_id}: the relay asked for clock {expected}, at or below one it echoed; kept"
+            );
+            return;
+        }
         let Some(bodies) = doc_state.rekey.clock_refused(&signature) else {
             return;
         };

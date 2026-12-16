@@ -102,6 +102,9 @@ pub(crate) struct Rekey {
     /// Every edit waits for it, and no payment starts meanwhile: the
     /// revoked member holds the current key (`SYNC-224`).
     awaited: Option<FixedBytes<KeyId>>,
+    /// The highest clock of a delta the relay echoed back (`SYNC-361`). No
+    /// refusal may set the clock at or below it.
+    confirmed: Option<Seq<DeltaAuthor>>,
 }
 
 impl Rekey {
@@ -125,10 +128,18 @@ impl Rekey {
         for landed in self.sent.drain(..=at.to_usize()) {
             landed.payload.wipe();
         }
+        self.confirmed = self.confirmed.max(Some(clock));
         self.failures = ambre_core::Count::<ambre_core::Failures>::ZERO;
         if self.refused_from.is_some_and(|c| c <= clock) {
             self.refused_from = None;
         }
+    }
+
+    /// Whether the relay may ask for the clock `expected` (`SYNC-361`, audit
+    /// `W634`). A clock at or below one it echoed back would make this author
+    /// sign two deltas at one clock.
+    pub(crate) fn admits_clock(&self, expected: Seq<DeltaAuthor>) -> bool {
+        self.confirmed.is_none_or(|confirmed| expected > confirmed)
     }
 
     /// The relay refused the delta signed `signature` for its clock. Returns
@@ -447,6 +458,22 @@ mod tests {
             r.record_sent(frame(c, c as u8));
         }
         r
+    }
+
+    /// `SYNC-361`, audit `W634`: once the relay echoed clock 2, a clock
+    /// refusal may ask for clock 3 or later alone. Before any echo, any clock
+    /// passes.
+    #[test]
+    fn a_clock_at_or_below_an_echoed_one_is_refused() {
+        let mut r = three_sent();
+        assert!(r.admits_clock(Seq::<DeltaAuthor>::new(1)), "no echo yet");
+        r.confirm(&sig(2));
+        assert!(!r.admits_clock(Seq::<DeltaAuthor>::new(1)));
+        assert!(!r.admits_clock(Seq::<DeltaAuthor>::new(2)));
+        assert!(r.admits_clock(Seq::<DeltaAuthor>::new(3)));
+        // An echo of an older frame lowers nothing.
+        r.confirm(&sig(1));
+        assert!(!r.admits_clock(Seq::<DeltaAuthor>::new(2)));
     }
 
     /// `SYNC-129`: a frame sealed again answers to its new signature alone,

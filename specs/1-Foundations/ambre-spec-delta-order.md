@@ -75,6 +75,7 @@ relay. A delta each sends before it sees the other's echo takes a clock the othe
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `SYNC-147` | `POST` | A delta the relay refuses for its clock MUST be sealed again at the next free clock and sent again, with every delta sent after it, in order. | this spec section 3; `ambre-spec-sequencer.md`, `SRV-037`, `SRV-169` | `ambre_sync::updates::tests::a_delta_refused_for_its_clock_leaves_again_with_every_later_one` -- the answer leaves first, then the refused delta and the later one at the expected clock and the next, and a late refusal sends its answer alone; `ambre_sync::rekey::tests::a_clock_refusal_returns_the_delta_and_every_later_one` -- the log gives back the refused delta and every later one, and a refusal of a delta already taken back gives back nothing | none | verified |
+| `SYNC-361` | `FAIL` | Given a clock refusal that asks for a clock at or below one the relay echoed back, the client MUST keep the clocks of its deltas. | this spec section 3; `SYNC-147`, `SYNC-306`; `audits/security-preaudit-workspace-2026-11-30-relay.md`, finding `W634` | `ambre_sync::rekey::tests::a_clock_at_or_below_an_echoed_one_is_refused` -- once the relay echoed clock 2, clocks 1 and 2 are refused and 3 passes, and an echo of an older frame lowers nothing | none | verified |
 | `SYNC-148` | `FRAME` | The echo of another session's delta MUST NOT confirm a delta this session sent at the same clock. | this spec section 3; `SYNC-147` | `ambre_sync::updates::tests::the_echo_of_another_sessions_delta_confirms_nothing_here` -- an echo of the same author and clock, under another signature, leaves the delta in the log; `ambre_sync::rekey::tests::an_echo_at_the_same_clock_from_another_session_confirms_nothing` -- the log confirms by signature alone | none | verified |
 
 * **Budget.** the release of 100 quarantined updates under 1 ms, a row of
@@ -84,7 +85,7 @@ relay. A delta each sends before it sees the other's echo takes a clock the othe
 * **Boundary.** nothing here opens a socket or holds a key of its own. Every message it orders is
   already sealed (`ambre-spec-sealed-envelope.md`). The parent snapshot, the clock and the sequence
   number it reads are the routing metadata `ZK-007` allows.
-* **Verification.** 23 `verified`. What holds is the quarantine itself. An update ahead of its
+* **Verification.** 24 `verified`. What holds is the quarantine itself. An update ahead of its
   snapshot waits, and one whose base is known is delivered. The release runs in clock order, and the
   overflow drops the lowest clock and warns once. The clock recovery, the batched replay and the
   pull after a reconnect are driven over the mock transport, whose open event the host tier fires.
