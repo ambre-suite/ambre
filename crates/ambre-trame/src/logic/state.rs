@@ -92,6 +92,9 @@ pub struct TrameState {
     /// Last CRDT version vector exported to Sync. Used to produce incremental
     /// deltas via [`ExportMode::Updates`].
     pub(super) last_exported_vv: VersionVector,
+    /// The signer of each PeerID whose delta the Logic thread accepted
+    /// (`AUTHOR-040`).
+    pub(super) signers: ambre_crdt::authored::Signers,
     /// Formula engine: dependency graph, bytecode cache, dirty recomputation.
     /// Addresses cells positionally; [`Self::index`] bridges to the CRDT ids.
     pub(super) engine: FormulaEngine,
@@ -374,6 +377,7 @@ impl TrameState {
             doc,
             index: SheetIndex::default(),
             last_exported_vv: VersionVector::default(),
+            signers: ambre_crdt::authored::Signers::default(),
             engine: FormulaEngine::new(),
             merges: HashMap::default(),
             covered: HashSet::default(),

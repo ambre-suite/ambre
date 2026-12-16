@@ -76,6 +76,14 @@ fn accumulate(
     }
 }
 
+/// Whether the reaction under `key` binds to the user the key names: its
+/// last write resolves to that user (`TOILE-FEAT-116`, `AUTHOR-039`). An
+/// entry another member wrote under the key of someone else counts for
+/// nobody.
+fn owned(binder: &ambre_crdt::authored::Binder<'_>, map: &loro::LoroMap, key: &str) -> bool {
+    ReactionKey::user_of(key).is_some_and(|user| binder.writer(map, key) == Some(user))
+}
+
 impl ToileState {
     /// Place, change or remove the local user's reaction on each of
     /// `targets`. Keyed by the canonical `Id<User>`, so a re-vote is LWW on
@@ -155,10 +163,11 @@ impl ToileState {
         }
         let mut emoji: BTreeMap<ambre_bus::Emoji, Count<Reactions>> = BTreeMap::new();
         let mut counts = ReactionCounts::default();
-        if let LoroValue::Map(entries) = self.doc.get_map(Root::Reactions.as_str()).get_deep_value()
-        {
+        let map = self.doc.get_map(Root::Reactions.as_str());
+        let binder = self.binder();
+        if let LoroValue::Map(entries) = map.get_deep_value() {
             for (k, value) in entries.iter() {
-                if !ReactionKey::names_target(k, target) {
+                if !ReactionKey::names_target(k, target) || !owned(&binder, &map, k) {
                     continue;
                 }
                 let LoroValue::Binary(bytes) = value else {
@@ -188,13 +197,14 @@ impl ToileState {
         let mut emoji: BTreeMap<Id<Element>, BTreeMap<ambre_bus::Emoji, Count<Reactions>>> =
             BTreeMap::new();
         let mut by_target: BTreeMap<Id<Element>, ReactionCounts> = BTreeMap::new();
-        if let LoroValue::Map(entries) = self.doc.get_map(Root::Reactions.as_str()).get_deep_value()
-        {
+        let map = self.doc.get_map(Root::Reactions.as_str());
+        let binder = self.binder();
+        if let LoroValue::Map(entries) = map.get_deep_value() {
             for (k, value) in entries.iter() {
                 let Some(target) = ReactionKey::target_of(k) else {
                     continue;
                 };
-                if !visible.contains(&target) {
+                if !visible.contains(&target) || !owned(&binder, &map, k) {
                     continue;
                 }
                 let LoroValue::Binary(bytes) = value else {
@@ -224,13 +234,14 @@ impl ToileState {
     pub fn my_reaction(&self, target: &Id<Element>) -> Option<Reaction> {
         let user_id = self.my_user_id?;
         let key = ReactionKey::of(target, &user_id);
-        let LoroValue::Binary(bytes) = self
-            .doc
-            .get_map(Root::Reactions.as_str())
-            .get(key.as_str())?
-            .into_value()
-            .ok()?
-        else {
+        let map = self.doc.get_map(Root::Reactions.as_str());
+        // The entry under this user's key is theirs only when they wrote it
+        // last (`TOILE-FEAT-116`).
+        let writer = map.get_last_editor(key.as_str())?;
+        if self.binder().user_of(ambre_core::PeerId::new(writer)) != Some(user_id) {
+            return None;
+        }
+        let LoroValue::Binary(bytes) = map.get(key.as_str())?.into_value().ok()? else {
             return None;
         };
         postcard::from_bytes(&bytes).ok()

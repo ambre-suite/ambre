@@ -546,16 +546,26 @@ fn a_signed_join_verifies_under_its_identity_alone() {
 
 /// A signed join reads back whole from the bytes the relay carries, at one size, and still
 /// verifies. A changed byte refuses it, and bytes of another length read as no join.
+/// `CALL-168`: the bytes open with the version byte, and another byte there reads as no join.
 #[test]
 fn a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it() {
     let identity = SigningKey::from_bytes(&[5; 32]);
     let signed = SignedJoin::sign(&identity, claim(&identity)).unwrap_or_else(|e| panic!("{e}"));
     let bytes = signed.to_bytes();
-    assert_eq!(bytes.len().get(), 192);
+    assert_eq!(bytes.len().get(), 193);
+    assert_eq!(bytes.as_bytes().first(), Some(&1));
     let read = SignedJoin::from_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(read, signed);
     assert!(read.verified().is_ok());
-    for position in [0, 60, 100, 191] {
+    let mut unknown = bytes.as_bytes().to_vec();
+    if let Some(byte) = unknown.first_mut() {
+        *byte = 2;
+    }
+    assert!(matches!(
+        SignedJoin::from_bytes(&Payload::new(unknown)),
+        Err(CryptoError::UnversionedWrap)
+    ));
+    for position in [1, 61, 101, 192] {
         let mut changed = bytes.as_bytes().to_vec();
         if let Some(byte) = changed.get_mut(position) {
             *byte ^= 1;
@@ -568,8 +578,9 @@ fn a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it() {
     assert!(SignedJoin::from_bytes(&Payload::new(long)).is_err());
 }
 
-/// A wrap reads back from the 217 bytes the relay forwards and opens for its recipient.
-/// Bytes of another length read as no wrap.
+/// A wrap reads back from the 218 bytes the relay forwards and opens for its recipient.
+/// Bytes of another length read as no wrap. `CALL-168`: the bytes open with the version
+/// byte, and another byte there reads as no wrap.
 #[test]
 fn a_wrap_reads_back_from_its_bytes() {
     let alice = CallExchangeKey::generate();
@@ -587,14 +598,23 @@ fn a_wrap_reads_back_from_its_bytes() {
     )
     .unwrap_or_else(|e| panic!("{e}"));
     let bytes = wrapped.to_bytes();
-    assert_eq!(bytes.len().get(), 217);
-    assert_eq!(wrapped.size().get(), 217);
+    assert_eq!(bytes.len().get(), 218);
+    assert_eq!(wrapped.size().get(), 218);
+    assert_eq!(bytes.as_bytes().first(), Some(&1));
+    let mut unknown = bytes.as_bytes().to_vec();
+    if let Some(byte) = unknown.first_mut() {
+        *byte = 0;
+    }
+    assert!(matches!(
+        super::WrappedSenderKey::from_bytes(&Payload::new(unknown)),
+        Err(CryptoError::UnversionedWrap)
+    ));
     let read = super::WrappedSenderKey::from_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(read, wrapped);
     let opened = unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &read)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(opened.key.bytes(), key.bytes());
-    let short = Payload::new(bytes.as_bytes().get(..216).unwrap_or_default().to_vec());
+    let short = Payload::new(bytes.as_bytes().get(..217).unwrap_or_default().to_vec());
     assert!(super::WrappedSenderKey::from_bytes(&short).is_err());
 }
 

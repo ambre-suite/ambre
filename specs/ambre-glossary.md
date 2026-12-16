@@ -145,6 +145,8 @@
 | key hierarchy | the derivation tree of every key a client holds | | `1-Foundations/ambre-spec-zero-knowledge.md` |
 | document key | the key that seals one document | | `1-Foundations/ambre-spec-zero-knowledge.md` |
 | user key | the key derived from the account passphrase | | `1-Foundations/ambre-spec-zero-knowledge.md` |
+| X-Wing key | the post-quantum key of an account that a key is wrapped to | | `1-Foundations/ambre-spec-zero-knowledge.md` |
+| ML-DSA key | the post-quantum key of an account that signs a trust anchor | | `1-Foundations/ambre-spec-zero-knowledge.md` |
 | Secret | the one wrapper that holds and wipes a typed secret value | | `1-Foundations/ambre-spec-zero-knowledge.md` |
 | sink | a function that lends secret text to one foreign call | | `1-Foundations/ambre-spec-architecture.md` |
 | bearer credential | a token or an address that grants access to whoever holds it | | `1-Foundations/ambre-spec-zero-knowledge.md` |

@@ -191,7 +191,7 @@ pub(crate) fn check(
             }
             // The header and the version register are the creating delta's
             // alone, and no other root is a segment's (`MURMURE-679`).
-            root => founding_allowed(root, op, signer.peer, held)?,
+            root => founding_allowed(root, op, signer.peer, held.founding, held.version)?,
         }
     }
     // A message this delta creates carries its signer as author.
@@ -311,7 +311,7 @@ pub(crate) fn check_amendments(
             // The header and the version register are the creating delta's
             // alone, and no other root is an amendments document's
             // (`MURMURE-679`).
-            root => founding_allowed(root, op, signer.peer, held)?,
+            root => founding_allowed(root, op, signer.peer, held.founding, held.version)?,
         }
     }
     Ok(())
@@ -398,7 +398,7 @@ fn fresh_allowed(
 /// created container after its operation, and refuses an update that names
 /// another one. A container held already would let a delta reach it through
 /// the rule of a fresh one (`MURMURE-681`).
-fn creates(container: &ContainerID, op: ID) -> bool {
+pub(super) fn creates(container: &ContainerID, op: ID) -> bool {
     matches!(container, ContainerID::Normal { peer, counter, .. } if *peer == op.peer && *counter == op.counter)
 }
 
@@ -406,21 +406,22 @@ fn creates(container: &ContainerID, op: ID) -> bool {
 /// plain values in the `header` and the `meta` roots. An operation the
 /// document holds already is an echo. Every other root write is refused
 /// (`MURMURE-679`).
-fn founding_allowed(
+pub(super) fn founding_allowed(
     root: &ContainerID,
     op: &loro::json::JsonOp,
     peer: ambre_core::PeerId,
-    held: Held<'_>,
+    founding: Founding,
+    version: &VersionVector,
 ) -> Result<(), Refusal> {
     let founding_root = is_root(root, Root::Header, ContainerType::Map)
         || is_root(root, FoundationRoot::Meta, ContainerType::Map);
     if !founding_root {
         return Err(Refusal::ForeignRoot);
     }
-    if held.version.includes_id(ID::new(peer.get(), op.counter)) {
+    if version.includes_id(ID::new(peer.get(), op.counter)) {
         return Ok(());
     }
-    match (&op.content, held.founding) {
+    match (&op.content, founding) {
         (JsonOpContent::Map(MapOp::Insert { value, .. }), Founding::Blank)
             if !matches!(value, LoroValue::Container(_)) =>
         {
@@ -586,7 +587,7 @@ pub(crate) fn thread_field(doc: &LoroDoc, id: &ContainerID) -> Option<ThreadFiel
 /// Whether a registry write is the signer's own: its PeerID's key alone. An
 /// entry that reads as one must name the signer. An unreadable one names
 /// nobody, so it grants nothing.
-fn entry_allowed(
+pub(super) fn entry_allowed(
     content: &JsonOpContent,
     peer: ambre_core::PeerId,
     user: Id<User>,

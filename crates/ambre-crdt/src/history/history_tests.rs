@@ -244,6 +244,59 @@ fn an_undo_keeps_a_later_write_of_a_peer() {
     assert_eq!(read(&doc, "a"), Some(LoroValue::I64(9)));
 }
 
+/// `UNDO-026`: the undo of a creation keeps a container a peer wrote inside.
+/// So the redo writes nothing of the peer under this peer (audit `W411`).
+#[test]
+fn an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a peer");
+    let history = UndoHistory::watch(&doc, &[]);
+    let nested = doc
+        .get_map("m")
+        .insert_container("note", loro::LoroMap::new())
+        .expect("a nested map");
+    nested.insert("title", "mine").expect("a write");
+    doc.commit();
+    let peer = LoroDoc::new();
+    peer.set_peer_id(2).expect("a peer");
+    sync(&doc, &peer);
+    let Some(loro::ValueOrContainer::Container(loro::Container::Map(theirs))) =
+        peer.get_map("m").get("note")
+    else {
+        panic!("the nested map reached the peer");
+    };
+    theirs.insert("body", "theirs").expect("a write");
+    peer.commit();
+    sync(&peer, &doc);
+    let _ = replay(&doc, &history, HistoryStep::Undo);
+    let Some(loro::ValueOrContainer::Container(loro::Container::Map(kept))) =
+        doc.get_map("m").get("note")
+    else {
+        panic!("the container the peer wrote inside stays");
+    };
+    assert_eq!(kept.get_last_editor("body"), Some(2));
+    let _ = replay(&doc, &history, HistoryStep::Redo);
+    assert_eq!(kept.get_last_editor("body"), Some(2));
+    assert_eq!(doc.get_map("m").len(), 1);
+}
+
+/// `UNDO-026`: the undo of a creation still removes a container this peer
+/// alone wrote.
+#[test]
+fn an_undo_of_a_creation_removes_a_container_of_this_peer_alone() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a peer");
+    let history = UndoHistory::watch(&doc, &[]);
+    let nested = doc
+        .get_map("m")
+        .insert_container("note", loro::LoroMap::new())
+        .expect("a nested map");
+    nested.insert("title", "mine").expect("a write");
+    doc.commit();
+    let _ = replay(&doc, &history, HistoryStep::Undo);
+    assert!(doc.get_map("m").get("note").is_none());
+}
+
 #[test]
 fn a_skipped_origin_records_no_step() {
     let doc = LoroDoc::new();

@@ -15,6 +15,7 @@ use ambre_bus::interop::{
     Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, InteropRequest,
 };
 use ambre_bus::sync_warning::SyncWarningCode;
+use ambre_crdt::authored::Claim;
 use ambre_toile::message::{ToileCommand, ToileEvent, ToileExport, ToileReport};
 
 use ambre_core::LoroPayloadRef;

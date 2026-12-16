@@ -112,7 +112,7 @@ impl ProseState {
     /// Every pending suggestion, as the view lists it.
     #[must_use]
     pub fn suggestions(&self) -> Vec<crate::message::Suggestion> {
-        suggest::pending(&self.doc, &self.roots)
+        suggest::pending(&self.doc, &self.roots, &self.binder())
     }
 
     pub(super) fn suggestions_event(&self) -> ProseEvent {
@@ -388,7 +388,7 @@ impl ProseState {
     fn treatment(&self, run: &suggest::Run, me: Option<Id<ambre_core::id::User>>) -> Treatment {
         let owned_by_me = |id: &Id<Suggestion>| {
             suggest::entry(&self.doc, &self.roots, id)
-                .and_then(|entry| suggest::owner(&entry))
+                .and_then(|entry| suggest::owner(&entry, &self.binder()))
                 .is_some_and(|owner| Some(owner) == me)
         };
         if run

@@ -508,22 +508,35 @@ async fn a_key_setup_stores_a_seed_that_a_later_unlock_opens() {
             "exchange_pubkey",
             "master_key_enc",
             "master_key_salt",
+            "mldsa_pubkey",
             "signature",
-            "signing_pubkey"
+            "signing_pubkey",
+            "xwing_pubkey"
         ]
     );
     let stored: http::MasterKeyResponse = serde_json::from_value(body.clone()).expect("material");
     assert_eq!(stored.signing_pubkey, Some(signing_pubkey(&seed)));
     // `SRV-294`: the signing key of the seed signs the account and the
-    // two keys, as the relay verifies it.
+    // four keys, as the relay verifies it.
     let exchange_key: ambre_core::FixedBytes<ambre_core::ExchangePublicKey> =
         serde_json::from_value(body["exchange_pubkey"].clone()).expect("a key");
+    // `SYNC-344`: the two post-quantum keys are the ones the seed derives.
+    let xwing: ambre_core::FixedBytes<ambre_core::XWingPublicKey> =
+        serde_json::from_value(body["xwing_pubkey"].clone()).expect("an X-Wing key");
+    let mldsa: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey> =
+        serde_json::from_value(body["mldsa_pubkey"].clone()).expect("an ML-DSA key");
+    assert_eq!(xwing, seed.derive_xwing_key().public_key());
+    assert_eq!(mldsa, seed.derive_mldsa_key().public_key());
     let proof: ambre_core::FixedBytes<ambre_core::Signature> =
         serde_json::from_value(body["signature"].clone()).expect("a signature");
     let transcript = ambre_protocol::key_registration::registration_transcript(
         &account,
-        &signing_pubkey(&seed),
-        &exchange_key,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing_pubkey(&seed),
+            exchange: &exchange_key,
+            xwing: &xwing,
+            mldsa: &mldsa,
+        },
     );
     let key =
         ed25519_dalek::VerifyingKey::from_bytes(signing_pubkey(&seed).as_array()).expect("a key");

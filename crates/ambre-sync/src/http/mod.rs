@@ -44,6 +44,8 @@ pub use url::{RelayHost, Url, UrlKind};
 
 /// Why a request failed: the relay's refusal, or a cause on this device.
 mod failure;
+/// The address a presigned link may name.
+mod object_link;
 /// The request helpers: one exchange with the relay per call, read as JSON or as bytes.
 mod request;
 /// The relay's rows, the token pair, the targets and the two session-token sinks.

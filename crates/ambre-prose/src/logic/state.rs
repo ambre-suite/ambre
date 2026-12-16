@@ -131,6 +131,10 @@ pub struct ProseState {
     /// The canonical per-user identifier, seeded from `SessionReady` by the
     /// dispatcher. A stable `Id<User>`, never the per-session peer id.
     pub(super) my_user_id: Option<Id<User>>,
+    /// The signer of each PeerID whose delta the Logic thread accepted
+    /// (`AUTHOR-040`). A reply
+    /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
+    pub(super) signers: ambre_crdt::authored::Signers,
     /// This session's display name, stamped on every outbound presence sample.
     /// Cosmetic: it decides neither identity nor colour (`PRESENCE-004`).
     pub(super) my_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -355,6 +359,7 @@ impl ProseState {
             last_exported_vv: VersionVector::default(),
             peer: ambre_core::PeerId::new(peer),
             my_user_id: None,
+            signers: ambre_crdt::authored::Signers::default(),
             my_name: None,
             orphans: std::collections::HashSet::new(),
             edit_mode: crate::message::EditMode::Editing,

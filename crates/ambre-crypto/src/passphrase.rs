@@ -118,8 +118,21 @@ pub(crate) fn argon2id(
 ) -> Result<Secret<[u8; USER_KEY_LEN]>, CryptoError> {
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, Argon2Cost::V1.0);
     Secret::try_filled(|out: &mut [u8; USER_KEY_LEN]| {
-        argon2
-            .hash_password_into(passphrase.secret().expose().as_bytes(), salt, out)
-            .map_err(|_| CryptoError::Argon2Failed)
+        // The 64 MiB of work memory live inside a `Secret`, so they are
+        // wiped before they are freed (`ZK-066`, audit `W636`). The last
+        // blocks hash to the key, so a read of freed memory would rebuild it.
+        let mut hashed = Err(CryptoError::Argon2Failed);
+        let _memory = Secret::filled(|blocks: &mut Vec<argon2::Block>| {
+            blocks.resize(Argon2Cost::V1.0.block_count(), argon2::Block::default());
+            hashed = argon2
+                .hash_password_into_with_memory(
+                    passphrase.secret().expose().as_bytes(),
+                    salt,
+                    out,
+                    blocks.as_mut_slice(),
+                )
+                .map_err(|_| CryptoError::Argon2Failed);
+        });
+        hashed
     })
 }

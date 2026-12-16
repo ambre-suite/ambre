@@ -152,7 +152,11 @@ impl ProseState {
             notes: crate::logic::document::note::entries(&self.doc, &self.roots),
         });
         display.push(ProseEvent::CommentsUpdated {
-            threads: crate::logic::document::comment::threads(&self.doc, &self.roots),
+            threads: crate::logic::document::comment::threads(
+                &self.doc,
+                &self.roots,
+                &self.binder(),
+            ),
         });
         display.push(self.cross_refs_event());
         display.push(self.suggestions_event());

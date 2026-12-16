@@ -1,0 +1,79 @@
+use sha2::{Digest, Sha256};
+
+use super::{MLDSA_DOMAIN, XWING_DOMAIN};
+use crate::MasterSeed;
+use crate::keys::hierarchy::derive32;
+
+/// The seed `[0x07; 32]`, the one the classical vectors of `ZK-009` take.
+fn seed() -> MasterSeed {
+    MasterSeed::from_array([0x07; 32])
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// `ZK-065`: the seed of each post-quantum key is the first 32 bytes of
+/// BLAKE2b-512 over its domain, then the Master Seed. The two seeds were
+/// computed outside this crate, by Python's `hashlib.blake2b`. The digest of
+/// each public key was computed by a program that calls `x-wing` and `ml-dsa`
+/// on those seeds. A renamed domain, a reordered input, another hash or
+/// another key generation gives every account other keys, and fails here.
+#[test]
+fn the_post_quantum_keys_match_the_frozen_domains() {
+    const XWING_SEED: [u8; 32] = [
+        0x81, 0x76, 0xae, 0xfe, 0xd3, 0x26, 0x5e, 0xe6, 0x41, 0x9f, 0x80, 0xb1, 0xb2, 0x2c, 0x08,
+        0xeb, 0x1a, 0x9c, 0xfe, 0x4e, 0x45, 0xb6, 0x1e, 0x1f, 0x34, 0x2e, 0x97, 0x0a, 0xd1, 0xe6,
+        0xef, 0xcf,
+    ];
+    const MLDSA_SEED: [u8; 32] = [
+        0x12, 0x75, 0x45, 0x43, 0xd2, 0x81, 0x47, 0x78, 0x91, 0x77, 0x0f, 0x7a, 0xb0, 0xd2, 0xdc,
+        0x0c, 0xbb, 0x7b, 0xd6, 0x1b, 0x88, 0x4f, 0x1e, 0x0a, 0x92, 0x87, 0x9c, 0x06, 0x91, 0x4a,
+        0xa8, 0x81,
+    ];
+    let root = [0x07; 32];
+    assert_eq!(derive32(XWING_DOMAIN, &root).expose(), &XWING_SEED);
+    assert_eq!(derive32(MLDSA_DOMAIN, &root).expose(), &MLDSA_SEED);
+
+    let xwing = seed().derive_xwing_key().public_key();
+    assert_eq!(
+        hex(&Sha256::digest(xwing.as_slice())),
+        "a3f832b9935238776b452682eca9d8babe13b7f983bdd7393b33759be00c3b51"
+    );
+    let mldsa = seed().derive_mldsa_key().public_key();
+    assert_eq!(
+        hex(&Sha256::digest(mldsa.as_slice())),
+        "635da4c4ef261633d044dbc5ef9c3100817134fe38a60af2427164a26b1d394b"
+    );
+}
+
+/// One seed derives the same keys twice, and another seed derives others.
+#[test]
+fn one_seed_derives_one_pair_of_post_quantum_keys() {
+    assert_eq!(
+        seed().derive_xwing_key().public_key(),
+        seed().derive_xwing_key().public_key()
+    );
+    let other = MasterSeed::from_array([0x08; 32]);
+    assert_ne!(
+        seed().derive_xwing_key().public_key(),
+        other.derive_xwing_key().public_key()
+    );
+    assert_ne!(
+        seed().derive_mldsa_key().public_key(),
+        other.derive_mldsa_key().public_key()
+    );
+}
+
+/// The debug form of a post-quantum key prints none of its bytes.
+#[test]
+fn a_post_quantum_key_prints_no_byte() {
+    assert_eq!(
+        format!("{:?}", seed().derive_xwing_key()),
+        "XWingKey([REDACTED])"
+    );
+    assert_eq!(
+        format!("{:?}", seed().derive_mldsa_key()),
+        "MlDsaKey([REDACTED])"
+    );
+}

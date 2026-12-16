@@ -226,6 +226,14 @@ impl Vault {
         }
     }
 
+    /// Erases the record under the lock every tab shares, and returns once
+    /// the write landed. A renewal in flight holds that lock until it wrote
+    /// its token, so the erase lands after it, never under it (`SRV-409`,
+    /// audit `W626`).
+    pub(crate) async fn erase_under_lock(&self) {
+        self.exclusive(self.erase_now()).await;
+    }
+
     /// The record the device keeps, opened. The vault holds its key for the
     /// next keep.
     pub(super) async fn load(&self) -> Loaded {

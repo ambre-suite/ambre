@@ -47,16 +47,20 @@ const RATCHET_LABEL: &[u8] = b"ambre-call-ratchet-v1";
 pub(super) const JOIN_DOMAIN: &[u8] = b"ambre-call-join-v1";
 /// The domain of the key that wraps a sender key, and the additional data of the wrap.
 pub(super) const WRAP_DOMAIN: &[u8] = b"ambre-call-wrap-v1";
-/// The length of a signed join on the wire, field by field. The call, the channel and the
-/// member take 16 bytes each, and the identity 32. The time and the sender index take 8 each.
-/// The exchange key takes 32, then the signature 64.
-pub(super) const SIGNED_JOIN_LEN: usize = 16 * 3 + 32 + 8 + 8 + 32 + 64;
+/// The byte a signed join and a wrap open with on the wire (`CALL-168`, audit `PQ-08`). A
+/// second layout takes a second byte, and a reader refuses a byte it does not know before
+/// it reads a field.
+pub(super) const CALL_FORMAT_VERSION: u8 = 1;
+/// The length of a signed join on the wire, field by field. The version byte comes first.
+/// The call, the channel and the member take 16 bytes each, and the identity 32. The time
+/// and the sender index take 8 each. The exchange key takes 32, then the signature 64.
+pub(super) const SIGNED_JOIN_LEN: usize = 1 + 16 * 3 + 32 + 8 + 8 + 32 + 64;
 /// The most departed sender indexes a wrap carries, the newest ones (`CALL-157`).
 pub(super) const DEPARTURE_SLOTS: usize = 16;
-/// The length of a wrap on the wire. It holds the 24-byte nonce, the 8-byte generation and the
-/// 32-byte key. The count of departures and their slots follow, then the 8-byte place of the log
+/// The length of a wrap on the wire. It holds the version byte, the 24-byte nonce, the 8-byte
+/// generation and the 32-byte key. The count of departures and their slots follow, then the 8-byte place of the log
 /// its sender heeded, then the 16-byte tag. Every wrap has one size, whatever the count.
-pub(super) const WRAP_LEN: usize = 24 + WRAP_PLAIN_LEN + 16;
+pub(super) const WRAP_LEN: usize = 1 + 24 + WRAP_PLAIN_LEN + 16;
 /// The plaintext of a wrap: the generation, the key, the count, each slot, then the place.
 pub(super) const WRAP_PLAIN_LEN: usize = 8 + 32 + DEPARTURES_LEN + 8;
 /// The departures in a wrap: the count, then each slot.

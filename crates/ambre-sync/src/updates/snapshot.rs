@@ -15,7 +15,7 @@ impl SyncState {
         snapshot_id: Id<Snapshot>,
         covered_seq: Seq<Relay>,
     ) {
-        let Some(doc_state) = self.documents.get(&document_id) else {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
             crate::log::warning!("Sync: SnapshotAvailable for unopened doc {document_id:?}");
             return;
         };
@@ -25,6 +25,13 @@ impl SyncState {
         }
         let Some(tx) = self.event_tx.clone() else {
             crate::log::info!("Sync: snapshot {snapshot_id:?} announced, no storage");
+            return;
+        };
+        // One fetch per document: an announce that comes while one runs waits
+        // for it, and only the latest one waits (`SYNC-362`, audit `W630`).
+        let Some((snapshot_id, covered_seq)) =
+            doc_state.snapshot_fetch.announce(snapshot_id, covered_seq)
+        else {
             return;
         };
         let api_base = self.api_base.clone();
@@ -64,6 +71,14 @@ impl SyncState {
         covered_seq: Seq<Relay>,
         blob: Option<Payload<pipeline::FetchedBlob>>,
     ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        // The fetch ended: the announce that waited, if any, runs next.
+        let waiting = doc_state.snapshot_fetch.ended();
+        if let Some((next_id, next_seq)) = waiting {
+            self.fetch_announced_snapshot(document_id, next_id, next_seq);
+        }
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
@@ -386,6 +401,13 @@ impl SyncState {
         // No snapshot is sealed under a key a walk owed may disown
         // (`SYNC-232`). The Logic thread folds again later.
         let doc_key = doc_state.sealing_key()?;
+        // A snapshot folds the edits a rotation owed or a head under check
+        // holds back. A member who left holds the current key, so a snapshot
+        // sealed under it would hand them those edits (`SYNC-354`, audit
+        // `W627`). The Logic thread folds again later.
+        if doc_state.rekey.owes() || doc_state.head_watch.holds_edits() {
+            return Err(SyncError::LogUnsettled);
+        }
         let public_data = SnapshotPublicData {
             document_id,
             pub_key,
@@ -550,6 +572,14 @@ pub(crate) async fn upload_snapshot(
         auth,
     )
     .await?;
+    // The blob seals the minted identifier. A record answered under another
+    // one is refused: the author confirms and adopts no identifier its blob
+    // does not seal (`SYNC-364`, audit `W633`).
+    if created.snapshot_id != minted.snapshot_id {
+        return Err(http::HttpError::Local(
+            ambre_core::LocalFailure::WrongDocument,
+        ));
+    }
     let snapshot_id = created.snapshot_id;
     // The author's own confirmation makes it `self` (`AUTHOR-021`).
     let confirmation = Vouch::Confirm(draft.confirm(snapshot_id, &blob));
