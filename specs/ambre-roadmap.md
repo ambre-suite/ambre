@@ -148,7 +148,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A note body sets its text as the mockup | MVP | beside the mockup, the body of a new note sets its lines closer together, wraps "Customers find the offer mostly by word of mouth." after "by" where the mockup wraps after "word", and draws its ink a little greyer. No row states the line height, the wrap width or the ink of a note body against the mockup. Done when a row states each, a wasm measure test holds them in both themes, and the chrome shots pair the note with the mockup line for line |
 
 ### Prose
 

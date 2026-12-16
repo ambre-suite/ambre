@@ -108,6 +108,7 @@ impl InlineEditor {
             color,
             underline: font.underline,
             strikethrough: font.strikethrough,
+            line_height: host.line_height(),
         };
         let mut core = TextEditor::new(text, style);
         // A label is centred across its box as the board draws it, so entering
@@ -134,6 +135,7 @@ impl InlineEditor {
             color: palette.cell_text,
             underline: ambre_core::Underline::Plain,
             strikethrough: ambre_core::Strikethrough::Plain,
+            line_height: ambre_canvas::LineHeight::Metrics,
         };
         let mut core = TextEditor::new(text, style);
         core.set_alignment(Alignment::Center);
@@ -161,6 +163,7 @@ impl InlineEditor {
             color: palette.cell_text,
             underline: ambre_core::Underline::Plain,
             strikethrough: ambre_core::Strikethrough::Plain,
+            line_height: ambre_canvas::LineHeight::Metrics,
         };
         Self {
             target: EditTarget::FrameTitle(id),
