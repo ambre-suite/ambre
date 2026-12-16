@@ -1,4 +1,4 @@
-use super::{ExchangePublicKey, PublicKey};
+use super::{ExchangePublicKey, MlDsaPublicKey, PublicKey, XWingPublicKey};
 use crate::FixedBytes;
 
 #[test]
@@ -31,4 +31,21 @@ fn a_key_travels_as_its_hex_in_json() {
         serde_json::from_str::<FixedBytes<PublicKey>>(&json).unwrap(),
         pk
     );
+}
+
+/// The two post-quantum roles read their own width alone, and travel as
+/// their hexadecimal, as the classical roles do.
+#[test]
+fn a_post_quantum_key_reads_its_own_width_alone() {
+    assert!(FixedBytes::<XWingPublicKey>::from_slice(&[0x01; 1216]).is_ok());
+    assert!(FixedBytes::<XWingPublicKey>::from_slice(&[0x01; 1215]).is_err());
+    assert!(FixedBytes::<MlDsaPublicKey>::from_slice(&[0x02; 1952]).is_ok());
+    assert!(FixedBytes::<MlDsaPublicKey>::from_slice(&[0x02; 1216]).is_err());
+    let key = FixedBytes::<MlDsaPublicKey>::from_array([0x0e; 1952]);
+    let json = serde_json::to_string(&key).unwrap();
+    assert_eq!(
+        serde_json::from_str::<FixedBytes<MlDsaPublicKey>>(&json).unwrap(),
+        key
+    );
+    assert_eq!(format!("{key:?}"), "MlDsaPublicKey(0x0e0e0e0e...)");
 }

@@ -37,6 +37,8 @@ mod sealed {
     pub trait SealedRole {}
     impl SealedRole for crate::PublicKey {}
     impl SealedRole for crate::ExchangePublicKey {}
+    impl SealedRole for crate::XWingPublicKey {}
+    impl SealedRole for crate::MlDsaPublicKey {}
     impl SealedRole for crate::Nonce {}
     impl SealedRole for crate::CommitmentTag {}
     impl SealedRole for crate::Signature {}

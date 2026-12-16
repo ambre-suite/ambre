@@ -2,7 +2,9 @@ use axum::extract::State;
 use axum::response::IntoResponse;
 use std::sync::Arc;
 
-use ambre_core::{ExchangePublicKey, FixedBytes, MasterKeySalt, PublicKey};
+use ambre_core::{
+    ExchangePublicKey, FixedBytes, MasterKeySalt, MlDsaPublicKey, PublicKey, XWingPublicKey,
+};
 
 use crate::auth;
 use crate::db;
@@ -12,23 +14,27 @@ use crate::state::AppState;
 use ambre_core::{Sec, TimeSpan};
 
 /// Request body for first-time master key upload.
-/// All binary fields are hex- or base64url-encoded. A key that is not 32
-/// bytes of hexadecimal refuses the body when it is read, before any row is
-/// written (`SRV-232`, `SRV-242`).
+/// All binary fields are hex- or base64url-encoded. A key of another width
+/// than its role refuses the body when it is read (`SRV-232`, `SRV-242`). No
+/// row is written then.
 #[derive(serde::Deserialize)]
 pub struct StoreMasterKeysRequest {
     pub master_key_enc: ambre_core::Encoded<ambre_core::WrappedMasterKey>,
     pub master_key_salt: FixedBytes<MasterKeySalt>,
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
-    /// The signature of `signing_pubkey` over the account and the two keys
+    /// The X-Wing key of the account (`SRV-398`).
+    pub xwing_pubkey: FixedBytes<XWingPublicKey>,
+    /// The ML-DSA-65 key of the account (`SRV-398`).
+    pub mldsa_pubkey: FixedBytes<MlDsaPublicKey>,
+    /// The signature of `signing_pubkey` over the account and the four keys
     /// (`ambre_protocol::key_registration`). It proves that the caller holds
     /// the key it registers (`SRV-294`).
     pub signature: FixedBytes<ambre_core::Signature>,
 }
 
 /// Refuses a key store that the signing key it registers does not sign over
-/// `account` and the two keys (`SRV-294`). A key that is no Ed25519 point
+/// `account` and the four keys (`SRV-294`). A key that is no Ed25519 point
 /// fails the same way.
 fn verify_registration(
     account: &ambre_core::id::Id<ambre_core::id::User>,
@@ -37,8 +43,12 @@ fn verify_registration(
     use ed25519_dalek::VerifyingKey;
     let transcript = ambre_protocol::key_registration::registration_transcript(
         account,
-        &req.signing_pubkey,
-        &req.exchange_pubkey,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &req.signing_pubkey,
+            exchange: &req.exchange_pubkey,
+            xwing: &req.xwing_pubkey,
+            mldsa: &req.mldsa_pubkey,
+        },
     );
     let signature = ed25519_dalek::Signature::from_bytes(req.signature.as_array());
     VerifyingKey::from_bytes(req.signing_pubkey.as_array())
@@ -59,8 +69,9 @@ pub async fn store_master_keys(
     let mk_enc = req.master_key_enc;
     let mk_salt = req.master_key_salt;
     let (spk, epk) = (req.signing_pubkey, req.exchange_pubkey);
+    let (xwing, mldsa) = (&req.xwing_pubkey, &req.mldsa_pubkey);
 
-    // Write the master key material and the pubkeys in ONE statement. They
+    // Write the master key material and the four pubkeys in ONE statement. They
     // describe a single identity. A partial write (new master_key_enc but stale
     // pubkeys, or vice versa) would leave the account unable to unwrap its own
     // material. A single UPDATE to the one row is atomic without a transaction
@@ -76,13 +87,15 @@ pub async fn store_master_keys(
     // re-store here is always a mistake, and is rejected.
     let uid = uuid::Uuid::from_bytes(*s.user_id.uuid().as_bytes());
     let result = sqlx::query(
-        "UPDATE users SET master_key_enc = $2, master_key_salt = $3, signing_pubkey = $4, exchange_pubkey = $5 WHERE id = $1 AND master_key_enc IS NULL"
+        "UPDATE users SET master_key_enc = $2, master_key_salt = $3, signing_pubkey = $4, exchange_pubkey = $5, xwing_pubkey = $6, mldsa_pubkey = $7 WHERE id = $1 AND master_key_enc IS NULL"
     )
     .bind(uid)
     .bind(mk_enc.as_bytes())
     .bind(mk_salt.as_slice())
     .bind(spk.as_slice())
     .bind(epk.as_slice())
+    .bind(xwing.as_slice())
+    .bind(mldsa.as_slice())
     .execute(&state.db)
     .await
     .map_err(db::map_email_conflict)?;
@@ -130,6 +143,9 @@ pub struct MasterKeysResponse {
     pub master_key_salt: Option<FixedBytes<MasterKeySalt>>,
     pub signing_pubkey: Option<FixedBytes<PublicKey>>,
     pub exchange_pubkey: Option<FixedBytes<ExchangePublicKey>>,
+    /// `null` for an account set up before it held post-quantum keys.
+    pub xwing_pubkey: Option<FixedBytes<XWingPublicKey>>,
+    pub mldsa_pubkey: Option<FixedBytes<MlDsaPublicKey>>,
 }
 
 pub async fn get_master_keys(
@@ -142,11 +158,14 @@ pub async fn get_master_keys(
         .ok_or(AppError::NotFound {
             resource: Resource::User,
         })?;
+    let post_quantum = db::post_quantum_keys(&state.db, &s.user_id).await?;
     Ok(axum::Json(MasterKeysResponse {
         master_key_enc: u.master_key_enc,
         master_key_salt: u.master_key_salt,
         signing_pubkey: u.signing_pubkey,
         exchange_pubkey: u.exchange_pubkey,
+        xwing_pubkey: post_quantum.xwing,
+        mldsa_pubkey: post_quantum.mldsa,
     }))
 }
 

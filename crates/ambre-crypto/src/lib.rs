@@ -44,7 +44,7 @@ pub use ecdh::WrapVersion;
 pub use envelope::{Sealed, open, seal};
 pub use error::CryptoError;
 pub use hash::{IdentityKeys, fingerprint, inviter_pin};
-pub use keys::{DocumentKey, FileKey, MasterSeed, StoreKey};
+pub use keys::{DocumentKey, FileKey, MasterSeed, MlDsaKey, StoreKey, XWingKey};
 
 /// The host tests of the primitives and the envelope.
 #[cfg(test)]

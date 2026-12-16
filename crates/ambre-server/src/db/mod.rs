@@ -30,6 +30,8 @@ mod limit;
 mod members;
 /// The queries of an organization, its members and its recovery.
 mod orgs;
+/// The two post-quantum public keys of an account.
+mod post_quantum;
 /// The queries of the read cursors and the activity of a channel.
 mod read_cursors;
 /// The retention record and the documents it expires.
@@ -102,6 +104,7 @@ pub use orgs::{
     get_org_member, get_organization, list_org_members, list_user_organizations, log_org_recovery,
     remove_org_member, update_org_member_role, update_organization,
 };
+pub use post_quantum::post_quantum_keys;
 pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
 pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};
 pub use segment_leases::{

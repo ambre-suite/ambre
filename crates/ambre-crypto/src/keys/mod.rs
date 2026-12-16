@@ -17,6 +17,9 @@
 mod hierarchy;
 pub(super) use hierarchy::split_anchored;
 pub use hierarchy::{DocumentKey, FileKey};
+/// The X-Wing key and the ML-DSA-65 key the Master Seed derives.
+mod post_quantum;
+pub use post_quantum::{MlDsaKey, XWingKey};
 /// The master seed, the store key it derives, and its recovery phrase.
 mod seed;
 pub(crate) use seed::spell_offer;
