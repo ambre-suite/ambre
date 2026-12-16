@@ -243,6 +243,18 @@ pub enum RowPlace {
     Draft(DraftKey),
 }
 
+/// What a tag of the local store names (`RESID-035`). The store keys each
+/// row by these tags, so a row key names no user, document or contact.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RowLabel {
+    /// The database of the user of the session.
+    User,
+    /// The rows of this document.
+    Document(Id<Document>),
+    /// The pin of this contact.
+    Contact(Id<User>),
+}
+
 /// Which row of a document's copy a sealed row is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DocumentRow {
@@ -455,6 +467,9 @@ pub enum RestCommand {
     /// Open rows the local store holds. -> `LocalRowsOpened` /
     /// `LocalStoreLocked`.
     OpenLocalRows { rows: Vec<SealedRow> },
+    /// Tag what each label names, for the row keys of the store. ->
+    /// `LocalRowsTagged` / `LocalStoreLocked`.
+    TagLocalRows { labels: Vec<RowLabel> },
 
     // -- Meetings (Rendez-Vous) --------------------------------------------------
     /// Create an ephemeral meeting room. -> `MeetingCreated`.
@@ -655,6 +670,10 @@ pub enum RestEvent {
     /// held in the clear before the store was sealed (`RESID-027`).
     LocalRowsOpened {
         rows: Vec<Option<Confidential<Plaintext>>>,
+    },
+    /// The tag of each label asked, in their order (`RESID-035`).
+    LocalRowsTagged {
+        tags: Vec<ambre_core::FixedBytes<ambre_core::RowTag>>,
     },
     /// No session holds a key yet, so nothing was sealed or opened.
     LocalStoreLocked,

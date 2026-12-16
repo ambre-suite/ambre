@@ -21,14 +21,14 @@ const TAG_LEN: usize = 32;
 
 const _: () = assert!(FixedBytes::<CommitmentTag>::SIZE.get() == TAG_LEN as u64);
 
-type HmacSha256 = Hmac<Sha256>;
+pub(crate) type HmacSha256 = Hmac<Sha256>;
 
 /// An HMAC-SHA256 keyed by `key`. The one kept panic site of the module.
 #[expect(
     clippy::expect_used,
     reason = "HMAC accepts a key of any length, so the constructor cannot fail"
 )]
-fn keyed(key: &[u8]) -> HmacSha256 {
+pub(crate) fn keyed(key: &[u8]) -> HmacSha256 {
     HmacSha256::new_from_slice(key).expect("HMAC accepts a key of any length")
 }
 

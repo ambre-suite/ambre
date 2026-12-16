@@ -712,7 +712,7 @@ fn the_live_call_of_a_listed_channel_rides_its_meta() {
         "spaces": [],
     });
     let answer: http::MemberChannelsResponse = serde_json::from_value(json).unwrap();
-    let listed = listed_keys(&answer, &own);
+    let listed = listed_keys(&answer, &crate::sharing::OwnKeys::classical(own.clone()));
     assert_eq!(
         listed.iter().map(|(m, _)| m.call).collect::<Vec<_>>(),
         [Some(call)]
@@ -745,6 +745,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
             name_enc,
             doc_key_enc: doc_key_enc(meta),
             wrapper_exchange_pub_key: None,
+            wrapper_signing_pub_key: None,
             peers: Vec::new(),
             meta_last: None,
             call: None,
@@ -786,7 +787,12 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         chains: HashMap::new(),
     };
     // No log of a listed meta was walked: no name shows (`SYNC-135`).
-    let unwalked = open_channel_names(&answer, &state.name_authors(), &own, &kept);
+    let unwalked = open_channel_names(
+        &answer,
+        &state.name_authors(),
+        &crate::sharing::OwnKeys::classical(own.clone()),
+        &kept,
+    );
     assert!(unwalked.is_empty(), "{unwalked:?}");
     for meta in [named, elsewhere, cleared] {
         state.walked_writers.insert(
@@ -795,7 +801,12 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         );
     }
     let authors = state.name_authors();
-    let names = open_channel_names(&answer, &authors, &own, &kept);
+    let names = open_channel_names(
+        &answer,
+        &authors,
+        &crate::sharing::OwnKeys::classical(own.clone()),
+        &kept,
+    );
     assert_eq!(
         names,
         vec![ChannelName {
@@ -810,7 +821,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         open_channel_names(
             &answer,
             &authors,
-            &own,
+            &crate::sharing::OwnKeys::classical(own.clone()),
             &crate::documents::KeptNames::default()
         )
         .is_empty()
@@ -819,13 +830,21 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         keys: [(named.document_id(), DocumentKey::generate().id())].into(),
         chains: HashMap::new(),
     };
-    assert!(open_channel_names(&answer, &authors, &own, &moved).is_empty());
+    assert!(
+        open_channel_names(
+            &answer,
+            &authors,
+            &crate::sharing::OwnKeys::classical(own.clone()),
+            &moved
+        )
+        .is_empty()
+    );
     // Each key opens, and one that does not is left out.
     // Each keeps the last number of its meta, none where none is listed.
     let mut answer = answer;
     answer.channels[3].doc_key_enc = ambre_core::Encoded::new(vec![0]);
     answer.channels[0].meta_last = Some(ambre_core::Seq::<ambre_core::Relay>::new(6));
-    let keys: Vec<_> = listed_keys(&answer, &own)
+    let keys: Vec<_> = listed_keys(&answer, &crate::sharing::OwnKeys::classical(own.clone()))
         .into_iter()
         .map(|(listed, opened)| (listed.meta, listed.last, opened.id()))
         .collect();

@@ -2249,6 +2249,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
                 sealed: ambre_core::Payload::<ambre_core::SealedRowBytes>::new(vec![1]),
             }],
         },
+        RestCommand::TagLocalRows {
+            labels: vec![ambre_bus::RowLabel::User],
+        },
         RestCommand::CreateMeeting {
             name: ambre_core::Validated::<ambre_core::Name>::parse("m").unwrap(),
         },
@@ -2298,6 +2301,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::OpenDocFile { .. }
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }
+            | RestCommand::TagLocalRows { .. }
             | RestCommand::CreateMeeting { .. }
             | RestCommand::JoinMeeting { .. }
             | RestCommand::LeaveMeeting { .. }

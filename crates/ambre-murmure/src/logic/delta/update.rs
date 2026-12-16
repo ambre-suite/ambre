@@ -141,6 +141,9 @@ pub enum Refusal {
     /// (`MURMURE-890`).
     #[error("a message placed before the end of the list its signer held")]
     Misplaced,
+    /// A delta that names more threads than a link does (`MURMURE-894`).
+    #[error("a delta that names more threads than one link")]
+    ThreadNames,
 }
 
 impl Refusal {

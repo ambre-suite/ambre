@@ -520,6 +520,10 @@ pub(crate) struct MemberChannelEntry {
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     /// Hex, `null` for a self-wrapped row.
     pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// The display names of a direct message's other members (`SRV-220`).
     #[serde(default)]
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -666,6 +670,10 @@ pub(crate) struct DocumentEntry {
     /// back to our own key (self-wrapped owner row).
     #[serde(default)]
     pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// Total member count; `> 1` => shared.
     #[serde(default)]
     pub member_count: ambre_core::Count<ambre_core::Members>,
@@ -992,6 +1000,10 @@ pub(crate) struct MemberEntry {
     /// Exchange public key of whoever wrapped `doc_key_enc`. The ECDH unwrap must
     /// use this peer key, not our own `exchange_pub_key`.
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: ServedKey<ambre_core::PublicKey>,
 }
 
 /// Response of `GET /api/documents/{id}/snapshot`: the latest snapshot's id and
@@ -1363,6 +1375,10 @@ pub(crate) struct DocumentMemberEntry {
     /// Exchange key of whoever wrapped `doc_key_enc`. Our own row unwraps
     /// against it, which yields the log anchor (`SYNC-104`).
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: ServedKey<ambre_core::PublicKey>,
     /// The post-quantum keys of the member, absent before it registered
     /// them (`SRV-420`). An entry about the member signs their digest
     /// (`SYNC-369`).
