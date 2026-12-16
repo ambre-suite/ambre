@@ -328,7 +328,7 @@ fn a_color_glyph_waits_for_the_color_atlas() {
     assert_eq!(colors[0].bytes.len(), 64, "four bytes a pixel");
 }
 
-/// `CANVAS-107`, audit `W458`: a glyph wider or taller than the atlas is
+/// `CANVAS-108`, audit `W458`: a glyph wider or taller than the atlas is
 /// cached as an empty slot. It queues no upload past the edge of the texture,
 /// and the next frame finds it cached and tries no compaction for it.
 #[test]
