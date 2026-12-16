@@ -123,6 +123,80 @@ pub async fn store_master_keys(
     }))
 }
 
+/// `PUT /keys/post-quantum`: the two post-quantum keys of an account set up
+/// before it held any (`SRV-428`). The seed the account stores derives them,
+/// so an unlock registers them once.
+#[derive(serde::Deserialize)]
+pub struct StorePostQuantumKeysRequest {
+    pub xwing_pubkey: FixedBytes<XWingPublicKey>,
+    pub mldsa_pubkey: FixedBytes<MlDsaPublicKey>,
+    /// The signature of the registered signing key over the account and the
+    /// four keys (`ambre_protocol::key_registration`).
+    pub signature: FixedBytes<ambre_core::Signature>,
+}
+
+/// The answer of a post-quantum key store.
+#[derive(serde::Serialize)]
+pub struct PostQuantumStoredResponse {
+    pub status: ambre_core::WriteStatus,
+}
+
+/// Registers the post-quantum keys of an account that holds none
+/// (`SRV-428`). The registered signing key must sign the account, the
+/// registered classical pair and the two new keys, as a first key store
+/// does (`SRV-294`). The write lands once: an account that holds either key
+/// answers `CONFLICT`, and nothing is written.
+pub async fn store_post_quantum_keys(
+    State(state): State<Arc<AppState>>,
+    auth: auth::AuthSession,
+    body: Json<StorePostQuantumKeysRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    use ed25519_dalek::VerifyingKey;
+    let req = body.into_inner();
+    let user = db::get_user(&state.db, &auth.user_id)
+        .await?
+        .ok_or(AppError::NotFound {
+            resource: Resource::User,
+        })?;
+    let (Some(signing), Some(exchange)) = (user.signing_pubkey, user.exchange_pubkey) else {
+        return Err(AppError::Conflict {
+            detail: "no key set up yet".into(),
+        });
+    };
+    let transcript = ambre_protocol::key_registration::registration_transcript(
+        &auth.user_id,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing,
+            exchange: &exchange,
+            xwing: &req.xwing_pubkey,
+            mldsa: &req.mldsa_pubkey,
+        },
+    );
+    let signature = ed25519_dalek::Signature::from_bytes(req.signature.as_array());
+    VerifyingKey::from_bytes(signing.as_array())
+        .and_then(|key| key.verify_strict(transcript.as_bytes(), &signature))
+        .map_err(|_| AppError::InvalidSignature)?;
+    // The keys are written once and never replaced: a member's wraps go to
+    // the X-Wing key whose digest the log signs (`SYNC-369`).
+    let result = sqlx::query(
+        "UPDATE users SET xwing_pubkey = $2, mldsa_pubkey = $3 WHERE id = $1 AND signing_pubkey = $4 AND xwing_pubkey IS NULL AND mldsa_pubkey IS NULL",
+    )
+    .bind(uuid::Uuid::from_bytes(*auth.user_id.uuid().as_bytes()))
+    .bind(req.xwing_pubkey.as_slice())
+    .bind(req.mldsa_pubkey.as_slice())
+    .bind(signing.as_slice())
+    .execute(&state.db)
+    .await?;
+    if result.rows_affected() == 0 {
+        return Err(AppError::Conflict {
+            detail: "post-quantum keys already set".into(),
+        });
+    }
+    Ok(axum::Json(PostQuantumStoredResponse {
+        status: ambre_core::WriteStatus::Stored,
+    }))
+}
+
 /// The answer of a first key store: the fresh token pair, bound to the new
 /// signing key.
 #[derive(serde::Serialize)]

@@ -131,7 +131,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                 .ok_or(SyncError::Malformed(Part::ExchangeKey))?;
             let member_keys =
                 http::served_member_keys(&m.exchange_pub_key, &m.xwing_pub_key, &m.mldsa_pub_key)
-                    .ok_or(SyncError::Malformed(Part::PostQuantumKeys))?;
+                    .ok_or(SyncError::NoPostQuantumKeys)?;
             let draft = Draft {
                 document: p.document_id,
                 member: p.user_id,

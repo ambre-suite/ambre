@@ -332,6 +332,30 @@ pub(crate) struct MasterKeyResponse {
     /// it with the key its words derive (`SYNC-249`).
     #[serde(default)]
     pub signing_pubkey: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    /// The post-quantum keys the relay holds for the account. Each is `None`
+    /// for an account set up before it held any. An unlock then registers
+    /// the keys its seed derives (`SYNC-370`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
+}
+
+/// The post-quantum keys of an account set up before it held any
+/// (`PUT /api/keys/post-quantum`). The proof of its signing key over the
+/// account and the four keys rides along (`SYNC-370`, `SRV-428`).
+#[derive(Serialize)]
+pub(crate) struct StorePostQuantumKeysRequest {
+    pub xwing_pubkey: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    pub mldsa_pubkey: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
+/// The relay's answer to a post-quantum key store.
+#[derive(Deserialize)]
+pub(crate) struct PostQuantumStoredResponse {
+    #[serde(rename = "status")]
+    pub _status: ambre_core::WriteStatus,
 }
 
 /// The first key store of a signed-in account (`PUT /api/keys/master`). It

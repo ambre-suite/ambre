@@ -193,7 +193,7 @@ impl SyncState {
                             xwing,
                             mldsa,
                         ),
-                        _ => return Err(SyncError::Malformed(Part::PostQuantumKeys).into()),
+                        _ => return Err(SyncError::NoPostQuantumKeys.into()),
                     };
                     signing_keys.push(InvitedKeys {
                         signing: served.signing_pubkey,

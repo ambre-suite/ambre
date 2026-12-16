@@ -74,6 +74,10 @@ pub(crate) enum SyncError {
     /// A member of a direct message comes with no signing key.
     #[error("a member has no signing key")]
     MemberUnsigned,
+    /// The relay serves no post-quantum key for the member an entry names,
+    /// so the entry cannot name their digest (`SYNC-369`).
+    #[error("the member has no post-quantum key")]
+    NoPostQuantumKeys,
     /// The exchange key the relay serves for a member is not the one pinned.
     #[error("the exchange key of {0} is not the one pinned")]
     PinMismatch(Id<User>),
@@ -107,9 +111,6 @@ pub(crate) enum Part {
     SigningKey,
     /// A member's X25519 exchange key, as the relay served it.
     ExchangeKey,
-    /// A member's X-Wing and ML-DSA-65 keys, as the relay served them: absent
-    /// for an account that registered none (`SYNC-369`).
-    PostQuantumKeys,
     /// A channel key sealed for a space's catalogue.
     SealedChannelKey,
     /// The join head of a public channel, which names no last entry.
@@ -121,7 +122,6 @@ impl std::fmt::Display for Part {
         f.write_str(match self {
             Self::SigningKey => "the signing key",
             Self::ExchangeKey => "the exchange key",
-            Self::PostQuantumKeys => "the post-quantum keys",
             Self::SealedChannelKey => "the sealed channel key",
             Self::JoinHead => "the join head",
         })
@@ -156,6 +156,7 @@ impl SyncError {
             Self::NoDigest => LocalFailure::NoDigest,
             Self::TooManyMembers => LocalFailure::TooManyMembers,
             Self::MemberUnsigned => LocalFailure::MemberUnsigned,
+            Self::NoPostQuantumKeys => LocalFailure::NoPostQuantumKeys,
             Self::PinMismatch(user) => LocalFailure::PinMismatch(*user),
             Self::WrongDocument { .. } => LocalFailure::WrongDocument,
             Self::BlobMismatch => LocalFailure::BlobMismatch,

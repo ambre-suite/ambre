@@ -96,7 +96,7 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
                     &target.xwing_pub_key,
                     &target.mldsa_pub_key,
                 )
-                .ok_or(SyncError::Malformed(Part::PostQuantumKeys))
+                .ok_or(SyncError::NoPostQuantumKeys)
                 .map(|digest| (member_key, exchange, digest))
             });
         let entry = keys.and_then(|(member_key, member_exchange_key, member_keys)| {
