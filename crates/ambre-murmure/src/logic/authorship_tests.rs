@@ -1089,6 +1089,54 @@ fn a_delta_loro_refuses_is_left_out_of_an_opening_document() {
     assert_eq!(written(&doc), was);
 }
 
+// --- MURMURE-890 ---
+
+/// Alice sends a third message, and her delta is changed to place it first,
+/// before the two Bob holds. Bob refuses it, and his copy holds nothing new.
+/// The delta as sent lands at the end (audit `W427`).
+#[test]
+fn a_message_placed_before_the_end_its_writer_held_is_refused() {
+    use loro::json::{JsonOpContent, ListOp};
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let segment = alice.segment();
+    for (seq, text) in [(1, "one"), (2, "two")] {
+        let sent = alice
+            .state
+            .send(&draft(text), alice.user, NOW)
+            .expect("send");
+        bob.state
+            .apply_signed(segment, Seq::<Relay>::new(seq), &sent.delta, alice.signer())
+            .expect("lands");
+    }
+    let third = alice
+        .state
+        .send(&draft("three"), alice.user, NOW)
+        .expect("send");
+    let mut moved = crate::logic::delta::read(&third.delta).expect("a JSON update");
+    let mut placed = 0;
+    for op in moved.changes.iter_mut().flat_map(|c| c.ops.iter_mut()) {
+        if let JsonOpContent::List(ListOp::Insert { pos, .. }) = &mut op.content {
+            *pos = 0;
+            placed += 1;
+        }
+    }
+    assert_eq!(placed, 1, "one message insert");
+    let moved = crate::logic::delta::encode(&moved).expect("encode");
+    let was = bob.everything();
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(3), &moved, alice.signer())
+        ),
+        Some(Refusal::Misplaced)
+    );
+    assert_eq!(bob.everything(), was);
+    bob.state
+        .apply_signed(segment, Seq::<Relay>::new(4), &third.delta, alice.signer())
+        .expect("the delta as sent lands");
+}
+
 // --- MURMURE-885 ---
 
 /// Alice's second message reaches Bob before her first. It waits on an
