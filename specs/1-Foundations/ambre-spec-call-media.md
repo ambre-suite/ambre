@@ -76,6 +76,8 @@ this document alone.
 | `CALL-141` | `INV` | The chart of the repository MUST give each SFU node a public address that no load balancer fronts. | this spec section 3; `SRV-309` | `ambre_belt::murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp` -- browser tier, on the stack that `just chart-test` deploys on a kind cluster, in the CI `selfhost` job: the one peer of each page is the media port at the address of the node; ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, refuses an SFU that is not one pod on the network of its node, and a Service that selects it with its media port or exposes it outside the cluster | none | verified |
 | `CALL-142` | `INV` | A chunk a participant seals once the switch delay of a removal passed MUST stay secret from the removed member. | this spec section 3, the leave steps; `CALL-028`; `CALL-030` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the query on `chunk_after` and the witness that reaches its seal; `ambre_crypto::call_model_labels::a_chunk_seals_under_the_sframe_labels_of_the_model`; `::a_ratchet_derives_under_the_ratchet_label_of_the_model`; `::a_wrap_opens_under_the_wrap_label_of_the_model`; `::a_signed_join_covers_the_join_label_of_the_model`; `::the_model_declares_and_uses_each_label_of_the_code` | none | verified |
 | `CALL-143` | `INV` | A chunk that opens under a sender key drawn after a removal MUST name the participant who sealed it. | this spec section 3, the key identifier; `CALL-025`; audit `N11` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the two correspondences on `Accepted` and the witness that reaches each; `ambre_crypto::call_model_labels::a_chunk_seals_under_the_sframe_labels_of_the_model`; `::a_ratchet_derives_under_the_ratchet_label_of_the_model`; `::a_wrap_opens_under_the_wrap_label_of_the_model`; `::a_signed_join_covers_the_join_label_of_the_model`; `::the_model_declares_and_uses_each_label_of_the_code` | none | verified |
+| `CALL-168` | `INV` | A signed join and a wrap of a sender key MUST open with a version byte, and a reader MUST refuse a byte no layout names. | this spec section 3, the join and the wrap; `audits/security-post-quantum-post-ai-2026-12-10.md` section 4 | `ambre_crypto::call::tests::a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it` -- a join opens with byte 1, and another first byte reads as no join; `ambre_crypto::call::tests::a_wrap_reads_back_from_its_bytes` -- a wrap does the same | none | verified |
+| `CALL-169` | `INV` | A join MUST carry an X-Wing key under a composite signature of ML-DSA-65 and Ed25519, and each pair key MUST derive from two encapsulations, one each way between the two signed joins. | this spec section 3, the join and the wrap; `audits/security-post-quantum-post-ai-2026-12-10.md` section 4; `CALL-168` | not built | unbuilt -- lands with the `A call joins and wraps under X-Wing` Story (`ambre-roadmap.md` MVP). A join still draws an X25519 key under Ed25519 alone, and a wrap derives from one exchange | unimplemented |
 
 ### 1.2 Join a call
 
@@ -277,11 +279,12 @@ A participant sends a screen or a window into the call, and stops it.
 * **Boundary.** every chunk leaves sealed under a sender key that neither the relay nor the SFU
   holds (`CALL-001`, `CALL-018`). What each of them learns of a call is bounded by `ZK-021` and
   `ZK-022`.
-* **Verification.** 165 `verified`, 2 `failing`. The relay admits under the cap, and the SFU mints
-  the TURN credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography, forwards RTP and
-  reaches a browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050` to `CALL-052`).
-  Each receiver holds fixed slots, and a seed gives one path (`CALL-045` to `CALL-053`). The seal
-  and the keys hold on the host (`CALL-016` to `CALL-030`, `CALL-054`, `CALL-055`).
+* **Verification.** 166 `verified`, 2 `failing`, 1 `unimplemented`. The relay admits under the cap,
+  and the SFU mints the TURN credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography,
+  forwards RTP and reaches a browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050`
+  to `CALL-052`). Each receiver holds fixed slots, and a seed gives one path (`CALL-045` to
+  `CALL-053`). The seal and the keys hold on the host (`CALL-016` to `CALL-030`, `CALL-054`,
+  `CALL-055`).
 
 ---
 
@@ -430,9 +433,10 @@ is empty. The Call crypto review Story (`ambre-roadmap.md` E5) reads it, with
 
 | Item | Bytes |
 |---|---|
+| a signed join | the version byte `1`, then the fields of the transcript after its domain, then the 64-byte signature: 193 bytes (`CALL-168`) |
 | the signed transcript of a join | `ambre-call-join-v1`, the call, the channel, the member, the Ed25519 identity, the time in ms and the sender index as big-endian `u64`, the X25519 key of the join |
 | the key that wraps | HKDF-SHA256 over the X25519 secret of the two join keys, under `ambre-call-wrap-v1`, the call, the two sender indexes and the two join keys |
-| a wrap | a 24-byte nonce, then the generation as a big-endian `u64`, the 32-byte key, the count of departures in one byte and 16 slots of a big-endian `u64` sender index, then the place of the membership log its sender walked as a big-endian `u64`, under XChaCha20-Poly1305 with `ambre-call-wrap-v1` as additional data: 217 bytes. The slots hold the 16 newest departures, then zeros |
+| a wrap | the version byte `1`, a 24-byte nonce, then the generation as a big-endian `u64`, the 32-byte key, the count of departures in one byte and 16 slots of a big-endian `u64` sender index, then the place of the membership log its sender walked as a big-endian `u64`, under XChaCha20-Poly1305 with `ambre-call-wrap-v1` as additional data: 218 bytes. The slots hold the 16 newest departures, then zeros |
 
 **A join, in steps.** The Sync worker holds the identity; the call worker receives symmetric keys
 alone (`CALL-004`).

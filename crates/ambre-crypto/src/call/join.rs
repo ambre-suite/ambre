@@ -80,8 +80,9 @@ impl SignedJoin {
         Ok(&self.claim)
     }
 
-    /// The bytes the relay carries: each field of the claim at its fixed length, in the order
-    /// of the transcript, then the signature. Every signed join has one size.
+    /// The bytes the relay carries. The version byte comes first, then each field of the
+    /// claim at its fixed length in the order of the transcript, then the signature. Every
+    /// signed join has one size.
     #[must_use]
     pub fn to_bytes(&self) -> Payload<SignedJoins> {
         let transcript = self.claim.transcript();
@@ -90,6 +91,7 @@ impl SignedJoin {
             .get(JOIN_DOMAIN.len()..)
             .unwrap_or_default();
         let mut bytes = Vec::with_capacity(SIGNED_JOIN_LEN);
+        bytes.push(CALL_FORMAT_VERSION);
         bytes.extend_from_slice(fields);
         bytes.extend_from_slice(self.signature.as_slice());
         Payload::new(bytes)
@@ -100,12 +102,17 @@ impl SignedJoin {
     ///
     /// # Errors
     ///
-    /// [`CryptoError::InvalidKeyLength`] for bytes of another length.
+    /// [`CryptoError::InvalidKeyLength`] for bytes of another length, and
+    /// [`CryptoError::UnversionedWrap`] for a first byte no layout names.
     pub fn from_bytes(bytes: &Payload<SignedJoins>) -> Result<Self, CryptoError> {
         let bytes: &[u8; SIGNED_JOIN_LEN] = bytes
             .as_bytes()
             .try_into()
             .map_err(|_| CryptoError::InvalidKeyLength)?;
+        let (&version, bytes) = bytes.split_first().ok_or(CryptoError::InvalidKeyLength)?;
+        if version != CALL_FORMAT_VERSION {
+            return Err(CryptoError::UnversionedWrap);
+        }
         let (call, rest) = bytes
             .split_first_chunk::<16>()
             .ok_or(CryptoError::InvalidKeyLength)?;
