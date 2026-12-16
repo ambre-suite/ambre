@@ -1088,3 +1088,40 @@ fn a_delta_loro_refuses_is_left_out_of_an_opening_document() {
     .expect("the document opens");
     assert_eq!(written(&doc), was);
 }
+
+// --- MURMURE-880 ---
+
+/// Alice's second message reaches Bob before her first. It waits on an
+/// operation his copy lacks, so it is refused and changes nothing. Loro
+/// would hold it back and apply it later with no check (audit `W421`).
+#[test]
+fn a_delta_that_waits_on_an_operation_the_document_lacks_is_refused() {
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let first = alice
+        .state
+        .send(&draft("one"), alice.user, NOW)
+        .expect("send");
+    let second = alice
+        .state
+        .send(&draft("two"), alice.user, NOW)
+        .expect("send");
+    let segment = alice.segment();
+    let was = bob.everything();
+    assert_eq!(
+        refusal(bob.state.apply_signed(
+            segment,
+            Seq::<Relay>::new(1),
+            &second.delta,
+            alice.signer()
+        )),
+        Some(Refusal::Waiting)
+    );
+    assert_eq!(bob.everything(), was);
+    bob.state
+        .apply_signed(segment, Seq::<Relay>::new(2), &first.delta, alice.signer())
+        .expect("the first lands");
+    bob.state
+        .apply_signed(segment, Seq::<Relay>::new(3), &second.delta, alice.signer())
+        .expect("the second lands after it");
+}

@@ -85,6 +85,28 @@ pub(crate) enum Rules<'a> {
     Amendments { segment: &'a LoroDoc },
 }
 
+/// Whether every operation `update` depends on is one `doc` holds, or one
+/// an earlier change of `update` writes (`MURMURE-880`). Loro holds back a
+/// change that waits on another, and applies it once that one lands with
+/// no check run again. So a delta checked against `doc` now must also land
+/// now (audit `W421`).
+fn lands_whole(doc: &LoroDoc, update: &JsonSchema) -> bool {
+    let mut held = doc.oplog_vv();
+    update.changes.iter().all(|change| {
+        let next = held.get(&change.id.peer).copied().unwrap_or(0);
+        let lands =
+            change.id.counter <= next && change.deps.iter().all(|dep| held.includes_id(*dep));
+        let len = i32::try_from(change.op_len()).unwrap_or(i32::MAX);
+        if lands && len > 0 {
+            held.extend_to_include_last_id(loro::ID::new(
+                change.id.peer,
+                change.id.counter.saturating_add(len - 1),
+            ));
+        }
+        lands
+    })
+}
+
 /// Check `update` against what its signer may write in `doc`, under `rules`.
 ///
 /// # Errors
@@ -97,6 +119,9 @@ pub(crate) fn verdict(
 ) -> Result<(), Refusal> {
     if !peer_unclaimed(doc, signer) {
         return Err(Refusal::PeerClaimed);
+    }
+    if !lands_whole(doc, update) {
+        return Err(Refusal::Waiting);
     }
     let version = doc.oplog_vv();
     let index = std::cell::OnceCell::new();

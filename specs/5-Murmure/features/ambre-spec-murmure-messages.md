@@ -63,6 +63,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-678` | `FAIL` | Given a delta that gives a message an identifier another message of the document holds, or writes an identifier on a message it did not create, every client MUST refuse the delta. | this spec section 3; `MURMURE-002` | `ambre_murmure::logic::authorship_tests::a_message_identifier_another_message_holds_is_refused` -- a new message under a held identifier, an identifier rewritten later, and one identifier on two new messages are each refused, and the echo passes; `ambre_murmure::logic::delta::update::tests::an_identifier_held_twice_names_no_author` -- an identifier held twice names no author for an amendment | none | verified |
 | `MURMURE-679` | `FAIL` | Given a delta that writes the header or the schema version of a document after the delta that created it, or writes a root its kind does not hold, every client MUST refuse the delta. | this spec section 3; `MURMURE-001`; `MURMURE-020` | `ambre_murmure::logic::authorship_tests::a_write_to_the_header_or_another_root_of_a_segment_is_refused`; `ambre_murmure::logic::amending_tests::a_write_to_the_header_of_amendments_is_refused` -- a changed channel, a deleted kind or segment, a new version and an unknown root are each refused and change nothing | none | verified |
 | `MURMURE-680` | `FAIL` | Given a delta the check accepts and Loro refuses, a client that opens the document MUST leave the delta out and open the rest. | this spec section 3; `MURMURE-030` | `ambre_murmure::logic::authorship_tests::a_delta_loro_refuses_is_left_out_of_an_opening_document` -- a container named inside a plain value is left out, and the document opens unchanged | none | verified |
+| `MURMURE-880` | `FAIL` | Given a delta that waits on an operation the document lacks, every client MUST refuse it before import. | this spec section 3; `MURMURE-079` | `ambre_murmure::logic::authorship_tests::a_delta_that_waits_on_an_operation_the_document_lacks_is_refused` -- a second message ahead of the first is refused and changes nothing, and both land in order | none | verified |
 | `MURMURE-681` | `FAIL` | Given a delta whose new message or new `reactions` map names a container its own operation does not create, every client MUST refuse the delta. | this spec section 3; `MURMURE-094` | `ambre_murmure::logic::authorship_tests::a_created_container_that_names_another_operation_is_refused` -- a message and a `reactions` map that name a held message are each refused | none | verified |
 
 ### 1.6 Open a link
@@ -76,7 +77,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   `ambre-spec-budgets.md section 1`. A delta weighs about 1.4 times its binary form on the wire.
 * **Boundary.** a message is sealed like any delta (`ZK-001`), and its kind rides in the sealed
   summary (`SYNC-113`). The relay never learns whether a delta is a message, an edit or a delete.
-* **Verification.** 31 `verified`. The send, the authorship check, the edit and the delete are
+* **Verification.** 32 `verified`. The send, the authorship check, the edit and the delete are
   built, live and as amendments. So is the `thread` field another member sets once. The list draws
   the styles of a body, and a click on a link opens it.
 
@@ -113,6 +114,8 @@ no document, in microseconds.
    `MURMURE-228`).
 2. Read its operations: each carries its container and its value. Refuse the delta when its PeerID
    carries a registry entry that another session wrote (`ambre-spec-op-authorship.md`, `AUTHOR-033`).
+   Refuse it when it waits on an operation the document lacks (`MURMURE-880`). Loro would hold it
+   back, and apply it later with no check.
 3. Refuse the delta when it creates a message under another author (`MURMURE-082`).
 4. Refuse it when it changes a field, the `content` or the `attachments` of a message created by
    another author's PeerID (`MURMURE-085`, `MURMURE-089`). One field is open to all: the `thread`
