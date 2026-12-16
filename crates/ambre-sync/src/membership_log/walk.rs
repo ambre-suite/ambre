@@ -20,6 +20,7 @@ impl Log {
                 ..WriterHistory::default()
             },
             named_at: Vec::new(),
+            copies: Vec::new(),
             departed: None,
             revoked: None,
             authors: HashSet::new(),
@@ -57,6 +58,21 @@ impl Log {
                 break;
             }
             last = Some(entry);
+            // The copy the entry carries, and what it commits to (`SYNC-348`).
+            // The creation names its key alone. An invite or a self-join with
+            // no digest commits to no copy.
+            let commits = match entry.act {
+                MembershipAct::Create => true,
+                MembershipAct::Invite | MembershipAct::SelfJoin => entry.wrap.is_some(),
+                MembershipAct::ChangeRole | MembershipAct::Revoke => false,
+            };
+            if let (true, Some(key)) = (commits, entry.key) {
+                log.copies.push(CommittedCopy {
+                    member: entry.member,
+                    key,
+                    wrap: entry.wrap.filter(|_| entry.act != MembershipAct::Create),
+                });
+            }
             if let Some(key) = log.writer_names(entry) {
                 let named = NamedKey {
                     place: entry.position,

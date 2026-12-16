@@ -328,7 +328,7 @@ fn a_registry_key_another_peer_rewrote_keeps_the_claim() {
         .expect("the document");
     rewriter.set_peer_id(MALLORY.get()).expect("a PeerID");
     // Loro takes an insert of the value a key already holds as no change.
-    // An import that deletes and writes it back in one batch changes nothing
+    // An import that deletes it and writes it back in one batch is none
     // either. So the key is deleted in one delta and written in the next,
     // each under Mallory's PeerID.
     let registry = rewriter.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
