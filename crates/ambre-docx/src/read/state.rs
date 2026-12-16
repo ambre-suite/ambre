@@ -219,6 +219,15 @@ impl RunProps {
 pub(super) struct StyleDef {
     /// The name, in lower case.
     pub(super) name: String,
+    /// The name as the file spells it.
+    pub(super) spelled: String,
+    /// A paragraph or a character style, or `None` for a table or a
+    /// numbering style.
+    pub(super) kind: Option<crate::model::WordStyleKind>,
+    /// The `w:link` of the style: the style of the other kind it pairs with.
+    pub(super) linked: Option<String>,
+    /// The paragraph properties the style itself sets.
+    pub(super) paragraph: crate::model::ParagraphFormat,
     pub(super) based_on: Option<String>,
     /// The outline level, 0 for a first-level heading.
     pub(super) outline: Option<u8>,

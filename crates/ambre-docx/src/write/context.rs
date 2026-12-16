@@ -7,12 +7,13 @@ use ambre_core::Payload;
 
 use crate::model::{
     Alignment, Block, Comment, CommentState, ListInstance, ListKind, ListMembership, Note,
-    NoteKind, Paragraph, ParagraphRole, RowRole, Table, VerticalMerge, WordId,
+    NoteKind, Paragraph, RowRole, Table, VerticalMerge, WordId,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::rel;
 use crate::write::inlines::date_attrs;
 use crate::write::package::{namespaces, part};
+use crate::write::styles::fallback_style;
 use crate::write::values::{hex, initials, paragraph_id, twips};
 use crate::xml::XmlWriter;
 
@@ -232,13 +233,13 @@ impl Context {
         self.paragraphs += 1;
         let id = paragraph_id(self.paragraphs);
         xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
-        let style = match paragraph.role {
-            ParagraphRole::Body => default_style.map(str::to_owned),
-            ParagraphRole::Heading(level) => Some(format!("Heading{}", level.get())),
-            ParagraphRole::Title => Some("Title".to_owned()),
-            ParagraphRole::Quote => Some("Quote".to_owned()),
-            ParagraphRole::Code => Some("SourceCode".to_owned()),
-        };
+        // The style the file named wins over the style of the role, so a
+        // style of the file reaches its paragraphs again.
+        let named = paragraph
+            .style
+            .as_ref()
+            .map(|style| style.as_str().to_owned());
+        let style = named.or_else(|| fallback_style(paragraph.role, default_style));
         if style.is_some()
             || paragraph.list.is_some()
             || paragraph.align.is_some()

@@ -10,6 +10,8 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+mod support;
+
 use ambre_core::Flag as _;
 use ambre_core::{Bounded, FontSize, LinkUrl, Payload, PrintLength, Pt, Rgb};
 use ambre_docx::model::{
@@ -100,6 +102,7 @@ fn run() -> impl Strategy<Value = Run> {
         .prop_map(|(text, format, revision)| Run {
             text,
             format,
+            style: None,
             revision: revision.map(|(kind, id, author, date)| Revision {
                 kind,
                 id: WordId::new(id),
@@ -185,6 +188,7 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
     )
         .prop_map(|(role, list, align, inlines, tabs)| Paragraph {
             role,
+            style: None,
             list: list.map(|(list, level)| ListMembership {
                 list: WordId::new(list),
                 level: Bounded::<ListDepth>::new(level).expect("a level"),
@@ -413,6 +417,7 @@ fn document() -> impl Strategy<Value = WordDocument> {
                     footnotes,
                     endnotes,
                     comments,
+                    ..WordDocument::default()
                 }
             },
         )
@@ -440,7 +445,7 @@ proptest! {
     fn a_written_document_reads_back_whole(document in document()) {
         let bytes = write(&document).expect("writes");
         let decoded = read(bytes.as_ref()).expect("reads");
-        prop_assert_eq!(decoded.document, document.renumbered());
+        prop_assert_eq!(support::styleless(decoded.document), support::styleless(document.renumbered()));
         // The reader names a loss of nothing the writer writes.
         let carried_alone = decoded
             .report
@@ -497,7 +502,10 @@ fn a_three_hundred_page_novel_reads_whole() {
     let started = std::time::Instant::now();
     let decoded = read(bytes.as_ref()).expect("reads under the bounds");
     let elapsed = started.elapsed();
-    assert_eq!(decoded.document, document.renumbered());
+    assert_eq!(
+        support::styleless(decoded.document),
+        support::styleless(document.renumbered())
+    );
     // A debug build on the host; the bench measures the release figure.
     assert!(elapsed.as_secs() < 30, "{elapsed:?}");
 }
@@ -527,4 +535,164 @@ fn a_tab_in_a_run_is_written_as_a_tab_element() {
             Inline::Run(Run::plain("b")),
         ]
     );
+}
+
+/// `PROSE-IO-132`, `PROSE-IO-133`: the styles of a file read back whole, with
+/// their parents, their links and the defaults. So does the style each
+/// paragraph and each run names.
+#[test]
+fn a_document_with_its_own_styles_reads_back_whole() {
+    use ambre_core::Redacted;
+    use ambre_docx::model::{KeepLines, KeepNext, ParagraphFormat, WordStyle, WordStyleKind};
+    let pt = PrintLength::<Pt>::new;
+    let named = |id: &str| Some(Redacted::new(id.to_owned()));
+    let style = |id: &str, name: &str, kind| WordStyle {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        kind,
+        ..WordStyle::default()
+    };
+    let fancy = WordStyle {
+        based_on: Some("Normal".to_owned()),
+        linked: Some("FancyChar".to_owned()),
+        paragraph: ParagraphFormat {
+            align: Some(Alignment::Center),
+            indent_left: Some(pt(36.0)),
+            indent_right: Some(pt(12.0)),
+            indent_first: Some(pt(-18.0)),
+            space_before: Some(pt(6.0)),
+            space_after: Some(pt(12.0)),
+            keep_next: Some(KeepNext::WithNext),
+            keep_lines: Some(KeepLines::Split),
+        },
+        run: RunFormat {
+            size: FontSize::new(14.0),
+            font: Some("Georgia".to_owned()),
+            ..RunFormat::default()
+        },
+        ..style("Fancy", "Fancy Body", WordStyleKind::Paragraph)
+    };
+    let fancy_char = WordStyle {
+        linked: Some("Fancy".to_owned()),
+        run: RunFormat {
+            italic: ambre_core::Slant::Italic,
+            color: Some(Rgb::from_bits(0x00_80_40)),
+            ..RunFormat::default()
+        },
+        ..style("FancyChar", "Fancy Body Char", WordStyleKind::Character)
+    };
+    let heading = WordStyle {
+        based_on: Some("Normal".to_owned()),
+        paragraph: ParagraphFormat {
+            keep_next: Some(KeepNext::WithNext),
+            space_before: Some(pt(12.0)),
+            ..ParagraphFormat::default()
+        },
+        run: RunFormat {
+            bold: ambre_core::Weight::Bold,
+            size: FontSize::new(16.0),
+            ..RunFormat::default()
+        },
+        ..style("Heading1", "heading 1", WordStyleKind::Paragraph)
+    };
+    let strong = WordStyle {
+        run: RunFormat {
+            bold: ambre_core::Weight::Bold,
+            ..RunFormat::default()
+        },
+        ..style("Strong", "Strong", WordStyleKind::Character)
+    };
+    let document = WordDocument {
+        styles: vec![
+            fancy,
+            fancy_char,
+            heading,
+            style("Normal", "Normal", WordStyleKind::Paragraph),
+            strong,
+        ],
+        default_run: RunFormat {
+            size: FontSize::new(11.0),
+            font: Some("Calibri".to_owned()),
+            ..RunFormat::default()
+        },
+        default_paragraph: ParagraphFormat {
+            space_after: Some(pt(8.0)),
+            ..ParagraphFormat::default()
+        },
+        body: vec![
+            Block::Paragraph(Paragraph {
+                style: named("Fancy"),
+                align: Some(Alignment::Center),
+                inlines: vec![
+                    // A run's format holds what its character style gives it,
+                    // as the reader resolves it.
+                    Inline::Run(Run {
+                        style: named("FancyChar"),
+                        format: RunFormat {
+                            italic: ambre_core::Slant::Italic,
+                            color: Some(Rgb::from_bits(0x00_80_40)),
+                            ..RunFormat::default()
+                        },
+                        ..Run::plain("styled")
+                    }),
+                    Inline::Run(Run {
+                        style: named("Strong"),
+                        format: RunFormat {
+                            bold: ambre_core::Weight::Bold,
+                            ..RunFormat::default()
+                        },
+                        ..Run::plain(" strong")
+                    }),
+                ],
+                ..Paragraph::default()
+            }),
+            Block::Paragraph(Paragraph {
+                role: ParagraphRole::Heading(Bounded::new(1).expect("a level")),
+                style: named("Heading1"),
+                inlines: vec![Inline::Run(Run::plain("Title"))],
+                ..Paragraph::default()
+            }),
+        ],
+        ..WordDocument::default()
+    };
+    let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
+}
+
+/// `PROSE-IO-133`: in a file that defines its own styles, a paragraph that
+/// names none names the style of its role. The writer defines that style, and
+/// the heading reads back as a heading.
+#[test]
+fn a_paragraph_without_a_style_names_the_style_of_its_role() {
+    use ambre_docx::model::{WordStyle, WordStyleKind};
+    let document = WordDocument {
+        styles: vec![WordStyle {
+            id: "Fancy".to_owned(),
+            name: "Fancy Body".to_owned(),
+            kind: WordStyleKind::Paragraph,
+            ..WordStyle::default()
+        }],
+        body: vec![Block::Paragraph(Paragraph {
+            role: ParagraphRole::Heading(Bounded::new(2).expect("a level")),
+            inlines: vec![Inline::Run(Run::plain("Part"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let read_back = read(write(&document).expect("writes").as_ref())
+        .expect("reads")
+        .document;
+    let Some(Block::Paragraph(heading)) = read_back.body.first() else {
+        panic!("a paragraph: {:?}", read_back.body);
+    };
+    assert_eq!(
+        heading.role,
+        ParagraphRole::Heading(Bounded::new(2).expect("a level"))
+    );
+    assert_eq!(
+        heading.style.as_ref().map(|s| s.as_str().to_owned()),
+        Some("Heading2".to_owned())
+    );
+    let ids: Vec<&str> = read_back.styles.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["Fancy", "Heading2"]);
 }

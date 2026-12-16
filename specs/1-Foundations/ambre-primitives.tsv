@@ -247,6 +247,12 @@ ambre-docx | src/model.rs | crate::model | WordId<K>::new(value) | param | u32	n
 ambre-docx | src/model.rs | crate::model | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
 ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
 ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model.rs | crate::model | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
+ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
+ambre-docx | src/model.rs | crate::model | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
+ambre-docx | src/model.rs | crate::model | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
+ambre-docx | src/model.rs | crate::model | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/model.rs | crate::model | WordStyle.name | field | String	free-text	the display name of a style, which a person typed
 ambre-docx | src/read/state.rs | crate::read::state | Fields::in_instruction() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/read/package.rs | crate::read::package | PartContext::part(id) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -282,12 +288,15 @@ ambre-docx | src/read/values.rs | crate::read::values | on_off(value) | param | 
 ambre-docx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-docx | src/read/styles.rs | crate::read::styles | read_numbering() | ret | BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | read_styles() | ret | BTreeMap<String,StyleDef>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
+ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(styles) | param | &BTreeMap<String,StyleDef>	foreign-api	the styles of the part keyed by the style id the file spells
 ambre-docx | src/read/values.rs | crate::read::values | twips(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/values.rs | crate::read::values | unwrap_content(name) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.double_strike | field | Option<bool>	foreign-api	whether a run carries Word's w:dstrike, an on-off property the model approximates
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.small_caps | field | Option<bool>	foreign-api	whether a run carries Word's w:smallCaps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.vanish | field | Option<bool>	foreign-api	whether a run carries Word's w:vanish, an on-off property the model approximates
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	free-text	the display name of a style as the file spells it, before its fold for the role parse
 ambre-docx | src/time.rs | crate::time | MS_PER_SECOND | const | i64	math	a scalar multiplier of the calendar arithmetic: milliseconds in one second
 ambre-docx | src/time.rs | crate::time | SECONDS_PER_DAY | const | i64	math	a scalar multiplier of the calendar arithmetic: seconds in one day
 ambre-docx | src/time.rs | crate::time | format() | ret | String	foreign-api	the text of an ST_DateTime attribute, around its parse into an authored instant
@@ -337,6 +346,7 @@ ambre-docx | src/write/package.rs | crate::write::package | part(name) | param |
 ambre-docx | src/write/values.rs | crate::write::values | twips() | ret | String	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
+ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
 ambre-docx | src/write/package.rs | crate::write::package | namespaces() | ret | [(&'static str,&'static str);10]	foreign-api	the prefix and URI of each namespace the document part declares
 ambre-docx | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-docx | src/xml.rs | crate::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -387,6 +397,14 @@ ambre-docx | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-ap
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::label() | ret | &'static str	free-text	the words the user reads for one of the construct
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::plural() | ret | &'static str	free-text	the words the user reads for several of the construct
 ambre-docx | src/report.rs | crate::report | WordReport::is_lossless() | ret | bool	generic	predicate
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style() | ret | Option<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_style(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji::as_str() | ret | &str	newtype-inner	newtype

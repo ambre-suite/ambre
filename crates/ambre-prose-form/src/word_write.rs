@@ -463,6 +463,7 @@ impl Writer<'_> {
         }
         Run {
             text: run.text.clone(),
+            style: None,
             format: RunFormat {
                 bold: if run.bold == Weight::Bold {
                     Weight::Bold

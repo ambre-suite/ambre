@@ -7,7 +7,7 @@ use crate::construct::WordConstruct;
 use crate::model::{NoteKind, WordDocument};
 use crate::opc::{self, Package, PartName, RelId, RelKind, RelTarget, Relationship};
 use crate::read::state::{Fields, Reader};
-use crate::read::styles::{read_numbering, read_styles};
+use crate::read::styles::{read_defaults, read_numbering, read_styles, word_styles};
 use crate::read::values::page_setup;
 use crate::report::{Outcome, WordReport};
 use crate::xml::{self, Element, Ns};
@@ -46,16 +46,25 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
     };
     reader.note_macros(&mut package)?;
     let main_rels = package.relationships(&main)?;
+    let mut defaults = None;
     if let Some(part) = find(&main_rels, rel::STYLES) {
         let root = parse_part(&mut package, &part)?;
         reader.styles = read_styles(&root);
+        defaults = Some(read_defaults(&root));
     }
     if let Some(part) = find(&main_rels, rel::NUMBERING) {
         let root = parse_part(&mut package, &part)?;
         reader.numbering = read_numbering(&root);
     }
 
-    let mut document = WordDocument::default();
+    let mut document = WordDocument {
+        styles: word_styles(&reader.styles),
+        ..WordDocument::default()
+    };
+    if let Some((run, paragraph)) = defaults {
+        document.default_run = run;
+        document.default_paragraph = paragraph;
+    }
     let root = parse_part(&mut package, &main)?;
     let body = root
         .child(Ns::W, "body")

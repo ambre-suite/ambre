@@ -122,6 +122,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-116` | `POST` | An import MUST read a wall time under the time zone its command names, never under the machine's: two imports of one file under two zones MUST land each wall time apart by their offset, and each UTC date at one instant. | this spec section 3; `PROSE-IO-084` | `ambre_prose::logic::office_fixture_tests::a_wall_time_moves_by_the_zone_offset_and_a_utc_date_stays` -- each comment date of the 20 text fixtures under UTC and `Etc/GMT-2`, against the two-hour offset | none | verified |
 | `PROSE-IO-118` | `POST` | An import MUST name each date of a tracked change it drops: a suggestion keeps its author and no date. | this spec section 3; `PROSE-IO-060`, `INTEROP-003` | `ambre_prose::logic::office_fixture_tests::a_dated_tracked_change_lands_without_its_date_and_is_named` -- each dated suggestion of the 20 text fixtures | none | verified |
 | `PROSE-IO-085` | `POST` | A Word export MUST write each date as its wall time under the rules of the session's time zone in `w:date`, and its UTC instant in `w16du:dateUtc`, the namespace declared. | this spec section 3; `PROSE-IO-060` | `ambre_prose_form::word_write::tests::a_written_date_carries_its_wall_time_and_its_utc_instant` | none | verified |
+| `PROSE-IO-132` | `POST` | The Word reader MUST read each paragraph style and each character style the file defines, with its name, its parent, its linked style and its fields, and the style each paragraph and each run names. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-020`) | `ambre_docx::roundtrip::a_document_with_its_own_styles_reads_back_whole` -- two paragraph styles, two character styles, a parent, a link and the defaults of the file; `ambre_docx::fixtures::every_fixture_survives_a_round_trip` -- the styles of each fixture | none | verified |
 
 ### 1.7 Export to Markdown
 
@@ -157,6 +158,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-078` | `FRAME` | The Word writer MUST NOT change the document it writes. | this spec section 3; `PROSE-IO-017` | structural -- `ambre_docx::write` takes the document by shared reference and numbers its ids on a copy | none | verified |
 | `PROSE-IO-081` | `POST` | A Word export MUST omit the comment threads and the suggestions unless the user asks for them, and without them it MUST write the text as it stood before the review. | this spec section 3; section 5; `PROSE-IO-022` | `ambre_prose::logic::interop::apply::tests::word::a_word_export_without_the_review_carries_none_of_it` -- no comment part, no tracked change, the insertion left out and the deletion kept; `::a_word_export_reads_back_with_its_threads_and_changes` -- the second entry carries both | none | verified |
 | `PROSE-IO-117` | `POST` | Two neighbour lists that give one level two kinds MUST leave as two Word lists, each with its own kind. | this spec section 3; `PROSE-IO-014` | `ambre_prose_form::word_write::tests::two_lists_of_two_kinds_side_by_side_keep_their_kinds`; `ambre_prose::logic::office_fixture_tests::every_text_fixture_lands_the_same_document_after_an_export_and_an_import` -- `pandoc/lists.docx`, `pandoc/structure.odt` | none | verified |
+| `PROSE-IO-133` | `POST` | The Word writer MUST write each style the document holds with its parent and its linked style, and the defaults of the file, beside the styles of the structures it draws. | this spec section 3; `PROSE-IO-132` | `ambre_docx::roundtrip::a_document_with_its_own_styles_reads_back_whole`; `ambre_docx::fixtures::every_fixture_survives_a_round_trip` -- every style of a fixture reads back, the marks of the notes beside them; `ambre_docx::roundtrip::a_paragraph_without_a_style_names_the_style_of_its_role` -- a heading that names no style keeps its role | none | verified |
 
 ### 1.11 Import an OpenDocument text
 
@@ -195,7 +197,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 104 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 106 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 

@@ -1,17 +1,136 @@
 //! The styles part and the numbering part.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Payload;
 
-use crate::model::{ListInstance, ListKind, NumberFormat, WordId};
+use crate::model::{
+    Alignment, Block, ListInstance, ListKind, NumberFormat, Paragraph, ParagraphFormat,
+    ParagraphRole, RunFormat, WordDocument, WordId, WordStyleKind,
+};
 use crate::opc::PartBytes;
+use crate::write::inlines::run_properties;
 use crate::write::package::namespaces;
+use crate::write::values::twips;
 use crate::xml::XmlWriter;
+use ambre_core::Flag as _;
 
-/// The styles every written document carries: the roles of the model, the
-/// marks of the notes and the comments, and the grid of a table.
-pub(super) fn styles() -> Payload<PartBytes> {
+/// The styles part of `document`. A document that names no style carries the
+/// styles of the roles of the model. A document that names its own, as a
+/// file read in does, carries them in their place, with its defaults. Both
+/// carry the styles of the structures the writer draws. These are the marks
+/// of the notes and the comments, a link and the grid of a table.
+pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
+    if document.styles.is_empty() {
+        return role_styles();
+    }
+    let mut xml = XmlWriter::new();
+    xml.open("w:styles", &namespaces());
+    let paragraph_default = document.default_paragraph != ParagraphFormat::default();
+    if document.default_run != RunFormat::default() || paragraph_default {
+        xml.open("w:docDefaults", &[]);
+        if document.default_run != RunFormat::default() {
+            xml.open("w:rPrDefault", &[]);
+            run_properties(&mut xml, &document.default_run, None);
+            xml.close("w:rPrDefault");
+        }
+        if paragraph_default {
+            xml.open("w:pPrDefault", &[]);
+            paragraph_properties(&mut xml, &document.default_paragraph);
+            xml.close("w:pPrDefault");
+        }
+        xml.close("w:docDefaults");
+    }
+    for style in &document.styles {
+        let kind = match style.kind {
+            WordStyleKind::Paragraph => "paragraph",
+            WordStyleKind::Character => "character",
+        };
+        xml.open("w:style", &[("w:type", kind), ("w:styleId", &style.id)]);
+        xml.empty("w:name", &[("w:val", &style.name)]);
+        if let Some(parent) = &style.based_on {
+            xml.empty("w:basedOn", &[("w:val", parent)]);
+        }
+        if let Some(linked) = &style.linked {
+            xml.empty("w:link", &[("w:val", linked)]);
+        }
+        if style.kind == WordStyleKind::Paragraph {
+            paragraph_properties(&mut xml, &style.paragraph);
+        }
+        run_properties(&mut xml, &style.run, None);
+        xml.close("w:style");
+    }
+    // A paragraph that names no style names the style of its role. The file
+    // defines each such style that it lacks.
+    let defined: BTreeSet<&str> = document.styles.iter().map(|s| s.id.as_str()).collect();
+    for id in fallback_ids(document) {
+        if !defined.contains(id.as_str()) {
+            role_style(&mut xml, &id);
+        }
+    }
+    structure_styles(&mut xml);
+    xml.close("w:styles");
+    xml.finish()
+}
+
+/// The `w:pPr` of a style or of the defaults, each property in the order of
+/// the schema. Nothing when the format sets nothing.
+fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    if *format == ParagraphFormat::default() {
+        return;
+    }
+    let on = |value: bool| if value { "1" } else { "0" };
+    xml.open("w:pPr", &[]);
+    if let Some(keep) = format.keep_next {
+        xml.empty("w:keepNext", &[("w:val", on(keep.as_bool()))]);
+    }
+    if let Some(keep) = format.keep_lines {
+        xml.empty("w:keepLines", &[("w:val", on(keep.as_bool()))]);
+    }
+    let spacing: Vec<(&str, String)> = [
+        ("w:before", format.space_before),
+        ("w:after", format.space_after),
+    ]
+    .into_iter()
+    .filter_map(|(name, length)| Some((name, twips(length?))))
+    .collect();
+    if !spacing.is_empty() {
+        let attrs: Vec<(&str, &str)> = spacing.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        xml.empty("w:spacing", &attrs);
+    }
+    let mut indent: Vec<(&str, String)> = [
+        ("w:left", format.indent_left),
+        ("w:right", format.indent_right),
+    ]
+    .into_iter()
+    .filter_map(|(name, length)| Some((name, twips(length?))))
+    .collect();
+    if let Some(first) = format.indent_first {
+        if first.get() < 0.0 {
+            indent.push(("w:hanging", twips(-first)));
+        } else {
+            indent.push(("w:firstLine", twips(first)));
+        }
+    }
+    if !indent.is_empty() {
+        let attrs: Vec<(&str, &str)> = indent.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        xml.empty("w:ind", &attrs);
+    }
+    if let Some(align) = format.align {
+        let value = match align {
+            Alignment::Start => "left",
+            Alignment::Center => "center",
+            Alignment::End => "right",
+            Alignment::Justified => "both",
+        };
+        xml.empty("w:jc", &[("w:val", value)]);
+    }
+    xml.close("w:pPr");
+}
+
+/// The styles of a document that names none: one per role of the model, and
+/// the styles of the structures the writer draws.
+fn role_styles() -> Payload<PartBytes> {
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
     xml.open("w:docDefaults", &[]);
@@ -33,8 +152,79 @@ pub(super) fn styles() -> Payload<PartBytes> {
     xml.close("w:pPr");
     xml.close("w:pPrDefault");
     xml.close("w:docDefaults");
+    let headings = (1..=9_u8).map(|level| format!("Heading{level}"));
+    let ids = ["Normal".to_owned()].into_iter().chain(headings).chain(
+        [
+            "Title",
+            "Quote",
+            "SourceCode",
+            "FootnoteText",
+            "EndnoteText",
+            "CommentText",
+        ]
+        .map(str::to_owned),
+    );
+    for id in ids {
+        role_style(&mut xml, &id);
+    }
+    structure_styles(&mut xml);
+    xml.close("w:styles");
+    xml.finish()
+}
 
-    let paragraph = |xml: &mut XmlWriter, id: &str, name: &str, body: &dyn Fn(&mut XmlWriter)| {
+/// The style a paragraph of `role` names when it names none of its own:
+/// `default_style` for the body role, the style of the role otherwise.
+pub(super) fn fallback_style(role: ParagraphRole, default_style: Option<&str>) -> Option<String> {
+    match role {
+        ParagraphRole::Body => default_style.map(str::to_owned),
+        ParagraphRole::Heading(level) => Some(format!("Heading{}", level.get())),
+        ParagraphRole::Title => Some("Title".to_owned()),
+        ParagraphRole::Quote => Some("Quote".to_owned()),
+        ParagraphRole::Code => Some("SourceCode".to_owned()),
+    }
+}
+
+/// The ids of the role styles the paragraphs of `document` fall back on,
+/// each paragraph that names no style of its own.
+fn fallback_ids(document: &WordDocument) -> BTreeSet<String> {
+    fn walk(blocks: &[Block], default_style: Option<&str>, ids: &mut BTreeSet<String>) {
+        for block in blocks {
+            match block {
+                Block::Paragraph(paragraph) => one(paragraph, default_style, ids),
+                Block::Table(table) => {
+                    for cell in table.rows.iter().flat_map(|row| &row.cells) {
+                        walk(&cell.blocks, None, ids);
+                    }
+                }
+            }
+        }
+    }
+    fn one(paragraph: &Paragraph, default_style: Option<&str>, ids: &mut BTreeSet<String>) {
+        if paragraph.style.is_none() {
+            ids.extend(fallback_style(paragraph.role, default_style));
+        }
+    }
+    let mut ids = BTreeSet::new();
+    walk(&document.body, None, &mut ids);
+    for band in [&document.header, &document.footer].into_iter().flatten() {
+        walk(band, None, &mut ids);
+    }
+    for note in &document.footnotes {
+        walk(&note.blocks, Some("FootnoteText"), &mut ids);
+    }
+    for note in &document.endnotes {
+        walk(&note.blocks, Some("EndnoteText"), &mut ids);
+    }
+    for paragraph in document.comments.iter().flat_map(|c| &c.paragraphs) {
+        one(paragraph, Some("CommentText"), &mut ids);
+    }
+    ids
+}
+
+/// The style of the role that `id` names, under the id the writer gives it.
+/// Nothing for an id that names no role.
+fn role_style(xml: &mut XmlWriter, id: &str) {
+    let open = |xml: &mut XmlWriter, name: &str| {
         let mut attrs = vec![("w:type", "paragraph"), ("w:styleId", id)];
         if id == "Normal" {
             attrs.push(("w:default", "1"));
@@ -45,62 +235,75 @@ pub(super) fn styles() -> Payload<PartBytes> {
             xml.empty("w:basedOn", &[("w:val", "Normal")]);
         }
         xml.empty("w:qFormat", &[]);
-        body(xml);
-        xml.close("w:style");
     };
-    paragraph(&mut xml, "Normal", "Normal", &|_| {});
-    for level in 1..=9_u8 {
-        let id = format!("Heading{level}");
-        let name = format!("heading {level}");
+    let run = |xml: &mut XmlWriter, body: &dyn Fn(&mut XmlWriter)| {
+        xml.open("w:rPr", &[]);
+        body(xml);
+        xml.close("w:rPr");
+    };
+    let heading = id
+        .strip_prefix("Heading")
+        .and_then(|level| level.parse::<u8>().ok())
+        .filter(|level| (1..=9).contains(level));
+    if let Some(level) = heading {
         let size = (34 - 2 * u32::from(level.min(6))).to_string();
         let outline = (level - 1).to_string();
-        paragraph(&mut xml, &id, &name, &|xml| {
-            xml.open("w:pPr", &[]);
-            xml.empty("w:keepNext", &[]);
-            xml.empty("w:spacing", &[("w:before", "240"), ("w:after", "80")]);
-            xml.empty("w:outlineLvl", &[("w:val", &outline)]);
-            xml.close("w:pPr");
-            xml.open("w:rPr", &[]);
+        open(xml, &format!("heading {level}"));
+        xml.open("w:pPr", &[]);
+        xml.empty("w:keepNext", &[]);
+        xml.empty("w:spacing", &[("w:before", "240"), ("w:after", "80")]);
+        xml.empty("w:outlineLvl", &[("w:val", &outline)]);
+        xml.close("w:pPr");
+        run(xml, &|xml| {
             xml.empty("w:b", &[]);
             xml.empty("w:sz", &[("w:val", &size)]);
-            xml.close("w:rPr");
         });
+        xml.close("w:style");
+        return;
     }
-    paragraph(&mut xml, "Title", "Title", &|xml| {
-        xml.open("w:rPr", &[]);
-        xml.empty("w:sz", &[("w:val", "56")]);
-        xml.close("w:rPr");
-    });
-    paragraph(&mut xml, "Quote", "Quote", &|xml| {
-        xml.open("w:pPr", &[]);
-        xml.empty("w:ind", &[("w:left", "864"), ("w:right", "864")]);
-        xml.close("w:pPr");
-        xml.open("w:rPr", &[]);
-        xml.empty("w:i", &[]);
-        xml.close("w:rPr");
-    });
-    paragraph(&mut xml, "SourceCode", "Source Code", &|xml| {
-        xml.open("w:pPr", &[]);
-        xml.empty("w:spacing", &[("w:after", "0")]);
-        xml.close("w:pPr");
-        xml.open("w:rPr", &[]);
-        xml.empty(
-            "w:rFonts",
-            &[("w:ascii", "Consolas"), ("w:hAnsi", "Consolas")],
-        );
-        xml.close("w:rPr");
-    });
-    for (id, name) in [
-        ("FootnoteText", "footnote text"),
-        ("EndnoteText", "endnote text"),
-        ("CommentText", "annotation text"),
-    ] {
-        paragraph(&mut xml, id, name, &|xml| {
-            xml.open("w:rPr", &[]);
-            xml.empty("w:sz", &[("w:val", "20")]);
-            xml.close("w:rPr");
-        });
+    match id {
+        "Normal" => open(xml, "Normal"),
+        "Title" => {
+            open(xml, "Title");
+            run(xml, &|xml| xml.empty("w:sz", &[("w:val", "56")]));
+        }
+        "Quote" => {
+            open(xml, "Quote");
+            xml.open("w:pPr", &[]);
+            xml.empty("w:ind", &[("w:left", "864"), ("w:right", "864")]);
+            xml.close("w:pPr");
+            run(xml, &|xml| xml.empty("w:i", &[]));
+        }
+        "SourceCode" => {
+            open(xml, "Source Code");
+            xml.open("w:pPr", &[]);
+            xml.empty("w:spacing", &[("w:after", "0")]);
+            xml.close("w:pPr");
+            run(xml, &|xml| {
+                xml.empty(
+                    "w:rFonts",
+                    &[("w:ascii", "Consolas"), ("w:hAnsi", "Consolas")],
+                );
+            });
+        }
+        "FootnoteText" | "EndnoteText" | "CommentText" => {
+            let name = match id {
+                "FootnoteText" => "footnote text",
+                "EndnoteText" => "endnote text",
+                _ => "annotation text",
+            };
+            open(xml, name);
+            run(xml, &|xml| xml.empty("w:sz", &[("w:val", "20")]));
+        }
+        _ => return,
     }
+    xml.close("w:style");
+}
+
+/// The character styles of the structures the writer draws, and the grid of
+/// a table. A reader keeps each on its structure, never as a style of the
+/// document.
+fn structure_styles(xml: &mut XmlWriter) {
     let character = |xml: &mut XmlWriter, id: &str, name: &str, body: &dyn Fn(&mut XmlWriter)| {
         xml.open("w:style", &[("w:type", "character"), ("w:styleId", id)]);
         xml.empty("w:name", &[("w:val", name)]);
@@ -110,17 +313,12 @@ pub(super) fn styles() -> Payload<PartBytes> {
         xml.close("w:style");
     };
     let raised = |xml: &mut XmlWriter| xml.empty("w:vertAlign", &[("w:val", "superscript")]);
-    character(&mut xml, "FootnoteReference", "footnote reference", &raised);
-    character(&mut xml, "EndnoteReference", "endnote reference", &raised);
-    character(
-        &mut xml,
-        "CommentReference",
-        "annotation reference",
-        &|xml| {
-            xml.empty("w:sz", &[("w:val", "16")]);
-        },
-    );
-    character(&mut xml, "Hyperlink", "Hyperlink", &|xml| {
+    character(xml, "FootnoteReference", "footnote reference", &raised);
+    character(xml, "EndnoteReference", "endnote reference", &raised);
+    character(xml, "CommentReference", "annotation reference", &|xml| {
+        xml.empty("w:sz", &[("w:val", "16")]);
+    });
+    character(xml, "Hyperlink", "Hyperlink", &|xml| {
         xml.empty("w:color", &[("w:val", "0563C1")]);
         xml.empty("w:u", &[("w:val", "single")]);
     });
@@ -145,8 +343,6 @@ pub(super) fn styles() -> Payload<PartBytes> {
     xml.close("w:tblBorders");
     xml.close("w:tblPr");
     xml.close("w:style");
-    xml.close("w:styles");
-    xml.finish()
 }
 
 /// One definition per list, its nine levels each counting as the first

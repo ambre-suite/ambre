@@ -129,6 +129,7 @@ impl Reader {
             .and_then(|p| p.child(Ns::W, "pStyle"))
             .and_then(|s| s.w_attr("val"));
         paragraph.role = self.role(style, properties);
+        paragraph.style = style.map(|id| ambre_core::Redacted::new(id.to_owned()));
         let numbering = properties
             .and_then(|p| p.child(Ns::W, "numPr"))
             .map(|n| {
