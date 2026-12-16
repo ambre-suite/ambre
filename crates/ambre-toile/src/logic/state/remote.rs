@@ -53,10 +53,14 @@ impl ToileState {
         let notes_before = self.active_notes();
         let dangling_before = self.dangling_connectors();
         self.forget_touched();
+        let version = schema::read_version(&self.doc);
         if let Err(e) = self.doc.import(payload.as_bytes()) {
             tracing::warn!("Toile: remote import failed: {e}");
             return vec![ToileEvent::Error(ToileError::RemoteImportFailed)];
         }
+        // Before the cursor moves, so the write of the version never
+        // travels (`TOILE-326`).
+        schema::hold_version(&self.doc, version);
         self.absorb_imported();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
@@ -90,6 +94,7 @@ impl ToileState {
         let mut any_ok = false;
         let mut any_failed = false;
         self.forget_touched();
+        let version = schema::read_version(&self.doc);
         for update in updates {
             match self.doc.import(update.as_bytes()) {
                 Ok(_) => any_ok = true,
@@ -102,6 +107,7 @@ impl ToileState {
         if !any_ok {
             return vec![ToileEvent::Error(ToileError::RemoteImportFailed)];
         }
+        schema::hold_version(&self.doc, version);
         self.absorb_imported();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
