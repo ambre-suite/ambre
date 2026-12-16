@@ -19,11 +19,13 @@ and the relay of `deploy/compose/compose.yml`. It fails on each of these:
 `scripts/chart.py check` holds the web server of each render of the chart to
 the same rules, through `check_caddyfile`.
 
-`served PAGE STORE` runs against a running install: an answer of the store
-carries the headers of `FORCED`, a preflight from the page gets its answer,
-and the page origin answers a path of the store with its own page.
+`served PAGE STORE [--insecure]` runs against a running install: an answer
+of the store carries the headers of `FORCED`, a preflight from the page gets
+its answer, and the page origin answers a path of the store with its own page.
+It verifies each certificate, unless `--insecure` names a stack under test
+(`SRV-401`).
 
-Usage: store_origin.py lint | served <page origin> <store origin>.
+Usage: store_origin.py lint | served <page origin> <store origin> [--insecure].
 """
 
 from __future__ import annotations
@@ -169,15 +171,20 @@ class _Pinned(http.client.HTTPSConnection):
         self.sock = self._tls.wrap_socket(sock, server_hostname=self.host)
 
 
+# Whether a served check verifies the certificate of the install (`SRV-401`).
+VERIFY = {"tls": True}
+
+
 def ask(origin: str, path: str, method: str = "GET", headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], bytes]:
     """One request to `origin`: its status, its headers in lower case and its body."""
     url = urllib.parse.urlsplit(origin)
     host = url.hostname or ""
     address = "127.0.0.1" if host == "localhost" or host.endswith(".localhost") else host
-    # The stack under test holds a certificate of Caddy's own authority.
     context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+    if not VERIFY["tls"]:
+        # A stack under test holds a certificate of Caddy's own authority.
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
     connection = _Pinned(host, url.port or 443, address, context)
     try:
         connection.request(method, path, headers={"Accept-Encoding": "identity", **(headers or {})})
@@ -217,13 +224,14 @@ def served_faults(page: str, store: str) -> list[str]:
 def main(argv: list[str]) -> int:
     if argv == ["lint"]:
         faults = lint()
-    elif len(argv) == 3 and argv[0] == "served":
+    elif len(argv) in (3, 4) and argv[0] == "served" and argv[3:] in ([], ["--insecure"]):
+        VERIFY["tls"] = argv[3:] != ["--insecure"]
         try:
             faults = served_faults(argv[1].rstrip("/"), argv[2].rstrip("/"))
         except StoreOriginError as error:
             faults = [str(error)]
     else:
-        print("usage: store_origin.py lint | served <page origin> <store origin>", file=sys.stderr)
+        print("usage: store_origin.py lint | served <page origin> <store origin> [--insecure]", file=sys.stderr)
         return 2
     for fault in faults:
         print(f"store_origin: {fault}", file=sys.stderr)

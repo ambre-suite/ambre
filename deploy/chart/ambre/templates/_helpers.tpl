@@ -157,3 +157,21 @@ cluster spans more, and a wider block reopens the port on the internet.
 {{- end -}}
 {{- toYaml $peers -}}
 {{- end -}}
+
+{{/* The blocks of the load balancers a PROXY header comes from, joined, each no wider than /8 or /32 (`SRV-399`). */}}
+{{- define "ambre.proxyBlocks" -}}
+{{- range .blocks -}}
+{{- $parts := splitList "/" . -}}
+{{- if ne (len $parts) 2 -}}
+{{- fail (printf "web.proxyProtocol.allow: %s names no prefix length" .) -}}
+{{- end -}}
+{{- $bits := atoi (index $parts 1) -}}
+{{- if and (contains ":" .) (lt $bits 32) -}}
+{{- fail (printf "web.proxyProtocol.allow: %s is wider than /32" .) -}}
+{{- end -}}
+{{- if and (not (contains ":" .)) (lt $bits 8) -}}
+{{- fail (printf "web.proxyProtocol.allow: %s is wider than /8" .) -}}
+{{- end -}}
+{{- end -}}
+{{- join " " .blocks -}}
+{{- end -}}

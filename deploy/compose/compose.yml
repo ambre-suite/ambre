@@ -36,14 +36,17 @@ services:
     image: redis:8.10.3-alpine@sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
     restart: unless-stopped
     # The ephemeral store loses nothing the relay cannot rebuild from Postgres
-    # (`ambre-spec-server.md` section 3), so it keeps no snapshot on disk.
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?run setup.sh first}", "--save", "", "--appendonly", "no"]
+    # (`ambre-spec-server.md` section 3), so it keeps no snapshot on disk. The
+    # password reaches the server on its standard input, and the probe in
+    # `REDISCLI_AUTH`, never on a command line a local user lists (`SRV-400`).
+    user: redis
+    command: ["sh", "-c", "printf 'requirepass %s\\n' \"$$REDIS_PASSWORD\" | exec redis-server - --save '' --appendonly no"]
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
       interval: 5s
       retries: 10
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run setup.sh first}
 
   garage:
     image: dxflrs/garage:v2.3.0@sha256:866bd13ed2038ba7e7190e840482bc27234c4afaf77be8cfa439ae088c1e4690
@@ -166,8 +169,16 @@ services:
     image: coturn/coturn:4.19.2-alpine@sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01
     restart: unless-stopped
     network_mode: host
+    # The shared secret reaches coturn in a file of its own, never on a
+    # command line a local user lists (`SRV-400`).
+    environment:
+      TURN_SECRET: ${TURN_SECRET:?run setup.sh first}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - umask 077 && printf 'static-auth-secret=%s\n' "$$TURN_SECRET" > /tmp/turnserver.conf && exec turnserver -c /tmp/turnserver.conf "$$@"
+      - turnserver
     command:
-      - -n
       - --no-udp
       - --no-tls
       - --no-dtls
@@ -177,7 +188,6 @@ services:
       - --relay-ip=${AMBRE_PUBLIC_IP}
       - --external-ip=${AMBRE_PUBLIC_IP}
       - --use-auth-secret
-      - --static-auth-secret=${TURN_SECRET}
       - --realm=${AMBRE_DOMAIN}
       - --min-port=49160
       - --max-port=49999
@@ -203,17 +213,19 @@ services:
 
   # A copy of the client files, made again at each start: the web image stays
   # as the release built it, with an empty link key slot (`ZK-057`). The
-  # `web` service builds the image that this one and `link-key` run.
+  # `web` service builds the image that this one and `link-key` run. The copy
+  # lands in `next`, beside the tree the web server serves (`SRV-398`).
   web-files:
     image: ambre-web:local
     pull_policy: never
-    entrypoint: ["/bin/sh", "-c", "find /work -mindepth 1 -delete && cp -a /srv/ambre/. /work/"]
+    entrypoint: ["/bin/sh", "-c", "rm -rf /work/next && mkdir /work/next && cp -a /srv/ambre/. /work/next/"]
     volumes:
       - webfiles:/work
 
-  # Writes the link key of the relay into the slot of that copy, then exits.
-  # It refuses no key, a malformed key and the development key, and the web
-  # server then never starts (`SRV-369`, `scripts/link_key.py`). The init
+  # Writes the link key of the relay into the slot of that copy, then points
+  # `live` at it in one rename, and exits. It refuses no key, a malformed key,
+  # the zero key and the development key, and the web server then never starts
+  # (`SRV-369`, `SRV-398`, `scripts/link_key.py`). The init
   # image alone carries Python and brotli, and its user writes the copy as
   # root made it.
   link-key:
@@ -221,7 +233,7 @@ services:
     pull_policy: never
     user: root
     entrypoint: ["python3", "/opt/ambre/link_key.py"]
-    command: ["patch", "/work"]
+    command: ["publish", "/work"]
     environment:
       THREAD_LINK_KEY: ${THREAD_LINK_KEY:?run setup.sh first}
     volumes:

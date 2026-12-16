@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import gzip
 import io
+import shutil
 import sys
 import tempfile
 import unittest
@@ -62,7 +63,7 @@ class Key(unittest.TestCase):
         self.assertTrue(lk.DEV_KEY.startswith("927308f5") and len(lk.DEV_KEY) == 64)
 
     def test_no_key_a_malformed_key_and_the_dev_key_are_refused(self) -> None:
-        for value in (None, "", "  ", "zz" * 32, KEY[2:], KEY + "1", lk.DEV_KEY, lk.DEV_KEY.upper()):
+        for value in (None, "", "  ", "zz" * 32, KEY[2:], KEY + "1", lk.DEV_KEY, lk.DEV_KEY.upper(), "00" * 32):
             with self.subTest(value=value):
                 self.assertIsNotNone(lk.key_refusal(value, dev=False))
 
@@ -71,6 +72,10 @@ class Key(unittest.TestCase):
         self.assertIsNone(lk.key_refusal(KEY.upper() + "\n", dev=False))
         self.assertIsNone(lk.key_refusal(lk.DEV_KEY, dev=True))
         self.assertIsNotNone(lk.key_refusal("", dev=True))
+
+    def test_the_zero_key_is_refused_in_dev_mode_too(self) -> None:
+        # Audit `W621`: 32 zero bytes are the empty slot of a release.
+        self.assertIn("zero key", lk.key_refusal("00" * 32, dev=True) or "")
 
 
 class Patch(unittest.TestCase):
@@ -226,6 +231,51 @@ class Zero(unittest.TestCase):
             self.assertEqual(client_digest.file_digest((root / "zeroed.wasm").read_bytes()), published)
 
 
+class Publish(unittest.TestCase):
+    """`SRV-398`: a start patches a copy beside the served tree, then swaps the link to it."""
+
+    def setUp(self) -> None:
+        self.volume = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.volume)
+
+    def stage(self) -> None:
+        (self.volume / lk.STAGED).mkdir()
+        tree(self.volume / lk.STAGED)
+
+    def test_a_publish_serves_the_patched_copy_through_the_link(self) -> None:
+        self.stage()
+        fresh = lk.publish(self.volume, KEY, dev=False)
+        live = self.volume / lk.LIVE
+        self.assertTrue(live.is_symlink())
+        self.assertEqual(live.resolve(), fresh.resolve())
+        self.assertEqual(lk.slot_bytes((live / WORKER).read_bytes()).hex(), KEY)
+        self.assertEqual(sorted(p.name for p in self.volume.iterdir()), sorted([lk.LIVE, fresh.name]))
+
+    def test_a_second_publish_replaces_the_tree_and_removes_the_first(self) -> None:
+        self.stage()
+        first = lk.publish(self.volume, KEY, dev=False)
+        self.stage()
+        second = lk.publish(self.volume, "22" * 32, dev=False)
+        self.assertFalse(first.exists())
+        self.assertEqual((self.volume / lk.LIVE).resolve(), second.resolve())
+
+    def test_a_refused_key_leaves_the_served_tree_as_it_was(self) -> None:
+        self.stage()
+        first = lk.publish(self.volume, KEY, dev=False)
+        before = files(first)
+        self.stage()
+        with self.assertRaises(lk.SlotError):
+            lk.publish(self.volume, "00" * 32, dev=False)
+        self.assertEqual((self.volume / lk.LIVE).resolve(), first.resolve())
+        self.assertEqual(files(first), before)
+
+    def test_files_of_the_older_layout_are_removed(self) -> None:
+        tree(self.volume)
+        self.stage()
+        fresh = lk.publish(self.volume, KEY, dev=False)
+        self.assertEqual(sorted(p.name for p in self.volume.iterdir()), sorted([lk.LIVE, fresh.name]))
+
+
 class Served(unittest.TestCase):
     """`SRV-369`, `SRV-373`: the check reads the Sync worker the page names, and its cache rule."""
 
@@ -269,6 +319,25 @@ class Served(unittest.TestCase):
                 self.assertEqual(lk.main(["served", "https://localhost"]), 1)
         self.assertEqual(asked, ["https://localhost/", "https://localhost/ambre-sync-0123456789abcdef_bg.wasm"])
 
+    def test_the_check_verifies_the_certificate_unless_told_a_test_stack(self) -> None:
+        # Audit `W625`, `SRV-401`.
+        for flags, verified in (([], True), (["--insecure"], False)):
+            contexts: list[object] = []
+            answer = self.opener([], self.FRESH)
+
+            def urlopen(request: object, context: object = None, **_: object) -> mock.MagicMock:
+                contexts.append(context)
+                return answer(request)
+
+            with self.subTest(flags=flags), mock.patch.object(lk.urllib.request, "urlopen", side_effect=urlopen), mock.patch.dict(
+                lk.os.environ, {lk.VARIABLE: KEY}
+            ):
+                self.assertEqual(lk.main(["served", "https://localhost", *flags]), 0)
+                self.assertTrue(contexts)
+                for context in contexts:
+                    self.assertEqual(context.verify_mode == lk.ssl.CERT_REQUIRED, verified)
+                    self.assertEqual(context.check_hostname, verified)
+
 
 class Lint(unittest.TestCase):
     """`ZK-057`, `SRV-369`: the build, the release and the compose file."""
@@ -276,7 +345,7 @@ class Lint(unittest.TestCase):
     def test_the_tree_passes(self) -> None:
         self.assertEqual(lk.check_dockerfile(DOCKERFILE), [])
         self.assertEqual(lk.check_release(RELEASE), [])
-        self.assertEqual(lk.check_compose(COMPOSE), [])
+        self.assertEqual(lk.check_compose(COMPOSE, lk.CADDYFILE.read_text()), [])
 
     def test_a_marker_or_a_dev_key_apart_from_the_sources_fails(self) -> None:
         erasure, protocol = lk.ERASURE.read_text(), lk.PROTOCOL.read_text()
@@ -318,6 +387,12 @@ class Lint(unittest.TestCase):
         def no_patch(c: dict) -> None:
             c["services"]["link-key"]["command"] = ["empty", "/work"]
 
+        def patch_in_place(c: dict) -> None:
+            c["services"]["link-key"]["command"] = ["patch", "/work"]
+
+        def copy_over_the_served_tree(c: dict) -> None:
+            c["services"]["web-files"]["entrypoint"] = ["/bin/sh", "-c", "find /work -mindepth 1 -delete && cp -a /srv/ambre/. /work/"]
+
         def key_in_clear(c: dict) -> None:
             c["services"]["link-key"]["environment"]["THREAD_LINK_KEY"] = KEY
 
@@ -327,11 +402,20 @@ class Lint(unittest.TestCase):
         def build_arg(c: dict) -> None:
             c["services"]["web"]["build"]["args"]["AMBRE_THREAD_LINK_KEY"] = KEY
 
-        for plant in (drop_service, serve_the_image, patch_from_web, no_patch, key_in_clear, start_first, build_arg):
+        plants = (
+            drop_service, serve_the_image, patch_from_web, no_patch, patch_in_place,
+            copy_over_the_served_tree, key_in_clear, start_first, build_arg,
+        )
+        caddyfile = lk.CADDYFILE.read_text()
+        for plant in plants:
             with self.subTest(plant.__name__):
                 planted = copy.deepcopy(COMPOSE)
                 plant(planted)
-                self.assertTrue(lk.check_compose(planted))
+                self.assertTrue(lk.check_compose(planted, caddyfile))
+
+    def test_a_web_server_that_serves_the_volume_root_fails(self) -> None:
+        served = lk.CADDYFILE.read_text().replace(lk.SERVED_ROOT, "root * /srv/ambre")
+        self.assertEqual(len(lk.check_compose(COMPOSE, served)), 1)
 
 
 if __name__ == "__main__":
