@@ -62,6 +62,10 @@ pub struct Runtime<D> {
     /// The channels of the user this session may watch unopened (the
     /// Murmure notifications spec). Cleared on logout.
     pub(super) listed_channels: unopened::ListedChannels,
+    /// The space each public channel this session created or joined alone
+    /// belongs to. A catalogue entry of any other space opens nothing of it
+    /// (`MURMURE-879`). Cleared on logout.
+    pub(super) homes: HashMap<Id<Channel>, Id<Space>>,
     /// The role this client holds on the `meta` of each open or opening
     /// channel, from the ready of that `meta` (`MURMURE-729`). A channel
     /// whose `meta` it cannot write keeps its listed hint. Dropped with the
@@ -191,6 +195,7 @@ impl<D> Runtime<D> {
             watched_threads: HashMap::new(),
             unplaced_threads: HashSet::new(),
             listed_channels: unopened::ListedChannels::default(),
+            homes: HashMap::new(),
             meta_roles: HashMap::new(),
             closing_segments: HashMap::new(),
             close_successors: HashMap::new(),
@@ -253,6 +258,7 @@ impl<D> Runtime<D> {
         self.watched_threads.clear();
         self.unplaced_threads.clear();
         self.listed_channels = unopened::ListedChannels::default();
+        self.homes.clear();
         self.closing_segments.clear();
         self.close_successors.clear();
         self.owed_replays.clear();

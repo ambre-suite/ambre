@@ -48,6 +48,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `MURMURE-879` | `FAIL` | Given a catalogue entry for a channel in a space other than the home of that channel, the client MUST open the channel as if no catalogue listed it. | this spec section 3; `MURMURE-014`; `SYNC-299` | `ambre_logic::spaces::tests::a_catalogue_entry_of_another_space_opens_nothing` -- a direct message and a public channel of another space, both listed by Mallory, open with no space and no key of hers; `ambre_logic::spaces::tests::a_self_join_hands_the_sealed_key_to_sync_and_writes_no_catalogue` -- the space a self-join names is the home | none | verified |
 | `MURMURE-877` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
 
 ### 1.4 Join a public channel alone
@@ -125,7 +126,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 53 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 54 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -152,6 +153,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **Who writes the catalogue.** A space admin is an owner or an editor of the space document. A
 member with the viewer role reads it, and the relay refuses a write from them (`SRV-008`).
+
+**Which space may list a channel.** A public channel has one home: the space the relay lists it
+in, or the space this session created or joined it from. An open follows an entry of the home
+alone (`MURMURE-879`).
 
 **What a delta of a space may write.** A client checks a copy of the space first. The `header`
 and the version register are the creating delta's alone, and any other root is refused
@@ -309,3 +314,4 @@ and accepts a self-join.
   leave with its key rotation, and the delete of a space. The sidebar creates a space and a public
   channel, and invites a user into a space.
 * **Not built.** The guest and the retention.
+* **The home of a channel is the relay's word** (`ZK-015`). A wrong one fails the open closed.

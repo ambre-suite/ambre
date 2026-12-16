@@ -316,6 +316,9 @@ impl<D> Runtime<D> {
                 self.channels.contains_key(&entry.channel_id)
                     || self.opening.contains_key(&entry.channel_id)
             })
+            // An entry of a space the channel does not belong to marks
+            // nothing (`MURMURE-879`).
+            .filter(|entry| self.home_space(entry.channel_id) == Some(space_id))
             // The key the entry holds is the one each open of the channel
             // trusts (`SYNC-299`). An entry with no readable key marks
             // nothing.
