@@ -58,6 +58,8 @@ pub(crate) use ambre_crdt::{FieldValues, Fields};
 pub use ambre_prose_form::StoredLevel;
 
 pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
+#[cfg(test)]
+pub(crate) use anchors::{Anchors, MAX_ANCHORS};
 pub use anchors::{CARRIER, body_keeps};
 pub use band::{Band, Bands, read_bands};
 pub(crate) use band::{BandAlign, is_aside, is_band, is_note};

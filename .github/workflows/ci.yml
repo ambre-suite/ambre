@@ -312,7 +312,8 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # fuzz -- one minute of libFuzzer on each untrusted reader: the wire decode,
-  # the `.ambre` container, the formula parser and the Markdown reader
+  # the `.ambre` container, the formula parser, the Markdown reader and the
+  # four office codecs, each fed a valid archive with one XML part fuzzed
   # (`ambre-spec-testing.md section 2`). A crash fails the job and uploads the
   # input that caused it.
   # ---------------------------------------------------------------------------

@@ -1006,7 +1006,7 @@ proverif model="crates/ambre-crypto/proofs/call_sender_keys.pv":
 # statically, which the address sanitizer refuses when `build-std` rebuilds
 # `core`.
 fuzz seconds="60":
-    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 || exit 1; done
+    cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import word excel opendocument powerpoint; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 || exit 1; done
 
 # The Docker daemon, started when it is down (`scripts/docker_up.py`), then the
 # backing services. The one entry point of a cloud session, where the daemon is

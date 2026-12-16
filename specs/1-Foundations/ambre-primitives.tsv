@@ -3456,6 +3456,7 @@ ambre-server | src/s3/store.rs | crate::s3::store | <StoreText<K> as PartialEq>:
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
+ambre-server | src/s3/store.rs | crate::s3::store | SEALED_CONTENT_TYPE | const | &str	foreign-api	the Content-Type header value the S3 client signs into an upload link (SRV-394)
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
 ambre-server | src/retention.rs | crate::retention | Retention::from_setting(setting) | param | Option<&str>	generic	the DOCUMENT_RETENTION_DAYS text before its parse into a Retention: a whole count of days; no family types an environment text before its parse
 ambre-server | src/retention.rs | crate::retention | expires() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
