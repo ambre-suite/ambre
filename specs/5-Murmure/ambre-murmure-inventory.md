@@ -19,18 +19,18 @@
 | `murmure-engine` | A channel opens, shows its latest messages, and carries what the user writes to every member. | implemented | 21 |  |
 | `murmure-keyboard` | No frequent action in Murmure needs the mouse. | implemented | 21 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | implemented | 23 |  |
-| `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 32 |  |
+| `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 33 |  |
 | `murmure-phone-measures` | The pages that time the Murmure budgets in the browser of a phone, where no CI job runs. | implemented | 9 |  |
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 8 |  |
-| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 31 |  |
+| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 33 |  |
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
 | `murmure-attachments` | A member drops a file or an image into a message. | partial | 24 |  |
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 138 |  |
 | `murmure-channels` | A few people talk where nobody else reads: a private channel of a space, or a direct message between two or more members. | partial | 58 |  |
 | `murmure-emoji` | A member writes an emoji in a message, or reacts with one, from a picker. | partial | 14 |  |
 | `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 81 |  |
-| `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 23 |  |
-| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 48 |  |
+| `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 24 |  |
+| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 49 |  |
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | partial | 19 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 19 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 22 |  |
@@ -45,4 +45,4 @@
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 9 implemented, 13 partial, 7 design-only. 860 contract rows, 0 loose.**
+**29 features: 9 implemented, 13 partial, 7 design-only. 865 contract rows, 0 loose.**

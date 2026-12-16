@@ -36,6 +36,10 @@ pub(super) mod handler_tests {
                 axum::routing::put(routes::store_master_keys).get(routes::get_master_keys),
             )
             .route(
+                "/keys/post-quantum",
+                axum::routing::put(routes::store_post_quantum_keys),
+            )
+            .route(
                 "/keys/master/rotate",
                 axum::routing::put(routes::rotate_master_keys),
             )
@@ -1207,6 +1211,7 @@ pub(super) mod handler_tests {
                 ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
                     [member.1.to_bytes()[0]; 32],
                 ),
+            member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
             act,
             role,
             key: (act == ambre_protocol::MembershipAct::Invite)
@@ -1555,10 +1560,71 @@ pub(super) mod handler_tests {
         );
     }
 
-    /// Holds `SRV-311`. The relay refuses an entry whose exchange key is not
-    /// the one its member registered. That holds at the creation, the invite,
-    /// the role change and the revoke, and the log keeps nothing of it. The
-    /// same entries under the registered key land.
+    /// Holds `SRV-428`. An account set up before it held post-quantum keys
+    /// registers them once, under a proof of its registered signing key. A
+    /// proof of another key writes nothing, and a second store is refused
+    /// and leaves the first keys.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_account_without_post_quantum_keys_registers_them_once(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let (auth, key, id) = setup_signed(&app, &state, "legacy@pq.test", 61).await;
+        sqlx::query("UPDATE users SET xwing_pubkey = NULL, mldsa_pubkey = NULL WHERE id = $1")
+            .bind(uuid::Uuid::from_bytes(*id.as_bytes()))
+            .execute(&state.db)
+            .await
+            .unwrap();
+        let body = |fill: u8, signer: &ed25519_dalek::SigningKey| {
+            use ed25519_dalek::Signer;
+            let xwing =
+                ambre_core::FixedBytes::<ambre_core::XWingPublicKey>::from_array([fill; 1216]);
+            let mldsa =
+                ambre_core::FixedBytes::<ambre_core::MlDsaPublicKey>::from_array([fill; 1952]);
+            let transcript = ambre_protocol::key_registration::registration_transcript(
+                &id,
+                ambre_protocol::key_registration::RegisteredKeys {
+                    signing: &ambre_core::FixedBytes::from_array(key.verifying_key().to_bytes()),
+                    exchange: &ambre_core::FixedBytes::from_array([61; 32]),
+                    xwing: &xwing,
+                    mldsa: &mldsa,
+                },
+            );
+            serde_json::json!({
+                "xwing_pubkey": hex::encode(xwing.as_slice()),
+                "mldsa_pubkey": hex::encode(mldsa.as_slice()),
+                "signature": hex::encode(signer.sign(transcript.as_bytes()).to_bytes()),
+            })
+        };
+        let stored = || async { crate::db::post_quantum_keys(&state.db, &id).await.unwrap() };
+        let path = "/api/keys/post-quantum";
+        let stranger = ed25519_dalek::SigningKey::from_bytes(&[62; 32]);
+        let (status, code) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(7, &stranger))).await;
+        assert_eq!(
+            (status, code.as_str()),
+            (StatusCode::UNPROCESSABLE_ENTITY, "INVALID_SIGNATURE"),
+            "a proof of another key"
+        );
+        assert!(stored().await.xwing.is_none(), "nothing is written");
+        let (status, _) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(7, &key))).await;
+        assert_eq!(status, StatusCode::OK);
+        let held = stored().await;
+        assert_eq!(held.xwing.map(|k| k.as_slice()[0]), Some(7));
+        assert_eq!(held.mldsa.map(|k| k.as_slice()[0]), Some(7));
+        let (status, _) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(8, &key))).await;
+        assert_eq!(status, StatusCode::CONFLICT, "a second store");
+        assert_eq!(stored().await.xwing.map(|k| k.as_slice()[0]), Some(7));
+    }
+
+    /// Holds `SRV-311` and `SRV-427`. The relay refuses an entry whose
+    /// exchange key is not the one its member registered. That holds at the
+    /// creation, the invite, the role change and the revoke, and the log keeps
+    /// nothing of it. An invite under the registered exchange key and the
+    /// digest of other post-quantum keys is refused too. The same entries
+    /// under the registered keys land.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn an_entry_naming_another_exchange_key_than_the_registered_one_is_refused(
@@ -1627,6 +1693,21 @@ pub(super) mod handler_tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the invite");
+        // The registered exchange key under the digest of other post-quantum
+        // keys: a wrap would go to an X-Wing key of the relay's (`SYNC-369`).
+        let mut other_keys = invite.clone();
+        other_keys.member_keys = crate::test_helpers::fixture_member_keys([98; 32]);
+        let (status, _) = status_and_code(
+            &app,
+            json_request(
+                "POST",
+                &share,
+                &owner,
+                &invitation(sealed(other_keys, &owner_key)),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "the digest");
         assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(

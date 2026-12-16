@@ -33,6 +33,9 @@ pub(crate) struct Expected {
 struct Registered {
     signing: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     exchange: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The digest of the exchange key and the two post-quantum keys, or
+    /// none for an account that registered no post-quantum key yet.
+    keys: Option<ambre_core::FixedBytes<ambre_core::MemberKeysDigest>>,
 }
 
 impl Registered {
@@ -40,17 +43,34 @@ impl Registered {
     async fn of(state: &AppState, member: &Id<User>) -> Result<Self, AppError> {
         let user = db::get_user(&state.db, member).await?;
         Ok(match user {
-            Some(user) => Self {
-                signing: user.signing_pubkey,
-                // A rotation wraps for the exchange key the log signs
-                // (`SYNC-198`). An entry under another key than the
-                // registered one would leave the member without a copy at
-                // the next rotation, and nobody would see why.
-                exchange: user.exchange_pubkey,
-            },
+            Some(user) => {
+                let post_quantum = db::post_quantum_keys(&state.db, member).await?;
+                // A wrap goes to the X-Wing key whose digest the log signs
+                // (`SYNC-369`), as a v1 wrap goes to its exchange key.
+                let keys = match (
+                    &user.exchange_pubkey,
+                    &post_quantum.xwing,
+                    &post_quantum.mldsa,
+                ) {
+                    (Some(exchange), Some(xwing), Some(mldsa)) => {
+                        Some(ambre_protocol::member_keys_digest(exchange, xwing, mldsa))
+                    }
+                    _ => None,
+                };
+                Self {
+                    signing: user.signing_pubkey,
+                    // A rotation wraps for the exchange key the log signs
+                    // (`SYNC-198`). An entry under another key than the
+                    // registered one would leave the member without a copy
+                    // at the next rotation, and nobody would see why.
+                    exchange: user.exchange_pubkey,
+                    keys,
+                }
+            }
             None => Self {
                 signing: None,
                 exchange: None,
+                keys: None,
             },
         })
     }
@@ -88,7 +108,8 @@ fn verified_entry(
             .exchange
             .as_ref()
             .map(ambre_core::FixedBytes::as_slice)
-            == Some(entry.member_exchange_key.as_slice());
+            == Some(entry.member_exchange_key.as_slice())
+        && registered.keys.as_ref() == Some(&entry.member_keys);
     if !records {
         return Err(AppError::BadRequest(
             "entry: does not record this change".into(),

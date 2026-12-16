@@ -116,6 +116,11 @@ pub enum Refusal {
     /// hold it back and apply it later, with no check (`MURMURE-885`).
     #[error("a delta that waits on an operation the document lacks")]
     Waiting,
+    /// A message inserted anywhere but at the end of the list its writer
+    /// held: a message placed among older ones reads as said then
+    /// (`MURMURE-890`).
+    #[error("a message placed before the end of the list its signer held")]
+    Misplaced,
 }
 
 impl Refusal {

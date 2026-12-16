@@ -851,6 +851,7 @@ mod tests {
                 member: member.id(),
                 member_key: member.person.public(),
                 member_exchange_key: member.exchange(),
+                member_keys: crate::sharing::test_member_keys(&member.exchange()),
                 act,
                 role,
                 key,
@@ -1255,6 +1256,7 @@ mod tests {
         let keys = crate::membership_log::MemberKeys {
             key: space_writer,
             exchange: crate::sharing::own_exchange_key(&relay_xk),
+            keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(&relay_xk))),
         };
         let mut reader = crate::membership_log::SpaceWord::default();
         reader.present.insert(Id::<User>::mint(), keys.clone());

@@ -198,6 +198,10 @@ fn a_listed_channel_open_pins_the_key_its_catalogue_holds() {
         crate::http::Url::<crate::RelayHost>::new(String::new()),
     );
     state.exchange_key = Some(exchange_key(1));
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     let (space_id, space_key) = (Id::<Space>::mint(), DocumentKey::generate());
     state.documents.insert(
         space_id.document_id(),
@@ -1245,6 +1249,7 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
     let author = crate::sharing::Author {
         user_id: Id::<User>::mint(),
         signing_key: SigningKey::from_bytes(&[4; 32]),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let alice = exchange_key(1);
     let (bob, carol) = (exchange_key(2), exchange_key(3));
@@ -1255,11 +1260,14 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
         .map(|(m, seed)| {
             (
                 m,
-                FixedBytes::from_array(
-                    SigningKey::from_bytes(&[seed; 32])
-                        .verifying_key()
-                        .to_bytes(),
-                ),
+                crate::channels::InvitedKeys {
+                    signing: FixedBytes::from_array(
+                        SigningKey::from_bytes(&[seed; 32])
+                            .verifying_key()
+                            .to_bytes(),
+                    ),
+                    keys: crate::sharing::test_member_keys(&m.exchange_pub_key),
+                },
             )
         })
         .collect();
@@ -1314,6 +1322,7 @@ fn a_self_join_extends_the_log_the_join_head_names() {
     let author = crate::sharing::Author {
         user_id: Id::<User>::mint(),
         signing_key: SigningKey::from_bytes(&[4; 32]),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let meta_id = Id::<Meta>::mint();
     let key = DocumentKey::generate().id();
@@ -1336,6 +1345,7 @@ fn a_self_join_extends_the_log_the_join_head_names() {
             member: Id::<User>::mint(),
             member_key: FixedBytes::from_array(owner.verifying_key().to_bytes()),
             member_exchange_key: FixedBytes::from_array([6; 32]),
+            member_keys: crate::sharing::test_member_keys(&(FixedBytes::from_array([6; 32]))),
             act: ambre_protocol::MembershipAct::Create,
             role: Role::Owner,
             key: Some(key),
@@ -1395,6 +1405,8 @@ fn a_key_other_than_the_pinned_one_is_refused() {
     let served = http::PubkeysResponse {
         signing_pubkey: signing,
         exchange_pubkey: bob.exchange_pub_key,
+        xwing_pubkey: None,
+        mldsa_pubkey: None,
     };
     let shown = ambre_crypto::IdentityKeys {
         exchange: bob.exchange_pub_key,
@@ -1422,7 +1434,7 @@ fn a_key_other_than_the_pinned_one_is_refused() {
     // carries it is refused when it is read.
     let served = serde_json::json!({
         "signing_pubkey": "aa".repeat(32),
-        "exchange_pubkey": "not hex",
+        "exchange_pubkey": "not hex", "xwing_pubkey": crate::sharing::xwing_hex(&("not hex")), "mldsa_pubkey": crate::sharing::mldsa_hex(&("not hex")),
     });
     assert!(serde_json::from_value::<http::PubkeysResponse>(served).is_err());
 }
@@ -1521,6 +1533,10 @@ fn gated_meta(
     let seed = ambre_crypto::MasterSeed::generate();
     state.signing_key = Some(seed.derive_signing_key());
     state.exchange_key = Some(exchange_key(3));
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     let meta = Id::<Meta>::mint();
     let mut doc_state = SyncDocumentState::new(
         meta.document_id(),

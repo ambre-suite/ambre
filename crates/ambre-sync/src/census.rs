@@ -556,6 +556,9 @@ mod tests {
         state.user_id = Some(Id::<User>::from_bytes([5; 16]));
         state.signing_key = Some(signing_key.clone());
         state.exchange_key = Some(StaticSecret::from([6; 32]));
+        state.member_keys = Some(crate::sharing::test_member_keys(
+            &crate::sharing::own_exchange_key(&StaticSecret::from([6; 32])),
+        ));
         state.documents.insert(
             META,
             SyncDocumentState::new(
@@ -569,6 +572,9 @@ mod tests {
         let author = Author {
             user_id: Id::<User>::from_bytes([5; 16]),
             signing_key,
+            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                [0; 32],
+            )),
         };
         (state, rx, author)
     }

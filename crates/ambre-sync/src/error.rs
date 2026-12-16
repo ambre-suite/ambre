@@ -74,6 +74,10 @@ pub(crate) enum SyncError {
     /// A member of a direct message comes with no signing key.
     #[error("a member has no signing key")]
     MemberUnsigned,
+    /// The relay serves no post-quantum key for the member an entry names,
+    /// so the entry cannot name their digest (`SYNC-369`).
+    #[error("the member has no post-quantum key")]
+    NoPostQuantumKeys,
     /// The exchange key the relay serves for a member is not the one pinned.
     #[error("the exchange key of {0} is not the one pinned")]
     PinMismatch(Id<User>),
@@ -152,6 +156,7 @@ impl SyncError {
             Self::NoDigest => LocalFailure::NoDigest,
             Self::TooManyMembers => LocalFailure::TooManyMembers,
             Self::MemberUnsigned => LocalFailure::MemberUnsigned,
+            Self::NoPostQuantumKeys => LocalFailure::NoPostQuantumKeys,
             Self::PinMismatch(user) => LocalFailure::PinMismatch(*user),
             Self::WrongDocument { .. } => LocalFailure::WrongDocument,
             Self::BlobMismatch => LocalFailure::BlobMismatch,

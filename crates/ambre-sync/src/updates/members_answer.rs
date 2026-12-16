@@ -43,8 +43,24 @@ impl SyncState {
         let (log, _) =
             crate::sharing::walk_from_footing(held, document_id, anchor, &resp.log, rule)
                 .map_err(|error| (OpenFailure::KeyUnsigned, error.to_string()))?;
-        let role =
-            crate::sharing::own_role(resp.members.iter().map(|m| (m.user_id, m.role)), my_user_id);
+        // The walked log names the role of a member it verifies, whatever
+        // the relay serves. A member it removed writes nothing. The relay's
+        // word stands for a row the log does not reach alone (`SYNC-368`,
+        // audit `W432`).
+        let served = || {
+            crate::sharing::own_role(resp.members.iter().map(|m| (m.user_id, m.role)), my_user_id)
+        };
+        let role = match my_user_id.map(|me| log.standing(me)) {
+            Some((ambre_bus::MemberStanding::Verified, Some(role))) => Some(role)
+                .filter(|role| role.is_valid_for_document())
+                .unwrap_or(Role::Viewer),
+            Some((ambre_bus::MemberStanding::Revoked, _)) => Role::Viewer,
+            Some((
+                ambre_bus::MemberStanding::Verified | ambre_bus::MemberStanding::Unverified,
+                _,
+            ))
+            | None => served(),
+        };
         let signing_keys = crate::sharing::presence_directory_under(
             &log,
             resp.members

@@ -236,10 +236,20 @@ impl std::fmt::Display for DraftKey {
 /// moved to another place stops opening (`ambre-spec-residency.md` section 3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RowPlace {
-    /// A snapshot or a delta of this document.
-    Document(Id<Document>),
+    /// A snapshot or a delta of this document. The seal binds which one, so
+    /// a snapshot row served as a delta stops opening (`RESID-033`).
+    Document(Id<Document>, DocumentRow),
     /// The draft the store keeps under this key.
     Draft(DraftKey),
+}
+
+/// Which row of a document's copy a sealed row is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DocumentRow {
+    /// The snapshot of the copy.
+    Snapshot,
+    /// One delta past the snapshot.
+    Delta,
 }
 
 /// One row of the local store, as the store holds it.

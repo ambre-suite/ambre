@@ -111,8 +111,7 @@ pub mod ordinal;
 pub mod payload;
 /// The identity providers a person signs in with.
 pub mod provider;
-/// The roles of a public key: [`PublicKey`], [`ExchangePublicKey`],
-/// [`XWingPublicKey`], [`MlDsaPublicKey`].
+/// The roles of a public key, signing, exchange and post-quantum.
 pub mod public_key;
 /// A rank in an order a person or a rule sets: [`Rank`].
 pub mod rank;
@@ -239,7 +238,9 @@ pub use payload::{
     SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
-pub use public_key::{ExchangePublicKey, MlDsaPublicKey, PublicKey, XWingPublicKey};
+pub use public_key::{
+    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, PublicKey, XWingPublicKey,
+};
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;
 pub use refused::{Refused, Refuses};

@@ -69,12 +69,13 @@ pub(super) use rows::{
     SnapshotUploadIdRequest, SnapshotUploadIdResponse, SnapshotUploadUrlRequest,
     SnapshotUploadUrlResponse, SpaceChannelsResponse, StoreMasterKeysRequest, Target,
     ThreadResponse, TokenPair, TokenStore, UploadUrlRequest, UploadUrlResponse, UserSearchResult,
-    WriteAnswer,
+    WriteAnswer, served_member_keys,
 };
 #[cfg(feature = "dev-login")]
 pub(super) use rows::{DevLoginRequest, DevLoginResponse};
 #[cfg(test)]
 pub(super) use rows::{MemberChannelEntry, ReferenceSnapshot, ServedKey};
+pub(super) use rows::{PostQuantumStoredResponse, StorePostQuantumKeysRequest};
 use rows::{RefreshRequest, RefusalBody};
 /// A scripted transport that keeps each request, for the host tests of the request policy.
 #[cfg(test)]

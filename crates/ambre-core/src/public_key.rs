@@ -57,6 +57,18 @@ impl FixedRole for MlDsaPublicKey {
     type Array = [u8; 1952];
 }
 
+/// The role of the digest of the three exchange keys of an account: its X25519
+/// key, its X-Wing key and its ML-DSA-65 key. A signed membership entry names
+/// a member's keys by it, so the log binds every key a wrap goes to
+/// (`SYNC-369`). `FixedBytes<MemberKeysDigest>`.
+pub enum MemberKeysDigest {}
+
+impl FixedRole for MemberKeysDigest {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("MemberKeysDigest");
+    const DEBUG: DebugForm = DebugForm::HexPrefix;
+    type Array = [u8; 32];
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "public_key_tests.rs"]

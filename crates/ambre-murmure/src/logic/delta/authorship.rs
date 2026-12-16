@@ -46,6 +46,9 @@ pub(crate) fn check(
     {
         return Err(Refusal::NotSigners);
     }
+    if !appended(update, held.placed) {
+        return Err(Refusal::Misplaced);
+    }
     // The identifiers this delta gives its new messages, each once.
     let mut identities: HashSet<Id<Message>> = HashSet::default();
     // A container this session created is the signer's own.
@@ -367,6 +370,40 @@ pub(crate) struct Held<'a> {
     /// Whether a root the document holds names the thread, or records it.
     /// A fresh link receipt of any other thread is refused (`MURMURE-739`).
     pub(super) named: &'a dyn Fn(Id<Document>) -> bool,
+    /// How many messages the list held as of the given dependencies, `None`
+    /// when the document lacks one of them. The list only grows, so this is
+    /// the end a writer at those dependencies appended at (`MURMURE-890`).
+    pub(super) placed: &'a dyn Fn(&[ID]) -> Option<usize>,
+}
+
+/// Whether each message `update` inserts lands at the end of the list its
+/// change held. That end sits at its dependencies, past the messages the
+/// change inserted before it (`MURMURE-890`, audit `W427`). Every peer that holds those
+/// dependencies counts the same messages, so every peer reaches the same
+/// verdict.
+fn appended(update: &JsonSchema, placed: &dyn Fn(&[ID]) -> Option<usize>) -> bool {
+    update.changes.iter().all(|change| {
+        let mut end: Option<usize> = None;
+        change.ops.iter().all(|op| {
+            if !is_root(&op.container, Root::Messages, ContainerType::List) {
+                return true;
+            }
+            let JsonOpContent::List(ListOp::Insert { pos, value }) = &op.content else {
+                return true;
+            };
+            let at = match end {
+                Some(at) => Some(at),
+                None => placed(&change.deps),
+            };
+            match at {
+                Some(at) if usize::try_from(*pos).is_ok_and(|pos| pos == at) => {
+                    end = at.checked_add(value.len());
+                    end.is_some()
+                }
+                _ => false,
+            }
+        })
+    })
 }
 
 /// Whether `content` adds a fresh link receipt that `user` may write

@@ -25,7 +25,7 @@ fn a_seal_asks_the_worker_and_takes_its_answer() {
     let got = Rc::new(RefCell::new(None));
     let doc = Id::<Document>::mint();
     vault.seal(
-        RowPlace::Document(doc),
+        RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot),
         Confidential::<Plaintext>::new(b"plain".to_vec()),
         {
             let got = Rc::clone(&got);
@@ -36,7 +36,10 @@ fn a_seal_asks_the_worker_and_takes_its_answer() {
     let RestCommand::SealLocalRow { place, plaintext } = cmd else {
         panic!("expected a seal, got {cmd:?}");
     };
-    assert_eq!(place, RowPlace::Document(doc));
+    assert_eq!(
+        place,
+        RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot)
+    );
     assert_eq!(plaintext.into_plaintext(), b"plain");
 
     assert!(

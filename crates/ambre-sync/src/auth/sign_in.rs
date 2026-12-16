@@ -141,9 +141,7 @@ impl SyncState {
             });
         } else {
             // Host-test / offline path: adopt the deterministic keys locally.
-            self.signing_key = Some(signing_key);
-            self.exchange_key = Some(exchange_key);
-            self.master_seed = Some(master_seed);
+            self.hold_keys(master_seed, signing_key, exchange_key);
             self.open_websocket();
             // The user it announces is the one it holds, so an opened
             // document gets a session identity (`AUTHOR-002`).
@@ -401,6 +399,7 @@ impl SyncState {
         self.master_seed = None;
         self.signing_key = None;
         self.exchange_key = None;
+        self.member_keys = None;
         *self.tokens.borrow_mut() = None;
         self.renewal.cancel();
         // The event queue is the generation of the session. Each task the

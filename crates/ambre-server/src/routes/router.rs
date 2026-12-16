@@ -32,6 +32,10 @@ pub fn api_router(
             "/keys/master/rotate",
             axum::routing::put(rotate_master_keys),
         )
+        .route(
+            "/keys/post-quantum",
+            axum::routing::put(store_post_quantum_keys),
+        )
         .route("/users/search", axum::routing::get(search_users))
         .route("/users/{id}/pubkeys", axum::routing::get(get_pubkeys))
         .route(

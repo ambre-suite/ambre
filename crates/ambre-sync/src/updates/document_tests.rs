@@ -233,6 +233,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -277,7 +278,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         serde_json::json!({
             "user_id": who.id.to_string(),
             "signing_pub_key": who.public().to_hex(),
-            "exchange_pub_key": holder_pub.to_hex(),
+            "exchange_pub_key": holder_pub.to_hex(), "xwing_pub_key": crate::sharing::xwing_hex(&holder_pub.to_hex()), "mldsa_pub_key": crate::sharing::mldsa_hex(&holder_pub.to_hex()),
             "doc_key_enc": wrapped,
             "role": "editor",
             "wrapper_exchange_pub_key": crate::sharing::own_exchange_key(wrapper).to_hex(),
@@ -349,6 +350,110 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     );
 }
 
+/// Holds `SYNC-368`: the role of the open comes from the walked log. Alice
+/// invites Bob as a viewer, and the relay serves his row as an owner. The
+/// open reads him as a viewer. With no log, the served role stands.
+#[test]
+fn the_role_of_an_open_is_the_one_the_log_names() {
+    use crate::membership_log::tests::Person;
+    use crate::membership_log::{Draft, LogHead, digest, sign};
+    let document_id = Id::<Document>::mint();
+    let (alice, bob) = (Person::new(0x41), Person::new(0x42));
+    let alice_xk = ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_exchange_key();
+    let bob_xk = ambre_crypto::MasterSeed::from_array([0x42; 32]).derive_exchange_key();
+    let k0 = DocumentKey::generate();
+    let draft = |member: &Person, xk: &x25519_dalek::StaticSecret, act, role| Draft {
+        document: document_id,
+        member: member.id,
+        member_key: member.public(),
+        member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)),
+        act,
+        role,
+        key: Some(k0.id()),
+    };
+    let create = sign(
+        draft(
+            &alice,
+            &alice_xk,
+            ambre_protocol::MembershipAct::Create,
+            Role::Owner,
+        ),
+        LogHead::EMPTY,
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let anchor = digest(&create).unwrap();
+    let invite = sign(
+        draft(
+            &bob,
+            &bob_xk,
+            ambre_protocol::MembershipAct::Invite,
+            Role::Viewer,
+        ),
+        LogHead::EMPTY.after(anchor),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let row = |who: &Person, holder: &x25519_dalek::StaticSecret, anchored, role| {
+        let holder_pub = crate::sharing::own_exchange_key(holder);
+        http::MemberEntry {
+            user_id: who.id,
+            signing_pub_key: http::ServedKey::of(who.public()),
+            exchange_pub_key: http::ServedKey::of(holder_pub),
+            doc_key_enc: crate::sharing::wrap_anchored_b64(
+                &alice_xk,
+                &holder_pub,
+                document_id,
+                &k0,
+                anchored,
+            )
+            .unwrap(),
+            role,
+            wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
+                &alice_xk,
+            )),
+        }
+    };
+    let opened_role = |resp: &http::MembersResponse| {
+        SyncState::opened_from_members(
+            resp,
+            (document_id, document_id),
+            &bob_xk,
+            Some(bob.id),
+            &membership_log::LogRule::document(),
+            &crate::key_vouch::Roots::default(),
+            None,
+        )
+        .map(|opened| opened.role)
+        .map_err(|(cause, _)| cause)
+    };
+    let logged = http::MembersResponse {
+        members: vec![
+            row(&alice, &alice_xk, Some(anchor), Role::Owner),
+            row(&bob, &bob_xk, Some(anchor), Role::Owner),
+        ],
+        rotation_owed: ambre_core::RotationDebt::Settled,
+        log: [&create, &invite]
+            .iter()
+            .map(|e| membership_log::encode(e).unwrap())
+            .collect(),
+    };
+    assert_eq!(opened_role(&logged), Ok(Role::Viewer), "the log's word");
+    let unlogged = http::MembersResponse {
+        members: vec![row(&bob, &bob_xk, None, Role::Editor)],
+        rotation_owed: ambre_core::RotationDebt::Settled,
+        log: Vec::new(),
+    };
+    assert_eq!(
+        opened_role(&unlogged),
+        Ok(Role::Editor),
+        "no log, the served row"
+    );
+}
+
 /// Holds `SYNC-200` and `SYNC-201` at the open. A relay wraps a key of its
 /// own for Bob with the genuine anchor. It puts its exchange key on
 /// Alice's row and drops Bob's invite, so the invite check stays silent. The
@@ -368,6 +473,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -525,6 +631,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             member: member.id,
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             act,
             role,
             key: Some(key.id()),
@@ -621,6 +728,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         member: member.id,
         member_key: member.public(),
         member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         act,
         role,
         key: Some(k0.id()),
@@ -882,6 +990,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
             member: member.id,
             member_key: member.public(),
             member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             act,
             role,
             key: Some(key.id()),
@@ -5678,6 +5787,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         member: bob.id,
         member_key: bob.public(),
         member_exchange_key: bob.exchange(),
+        member_keys: crate::sharing::test_member_keys(&bob.exchange()),
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([9; 16])),
@@ -6088,6 +6198,7 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     let author = crate::sharing::Author {
         user_id: Id::<User>::mint(),
         signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let own = author.public();
     let at = Seq::<DeltaAuthor>::new;
@@ -6111,6 +6222,10 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     state.user_id = Some(author.user_id);
     state.signing_key = Some(sk);
     state.exchange_key = Some(x25519_dalek::StaticSecret::from([7; 32]));
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     state.set_event_tx(ambre_bus::conduit::unbounded().0);
     let id = Seq::<Request>::new(1);
     // The census opens a document not open first (`SYNC-314`). The
@@ -6384,6 +6499,7 @@ fn a_channel_opened_before_its_space_walks_its_log_again_under_the_spaces_rule()
             crate::membership_log::MemberKeys {
                 key: erin.public(),
                 exchange: erin.exchange(),
+                keys: crate::sharing::test_member_keys(&erin.exchange()),
             },
         )]),
         ..SpaceWord::default()
