@@ -3,6 +3,7 @@
 // resolve through the module glob mesh.
 
 use super::*;
+use crate::logic::formula::text::BoundedText;
 use crate::logic::formula::types::Arg;
 use ambre_core::index::{Axis, Len, Pos};
 
@@ -562,11 +563,15 @@ pub(crate) fn search_fn(args: &[CellValue]) -> CellValue {
 }
 
 /// REPLACE(old_text, start_num, num_chars, new_text) -- positional replacement.
+///
+/// The result is built through [`BoundedText`]. A peer can feed each cell of
+/// a chain the cell above, and the text would double at each one. A result
+/// past the text bound reads `#VALUE!` (`TRAME-313`, audit `W436`).
 pub(crate) fn replace_fn(args: &[CellValue]) -> CellValue {
     if args.len() < 4 {
         return CellValue::Error(FormulaError::NaError);
     }
-    let chars: Vec<char> = arg(args, Pos::<Arg>::new(0)).to_display().chars().collect();
+    let text = arg(args, Pos::<Arg>::new(0)).to_display();
     let start = match arg(args, Pos::<Arg>::new(1)).as_number() {
         Ok(n) if n >= 1.0 => n as usize - 1,
         _ => return CellValue::Error(FormulaError::NumError),
@@ -576,12 +581,24 @@ pub(crate) fn replace_fn(args: &[CellValue]) -> CellValue {
         _ => return CellValue::Error(FormulaError::NumError),
     };
     let new = arg(args, Pos::<Arg>::new(3)).to_display();
-    let start = start.min(chars.len());
-    let end = (start + count).min(chars.len());
-    let mut out: String = chars.iter().take(start).collect();
-    out.push_str(&new);
-    out.extend(chars.iter().skip(end));
-    CellValue::Text(out)
+    // The byte offset of the char at `at`, or the end of the text past it.
+    let byte_at = |at: usize| {
+        text.char_indices()
+            .nth(at)
+            .map_or(text.len(), |(offset, _)| offset)
+    };
+    let head = byte_at(start);
+    // Two counts a peer chooses: their sum saturates (audit `W440`).
+    let tail = byte_at(start.saturating_add(count)).max(head);
+    let mut out = BoundedText::new();
+    let built = out
+        .push(text.get(..head).unwrap_or_default())
+        .and_then(|()| out.push(&new))
+        .and_then(|()| out.push(text.get(tail..).unwrap_or_default()));
+    match built {
+        Ok(()) => out.into_value(),
+        Err(too_long) => CellValue::Error(too_long.into()),
+    }
 }
 
 /// EXACT(text1, text2) -- case-sensitive equality.

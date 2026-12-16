@@ -54,6 +54,9 @@ umask 077
 cat > "$env_file" <<EOF
 # Written by setup.sh. Keep it: each secret below guards a store of the stack.
 AMBRE_DOMAIN=$domain
+# The origin of the object store, never the page's (\`SRV-392\`). It needs a
+# DNS record to this host, as the domain does.
+AMBRE_STORE_DOMAIN=store.$domain
 AMBRE_PUBLIC_IP=$address
 # The ACME account of Caddy, or "internal" for a certificate of its own authority.
 AMBRE_TLS=$tls

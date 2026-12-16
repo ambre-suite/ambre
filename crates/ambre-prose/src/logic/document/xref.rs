@@ -32,7 +32,20 @@ struct Record {
 #[derive(Clone, PartialEq, Eq)]
 pub struct CrossRefMark(String);
 
+/// The longest mark value [`decode`] reads, in hex digits: a record of
+/// 512 bytes, so a label of some 490 bytes. A peer writes the value, and each
+/// reference copies its label into every read (`PROSE-154`, audit `W453`).
+pub(crate) const MARK_MAX_HEX: ambre_core::index::Len<ambre_core::Byte> =
+    ambre_core::index::Len::<ambre_core::Byte>::new(1_024);
+
 impl CrossRefMark {
+    /// Whether [`decode`] reads this value back: a value past
+    /// [`MARK_MAX_HEX`] reads as no reference, so no command writes one.
+    #[must_use]
+    pub fn fits(&self) -> bool {
+        ambre_core::index::Len::<ambre_core::Byte>::of(self.0.len()) <= MARK_MAX_HEX
+    }
+
     /// The hex text, as the mark stores it.
     #[must_use]
     pub fn as_str(&self) -> &str {
@@ -55,11 +68,14 @@ pub fn encode(target: TreeID, kind: &CrossRefKind) -> CrossRefMark {
     )
 }
 
-/// The target and the kind a mark value names, or `None` for a value that is
-/// not a record this build writes.
+/// The target and the kind a mark value names. A value that is not a record
+/// this build writes reads as `None`, and so does one past [`MARK_MAX_HEX`].
 #[must_use]
 pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)> {
-    if !value.len().is_multiple_of(2) || !value.is_ascii() {
+    if !value.len().is_multiple_of(2)
+        || !value.is_ascii()
+        || ambre_core::index::Len::<ambre_core::Byte>::of(value.len()) > MARK_MAX_HEX
+    {
         return None;
     }
     let bytes: Option<Vec<u8>> = (0..value.len())

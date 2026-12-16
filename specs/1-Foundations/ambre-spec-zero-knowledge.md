@@ -394,7 +394,7 @@ nothing against a quantum computer. The two 32-byte outputs are seeds:
 | `ambre-xwing-v1` | the X-Wing decapsulation key, X25519 plus ML-KEM-768 under the combiner of the CFRG draft | 1 216 bytes |
 | `ambre-mldsa-v1` | the ML-DSA-65 key, as the `xi` of FIPS 204 key generation | 1 952 bytes |
 
-The first key store publishes both public keys with the classical pair (`SRV-398`). The X-Wing key
+The first key store publishes both public keys with the classical pair (`SRV-406`). The X-Wing key
 receives the wrap of a document key, and the ML-DSA key signs a trust anchor. The rules of each
 use belong to the documents that own the wrap and the signature.
 

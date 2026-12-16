@@ -5,6 +5,7 @@ use super::containers::{blocks_read, get_block_text};
 use super::tree::{Live, block_type_of, live_children, live_roots};
 use crate::logic::Roots;
 use crate::message::{BlockType, DocChar};
+use ambre_core::Count;
 use ambre_core::crdt::CrdtName;
 use ambre_core::index::{Pos, Span};
 use loro::{LoroDoc, LoroTree, LoroValue, TreeID};
@@ -59,11 +60,26 @@ pub(crate) struct Anchor<V> {
     pub value: V,
 }
 
-/// Every character carrying the mark `root`, in document order, with its
-/// value as `parse` reads it. The mark is a footnote call or a cross
+/// The most anchors of one kind a read yields. A peer marks the characters,
+/// and each anchor copies the value of its mark (`PROSE-154`, audit `W453`).
+pub(crate) const MAX_ANCHORS: Count<Anchors> = Count::<Anchors>::new(16_384);
+
+/// The anchors one read of a body yields.
+pub(crate) enum Anchors {}
+
+impl ambre_core::NarrowCount for Anchors {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("Anchors");
+}
+
+/// Every carrier character carrying the mark `root`, in document order, with
+/// its value as `parse` reads it. The mark is a footnote call or a cross
 /// reference, whose key is its root alone. A value `parse` refuses names
-/// nothing, and its character is left out. A document without the tree holds
-/// no anchor, and the read attaches nothing (`PROSE-142`).
+/// nothing, and its character is left out. A marked character that is not
+/// a [`CARRIER`] is no anchor. The read stops at [`MAX_ANCHORS`], so a peer
+/// that marks a long run pays one anchor per carrier at most (`PROSE-154`).
+/// A document without the tree holds no anchor, and the read attaches
+/// nothing (`PROSE-142`).
 #[must_use]
 pub(crate) fn anchors<V: Clone>(
     document: &LoroDoc,
@@ -95,7 +111,14 @@ pub(crate) fn anchors<V: Clone>(
                     _ => None,
                 });
             if let Some(value) = value {
-                for at in Span::<DocChar>::from_len(offset, length) {
+                let carriers = Span::<DocChar>::from_len(offset, length)
+                    .into_iter()
+                    .zip(insert.chars())
+                    .filter(|&(_, c)| c == CARRIER);
+                for (at, _) in carriers {
+                    if Count::<Anchors>::of(out.len()) >= MAX_ANCHORS {
+                        return out;
+                    }
                     out.push(Anchor {
                         block: id,
                         offset: at,

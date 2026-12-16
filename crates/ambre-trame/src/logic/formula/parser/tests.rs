@@ -529,6 +529,23 @@ fn a_formula_past_a_bound_is_refused_before_it_recurses() {
     assert!(parse_formula(&text).is_ok());
 }
 
+/// `TRAME-013`, audit `W435`: a quoted sheet name or a brace that never
+/// closes hides nothing from the scan. The scan reads each span as the grammar
+/// does, so a nesting past the bound is refused before the parser recurses.
+#[test]
+fn a_brace_or_a_quote_in_a_sheet_name_hides_no_nesting_from_the_bound() {
+    let deep = format!("{}1{}", "(".repeat(3_000), ")".repeat(3_000));
+    for prefix in ["'{'!A1+", "'a\"b'!A1+", "{1|", "'Bob''s'!A1+"] {
+        let formula = format!("{prefix}{deep}");
+        assert!(
+            matches!(parse_formula(&formula), Err(ParseError::TooDeep)),
+            "the nesting after {prefix} is counted"
+        );
+    }
+    // A closed stored reference and a quoted name still parse.
+    assert!(parse_formula("'{x}'!A1+{1|A}").is_ok());
+}
+
 /// `TRAME-013`: the worst formula each bound still admits parses, compiles,
 /// renders and drops on a 1 MiB stack, the default of a wasm thread. A debug
 /// build spends several times the stack per level, so it gets 16 MiB.

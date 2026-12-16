@@ -3,6 +3,8 @@ use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
 use crate::message::{BlockId, BlockInit, ProseCommand, ResolvedCrossRef};
+use ambre_core::Count;
+use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Span;
 
 /// A heading "Intro", a paragraph, and a second heading "Details".
@@ -246,4 +248,62 @@ fn the_resolved_list_names_where_each_reference_sits() {
             }]
         }
     );
+}
+
+/// `PROSE-154`, audit `W453`: a peer that marks a long run pays one anchor
+/// per carrier at most. A marked run of plain characters is no anchor. A
+/// label past the bound reads as no reference, and a run of carriers stops
+/// at the anchor bound. A command never writes a label past the bound.
+#[test]
+fn a_marked_run_reads_one_anchor_per_carrier_within_the_bound() {
+    let (mut state, ids) = document();
+    let body = document::get_block_text(state.document(), &tree_id(ids[1]));
+    let key = crate::logic::document::mark::MarkRoot::CrossRef.as_str();
+    let small = xref::encode(tree_id(ids[2]), &CrossRefKind::CustomText("x".to_owned()));
+    let huge = xref::encode(
+        tree_id(ids[2]),
+        &CrossRefKind::CustomText("y".repeat(30_000)),
+    );
+    assert!(small.fits() && !huge.fits());
+
+    let plain = "z".repeat(30_000);
+    body.insert(0, &plain).expect("a run of plain text");
+    body.mark(0..30_000, key, huge.as_str())
+        .expect("a mark over the run");
+    state.document().commit();
+    let read = |state: &ProseState| {
+        document::anchors(
+            state.document(),
+            state.roots(),
+            crate::logic::document::mark::MarkRoot::CrossRef,
+            xref::decode,
+        )
+    };
+    assert!(read(&state).is_empty(), "plain text and a huge label");
+    body.mark(0..30_000, key, small.as_str())
+        .expect("a small mark over the run");
+    state.document().commit();
+    assert!(
+        read(&state).is_empty(),
+        "a marked plain character is no anchor"
+    );
+
+    let carriers = document::CARRIER.to_string().repeat(20_000);
+    body.insert(0, &carriers).expect("a run of carriers");
+    body.mark(0..20_000, key, small.as_str())
+        .expect("a mark over the carriers");
+    state.document().commit();
+    assert_eq!(
+        Count::<document::Anchors>::of(read(&state).len()),
+        document::MAX_ANCHORS
+    );
+
+    let before = state.text_of(&ids[0]);
+    state.handle_command(ProseCommand::InsertCrossRef {
+        block_id: ids[0],
+        pos: Pos::<DocChar>::ZERO,
+        target_block_id: ids[2],
+        kind: CrossRefKind::CustomText("y".repeat(30_000)),
+    });
+    assert_eq!(state.text_of(&ids[0]), before, "no label past the bound");
 }

@@ -1,7 +1,7 @@
 //! What the first key store of an account signs (`SRV-294`).
 //!
 //! The first key store registers the four public keys of the account
-//! (`SRV-398`). They are the signing key, the exchange key, the X-Wing key and
+//! (`SRV-406`). They are the signing key, the exchange key, the X-Wing key and
 //! the ML-DSA-65 key. A session alone does not prove that the caller holds the
 //! signing key it names: an outsider could register the key of a member. The
 //! client therefore signs the account and the four keys with that signing

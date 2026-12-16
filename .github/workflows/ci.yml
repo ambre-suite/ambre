@@ -197,6 +197,14 @@ jobs:
       # Which key a release of the client pins: one, and never the
       # development key (`ZK-057`). The runner image ships PyYAML.
       - run: just link-key
+      # Where the object store answers: under an origin of its own, never the
+      # page's, with each answer forced to bytes to save (`SRV-392`,
+      # `SRV-393`). The runner image ships PyYAML.
+      - run: just store-origin
+      # What the TURN server and the web server of the compose stack reach:
+      # no private, loopback or mapped peer, and no admin interface
+      # (`SRV-396`, `SRV-397`). The runner image ships PyYAML.
+      - run: just host-reach
       # Which step can read the job token: no checkout leaves it in
       # `.git/config`, unless the step is named for the push it makes
       # (`ARCH-113`).
@@ -304,7 +312,8 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # fuzz -- one minute of libFuzzer on each untrusted reader: the wire decode,
-  # the `.ambre` container, the formula parser and the Markdown reader
+  # the `.ambre` container, the formula parser, the Markdown reader and the
+  # four office codecs, each fed a valid archive with one XML part fuzzed
   # (`ambre-spec-testing.md section 2`). A crash fails the job and uploads the
   # input that caused it.
   # ---------------------------------------------------------------------------

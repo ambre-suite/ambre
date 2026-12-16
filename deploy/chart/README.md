@@ -34,6 +34,9 @@ helm install ambre oci://ghcr.io/ambre-suite/charts/ambre --version <version> -n
   --set-json 'networkPolicy.nodeCidrs=["10.0.1.0/24"]'
 ```
 
+The object store answers under `store.<domain>`, or the name `storeDomain` gives, never under
+`domain` (`SRV-392`). Point a DNS record of that name at the web server too.
+
 Keep the Secret. Each value in it guards a store, and a new value locks the deployment out of its
 own data. The chart writes no Secret and holds no default credential: without `existingSecret`,
 it renders nothing.

@@ -1,5 +1,5 @@
 //! The two post-quantum public keys an account holds beside its classical
-//! pair (`SRV-398`). An account set up before they existed holds none.
+//! pair (`SRV-406`). An account set up before they existed holds none.
 
 use super::*;
 

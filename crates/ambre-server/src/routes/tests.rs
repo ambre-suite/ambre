@@ -2727,7 +2727,7 @@ pub(super) mod handler_tests {
         );
     }
 
-    /// `SRV-398`: a first key store lands the X-Wing key and the ML-DSA-65
+    /// `SRV-406`: a first key store lands the X-Wing key and the ML-DSA-65
     /// key on the account, and the key read answers both. A store with no
     /// post-quantum key is refused and writes nothing.
     #[sqlx::test]
@@ -4497,6 +4497,7 @@ pub(super) mod handler_tests {
         .await;
         let put = http
             .put(upload["upload_url"].as_str().unwrap())
+            .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
             .body(blob.clone())
             .send()
             .await
@@ -4524,6 +4525,46 @@ pub(super) mod handler_tests {
             .unwrap();
         assert!(get.status().is_success(), "download: {}", get.status());
         assert_eq!(get.bytes().await.unwrap().as_ref(), blob.as_slice());
+    }
+
+    // `SRV-394`, audit `W601`: an upload link signs the content type of
+    // sealed bytes. The store refuses a page through it, and takes the same
+    // bytes under that type. Both legs reach a real object store.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_upload_link_refuses_a_put_under_another_content_type(pool: sqlx::PgPool) {
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let app = shipped_router(state);
+        let owner = setup_and_get_auth(&setup).await;
+        let doc = create_test_doc(&setup, &owner).await;
+        let page = b"<html><script>alert(1)</script></html>".to_vec();
+        let hash = "fedcba9876543210".repeat(4);
+        // The store is local: no proxy stands between the test and it.
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let upload = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/media/upload-url"),
+            serde_json::json!({ "content_hash": hash, "size_bytes": page.len() }),
+        )
+        .await;
+        let url = upload["upload_url"].as_str().unwrap();
+        let put = |content_type: &'static str| {
+            http.put(url)
+                .header("content-type", content_type)
+                .body(page.clone())
+                .send()
+        };
+        let forged = put("text/html").await.unwrap();
+        assert!(
+            forged.status().is_client_error(),
+            "a page through the link: {}",
+            forged.status()
+        );
+        let sealed = put(crate::s3::SEALED_CONTENT_TYPE).await.unwrap();
+        assert!(sealed.status().is_success(), "upload: {}", sealed.status());
     }
 
     // `SRV-313`, audit `P40`: a snapshot link signs the SHA-256 digest of its
@@ -4570,6 +4611,7 @@ pub(super) mod handler_tests {
         let header = base64::engine::general_purpose::STANDARD.encode(digest);
         let put = |body: Vec<u8>| {
             http.put(url)
+                .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
                 .header("x-amz-checksum-sha256", header.clone())
                 .body(body)
                 .send()
@@ -4682,6 +4724,7 @@ pub(super) mod handler_tests {
         let header = base64::engine::general_purpose::STANDARD.encode(digest);
         let put = |body: Vec<u8>| {
             http.put(url)
+                .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
                 .header("x-amz-checksum-sha256", header.clone())
                 .body(body)
                 .send()

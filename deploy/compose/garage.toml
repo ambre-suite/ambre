@@ -2,7 +2,7 @@
 # of each block. The RPC secret and the admin token come from the environment
 # (`GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN`), which `setup.sh` writes into
 # `.env`. No secret sits in this file. The node is reachable on the network of
-# the stack alone, and Caddy forwards `/s3/` from the loopback of the host.
+# the stack alone, and the store site of Caddy forwards to it from the loopback.
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
 db_engine = "sqlite"
