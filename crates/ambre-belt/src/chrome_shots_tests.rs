@@ -1298,6 +1298,95 @@ async fn seed_toile(page: &Page) {
     )
     .await;
     clear(page).await;
+    seed_frames(page).await;
+}
+
+/// The frames of the mockup's board panel, each with the count of items
+/// it holds, as the Frames section names them (`CHROME-620`).
+const FRAMES: [(&str, usize); 2] = [("Customer journey", 5), ("Loose ideas", 9)];
+
+/// Where the user drops the frames, in canvas pixels. The drop lands right
+/// of every item, so no shot shows a frame. The mockup draws none either.
+const FRAMES_DROP: (f64, f64) = (1600.0, 40.0);
+
+/// The side of a note inside a frame, and the step between two notes, in
+/// board units.
+const FRAME_NOTE: f64 = 100.0;
+const FRAME_STEP: f64 = 130.0;
+
+/// A Miro export that holds the frames of the mockup, side by side, each
+/// filled with as many notes as its panel row counts. The board import is
+/// the one way a user lands a frame on a board (`CHROME-620`).
+fn frames_board() -> Vec<u8> {
+    let mut data = Vec::new();
+    let mut left = 0.0;
+    for (f, (title, count)) in FRAMES.iter().enumerate() {
+        let cols = 3.0_f64;
+        let rows = (*count as f64 / cols).ceil();
+        let (w, h) = (cols * FRAME_STEP + 30.0, rows * FRAME_STEP + 30.0);
+        let id = format!("f{f}");
+        data.push(json!({
+            "id": id,
+            "type": "frame",
+            "data": { "title": title, "format": "custom" },
+            "style": { "fillColor": "#ffffff" },
+            "position": { "x": left + w / 2.0, "y": h / 2.0, "origin": "center", "relativeTo": "canvas_center" },
+            "geometry": { "width": w, "height": h },
+        }));
+        for n in 0..*count {
+            let (c, r) = ((n % 3) as f64, (n / 3) as f64);
+            data.push(json!({
+                "id": format!("{id}n{n}"),
+                "type": "sticky_note",
+                "data": { "content": format!("<p>Idea {}</p>", n + 1), "shape": "square" },
+                "style": { "fillColor": "light_yellow" },
+                "position": {
+                    "x": 15.0 + c * FRAME_STEP + FRAME_NOTE / 2.0,
+                    "y": 15.0 + r * FRAME_STEP + FRAME_NOTE / 2.0,
+                    "origin": "center", "relativeTo": "parent_top_left"
+                },
+                "geometry": { "width": FRAME_NOTE, "height": FRAME_NOTE },
+                "parent": { "id": id },
+            }));
+        }
+        left += w + FRAME_STEP;
+    }
+    let total = data.len();
+    serde_json::to_vec(&json!({ "type": "cursor-list", "limit": total, "size": total, "total": total, "data": data }))
+        .expect("the frames serialize")
+}
+
+/// Drops the frames of the mockup out of sight, and waits until the
+/// Frames section of the board panel names each one with its count.
+async fn seed_frames(page: &Page) {
+    page.drop_file(
+        FRAMES_DROP,
+        "frames.json",
+        "application/json",
+        &frames_board(),
+    )
+    .await;
+    let want = json!(
+        FRAMES
+            .iter()
+            .map(|(title, count)| format!("{title}{count} items"))
+            .collect::<Vec<_>>()
+    );
+    let landed = until(
+        page,
+        &format!(
+            "const want = {want}; \
+             const rows = [...document.querySelectorAll('.ambre-kit-frame')] \
+               .map(b => b.textContent.replace(/\\s+/g, '')); \
+             return want.every(w => rows.includes(w.replace(/\\s+/g, '')));"
+        ),
+        STEP,
+    )
+    .await;
+    assert!(
+        landed,
+        "the Toile seed failed at the frames: the panel lacks {want}"
+    );
 }
 
 /// The ink of the arrow of the mockup: its muted token of the light theme.
@@ -1363,13 +1452,10 @@ pub(crate) async fn seed(c: &Cast) -> Vec<Doc> {
     emulate(&page.browser, &DESKTOP, "light").await;
     let mut docs = Vec::new();
     for (kind, _) in DOCS {
-        // Only the launcher seeds the defaults of a new Prose document
-        // (the Prose page rendering spec). The user creates it there.
-        if kind == "prose" {
-            page.create_new(kind).await;
-        } else {
-            page.open_new(kind).await;
-        }
+        // Only the launcher seeds the defaults of a new document. A letter
+        // takes its body, a workbook its locale and a board its grid
+        // (`CHROME-619`). The user creates each one there.
+        page.create_new(kind).await;
         let url = page
             .browser
             .script("return location.href;", json!([]))
@@ -1406,8 +1492,8 @@ pub(crate) async fn join(c: &Cast, doc: &Doc) {
     }
 }
 
-/// Opens `doc` on the user's page, at the zoom of the mockup for a board,
-/// and on Fit to window for a letter.
+/// Opens `doc` on the user's page, at the zoom of the mockup for a board
+/// and for a letter.
 pub(crate) async fn open_doc(page: &Page, doc: &Doc) {
     page.browser.goto(&doc.url).await;
     page.wait_canvas().await;
@@ -1416,25 +1502,32 @@ pub(crate) async fn open_doc(page: &Page, doc: &Doc) {
             zoom_board(page).await;
         }
         "prose" => {
-            fit_window(page).await;
+            zoom_letter(page).await;
         }
         _ => {}
     }
 }
 
-/// Fits the page to the window through the zoom menu of the status bar,
-/// as the shots open a letter (`CHROME-394`). The page draws 794 px at
-/// 100 %, where the mockup draws 500. Answers whether the menu offered
-/// the entry: a phone shows no zoom menu.
-async fn fit_window(page: &Page) -> bool {
+/// The zoom the mockup draws its page at: an A4 page 794 px wide.
+const LETTER_ZOOM: &str = "100%";
+
+/// Sets the letter at the zoom of the mockup through the zoom menu of the
+/// status bar, as the shots open a letter (`CHROME-394`). Answers whether
+/// the menu offered it: a phone shows no zoom menu.
+async fn zoom_letter(page: &Page) -> bool {
+    let zoom = Value::String(LETTER_ZOOM.to_owned());
     let done = until(
         page,
-        "const f = [...document.querySelectorAll('.statusbar-zoom-fit')] \
-           .find(f => f.textContent.trim().startsWith('Fit to window')); \
-         if (f) { f.click(); return true; } \
-         const b = document.querySelector('.statusbar-zoom-btn'); \
-         if (b && !b.closest('[hidden]') && b.checkVisibility()) b.click(); \
-         return false;",
+        &format!(
+            "const b = document.querySelector('.statusbar-zoom-btn'); \
+             if (!b || b.closest('[hidden]') || !b.checkVisibility()) return false; \
+             const i = [...document.querySelectorAll('.statusbar-zoom-item')] \
+               .find(i => i.textContent.trim() === {zoom}); \
+             if (i) {{ i.click(); return false; }} \
+             if (b.textContent.trim().startsWith({zoom}) \
+               && !document.querySelector('.statusbar-zoom-item')) return true; \
+             b.click(); return false;"
+        ),
         Duration::from_secs(4),
     )
     .await;
@@ -1468,8 +1561,8 @@ fn states(device: &Device, kind: &str) -> Vec<(&'static str, bool)> {
             ("palette", false),
             ("context", true),
         ]);
-        // The ruler of a Prose page, with the caret in the text: the
-        // mockup shows it on every desktop Prose state.
+        // The ruler of a Prose page, with the caret in the text. Both
+        // hide it by default, and this state shows it.
         if kind == "prose" {
             out.push(("ruler", false));
         }
@@ -1615,6 +1708,8 @@ const MOCKUP_STATE: &str = "const [app, dev, sel, over, theme] = arguments; \
     if (dev === 'desktop') { \
       const closed = !!q('.panel.closed'); \
       if (closed !== (over === 'panel-closed')) q('.panel [data-act=panel]').click(); } \
+    const ruler = q('[data-view=ruler]'); \
+    if (ruler && (ruler.getAttribute('aria-pressed') === 'true') !== (over === 'ruler')) ruler.click(); \
     if (over === 'file') q('[data-menu=file]').click(); \
     if (over === 'file-export') press('seg-menu', 'file-export'); \
     if (over === 'account') q('[data-menu=account]').click(); \
@@ -1742,7 +1837,7 @@ async fn the_seed_holds_the_content_of_the_chrome_mockup() {
                 for figure in LETTER_FIGURES {
                     assert!(counted(page, figure).await, "the letter counts {figure}");
                 }
-                assert!(fit_window(page).await, "the letter fits the window");
+                assert!(zoom_letter(page).await, "the letter at {LETTER_ZOOM}");
             }
             "trame" => {
                 assert_eq!(tabs(page).await, SHEETS, "the tabs of the workbook");
@@ -1770,14 +1865,39 @@ async fn the_seed_holds_the_content_of_the_chrome_mockup() {
                         STEP,
                     )
                     .await;
+                // The launcher gave the workbook the locale of its
+                // creator, so the aggregate groups its thousands
+                // (`CHROME-619`, `LOCALE-019`).
+                page.browser
+                    .wait_for(
+                        "the grouped sum of B2:D5",
+                        "const s = document.querySelector('.ambre-statusbar'); \
+                         return !!s && s.innerText.includes('12,580');",
+                        STEP,
+                    )
+                    .await;
             }
             "toile" => {
                 assert!(zoom_board(page).await, "the board at {BOARD_ZOOM}");
+                // The launcher gave the board the grid of a new one, and
+                // the panel of the board names it (`CHROME-619`).
+                page.browser
+                    .wait_for(
+                        "the grid of a new board",
+                        "const p = document.querySelector('.ambre-ctx-panel'); \
+                         return !!p && p.innerText.includes('20 px');",
+                        STEP,
+                    )
+                    .await;
                 select(page, "toile", true, 0).await;
                 page.wait_announced("Rectangle").await;
                 page.focus_canvas().await;
                 chord(page, &[CONTROL], "a").await;
-                page.wait_announced("7 elements selected").await;
+                // The seven items of the mockup, then each frame and the
+                // notes it holds (`CHROME-620`).
+                let framed: usize = FRAMES.iter().map(|(_, count)| count + 1).sum();
+                page.wait_announced(&format!("{} elements selected", 7 + framed))
+                    .await;
             }
             other => panic!("no application {other}"),
         }
@@ -1836,11 +1956,11 @@ async fn write_the_chrome_shots() {
                 emulate(&page.browser, device, theme).await;
                 // A board opens on the camera of its canvas, so each
                 // device opens the board again.
-                // A letter fits each window again.
+                // A letter takes the zoom of the mockup again.
                 match kind {
                     "toile" => open_doc(page, doc).await,
                     "prose" => {
-                        fit_window(page).await;
+                        zoom_letter(page).await;
                     }
                     _ => {}
                 }
