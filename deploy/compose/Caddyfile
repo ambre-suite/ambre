@@ -11,6 +11,8 @@
 # no stored object ever runs in the origin of the client (`SRV-392`).
 
 {
+	# No process of the host may load another configuration (`SRV-397`).
+	admin off
 	http_port 80
 	https_port 8443
 	# The front owns port 443, so the redirect below names no port.

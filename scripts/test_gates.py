@@ -43,6 +43,7 @@ import feature_inventory  # noqa: E402
 import fixture_provenance  # noqa: E402
 import image_provenance  # noqa: E402
 import link_key  # noqa: E402
+import host_reach  # noqa: E402
 import store_origin  # noqa: E402
 import freeze_provenance  # noqa: E402
 import instructions  # noqa: E402
@@ -92,6 +93,7 @@ SCRIPTS = {
     "glossary": TOOL,
     "image_provenance": GATE,
     "link_key": GATE,
+    "host_reach": GATE,
     "store_origin": GATE,
     "instructions": GATE,
     "locale_table": GENERATOR,
@@ -348,6 +350,14 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(link_key, "DOCKERFILE", dockerfile),
             mock.patch.object(link_key, "RELEASE", release),
         ], run=lambda: link_key.main(["lint"]))
+
+    def test_host_reach(self) -> None:
+        # A web server with no global options keeps its admin interface.
+        caddyfile = self.dir / "Caddyfile"
+        caddyfile.write_text("site {\n}\n")
+        self.fails("host_reach", [
+            mock.patch.object(host_reach, "CADDYFILE", caddyfile),
+        ], run=lambda: host_reach.main(["lint"]))
 
     def test_store_origin(self) -> None:
         # A web server with no site of the store serves it under the page.

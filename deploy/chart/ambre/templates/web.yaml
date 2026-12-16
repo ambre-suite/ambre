@@ -14,6 +14,8 @@ data:
   # runs as a user without privileges.
   Caddyfile: |
     {
+    	# No process of the pod may load another configuration (`SRV-397`).
+    	admin off
     	http_port 8080
     	https_port 8443
     	auto_https disable_redirects

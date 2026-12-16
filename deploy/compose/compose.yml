@@ -158,9 +158,12 @@ services:
       SFU_TURN_SECRET: ${TURN_SECRET:?run setup.sh first}
 
   # TURN over TCP, behind the front, for a network that opens TCP 443 alone
-  # (`CALL-042`). It relays to the media address of the SFU.
+  # (`CALL-042`). It relays UDP to the media address of the SFU, and to no
+  # private, loopback or mapped address (`SRV-396`). A release before 4.13.0
+  # passes an IPv4-mapped IPv6 peer through its loopback refusal
+  # (CVE-2026-27624, CVE-2026-53450).
   coturn:
-    image: coturn/coturn:4.7.0-alpine@sha256:2a0c41042b02c6daa33f35ce3781da20fe0d08da6cf2746c8ae62a890802cc36
+    image: coturn/coturn:4.19.2-alpine@sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01
     restart: unless-stopped
     network_mode: host
     command:
@@ -178,6 +181,23 @@ services:
       - --realm=${AMBRE_DOMAIN}
       - --min-port=49160
       - --max-port=49999
+      - --no-tcp-relay
+      - --allowed-peer-ip=${AMBRE_PUBLIC_IP}
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=224.0.0.0-255.255.255.255
+      - --denied-peer-ip=::-::1
+      - --denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+      - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --log-file=stdout
       - ${TURN_LOOPBACK_PEERS:---fingerprint}
 
