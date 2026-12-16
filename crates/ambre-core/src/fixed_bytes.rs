@@ -39,6 +39,8 @@ mod sealed {
     impl SealedRole for crate::ExchangePublicKey {}
     impl SealedRole for crate::XWingPublicKey {}
     impl SealedRole for crate::MlDsaPublicKey {}
+    impl SealedRole for crate::MlDsaSignature {}
+    impl SealedRole for crate::XWingCiphertext {}
     impl SealedRole for crate::MemberKeysDigest {}
     impl SealedRole for crate::Nonce {}
     impl SealedRole for crate::CommitmentTag {}

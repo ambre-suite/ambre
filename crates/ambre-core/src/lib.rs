@@ -239,7 +239,8 @@ pub use payload::{
 };
 pub use provider::OidcProvider;
 pub use public_key::{
-    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, PublicKey, XWingPublicKey,
+    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, MlDsaSignature, PublicKey,
+    XWingCiphertext, XWingPublicKey,
 };
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;

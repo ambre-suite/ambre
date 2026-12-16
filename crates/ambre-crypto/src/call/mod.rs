@@ -19,8 +19,9 @@
 //! keyframe bit of its first byte names. Its plaintext is not padded (`ZK-028`).
 //!
 //! A sender key is drawn from the generator of the OS. A join moves it one generation up by
-//! HKDF-SHA256. A wrap seals it to one recipient under a key that X25519 and HKDF-SHA256
-//! derive. No door builds one from a channel key or a document key (`CALL-002`).
+//! HKDF-SHA256. A wrap seals it to one recipient under the pair key of the two. That key
+//! takes one X-Wing encapsulation each way between their signed joins (`CALL-169`). No door
+//! builds one from a channel key or a document key (`CALL-002`).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -29,9 +30,10 @@ use ambre_core::CHUNK_CONFIG_BYTE as CONFIG_BYTE;
 use ambre_core::id::{Call, Channel, Id, User};
 use ambre_core::{
     Authored, ChunkCounter, ClearChunk, Confidential, Count, ExchangePublicKey, FixedBytes,
-    Instant, Issuer, KeyGeneration, KeyIdentifier, KeyIdentifierBytes, LogPlaces, Ms, Octets,
-    PageLoad, Payload, PictureKind, Plaintext, PublicKey, SealedChunk, Secret, SenderIndex,
-    SenderKeyWraps, Seq, Signature, SignedJoins, TimeSpan, Track, Transcript,
+    Instant, Issuer, KeyGeneration, KeyIdentifier, KeyIdentifierBytes, LogPlaces, MlDsaPublicKey,
+    MlDsaSignature, Ms, Octets, PageLoad, Payload, PictureKind, Plaintext, PublicKey, SealedChunk,
+    Secret, SenderIndex, SenderKeyWraps, Seq, Signature, SignedJoins, TimeSpan, Track, Transcript,
+    XWingCiphertext, XWingPublicKey,
 };
 use chacha20poly1305::aead::AeadInPlace;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit};
@@ -39,7 +41,6 @@ use ed25519_dalek::SigningKey;
 use hkdf::Hkdf;
 use sha2::Sha256;
 use thiserror::Error;
-use x25519_dalek::{PublicKey as ExchangePoint, StaticSecret};
 
 use crate::error::CryptoError;
 use crate::keys::DocumentKey;
@@ -49,13 +50,13 @@ use crate::random;
 /// figure, and the format below must add up to it.
 pub use ambre_core::AUDIO_CHUNK_SIZE;
 pub use handoff::KeyHandoff;
-pub use join::{JoinClaim, SignedJoin};
+pub use join::{AccountKeys, JoinClaim, SignedJoin};
 pub use receive::ReceiveKeys;
 #[cfg(test)]
 use wrap::wrap_key;
 pub use wrap::{
-    CallExchangeKey, Departures, OpenedWrap, WrapBinding, WrappedSenderKey, unwrap_sender_key,
-    wrap_sender_key,
+    CallKemKey, Departures, Encapsulation, OpenedWrap, PairHalf, PairKey, PairSide, WrapBinding,
+    WrappedSenderKey, encapsulate, unwrap_sender_key, wrap_sender_key,
 };
 
 /// The sender key of a track and the seal of each chunk.
@@ -63,9 +64,9 @@ mod chunk;
 #[cfg(test)]
 use chunk::{AUDIO_CLEAR_CAP, HEADER_LEN, TAG_LEN};
 use chunk::{
-    CallFormat, ChunkKey, ChunkOpener, DEPARTURE_SLOTS, DEPARTURES_LEN, JOIN_DOMAIN, Layout,
-    MAX_RATCHETS, OPENERS_PER_SENDER, Openers, ReplayWindow, SIGNED_JOIN_LEN, WRAP_DOMAIN,
-    WRAP_LEN, WRAP_PLAIN_LEN, expand_32,
+    CallFormat, ChunkKey, ChunkOpener, DEPARTURE_SLOTS, DEPARTURES_LEN, ENCAPSULATION_LEN,
+    JOIN_DOMAIN, Layout, MAX_RATCHETS, OPENERS_PER_SENDER, Openers, PAIR_DOMAIN, ReplayWindow,
+    SIGNED_JOIN_LEN, WRAP_DOMAIN, WRAP_LEN, WRAP_PLAIN_LEN, expand_32,
 };
 pub use chunk::{ChunkError, ChunkHeader, ChunkSealer, SWITCH_DELAY, SenderKey, VIDEO_OVERHEAD};
 /// The handoff of a key between the Sync worker and the call worker.
@@ -78,5 +79,5 @@ mod receive;
 #[cfg(test)]
 #[path = "chunk_tests.rs"]
 mod tests;
-/// The exchange key of a call and the wrap of a sender key.
+/// The X-Wing key of a call, the pair key and the wrap of a sender key.
 mod wrap;
