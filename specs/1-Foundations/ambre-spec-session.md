@@ -67,6 +67,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-342` | `POST` | Given an identity token under a key id the relay does not hold, the relay MUST fetch the key set of the provider again, at most once per the interval of `ambre-spec-budgets.md` section 8. | this spec section 3; `SRV-022` | `ambre_server::oidc::tests::an_unknown_key_id_fetches_the_key_set_again_at_most_once_per_interval` -- a provider that rotates its key signs the next person in after one fetch, and a second rotation within the interval fetches nothing and is refused | none | verified |
 | `SRV-343` | `FRAME` | The relay MUST NOT read more of one answer of the identity provider than the cap of `ambre-spec-budgets.md` section 6. | this spec section 3; `SRV-296` | `ambre_server::oidc::tests::a_provider_answer_past_its_cap_is_refused` -- an answer past the cap is refused, whether it announces its length or streams it, and an answer at the cap is read; `::a_discovery_the_relay_cannot_trust_stops_the_start` -- a discovery document past the cap stops the start | none | verified |
 | `SRV-345` | `FAIL` | Given a discovery document that names another issuer than the one configured, or an endpoint or a key set a plain `http` address serves off the loopback, the relay MUST refuse to start. | this spec section 3; `SRV-322`; `SRV-074` | `ambre_server::oidc::tests::a_discovery_the_relay_cannot_trust_stops_the_start` -- another issuer, a key set and a token endpoint on plain `http` off the loopback each stop the start, and the same stub unchanged starts | none | verified |
+| `SRV-407` | `FAIL` | Given a callback whose sign-in state another provider opened, or that another callback took first, the relay MUST refuse the sign-in before any exchange. | this spec section 3; `SRV-022` | `ambre_server::redis_ops::redis_integration_tests::a_sign_in_state_holds_one_provider_and_one_take` -- database tier: a state opened with one provider is refused to the other, and of two takes at once one alone passes | none | verified |
+| `SRV-408` | `FAIL` | Given a provider that returns no address, a blank one or one it has not verified, the relay MUST refuse the sign-in. | this spec section 3; `SRV-340`; `SRV-029` | `ambre_server::routes::auth::tests::a_sign_in_takes_a_proven_address_alone` -- no address, a blank one, one with no claim of proof and one the provider denies are each refused, and a proven one is kept | none | verified |
 | `SRV-295` | `POST` | A reclaim of an address MUST tell each member who invited the account that held it. | this spec section 3; `SRV-029` | `ambre_server::routes::tests::handler_tests::a_reclaim_tells_each_inviter_of_the_account_that_held_the_address` -- database tier: the sign-in that reclaims names the one inviter per document, the inviter's topic hears `AddressReclaimed` for that document and member, and a second sign-in owes no notice | none | verified |
 | `SRV-321` | `POST` | The account answer MUST say whether a provider sign-in reclaimed the address of the account. | this spec section 3; `SRV-029`; `ambre-spec-launcher.md`, `CHROME-146` | `ambre_server::routes::tests::handler_tests::the_account_answer_names_a_reclaim_of_its_address` -- database tier: the account answer reads no reclaim, then a reclaim once a provider sign-in took the address, and the account of the inviter reads none; `ambre_server::db::users::tests::oidc_login_reclaims_email_from_unverified_squatter` -- database tier: the stand-in a reclaim writes reads as a reclaim, and neither live address does | none | verified |
 
@@ -103,7 +105,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 54 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 56 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---
@@ -214,8 +216,12 @@ browser to a host of its choice.
 
 **The handshake with a provider.** The relay mints the state value and the one-time value. It keeps
 them in the ephemeral store for ten minutes, and consumes them on the way back. A callback whose
-state does not resolve is refused before any exchange. A provider that returns an address it has
-not verified is refused after it.
+state does not resolve is refused before any exchange.
+
+The state names the provider it was opened
+with, and one script reads it and deletes it. The callback of another provider, or a second
+callback, is therefore refused (`SRV-407`, audit `W614`). A provider that returns no address, or one it has
+not verified, is refused after the exchange (`SRV-408`, audit `W615`).
 
 **The pair.** Two tokens, two lifetimes, and only one of them revocable.
 

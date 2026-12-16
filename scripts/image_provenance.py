@@ -15,7 +15,10 @@ fails on each of these:
   `actions/attest-build-provenance`, pinned by a commit, pushed to the registry
   (`SRV-354`);
 * a job that pushes an image outside `docker/build-push-action`, whose digest
-  no step can name (`SRV-354`);
+  no step can name: `docker push`, a `buildx` build with `--push` or a
+  registry output, `oras`, `crane` or `skopeo` (`SRV-354`);
+* a job that pushes a chart with `helm push` from a step with no id, or with
+  no attestation of the digest that step writes to its outputs (`SRV-403`);
 * a job that holds `id-token: write` or `attestations: write` and pushes no
   image, or a job that pushes one and lacks either (`SRV-355`);
 * a release whose chart test does not verify the images, or a chart pushed
@@ -23,7 +26,14 @@ fails on each of these:
 * a chart test of a release that loads or pulls an image before the
   verification of `pull`, or pulls one outside it (`SRV-356`);
 * a chart test of a release that loads an image into kind by its name, or
-  loads no archive of `pull` (`SRV-376`).
+  loads no archive of `pull` (`SRV-376`);
+* a chart test of a release that installs the chart before it audits the
+  client files of the web image against the published manifest, or a job of
+  it that fetches no manifest (`ZK-064`);
+* a release with no job that refuses a commit `main` does not hold, or a job
+  that runs before it (`SRV-404`);
+* a job of a release that writes the release or the registry outside the
+  environment `release` (`SRV-405`).
 
 `verify LIST --source-ref REF --source-digest SHA` verifies each image of LIST,
 one `registry/repository/name@sha256:...` per line, as `ambre-images.txt` on a
@@ -87,6 +97,19 @@ LOAD_BY_NAME = "kind load docker-image"
 # job names no other, so the archive holds this manifest alone.
 PLATFORM = "linux/amd64"
 SIGNING = ("id-token", "attestations")
+# A push of an image that names no digest a later step can attest (`SRV-354`).
+OTHER_PUSH = re.compile(
+    r"docker push|buildx\b[^\n]*--push|type=registry|push=true|\boras (push|cp|copy)\b"
+    r"|\bcrane (push|copy|cp|append|mutate)\b|\bskopeo (copy|sync)\b"
+)
+CHART_PUSH = "helm push"
+# The audit of the client a release image serves, before its install (`ZK-064`).
+AUDIT = "scripts/client_digest.py audit"
+MANIFEST_FETCH = "--pattern ambre-client.manifest"
+# The ancestry check of a release, and the environment of each job that publishes.
+ANCESTRY = 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main'
+ENVIRONMENT = "release"
+PUBLISHING = ("contents", "packages")
 
 IMAGE = re.compile(r"^(?P<repo>[a-z0-9.-]+(?::[0-9]+)?(?:/[a-z0-9._-]+)+?)/(?P<name>[a-z0-9-]+)@sha256:[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
@@ -121,12 +144,12 @@ def pushes(step: dict) -> bool:
 
 
 def check_job(where: str, job: dict) -> list[str]:
-    """The faults of one job against `SRV-354` and `SRV-355`."""
+    """The faults of one job against `SRV-354`, `SRV-355` and `SRV-403`."""
     faults = []
     all_steps = steps(job)
-    pushed = [(i, s) for i, s in enumerate(all_steps) if pushes(s)]
+    pushed = [(i, s) for i, s in enumerate(all_steps) if pushes(s) or CHART_PUSH in str(s.get("run", ""))]
     for s in all_steps:
-        if "docker push" in str(s.get("run", "")):
+        if OTHER_PUSH.search(str(s.get("run", ""))):
             faults.append(f"{where}: a step pushes an image outside {BUILD_PUSH[:-1]}, so no step attests its digest")
     for index, step in pushed:
         name = step.get("id")
@@ -221,6 +244,48 @@ def check_install(release: dict, justfile: str) -> list[str]:
         faults.append(f"justfile: `{RECIPE}` runs `{PULL}` with no `--archives`")
     if not any(LOAD_ARCHIVE in line for line in body):
         faults.append(f"justfile: `{RECIPE}` loads no archive with `{LOAD_ARCHIVE}`")
+    audit = next((i for i, line in enumerate(body) if AUDIT in line), None)
+    install = next((i for i, line in enumerate(body) if "helm " in line and " install " in line), None)
+    if audit is None or (verify is not None and audit < verify) or (install is not None and audit > install):
+        faults.append(f"justfile: `{RECIPE}` installs the chart before `{AUDIT}` reads the web image")
+    for name in testers:
+        if not any(MANIFEST_FETCH in str(s.get("run", "")) for s in steps(jobs[name])):
+            faults.append(f"{RELEASE} job {name}: fetches no published manifest for the audit of the client")
+    return faults
+
+
+def needs_of(job: dict) -> set[str]:
+    """The jobs one job waits for."""
+    needs = job.get("needs", [])
+    return {needs} if isinstance(needs, str) else set(needs)
+
+
+def check_publishing(release: dict) -> list[str]:
+    """The faults of a release against `SRV-404` and `SRV-405`."""
+    faults = []
+    jobs = {name: job for name, job in (release.get("jobs") or {}).items() if isinstance(job, dict)}
+    gates = [name for name, job in jobs.items() if any(ANCESTRY in str(s.get("run", "")) for s in steps(job))]
+    if not gates:
+        faults.append(f"{RELEASE}: no job refuses a commit that `main` does not hold")
+    for name, job in jobs.items():
+        if name in gates:
+            continue
+        seen, todo = set(), list(needs_of(job))
+        while todo:
+            other = todo.pop()
+            if other not in seen:
+                seen.add(other)
+                todo += list(needs_of(jobs.get(other, {})))
+        if gates and not seen & set(gates):
+            faults.append(f"{RELEASE} job {name}: runs before the ancestry of the commit is checked")
+        written = job.get("permissions")
+        publishes = written == "write-all" or (
+            isinstance(written, dict) and any(written.get(scope) == "write" for scope in PUBLISHING)
+        )
+        environment = job.get("environment")
+        environment = environment.get("name") if isinstance(environment, dict) else environment
+        if publishes and environment != ENVIRONMENT:
+            faults.append(f"{RELEASE} job {name}: publishes outside the environment `{ENVIRONMENT}`")
     return faults
 
 
@@ -232,7 +297,8 @@ def check() -> int:
         faults += check_workflow(path.name, yaml.safe_load(path.read_text()) or {})
     release = WORKFLOWS / RELEASE
     if release.exists():
-        faults += check_install(yaml.safe_load(release.read_text()) or {}, JUSTFILE.read_text())
+        parsed = yaml.safe_load(release.read_text()) or {}
+        faults += check_install(parsed, JUSTFILE.read_text()) + check_publishing(parsed)
     else:
         faults.append(f"no {RELEASE} under {WORKFLOWS}")
     for fault in faults:
