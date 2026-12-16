@@ -572,6 +572,14 @@ pub(crate) async fn upload_snapshot(
         auth,
     )
     .await?;
+    // The blob seals the minted identifier. A record answered under another
+    // one is refused: the author confirms and adopts no identifier its blob
+    // does not seal (`SYNC-364`, audit `W633`).
+    if created.snapshot_id != minted.snapshot_id {
+        return Err(http::HttpError::Local(
+            ambre_core::LocalFailure::WrongDocument,
+        ));
+    }
     let snapshot_id = created.snapshot_id;
     // The author's own confirmation makes it `self` (`AUTHOR-021`).
     let confirmation = Vouch::Confirm(draft.confirm(snapshot_id, &blob));

@@ -491,6 +491,14 @@ pub async fn snapshot_upload_url(
             detail: "the document already holds this snapshot".to_owned(),
         });
     }
+    // One identifier, one digest: a second link for other bytes would put
+    // them over the snapshot once it is recorded and confirmed (`SRV-414`,
+    // audit `W608`).
+    if !db::pin_upload_digest(&state.db, &doc_id, &req.snapshot_id, &req.checksum).await? {
+        return Err(AppError::Conflict {
+            detail: "this snapshot id is signed for other bytes".to_owned(),
+        });
+    }
     let key = s3::format_s3_snapshot_key(&state.config.s3_env_prefix, &doc_id, &req.snapshot_id);
     let url = s3::generate_presigned_upload_url(
         &state.s3,

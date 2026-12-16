@@ -262,10 +262,10 @@ Residency has no control of its own.
   when counting.
 * **A row of the local store binds its document alone.** A script that writes the browser
   database of the origin can put an older row of a document in the place of a newer one. That
-  row opens (audit `W635` of `audits/security-preaudit-workspace-2026-11-30-relay.md`). The store keeps one row
-  per document, so no delta row stands in for a snapshot. A rollback opens a stale copy, which
-  the replay of the relay then brings forward. The answer is written here and not built: the
-  horizon of the row in its additional data.
+  row opens (audit `W635` of `audits/security-preaudit-workspace-2026-11-30-relay.md`). The
+  store keeps one row per document, so no delta row stands in for a snapshot. A rollback opens
+  a stale copy, which the replay of the relay then brings forward. The answer is written here
+  and not built: the horizon of the row in its additional data.
 * **The three budgets are not measured.** The figures in `ambre-spec-budgets.md section 6` are
   estimates, marked as such.
 

@@ -110,10 +110,13 @@ impl SyncState {
             .documents
             .get(&document_id)
             .ok_or(SyncError::NotOpen)
-            .and_then(|ds| ds.sealing_key().cloned());
+            .and_then(|ds| {
+                let key = ds.sealing_key().cloned()?;
+                Ok((key, ds.keyring(), ds.writers.clone()))
+            });
 
-        let doc_key = match doc_key {
-            Ok(doc_key) => doc_key,
+        let (doc_key, keyring, writers) = match doc_key {
+            Ok(held) => held,
             Err(error) => {
                 let _ = logic_tx.send(LogicEvent::ApiError {
                     id: Some(id),
@@ -151,6 +154,8 @@ impl SyncState {
             address,
             doc_key,
             signing_key,
+            keyring,
+            writers,
         };
         crate::spawn(async move {
             let base = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
@@ -351,6 +356,10 @@ pub(crate) struct Upload {
     address: FixedBytes<MediaAddress>,
     doc_key: DocumentKey,
     signing_key: SigningKey,
+    /// What opens a blob the document already holds at the address, before
+    /// this upload confirms it (`SYNC-365`).
+    keyring: crate::chain::Keyring,
+    writers: crate::membership_log::Writers,
 }
 
 /// Seals and uploads one blob, then answers the caller (`SYNC-076`). A
@@ -370,10 +379,16 @@ async fn upload_media(
         address,
         doc_key,
         signing_key,
+        keyring,
+        writers,
     } = upload;
     let content_hash = address.content_hash();
+    let keys = BlobKeys {
+        keyring: &keyring,
+        writers: &writers,
+    };
     let outcome = match seal_blob(&data, document_id, &address, &doc_key, &signing_key) {
-        Ok(blob) => upload_leg(http, base, &content_hash, &blob).await,
+        Ok(blob) => upload_leg(http, base, &content_hash, &blob, keys).await,
         Err(e) => {
             crate::log::warning!("Sync: seal: {e}");
             Err(http::Failed::local(ambre_core::LocalFailure::Crypto))
@@ -468,12 +483,16 @@ async fn erase_media(
 }
 
 /// Asks for a link, puts the sealed blob, then confirms it (`SYNC-076`). Each
-/// step returns before the next runs, so a failed put confirms nothing.
+/// step returns before the next runs, so a failed put confirms nothing. The
+/// client downloads a blob the document already holds at the address, and
+/// opens it under `keys` first. A blob that does not open is never confirmed
+/// (`SYNC-365`).
 async fn upload_leg(
     http: &impl MediaHttp,
     base: &crate::http::Url<http::Route>,
     content_hash: &ambre_core::Validated<ambre_core::ContentHash>,
     blob: &pipeline::SealedBlob,
+    keys: BlobKeys<'_>,
 ) -> Result<(), http::Failed> {
     let size = blob.len() as u64;
     let link = http
@@ -493,8 +512,15 @@ async fn upload_leg(
             .map_err(|e| e.at("S3 PUT"))?,
         // The document already holds a blob at this address, and the relay
         // signs no second put over it (`SRV-271`). The confirmation alone
-        // records this user's claim (`SYNC-228`).
-        Err(e) if e.is_conflict() => {}
+        // records this user's claim (`SYNC-228`). It waits until the held
+        // blob opens under the address, since a writer may have put junk
+        // there first (`SYNC-365`, audit `W632`).
+        Err(e) if e.is_conflict() => {
+            download_leg(http, base, content_hash, keys)
+                .await
+                .map(drop)
+                .map_err(|_| http::Failed::local(ambre_core::LocalFailure::BlobMismatch))?;
+        }
         Err(e) => return Err(e.at("upload-url")),
     }
     http.post_json::<_, http::WriteAnswer>(
@@ -850,6 +876,8 @@ mod tests {
             address,
             doc_key: key.clone(),
             signing_key: SigningKey::from_bytes(&[0x07; 32]),
+            keyring: keyring_of(document_id, &key),
+            writers: crate::membership_log::Writers::Unchecked,
         };
         let (logic, logic_rx) = LogicSink::channel();
         let (tx, events) = ambre_bus::conduit::unbounded::<SyncEvent>();
@@ -881,7 +909,9 @@ mod tests {
     }
 
     /// Holds `SYNC-228`: a link refused because the document holds the
-    /// address skips the put and confirms the claim. Any other refusal of the
+    /// address skips the put and confirms the claim. `SYNC-365`, audit
+    /// `W632`: it first downloads the held blob, and a blob that does not
+    /// open under the address confirms nothing. Any other refusal of the
     /// link still confirms nothing (`SYNC-076`).
     #[tokio::test]
     async fn an_upload_of_a_held_address_confirms_without_a_put() {
@@ -892,13 +922,23 @@ mod tests {
             document_id,
             &b"a picture".to_vec().into(),
         );
+        let genuine = sealed(b"a picture", document_id, &key)
+            .0
+            .as_bytes()
+            .to_vec();
         let (logic, logic_rx) = LogicSink::channel();
         let (tx, events) = ambre_bus::conduit::unbounded::<SyncEvent>();
-        for (status, ran, confirmed) in [
-            (409, &["link", "confirm"][..], true),
-            (403, &["link"][..], false),
+        for (status, served, ran, confirmed) in [
+            (
+                409,
+                genuine.clone(),
+                &["link", "link", "fetch", "confirm"][..],
+                true,
+            ),
+            (409, b"junk".to_vec(), &["link", "link", "fetch"][..], false),
+            (403, genuine.clone(), &["link"][..], false),
         ] {
-            let mut http = FakeMedia::new("", Vec::new());
+            let mut http = FakeMedia::new("", served);
             http.link_refusal = Some(ambre_core::HttpStatus::new(status));
             let id = ambre_bus::next_request();
             let upload = Upload {
@@ -908,6 +948,8 @@ mod tests {
                 address,
                 doc_key: key.clone(),
                 signing_key: SigningKey::from_bytes(&[0x07; 32]),
+                keyring: keyring_of(document_id, &key),
+                writers: crate::membership_log::Writers::Unchecked,
             };
             upload_media(&http, &base(), upload, &tx, &logic).await;
             assert_eq!(*http.steps.borrow(), ran, "{status}");
@@ -949,6 +991,8 @@ mod tests {
             address,
             doc_key: key.clone(),
             signing_key: SigningKey::from_bytes(&[0x07; 32]),
+            keyring: keyring_of(document_id, &key),
+            writers: crate::membership_log::Writers::Unchecked,
         };
         upload_media(&http, &base(), upload, &tx, &logic).await;
         let (errors, sent) = answers(&logic_rx, &events);
@@ -1015,6 +1059,16 @@ mod tests {
             [SyncEvent::MediaDownloaded { id: answered, content_hash, data, .. }]
                 if *answered == id && *content_hash == hash && data == b"a picture"
         ));
+    }
+
+    /// The keyring of `document_id` that holds `key` alone.
+    fn keyring_of(document_id: Id<Document>, key: &DocumentKey) -> crate::chain::Keyring {
+        crate::chain::Keyring {
+            document_id,
+            current: key.clone(),
+            previous: Vec::new(),
+            chain: crate::chain::Chain::new(document_id, Vec::new()),
+        }
     }
 
     fn sealed(

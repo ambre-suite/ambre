@@ -4622,6 +4622,49 @@ pub(super) mod handler_tests {
         assert!(sealed.status().is_success(), "upload: {}", sealed.status());
     }
 
+    /// `SRV-414`, audit `W608`: one snapshot id is signed for one digest. A
+    /// second link of the id for other bytes is refused, and a link for the
+    /// same bytes is signed again.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state);
+        let owner = setup_and_get_auth(&app).await;
+        let doc = create_test_doc(&app, &owner).await;
+        let id = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/snapshot/upload-id"),
+            serde_json::json!({ "size_bytes": 64 }),
+        )
+        .await;
+        let minted = id["snapshot_id"].as_str().unwrap().to_owned();
+        let link = |digest: [u8; 32]| {
+            json_request(
+                "POST",
+                &format!("/api/documents/{doc}/snapshot/upload-url"),
+                &owner,
+                &serde_json::json!({
+                    "size_bytes": 64,
+                    "snapshot_id": minted,
+                    "sha256": hex::encode(digest),
+                }),
+            )
+        };
+        assert_eq!(status_and_code(&app, link([1; 32])).await.0, StatusCode::OK);
+        assert_eq!(
+            status_and_code(&app, link([2; 32])).await.0,
+            StatusCode::CONFLICT,
+            "other bytes under the same id"
+        );
+        assert_eq!(
+            status_and_code(&app, link([1; 32])).await.0,
+            StatusCode::OK,
+            "the same bytes again"
+        );
+    }
+
     // `SRV-313`, audit `P40`: a snapshot link signs the SHA-256 digest of its
     // blob. The store refuses other bytes of the same size through it. The
     // stored object stays the one the digest names. An id that already

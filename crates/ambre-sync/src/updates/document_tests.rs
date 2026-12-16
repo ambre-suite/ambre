@@ -3062,6 +3062,65 @@ async fn an_uploaded_snapshot_is_confirmed_by_its_author_once_stored() {
     }
 }
 
+/// `SYNC-364`, audit `W633`: the relay records the snapshot under another
+/// identifier than the one it minted and the blob seals. The upload fails,
+/// and the author confirms nothing.
+#[tokio::test]
+async fn a_snapshot_recorded_under_another_identifier_is_not_confirmed() {
+    let base = "https://relay.test";
+    let (_state, _rx, doc, key, sk, reference) = setup();
+    let public_data = SnapshotPublicData {
+        document_id: doc,
+        pub_key: FixedBytes::<PublicKey>::from_array(sk.verifying_key().to_bytes()),
+        key_id: key.id(),
+        snapshot_id: reference,
+        covered_seq: Seq::<Relay>::new(3),
+        parent_snapshot_proof: None,
+        parent_snapshot_update_clocks: Vec::new(),
+    };
+    let upload = SnapshotUpload {
+        document_id: doc,
+        author_pubkey: FixedBytes::from_array(sk.verifying_key().to_bytes()),
+        draft: pipeline::SnapshotDraft::new(
+            ambre_core::Payload::new(b"base".to_vec()),
+            public_data,
+            key.clone(),
+            sk.clone(),
+        )
+        .unwrap(),
+    };
+    let (minted, other) = (Id::<Snapshot>::mint(), Id::<Snapshot>::mint());
+    let transport = Scripted::new([
+        Ok((
+            200,
+            serde_json::json!({ "snapshot_id": minted.to_string() }),
+        )),
+        Ok((
+            200,
+            serde_json::json!({
+                "upload_url": "https://store.test/o?sig=x",
+                "s3_key": "k",
+                "snapshot_id": minted.to_string(),
+            }),
+        )),
+        Ok((200, serde_json::Value::Null)),
+        Ok((200, serde_json::json!({ "snapshot_id": other.to_string() }))),
+        Ok((200, serde_json::json!({ "folded": null }))),
+    ]);
+    let auth = session("access-1", "refresh-1");
+    let uploaded = upload_snapshot(&transport, &auth, &root(), upload).await;
+    assert!(uploaded.is_err(), "{uploaded:?}");
+    let calls = transport.calls();
+    assert_eq!(calls.len(), 4, "no confirmation after the record");
+    assert_eq!(
+        calls[3],
+        (
+            http::Method::Post,
+            format!("{base}/api/documents/{doc}/snapshot")
+        )
+    );
+}
+
 /// A snapshot that does not open, or never arrived, stays unknown and is
 /// reported (`SYNC-030`); a blob sealed for another document is refused.
 #[test]
