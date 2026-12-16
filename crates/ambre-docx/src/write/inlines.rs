@@ -192,7 +192,11 @@ fn write_run(xml: &mut XmlWriter, run: &Run) {
         xml.open(tag, &attrs);
     }
     xml.open("w:r", &[]);
-    run_properties(xml, &run.format);
+    run_properties(
+        xml,
+        &run.format,
+        run.style.as_ref().map(|style| style.as_str()),
+    );
     let deleted = run
         .revision
         .as_ref()
@@ -214,11 +218,16 @@ fn write_run(xml: &mut XmlWriter, run: &Run) {
     }
 }
 
-fn run_properties(xml: &mut XmlWriter, format: &RunFormat) {
-    if *format == RunFormat::default() {
+/// The `w:rPr` of a run or a style: the character style it names first, as
+/// the schema orders it, then each property the format sets.
+pub(super) fn run_properties(xml: &mut XmlWriter, format: &RunFormat, style: Option<&str>) {
+    if *format == RunFormat::default() && style.is_none() {
         return;
     }
     xml.open("w:rPr", &[]);
+    if let Some(style) = style {
+        xml.empty("w:rStyle", &[("w:val", style)]);
+    }
     if let Some(font) = &format.font {
         xml.empty(
             "w:rFonts",

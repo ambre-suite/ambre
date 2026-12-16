@@ -16,6 +16,7 @@ fn round_trip(conversion: &Conversion) -> Result<Converted, ConvertError> {
 fn a_form_written_by_the_module_reads_back_through_it() {
     let ir = ProseIr {
         blocks: vec![IrBlock::Paragraph {
+            style: None,
             tabs: Vec::new(),
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],
@@ -48,6 +49,7 @@ fn a_form_written_by_the_module_reads_back_through_it() {
 fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
     let ir = ProseIr {
         blocks: vec![IrBlock::Paragraph {
+            style: None,
             tabs: Vec::new(),
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],

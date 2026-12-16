@@ -16,8 +16,29 @@ pub(super) fn clear_color(c: Color) -> wgpu::Color {
     wgpu::Color { r, g, b, a }
 }
 
-/// Recreate `buf` if `needed_bytes` exceeds its current size.
-/// Allocates at 2x the needed size to amortize future resizes.
+/// The bytes one GPU buffer of a batch may take. A peer sizes the paths of a
+/// board, and a buffer that doubled to fit them would outgrow the wgpu row of
+/// `ambre-spec-budgets.md section 6` (`CANVAS-109`).
+pub const BUFFER_MAX_BYTES: Count<Octets> = Count::<Octets>::new(8 << 20);
+
+/// The size a buffer of `current` bytes takes to hold `needed`. That is the
+/// same size when the need fits, and twice the need up to the buffer bound
+/// otherwise. Answers `None` when the need passes the bound (`CANVAS-109`).
+pub(super) fn grown_size(current: Count<Octets>, needed: Count<Octets>) -> Option<Count<Octets>> {
+    if needed <= current {
+        return Some(current);
+    }
+    if needed > BUFFER_MAX_BYTES {
+        return None;
+    }
+    let doubled = needed.plus(needed).get().next_power_of_two();
+    Some(Count::<Octets>::new(doubled.min(BUFFER_MAX_BYTES.get())))
+}
+
+/// Recreates `buf` when `needed_bytes` exceeds its current size, at twice the
+/// need to amortize later growth. Answers whether `buf` holds the need: a need
+/// past the buffer bound leaves `buf` as it was (`CANVAS-109`).
+#[must_use]
 pub(super) fn grow_buffer_if_needed(
     device: &wgpu::Device,
     buf: &mut wgpu::Buffer,
@@ -25,16 +46,20 @@ pub(super) fn grow_buffer_if_needed(
     usage: wgpu::BufferUsages,
     name: &'static str,
     label_prefix: &str,
-) {
-    if needed_bytes.get() > buf.size() {
-        let new_size = needed_bytes.plus(needed_bytes).get().next_power_of_two();
+) -> bool {
+    let current = Count::<Octets>::new(buf.size());
+    let Some(size) = grown_size(current, needed_bytes) else {
+        return false;
+    };
+    if size > current {
         *buf = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some(&format!("{label_prefix}_{name}")),
-            size: new_size,
+            size: size.get(),
             usage,
             mapped_at_creation: false,
         });
     }
+    true
 }
 
 pub(super) fn make_blit_bg(
@@ -128,3 +153,8 @@ pub(super) fn copy_offscreen_with_offset(
         },
     );
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "gpu_tests.rs"]
+mod tests;

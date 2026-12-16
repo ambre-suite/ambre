@@ -68,7 +68,6 @@ pub(crate) enum RefusalCause {
     TabStopRefused,
     /// A named style under one of the nine built-in names, or under none
     /// (`PROSE-093`).
-    #[cfg(test)]
     BuiltInStyleName,
 }
 
@@ -101,7 +100,6 @@ impl RefusalCause {
             Self::TabStopRefused => {
                 "a tab stop outside the column or past the most a paragraph holds"
             }
-            #[cfg(test)]
             Self::BuiltInStyleName => "a named style takes a built-in name or no name",
         }
     }

@@ -13,10 +13,8 @@
 
 use super::Fields;
 use super::containers::{fields_of, root_map_read};
-#[cfg(test)]
 use super::error::{RefusalCause, WriteError};
 use super::keys::{NodeKey, Root, StyleKey};
-#[cfg(test)]
 use super::style::write_paragraph_style;
 use super::style::{BuiltInStyle, StoredMarkValues, read_paragraph_fields};
 use super::values::{read_i64, read_string};
@@ -318,9 +316,6 @@ fn read_marks(map: &LoroMap) -> StyleMarks {
 /// which are never stored (`PROSE-093`), before any key is written. The
 /// refusal of the paragraph fields of [`write_paragraph_style`], and the
 /// refusal of the CRDT engine.
-// The import of a Word file is its first caller outside the tests; until it
-// lands, a test writes the store through it.
-#[cfg(test)]
 pub(crate) fn write_named_style(
     doc: &LoroDoc,
     id: &StyleId,
@@ -353,6 +348,19 @@ pub(crate) fn write_named_style(
         for (key, value) in &style.marks {
             run.insert(key.as_str(), value.as_str())?;
         }
+    }
+    Ok(())
+}
+
+/// Remove the entry `id` of `styles`, as a take-back of the import that
+/// wrote it does (`PROSE-IO-113`). An absent entry is no error.
+///
+/// # Errors
+/// The refusal of the CRDT engine.
+pub(crate) fn remove_named_style(doc: &LoroDoc, id: &StyleId) -> Result<(), WriteError> {
+    let styles = super::containers::root_map(doc, Root::Styles);
+    if styles.get(id.as_str()).is_some() {
+        styles.delete(id.as_str())?;
     }
     Ok(())
 }

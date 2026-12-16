@@ -2,21 +2,31 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{ListKind, NumberFormat};
+use crate::model::{
+    KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat, RunFormat, WordStyle,
+    WordStyleKind,
+};
 use crate::read::state::{Exactness, ListLevel, RunProps, StyleDef};
-use crate::read::values::alignment;
+use crate::read::values::{alignment, on_off, twips};
 use crate::xml::{Element, Ns};
+use ambre_core::Flag as _;
 
 pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
     root.elements()
         .filter(|e| e.is(Ns::W, "style"))
         .filter_map(|style| {
             let id = style.w_attr("styleId")?.to_owned();
-            let name = style
+            let spelled = style
                 .child(Ns::W, "name")
                 .and_then(|n| n.w_attr("val"))
                 .unwrap_or(&id)
-                .to_ascii_lowercase();
+                .to_owned();
+            let name = spelled.to_ascii_lowercase();
+            let kind = match style.w_attr("type") {
+                None | Some("paragraph") => Some(WordStyleKind::Paragraph),
+                Some("character") => Some(WordStyleKind::Character),
+                Some(_) => None,
+            };
             let paragraph = style.child(Ns::W, "pPr");
             let structural = matches!(
                 name.as_str(),
@@ -54,6 +64,13 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .and_then(|jc| jc.w_attr("val"))
                     .and_then(alignment),
                 tabs: crate::read::tabs::read_tabs(paragraph),
+                kind,
+                linked: style
+                    .child(Ns::W, "link")
+                    .and_then(|l| l.w_attr("val"))
+                    .map(str::to_owned),
+                paragraph: paragraph_format(paragraph),
+                spelled,
                 run: style
                     .child(Ns::W, "rPr")
                     .map(RunProps::read)
@@ -62,6 +79,81 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                 name,
             };
             Some((id, def))
+        })
+        .collect()
+}
+
+/// The paragraph properties a `w:pPr` sets: each one read, or left unset.
+/// A hanging indent reads as a negative first-line indent.
+pub(super) fn paragraph_format(properties: Option<&Element>) -> ParagraphFormat {
+    let Some(properties) = properties else {
+        return ParagraphFormat::default();
+    };
+    let indent = properties.child(Ns::W, "ind");
+    let length = |name: &str, alias: &str| {
+        indent.and_then(|i| twips(i.w_attr(name).or_else(|| i.w_attr(alias))))
+    };
+    let first = indent.and_then(|i| {
+        twips(i.w_attr("firstLine")).or_else(|| twips(i.w_attr("hanging")).map(|hanging| -hanging))
+    });
+    let spacing = properties.child(Ns::W, "spacing");
+    let toggle = |name: &str| {
+        properties
+            .child(Ns::W, name)
+            .map(|e| on_off(e.w_attr("val")))
+    };
+    ParagraphFormat {
+        align: properties
+            .child(Ns::W, "jc")
+            .and_then(|jc| jc.w_attr("val"))
+            .and_then(alignment),
+        indent_left: length("left", "start"),
+        indent_right: length("right", "end"),
+        indent_first: first,
+        space_before: spacing.and_then(|s| twips(s.w_attr("before"))),
+        space_after: spacing.and_then(|s| twips(s.w_attr("after"))),
+        keep_next: toggle("keepNext").map(KeepNext::from_bool),
+        keep_lines: toggle("keepLines").map(KeepLines::from_bool),
+    }
+}
+
+/// The run and the paragraph defaults of `w:docDefaults`.
+pub(super) fn read_defaults(root: &Element) -> (RunFormat, ParagraphFormat) {
+    let defaults = root.child(Ns::W, "docDefaults");
+    let run = defaults
+        .and_then(|d| d.child(Ns::W, "rPrDefault"))
+        .and_then(|d| d.child(Ns::W, "rPr"))
+        .map(RunProps::read)
+        .unwrap_or_default()
+        .into_format();
+    let paragraph = paragraph_format(
+        defaults
+            .and_then(|d| d.child(Ns::W, "pPrDefault"))
+            .and_then(|d| d.child(Ns::W, "pPr")),
+    );
+    (run, paragraph)
+}
+
+/// The paragraph and character styles of the model: each style of a kind it
+/// holds, by `w:styleId`. A style that draws a structure, such as a link, is
+/// left out: the structure carries it.
+pub(super) fn word_styles(styles: &BTreeMap<String, StyleDef>) -> Vec<WordStyle> {
+    styles
+        .iter()
+        .filter(|(_, def)| !def.structural)
+        .filter_map(|(id, def)| {
+            Some(WordStyle {
+                id: id.clone(),
+                name: def.spelled.clone(),
+                kind: def.kind?,
+                based_on: def.based_on.clone(),
+                linked: def.linked.clone(),
+                paragraph: ParagraphFormat {
+                    align: def.paragraph.align.or(def.align),
+                    ..def.paragraph
+                },
+                run: def.run.clone().into_format(),
+            })
         })
         .collect()
 }

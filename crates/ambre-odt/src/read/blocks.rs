@@ -275,6 +275,7 @@ impl Reader {
         }
         Ok(Paragraph {
             role,
+            style: None,
             list,
             align,
             tabs,

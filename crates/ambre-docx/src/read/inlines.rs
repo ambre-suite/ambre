@@ -173,12 +173,21 @@ impl Reader {
                 .record(WordConstruct::FormatChange, Outcome::Dropped);
         }
         let format = self.run_format(properties);
+        // The character style of the run, unless it draws a structure the
+        // model holds already: a link, a note call, a comment mark.
+        let style = properties
+            .and_then(|p| p.child(Ns::W, "rStyle"))
+            .and_then(|s| s.w_attr("val"))
+            .filter(|id| self.styles.get(*id).is_none_or(|def| !def.structural))
+            .filter(|id| !self.own.contains(*id))
+            .map(|id| ambre_core::Redacted::new(id.to_owned()));
         let mut text = String::new();
         let flush = |text: &mut String, out: &mut Vec<Inline>| {
             if !text.is_empty() {
                 out.push(Inline::Run(Run {
                     text: std::mem::take(text),
                     format: format.clone(),
+                    style: style.clone(),
                     revision: state.revision.clone(),
                 }));
             }

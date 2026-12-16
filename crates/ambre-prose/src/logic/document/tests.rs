@@ -372,3 +372,24 @@ fn a_deep_tree_under_the_meta_name_reads_on_a_small_stack() {
         .expect("no stack overflow");
     assert_eq!(title, Some(loro::LoroValue::from("deep")));
 }
+
+/// `PROSE-160`, audit `W456`: a peer stores a page a little taller than its
+/// margins. The content box would hold one line or none, so the read takes
+/// the default page whole. A page whose box meets the floor reads as stored.
+#[test]
+fn a_page_whose_content_box_passes_under_the_floor_reads_the_default() {
+    let doc = LoroDoc::new();
+    seed(&doc);
+    let page = map_at(&meta(&doc), MetaKey::Page)
+        .map(Fields::<PageKey>::new)
+        .expect("seed writes the page register");
+    page.insert(PageKey::HeightMm, 41.0)
+        .expect("the register takes a double");
+    let roots = crate::logic::Roots::watch(&doc);
+    assert_eq!(read_page_format(&doc, &roots), PageFormat::default());
+    page.insert(PageKey::HeightMm, 50.0)
+        .expect("the register takes a double");
+    let format = read_page_format(&doc, &roots);
+    assert_eq!(format.height, PrintLength::<Mm>::new(50.0));
+    assert!(format.has_content_floor());
+}

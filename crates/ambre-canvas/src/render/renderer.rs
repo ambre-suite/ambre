@@ -12,7 +12,7 @@ use super::*;
 use crate::SurfaceSize;
 use ambre_core::Point;
 use ambre_core::index::Pos;
-use ambre_core::{Css, Device, Px, Scale, Size, Texel, VideoSlots, View};
+use ambre_core::{Count, Css, Device, Octets, Px, Scale, Size, Texel, VideoSlots, View};
 use ambre_draw::{Color, Line, Rect};
 use std::collections::HashMap;
 
@@ -393,10 +393,28 @@ impl QuadRenderer {
             return;
         }
         let b = self.active_batches_mut();
+        // A mesh that would take the batch past the buffer bound is dropped:
+        // the base of its indices then always fits a `u32` (`CANVAS-109`).
+        let vertex_bytes = Count::<Octets>::of(
+            std::mem::size_of_val(b.quad_vertices.as_slice()).saturating_add(
+                vertices
+                    .len()
+                    .saturating_mul(std::mem::size_of::<QuadVertex>()),
+            ),
+        );
+        let index_bytes = Count::<Octets>::of(
+            std::mem::size_of_val(b.quad_indices.as_slice())
+                .saturating_add(std::mem::size_of_val(indices)),
+        );
+        if vertex_bytes > super::gpu::BUFFER_MAX_BYTES || index_bytes > super::gpu::BUFFER_MAX_BYTES
+        {
+            return;
+        }
         let base = b.quad_vertices.len() as u32;
         b.quad_vertices
             .extend(vertices.iter().map(|&pos| QuadVertex::new(pos, color)));
-        b.quad_indices.extend(indices.iter().map(|&i| base + i));
+        b.quad_indices
+            .extend(indices.iter().map(|&i| base.saturating_add(i)));
     }
 
     // -- Glyph geometry -------------------------------------------------------

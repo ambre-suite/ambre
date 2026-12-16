@@ -217,7 +217,7 @@ pub fn read_page_format(doc: &LoroDoc, roots: &Roots) -> PageFormat {
     };
     let width = read(PageKey::WidthMm, fallback.width);
     let height = read(PageKey::HeightMm, fallback.height);
-    PageFormat {
+    let format = PageFormat {
         width: if width > PrintLength::<Mm>::ZERO {
             width
         } else {
@@ -232,6 +232,27 @@ pub fn read_page_format(doc: &LoroDoc, roots: &Roots) -> PageFormat {
         margin_bottom: read(PageKey::MarginBottomMm, fallback.margin_bottom),
         margin_left: read(PageKey::MarginLeftMm, fallback.margin_left),
         margin_right: read(PageKey::MarginRightMm, fallback.margin_right),
+    };
+    // A box under the floor would hold a line or none per page. A block of
+    // L lines then costs L squared to place (`PROSE-160`, audit `W456`).
+    if format.has_content_floor() {
+        format
+    } else {
+        fallback
+    }
+}
+
+/// The least width and height of the content box a page leaves inside its
+/// margins (`PROSE-160`, `ambre-spec-budgets.md section 6`).
+pub(crate) const CONTENT_MIN: PrintLength<Mm> = PrintLength::<Mm>::new(10.0);
+
+impl PageFormat {
+    /// Whether the margins leave a content box at least the floor wide and
+    /// the floor tall.
+    #[must_use]
+    pub(crate) fn has_content_floor(&self) -> bool {
+        self.margin_left + self.margin_right + CONTENT_MIN <= self.width
+            && self.margin_top + self.margin_bottom + CONTENT_MIN <= self.height
     }
 }
 
@@ -305,6 +326,26 @@ pub(crate) fn write_default_font(
     Ok(())
 }
 
+/// Write the body size of the document, as the import of a file that
+/// replaces the empty document does (`PROSE-IO-140`).
+///
+/// # Errors
+/// [`RefusalCause::DefaultsRefused`] when the document holds no defaults
+/// register, or the engine's own error when it refuses the write.
+pub(crate) fn write_default_size(doc: &LoroDoc, size: FontSize) -> Result<(), WriteError> {
+    let defaults = map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .ok_or(WriteError::Refused(RefusalCause::DefaultsRefused))?;
+    defaults.insert(
+        DefaultsKey::FontSizePt,
+        f64::from(
+            size.at_most(crate::logic::document::mark::FONT_SIZE_MAX)
+                .points(),
+        ),
+    )?;
+    Ok(())
+}
+
 /// Write the heading font of the document (`PROSE-UI-266`). `None` deletes
 /// the key, so the headings follow the body font again.
 ///
@@ -329,9 +370,10 @@ pub(crate) fn write_heading_font(
 /// dimensions, and the four margins (`PROSE-144`).
 ///
 /// # Errors
-/// `false` when a length is not finite, a dimension is not positive, a margin
-/// is negative, or the margins leave no content box. The register is then
-/// left as it was: every check runs before the first write.
+/// `false` when a length is not finite or negative, or a dimension is not
+/// positive. `false` too when the margins leave a box under the floor
+/// (`PROSE-160`). The register is then left as it was: every check runs
+/// before the first write.
 pub(crate) fn write_whole_page_format(doc: &LoroDoc, format: PageFormat) -> bool {
     let lengths = [
         format.width,
@@ -347,9 +389,7 @@ pub(crate) fn write_whole_page_format(doc: &LoroDoc, format: PageFormat) -> bool
     {
         return false;
     }
-    if format.margin_left + format.margin_right >= format.width
-        || format.margin_top + format.margin_bottom >= format.height
-    {
+    if !format.has_content_floor() {
         return false;
     }
     let orientation = if format.width > format.height {
