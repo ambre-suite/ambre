@@ -2905,6 +2905,61 @@ pub(super) mod handler_tests {
         );
     }
 
+    /// `SRV-411`, audit `W616`: a rotation makes the rotator the wrapper of
+    /// each row, and leaves the inviter of record. A reclaim of the address
+    /// of an invited account then tells the member who invited it.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_reclaim_after_a_rotation_tells_the_member_who_invited(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let squatter_email = "victim@example.com";
+        let _squatter = setup_named(&app, squatter_email, 5).await;
+        let _rotator = setup_named(&app, "rotator@example.com", 6).await;
+        invite(&app, &owner, &doc_id, squatter_email, "editor").await;
+        let owner_id = Id::<User>::parse_str(&doc_user_id(&state, "user@ambre.app").await).unwrap();
+        let squatter_id =
+            Id::<User>::parse_str(&doc_user_id(&state, squatter_email).await).unwrap();
+        let rotator_id =
+            Id::<User>::parse_str(&doc_user_id(&state, "rotator@example.com").await).unwrap();
+        let document = Id::<Document>::parse_str(&doc_id).unwrap();
+        // The statement a rotation runs for each row (`db::key_rotation`):
+        // the rotator becomes the wrapper of record.
+        sqlx::query(
+            "UPDATE document_members SET doc_key_enc = $3, invited_by = $4 \
+             WHERE document_id = $1 AND user_id = $2",
+        )
+        .bind(crate::db::id_to_uuid(document))
+        .bind(crate::db::id_to_uuid(squatter_id))
+        .bind(vec![1u8; 73])
+        .bind(crate::db::id_to_uuid(rotator_id))
+        .execute(&state.db)
+        .await
+        .unwrap();
+
+        let signed_in = crate::db::sign_in_from_oidc(
+            &state.db,
+            ambre_core::OidcProvider::Google,
+            &crate::oidc::provider_issuer(ambre_core::OidcProvider::Google, None).unwrap(),
+            &openidconnect::SubjectIdentifier::new("sub-victim".to_owned()),
+            &ambre_core::Email::from(squatter_email),
+            &ambre_core::Validated::<ambre_core::DisplayName>::parse("Victim").unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            signed_in.reclaims,
+            [crate::db::ReclaimNotice {
+                document,
+                inviter: owner_id,
+                member: squatter_id,
+            }],
+            "the inviter of record, never the rotator"
+        );
+    }
+
     /// `SRV-295`, audit `W67`: a provider sign-in that reclaims an address
     /// names each inviter of the account that held it, per document. The
     /// inviter hears it on its own topic, and the member it names is the one
@@ -4565,6 +4620,49 @@ pub(super) mod handler_tests {
         );
         let sealed = put(crate::s3::SEALED_CONTENT_TYPE).await.unwrap();
         assert!(sealed.status().is_success(), "upload: {}", sealed.status());
+    }
+
+    /// `SRV-414`, audit `W608`: one snapshot id is signed for one digest. A
+    /// second link of the id for other bytes is refused, and a link for the
+    /// same bytes is signed again.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state);
+        let owner = setup_and_get_auth(&app).await;
+        let doc = create_test_doc(&app, &owner).await;
+        let id = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/snapshot/upload-id"),
+            serde_json::json!({ "size_bytes": 64 }),
+        )
+        .await;
+        let minted = id["snapshot_id"].as_str().unwrap().to_owned();
+        let link = |digest: [u8; 32]| {
+            json_request(
+                "POST",
+                &format!("/api/documents/{doc}/snapshot/upload-url"),
+                &owner,
+                &serde_json::json!({
+                    "size_bytes": 64,
+                    "snapshot_id": minted,
+                    "sha256": hex::encode(digest),
+                }),
+            )
+        };
+        assert_eq!(status_and_code(&app, link([1; 32])).await.0, StatusCode::OK);
+        assert_eq!(
+            status_and_code(&app, link([2; 32])).await.0,
+            StatusCode::CONFLICT,
+            "other bytes under the same id"
+        );
+        assert_eq!(
+            status_and_code(&app, link([1; 32])).await.0,
+            StatusCode::OK,
+            "the same bytes again"
+        );
     }
 
     // `SRV-313`, audit `P40`: a snapshot link signs the SHA-256 digest of its

@@ -149,6 +149,16 @@ pub(super) struct RefreshRequest {
 /// The browser's `fetch`, the transport of the running worker.
 pub(crate) struct Fetch;
 
+/// The host of the page the worker serves, port included: the host the relay
+/// answers on (`worker.rs`). Empty outside a worker.
+fn page_host() -> String {
+    use wasm_bindgen::JsCast;
+    js_sys::global()
+        .dyn_into::<web_sys::WorkerGlobalScope>()
+        .map(|scope| scope.location().host())
+        .unwrap_or_default()
+}
+
 impl Transport for Fetch {
     async fn send(&self, request: &Outgoing) -> Result<Incoming, TransportError> {
         // A new signal per request, because a timeout signal starts counting
@@ -162,6 +172,18 @@ impl Transport for Fetch {
             .open(gloo_net::http::RequestBuilder::new)
             .method(request.method.gloo())
             .abort_signal(Some(&signal));
+        if let Target::Object(link) = &request.url {
+            // A link names `https` and a public host, or the host of the page
+            // (`SYNC-360`, audit `W629`). The store answers with no redirect,
+            // and the request carries no cookie and no referrer.
+            let page = page_host();
+            link.present_link(|text| super::object_link::vet_object_link(text, &page))
+                .map_err(|refusal| TransportError::Fetch(refusal.to_string()))?;
+            builder = builder
+                .redirect(web_sys::RequestRedirect::Error)
+                .credentials(web_sys::RequestCredentials::Omit)
+                .referrer_policy(web_sys::ReferrerPolicy::NoReferrer);
+        }
         if let Some(token) = &request.bearer {
             // The value is wiped once the request holds its copy.
             builder = token.present_bearer(|value| builder.header("Authorization", value));

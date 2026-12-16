@@ -587,6 +587,21 @@ fn sent(
         .collect()
 }
 
+/// `SYNC-362`, audit `W630`: a replay stop for a document neither open nor
+/// watched keeps no state and arms no timer.
+#[test]
+fn a_replay_stop_for_an_unknown_document_keeps_nothing() {
+    let (mut state, _rx, _wire, id) = with_relay_document();
+    let stranger = Id::<Document>::mint();
+    state.handle_sync_event(stopped(stranger));
+    assert!(!state.replay_stops.contains_key(&stranger));
+    state.handle_sync_event(stopped(id));
+    assert!(
+        state.replay_stops.contains_key(&id),
+        "control: an open one counts"
+    );
+}
+
 /// `SYNC-188`: the relay answers nothing to a second replay ask of one
 /// document inside its throttle window. So a second ask is held, and
 /// leaves once the window passed, with the lowest cursor held. A timer

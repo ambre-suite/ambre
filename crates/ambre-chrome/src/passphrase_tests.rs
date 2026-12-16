@@ -28,8 +28,8 @@ fn sealing_needs_the_two_fields_to_agree() {
 
 #[test]
 fn opening_asks_once_and_ignores_the_second_field() {
-    // Opening renders no confirmation field, so its signal keeps whatever
-    // the last seal left in it. The rule must not read it.
+    // Opening renders no confirmation field, so the rule must not read a
+    // second text, whatever a caller hands it.
     assert_eq!(vetted("correct horse", "", PassphraseIntent::Open), Ok(()));
     assert_eq!(
         vetted("correct horse", "stale", PassphraseIntent::Open),

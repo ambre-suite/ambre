@@ -38,6 +38,7 @@ the put are the Sync worker's.
 | `SYNC-053` | `FRAME` | An upload MUST NOT tell the relay anything about a blob beyond its size. | `ZK-007`; this spec section 3 | `ambre_sync::http::tests::an_upload_names_only_the_address_and_the_size` -- both requests serialize to the keyed address and the sealed size, and to no other field | none | verified |
 | `SYNC-076` | `FAIL` | An upload that fails at any step MUST be reported, and MUST confirm nothing to the relay. | this spec section 2, row 3 | `ambre_sync::media::tests::a_failed_upload_step_confirms_nothing` -- a failing link, put or confirmation each reaches the application as an error for the request, with no address answered, and no failure before the confirmation reaches it; `ambre_sync::media::tests::an_upload_of_a_held_address_confirms_without_a_put` -- a link refused for want of access confirms nothing | none | verified |
 | `SYNC-228` | `POST` | Given a link refused because the document already holds the address, an upload MUST confirm its claim without a put. | this spec section 3, the upload steps; `ambre-spec-object-store.md`, `SRV-271` | `ambre_sync::media::tests::an_upload_of_a_held_address_confirms_without_a_put` -- a conflict on the link skips the put, confirms and answers with the address, while a refusal for want of access confirms nothing | none | verified |
+| `SYNC-365` | `FAIL` | Given a link refused because the document holds the address, the client MUST NOT confirm the upload unless the blob held there opens under that address. | this spec section 3; `SYNC-228`, `SYNC-052`; `audits/security-preaudit-workspace-2026-11-30-relay.md`, finding `W632` | `ambre_sync::media::tests::an_upload_of_a_held_address_confirms_without_a_put` -- a held blob that opens confirms after its download, and junk at the address confirms nothing | none | verified |
 | `SYNC-145` | `POST` | An upload for a document the relay does not hold yet MUST wait for its creation. | this spec section 3, the upload steps | `ambre_sync::media::tests::an_upload_waits_for_its_document_on_the_relay` -- an upload on a local-only document answers nothing, then answers with the address once the document is created | none | verified |
 | `SYNC-146` | `FAIL` | An upload that waits for a creation that fails MUST be reported. | this spec section 3, the upload steps | `ambre_sync::media::tests::an_upload_waits_for_its_document_on_the_relay` -- an upload on a local-only document answers nothing, then answers with an error once its creation fails | none | verified |
 
@@ -71,7 +72,7 @@ to erase it (`ambre-spec-object-store.md`, `SRV-139`).
 * **Boundary.** this is the one path on which a whole file leaves the client. The bytes are sealed
   (`SYNC-049`). Beside them travel the size and an address keyed by the document key, which the
   relay cannot compute from a file it holds (`SYNC-050`, `SYNC-053`).
-* **Verification.** 20 `verified`. The address, the two requests and each leg through a fake
+* **Verification.** 21 `verified`. The address, the two requests and each leg through a fake
   transport are held on the host. The database tier round-trips a blob through a real store
   (`SYNC-139`). The browser tier carries a picture from one user's board to another's screen
   (`SYNC-140`).

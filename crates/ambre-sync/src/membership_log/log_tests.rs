@@ -218,6 +218,54 @@ fn a_confirmer_the_author_bound_does_not_count_for_that_author() {
     assert!(granted.admits(&bob.public(), &mallory.public()));
 }
 
+/// `AUTHOR-041`, audit `W607`: Mallory, an editor, invites a second account
+/// M2, which invites a third, M3. No pair along that chain counts for the
+/// other, in either direction. Bob, whom the owner invited, counts for each.
+#[test]
+fn no_pair_along_a_chain_of_bindings_confirms_for_the_other() {
+    let (alice, bob, mallory, m2, m3) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+        Person::new(5),
+    );
+    let mut entries = created(&alice, &bob);
+    append(
+        &mut entries,
+        &alice,
+        &mallory,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(
+        &mut entries,
+        &mallory,
+        &m2,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(&mut entries, &m2, &m3, MembershipAct::Invite, Role::Editor);
+    let granted = Confirmers::of(&walk(&entries));
+    for (confirmer, author) in [
+        (&mallory, &m2),
+        (&mallory, &m3),
+        (&m2, &m3),
+        (&m2, &mallory),
+        (&m3, &mallory),
+        (&m3, &m2),
+    ] {
+        assert!(
+            !granted.admits(&confirmer.public(), &author.public()),
+            "a chain of bindings joins the pair"
+        );
+    }
+    for author in [&mallory, &m2, &m3] {
+        assert!(granted.admits(&bob.public(), &author.public()));
+    }
+    assert!(granted.admits(&m3.public(), &bob.public()));
+}
+
 /// `AUTHOR-036`, the owner's ruling of 2026-11-19: Alice, the owner,
 /// invited Bob, and Bob's key confirms a snapshot Alice authored. An
 /// owner demoted to editor loses the exemption.

@@ -92,18 +92,26 @@ impl SyncState {
             // The new key passes the checks of an open before it becomes
             // current (`SYNC-200`, `SYNC-201`, `SYNC-202`).
             let own = crate::sharing::own_exchange_key(&ek);
-            // A document no longer open checks nothing, as before.
-            let checked = roots.is_some();
+            // A document not open at the ask checks nothing. Its key may
+            // rekey a light subscription alone, never an open, which the
+            // event says (`SYNC-355`, audit `W600`).
+            let Some(roots) = roots else {
+                let _ = tx.send(SyncEvent::UncheckedKeyRotated {
+                    document_id,
+                    new_doc_key,
+                });
+                return;
+            };
             let vouch = crate::key_vouch::KeyVouch::of(
                 &log,
                 &rule,
                 &own,
                 &resp.members,
-                &roots.unwrap_or_default(),
+                &roots,
                 resp.rotation_owed,
             )
             .knowing(departed);
-            if checked && let Err(refusal) = vouch.check(log_document, &new_doc_key, &links) {
+            if let Err(refusal) = vouch.check(log_document, &new_doc_key, &links) {
                 crate::log::error!("Sync: KeyRotationRequired key refused: {refusal:?}");
                 // A payment the relay answered settled stays owed: the next
                 // edit tries again, and none seals meanwhile (`SYNC-223`).

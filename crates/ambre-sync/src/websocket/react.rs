@@ -1070,6 +1070,22 @@ impl SyncState {
                 // loss here; a revoked user is told via `DocumentRevoked`.
                 self.install_key(document_id, new_doc_key, links, departed);
             }
+            SyncEvent::UncheckedKeyRotated {
+                document_id,
+                new_doc_key,
+            } => {
+                // A document opened while the fetch ran takes no unchecked
+                // key. It asks again, and that fetch checks (`SYNC-355`,
+                // audit `W600`).
+                if self.documents.contains_key(&document_id) {
+                    crate::log::warning!(
+                        "[Sync] doc={document_id}: a rotated key fetched before the open was not checked; fetching it again"
+                    );
+                    self.fetch_rotated_key(document_id);
+                } else {
+                    self.rekey_light(document_id, new_doc_key);
+                }
+            }
             SyncEvent::MediaUploaded {
                 id,
                 document_id,

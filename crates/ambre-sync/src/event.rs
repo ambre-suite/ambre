@@ -539,6 +539,13 @@ pub(super) enum SyncEvent {
         /// The latest departure the key was checked against (`SYNC-223`).
         departed: Option<Seq<ambre_protocol::LogPlaces>>,
     },
+    /// A rotated key fetched for a document that was not open, so no check
+    /// of an open ran on it (audit `W600`). It rekeys a light subscription
+    /// alone; a document opened since fetches the key again (`SYNC-355`).
+    UncheckedKeyRotated {
+        document_id: Id<Document>,
+        new_doc_key: DocumentKey,
+    },
     /// This user's departure landed: the relay removed their own share
     /// (`SYNC-127`). The document closes locally.
     DocumentLeft {

@@ -1172,6 +1172,64 @@ fn a_fingerprint_covers_the_signing_key_beside_the_exchange_key() {
     assert_ne!(genuine, hash::fingerprint(&identity([0x22; 32], exchange)));
 }
 
+/// The two post-quantum keys `xwing` and `mldsa` fill, each with its byte.
+fn post_quantum(xwing: u8, mldsa: u8) -> hash::PostQuantumKeys {
+    hash::PostQuantumKeys {
+        xwing: FixedBytes::from_array([xwing; 1216]),
+        mldsa: FixedBytes::from_array([mldsa; 1952]),
+    }
+}
+
+/// `CHROME-619`: Python's `hashlib.blake2b` and `base64.b32encode` spell the
+/// fingerprint of version 3 of the all-zero keys. Each of the four keys
+/// changes it.
+#[test]
+fn the_fingerprint_of_version_3_covers_the_four_keys() {
+    let zero = identity([0u8; 32], [0u8; 32]);
+    let base = hash::fingerprint_v3(&zero, &post_quantum(0, 0));
+    assert_eq!(base.as_str(), "U3FL AKR7 AA3A XDAW B7A3 XTUX NLLV BRIM");
+    assert_ne!(
+        base,
+        hash::fingerprint(&zero),
+        "version 2 is another string"
+    );
+    for (keys, pq) in [
+        (identity([1u8; 32], [0u8; 32]), post_quantum(0, 0)),
+        (identity([0u8; 32], [1u8; 32]), post_quantum(0, 0)),
+        (zero, post_quantum(1, 0)),
+        (zero, post_quantum(0, 1)),
+    ] {
+        assert_ne!(base, hash::fingerprint_v3(&keys, &pq));
+    }
+}
+
+/// `SYNC-358`: the inviter pin of version 2 of the all-zero keys is the digest
+/// Python's `hashlib.blake2b` computes, and each of the four keys changes it.
+#[test]
+fn the_inviter_pin_of_version_2_covers_the_four_keys() {
+    const PIN: [u8; 32] = [
+        0xed, 0x70, 0xdc, 0x2e, 0x5e, 0x93, 0xdd, 0x9e, 0xe1, 0xda, 0xc5, 0xb9, 0x0a, 0x73, 0xb9,
+        0x1f, 0xb3, 0xf9, 0x00, 0x3e, 0xfd, 0x97, 0x3b, 0xc9, 0x0d, 0x9e, 0x0a, 0xcc, 0x03, 0xd6,
+        0x80, 0x3d,
+    ];
+    let zero = identity([0u8; 32], [0u8; 32]);
+    let base = hash::inviter_pin_v2(&zero, &post_quantum(0, 0));
+    assert_eq!(base.as_array(), &PIN);
+    assert_ne!(
+        base,
+        hash::inviter_pin(&zero.signing),
+        "version 1 is another pin"
+    );
+    for (keys, pq) in [
+        (identity([1u8; 32], [0u8; 32]), post_quantum(0, 0)),
+        (identity([0u8; 32], [1u8; 32]), post_quantum(0, 0)),
+        (zero, post_quantum(1, 0)),
+        (zero, post_quantum(0, 1)),
+    ] {
+        assert_ne!(base, hash::inviter_pin_v2(&keys, &pq));
+    }
+}
+
 // -- Passphrase-sealed file --------------------------------------------------
 
 #[test]

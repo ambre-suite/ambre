@@ -113,7 +113,7 @@ x25519-dalek = { version = "3.0", features = ["static_secrets"] }
 x-wing = { version = "0.1", default-features = false, features = ["zeroize"] }
 ml-dsa = { version = "0.1", default-features = false, features = ["zeroize"] }
 blake2 = { version = "0.10" }
-argon2 = { version = "0.5" }
+argon2 = { version = "0.5", features = ["zeroize"] }
 hkdf = { version = "0.12" }
 hmac = { version = "0.12" }
 sha2 = { version = "0.10" }

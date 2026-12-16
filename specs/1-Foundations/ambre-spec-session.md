@@ -71,6 +71,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-407` | `FAIL` | Given a callback whose sign-in state another provider opened, or that another callback took first, the relay MUST refuse the sign-in before any exchange. | this spec section 3; `SRV-022` | `ambre_server::redis_ops::redis_integration_tests::a_sign_in_state_holds_one_provider_and_one_take` -- database tier: a state opened with one provider is refused to the other, and of two takes at once one alone passes | none | verified |
 | `SRV-408` | `FAIL` | Given a provider that returns no address, a blank one or one it has not verified, the relay MUST refuse the sign-in. | this spec section 3; `SRV-340`; `SRV-029` | `ambre_server::routes::auth::tests::a_sign_in_takes_a_proven_address_alone` -- no address, a blank one, one with no claim of proof and one the provider denies are each refused, and a proven one is kept | none | verified |
 | `SRV-295` | `POST` | A reclaim of an address MUST tell each member who invited the account that held it. | this spec section 3; `SRV-029` | `ambre_server::routes::tests::handler_tests::a_reclaim_tells_each_inviter_of_the_account_that_held_the_address` -- database tier: the sign-in that reclaims names the one inviter per document, the inviter's topic hears `AddressReclaimed` for that document and member, and a second sign-in owes no notice | none | verified |
+| `SRV-411` | `POST` | A rotation MUST leave the member who invited each row, so a reclaim of an address MUST tell that member. | this spec section 3; `SRV-295`; `audits/security-preaudit-workspace-2026-11-30-relay.md`, finding `W616` | `ambre_server::routes::tests::handler_tests::a_reclaim_after_a_rotation_tells_the_member_who_invited` -- database tier: after the rotator became the wrapper of the row, the reclaim names the owner who invited the account | none | verified |
 | `SRV-321` | `POST` | The account answer MUST say whether a provider sign-in reclaimed the address of the account. | this spec section 3; `SRV-029`; `ambre-spec-launcher.md`, `CHROME-146` | `ambre_server::routes::tests::handler_tests::the_account_answer_names_a_reclaim_of_its_address` -- database tier: the account answer reads no reclaim, then a reclaim once a provider sign-in took the address, and the account of the inviter reads none; `ambre_server::db::users::tests::oidc_login_reclaims_email_from_unverified_squatter` -- database tier: the stand-in a reclaim writes reads as a reclaim, and neither live address does | none | verified |
 
 ### 1.4 A session ends
@@ -107,7 +108,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 58 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 59 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---

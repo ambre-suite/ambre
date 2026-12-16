@@ -48,7 +48,46 @@ pub fn fingerprint(keys: &IdentityKeys) -> ambre_core::Opaque<ambre_core::KeyFin
     hasher.update(FINGERPRINT_DOMAIN);
     hasher.update(keys.exchange.as_array());
     hasher.update(keys.signing.as_array());
-    let digest: [u8; FINGERPRINT_LEN] = prefix(&hasher.finalize());
+    spell_fingerprint(&prefix(&hasher.finalize()))
+}
+
+/// Domain-separation tag for the fingerprint of version 3, which covers the
+/// two post-quantum keys beside the classical pair (`CHROME-619`). Version 2
+/// already names the fingerprint of the classical pair (audit `R-05`).
+const FINGERPRINT_V3_DOMAIN: &[u8] = b"ambre-fingerprint-v3";
+
+/// The two post-quantum public keys of an account (`ZK-065`). A struct, so a
+/// call cannot swap them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PostQuantumKeys {
+    /// The X-Wing key a wrap of version 2 encapsulates to.
+    pub xwing: FixedBytes<ambre_core::XWingPublicKey>,
+    /// The ML-DSA-65 key that verifies a trust anchor.
+    pub mldsa: FixedBytes<ambre_core::MlDsaPublicKey>,
+}
+
+/// The fingerprint of version 3: `BLAKE2b-512(domain || exchange || signing
+/// || xwing || mldsa)`, read as [`fingerprint`] reads its digest (`CHROME-619`).
+/// A relay that serves another key of any of the four changes the string the
+/// user compares. Each key has a fixed width, so no two sets share an input.
+pub fn fingerprint_v3(
+    keys: &IdentityKeys,
+    post_quantum: &PostQuantumKeys,
+) -> ambre_core::Opaque<ambre_core::KeyFingerprints> {
+    let mut hasher = Blake2b512::new();
+    hasher.update(FINGERPRINT_V3_DOMAIN);
+    hasher.update(keys.exchange.as_array());
+    hasher.update(keys.signing.as_array());
+    hasher.update(post_quantum.xwing.as_slice());
+    hasher.update(post_quantum.mldsa.as_slice());
+    spell_fingerprint(&prefix(&hasher.finalize()))
+}
+
+/// The readable form of a fingerprint digest: base32 (RFC 4648, no padding)
+/// in eight groups of four characters.
+fn spell_fingerprint(
+    digest: &[u8; FINGERPRINT_LEN],
+) -> ambre_core::Opaque<ambre_core::KeyFingerprints> {
     // Each 5-byte block gives 8 base32 characters, so the 20 bytes give 4
     // blocks, and each block is two groups of 4. A hand-written encoder links
     // a few hundred bytes, where the generic one of `data-encoding` linked
@@ -144,6 +183,27 @@ pub fn inviter_pin(
     let mut hasher = Blake2b512::new();
     hasher.update(INVITER_PIN_DOMAIN);
     hasher.update(signing_key.as_array());
+    FixedBytes::from_array(prefix(&hasher.finalize()))
+}
+
+/// Domain-separation tag for the pin of version 2, which covers every public
+/// key of the inviter (`SYNC-358`, audit `R-05`).
+const INVITER_PIN_V2_DOMAIN: &[u8] = b"ambre-inviter-pin-v2";
+
+/// The pin of version 2 of an inviter: `BLAKE2b(domain || exchange ||
+/// signing || xwing || mldsa)`, truncated to 32 bytes (`SYNC-358`). It covers
+/// the keys of the fingerprint of version 3. A pin over the signing key alone
+/// stands for an account a quantum computer can forge.
+pub fn inviter_pin_v2(
+    keys: &IdentityKeys,
+    post_quantum: &PostQuantumKeys,
+) -> FixedBytes<ambre_core::InviterPin> {
+    let mut hasher = Blake2b512::new();
+    hasher.update(INVITER_PIN_V2_DOMAIN);
+    hasher.update(keys.exchange.as_array());
+    hasher.update(keys.signing.as_array());
+    hasher.update(post_quantum.xwing.as_slice());
+    hasher.update(post_quantum.mldsa.as_slice());
     FixedBytes::from_array(prefix(&hasher.finalize()))
 }
 
