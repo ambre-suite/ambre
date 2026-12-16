@@ -31,6 +31,13 @@ ambre-toile = { path = "../crates/ambre-toile" }
 ambre-convert = { path = "../crates/ambre-convert", features = ["tables", "markup", "images", "office"] }
 ambre-crypto = { path = "../crates/ambre-crypto" }
 ambre-sync = { path = "../crates/ambre-sync", features = ["fuzz"] }
+# The office codecs, each fed a valid archive whose one XML part is fuzzed.
+ambre-docx = { path = "../crates/ambre-docx" }
+ambre-xlsx = { path = "../crates/ambre-xlsx" }
+ambre-odt = { path = "../crates/ambre-odt" }
+ambre-pptx = { path = "../crates/ambre-pptx", features = ["codec"] }
+# The archive the office targets rebuild: the version the workspace pins.
+zip = { version = "9.5", default-features = false, features = ["deflate-flate2"] }
 
 [[bin]]
 name = "wire_decode"
@@ -84,6 +91,34 @@ bench = false
 [[bin]]
 name = "prose_import"
 path = "fuzz_targets/prose_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "word"
+path = "fuzz_targets/word.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "excel"
+path = "fuzz_targets/excel.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "opendocument"
+path = "fuzz_targets/opendocument.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "powerpoint"
+path = "fuzz_targets/powerpoint.rs"
 test = false
 doc = false
 bench = false
