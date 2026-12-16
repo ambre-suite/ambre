@@ -44,6 +44,12 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-037` | `POST` | A listed channel MUST carry its name, its topic, its category, its position and its key. | this spec section 3 | `ambre_murmure::logic::space_tests::a_listed_channel_carries_its_name_topic_category_position_and_key`; `ambre_murmure::logic::space_tests::an_unset_topic_and_category_are_absent_keys`; `ambre_logic::spaces::tests::a_public_channel_is_listed_with_its_sealed_key_once_the_relay_holds_it` | none | verified |
 | `MURMURE-038` | `FRAME` | Listing a channel MUST NOT change the membership of any channel. | this spec section 3 | `ambre_murmure::logic::space_tests::listing_a_channel_writes_the_space_document_alone`; `ambre_server::routes::channels::tests::an_editor_of_the_space_registers_a_public_channel` -- database tier, no member row moves | none | verified |
 
+### 1.3a Receive a delta of a space
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-873` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
+
 ### 1.4 Join a public channel alone
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
@@ -119,7 +125,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 52 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 53 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -146,6 +152,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **Who writes the catalogue.** A space admin is an owner or an editor of the space document. A
 member with the viewer role reads it, and the relay refuses a write from them (`SRV-008`).
+
+**What a delta of a space may write.** A client checks a copy of the space first. The `header`
+and the version register are the creating delta's alone, and any other root is refused
+(`MURMURE-873`).
 
 **An entry can outlive its channel.** The owner's client unlists a deleted channel only once the
 relay answers (`MURMURE-247`). A closed tab loses that write, and so does an owner who is a viewer

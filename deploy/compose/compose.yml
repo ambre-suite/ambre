@@ -1,4 +1,6 @@
-# The self-hosted stack: Ambre on one server (`deploy/README.md`, `SRV-310`).
+# The self-hosted stack: Ambre on one server, for tests and demonstrations
+# alone. It keeps one copy of each object and ships no backup (`deploy/README.md`,
+# `SRV-310`).
 #
 #   ./setup.sh ambre.example.org 203.0.113.7 admin@example.org
 #   docker compose up -d --build

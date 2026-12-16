@@ -68,6 +68,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-027` | `POST` | An export MUST bound its range by the cells the sheet holds, never by the materialized row and column lists. | this spec section 3; section 5 | `ambre_trame::logic::tests::group6::csv_export_trims_empty_trailing_columns`; `::csv_import_then_export_drops_trailing_empties` | none | verified |
 | `TRAME-IO-026` | `FRAME` | A CSV export MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group12::a_csv_export_writes_nothing` | none | verified |
 | `TRAME-IO-041` | `FAIL` | An export with nothing to write MUST say so, and MUST NOT answer with silence. | this spec section 3; section 6 | `ambre_trame::logic::tests::group7::export_with_nothing_to_write_says_so` | none | verified |
+| `TRAME-IO-105` | `POST` | A CSV export MUST write a field a desktop spreadsheet would read as a formula behind a leading apostrophe. | this spec section 3 | `ambre_trame::logic::interop::tests::a_field_that_opens_a_formula_takes_an_apostrophe` -- each opening on `=`, `@`, a tab, a carriage return or a sign before a call takes it, and a signed number as a format writes it does not; `ambre_trame::logic::tests::group6::a_csv_export_writes_no_field_a_desktop_spreadsheet_runs` -- through the export of a sheet | none | verified |
 
 ### 1.4 Save the document as a file
 
@@ -108,6 +109,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-082` | `POST` | On export, the default sheet of a new workbook MUST stay out of the file when it holds nothing a user put there and another sheet exists. | this spec section 3; `TRAME-IO-080` | `ambre_trame::logic::xlsx_tests::an_untouched_default_sheet_stays_out_of_the_export` -- beside an imported sheet it stays out, and it leaves when it holds a cell or stands alone | none | verified |
 | `TRAME-IO-047` | `FRAME` | An Excel export MUST NOT change the document it reads, exactly as the CSV export MUST NOT (`TRAME-IO-026`). | this spec section 3 | `ambre_trame::logic::xlsx_tests::an_export_leaves_the_document_as_it_was` -- no operation and no delta | none | verified |
 | `TRAME-IO-089` | `POST` | An Excel or OpenDocument export MUST write the frozen pane of each sheet that freezes one. | this spec section 3 | `ambre_trame::logic::xlsx_tests::a_frozen_pane_imports_frozen_and_leaves_frozen`; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` | none | verified |
+| `TRAME-IO-106` | `POST` | An XLSX export MUST write a kept formula that reaches past the workbook as the text the cell shows. | this spec section 3; `TRAME-IO-011` | `ambre_trame::logic::xlsx_export::tests::a_formula_that_reaches_past_the_workbook_is_named` -- a fetch, a server, a library call, a dynamic data exchange and a link to another workbook reach out, and a string, a table column and a plain call do not; `ambre_trame::logic::xlsx::tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- through an import and an export | none | verified |
 
 ### 1.8 Read a workbook with the xlsx codec
 
@@ -144,7 +146,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 76 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 78 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the

@@ -47,27 +47,48 @@ impl ToileState {
     }
 
     /// The PNG bytes stored as one media address's thumbnail, if the document
-    /// carries one (`toile-media`). Handed to the SVG export, which writes them
-    /// inline (`TOILE-IO-087`).
+    /// carries one (`toile-media`). The entry of that address alone is read.
+    /// A read of the whole media map per picture made an export quadratic in
+    /// its pictures (audit `W469`).
     fn thumbnail_png(
         &self,
         hash: &ambre_core::Validated<ambre_core::ContentHash>,
     ) -> Option<ambre_core::Payload<ambre_core::ThumbnailPng>> {
-        let loro::LoroValue::Map(entries) = self.doc.get_map(Root::Media.as_str()).get_deep_value()
+        let loro::ValueOrContainer::Container(loro::Container::Map(entry)) =
+            self.doc.get_map(Root::Media.as_str()).get(hash.as_str())?
         else {
             return None;
         };
-        let loro::LoroValue::Map(fields) = entries.get(hash.as_str())? else {
+        let loro::LoroValue::Map(fields) = entry.get_value() else {
             return None;
         };
         let loro::LoroValue::Binary(thumb) =
-            FieldValues::<MediaKey>::new(fields).get(MediaKey::Thumb)?
+            FieldValues::<MediaKey>::new(&fields).get(MediaKey::Thumb)?
         else {
             return None;
         };
         Some(ambre_core::Payload::<ambre_core::ThumbnailPng>::new(
             thumb.to_vec(),
         ))
+    }
+
+    /// The thumbnail an export writes for one media address: the pixels the
+    /// board decoded, encoded again (`TOILE-IO-205`, audit `W469`). A peer
+    /// writes the stored bytes, and the board shows a placeholder for bytes
+    /// that do not decode. So bytes the board never showed never leave in a
+    /// file, and no trailing byte rides along.
+    fn export_thumbnail(
+        &self,
+        hash: &ambre_core::Validated<ambre_core::ContentHash>,
+    ) -> Option<ambre_core::Payload<ambre_core::ThumbnailPng>> {
+        let decoded = self.decoded_thumbnail(hash)?;
+        let pixels = ambre_convert::images::Pixels {
+            size: ambre_core::Size::new(decoded.size.width, decoded.size.height),
+            rgba: decoded.pixels,
+        };
+        crate::logic::interop::png_of(&pixels)
+            .ok()
+            .map(ambre_core::Payload::into_role)
     }
 
     /// Serialize the board to an SVG document (`TOILE-IO-021`). Emits one
@@ -187,13 +208,14 @@ impl ToileState {
                 _ => None,
             },
             // The plaintext thumbnail, re-encoded as the PNG the export writes
-            // inline (`TOILE-IO-087`).
+            // inline (`TOILE-IO-087`): the pixels the board decoded, never the
+            // stored bytes (`TOILE-IO-205`).
             image_png: match kind {
                 ElementKind::Image => str_of(&em, ElementKey::Hash)
                     .and_then(|hash| {
                         ambre_core::Validated::<ambre_core::ContentHash>::parse(&hash).ok()
                     })
-                    .and_then(|hash| self.thumbnail_png(&hash)),
+                    .and_then(|hash| self.export_thumbnail(&hash)),
                 _ => None,
             },
         })

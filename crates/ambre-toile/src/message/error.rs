@@ -37,6 +37,11 @@ pub enum ToileError {
     /// mints under a new PeerID.
     #[error("this session has no fresh id left; reopen the board to create more")]
     IdsExhausted,
+    /// A paste names more elements and connectors than one import may
+    /// create (`UI-THREAD-082`). Any page can write the private type, so its
+    /// count is a count a stranger chose.
+    #[error("the paste holds more items than a board takes at once")]
+    PasteTooLarge,
 }
 
 impl fmt::Debug for ToileError {
@@ -57,6 +62,7 @@ impl fmt::Debug for ToileError {
             Self::BooleanEmpty => f.write_str("BooleanEmpty"),
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::IdsExhausted => f.write_str("IdsExhausted"),
+            Self::PasteTooLarge => f.write_str("PasteTooLarge"),
         }
     }
 }

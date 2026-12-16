@@ -1282,3 +1282,28 @@ fn a_workbook_past_the_sheet_bound_is_refused_whole() {
     assert!(refused, "the import is refused as past its bound");
     assert_eq!(state.all_sheet_ids(), before);
 }
+
+/// `TRAME-IO-106`, audit `W465`: a verbatim formula that reaches past the
+/// workbook leaves as the text the cell shows, so no desktop spreadsheet
+/// runs it. A verbatim formula that stays inside still leaves byte for byte.
+#[test]
+fn a_verbatim_formula_that_reaches_out_leaves_as_text() {
+    let mut state = TrameState::new();
+    let cells = vec![
+        (
+            "A1",
+            excel("WEBSERVICE(\"https://x.example/\")", xl::Value::Empty),
+        ),
+        ("A2", excel("FOOBAR(A1)+1", xl::Value::Number(9.0))),
+    ];
+    import(&mut state, file(&workbook(vec![sheet("Data", cells)])));
+    let (back, _) = export(&mut state);
+    assert!(
+        matches!(
+            content_at(&back, "Data", "A1"),
+            xl::Content::Value(xl::Value::Text(t)) if t == "=WEBSERVICE(\"https://x.example/\")"
+        ),
+        "the call leaves as text"
+    );
+    assert_eq!(excel_text(content_at(&back, "Data", "A2")), "FOOBAR(A1)+1");
+}

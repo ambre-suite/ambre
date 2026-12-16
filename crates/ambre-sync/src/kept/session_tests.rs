@@ -640,3 +640,39 @@ fn a_resume_with_no_relay_answers_no_kept_session() {
         }]
     ));
 }
+
+/// `SRV-409`, audit `W626`: a renewal in flight when the sign-out starts
+/// writes its token, then the erase under the lock removes the record. The
+/// next boot resumes nothing. `LoggedOut` answers once the erase landed.
+#[tokio::test]
+async fn a_sign_out_erases_after_a_renewal_in_flight() {
+    let user = Id::<User>::mint();
+    let (vault, shared) = vault_with(user, "refresh-1");
+    let renewing = tab(&vault, user, "access-a");
+    let relay = OnceRelay::new("refresh-1", 1);
+    let (sink, rx) = LogicSink::channel();
+    let id = ambre_bus::next_request();
+    let stale = Credential::new("access-a".to_owned());
+    let (renewed, ()) = futures_util::join!(renewing.renew_via(&relay, &stale), async {
+        // The renewal holds the lock and awaits the relay.
+        tokio::task::yield_now().await;
+        crate::auth::finish_sign_out(vault.clone(), None, sink, id).await;
+    },);
+    assert_eq!(renewed, Ok(()));
+    assert_eq!(
+        relay.sent.borrow().len(),
+        1,
+        "the renewal reached the relay"
+    );
+    assert!(
+        shared.vault.borrow().record.is_none(),
+        "the renewal wrote the session back after the sign-out"
+    );
+    assert!(matches!(
+        rx.try_recv(),
+        Ok(LogicEvent::Rest {
+            evt: RestEvent::LoggedOut,
+            ..
+        })
+    ));
+}

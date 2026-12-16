@@ -93,6 +93,20 @@ impl FormulaEngine {
         self.take_text(cell, raw, indices, ctx);
     }
 
+    /// Feed `cell` its text in a reseed, after [`Self::reset`]. Every cell of
+    /// the workbook is fed and marked dirty, so no cell walks its readers. A
+    /// walk per cell made an open cost the cells fed times the ranges
+    /// registered (`TRAME-342`, audit `W438`).
+    pub fn seed_cell(
+        &mut self,
+        cell: CellId,
+        raw: CellText<StoredForm>,
+        indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
+        ctx: &dyn FormulaCtx,
+    ) {
+        self.take_text(cell, raw, indices, ctx);
+    }
+
     /// Take the text `raw` of `cell` and mark the cell dirty, with no walk of
     /// the cells it dirties. The caller walks them, and has checked that
     /// `raw` is not the text the cell compiled from.

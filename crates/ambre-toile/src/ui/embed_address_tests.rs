@@ -137,3 +137,28 @@ fn every_refusal_says_what_to_do() {
         assert!(!e.message().is_empty(), "{e:?}");
     }
 }
+
+/// `TOILE-318`, audit `W443`: an address with a backslash is refused. A
+/// browser ends the authority at it, so the host the frame loads would not
+/// be the site the consent names. The user part still reads as the browser
+/// reads it, the host after the last `@`.
+#[test]
+fn an_address_the_browser_reads_another_way_is_refused() {
+    for text in [
+        "https://evil.example\\@trusted.example/x",
+        "https://trusted.example\\x",
+        "evil.example\\@trusted.example",
+    ] {
+        assert_eq!(
+            Validated::<WebAddress>::parse(text),
+            Err(AddressError::NoHost),
+            "{text}"
+        );
+    }
+    let kept =
+        Validated::<WebAddress>::parse("https://user@trusted.example/x").expect("an address");
+    assert_eq!(
+        crate::ui::embed::site_of(&kept).map(|site| site.as_str().to_owned()),
+        Some("trusted.example".to_owned())
+    );
+}

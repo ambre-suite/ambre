@@ -105,6 +105,16 @@ pub struct EvalContext<'a> {
     /// The cells this pass evaluated to `#CIRCULAR!` because they met a loop.
     /// A later read of one of them meets the loop too.
     looped: HashSet<CellId>,
+    /// The most frames one settle held at once, for the test of its bound.
+    peak_frames: Count<SettleFrames>,
+}
+
+/// The frames of one settle walk.
+pub enum SettleFrames {}
+
+impl ambre_core::NarrowCount for SettleFrames {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("SettleFrames");
 }
 
 /// Whether an evaluation met a loop the evaluation stack caught.
@@ -135,6 +145,7 @@ impl<'a> EvalContext<'a> {
             range_cells_left: MAX_PASS_RANGE_CELLS,
             met_loop: MetLoop::No,
             looped: HashSet::default(),
+            peak_frames: Count::ZERO,
         }
     }
 
@@ -200,7 +211,13 @@ impl<'a> EvalContext<'a> {
     fn settle(&mut self, cell: CellId) {
         let bc = self.bc;
         let mut frames = vec![Settle::Open(cell)];
+        // A cell is pushed open once per settle. Formulas that each sum the
+        // cells below them pushed each cell once per reader. The stack then
+        // held n squared over two frames (`TRAME-341`, audit `W437`).
+        let mut queued: HashSet<CellId> = HashSet::default();
+        queued.insert(cell);
         while let Some(frame) = frames.pop() {
+            self.peak_frames = self.peak_frames.max(Count::of(frames.len() + 1));
             match frame {
                 Settle::Open(at) => {
                     if self.resolved.contains_key(&at) || self.eval_stack.contains(&at) {
@@ -217,16 +234,30 @@ impl<'a> EvalContext<'a> {
                     // Reversed, so the first read is the first executed, as
                     // the recursion takes them.
                     reads.reverse();
-                    frames.extend(
-                        reads
-                            .into_iter()
-                            .filter(|read| {
-                                !self.resolved.contains_key(read) && !self.eval_stack.contains(read)
-                            })
-                            .map(Settle::Open),
-                    );
+                    for read in reads {
+                        let open =
+                            !self.resolved.contains_key(&read) && !self.eval_stack.contains(&read);
+                        if open && queued.insert(read) {
+                            frames.push(Settle::Open(read));
+                        }
+                    }
                 }
                 Settle::Close(at) => {
+                    // A read queued by another cell may still wait under this
+                    // frame. It opens now, and this cell closes after it, so
+                    // the execution recurses into no unsettled formula.
+                    let pending = bc.get(&at).and_then(|code| {
+                        self.reads_of(code).into_iter().find(|read| {
+                            bc.get(read).is_some()
+                                && !self.resolved.contains_key(read)
+                                && !self.eval_stack.contains(read)
+                        })
+                    });
+                    if let Some(read) = pending {
+                        frames.push(Settle::Close(at));
+                        frames.push(Settle::Open(read));
+                        continue;
+                    }
                     self.eval_stack.remove(&at);
                     self.eval_one(at);
                 }

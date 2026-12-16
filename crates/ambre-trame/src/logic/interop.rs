@@ -497,7 +497,14 @@ impl TrameState {
             .map(|row| {
                 rect.cols()
                     .into_iter()
-                    .map(|col| self.export_cell_text(sheet_id, idx, &index, CellPos::new(row, col)))
+                    .map(|col| {
+                        csv_inert(self.export_cell_text(
+                            sheet_id,
+                            idx,
+                            &index,
+                            CellPos::new(row, col),
+                        ))
+                    })
                     .collect()
             })
             .collect();
@@ -579,6 +586,29 @@ impl TrameState {
         let style = self.stored_style(sheet_id, index, at).unwrap_or_default();
         self.format_display(at, text, &style, &self.export_forms())
     }
+}
+
+/// A field a desktop spreadsheet reads as text, never as a formula
+/// (`TRAME-IO-105`, audit `W439`). A peer writes the cell, and the member who
+/// exports opens the file elsewhere. A field that opens on `=`, `@`, a tab or
+/// a carriage return takes a leading apostrophe. So does one that opens on a
+/// sign, unless the rest is a number as a format writes it. Such a number
+/// holds digits, a separator, a percent, an exponent or a currency sign.
+fn csv_inert(field: String) -> String {
+    // A sign inside the number belongs to its exponent alone, so `-1+2`
+    // still reads as a formula.
+    let numeric = |(before, c): (char, char)| {
+        c.is_ascii_digit()
+            || matches!(c, '.' | ',' | ' ' | '%' | 'e' | 'E')
+            || (matches!(c, '+' | '-') && matches!(before, 'e' | 'E'))
+            || (!c.is_ascii() && !c.is_alphanumeric())
+    };
+    let inert = match field.chars().next() {
+        Some('=' | '@' | '\t' | '\r') => false,
+        Some('+' | '-') => field.chars().zip(field.chars().skip(1)).all(numeric),
+        _ => true,
+    };
+    if inert { field } else { format!("'{field}") }
 }
 
 /// The answer to a CSV export once the module wrote the file: an
@@ -674,3 +704,7 @@ impl TrameState {
         outcome
     }
 }
+
+#[cfg(test)]
+#[path = "interop_tests.rs"]
+mod tests;

@@ -5,6 +5,13 @@ use loro::{ExportMode, LoroDoc, LoroValue};
 use super::Roots;
 use crate::logic::document::{self, Root};
 
+/// The binder of a document no session writes.
+fn binder(document: &LoroDoc) -> ambre_crdt::authored::Binder<'_> {
+    static NONE: std::sync::LazyLock<ambre_crdt::authored::Signers> =
+        std::sync::LazyLock::new(ambre_crdt::authored::Signers::default);
+    ambre_crdt::authored::Binder::new(document, None, &NONE)
+}
+
 /// A document with operations in `annots` alone: no tree, no `meta`.
 fn annotations_alone() -> LoroDoc {
     let document = LoroDoc::new();
@@ -102,10 +109,14 @@ const TREE_READERS: [Reader; 12] = [
         assert!(crate::logic::document::note::ordinals(document, roots).is_empty());
     }),
     ("comment::threads", |document, roots| {
-        assert!(crate::logic::document::comment::threads(document, roots).is_empty());
+        assert!(
+            crate::logic::document::comment::threads(document, roots, &binder(document)).is_empty()
+        );
     }),
     ("suggest::pending", |document, roots| {
-        assert!(crate::logic::document::suggest::pending(document, roots).is_empty());
+        assert!(
+            crate::logic::document::suggest::pending(document, roots, &binder(document)).is_empty()
+        );
     }),
     ("link::links", |document, roots| {
         assert!(crate::logic::document::link::links(document, roots).is_empty());
@@ -193,10 +204,14 @@ fn read_annotations(document: &LoroDoc, roots: &Roots) {
     let thread = Id::<Comment>::mint();
     assert!(crate::logic::document::comment::entry(document, roots, &thread).is_none());
     assert!(crate::logic::document::comment::all(document, roots).is_empty());
-    assert!(crate::logic::document::comment::threads(document, roots).is_empty());
+    assert!(
+        crate::logic::document::comment::threads(document, roots, &binder(document)).is_empty()
+    );
     let suggestion = Id::<Suggestion>::mint();
     assert!(crate::logic::document::suggest::entry(document, roots, &suggestion).is_none());
-    assert!(crate::logic::document::suggest::pending(document, roots).is_empty());
+    assert!(
+        crate::logic::document::suggest::pending(document, roots, &binder(document)).is_empty()
+    );
 }
 
 /// `PROSE-142`: a read of the annotations and the styles of a document

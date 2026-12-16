@@ -505,3 +505,43 @@ async fn an_insert_locks_no_document_row(pool: sqlx::PgPool) {
         "an insert, inline or with an object, locked its document row"
     );
 }
+
+/// `SRV-413`, audit `W643`: a store that stalls a batch put past the wait of
+/// a delta gives the move up at that wait. The rows keep their frames, and
+/// the connection of the move goes back to the pool.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_stalled_batch_put_gives_the_move_up_at_its_wait(pool: sqlx::PgPool) {
+    use crate::s3::DELTA_PUT_TIMEOUT;
+    let stub = S3Stub::spawn([]).await;
+    let (state, doc) = setup(pool, &stub).await;
+    for seq in 1..=2 {
+        assert!(matches!(
+            inline(&state, &doc, seq, &frame(seq), INLINE_CAP).await,
+            InlineInsert::Stored { .. }
+        ));
+    }
+    let key = batch_key(
+        &state.config.s3_env_prefix,
+        &doc,
+        ambre_core::Seq::new(1),
+        ambre_core::Seq::new(2),
+    );
+    stub.delay(key.as_str().to_owned(), DELTA_PUT_TIMEOUT * 3);
+    let started = std::time::Instant::now();
+    let given_up = move_to_batch(&state, &doc, Some(Count::ZERO)).await;
+    let waited = started.elapsed();
+    assert!(matches!(given_up, Err(AppError::S3(_))), "{given_up:?}");
+    assert!(
+        waited < DELTA_PUT_TIMEOUT + std::time::Duration::from_secs(1),
+        "held {waited:?}"
+    );
+    let inline_left: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM updates WHERE document_id = $1 AND wire IS NOT NULL",
+    )
+    .bind(crate::db::id_to_uuid(doc))
+    .fetch_one(&state.db)
+    .await
+    .unwrap();
+    assert_eq!(inline_left, 2, "a given up move points no row at a batch");
+}

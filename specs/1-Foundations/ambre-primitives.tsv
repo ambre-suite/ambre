@@ -68,6 +68,7 @@ ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signa
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
@@ -714,7 +715,7 @@ ambre-bus | src/conduit.rs | crate::conduit | backlog(factor) | param | u32	math
 ambre-bus | src/event/api_request.rs | crate::event::api_request | ApiRequest::as_str() | ret | &'static str	newtype-inner	the wire word of the ApiRequest enum
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken.0 | field | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::as_str() | ret | &str	newtype-inner	ViewportVersion/ClipToken newtype
-ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | u64	newtype-inner	the random draw the token text is formatted from, at page load
+ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | [u8;16]	foreign-api	the 128 bits crypto.getRandomValues fills for one copy, formatted into the token text
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::new(text) | param | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.html | field | Option<String>	free-text	clipboard text/html halves
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.text | field | String	free-text	clipboard text/html halves
@@ -2103,6 +2104,7 @@ ambre-server | src/payload.rs | crate::payload | StoredPayload::len() | ret | us
 ambre-server | src/payload.rs | crate::payload | StoredPayload::new(bytes) | param | Vec<u8>	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken.0 | field | String	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
@@ -2137,6 +2139,7 @@ ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | try_acquir
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | ACQUIRE_LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_callback(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_login(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
+ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim, as the identity token of openidconnect gives it
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_client(word) | param | &str	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(given_name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
@@ -2778,6 +2781,8 @@ ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass() | 
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass(operand) | param | &str	free-text	the filter operand the user typed, compared as a number when it spells a finite one, else as text
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | filter_pass() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/interop.rs | crate::logic::interop | TrameState::export_cell_text() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert() | ret | String	free-text	the text of one CSV field, a cell as a person wrote it
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert(field) | param | String	free-text	the text of one CSV field, a cell as a person wrote it
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::cell_has_raw() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::delete_merge_at() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | has_raw_value() | ret | bool	generic	predicate or did-it-change return
@@ -5153,7 +5158,6 @@ ambre-prose | src/chrome/panel.rs | crate::chrome::panel | SWATCHES | const | [(
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
 ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for controls with no data-reach, which a test prints
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
-ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::keep_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
@@ -5425,8 +5429,48 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | con
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | IPV6_SUBSCRIBER | const | u128	math	the /64 mask an anonymous IPv6 address is bucketed under (SRV-406)
-ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	foreign-api	the Lua script Redis evaluates to read and delete a hash in one command
 ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(email) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
-ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim of the identity provider
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by() | ret | bool	generic	predicate: whether every write to one key is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(key) | param | &str	foreign-api	the map key LoroMap::get and get_last_editor take
+ambre-crdt | src/authored.rs | crate::authored | value_written_by() | ret | bool	generic	predicate: whether every write inside a value is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | value_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | written_by() | ret | bool	generic	predicate: whether every operation a container holds is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_writes_alone() | ret | bool	generic	predicate: whether a container holds the writes of this peer alone
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <XWingPublicKey as FixedRole>::Array | assoc | [u8;1216]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.ct | field | Box<[u8;KEM_CT_LEN]>	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.shared | field | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_WRAP_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | WRAP_DIGEST_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(ct) | param | &[u8;KEM_CT_LEN]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(shared) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MLDSA_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MlDsaKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWING_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate() | ret | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
+ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata() | ret | Vec<u8>	generic	generic byte/text API or codec
+ambre-toile | src/logic/interop/raster.rs | crate::logic::interop::raster | jpeg_without_metadata(bytes) | param | &[u8]	generic	generic byte/text API or codec
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | Context::echo() | ret | bool	generic	predicate: whether the document holds an operation already
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | MERGEABLE | const | &str	foreign-api	the prefix Loro writes in the name of a map it merges by its key
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | has_active() | ret | bool	generic	predicate: whether a meta document lists an active segment
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | merged_under() | ret | bool	generic	predicate: whether a container is a merged map under a root
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps() | ret | bool	generic	predicate: whether one segment state may follow another
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document

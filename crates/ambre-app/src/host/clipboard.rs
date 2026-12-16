@@ -68,8 +68,21 @@ pub(crate) fn base64_encode(bytes: &Payload<ClipboardBytes>) -> String {
     BASE64.encode(bytes.as_bytes())
 }
 
-/// Decode a base64 clipboard string back to bytes; `None` on malformed input.
+/// The most bytes a private payload decodes to (`UI-THREAD-081`,
+/// `ambre-spec-budgets.md section 6`). Any page can write the private type,
+/// and the bytes are decoded on the UI thread, then read again on the Logic
+/// thread.
+pub(crate) const CLIPBOARD_MAX_BYTES: ambre_core::index::Len<ambre_core::Byte> =
+    ambre_core::index::Len::<ambre_core::Byte>::new(32 * 1024 * 1024);
+
+/// Decode a base64 clipboard string back to bytes; `None` on malformed input,
+/// and on a text that would decode past [`CLIPBOARD_MAX_BYTES`]. The length
+/// is read before any decode, so a larger text allocates nothing.
 pub(crate) fn base64_decode(s: &str) -> Option<Payload<ClipboardBytes>> {
+    let decoded = ambre_core::index::Len::<ambre_core::Byte>::of(s.len() / 4 * 3);
+    if decoded > CLIPBOARD_MAX_BYTES {
+        return None;
+    }
     BASE64.decode(s).ok().map(Payload::<ClipboardBytes>::new)
 }
 

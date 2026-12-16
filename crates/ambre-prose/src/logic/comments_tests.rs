@@ -32,12 +32,17 @@ fn document(peer: ambre_core::PeerId, user: Id<User>, text: &str) -> (ProseState
 }
 
 /// A second peer holding `from`'s document, signed in as `user`.
-fn join(from: &ProseState, peer: ambre_core::PeerId, user: Id<User>) -> ProseState {
+/// Each side resolves the other's PeerID to its user, as the Logic thread
+/// does for each signed delta it accepts (`AUTHOR-039`).
+fn join(from: &mut ProseState, peer: ambre_core::PeerId, user: Id<User>) -> ProseState {
     let mut state = ProseState::with_peer(peer).expect("a document");
     state.set_user_id(user);
     state
         .import_snapshot(&from.export_snapshot())
         .expect("the seed imports");
+    let nonce = ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]);
+    state.admit_signer(from.peer, from.my_user_id, nonce);
+    from.admit_signer(peer, Some(user), nonce);
     state
 }
 
@@ -290,7 +295,7 @@ fn resolving_and_reopening_flip_the_flag_alone() {
 fn another_member_may_close_reopen_and_delete_a_thread() {
     let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
     let id = open(&mut alice, block, (0, 5), "Mine.");
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     for command in [
         ProseCommand::ResolveComment { comment_id: id },
         ProseCommand::ReopenComment { comment_id: id },
@@ -316,7 +321,7 @@ fn a_reply_is_edited_in_place_by_its_author_alone() {
         reply_id: second,
         new_text: text.to_owned(),
     };
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     assert_eq!(
         refusal(&bob.handle_command(edit("Forged."))),
         Some(ProseRefusal::NotYourReply)
@@ -350,7 +355,7 @@ fn a_reply_is_deleted_by_its_author_alone() {
         comment_id: id,
         reply_id: second,
     };
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     assert_eq!(
         refusal(&bob.handle_command(delete.clone())),
         Some(ProseRefusal::NotYourReply)
@@ -461,7 +466,7 @@ fn deleting_the_range_orphans_the_thread_where_it_last_was() {
 fn a_thread_keeps_its_identity_through_edits_and_peers() {
     let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
     let id = open(&mut alice, block, (0, 5), "One.");
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     send(
         &mut alice,
         &mut bob,
@@ -493,7 +498,7 @@ fn a_thread_keeps_its_identity_through_edits_and_peers() {
 #[test]
 fn two_threads_over_shared_characters_keep_their_own_spans() {
     let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello brave world");
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     let mine = alice.handle_command(ProseCommand::AddComment {
         block_id: block,
         range: index::Span::<DocChar>::from_usize_range(0..11),
@@ -557,7 +562,7 @@ fn a_reply_racing_the_deletion_of_its_thread_is_lost() {
     let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
     let id = open(&mut alice, block, (0, 5), "One.");
     let head = thread(&alice, id).replies[0].reply_id;
-    let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     let deleted = alice.handle_command(ProseCommand::DeleteReply {
         comment_id: id,
         reply_id: head,
@@ -579,7 +584,7 @@ proptest! {
     ) {
         let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "aaaa bbbb cccc");
         let id = open(&mut alice, block, (5, 9), "On b.");
-        let mut bob = join(&alice, ambre_core::PeerId::new(2), BOB);
+        let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
         let mut pending: Vec<(bool, ambre_core::Payload<ambre_core::DeltaBytes>)> = Vec::new();
         for (by_alice, insert, at, len) in edits {
             let state = if by_alice { &mut alice } else { &mut bob };
@@ -624,4 +629,82 @@ proptest! {
             prop_assert_eq!(text.chars().filter(|c| *c == 'b').count(), left);
         }
     }
+}
+
+/// What `writer` writes straight into its document, as a peer running other
+/// code would, sent to `reader` as one delta.
+fn forge(writer: &mut ProseState, reader: &mut ProseState, write: impl FnOnce(&ProseState)) {
+    let before = writer.doc.oplog_vv();
+    write(writer);
+    writer.doc.commit();
+    let delta = writer
+        .doc
+        .export(loro::ExportMode::updates(&before))
+        .expect("an export");
+    reader.apply_remote(&ambre_core::Payload::<ambre_core::DeltaBytes>::new(delta));
+}
+
+/// The reply list of thread `id`, as `state` holds it.
+fn reply_list(state: &ProseState, id: Id<Comment>) -> LoroList {
+    let entry = comment::entry(&state.doc, &state.roots, &id).expect("the thread");
+    comment::replies_of(&entry).expect("a reply list")
+}
+
+const MALLORY: Id<User> = Id::from_bytes([3; 16]);
+
+/// `PROSE-FEAT-358`: a reply Mallory writes under Alice's name and
+/// identifier reads as no one's, and Alice's own reply still reads as hers.
+#[test]
+fn a_reply_under_the_name_of_another_member_is_shown_under_no_one() {
+    let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
+    let id = open(&mut alice, block, (0, 5), "One.");
+    let mut mallory = join(&mut alice, ambre_core::PeerId::new(3), MALLORY);
+    forge(&mut mallory, &mut alice, |state| {
+        let reply = reply_list(state, id)
+            .push_container(LoroMap::new())
+            .map(document::Fields::<document::ReplyKey>::new)
+            .expect("a reply map");
+        reply
+            .insert(document::ReplyKey::Id, Id::<Reply>::mint().to_hyphenated())
+            .expect("an id");
+        reply
+            .insert(document::ReplyKey::Author, "user 1")
+            .expect("a name");
+        reply
+            .insert(document::ReplyKey::User, ALICE.to_string())
+            .expect("a user");
+        reply
+            .insert_container(document::ReplyKey::Text, LoroText::new())
+            .expect("a body")
+            .insert(0, "Approved.")
+            .expect("a text");
+    });
+    assert_eq!(texts(&alice, id), vec!["One."]);
+    assert_eq!(thread(&alice, id).replies[0].user_id, ALICE);
+}
+
+/// `PROSE-FEAT-358`: once Mallory types inside Alice's reply, the reply
+/// reads as no one's.
+#[test]
+fn a_reply_another_member_wrote_inside_is_shown_under_no_one() {
+    let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
+    let id = open(&mut alice, block, (0, 5), "One.");
+    let mut mallory = join(&mut alice, ambre_core::PeerId::new(3), MALLORY);
+    forge(&mut mallory, &mut alice, |state| {
+        let Some(loro::ValueOrContainer::Container(loro::Container::Map(map))) =
+            reply_list(state, id).get(0)
+        else {
+            panic!("Alice's reply");
+        };
+        let Some(loro::ValueOrContainer::Container(loro::Container::Text(text))) =
+            map.get(document::ReplyKey::Text.as_str())
+        else {
+            panic!("a text body");
+        };
+        text.insert(0, "Not ").expect("a text");
+    });
+    assert!(
+        texts(&alice, id).is_empty(),
+        "a rewritten reply kept a name"
+    );
 }

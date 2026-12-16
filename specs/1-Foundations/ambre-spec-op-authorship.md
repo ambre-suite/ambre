@@ -49,6 +49,7 @@ prefix is `AUTHOR`, and it belongs to this document alone.
 | `AUTHOR-032` | `FAIL` | Given a delta of a Trame, Toile or Prose document whose PeerID carries a registry entry that the session of that PeerID wrote under another nonce, the client MUST refuse the whole delta before import. | this spec section 3, the margin of a PeerID; section 6 | `ambre_logic::authorship_tests::a_peer_id_another_session_registered_is_refused` -- a delta under Alice's PeerID with another nonce leaves the document as it was, live and in a replay; `::a_replay_keeps_a_peer_id_for_its_first_session` -- inside one replay, the first session keeps the PeerID and a free PeerID lands; `::an_entry_planted_by_another_peer_claims_nothing` -- an entry Mallory writes under Alice's PeerID does not refuse Alice | none | verified |
 | `AUTHOR-033` | `FAIL` | Given a delta of an open Murmure channel or space document whose PeerID carries a registry entry that the session of that PeerID wrote under another nonce, the client MUST refuse the whole delta before import. | this spec section 3, the margin of a PeerID; `AUTHOR-032` | `ambre_murmure::logic::authorship_tests::a_segment_delta_under_a_peer_id_another_session_registered_is_refused` -- a segment delta under Alice's PeerID with another nonce leaves every document as it was, and her own session writes on; `::a_meta_delta_under_a_peer_id_another_session_registered_is_refused` -- the name of `meta` stays hers; `ambre_logic::spaces::tests::a_space_delta_under_a_peer_id_another_session_registered_is_refused` -- the catalogue of an open space stays as it was | none | verified |
 | `AUTHOR-037` | `FAIL` | Given a delta of a channel `meta` or a space document that arrives before that document opens, under a PeerID whose registry entry another session wrote, the client MUST refuse it before import. | this spec section 3, the margin of a PeerID; `AUTHOR-033` | `ambre_murmure::logic::authorship_tests::a_meta_delta_before_the_open_under_a_peer_id_another_session_registered_is_refused` -- a `meta` delta under Alice's PeerID with another nonce, kept while the channel opens, leaves the name hers, and the same delta under her session lands; `ambre_logic::spaces::tests::a_space_delta_before_the_open_under_a_peer_id_another_session_registered_is_refused` -- such a space delta lists nothing once the space opens, and under her session it lists the channel; `ambre_logic::spaces::tests::a_replayed_space_delta_before_the_open_under_a_claimed_peer_id_is_refused` -- a replay that reaches an opening space is checked the same way | none | verified |
+| `AUTHOR-040` | `FAIL` | Given a delta under a PeerID whose first accepted delta another session sent, the client MUST refuse it before import, whatever the registry holds and whether that first delta is imported yet. | this spec section 3, the margin of a PeerID; `AUTHOR-032` | `ambre_logic::authorship_tests::a_registry_key_another_peer_rewrote_keeps_the_claim` -- a rewrite of Alice's registry key by another writer lifts no claim; `ambre_logic::authorship_tests::a_claim_still_queued_in_a_replay_refuses_a_live_delta` -- the claim holds while the replay still queues her delta; `ambre_crdt::authored::tests::the_first_accepted_session_keeps_its_peer_id` | none | verified |
 
 ### 1.4 Open from a snapshot
 
@@ -96,13 +97,22 @@ derive from no key. No delta ever carries them, so every client must write them 
 | `AUTHOR-028` | `POST` | The edits a closed session left unsent MUST travel at the next open restored from the local store, under the PeerID that wrote them. | this spec section 3; `AUTHOR-002` | `ambre_logic::authorship_tests::an_earlier_sessions_unsent_edits_travel_with_its_nonce` -- after the replay, the span past the relay's copy travels with that session's nonce and its operations alone, and the new session is saved at its identity; `ambre_logic::authorship_tests::an_earlier_session_the_relay_holds_whole_is_forgotten` -- a session the relay holds whole sends nothing and is dropped from the store; `ambre_sync::updates::tests::an_unsent_delta_is_sealed_with_its_sessions_nonce` -- Sync seals it with the nonce it was given, and a resend keeps it; `ambre_logic::persistence::store::wasm_tests::sessions_are_kept_until_forgotten` -- wasm tier, the store keeps each session per document until it is forgotten | none | verified |
 | `AUTHOR-029` | `FRAME` | An edit held until the session identity arrives MUST NOT reach the document under any other PeerID. | this spec section 3; `AUTHOR-008` | `ambre_logic::authorship_tests::an_edit_before_the_identity_is_applied_under_it` -- before the identity, the document and Sync see nothing of the edit; `ambre_logic::channels::tests::a_message_before_the_identity_waits_then_leaves_under_it` -- before the identity, nothing of a Murmure message is written or sent | none | verified |
 
+### 1.8 Read an authored field
+
+An application stores the author of a comment, a reply, a suggestion or a reaction in a field the
+writer fills. The delta check above holds the PeerID of each operation, and never what it writes.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `AUTHOR-039` | `INV` | A reader MUST bind an authored field to a user only when every write to it resolves to that user. | this spec section 3, bind an authored field | `ambre_crdt::authored::tests::a_message_binds_to_its_creator_until_another_user_writes_inside` -- a key another user rewrote or a character another user typed binds the map to no one; `ambre_crdt::authored::tests::a_message_under_another_name_binds_to_its_writer`; `ambre_crdt::authored::tests::a_registry_entry_resolves_only_when_its_own_session_wrote_it` -- a planted entry resolves to no one, and a verified signer outranks the registry; `ambre_crdt::authored::tests::the_own_session_resolves_to_its_user` | none | verified |
+
 * **Budget.** one row of `ambre-spec-budgets.md section 1`, the check of one received delta. It
   decodes the blob metadata without importing it, and compares one PeerID per author. An
   application check on top of it cites its own row. Checking a snapshot costs one import and one
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 39 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 41 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -203,6 +213,23 @@ PeerID. Two writers never share one, which is the invariant a Loro document need
 hash from the entry. A match resolves to the user of the entry. A mismatch or an absent entry
 resolves to nobody. The registry survives a snapshot, where the signed deltas do not.
 
+**Bind an authored field** (`AUTHOR-039`). A comment, a reply, a suggestion and a reaction name
+their author in a field the writer fills. The Logic thread reads no operation of a Trame, Toile or
+Prose delta before import, so the reader binds the field instead. The PeerID that created a
+container never changes, and Loro names the last writer of each key and each character.
+
+1. Each PeerID resolves to a user: this session's own, or the signer of an accepted delta.
+   Any other PeerID resolves to the user of the entry its own session wrote.
+2. A map binds to the user its creating PeerID resolves to.
+3. It binds to no user once a write to one of its authored keys, or inside the container a key
+   holds, resolves to another user.
+4. The application shows the map only when the bound user equals the user its field names.
+
+A forged message then shows under no name, and a correction by another member hides the message
+rather than speak for its author. Every peer holds the same operations, so every peer binds alike.
+The application rows are `TOILE-FEAT-115`, `TOILE-FEAT-116`, `PROSE-FEAT-358` and `PROSE-FEAT-359`.
+Murmure checks each operation before import instead (`MURMURE-082`). Trame stores no authored field.
+
 **Open from a snapshot, in steps.** A snapshot is pending until a member other than its author
 confirms it (`SRV-126`).
 
@@ -291,6 +318,11 @@ counts, so an entry another writer planted claims nothing. A collision search bu
 and no operation under the PeerID of another member. The relay cannot hold this check: the nonce
 and the PeerID ride sealed (`AUTHOR-010`).
 
+The client keeps the nonce of the first accepted delta of each PeerID, outside the document, and
+reads it first (`AUTHOR-040`). A writer can rewrite any key of the registry, so the registry alone
+answers only for a PeerID no accepted delta named (audit `W430`). The nonce is kept at acceptance,
+before a replay imports the delta (audit `W431`).
+
 An open Murmure channel and an open space hold the check (`AUTHOR-033`). A `meta` or a space
 delta that arrives while its document opens keeps its signer. The open then checks each delta in
 arrival order, against the registry the payloads before it built (`AUTHOR-037`).
@@ -302,6 +334,8 @@ arrival order, against the registry the payloads before it built (`AUTHOR-037`).
 * `crates/ambre-sync/src/updates/open.rs` -- the session identity per open, and the derived PeerID;
 * `crates/ambre-crdt/src/session.rs` -- the check of a PeerID against the registry, which the
   Logic thread and the Murmure engine share;
+* `crates/ambre-crdt/src/authored.rs` -- the signers of the accepted deltas, and the binding of an
+  authored field to its user;
 * `crates/ambre-logic/src/data/command.rs` -- the gate on edits;
 * `crates/ambre-logic/src/data/remote.rs` -- the check before import;
 * `crates/ambre-logic/src/data/lifecycle.rs` -- the unsent edits of earlier sessions;
@@ -337,6 +371,7 @@ The binding has no control of its own.
 | The registry binds a PeerID to its first session | the relay refuses a PeerID that another user registered | the relay would read the PeerID and the nonce, which ride sealed (`AUTHOR-010`, `ZK-007`), and would learn which sessions write together |
 | The registry binds a PeerID to its first session | a PeerID wider than 64 bits | Loro holds a PeerID in a `u64`, so a wider hash is truncated back to 64 bits before any operation carries it |
 | The registry is document content | a registry held and signed by the relay | the relay would become the authority on who wrote what, which the key model per member refuses |
+| An authored field binds at read | a check of each operation before import, as Murmure runs | a binary Loro delta names its operations only once imported, and a copy of the document per delta costs its whole size on every arrival |
 | A forged delta is refused before import | an import followed by a filter at display | the filter detects and prevents nothing: a last-writer-wins value is already overwritten when the display reads it |
 | One check per delta | a signature on each operation | a signature per operation multiplies the cost by the operation count, and the delta signature already covers every operation it carries |
 | Sync derives the PeerID, Logic compares | the Logic thread derives it | the Logic thread would need the signer key of every delta and the hash, and it holds neither today |
@@ -361,8 +396,15 @@ The binding has no control of its own.
 
 * **A local restore is not checked.** It imports with no check, so whoever wrote the local store
   can still place any operation in it. A snapshot from the relay is checked (section 1.4).
-* **No reader resolves a PeerID yet.** The resolution is built and tested, and no surface shows an
-  author. The first is the message of Murmure.
+* **A registry entry stands for its user until a signer outranks it.** Logic holds no signing key,
+  so it cannot check the signature of an entry. A writer may name another user in the entry of
+  their own PeerID. A peer that accepted a delta of that PeerID reads the true signer instead. A
+  peer that opened from a snapshot folding that PeerID reads the entry.
+* **The first nonce of a folded PeerID is the registry's.** A peer that opened from a snapshot did
+  not see the first delta of each PeerID the snapshot folds. A rewrite of such a key still lifts
+  its claim on that peer, at the cost of a second preimage (`W102`).
+* **A removal leaves no writer.** A member may still delete a reaction or a message of another, as
+  any edit of the document may delete what another wrote.
 * **A migration step is frozen on one canonical document.** Each step runs on a document of the
   version it leaves (`AUTHOR-024`). A step whose output depends on content that document lacks can
   still drift unseen, and the document is then reported unreadable (`AUTHOR-025`).
