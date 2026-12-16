@@ -1638,6 +1638,33 @@ async fn with_no_selection_the_panel_shows_the_default_fonts() {
     root.remove();
 }
 
+/// `PROSE-UI-392`: each Default styles field names its face, then the size
+/// the body draws at or the weight the headings draw at. The mockup reads
+/// them as `Noto Serif 11` and `Noto Sans 600`.
+#[wasm_bindgen_test]
+async fn the_default_styles_fields_read_the_face_then_the_size_or_the_weight() {
+    let signals = ProseSignals::new();
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Noto Serif"),
+            heading: Some(ambre_core::FontFamily::Sans),
+            size: ambre_core::FontSize::from_whole_points(11),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let shown = |field: &str| {
+        root.query_selector(&format!("[aria-label=\"{field}\"] .ambre-select-value"))
+            .unwrap()
+            .expect("the field shows")
+            .text_content()
+    };
+    assert_eq!(shown("Body font").as_deref(), Some("Noto Serif 11"));
+    assert_eq!(shown("Heading font").as_deref(), Some("Noto Sans 700"));
+    root.remove();
+}
+
 /// The heading picker shows "Body font" while the document names no
 /// heading font. A family hands its pick to the view, and the "Body font"
 /// entry hands the deletion of the key (`PROSE-UI-266`).
@@ -1661,7 +1688,7 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
         .unwrap()
         .expect("the heading picker shows")
         .text_content();
-    assert_eq!(shown.as_deref(), Some("Body font"));
+    assert_eq!(shown.as_deref(), Some("Body font 700"));
     let option = |n: usize| -> web_sys::HtmlElement {
         root.query_selector(&format!("{field} [role=\"option\"]:nth-child({n})"))
             .unwrap()

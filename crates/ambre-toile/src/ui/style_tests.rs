@@ -185,7 +185,7 @@ fn an_element_with_no_family_shows_the_default_entry() {
 }
 
 /// `TOILE-UI-397`: an element the picker set to Sans names a family, so
-/// it shows "Sans" and never the default entry.
+/// it shows "Noto Sans" and never the default entry.
 #[test]
 fn an_element_set_to_sans_shows_sans() {
     let mut sans = ElementStyle::default();
@@ -193,7 +193,7 @@ fn an_element_set_to_sans_shows_sans() {
     crate::ui::floatbar::StyleEdit::Font(Some(picked)).apply_to(&mut sans);
     let dv = viewport(vec![elem("a", sans)]);
     let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
-    assert_eq!(model.base.font.picker_label(), Some("Sans"));
+    assert_eq!(model.base.font.picker_label(), Some("Noto Sans"));
 }
 
 /// `TOILE-UI-161`: an element on the default family and one the picker

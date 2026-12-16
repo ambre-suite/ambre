@@ -5095,8 +5095,10 @@ ambre-chrome | src/controls/select.rs | crate::controls::select | Select(shown_a
 ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, display text
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_name) | param | Option<&'static str>	free-text	the name the closed picker shows while no family is named, display text
+ambre-chrome | src/font.rs | crate::font | FontPicker(detail) | param | Option<Signal<Option<String>>>	free-text	the words the closed picker shows after the family, a size or a weight as display text
 ambre-chrome | src/kit.rs | crate::kit | FontField(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, handed to the picker, display text
 ambre-chrome | src/kit.rs | crate::kit | FontField(default_name) | param | Option<&'static str>	free-text	the name the closed field shows while no family is named, handed to the picker, display text
+ambre-chrome | src/kit.rs | crate::kit | FontField(detail) | param | Option<Signal<Option<String>>>	free-text	the words the closed field shows after the family, handed to the picker, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Slider(label) | param | String	free-text	the accessible name of a range input, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(label) | param | String	free-text	the accessible name of a stepper, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(on_text) | param | Callback<String>	foreign-api	the value an `<input>` reports; the property shim of `kit` parses it into its length at once
