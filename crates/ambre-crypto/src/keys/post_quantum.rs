@@ -42,6 +42,19 @@ impl XWingKey {
     }
 }
 
+impl XWingKey {
+    /// The shared secret of the X-Wing ciphertext `ct`, under this key. X-Wing
+    /// rejects nothing: a ciphertext made for another key gives another secret,
+    /// which the seal of the wrap then refuses.
+    pub(crate) fn decapsulate(&self, ct: &[u8; x_wing::CIPHERTEXT_SIZE]) -> Secret<[u8; 32]> {
+        let ct: x_wing::Ciphertext = (*ct).into();
+        let shared = x_wing::Decapsulate::decapsulate(&self.0, &ct);
+        let held = Secret::filled(|out: &mut [u8; 32]| out.copy_from_slice(&shared));
+        Secret::wipe(shared);
+        held
+    }
+}
+
 impl std::fmt::Debug for XWingKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("XWingKey([REDACTED])")

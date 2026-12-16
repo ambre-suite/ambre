@@ -44,6 +44,7 @@ mod sealed {
     impl SealedRole for crate::Signature {}
     impl SealedRole for crate::ChainHash {}
     impl SealedRole for crate::EntryDigest {}
+    impl SealedRole for crate::WrapDigest {}
     impl SealedRole for crate::SnapshotDigest {}
     impl SealedRole for crate::ObjectChecksum {}
     impl SealedRole for crate::InviterPin {}

@@ -583,9 +583,30 @@ fn a_wrap_has_a_length_the_wire_reads() {
         )
         .unwrap(),
     );
+    let bob_xwing = MasterSeed::from_array([0x0b; 32])
+        .derive_xwing_key()
+        .public_key();
+    let mut batch = crate::kem_wrap::KemWrapper::new(FixedBytes::from_array([0x01; 32]));
+    let signing = FixedBytes::from_array([0x02; 32]);
+    let kem_bare = length(
+        batch
+            .wrap(&signing, &bob_xwing, doc(), &doc_key, None)
+            .unwrap(),
+    );
+    let kem_anchored = length(
+        batch
+            .wrap(
+                &signing,
+                &bob_xwing,
+                doc(),
+                &doc_key,
+                Some(&FixedBytes::<EntryDigest>::from_array([0x66; 32])),
+            )
+            .unwrap(),
+    );
     assert_eq!(
         ambre_core::Encoded::<ambre_core::WrappedDocKey>::LENGTHS,
-        [bare, anchored]
+        [bare, anchored, kem_bare, kem_anchored]
     );
 
     let seed = MasterSeed::from_array([0x03; 32]);

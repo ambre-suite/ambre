@@ -25,6 +25,8 @@ pub mod envelope;
 pub mod error;
 /// The BLAKE2b digests and the key fingerprints.
 pub mod hash;
+/// The wrap of a document key under an X-Wing encapsulation.
+pub mod kem_wrap;
 /// The secret key types and the derivation from the Master Seed.
 pub mod keys;
 /// The passphrase the Sync worker offers: six words the floor admits.

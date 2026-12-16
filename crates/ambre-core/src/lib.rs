@@ -193,7 +193,7 @@ pub use encoded::{
 };
 pub use envelope::{
     Aad, ChainHash, Ciphertext, CommitmentTag, EntryDigest, Nonce, ObjectChecksum, Signature,
-    SnapshotDigest, Transcript,
+    SnapshotDigest, Transcript, WrapDigest,
 };
 pub use error::{DocTypeError, Error, UuidError, VersionError};
 pub use fingerprint::{InviterPin, KeyFingerprints};
