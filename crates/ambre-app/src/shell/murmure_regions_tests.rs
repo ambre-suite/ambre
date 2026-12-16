@@ -101,9 +101,10 @@ impl Frame {
         let send = Callback::new(move |command| sent.update(|s| s.push(command)));
         // No invite was made, so the toolbar shows no link.
         let invite_link = RwSignal::new(None);
+        let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default())>
+                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone()>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }
@@ -2997,6 +2998,70 @@ async fn the_bar_of_tabs_sits_on_the_bottom_edge_of_a_phone() {
     }
 }
 
+/// Under the phone width the channel list holds the switcher and the search on one row. No empty
+/// row stands above it, in either theme (`MURMURE-873`). The search opens the search of the list.
+/// A tablet keeps its command bar and lays out no such search.
+#[wasm_bindgen_test]
+async fn a_phone_list_keeps_the_search_on_the_switcher_row() {
+    let acme = Acme::new();
+    for theme in ["light", "dark"] {
+        let frame = acme.frame_at(390).await;
+        frame
+            .inner
+            .document_element()
+            .unwrap()
+            .set_attribute("data-theme", theme)
+            .unwrap();
+        leptos::task::tick().await;
+        let rect = |selector: &str| {
+            frame
+                .query(selector)
+                .unwrap_or_else(|| panic!("{selector} in the {theme} theme"))
+                .get_bounding_client_rect()
+        };
+        assert!(
+            !on_screen(&frame, ".ambre-commandbar"),
+            "no empty row over the {theme} list"
+        );
+        let (header, switch, search) = (
+            rect(".ambre-header"),
+            rect(".murmure-space-button"),
+            rect(".murmure-switch-search"),
+        );
+        assert!(
+            search.width() > 0.0,
+            "the search shows in the {theme} theme"
+        );
+        assert!(
+            (switch.top() + switch.height() / 2.0 - search.top() - search.height() / 2.0).abs()
+                < 1.0,
+            "the search sits on the row of the switcher"
+        );
+        assert!(search.left() >= switch.right(), "after the switcher");
+        assert!(
+            switch.top() - header.bottom() < 24.0,
+            "the switcher heads the list, at {}",
+            switch.top() - header.bottom()
+        );
+        assert_eq!(
+            attribute(&frame, ".murmure-switch-search", "aria-label").as_deref(),
+            Some("Search messages")
+        );
+        frame.click(".murmure-switch-search").await;
+        assert_eq!(
+            frame.relay.tab.get_untracked(),
+            ambre_murmure::PhoneTab::Search
+        );
+        assert!(
+            on_screen(&frame, ".murmure-search"),
+            "the search of the list opens"
+        );
+    }
+    let tablet = acme.frame_at(600).await;
+    assert!(!on_screen(&tablet, ".murmure-switch-search"));
+    assert!(on_screen(&tablet, ".ambre-commandbar"));
+}
+
 /// A sidebar entry whose channel holds a live call shows a call mark and the count of its
 /// participants, and no name (`MURMURE-689`). The entry of the channel shown adds their initials
 /// (`MURMURE-690`). An answer of no state takes the mark away.
@@ -3056,6 +3121,81 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
             .is_none(),
         "a call the relay holds no state of leaves"
     );
+}
+
+/// A call of ten draws four faces on the entry of the channel shown, in their order of arrival,
+/// then `+6` (`MURMURE-690`). The sidebar scrolls across in no direction, and every count it
+/// holds stays inside it (`MURMURE-871`).
+#[wasm_bindgen_test]
+async fn a_crowded_call_keeps_four_faces_and_every_count_in_view() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .absorb(activity(
+            acme.general,
+            ambre_bus::Activity::Active,
+            Some((5, 2)),
+        ))
+        .await;
+    let seated: Vec<_> = (0..10).map(|_| Id::<User>::mint()).collect();
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.sales,
+            event: ambre_murmure::message::MurmureEvent::CallMembers {
+                call: Id::<ambre_core::id::Call>::mint(),
+                members: ambre_bus::CallMembers::Live(seated),
+            },
+        })
+        .await;
+    frame.select("sales").await;
+    let mark = frame
+        .entry("sales")
+        .query_selector(".murmure-call-live")
+        .unwrap()
+        .expect("the call mark");
+    assert_eq!(
+        mark.query_selector_all(".murmure-call-face")
+            .unwrap()
+            .length(),
+        4,
+        "four faces"
+    );
+    assert_eq!(
+        mark.query_selector(".murmure-call-more")
+            .unwrap()
+            .and_then(|m| m.text_content())
+            .as_deref(),
+        Some("+6")
+    );
+    assert!(
+        mark.query_selector(".murmure-call-live-count")
+            .unwrap()
+            .is_none(),
+        "the faces stand for the count on the channel shown"
+    );
+    let body = frame.query(".ambre-sidebar-body").expect("the sidebar");
+    assert!(
+        body.scroll_width() <= body.client_width(),
+        "the sidebar scrolls across: {} over {}",
+        body.scroll_width(),
+        body.client_width()
+    );
+    let right = body.get_bounding_client_rect().right();
+    let counts = frame
+        .inner
+        .query_selector_all(".murmure-count, .murmure-mention-badge, .murmure-call-live-count")
+        .unwrap();
+    assert!(
+        counts.length() >= 3,
+        "the counts of general and of the call"
+    );
+    for i in 0..counts.length() {
+        let count: web_sys::Element = counts.item(i).unwrap().dyn_into().unwrap();
+        assert!(
+            count.get_bounding_client_rect().right() <= right,
+            "a count past the edge of the sidebar"
+        );
+    }
 }
 
 /// Under the entry of the channel shown, a live call the page is not in reads that a call is
@@ -3861,13 +4001,50 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a direct message"
     );
 
-    let frame = Frame::new(1025, thread()).await;
+    let frame = Frame::new(600, thread()).await;
     assert_ne!(
         frame.style_of(".murmure-back", "display"),
         "none",
-        "a thread"
+        "a thread in place of its channel"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
+}
+
+/// A desktop docks an open thread beside its channel, so the header of the channel shows no
+/// back control at 1025 or 1440 pixels (`MURMURE-786`). A window narrowed under the desktop
+/// width brings it back, and a wider one takes it away again.
+#[wasm_bindgen_test]
+async fn a_desktop_thread_leaves_the_channel_header_with_no_back() {
+    for width in [1025, 1440] {
+        let frame = Frame::new(width, thread()).await;
+        assert!(
+            frame.query(".murmure-back").is_none(),
+            "a thread docked at {width} px"
+        );
+    }
+    let frame = Frame::new(1440, thread()).await;
+    let resize = |width: u32| {
+        frame
+            .frame
+            .set_attribute(
+                "style",
+                &format!("width:{width}px;height:{HEIGHT}px;border:0"),
+            )
+            .unwrap();
+        let _ = frame.frame.offset_width();
+        frame
+            .frame
+            .content_window()
+            .unwrap()
+            .dispatch_event(&web_sys::Event::new("resize").unwrap())
+            .unwrap();
+    };
+    resize(800);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_some(), "a tablet thread");
+    resize(1440);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-back").is_none(), "docked again");
 }
 
 /// The header of the thread pane over the desktop width (`MURMURE-804`, `MURMURE-805`,

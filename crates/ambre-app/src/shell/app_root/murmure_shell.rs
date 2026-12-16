@@ -28,9 +28,22 @@ pub(crate) fn MurmureShell(
     /// unset.
     #[prop(optional)]
     panel_side: Option<Signal<ambre_client_core::PanelSide>>,
+    /// The window the shell lays out in, whose width the channel header reads. The page's own
+    /// when unset.
+    #[prop(optional)]
+    window: Option<web_sys::Window>,
     /// The shared header.
     children: ChildrenFn,
 ) -> impl IntoView {
+    // A desktop docks a thread beside its channel, so the channel header drops its back
+    // there (`MURMURE-786`).
+    let width = window
+        .or_else(web_sys::window)
+        .map(crate::host::window_width_signal)
+        .map_or_else(
+            || Signal::stored(ambre_murmure::ui::view::WindowWidth::Narrow),
+            Signal::from,
+        );
     let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
     let pane = relay.pane;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
@@ -44,7 +57,7 @@ pub(crate) fn MurmureShell(
         >
             <Header slot>{children()}</Header>
             <Toolbar slot>
-                <ChannelHeader pane=pane relay=relay>
+                <ChannelHeader pane=pane relay=relay width=width>
                     <CallBar pane=pane phase=call_phase relay=relay />
                 </ChannelHeader>
                 <RingAlert relay=relay />

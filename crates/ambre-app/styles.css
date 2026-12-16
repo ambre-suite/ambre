@@ -1712,6 +1712,37 @@ body {
 
 .murmure-space-switch {
     display: flex;
+    align-items: center;
+}
+
+/* The search of the switcher row, which a phone lays out alone
+   (`MURMURE-873`). */
+.murmure-space-switch .murmure-switch-search {
+    display: none;
+}
+
+/* Under the phone width the switcher row heads the channel list, so a
+   command bar that holds the header of the list alone takes no row. A ring,
+   an open search or an invite link brings it back (`MURMURE-873`). */
+.ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-ring, .murmure-search, .murmure-invite-link)) {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .murmure-space-switch .murmure-switch-search {
+        display: inline-grid;
+    }
+
+    /* The chevron follows the name, and the search ends the row. */
+    .murmure-space-switch .murmure-space-button .murmure-i-chevron {
+        margin-left: 0;
+    }
+}
+
+@media (min-width: 600px) {
+    .ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-ring, .murmure-search, .murmure-invite-link)) {
+        display: flex;
+    }
 }
 
 /* The switcher: the mark, the name, then the chevron at the end. */
@@ -2633,7 +2664,7 @@ body {
 }
 
 /* A live call in the sidebar (`MURMURE-689`): a green phone and the count,
-   the faces of the participants on the channel shown alone (`MURMURE-690`),
+   or on the channel shown the faces of the participants (`MURMURE-690`),
    and under it the time since the call started (`MURMURE-763`). */
 .murmure-call-live {
     display: inline-flex;
@@ -2660,6 +2691,18 @@ body {
 
 .murmure-entry[aria-current="page"] .murmure-call-face {
     border-color: var(--surface);
+}
+
+/* The others of a crowded call, past the four faces (`MURMURE-690`): the
+   overflow pill of the scene strip, at the size of a face. */
+.murmure-call-more {
+    flex: none;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    font-weight: 600;
 }
 
 .murmure-call-since {
