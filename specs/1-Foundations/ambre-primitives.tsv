@@ -5538,7 +5538,6 @@ ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | co
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-murmure | src/logic/runtime/vouching.rs | crate::logic::runtime::vouching | Hidden.asked | field | usize	local	how many receipts the last check of a hidden thread carried, compared with the count the root holds now
-ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
