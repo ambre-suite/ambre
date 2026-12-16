@@ -4628,10 +4628,12 @@ pub(super) mod handler_tests {
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
-        let state = test_app_state(pool).await;
-        let app = build_test_router(state);
-        let owner = setup_and_get_auth(&app).await;
-        let doc = create_test_doc(&app, &owner).await;
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let app = shipped_router(state);
+        let owner = setup_and_get_auth(&setup).await;
+        let doc = create_test_doc(&setup, &owner).await;
         let id = post_for_json(
             &app,
             &owner,

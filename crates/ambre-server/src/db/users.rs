@@ -522,10 +522,12 @@ mod tests {
                 "email",
                 "email_verified",
                 "exchange_pubkey",
+                "mldsa_pubkey",
                 "oidc_issuer",
                 "oidc_provider",
                 "oidc_subject",
                 "signing_pubkey",
+                "xwing_pubkey",
                 // The identifier the relay mints, and the sealed key material.
                 "id",
                 "master_key_enc",
