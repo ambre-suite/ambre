@@ -22,7 +22,7 @@ pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
 mod board;
 /// The ink of a line that carries no colour, on the ground it lies on.
 mod ground;
-/// The inks of the bodies: a note's on its card, a label's on its fill.
+/// The ink of a body on its card, and the contrast that picks it.
 mod ink;
 /// The card of a note: its shadow, and the size its body fits at.
 mod note;

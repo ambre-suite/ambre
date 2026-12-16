@@ -1,6 +1,11 @@
-//! The inks of the bodies: a note's on its card, a label's on its fill.
+// ambre-toile/src/ui/walk/ink.rs
+// ============================================================================
+// The ink of a body on its card. A sticky note has two inks, and each fill of
+// the panel has the ink the mockup draws on it. The WCAG 2 contrast picks
+// between them.
+// ============================================================================
 
-use ambre_core::Rgba;
+use ambre_core::{Doc, Px, Rgba};
 use std::sync::LazyLock;
 
 /// The dark ink (RGBA) of a sticky-note body: a near-black, readable on a light
@@ -54,6 +59,10 @@ pub(super) fn ink_on(floor: Rgba, dark: Rgba, light: Rgba) -> Rgba {
         dark
     }
 }
+
+/// The automatic size of a shape's label, in world units: the 14 pixels the
+/// mockup draws at zoom 1 (`TOILE-311`).
+pub(crate) const SHAPE_LABEL_SIZE: Px<Doc> = Px::<Doc>::new(14.0);
 
 /// The ink the mockup draws on each fill of the panel, as fill then ink
 /// (`TOILE-311`, `research/mockups/shared-chrome.html`). Lemon takes the ink

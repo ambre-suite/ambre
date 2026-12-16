@@ -32,7 +32,7 @@ Tokens(
             accent_soft: "#f6e3d1",
             success:   "#2f8f5b",
             warning:   "#c2410c",
-            error:     "#cc4444",
+            error:     "#c23a2b",
             info:      "#2467c0",
             on_accent: "#ffffff",
             // The ink of the initials on the colour of a person, and the
@@ -82,7 +82,7 @@ Tokens(
             accent_soft: "#3a2614",
             success:   "#4fbf83",
             warning:   "#e8772e",
-            error:     "#e05a5a",
+            error:     "#ef6a5a",
             info:      "#5a9ae0",
             // The dark accent is light, so the text on it is dark.
             on_accent: "#1d1206",

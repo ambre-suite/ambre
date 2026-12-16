@@ -182,6 +182,9 @@ textarea.bad{border-color:var(--danger)}
 .pgate .pfoot{display:flex;justify-content:center}
 .pmid{flex:1;display:grid;place-items:center}
 .phone-frame .words{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(12,auto);padding:10px}
+/* the check of two words on a phone: the fields and the actions stack inside the screen */
+.phone-frame .check{grid-template-columns:minmax(0,1fr)}
+.phone-frame .check~.actions{flex-direction:column}
 .phone-frame .under{grid-template-rows:48px 1fr}.phone-frame .under .ub{grid-template-columns:1fr}.phone-frame .under .us{display:none}
 .sheetp{position:absolute;left:0;right:0;bottom:0;top:46px;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0002;z-index:8;display:flex;flex-direction:column;overflow:auto;padding:18px 18px 22px}
 

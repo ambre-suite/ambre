@@ -1,7 +1,7 @@
 //! The board walk, its pictures and its ink.
 
 use super::super::label::{LABEL_FONT_SIZE, label_rect};
-use super::ink::{shape_ink, sticky_ink};
+use super::ink::{SHAPE_LABEL_SIZE, shape_ink, sticky_ink};
 use super::paths::{arrow_head, ellipse_path, polyline_path, rect_path, roundrect_path};
 use crate::logic::animate::AnimatedElement;
 use crate::message::{
@@ -150,10 +150,6 @@ impl DocumentWalk for BoardWalk<'_> {
         surface.pop_clip();
     }
 }
-
-/// The automatic size of a shape's label, in world units: the 14 pixels the
-/// mockup draws at zoom 1 (`TOILE-311`).
-pub(crate) const SHAPE_LABEL_SIZE: Px<Doc> = Px::<Doc>::new(14.0);
 
 /// The smallest size a note body takes, in world units: the floor of the
 /// legible range its automatic size keeps to (`TOILE-UI-263`, `TOILE-UI-448`).
