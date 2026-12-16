@@ -5475,3 +5475,11 @@ ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps(
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::is_padded() | ret | bool	generic	predicate: whether a length and a padding follow the version byte
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
