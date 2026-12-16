@@ -160,7 +160,7 @@ pub mod zoom;
 
 // Re-export the main types for convenient use.
 pub use authorship::{
-    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, SessionNonce,
+    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, RowTag, SessionNonce,
 };
 pub use bounded::{
     Bounded, BoundedRepr, Bounds, Defaulted, OutOfRange, Refusal, Saturates, UnitFraction,

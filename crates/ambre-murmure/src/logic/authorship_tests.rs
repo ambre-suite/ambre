@@ -1203,3 +1203,46 @@ fn a_delta_that_waits_on_an_operation_the_document_lacks_is_refused() {
         .apply_signed(segment, Seq::<Relay>::new(3), &second.delta, alice.signer())
         .expect("the second lands after it");
 }
+
+/// `MURMURE-894`: a delta names one thread at most. Alice sets the `thread`
+/// field of two of her own messages in one delta, and Bob refuses it. One
+/// name in one delta passes.
+#[test]
+fn a_delta_that_names_two_threads_is_refused() {
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let segment = bob.segment();
+    for (seq, text) in [(1, "one"), (2, "two")] {
+        let sent = alice
+            .state
+            .send(&draft(text), alice.user, NOW)
+            .expect("send");
+        bob.state
+            .apply_signed(segment, Seq::<Relay>::new(seq), &sent.delta, alice.signer())
+            .expect("accepted");
+    }
+    let name = |doc: &LoroDoc, at: usize| {
+        message_at(doc, at)
+            .insert(MessageKey::Thread, Id::<Document>::mint().to_string())
+            .expect("name");
+    };
+    let two = alice.forge(&bob, |doc| {
+        name(doc, 0);
+        name(doc, 1);
+    });
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(3), &two, alice.signer())
+        ),
+        Some(Refusal::ThreadNames)
+    );
+    let one = alice.forge(&bob, |doc| name(doc, 0));
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(3), &one, alice.signer())
+        ),
+        None
+    );
+}

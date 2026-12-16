@@ -17,6 +17,29 @@ use loro::{
     VersionVector,
 };
 
+/// The thread names one delta writes at most: a link writes one
+/// (`MURMURE-894`, `ambre-spec-budgets.md section 6`).
+pub(crate) const MAX_THREAD_NAMES_PER_DELTA: usize = 1;
+
+/// How many thread names `update` writes: each `thread` field of a message,
+/// and each record of the `threads` root of amendments.
+fn thread_names(update: &JsonSchema) -> usize {
+    update
+        .changes
+        .iter()
+        .flat_map(|change| &change.ops)
+        .filter(|op| match (&op.container, &op.content) {
+            (ContainerID::Normal { .. }, JsonOpContent::Map(MapOp::Insert { key, .. })) => {
+                MessageKey::parse(key) == Some(MessageKey::Thread)
+            }
+            (root, JsonOpContent::Map(MapOp::Insert { .. })) => {
+                is_root(root, Root::Threads, ContainerType::Map)
+            }
+            _ => false,
+        })
+        .count()
+}
+
 /// Check every operation of `update` against what its signer may write.
 ///
 /// `registered` names the user a PeerID of an earlier session stands for, as
@@ -52,6 +75,12 @@ pub(crate) fn check(
     }
     if !appended(update, Root::Messages, held.at, held.placed) {
         return Err(Refusal::Misplaced);
+    }
+    // A link names one thread, in the root or in the record of a locked one.
+    // A writer who names threads faster than an owner erases them then pays
+    // a delta per name, under the rate of the relay (`MURMURE-894`).
+    if thread_names(update) > MAX_THREAD_NAMES_PER_DELTA {
+        return Err(Refusal::ThreadNames);
     }
     // The identifiers this delta gives its new messages, each once.
     let mut identities: HashSet<Id<Message>> = HashSet::default();

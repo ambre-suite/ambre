@@ -661,6 +661,26 @@ pub async fn record_thread_erasures(
         .ok_or(AppError::NotFound {
             resource: crate::error::Resource::Channel,
         })?;
+    // The channel keeps a bounded set: a request past it records nothing
+    // (`SRV-433`). A replacement of a held erasure adds no row.
+    let held: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT thread_id FROM channel_erasures WHERE channel_id = $1")
+            .bind(channel)
+            .fetch_all(&mut *tx)
+            .await?;
+    let held: std::collections::HashSet<uuid::Uuid> = held.into_iter().collect();
+    let fresh: std::collections::HashSet<uuid::Uuid> = erasures
+        .iter()
+        .map(|erasure| id_to_uuid(erasure.thread))
+        .filter(|thread| !held.contains(thread))
+        .collect();
+    if held.len().saturating_add(fresh.len())
+        > ambre_protocol::thread_erasure::ERASURES_MAX_PER_CHANNEL
+    {
+        return Err(AppError::Conflict {
+            detail: "the channel keeps no more erasures".into(),
+        });
+    }
     for erasure in erasures {
         let grouped: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM channel_documents \
@@ -1354,6 +1374,34 @@ mod tests {
             .map(|row| row.thread)
             .collect();
         assert_eq!(listed, std::collections::HashSet::from([first, second]));
+    }
+
+    /// `SRV-433`: a channel keeps a bounded set of erasures. A batch past it
+    /// records nothing, and a replacement of a held erasure still lands.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_channel_keeps_a_bounded_set_of_erasures(pool: PgPool) {
+        use ambre_protocol::thread_erasure::{ERASURES_MAX_PER_CHANNEL, ERASURES_MAX_PER_REQUEST};
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let held: Vec<Id<Document>> = (0..ERASURES_MAX_PER_CHANNEL)
+            .map(|_| Id::<Document>::mint())
+            .collect();
+        for batch in held.chunks(ERASURES_MAX_PER_REQUEST) {
+            let rows: Vec<_> = batch.iter().copied().map(erasure_of).collect();
+            record_thread_erasures(&pool, &id, &rows)
+                .await
+                .expect("batch");
+        }
+        let past = record_thread_erasures(&pool, &id, &[erasure_of(Id::<Document>::mint())]).await;
+        assert!(matches!(past, Err(AppError::Conflict { .. })), "{past:?}");
+        record_thread_erasures(&pool, &id, &[erasure_of(held[0])])
+            .await
+            .expect("a replacement adds no row");
+        assert_eq!(
+            list_thread_erasures(&pool, &id).await.expect("list").len(),
+            ERASURES_MAX_PER_CHANNEL
+        );
     }
 
     /// `SRV-196`: a close while another segment of the channel is closing is

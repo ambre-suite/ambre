@@ -29,6 +29,7 @@ prefix is `RESID`, and it belongs to this document alone.
 | `RESID-025` | `INV` | Every row of the local store, a document copy and a draft alike, MUST be sealed under a key the device never stores. | this spec section 3; `ambre-spec-zero-knowledge.md`, `ZK-002`; `MURMURE-211` | `ambre_sync::local_store::tests::a_row_is_sealed_under_the_seed_and_opens_on_a_later_session` -- the stored bytes carry no plaintext and the same seed opens them on a later session, `ambre_sync::local_store::tests::without_a_session_the_store_is_locked` -- without a seed nothing is sealed or opened, `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- a copy reaches the store only as the worker's sealed bytes | none | verified |
 | `RESID-026` | `INV` | The key that seals the local store MUST NOT reach the UI thread. | this spec section 3; `ambre-spec-launcher.md`, `CHROME-044` | cargo-deny -- `deny.toml` lets only `ambre-sync` and `ambre-logic` declare `ambre-crypto`, so the page's crate cannot derive the key, and `ambre_app::vault::tests::a_seal_asks_the_worker_and_takes_its_answer` -- the page asks the worker for each seal and receives only sealed bytes | none | verified |
 | `RESID-033` | `INV` | The seal of a document row MUST bind whether the row is the snapshot or a delta of that document, so a row served as the other kind does not open. | this spec section 3; `RESID-025`, `RESID-027` | `ambre_sync::local_store::tests::a_row_opens_as_the_kind_it_was_sealed_as` -- a snapshot row served as a delta and a delta row served as the snapshot do not open, and each opens as its own kind; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- the store seals a snapshot as a snapshot and a delta as a delta | none | verified |
+| `RESID-035` | `INV` | A tag of the local store MUST be derived from the session's seed under a key apart from the seal key, the same for one label on every device, and apart for two labels or two seeds. | this spec section 3; `RESID-025`, `RESID-026` | `ambre_sync::local_store::tests::a_label_tags_alike_under_one_seed_and_apart_under_two` -- a user, a document and a contact of one identifier under two seeds; `ambre_sync::local_store::tests::without_a_session_the_store_is_locked` -- no seed, no tag | none | verified |
 
 ### 1.2 Evict a document
 
@@ -88,7 +89,7 @@ A row sealed under one session may meet another.
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 34 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 35 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal and the persistent storage request.
 
 ---
