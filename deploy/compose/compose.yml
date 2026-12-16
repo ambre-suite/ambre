@@ -51,7 +51,7 @@ services:
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?run setup.sh first}
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?run setup.sh first}
-    # The S3 API on the loopback of the host alone, for Caddy's `/s3/`.
+    # The S3 API on the loopback of the host alone, for the store site of Caddy.
     ports:
       - "127.0.0.1:3900:3900"
     volumes:
@@ -96,7 +96,10 @@ services:
       DATABASE_URL: postgres://ambre:${POSTGRES_PASSWORD}@postgres:5432/ambre
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       S3_ENDPOINT: http://garage:3900
-      S3_PUBLIC_ENDPOINT: https://${AMBRE_DOMAIN:?run setup.sh first}/s3
+      # The store answers under an origin of its own, never the page's
+      # (`SRV-392`). An `.env` written before it lacks the name: add one, as
+      # `store.` before the domain, with its DNS record.
+      S3_PUBLIC_ENDPOINT: https://${AMBRE_STORE_DOMAIN:?add AMBRE_STORE_DOMAIN to .env, as store.<domain>}
       S3_BUCKET: ambre
       S3_ENV_PREFIX: ambre
       AWS_REGION: us-east-1
@@ -114,7 +117,7 @@ services:
       # it lacks the token: add one, as `openssl rand -hex 32` draws it.
       METRICS_TOKEN: ${METRICS_TOKEN:?add METRICS_TOKEN to .env, from openssl rand -hex 32}
       CALL_SFU_URL: wss://${AMBRE_DOMAIN}/sfu/call
-      CORS_ALLOWED_ORIGINS: https://${AMBRE_DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${AMBRE_DOMAIN:?run setup.sh first}
       # Caddy is the one proxy in front of the relay (`SRV-285`).
       TRUST_PROXY_HEADERS: "1"
       OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
@@ -222,6 +225,7 @@ services:
     network_mode: host
     environment:
       AMBRE_DOMAIN: ${AMBRE_DOMAIN}
+      AMBRE_STORE_DOMAIN: ${AMBRE_STORE_DOMAIN:?add AMBRE_STORE_DOMAIN to .env, as store.<domain>}
       AMBRE_TLS: ${AMBRE_TLS:?run setup.sh first}
     volumes:
       - webfiles:/srv/ambre:ro

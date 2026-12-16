@@ -21,7 +21,7 @@ data:
     	skip_install_trust
     }
 
-    http://{{ $domain }} {
+    http://{{ $domain }}{{ if .Values.garage.enabled }}, http://{{ include "ambre.storeDomain" . }}{{ end }} {
     	redir https://{host}{uri} permanent
     }
 
@@ -33,16 +33,6 @@ data:
     	handle /api/* {
     		reverse_proxy {{ include "ambre.name" (dict "root" . "component" "relay") }}:3000
     	}
-    {{- if .Values.garage.enabled }}
-
-    	# The object store, under the origin of the page. A signature covers
-    	# the host header, so the proxy sends the host the relay signed for.
-    	handle_path /s3/* {
-    		reverse_proxy {{ include "ambre.name" (dict "root" . "component" "garage") }}:3900 {
-    			header_up Host {{ include "ambre.name" (dict "root" . "component" "garage") }}:3900
-    		}
-    	}
-    {{- end }}
 
     	# The signalling of the SFU. Its media goes straight to the address of
     	# its node, never through this server (`CALL-141`).
@@ -59,6 +49,43 @@ data:
     		}
     	}
     }
+    {{- if .Values.garage.enabled }}
+
+    # The object store, under an origin of its own (`SRV-392`). Each answer
+    # is bytes to save, never a page or a script (`SRV-393`). The page origin
+    # alone may read it, and a preflight gets its answer here, since the
+    # store keeps no CORS rule.
+    {{ include "ambre.storeDomain" . }} {
+    	tls {{ $tls }}
+
+    	header {
+    		defer
+    		Content-Type application/octet-stream
+    		Content-Disposition attachment
+    		X-Content-Type-Options nosniff
+    		Content-Security-Policy "default-src 'none'; sandbox"
+    		Access-Control-Allow-Origin https://{{ $domain }}
+    		Vary Origin
+    	}
+
+    	@preflight method OPTIONS
+    	handle @preflight {
+    		header Access-Control-Allow-Methods "GET, PUT"
+    		header Access-Control-Allow-Headers "content-type, x-amz-checksum-sha256"
+    		header Access-Control-Max-Age 600
+    		respond 204
+    	}
+
+    	# A signature covers the host header, so the proxy sends the host the
+    	# relay signed for.
+    	handle {
+    		reverse_proxy {{ include "ambre.name" (dict "root" . "component" "garage") }}:3900 {
+    			header_up Host {{ include "ambre.name" (dict "root" . "component" "garage") }}:3900
+    			header_up -Origin
+    		}
+    	}
+    }
+    {{- end }}
 ---
 {{- if $persist }}
 apiVersion: v1
@@ -92,7 +119,7 @@ spec:
     metadata:
       labels: {{- include "ambre.labels" $c | nindent 8 }}
       annotations:
-        checksum/caddyfile: {{ printf "%s%s%s" $domain $tls (toJson .Values.garage.enabled) | sha256sum }}
+        checksum/caddyfile: {{ printf "%s%s%s%s" $domain (include "ambre.storeDomain" .) $tls (toJson .Values.garage.enabled) | sha256sum }}
     spec:
       {{- include "ambre.podSecurity" (dict "uid" 1000) | nindent 6 }}
       # The web image serves a client whose link key slot is empty (`ZK-057`).

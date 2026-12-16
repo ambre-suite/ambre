@@ -24,10 +24,15 @@ the stores in the cluster, the stores outside it, and the stack under test of
 * a web pod that serves its client from the image, or from a copy that no
   init container of the init image patches with the `thread-link-key` of the
   Secret, or that reads that key as optional (`SRV-365`);
+* a web server whose site of the page forwards to the object store, or whose
+  site of the store, when `garage.enabled`, breaks a rule of
+  `scripts/store_origin.py` (`SRV-392`, `SRV-393`);
 * with `--release`, an image of Ambre that names no digest (`SRV-308`).
 
 `check` also renders the chart under `NODE_REFUSALS`: no block of nodes, and
-blocks as wide as an address family. Each render must fail (`SRV-362`).
+blocks as wide as an address family. Each render must fail (`SRV-362`). It
+renders the chart under `STORE_REFUSALS` too: a store under the name of the
+page. Each render must fail (`SRV-392`).
 
 `check` also reads `.github/workflows/release.yml`: a release builds and
 pushes the relay, the SFU and the client, pins each digest into the chart,
@@ -65,6 +70,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 try:
@@ -75,6 +81,7 @@ except ImportError:  # pragma: no cover - the message is the whole behaviour
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import link_key  # noqa: E402  -- the slot this gate reads in a served client
+import store_origin  # noqa: E402  -- the rules of the site of the object store
 
 ROOT = Path(__file__).resolve().parent.parent
 CHART = ROOT / "deploy/chart/ambre"
@@ -114,6 +121,14 @@ EXTERNAL = [
     "--set-json",
     "networkPolicy.externalStores=" + json.dumps(EXTERNAL_STORES),
 ]
+
+# Values that serve the object store under the name of the page, which the
+# chart must refuse to render (`SRV-392`).
+STORE_REFUSALS = (
+    [*BASE, "--set", "storeDomain=ambre.example.org"],
+    [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org/s3"],
+    [*EXTERNAL, "--set", "s3.publicEndpoint=https://ambre.example.org:443/s3"],
+)
 
 # A peer or a port a rule leaves out: every one.
 ANYWHERE = "anywhere"
@@ -415,6 +430,32 @@ def check_objects(objects: list[dict], compose: dict[str, str], release: bool) -
     return faults + check_sfu(objects) + check_images(objects, compose, release)
 
 
+def check_store_site(objects: list[dict]) -> list[str]:
+    """The faults of the web server of one render against `scripts/store_origin.py`."""
+    caddy = [
+        o["data"]["Caddyfile"]
+        for o in objects
+        if o.get("kind") == "ConfigMap" and "Caddyfile" in o.get("data", {})
+    ]
+    relay = [o for o in objects if o.get("kind") == "Deployment" and component(o) == "relay"]
+    if len(caddy) != 1 or len(relay) != 1:
+        return [f"{len(caddy)} Caddyfiles and {len(relay)} relays, not one of each"]
+    env = {
+        e["name"]: e.get("value")
+        for c in relay[0]["spec"]["template"]["spec"]["containers"]
+        for e in c.get("env", [])
+    }
+    public = urllib.parse.urlsplit(env.get("S3_PUBLIC_ENDPOINT") or "")
+    # The first redirect names the page: the chart writes it first.
+    redirects = [a for addresses, _ in store_origin.sites(caddy[0]) for a in addresses if not store_origin.secure(a)]
+    page = redirects[0].removeprefix("http://") if redirects else ""
+    in_cluster = any(component(o) == "garage" for o in objects if pod_of(o) is not None)
+    faults = store_origin.check_caddyfile(caddy[0], page, public.hostname if in_cluster else None)
+    if public.hostname == page:
+        faults.append(f"the relay presigns links under the name of the page, {page}")
+    return faults
+
+
 def steps(job: dict) -> list[dict]:
     """The steps of a job of a workflow."""
     return job.get("steps", [])
@@ -517,12 +558,16 @@ def check(release: bool) -> int:
         under_test = name == "the stack under test"
         faults += [f"{name}: {f}" for f in check_objects(objects, compose, release and not under_test)]
         faults += [f"{name}: {f}" for f in check_link_key(objects)]
+        faults += [f"{name}: {f}" for f in check_store_site(objects)]
         present = {component(o) for o in objects if pod_of(o) is not None}
         table = flows_table(present, acme=not under_test, external=name == "stores outside it", nodes=nodes[name])
         faults += [f"{name}: {f}" for f in check_network(objects, table)]
     for cidrs in NODE_REFUSALS:
         if rendered(*BASE, "--set-json", "networkPolicy.nodeCidrs=" + json.dumps(cidrs)):
             faults.append(f"the chart renders under networkPolicy.nodeCidrs={json.dumps(cidrs)}")
+    for values in STORE_REFUSALS:
+        if rendered(*values):
+            faults.append(f"the chart renders the store under the name of the page: {values[-1]}")
     if not release:
         faults += [f"release.yml: {f}" for f in check_release(yaml.safe_load(RELEASE.read_text()))]
     for fault in faults:

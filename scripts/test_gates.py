@@ -43,6 +43,7 @@ import feature_inventory  # noqa: E402
 import fixture_provenance  # noqa: E402
 import image_provenance  # noqa: E402
 import link_key  # noqa: E402
+import store_origin  # noqa: E402
 import freeze_provenance  # noqa: E402
 import instructions  # noqa: E402
 import locale_table  # noqa: E402
@@ -91,6 +92,7 @@ SCRIPTS = {
     "glossary": TOOL,
     "image_provenance": GATE,
     "link_key": GATE,
+    "store_origin": GATE,
     "instructions": GATE,
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
@@ -346,6 +348,14 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(link_key, "DOCKERFILE", dockerfile),
             mock.patch.object(link_key, "RELEASE", release),
         ], run=lambda: link_key.main(["lint"]))
+
+    def test_store_origin(self) -> None:
+        # A web server with no site of the store serves it under the page.
+        caddyfile = self.dir / "Caddyfile"
+        caddyfile.write_text("{$AMBRE_DOMAIN} {\n\treverse_proxy 127.0.0.1:3900\n}\n")
+        self.fails("store_origin", [
+            mock.patch.object(store_origin, "CADDYFILE", caddyfile),
+        ], run=lambda: store_origin.main(["lint"]))
 
     def test_vendor_naga(self) -> None:
         # A pin the vendored tree does not hash to is a copy that drifted.

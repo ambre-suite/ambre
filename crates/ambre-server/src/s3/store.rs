@@ -288,6 +288,10 @@ fn presign_lifetime(ttl: TimeSpan<Sec>) -> Duration {
 /// store that verifies it refuses any other body through the link. That
 /// holds for a second put of the link holder too (audit `P40`, `SRV-313`).
 /// Garage 2.3 verifies it.
+///
+/// The content type goes into the signed headers as [`SEALED_CONTENT_TYPE`].
+/// A holder of the link then cannot store an object that a browser reads as
+/// a page or a script (audit `W601`, `SRV-394`).
 pub async fn generate_presigned_upload_url(
     s3: &S3Client,
     bucket: &StoreText<BucketName>,
@@ -306,6 +310,7 @@ pub async fn generate_presigned_upload_url(
         .bucket(bucket.as_str())
         .key(key.as_str())
         .content_length(i64::try_from(content_length.get()).unwrap_or(i64::MAX))
+        .content_type(SEALED_CONTENT_TYPE)
         .set_checksum_sha256(
             checksum.map(|c| base64::engine::general_purpose::STANDARD.encode(c.as_array())),
         )
@@ -314,6 +319,10 @@ pub async fn generate_presigned_upload_url(
         .map_err(|e| AppError::S3(crate::error::FaultText::of("presigned upload URL", e)))?;
     published_link(&request, public)
 }
+
+/// The one content type an upload link admits: sealed bytes carry no other
+/// (`SRV-394`). The client sends it on each put through a link.
+pub const SEALED_CONTENT_TYPE: &str = "application/octet-stream";
 
 /// Generates a presigned S3 GET URL valid for `ttl`, under `public` when the
 /// deployment names one.
