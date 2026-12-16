@@ -101,7 +101,7 @@ pub use port::{Feed, Port};
 pub use rest::{
     Confidential, DocumentRow, DocumentSummary, DraftKey, InstanceLimits, KeySetup, MemberInfo,
     MemberStanding, Plaintext, RecipientKeys, RecoveryWords, Request, RestCommand, RestEvent,
-    RowPlace, SealedRow, StorageUse, UserInfo, next_request,
+    RowLabel, RowPlace, SealedRow, StorageUse, UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

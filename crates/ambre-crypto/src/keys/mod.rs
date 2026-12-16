@@ -23,4 +23,4 @@ pub use post_quantum::{MlDsaKey, XWingKey, verify_ml_dsa};
 /// The master seed, the store key it derives, and its recovery phrase.
 mod seed;
 pub(crate) use seed::spell_offer;
-pub use seed::{MasterSeed, SeedVersion, StoreKey};
+pub use seed::{MasterSeed, SeedVersion, StoreKey, StoreTagKey};

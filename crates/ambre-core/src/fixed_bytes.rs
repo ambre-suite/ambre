@@ -55,6 +55,7 @@ mod sealed {
     impl SealedRole for crate::KeyIdentifierBytes {}
     impl SealedRole for crate::SlotSenderBytes {}
     impl SealedRole for crate::SessionNonce {}
+    impl SealedRole for crate::RowTag {}
     impl SealedRole for crate::FileSalt {}
     impl SealedRole for crate::FileDigest {}
     impl SealedRole for crate::ModuleDigest {}

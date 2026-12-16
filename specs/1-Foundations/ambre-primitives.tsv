@@ -5572,3 +5572,8 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | cons
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
+ambre-core | src/authorship.rs | crate::authorship | <RowTag as FixedRole>::Array | assoc | [u8;16]	newtype-inner	the storage of FixedBytes<RowTag>, which states its width
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_TAG_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey::tag(label) | param | &[u8]	generic	the bytes an HMAC reads
+ambre-sync | src/local_store.rs | crate::local_store | label_bytes() | ret | Vec<u8>	generic	the bytes an HMAC reads
