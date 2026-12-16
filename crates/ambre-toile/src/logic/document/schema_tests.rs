@@ -329,3 +329,75 @@ fn bytes_the_crdt_engine_refuses_never_reach_the_version_check() {
         SchemaError::PayloadRejected
     ));
 }
+
+/// The update an editor sends that rewrites the version register of the
+/// board `of` to `version`.
+fn rewrite_of(of: &ToileState, version: i64) -> ambre_core::Payload<ambre_core::DeltaBytes> {
+    let mallory = LoroDoc::new();
+    mallory
+        .import(of.export_snapshot().as_bytes())
+        .expect("the board");
+    mallory.set_peer_id(0xBAD).expect("a PeerID");
+    let base = mallory.oplog_vv();
+    mallory
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), version)
+        .expect("a rewrite");
+    mallory.commit();
+    mallory
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into()
+}
+
+/// `TOILE-326`, audit `W444`: an editor rewrites the version register to
+/// 999. Each peer that imports the delta, or a snapshot of the relay that
+/// holds it, keeps the version of its build. Its stored copy then opens,
+/// and two peers that hold one history write one repair.
+#[test]
+fn a_rewritten_version_register_is_held_at_the_version_of_the_build() {
+    let alice = ToileState::new();
+    let rewrite = rewrite_of(&alice, 999);
+    let mut bob = ToileState::new();
+    bob.import_snapshot(&alice.export_snapshot())
+        .expect("the board");
+    let mut carol = ToileState::new();
+    carol
+        .import_snapshot(&alice.export_snapshot())
+        .expect("the board");
+    bob.apply_remote(&rewrite);
+    carol.apply_remote(&rewrite);
+    for peer in [&bob, &carol] {
+        assert_eq!(peer.schema_version(), SCHEMA_VERSION);
+        assert!(
+            gate(&peer.export_snapshot()).is_ok(),
+            "the stored copy opens"
+        );
+    }
+    let (held_by_bob, held_by_carol) = (bob.crdt().oplog_vv(), carol.crdt().oplog_vv());
+    let repairs = |vv: &loro::VersionVector, own: u64| {
+        vv.iter()
+            .filter(|(peer, _)| **peer != own && **peer != 0xBAD)
+            .count()
+    };
+    assert_eq!(
+        repairs(&held_by_bob, bob.crdt().peer_id()),
+        repairs(&held_by_carol, carol.crdt().peer_id())
+    );
+
+    // A snapshot of the relay that holds the rewrite takes the same path.
+    let relay = LoroDoc::new();
+    relay
+        .import(alice.export_snapshot().as_bytes())
+        .expect("the board");
+    relay.import(rewrite.as_bytes()).expect("the rewrite");
+    let snapshot: ambre_core::Payload<ambre_core::SnapshotBytes> = relay
+        .export(ExportMode::Snapshot)
+        .expect("a snapshot")
+        .into();
+    let mut dave = ToileState::new();
+    dave.import_snapshot(&alice.export_snapshot())
+        .expect("the board");
+    dave.apply_remote_snapshot(&snapshot);
+    assert_eq!(dave.schema_version(), SCHEMA_VERSION);
+}

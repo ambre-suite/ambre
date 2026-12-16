@@ -225,7 +225,7 @@ impl ProseState {
         outcome.display.push(ProseEvent::SelectionMarks {
             anchor,
             focus,
-            marks,
+            marks: Box::new(marks),
         });
         outcome
     }
