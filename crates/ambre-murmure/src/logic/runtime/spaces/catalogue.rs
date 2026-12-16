@@ -115,7 +115,17 @@ impl<D> Runtime<D> {
                 // here before its answer, so a refusal leaves the channel
                 // whole.
                 self.deleting.insert(channel_id, space_id);
-                self.ask(SyncCommand::DeleteChannel { channel_id });
+                // A public channel leaves the catalogue under the removal the
+                // Sync worker signs (`MURMURE-893`).
+                let listed = space
+                    .state
+                    .catalogue()
+                    .iter()
+                    .any(|entry| entry.channel_id == channel_id);
+                self.ask(SyncCommand::DeleteChannel {
+                    channel_id,
+                    catalogue: listed.then_some(space_id),
+                });
             }
             SpaceCommand::LeaveChannel { channel_id } => {
                 // As with a delete, nothing changes before the relay answers.
@@ -166,8 +176,16 @@ impl<D> Runtime<D> {
     }
 
     /// The relay's channels of the space. Unlist each entry checked when
-    /// this client asked and absent from the answer: its channel is gone.
-    pub fn space_channels(&mut self, space_id: Id<Space>, channels: &[Id<Channel>]) {
+    /// this client asked and absent from the answer. Its removal must be one
+    /// an owner or an admin of the space signed (`MURMURE-892`). An entry the
+    /// relay leaves out with no such removal stays: the relay alone takes
+    /// no entry out (audit W450).
+    pub fn space_channels(
+        &mut self,
+        space_id: Id<Space>,
+        channels: &[Id<Channel>],
+        removed: &[Id<Channel>],
+    ) {
         let Some(space) = self.spaces.get_mut(&space_id) else {
             return;
         };
@@ -176,6 +194,12 @@ impl<D> Runtime<D> {
         };
         let mut deltas = Vec::new();
         for channel_id in checked.into_iter().filter(|id| !channels.contains(id)) {
+            if !removed.contains(&channel_id) {
+                tracing::warn!(
+                    "Logic: the relay lists no channel {channel_id} of space {space_id}, and no signed removal: the entry stays"
+                );
+                continue;
+            }
             match space.state.unlist_channel(channel_id) {
                 Ok(Some(delta)) => deltas.push(delta),
                 Ok(None) => {}

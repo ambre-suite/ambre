@@ -35,6 +35,47 @@ pub async fn channel_place(
         .transpose()
 }
 
+/// The signed removal of a public channel from the catalogue of its space
+/// (`SRV-431`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogueRemovalRow {
+    pub space: Id<Space>,
+    pub channel: Id<Channel>,
+    pub signer: FixedBytes<ambre_core::PublicKey>,
+    pub signature: FixedBytes<ambre_core::Signature>,
+}
+
+/// Every signed removal of a catalogue entry of `space` (`SRV-431`), in
+/// channel order.
+///
+/// # Errors
+/// A database error, or a stored key or signature of the wrong length.
+pub async fn list_catalogue_removals(
+    pool: &PgPool,
+    space: &Id<Space>,
+) -> Result<Vec<CatalogueRemovalRow>, AppError> {
+    let rows = sqlx::query(
+        "SELECT channel_id, signer_pubkey, signature FROM catalogue_removals \
+         WHERE space_id = $1 ORDER BY channel_id",
+    )
+    .bind(id_to_uuid(*space))
+    .fetch_all(pool)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            let channel: uuid::Uuid = r.try_get("channel_id")?;
+            let signature: Vec<u8> = r.try_get("signature")?;
+            Ok(CatalogueRemovalRow {
+                space: *space,
+                channel: uuid_row_to_id(channel),
+                signer: decode_key(r.try_get("signer_pubkey")?)?,
+                signature: FixedBytes::from_slice(&signature)
+                    .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+            })
+        })
+        .collect()
+}
+
 /// Delete a channel, and mark the delete of every document it groups
 /// (`SRV-142`). The caller empties them as a deleted document is emptied,
 /// and the pass finishes any it misses (`SRV-165`). Answers the documents
@@ -43,9 +84,26 @@ pub async fn delete_channel(
     pool: &PgPool,
     channel_id: &Id<Channel>,
     sweep_due: Instant<UnixSec>,
+    removal: Option<&CatalogueRemovalRow>,
 ) -> Result<DeletedChannel, AppError> {
     let channel = id_to_uuid(*channel_id);
     let mut tx = pool.begin().await?;
+    // The removal of its catalogue entry lands with the delete, or neither
+    // does, and it outlives the channel (`SRV-431`).
+    if let Some(removal) = removal {
+        sqlx::query(
+            "INSERT INTO catalogue_removals (space_id, channel_id, signer_pubkey, signature) \
+             VALUES ($1, $2, $3, $4) \
+             ON CONFLICT (space_id, channel_id) DO UPDATE \
+             SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
+        )
+        .bind(id_to_uuid(removal.space))
+        .bind(channel)
+        .bind(removal.signer.as_slice())
+        .bind(removal.signature.as_slice())
+        .execute(&mut *tx)
+        .await?;
+    }
     // `meta` first, as a removal locks it, so a delete racing the last
     // leave waits for it rather than deadlocking.
     let meta: Option<uuid::Uuid> = sqlx::query_scalar(

@@ -23,7 +23,12 @@ use ambre_protocol::MembershipAct;
 use ambre_protocol::signaling::{CallClientMsg, CallServerMsg, Seated, SfuMsg};
 
 use super::{CallClient, CallEnd, CallTarget, HELD_WRAPS, Steps};
-use crate::membership_log::tests::{DOC, Person, append};
+use crate::membership_log::tests::{DOC, Person, append_account as append};
+
+/// The identity of `person` that its client signs a join with (`CALL-169`).
+fn identity_of(person: &Person) -> (ambre_crypto::MlDsaKey, ambre_crypto::call::AccountKeys) {
+    person.account()
+}
 use crate::membership_log::{Log, digest, no_self_join};
 use ambre_crypto::call::KeyHandoff;
 
@@ -260,8 +265,14 @@ impl World {
         let now = self.instant();
         let log = walk(&self.entries);
         let s = self.sessions.get_mut(session)?;
-        let key = &self.people.get(s.person).expect("a person").key;
-        let steps = s.client.on_relay(msg, key, &log, now);
+        let person = self.people.get(s.person).expect("a person");
+        let (pq, keys) = person.account();
+        let identity = crate::call::Identity {
+            signing: &person.key,
+            pq: &pq,
+            keys,
+        };
+        let steps = s.client.on_relay(msg, &identity, &log, now);
         let tick_in = steps.tick_in;
         self.carry(session, steps);
         tick_in
@@ -285,7 +296,7 @@ impl World {
         // A wrap of the length the client reads (`CALL-159`, `CALL-168`). It holds the
         // version byte, the nonce, the sender index, the key, the departures, the place and
         // the tag.
-        let mut stranger_wrap = vec![1];
+        let mut stranger_wrap = vec![2];
         stranger_wrap.extend([7; 24 + 8 + 32 + (1 + 8 * 16) + 8 + 16]);
         let stranger_wrap = Payload::new(stranger_wrap);
         assert!(
@@ -501,6 +512,12 @@ fn a_join_signed_under_another_index_than_its_seat_gets_no_wrap() {
     let now = world.instant();
     let log = walk(&world.entries);
     let bob = world.people.get(1).expect("bob");
+    let (bob_pq, bob_keys) = identity_of(bob);
+    let bob_identity = crate::call::Identity {
+        signing: &bob.key,
+        pq: &bob_pq,
+        keys: bob_keys,
+    };
     let mut client = CallClient::new(TARGET, bob.id);
     let steps = client.on_relay(
         CallServerMsg::Admitted {
@@ -510,7 +527,7 @@ fn a_join_signed_under_another_index_than_its_seat_gets_no_wrap() {
             sender: Seq::new(7),
             roster: Vec::new(),
         },
-        &bob.key,
+        &bob_identity,
         &log,
         now,
     );
@@ -518,7 +535,13 @@ fn a_join_signed_under_another_index_than_its_seat_gets_no_wrap() {
         panic!("bob announces his join");
     };
     let s = world.sessions.get_mut(alice).expect("alice");
-    let key = &world.people.first().expect("alice").key;
+    let ada = world.people.first().expect("alice");
+    let (ada_pq, ada_keys) = identity_of(ada);
+    let key = &crate::call::Identity {
+        signing: &ada.key,
+        pq: &ada_pq,
+        keys: ada_keys,
+    };
     let mut meet = |sender: u64| {
         s.client.on_relay(
             CallServerMsg::Joined(Seated {
@@ -566,7 +589,13 @@ fn an_admission_opens_the_socket_of_the_sfu_with_the_admission_first() {
     assert!(matches!(sfu.first(), Some(SfuMsg::Admission(_))), "{sfu:?}");
     let now = world.instant();
     let mut refused = CallClient::new(TARGET, world.people.first().expect("a person").id);
-    let key = &world.people.first().expect("a person").key;
+    let ada = world.people.first().expect("a person");
+    let (ada_pq, ada_keys) = identity_of(ada);
+    let key = &crate::call::Identity {
+        signing: &ada.key,
+        pq: &ada_pq,
+        keys: ada_keys,
+    };
     let steps = refused.on_relay(
         CallServerMsg::Refused(ambre_protocol::CallRefusal::Full),
         key,

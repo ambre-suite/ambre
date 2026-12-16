@@ -1238,15 +1238,90 @@ async fn a_member_of_a_space_lists_the_public_channels_it_holds(pool: sqlx::PgPo
     assert_eq!(status(list(mallory, space).await), StatusCode::FORBIDDEN);
 }
 
+/// `who` deletes `channel`, signing the removal of its catalogue entry when
+/// it is a public channel of a space (`SRV-431`).
 async fn delete(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    let held = db::get_channel(&state.db, &channel).await.expect("read");
+    let body = held
+        .filter(|held| held.visibility == ambre_core::Visibility::Public)
+        .and_then(|held| held.space_id)
+        .map(|space| removal_of(who, space, channel));
     status(
         delete_channel(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel),
+            body_of(body.as_ref()),
         )
         .await,
     )
+}
+
+/// The bytes of a delete that carries `removal`, empty with none.
+fn body_of(removal: Option<&DeleteChannelRequest>) -> axum::body::Bytes {
+    removal.map_or_else(axum::body::Bytes::new, |removal| {
+        serde_json::to_vec(removal).expect("encodes").into()
+    })
+}
+
+/// The removal `who` signs of `channel` from the catalogue of `space`.
+fn removal_of(who: Id<User>, space: Id<Space>, channel: Id<id::Channel>) -> DeleteChannelRequest {
+    let transcript = ambre_protocol::catalogue_removal::removal_transcript(space, channel);
+    DeleteChannelRequest {
+        removal: ambre_core::FixedBytes::from_array(
+            ed25519_dalek::Signer::sign(&signing_key_of(who), transcript.as_bytes()).to_bytes(),
+        ),
+    }
+}
+
+/// `SRV-431`, `SRV-432`: the delete of a public channel of a space carries the removal
+/// its caller signed. None, or one over another space, is refused and
+/// deletes nothing. A valid one deletes the channel, and the listing of the
+/// space answers it beside the channels left.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_public_channel_leaves_its_catalogue_under_a_signed_removal(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = public_channel(&state, alice, space).await.id;
+    let attempt = |body: Option<DeleteChannelRequest>| {
+        delete_channel(
+            State(state.clone()),
+            session(alice),
+            OpaquePathId::new(channel),
+            body_of(body.as_ref()),
+        )
+    };
+    assert_eq!(status(attempt(None).await), StatusCode::FORBIDDEN);
+    assert_ne!(
+        status(attempt(Some(removal_of(alice, Id::<Space>::mint(), channel))).await),
+        StatusCode::NO_CONTENT
+    );
+    assert!(
+        db::get_channel(&state.db, &channel)
+            .await
+            .expect("read")
+            .is_some()
+    );
+    assert_eq!(delete(&state, alice, channel).await, StatusCode::NO_CONTENT);
+    let listed = list_space_channels(
+        State(state.clone()),
+        session(alice),
+        OpaquePathId::new(space),
+    )
+    .await
+    .expect("listed")
+    .0;
+    assert!(listed.channels.is_empty());
+    assert_eq!(
+        listed
+            .removals
+            .iter()
+            .map(|removal| (removal.channel, removal.signer))
+            .collect::<Vec<_>>(),
+        [(channel, session(alice).signing_pubkey)]
+    );
 }
 
 /// `who` leaves the channel, posting no rotation.

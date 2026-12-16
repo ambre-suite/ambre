@@ -8,6 +8,7 @@
 //! reaches the same verdict (`MURMURE-079`).
 
 use super::authorship::{Founding, creates, entry_allowed, founding_allowed, is_root};
+use super::placing::appended;
 use super::{Refusal, Signer, binary_by, peer_unclaimed};
 use crate::logic::document::schema::{self, ChannelKey, Root, SegmentKey, SegmentState, SpaceKey};
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
@@ -80,7 +81,21 @@ pub(crate) fn check_binary(
         }
     }
     if kind == Binary::Meta {
-        tail_allowed(doc, &copy, &fresh)?;
+        // An entry lands at the end of the list its writer held, so an
+        // entry placed ahead takes over no channel (`MURMURE-010`). Two
+        // concurrent closes each append, and every client keeps both.
+        let at = |deps: &[ID]| doc.frontiers_to_vv(&loro::Frontiers::from(deps.to_vec()));
+        let placed = |seen: &VersionVector| {
+            schema::held_root_list(doc, Root::Segments).map_or(0, |list| {
+                (0..list.len())
+                    .filter_map(|index| list.get_id_at(index))
+                    .filter(|id| seen.includes_id(*id))
+                    .count()
+            })
+        };
+        if !appended(&update, Root::Segments, &at, &placed) {
+            return Err(Refusal::ForeignRoot);
+        }
         // A close marks the active segment closing in the delta that lists
         // its successor, so a channel that had an active segment keeps one.
         if has_active(doc) && !has_active(&copy) {
@@ -264,30 +279,6 @@ fn has_active(doc: &LoroDoc) -> bool {
                     == Some(SegmentState::Active.as_str())
             })
     })
-}
-
-/// Whether every entry the delta adds sits after every entry `doc` lists.
-/// The first entry of a state is the one every reader keeps, so an entry
-/// placed ahead would take over the channel (`MURMURE-010`).
-fn tail_allowed(doc: &LoroDoc, copy: &LoroDoc, fresh: &[ContainerID]) -> Result<(), Refusal> {
-    if fresh.is_empty() {
-        return Ok(());
-    }
-    let Some(list) = schema::held_root_list(copy, Root::Segments) else {
-        return Ok(());
-    };
-    let ids: Vec<ContainerID> = (0..list.len())
-        .filter_map(|index| list.get(index).and_then(schema::fields_of::<SegmentKey>))
-        .map(|entry| entry.map().id())
-        .collect();
-    let first_fresh = ids.iter().position(|id| fresh.contains(id));
-    let last_held = ids
-        .iter()
-        .rposition(|id| !fresh.contains(id) && listed_entry(doc, id).is_some());
-    match (first_fresh, last_held) {
-        (Some(first), Some(last)) if first < last => Err(Refusal::ForeignRoot),
-        _ => Ok(()),
-    }
 }
 
 /// Whether one operation on a space document is allowed (`MURMURE-877`).

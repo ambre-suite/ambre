@@ -42,9 +42,9 @@ pub const PARTICIPANT_CAP: Count<CallParticipants> = Count::new(50);
 /// with no renewal (audit `N25`).
 pub const ADMISSION_LIFETIME: TimeSpan<Sec> = TimeSpan::new(60);
 
-/// The largest wrap the relay forwards. A wrap holds one sender key sealed to one ephemeral
-/// key, with its binding, so it stays far under this size.
-pub const WRAP_MAX: Count<Octets> = Count::new(1024);
+/// The largest wrap frame the relay forwards. The largest is an encapsulation to the X-Wing
+/// key of a join, 1 121 bytes; a wrap of a sender key holds 218 (`CALL-169`).
+pub const WRAP_MAX: Count<Octets> = Count::new(2 * 1024);
 
 /// The domain an admission signature covers first, so no signature of the relay over other
 /// bytes, such as an access token, verifies as an admission.
@@ -139,8 +139,9 @@ impl Admission {
     }
 }
 
-/// The largest signed join the relay forwards. A signed join has one size, far under it.
-pub const SIGNED_JOIN_MAX: Count<Octets> = Count::new(512);
+/// The largest signed join the relay forwards. A signed join has one size, 7 886 bytes:
+/// it carries keys and signatures of ML-DSA-65 and X-Wing (`CALL-169`).
+pub const SIGNED_JOIN_MAX: Count<Octets> = Count::new(8 * 1024);
 
 /// A frame a client sends on the call socket of the relay.
 #[derive(Debug, Clone, Serialize, Deserialize)]

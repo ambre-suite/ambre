@@ -83,26 +83,16 @@ fn assert_no_tofu(lazy: LazyFont, samples: &[&str]) {
     }
 }
 
-/// The page serif shapes on the sans until its face arrives, then on
-/// itself, and a script outside its Latin subset still reaches the sans.
+/// The serif shapes on DejaVu Serif until Noto Serif arrives, then on
+/// Noto Serif (`CANVAS-107`). A script outside its Latin
+/// subset reaches DejaVu Serif. The serif label and the face name of
+/// the page serif resolve to one family.
 #[test]
-fn the_page_serif_shapes_on_the_sans_until_its_face_arrives() {
-    let mut waiting = context_with_all(&[]);
-    let before = glyphs(&mut waiting, "Dear members", BundledFamily::PageSerif);
-    let sans = glyphs(&mut waiting, "Dear members", BundledFamily::Sans);
-    assert_eq!(before, sans, "the sans stands in");
-    let mut arrived = context_with(LazyFont::PageSerif);
-    assert!(
-        arrived
-            .collection
-            .family_id(BundledFamily::PageSerif.face_name())
-            .is_some(),
-        "registered"
-    );
-    let after = glyphs(&mut arrived, "Dear members", BundledFamily::PageSerif);
-    assert!(!after.contains(&0), "the serif draws Latin");
-    // Both Noto faces number Latin alike, so the advances tell them
-    // apart.
+fn the_serif_shapes_on_dejavu_serif_until_noto_serif_arrives() {
+    let family = super::resolve_family(&ambre_core::FontFamily::Serif);
+    assert_eq!(family, BundledFamily::PageSerif, "the serif is Noto Serif");
+    // The advances tell the faces apart, where two faces may number Latin
+    // alike.
     let width = |font_cx: &mut FontContext, family| {
         let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
         let mut builder = text_builder(&mut layout_cx, font_cx, "Wimbledon iiiijjj MMMM", family);
@@ -111,13 +101,34 @@ fn the_page_serif_shapes_on_the_sans_until_its_face_arrives() {
         layout.break_all_lines(None);
         layout.width()
     };
-    let serif = width(&mut arrived, BundledFamily::PageSerif);
-    let stand_in = width(&mut waiting, BundledFamily::PageSerif);
-    assert!((serif - stand_in).abs() > 1.0, "{serif} against {stand_in}");
-    let greek = glyphs(&mut arrived, "\u{3b1}\u{3b2}", BundledFamily::PageSerif);
+    let mut waiting = context_with_all(&[]);
+    let before = width(&mut waiting, family);
+    let dejavu = width(&mut waiting, BundledFamily::Serif);
+    let sans = width(&mut waiting, BundledFamily::Sans);
+    assert!(
+        (before - dejavu).abs() < 0.01,
+        "DejaVu Serif stands in: {before} against {dejavu}"
+    );
+    assert!(
+        (before - sans).abs() > 1.0,
+        "the sans does not: {before} against {sans}"
+    );
+    let mut arrived = context_with(LazyFont::PageSerif);
+    assert!(
+        arrived
+            .collection
+            .family_id(BundledFamily::PageSerif.face_name())
+            .is_some(),
+        "registered"
+    );
+    let after = glyphs(&mut arrived, "Dear members", family);
+    assert!(!after.contains(&0), "the serif draws Latin");
+    let serif = width(&mut arrived, family);
+    assert!((serif - before).abs() > 1.0, "{serif} against {before}");
+    let greek = glyphs(&mut arrived, "\u{3b1}\u{3b2}", family);
     assert!(
         !greek.is_empty() && !greek.contains(&0),
-        "Greek reaches the sans"
+        "Greek reaches DejaVu Serif"
     );
 }
 

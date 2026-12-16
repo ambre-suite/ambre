@@ -59,7 +59,7 @@ pub fn text_builder<'a>(
     family: BundledFamily,
 ) -> TextBuilder<'a> {
     let mut builder = layout_cx.ranged_builder(font_cx, text, 1.0, true);
-    builder.push_default(StyleProperty::FontFamily(single(family)));
+    builder.push_default(StyleProperty::FontFamily(family_stack(family)));
     TextBuilder {
         builder,
         text,
@@ -98,7 +98,7 @@ impl TextBuilder<'_> {
     /// Set the family of `span` of the text.
     pub fn push_family(&mut self, family: BundledFamily, span: Span<Byte>) {
         self.builder.push(
-            StyleProperty::FontFamily(single(family)),
+            StyleProperty::FontFamily(family_stack(family)),
             span.to_usize_range(),
         );
         self.families.push((span, family));
@@ -135,22 +135,28 @@ impl TextBuilder<'_> {
     }
 }
 
-/// The family property that names `family`. A lazy family, the page serif
-/// or a metric face, names the sans after it. Until its face arrives, a run
-/// in it shapes on the sans, never into nothing (`CANVAS-103`). A script it
-/// lacks reaches the sans too.
-fn single(family: BundledFamily) -> FontFamily<'static> {
+/// The family property that names `family`. A lazy family names a base face
+/// after it: the serif names DejaVu Serif (`CANVAS-107`), and a metric face
+/// the sans. Until its face arrives, a run in it shapes on that base face,
+/// never into nothing (`CANVAS-103`). A script it lacks reaches that face
+/// too. The inline editors name the same stack, so an edit opens on the face
+/// the body draws in.
+#[must_use]
+pub fn family_stack(family: BundledFamily) -> FontFamily<'static> {
     macro_rules! stand_in {
-        ($name:literal) => {{
+        ($name:literal) => {
+            stand_in!($name, "Noto Sans")
+        };
+        ($name:literal, $waiting:literal) => {{
             const STACK: [FontFamilyName<'static>; 2] = [
                 FontFamilyName::Named(std::borrow::Cow::Borrowed($name)),
-                FontFamilyName::Named(std::borrow::Cow::Borrowed("Noto Sans")),
+                FontFamilyName::Named(std::borrow::Cow::Borrowed($waiting)),
             ];
             FontFamily::List(std::borrow::Cow::Borrowed(&STACK))
         }};
     }
     match family {
-        BundledFamily::PageSerif => stand_in!("Noto Serif"),
+        BundledFamily::PageSerif => stand_in!("Noto Serif", "DejaVu Serif"),
         BundledFamily::Metric(MetricFace::Gelasio) => stand_in!("Gelasio"),
         BundledFamily::Metric(MetricFace::Carlito) => stand_in!("Carlito"),
         BundledFamily::Metric(MetricFace::Caladea) => stand_in!("Caladea"),

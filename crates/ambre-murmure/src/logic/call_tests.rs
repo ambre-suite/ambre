@@ -106,7 +106,12 @@ fn open_from(state: &ChannelState) -> ChannelState {
 
 /// The `call_end` map of the first message `member` holds.
 fn ends_map(member: &Member) -> LoroMap {
-    let Some(message) = crate::logic::document::schema::root_list(member.doc(), Root::Messages)
+    ends_in(member.doc())
+}
+
+/// The `call_end` map of the first message of the segment `doc`.
+fn ends_in(doc: &loro::LoroDoc) -> LoroMap {
+    let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)
         .get(0)
         .and_then(crate::logic::document::schema::fields_of)
     else {
@@ -200,21 +205,22 @@ fn an_end_under_another_members_key_is_refused() {
     let ended = alice.end(call).expect("an end");
     bob.receive(&alice, &ended, 2);
     let document_id = alice.segment().document_id();
-    let held = alice.doc().get_deep_value();
 
-    // Bob's own end first, so his registry entry rides with it.
+    // Bob's own end lands first, and his registry entry with it.
     let own = bob.end(call).expect("an end");
-    let before = bob.doc().oplog_vv();
-    ends_map(&bob)
-        .insert(&Id::<User>::mint().to_string(), 1_i64)
-        .expect("write");
-    let foreign = written_since(&bob, &before);
-    let before = bob.doc().oplog_vv();
-    ends_map(&bob)
-        .delete(&alice.user.to_string())
-        .expect("delete");
-    let removed = written_since(&bob, &before);
-    for (seq, forged) in [(3, &foreign), (4, &removed)] {
+    alice.receive(&bob, &own, 3);
+    let held = alice.doc().get_deep_value();
+    let foreign = crate::logic::delta::forged(bob.doc(), alice.doc(), |doc| {
+        ends_in(doc)
+            .insert(&Id::<User>::mint().to_string(), 1_i64)
+            .expect("write");
+    });
+    let removed = crate::logic::delta::forged(bob.doc(), alice.doc(), |doc| {
+        ends_in(doc)
+            .delete(&alice.user.to_string())
+            .expect("delete");
+    });
+    for (seq, forged) in [(4, &foreign), (5, &removed)] {
         let verdict =
             alice
                 .state
@@ -229,7 +235,6 @@ fn an_end_under_another_members_key_is_refused() {
         held,
         "a refused delta changes nothing"
     );
-    alice.receive(&bob, &own, 5);
 
     // The author of the call message may not replace its end map either.
     let before = alice.doc().oplog_vv();

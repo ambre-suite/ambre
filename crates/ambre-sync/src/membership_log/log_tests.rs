@@ -26,6 +26,53 @@ impl Person {
         let secret = x25519_dalek::StaticSecret::from(*self.key.as_bytes());
         FixedBytes::from_array(x25519_dalek::PublicKey::from(&secret).to_bytes())
     }
+
+    /// The ML-DSA-65 key and the account keys of this person, as a call join names them
+    /// (`CALL-169`). The post-quantum keys derive from the Master Seed of the seed byte of
+    /// this person, and the X25519 key is [`Person::exchange`].
+    pub(crate) fn account(&self) -> (ambre_crypto::MlDsaKey, ambre_crypto::call::AccountKeys) {
+        let seed = ambre_crypto::MasterSeed::from_array([self.id.as_bytes()[0]; 32]);
+        let pq = seed.derive_mldsa_key();
+        let keys = ambre_crypto::call::AccountKeys {
+            exchange: self.exchange(),
+            xwing: Box::new(seed.derive_xwing_key().public_key()),
+            mldsa: Box::new(pq.public_key()),
+        };
+        (pq, keys)
+    }
+
+    /// The digest of [`Person::account`] that a membership entry names (`SYNC-369`).
+    pub(crate) fn keys_digest(&self) -> FixedBytes<ambre_core::MemberKeysDigest> {
+        let (_, keys) = self.account();
+        ambre_protocol::member_keys_digest(&keys.exchange, &keys.xwing, &keys.mldsa)
+    }
+}
+
+/// As [`append`], with the digest of the real account keys of `member`, which a call join
+/// names (`CALL-169`).
+pub(crate) fn append_account(
+    log: &mut Vec<MembershipEntry>,
+    by: &Person,
+    member: &Person,
+    act: MembershipAct,
+    role: Role,
+) {
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = Draft {
+        document: DOC,
+        member: member.id,
+        member_key: member.public(),
+        member_exchange_key: member.exchange(),
+        member_keys: member.keys_digest(),
+        act,
+        role,
+        key: Some(FixedBytes::from_array([log.len() as u8; 16])),
+        wrap: None,
+    };
+    log.push(sign(draft, next, by.id, &by.key).unwrap());
 }
 
 pub(crate) const DOC: Id<Document> = Id::<Document>::from_bytes([7; 16]);
