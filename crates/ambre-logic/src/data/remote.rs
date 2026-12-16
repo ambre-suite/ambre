@@ -35,8 +35,8 @@ impl LogicState {
             );
             return;
         }
-        // A space still opening checks the PeerID once it opens
-        // (`AUTHOR-037`).
+        // A space checks each operation with its signer, now or once it
+        // opens (`AUTHOR-037`).
         if !self.docs.contains_key(&document_id)
             && self.murmure_space_signed(document_id, std::slice::from_ref(delta))
         {
@@ -190,8 +190,8 @@ impl LogicState {
         // A replay queues on an open document only. A space document takes
         // the whole batch now. A channel's never reaches here.
         if !self.docs.contains_key(&document_id) {
-            // A space still opening keeps each signer, and checks the PeerID
-            // once it opens (`AUTHOR-037`).
+            // A space checks each operation with its signer, now or once it
+            // opens (`AUTHOR-037`).
             if self.murmure_space_signed(document_id, &accepted) {
                 return;
             }

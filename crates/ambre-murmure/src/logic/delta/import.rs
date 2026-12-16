@@ -40,10 +40,11 @@ pub(crate) enum Kept {
     },
 }
 
-/// Import `kept` into `doc`, in order. A signed delta passes the PeerID check
-/// first, against the registry `doc` holds so far. A refused one is left out
-/// and changes nothing (`AUTHOR-037`). So the first session that registers a
-/// PeerID keeps it, as in an open document.
+/// Import `kept` into `doc`, in order. A signed delta passes the check of a
+/// binary delta of `kind` first, against what `doc` holds so far
+/// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
+/// nothing (`AUTHOR-037`). So the first session that registers a PeerID
+/// keeps it, as in an open document.
 ///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
@@ -51,6 +52,7 @@ pub(crate) fn import_kept(
     doc: &LoroDoc,
     kept: &[Kept],
     document_id: Id<Document>,
+    kind: super::Binary,
 ) -> Result<(), MurmureError> {
     for payload in kept {
         match payload {
@@ -58,11 +60,8 @@ pub(crate) fn import_kept(
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
             }
             Kept::Signed { payload, signer } => {
-                if !peer_unclaimed(doc, *signer) {
-                    tracing::warn!(
-                        "[Murmure] a delta for {document_id} refused: {}",
-                        Refusal::PeerClaimed
-                    );
+                if let Err(refusal) = super::check_binary(doc, kind, payload, *signer) {
+                    tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
                     continue;
                 }
                 crate::logic::document::schema::import_bytes(doc, payload.into(), document_id)?;

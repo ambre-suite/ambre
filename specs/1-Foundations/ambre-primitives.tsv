@@ -5153,7 +5153,6 @@ ambre-prose | src/chrome/panel.rs | crate::chrome::panel | SWATCHES | const | [(
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
 ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for controls with no data-reach, which a test prints
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
-ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::keep_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
@@ -5435,3 +5434,10 @@ ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_wr
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | Context::echo() | ret | bool	generic	predicate: whether the document holds an operation already
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | MERGEABLE | const | &str	foreign-api	the prefix Loro writes in the name of a map it merges by its key
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | has_active() | ret | bool	generic	predicate: whether a meta document lists an active segment
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | merged_under() | ret | bool	generic	predicate: whether a container is a merged map under a root
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps() | ret | bool	generic	predicate: whether one segment state may follow another
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document

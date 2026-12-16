@@ -3,7 +3,7 @@
 //! (`MURMURE-024`).
 use super::Matching;
 use crate::ChannelState;
-use crate::logic::delta::{self, Arrival, Refusal, Rules, Signer};
+use crate::logic::delta::{self, Arrival, Rules, Signer};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::{self, Order, Sequence};
 use crate::logic::session::Session;
@@ -147,9 +147,9 @@ impl ChannelState {
     /// it (`MURMURE-029`). A refused delta changes nothing (`MURMURE-030`).
     ///
     /// A segment delta is a JSON update, checked with no document copied
-    /// (`MURMURE-226`). `meta` travels binary, and only its PeerID is checked,
-    /// against its signer and the registry (`AUTHOR-012`, `AUTHOR-033`). A
-    /// refused delta still counts as delivered.
+    /// (`MURMURE-226`). `meta` travels binary, and each operation is checked
+    /// on a copy of it (`MURMURE-876`). A refused delta still counts as
+    /// delivered.
     ///
     /// # Errors
     /// [`MurmureError::Refused`] for a delta the check refuses, and every
@@ -162,12 +162,7 @@ impl ChannelState {
         signer: Signer,
     ) -> Result<Vec<MurmureEvent>, MurmureError> {
         if document_id == self.meta.id {
-            if !delta::binary_by(payload, signer.peer) {
-                return Err(Refusal::NotSigners.into());
-            }
-            if !delta::peer_unclaimed(&self.meta.doc, signer) {
-                return Err(Refusal::PeerClaimed.into());
-            }
+            delta::check_binary(&self.meta.doc, delta::Binary::Meta, payload, signer)?;
             return self.apply_remote_at(document_id, Some(Order::Update(seq)), payload.into());
         }
         if !self.holds(document_id) {

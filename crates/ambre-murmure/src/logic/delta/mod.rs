@@ -12,10 +12,13 @@ pub(crate) use authorship::{
     created_with_ops, peer_unclaimed, range, registered, thread_field,
 };
 use authorship::{held_elsewhere, names_thread, thread_in};
+pub(crate) use binary::{Binary, check_binary};
 pub(crate) use import::{Arrival, Kept, Rules, binary_by, import_arrivals, import_kept, verdict};
 
 /// The check of each operation against the rules of its signer.
 mod authorship;
+/// The check of a binary delta on a channel `meta` or a space document.
+mod binary;
 /// The import of checked deltas and the verdict on each arrival.
 mod import;
 /// The JSON update of a segment delta, its signer, its refusal and its codec.

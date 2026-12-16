@@ -237,27 +237,38 @@ impl<D> Runtime<D> {
             .is_none_or(|space| space.state.peer_unclaimed(peer, nonce))
     }
 
-    /// Keep signed deltas, each with its signer, for the opening space that
-    /// holds `document_id`. The open checks each PeerID against the registry
-    /// it holds then (`AUTHOR-037`). Returns `false` when no opening space
-    /// holds it.
-    pub fn keep_space_signed(&mut self, document_id: Id<Document>, deltas: &[SignedDelta]) -> bool {
-        let Some(opening) = self
-            .space_opening
-            .get_mut(&Id::<Space>::from_document(document_id))
-        else {
+    /// Take signed deltas of the space that holds `document_id`, each with
+    /// its signer. An opening space keeps them, and its open checks each one
+    /// against what it holds then (`AUTHOR-037`). An open space checks each
+    /// one now, and imports it alone when it passes (`MURMURE-877`). Returns
+    /// `false` when no space, open or opening, holds it.
+    pub fn space_signed(&mut self, document_id: Id<Document>, deltas: &[SignedDelta]) -> bool {
+        let space_id = Id::<Space>::from_document(document_id);
+        let signer = |delta: &SignedDelta| Signer {
+            nonce: delta.nonce,
+            peer: delta.peer,
+            user: delta.user,
+        };
+        if let Some(opening) = self.space_opening.get_mut(&space_id) {
+            opening
+                .payloads
+                .extend(deltas.iter().map(|delta| Kept::Signed {
+                    payload: delta.payload.clone(),
+                    signer: signer(delta),
+                }));
+            return true;
+        }
+        let Some(space) = self.spaces.get_mut(&space_id) else {
             return false;
         };
-        opening
-            .payloads
-            .extend(deltas.iter().map(|delta| Kept::Signed {
-                payload: delta.payload.clone(),
-                signer: Signer {
-                    nonce: delta.nonce,
-                    peer: delta.peer,
-                    user: delta.user,
-                },
-            }));
+        for delta in deltas {
+            if let Err(error) = space.state.apply_signed(&delta.payload, signer(delta)) {
+                tracing::warn!("Logic: delta for space {space_id} refused: {error}");
+            }
+        }
+        self.show_catalogue(space_id);
+        self.mark_listed_channels(space_id);
+        self.reopen_listed(space_id);
         true
     }
 

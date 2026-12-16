@@ -22,7 +22,7 @@
 | `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 31 |  |
 | `murmure-phone-measures` | The pages that time the Murmure budgets in the browser of a phone, where no CI job runs. | implemented | 9 |  |
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 7 |  |
-| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 26 |  |
+| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 28 |  |
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
 | `murmure-attachments` | A member drops a file or an image into a message. | partial | 23 |  |
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 136 |  |
@@ -34,7 +34,7 @@
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | partial | 19 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 19 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 22 |  |
-| `murmure-spaces` | A team gathers in a space. | partial | 57 |  |
+| `murmure-spaces` | A team gathers in a space. | partial | 58 |  |
 | `murmure-threads` | A member replies to a message, and the replies gather in a thread beside the channel. | partial | 41 |  |
 | `murmure-typing-presence` | A member sees who is in the channel and who is typing. | partial | 16 |  |
 | `murmure-bots` | A program takes part in a conversation: it answers a slash command, posts an alert, or offers buttons. | design-only | 12 |  |
@@ -45,4 +45,4 @@
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 9 implemented, 13 partial, 7 design-only. 845 contract rows, 0 loose.**
+**29 features: 9 implemented, 13 partial, 7 design-only. 848 contract rows, 0 loose.**
