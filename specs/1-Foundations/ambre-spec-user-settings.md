@@ -163,8 +163,9 @@ A first unlock needs the relay, so the creation never runs offline.
 **The kind is sealed.** The first delta writes the settings kind into the document (`SETTINGS-018`).
 A relay could point a client at another document of that user, whose log the user also signed. The
 sealed kind refuses it, and no setting is written into a Prose document (`SETTINGS-030`). A device
-keeps the identifier it opened, and refuses an answer naming another (`SETTINGS-031`). The Sync
-worker names the session before it fetches. So an empty document is claimed only once the replay is
+keeps the identifier it opened, and refuses an answer naming another (`SETTINGS-031`).
+
+**An empty document waits for the replay.** The Sync worker names the session before it fetches. So an empty document is claimed only once the replay is
 in (`SETTINGS-066`, audit `W429`).
 
 **A refusal warns the user.** A relay that names another settings document tries to swap the
