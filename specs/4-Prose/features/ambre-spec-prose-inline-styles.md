@@ -19,7 +19,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-007` | `INV` | An inline mark MUST expand or not expand at its boundaries according to the registry alone (`ambre-spec-prose-schema.md section 3`), never according to the applying feature. | this spec section 3; `PROSE-007` | `ambre_prose::logic::marks::tests::typing_at_a_span_edge_follows_the_registry`; `ambre_prose::logic::document::mark::tests::a_formatting_mark_swallows_an_insertion_at_its_edge`; `ambre_prose::logic::document::mark::tests::an_anchor_mark_never_swallows_an_insertion`; structural -- `ambre_prose::logic::document::mark::expand_type_for` is the one reader of the key, and no handler of `ambre_prose::logic::marks` states a policy | none | verified |
 | `PROSE-FEAT-311` | `INV` | The value of a property MUST be taken from the first level that carries it, in the order inline mark, block type, document default. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_mark_wins_over_the_block_which_wins_over_the_defaults` | none | verified |
-| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | not built | unbuilt -- lands with the `The later writing set` Story (`ambre-roadmap.md` POST-V1). No command writes a named paragraph style yet | unimplemented |
+| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | not built | unbuilt -- lands with the `A Word file keeps its named styles` Story (`ambre-roadmap.md` MVP). No command writes a named paragraph style yet | unimplemented |
 | `PROSE-FEAT-177` | `INV` | The cascade MUST terminate: a property no level carries MUST resolve to a decided absence, and a reader of the resolved style MUST NOT look further up. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_property_no_level_carries_resolves_to_a_decided_absence`; type-level -- every field of `ambre_prose::logic::document::style::ResolvedStyle` is a decided value, and none of them is a "look further up" | none | verified |
 | `PROSE-FEAT-173` | `INV` | Superscript and subscript MUST both be storable on one range: writing either one MUST NOT clear the other. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_raising_and_lowering_one_word_resolve_one_style` | none | verified |
 | `PROSE-FEAT-174` | `INV` | Where both are stored on one range, the resolved style MUST be the raised one, by a priority fixed in the reader and not by which mark was written last. | this spec section 3 | `ambre_prose::logic::document::style::tests::raised_beats_lowered_by_a_fixed_priority` | none | verified |
@@ -274,12 +274,12 @@ Which control sits where, and what the format bar shows for the current selectio
 * **A named paragraph style carries nothing yet.** Level two of the cascade reads the `styles`
   store, and no command writes an entry into it. Every property therefore falls through to the
   block type and the document defaults, which is why `PROSE-FEAT-020` is `unimplemented`. The store and
-  the command that fills it land with "The later writing set" (`ambre-roadmap.md` POST-V1).
+  the command that fills it land with "A Word file keeps its named styles" (`ambre-roadmap.md`).
 * **A named paragraph style cannot inherit from another.** The style store is flat and the cascade
   above has no level for a base style. The deferred design gives a style a `based_on` key and walks
   the chain, capped at five levels with a cycle guard. No container carries the key
   (`ambre-spec-prose-schema.md section 3`), and the Story is
-  "The later writing set" (`ambre-roadmap.md` POST-V1).
+  "A Word file keeps its named styles" (`ambre-roadmap.md`).
 * **Nothing rules on a link's target.** The link mark carries a string, and no rule constrains the
   scheme, the length or what happens on an empty one. Opening it is a click rule
   (`PROSE-UI-070`, `PROSE-UI-071`, `features/ambre-spec-prose-selection.md`), and the shared
