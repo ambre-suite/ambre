@@ -110,6 +110,8 @@ pub struct TextEditorStyle {
     pub underline: ambre_core::Underline,
     /// Draw a 1px strikethrough through the body (`TOILE-UI-187`).
     pub strikethrough: ambre_core::Strikethrough,
+    /// How far apart the lines are set, as the committed body sets them.
+    pub line_height: crate::text_cache::LineHeight,
 }
 
 /// Whether a draw of the editor shows its caret bar: the phase of the blink

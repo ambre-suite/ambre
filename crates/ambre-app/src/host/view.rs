@@ -380,3 +380,8 @@ impl DocSwitcher {
         (self.opened)();
     }
 }
+
+/// The measures of a Toile note body against the mockup.
+#[cfg(test)]
+#[path = "view_tests.rs"]
+mod tests;

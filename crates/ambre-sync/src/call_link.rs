@@ -824,7 +824,7 @@ mod tests {
 
     use super::{CallPort, Rc};
     use crate::call_client::{CallTarget, Opening};
-    use crate::membership_log::tests::{DOC, Person, append};
+    use crate::membership_log::tests::{DOC, Person, append_account as append};
     use crate::membership_log::{Log, digest, no_self_join};
     use crate::{LogicSink, SyncState};
     use ambre_bus::{LogicEvent, SyncCommand};
@@ -859,6 +859,8 @@ mod tests {
         );
         state.user_id = Some(person.id);
         state.signing_key = Some(person.key.clone());
+        // The ML-DSA-65 and account keys of a join derive from the seed (`CALL-169`).
+        state.master_seed = Some(person.seed());
         *state.tokens.borrow_mut() = Some(crate::http::TokenPair::new(
             ambre_core::Credential::new("access".to_owned()),
             ambre_core::Credential::new("refresh".to_owned()),

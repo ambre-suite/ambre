@@ -28,17 +28,18 @@ impl Person {
     }
 
     /// The ML-DSA-65 key and the account keys of this person, as a call join names them
-    /// (`CALL-169`). The post-quantum keys derive from the Master Seed of the seed byte of
-    /// this person, and the X25519 key is [`Person::exchange`].
+    /// (`CALL-169`). They derive from the Master Seed of the seed byte of this person, as a
+    /// worker of that seed derives them ([`Person::seed`]).
     pub(crate) fn account(&self) -> (ambre_crypto::MlDsaKey, ambre_crypto::call::AccountKeys) {
-        let seed = ambre_crypto::MasterSeed::from_array([self.id.as_bytes()[0]; 32]);
+        let seed = self.seed();
         let pq = seed.derive_mldsa_key();
-        let keys = ambre_crypto::call::AccountKeys {
-            exchange: self.exchange(),
-            xwing: Box::new(seed.derive_xwing_key().public_key()),
-            mldsa: Box::new(pq.public_key()),
-        };
+        let keys = crate::call::account_keys(&seed, &pq);
         (pq, keys)
+    }
+
+    /// The Master Seed of the seed byte of this person.
+    pub(crate) fn seed(&self) -> ambre_crypto::MasterSeed {
+        ambre_crypto::MasterSeed::from_array([self.id.as_bytes()[0]; 32])
     }
 
     /// The digest of [`Person::account`] that a membership entry names (`SYNC-369`).

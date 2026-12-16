@@ -31,6 +31,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-263` | `OBS` | A note's body MUST size itself to the card, within a legible range, unless the style names a size. | this spec section 3 | `ambre_toile::ui::render::tests::sticky_font_size_tracks_the_card_and_is_clamped` -- the growth and the two clamps; `ambre_toile::ui::render::tests::sticky_font_size_auto_unless_overridden` -- the sentinel and the override | none | verified |
 | `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup, as from a light at the top left: it fades out from the card, past its right and bottom edges alone. | this spec section 3, the shadow of a note | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_to_the_right_and_below` -- six layers, each wider, from inside the card to past its right and bottom edges, none past its top or left edge, carrying `#0002` together, all painted before the card | none | verified |
 | `TOILE-UI-457` | `OBS` | A note body MUST start 16 board units inside its card, and the inline editor of a note MUST take the same inset. | this spec section 3, the inset of a note body; `features/ambre-spec-toile-text-editing.md section 3` | `ambre_toile::ui::render::tests::a_note_body_starts_at_the_inset_of_the_mockup` -- the first run of a note body at the inset, and the editor padding of a note and of a text element at a zoom of 75 percent | none | verified |
+| `TOILE-UI-458` | `OBS` | A note body MUST set its lines 1.45 times its size apart, in both themes. | this spec section 3, the text of a note body; `TOILE-UI-457`; `ambre-spec-render-assets.md section 2`, the serif | `ambre_app::host::view::tests::a_note_body_sets_its_lines_as_the_mockup` -- the baselines of the mockup's note, in the serif at 10 points, stand 1.45 times its size apart, to the whole unit the shaper sets them on | none | verified |
+| `TOILE-UI-459` | `OBS` | A note body MUST wrap 16 board units short of each side of its card, in both themes. | this spec section 3, the text of a note body; `TOILE-UI-457`; `ambre-spec-render-assets.md section 2`, the serif | `ambre_app::host::view::tests::a_note_body_wraps_as_the_mockup` -- the three lines of the mockup's note, each at the inset | none | verified |
+| `TOILE-UI-460` | `OBS` | A note body MUST draw in the ink its style names, whatever the theme. | this spec section 3, the text of a note body; `TOILE-UI-457`; `ambre-spec-render-assets.md section 2`, the serif | `ambre_app::host::view::tests::a_note_body_draws_the_ink_of_the_mockup` -- every run in `#4a4020`, opaque, in both themes | none | verified |
 | `TOILE-UI-448` | `OBS` | A note body with an automatic size that outgrows its card MUST shrink until it fits. | this spec section 3; `TOILE-UI-263` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- the last line of a long body inside the card, and a short body at the tracked size | none | verified |
 | `TOILE-UI-451` | `OBS` | A note body that shrinks to fit its card MUST NOT shrink below the floor of the legible range. | this spec section 3; `TOILE-UI-448` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- a body too long for any legible size stops at the floor | none | verified |
 | `TOILE-UI-013` | `OBS` | An image whose media is not resolved MUST paint a placeholder, never nothing. | this spec section 3; `features/ambre-spec-toile-media.md section 4` | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- one image draw at the element box and one placeholder fill beside it | none | verified |
@@ -77,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 38 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 41 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -175,6 +178,16 @@ as the blur does (`TOILE-UI-447`).
 note body starts 16 board units inside its card, and wraps 16 units short of each side. The
 inline editor of a note takes the same inset, so the body does not move when an edit opens
 (`TOILE-UI-457`). A text element, a shape label and a caption keep an inset of 4 units.
+
+**The text of a note body.** The mockup sets a note in the serif at 10 px, at its board zoom of
+75 percent, so 13.3 board units. Its lines inherit the line height of 1.45 that the shell sets on
+its body. So a note body sets its lines 1.45 times its size apart, and its inline editor sets them
+so too. A text element and a shape label keep the line height of their face.
+
+The serif is Noto Serif, the face the mockup names (`ambre-spec-render-assets.md`, `CANVAS-107`).
+In it, the 138 units between the insets hold the lines of the mockup. A note body draws in the ink
+and at the weight its style names (`TOILE-315`), whatever the theme. Each holds in both themes
+(`TOILE-UI-458`, `TOILE-UI-459`, `TOILE-UI-460`).
 
 **The head of an arrow.** The mockup ends its arrow on a marker: a filled triangle seven stroke
 widths long and seven wide. Its tip runs a fifth of its length past the end of the line. The walk
