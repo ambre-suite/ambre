@@ -3116,9 +3116,10 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
 }
 
-/// Holds `SYNC-369` at the invite: an account the relay serves with no
-/// post-quantum key gets no entry, and nothing is posted. The relay would
-/// refuse an entry that names no digest of the keys it registered.
+/// Holds `SYNC-369` at the invite. An account the relay serves with no
+/// post-quantum key gets no entry, and nothing is posted. The user reads a
+/// failure that names the cause. The relay would refuse an entry that names
+/// no digest of the keys it registered.
 #[tokio::test]
 async fn an_invitee_with_no_post_quantum_key_gets_no_entry() {
     let owner = Peer::new(1);
@@ -3134,9 +3135,16 @@ async fn an_invitee_with_no_post_quantum_key_gets_no_entry() {
     row.remove("xwing_pubkey");
     row.remove("mldsa_pubkey");
     let http = FakeHttp::new(vec![Ok(search), Ok(logged.answer())]);
-    let (etx, erx, sink, _lrx) = channels();
+    let (etx, erx, sink, lrx) = channels();
     invite_task(&http, params, &etx, &sink).await;
     assert!(erx.try_recv().is_err(), "no invite is sent");
+    // The user reads why, by a failure of its own.
+    match lrx.try_recv().expect("ApiError emitted") {
+        LogicEvent::ApiError { failure, .. } => {
+            assert_eq!(failure, ApiFailure::Local(LocalFailure::NoPostQuantumKeys));
+        }
+        other => panic!("unexpected: {other:?}"),
+    }
     assert!(
         http.calls()
             .iter()

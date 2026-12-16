@@ -115,7 +115,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             return failed(
                 logic_tx,
                 ApiRequest::InviteToDocument,
-                SyncError::Malformed(Part::PostQuantumKeys),
+                SyncError::NoPostQuantumKeys,
             );
         };
         // A member keeps the keys the log signs for life, after a revoke too.
