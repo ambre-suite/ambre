@@ -12,7 +12,7 @@
 //! itself, and the key hierarchy of the spec derives from that seed.
 
 use ambre_core::{
-    Confidential, Encoded, FixedBytes, MasterKeySalt, PublicKey, RecoveryWords,
+    Confidential, Encoded, FixedBytes, MasterKeySalt, Passphrase, PublicKey, RecoveryWords,
     RecoveryWordsRefusal, Secret, WrappedMasterKey,
 };
 use ed25519_dalek::SigningKey;
@@ -223,6 +223,26 @@ impl StoreKey {
 /// (`bip-0039/english.txt`): 2048 words, one per line, sorted. A test pins
 /// its SHA-256 digest, so an edit of one byte fails the build.
 const WORD_LIST: &str = include_str!("bip39-english.txt");
+
+/// Spells the passphrase the Sync worker offers: one word of the BIP39
+/// English list per two bytes of `draw`, one space apart (`ZK-062`). The low
+/// 11 bits of each pair, big-endian, name the word. The list holds 2^11
+/// words, so two uniform bytes name each word alike.
+pub(crate) fn spell_offer(draw: &Secret<[u8; 12]>) -> Confidential<Passphrase> {
+    // Sized once for six words of at most 8 letters and their spaces: no
+    // reallocation leaves a copy of a prefix behind.
+    let mut text = String::with_capacity(6 * 9);
+    for pair in draw.expose().as_chunks::<2>().0 {
+        let index = usize::from(u16::from_be_bytes(*pair)) & ((1 << WORD_BITS) - 1);
+        if let Some(word) = WORD_LIST.lines().nth(index) {
+            if !text.is_empty() {
+                text.push(' ');
+            }
+            text.push_str(word);
+        }
+    }
+    Confidential::<Passphrase>::new(text)
+}
 
 /// The words of a phrase: 264 bits at 11 bits per word.
 const PHRASE_WORDS: usize = 24;

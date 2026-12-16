@@ -29,7 +29,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-356` | `OBS` | A text element MUST paint no card. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_element_paints_no_card` -- it finds neither fill nor shadow behind the glyphs | none | verified |
 | `TOILE-UI-262` | `OBS` | A note's body MUST stay legible whatever the card colour: its ink is chosen for it, not taken from the fill. | this spec section 3; `features/ambre-spec-toile-styles.md section 3` | `ambre_toile::ui::render::tests::text_ink_precedence` -- the choice as a pure function; `ambre_toile::ui::render::tests::a_note_body_is_drawn_in_an_ink_that_reads_on_its_card` -- light, mid and dark cards, each with runs, each run at a contrast of four or more | none | verified |
 | `TOILE-UI-263` | `OBS` | A note's body MUST size itself to the card, within a legible range, unless the style names a size. | this spec section 3 | `ambre_toile::ui::render::tests::sticky_font_size_tracks_the_card_and_is_clamped` -- the growth and the two clamps; `ambre_toile::ui::render::tests::sticky_font_size_auto_unless_overridden` -- the sentinel and the override | none | verified |
-| `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup: it fades out from the card and falls further below the card than above it. | this spec section 3 | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_that_falls_below_it` -- six layers, each wider, from inside the card to outside it, lower than higher, carrying `#0002` together, all painted before the card | none | verified |
+| `TOILE-UI-447` | `OBS` | A note MUST cast the soft shadow of the mockup, as from a light at the top left: it fades out from the card, past its right and bottom edges alone. | this spec section 3, the shadow of a note | `ambre_toile::ui::render::tests::a_note_casts_a_soft_shadow_to_the_right_and_below` -- six layers, each wider, from inside the card to past its right and bottom edges, none past its top or left edge, carrying `#0002` together, all painted before the card | none | verified |
+| `TOILE-UI-457` | `OBS` | A note body MUST start 16 board units inside its card, and the inline editor of a note MUST take the same inset. | this spec section 3, the inset of a note body; `features/ambre-spec-toile-text-editing.md section 3` | `ambre_toile::ui::render::tests::a_note_body_starts_at_the_inset_of_the_mockup` -- the first run of a note body at the inset, and the editor padding of a note and of a text element at a zoom of 75 percent | none | verified |
 | `TOILE-UI-448` | `OBS` | A note body with an automatic size that outgrows its card MUST shrink until it fits. | this spec section 3; `TOILE-UI-263` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- the last line of a long body inside the card, and a short body at the tracked size | none | verified |
 | `TOILE-UI-451` | `OBS` | A note body that shrinks to fit its card MUST NOT shrink below the floor of the legible range. | this spec section 3; `TOILE-UI-448` | `ambre_toile::ui::render::tests::a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor` -- a body too long for any legible size stops at the floor | none | verified |
 | `TOILE-UI-013` | `OBS` | An image whose media is not resolved MUST paint a placeholder, never nothing. | this spec section 3; `features/ambre-spec-toile-media.md section 4` | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- one image draw at the element box and one placeholder fill beside it | none | verified |
@@ -49,6 +50,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-357` | `OBS` | The current find match MUST stand out from the rest. | this spec section 3; `features/ambre-spec-toile-find.md section 1` | `ambre_toile::ui::render::tests::the_current_match_is_outlined_apart_from_the_rest` -- the current match in the accent at the heavier width, the others in a softer tint | none | verified |
 | `TOILE-UI-270` | `OBS` | A gesture in flight MUST show its preview above the content, tracking the geometry it will commit. | this spec section 3; `features/ambre-spec-toile-tools.md section 1` | `ambre_toile::ui::render::tests::every_preview_tracks_the_geometry_it_will_commit` -- the marquee, the shapes, the connector, the pen line and the stroke, each at its world geometry; `ambre_toile::ui::tool::machine::tests::gesture_overrides_track_resize_move_and_rotate` -- a resize, a move and a rotate in flight each override the geometry they will commit | none | verified |
 | `TOILE-UI-420` | `OBS` | A rounded card and an ellipse MUST paint the outline their geometry defines. | this spec section 3 | `ambre_toile::ui::render::tests::a_rounded_card_keeps_the_shape_of_its_arcs` -- at five radii, the box of kurbo's rounded rectangle and its area to a thousandth; `ambre_toile::ui::render::tests::an_ellipse_keeps_the_shape_of_its_arcs` -- at four sizes, the box of kurbo's ellipse within 0.1 and its area to a thousandth | none | verified |
+| `TOILE-UI-454` | `OBS` | A rectangle MUST paint the corner radius its style stores, so a rectangle born with rounded corners reads rounded on the board. | this spec section 3; `TOILE-UI-439` | `ambre_toile::ui::render::tests::a_rectangle_paints_the_corner_radius_it_stores` -- the body of a rectangle at the radius of its birth holds one arc per corner, and a square one holds none | none | verified |
+| `TOILE-UI-455` | `OBS` | An arrow MUST paint a filled head at each end its caps mark, and none at a plain end. | this spec section 3, the head of an arrow; `features/ambre-spec-toile-connectors.md section 3` | `ambre_toile::ui::render::tests::an_arrow_paints_a_head_at_the_end_its_caps_mark` -- one head on a new arrow, at its end, of the length, the width and the overrun of the head, then a head at each end of an arrow capped at both, and none on a plain one | none | verified |
 
 ### 1.2 Paint one frame
 
@@ -74,7 +77,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 35 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 38 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -146,7 +149,8 @@ calls, with no GPU.
 
 | Kind | Painted as |
 |---|---|
-| a rectangle, a frame | its fill, then its outline |
+| a rectangle | its fill, then its outline, its corners rounded by the radius its style stores (`TOILE-UI-454`) |
+| a frame | its fill, then its outline |
 | an ellipse, a triangle, a path | the same, through a tessellated path |
 | a freehand stroke | the smoothed polyline stroked at its width, no fill; with no colour of its own, in the ink of the ground (`TOILE-UI-446`) |
 | a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
@@ -154,13 +158,28 @@ calls, with no GPU.
 | an image | its decoded pixels, or a placeholder box until they arrive (`TOILE-UI-013`) |
 | an embed, a nested document | a placeholder box; the child is composited outside this walk (`features/ambre-spec-toile-embeds.md section 3`) |
 | a group | nothing: it exists so a click can resolve to it (`features/ambre-spec-toile-selection.md`) |
-| a connector | its routed path, stroked, at its own place in the sequence; with no colour of its own, in the ink of the ground (`TOILE-UI-452`) |
+| a connector | its routed path, stroked, at its own place in the sequence, then a filled head at each end its caps mark (`TOILE-UI-455`); with no colour of its own, in the ink of the ground (`TOILE-UI-452`) |
 
-**The shadow of a note.** The mockup casts `0 4px 10px #0002` under a note: 4 units down, a blur of
-10 and black at 13 percent. The surface has no blur. So the walk paints six rounded cards behind
-the note, each 4 units down and each wider than the one before. Their widths step from half the
-blur inside the card to half the blur outside it, and each carries one sixth of the alpha. The
-stacked layers fade out from the card as the blur does (`TOILE-UI-447`).
+**The shadow of a note.** The owner ruled on 2026-12-15 that the shadow of a note falls as from a
+light at the top left. So it falls on the right and bottom sides alone. The mockup casts
+`5px 5px 10px -1px #0002`: 5 units right and down, a blur of 10, a spread of minus 1 and black at
+13 percent. The offset less the spread keeps the whole blur under the card at its top and left
+edges.
+
+The surface has no blur. So the walk paints six rounded cards behind the note, each moved by the
+offset and shrunk by the spread. Their widths step from half the blur inside that box to half the
+blur outside it, and each carries one sixth of the alpha. The stacked layers fade out from the card
+as the blur does (`TOILE-UI-447`).
+
+**The inset of a note body.** The mockup pads a note by 12 px at its board zoom of 75 percent. So a
+note body starts 16 board units inside its card, and wraps 16 units short of each side. The
+inline editor of a note takes the same inset, so the body does not move when an edit opens
+(`TOILE-UI-457`). A text element, a shape label and a caption keep an inset of 4 units.
+
+**The head of an arrow.** The mockup ends its arrow on a marker: a filled triangle seven stroke
+widths long and seven wide. Its tip runs a fifth of its length past the end of the line. The walk
+paints the same triangle, in the colour of the line, along the direction the path arrives in. The
+line then ends inside the head, where the head is wider than the line (`TOILE-UI-455`).
 
 **The size of a note body.** A note with an automatic size takes a size that tracks its card
 (`TOILE-UI-263`). When the body laid out at that size is taller than the card less its padding, the

@@ -47,10 +47,6 @@ const SLIDE_WIDTH: PrintLength<Pt> = SlideSize::WIDESCREEN.width;
 /// The ink of a text whose style names none: the theme ink of a light board.
 const DEFAULT_INK: Rgba = Rgba::from_bits(0x1F29_37FF);
 
-/// The space between the edge of a sticky note and its text, in world units:
-/// the padding the board draws a note body with.
-const STICKY_INSET: Px<Board> = Px::<Board>::new(12.0);
-
 /// One slide of the board walk: the region it frames and what lies in it.
 #[derive(Clone, PartialEq)]
 pub struct PptxSlideSource {
@@ -414,7 +410,7 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
                     TextLayout {
                         anchor: TextAnchor::Middle,
                         align: TextAlign::Centre,
-                        inset: fit.length(STICKY_INSET),
+                        inset: fit.length(TextHost::Sticky.inset()),
                     },
                 )),
             })

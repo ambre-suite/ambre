@@ -25,7 +25,7 @@ struct Shaped {
 fn shaped(
     font_cx: &mut FontContext,
     text: &str,
-    build: impl FnOnce(&mut super::TextBuilder<'_, ParleyBrush>),
+    build: impl FnOnce(&mut super::TextBuilder<'_>),
 ) -> Vec<Shaped> {
     let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
     let mut builder = text_builder(&mut layout_cx, font_cx, text, BundledFamily::Sans);

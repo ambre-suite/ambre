@@ -162,7 +162,8 @@ same two helpers, so the text does not change style at the seam:
 The pinned style carries the whole committed look. It bakes the opacity into the ink, keeps the
 decorations, and uses the committed size, an automatic one included (`TOILE-UI-186` to `TOILE-UI-188`).
 The origin and the wrap width are shared for real: both passes inset the element box by the same
-padding. The body does not re-wrap at the seam (`TOILE-UI-189`).
+padding. A note takes its wider inset in both passes (`TOILE-UI-457`). The body does not re-wrap at
+the seam (`TOILE-UI-189`).
 
 **Steps, when an editor opens:** find the element in the visible set, read its body, and seed the
 core with the pinned style. The element becomes the whole selection (`TOILE-UI-200`), and the whole

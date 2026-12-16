@@ -86,16 +86,22 @@ pub fn FontPicker(
     current: Signal<Option<FontFamily>>,
     on_pick: Callback<Option<FontFamily>>,
     #[prop(default = None)] default_label: Option<&'static str>,
+    /// The name the closed picker shows while no family is named, where
+    /// `default_label` marks the list entry.
+    #[prop(default = None)]
+    default_name: Option<&'static str>,
+    /// The words the closed picker shows after the family, as the size or
+    /// the weight a default style draws at. `None` shows the family alone.
+    #[prop(default = None)]
+    detail: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
+    let entry_label = move |choice: &FamilyChoice| match (&choice.family, default_label) {
+        (None, Some(label)) => label,
+        _ => choice.label(),
+    };
     let choices = FONT_FAMILIES
         .iter()
-        .map(|choice| {
-            let label = match (&choice.family, default_label) {
-                (None, Some(label)) => label,
-                _ => choice.label(),
-            };
-            ChoiceView::text(label).in_face(choice.css)
-        })
+        .map(|choice| ChoiceView::text(entry_label(choice)).in_face(choice.css))
         .collect();
     let selected = Signal::derive(move || place_of(current.get().as_ref()));
     // A family the picker does not list shows its own name, then the face
@@ -118,6 +124,24 @@ pub fn FontPicker(
                 selected=selected
                 on_pick=pick
                 placeholder=unlisted
+                shown_as=Signal::derive(move || {
+                    let family = current.get();
+                    let named = default_name.filter(|_| family.is_none()).map(str::to_owned);
+                    let Some(detail) = detail.and_then(|d| d.get()) else {
+                        return named;
+                    };
+                    // The family as the trigger would show it, then the detail.
+                    let shown = named.unwrap_or_else(|| {
+                        place_of(family.as_ref())
+                            .and_then(Pos::to_index)
+                            .and_then(|i| FONT_FAMILIES.get(i))
+                            .map_or_else(
+                                || family.as_ref().map(FontFamily::shown_label).unwrap_or_default(),
+                                |choice| entry_label(choice).to_owned(),
+                            )
+                    });
+                    Some(format!("{shown} {detail}"))
+                })
             />
         </span>
     }

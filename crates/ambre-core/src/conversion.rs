@@ -107,7 +107,7 @@ impl fmt::Debug for ConverterRefusal {
 }
 
 /// Why a conversion stopped after it read the request, or never started.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum StopCause {
     /// The converter module is not loaded, and this conversion waits on it.
     ConverterUnavailable,
@@ -152,3 +152,40 @@ pub enum StopCause {
     /// what it had written.
     WriteRefused,
 }
+
+/// The derived output, written once: a derive is inlined into each
+/// `<&StopCause as Debug>::fmt`, and Main carried one copy per crate that
+/// logs a stop (`ambre-spec-budgets.md section 5`).
+impl fmt::Debug for StopCause {
+    #[inline(never)]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ConverterUnavailable => f.write_str("ConverterUnavailable"),
+            Self::ConverterBusy => f.write_str("ConverterBusy"),
+            Self::ConverterRefused(refusal) => {
+                f.debug_tuple("ConverterRefused").field(refusal).finish()
+            }
+            Self::ConverterStopped => f.write_str("ConverterStopped"),
+            Self::FileRefused(refusal) => f.debug_tuple("FileRefused").field(refusal).finish(),
+            Self::ConverterAnswered => f.write_str("ConverterAnswered"),
+            Self::OtherFamily => f.write_str("OtherFamily"),
+            Self::Misrouted => f.write_str("Misrouted"),
+            Self::NotInBuild => f.write_str("NotInBuild"),
+            Self::NotAvailable => f.write_str("NotAvailable"),
+            Self::FontsLoading => f.write_str("FontsLoading"),
+            Self::NothingToConvert => f.write_str("NothingToConvert"),
+            Self::SourceGone => f.write_str("SourceGone"),
+            Self::DocumentUnreadable => f.write_str("DocumentUnreadable"),
+            Self::FormUnreadable => f.write_str("FormUnreadable"),
+            Self::SealFailed => f.write_str("SealFailed"),
+            Self::PastBound => f.write_str("PastBound"),
+            Self::UploadFailed(failure) => f.debug_tuple("UploadFailed").field(failure).finish(),
+            Self::WriteRefused => f.write_str("WriteRefused"),
+        }
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "conversion_tests.rs"]
+mod tests;

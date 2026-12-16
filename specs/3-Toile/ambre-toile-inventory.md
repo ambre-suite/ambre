@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 35 |  |
+| `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 38 |  |
 | `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 45 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-frames` | A frame is a titled region of the board. | implemented | 25 |  |
@@ -30,7 +30,7 @@
 | `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | partial | 27 |  |
 | `toile-clipboard` | A user copies a selection and pastes it, on this board or another, in this tab or another. | partial | 19 |  |
 | `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 33 |  |
-| `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 53 |  |
+| `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 54 |  |
 | `toile-embeds` | A board holds more than shapes: a web page, and another Ambre document a user edits in place without leaving the board. | partial | 54 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | partial | 16 |  |
 | `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 15 |  |
@@ -42,9 +42,9 @@
 | `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 54 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 35 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 35 |  |
-| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 34 |  |
+| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 35 |  |
 | `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 47 |  |
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
 
-**31 features: 12 implemented, 19 partial, 0 design-only. 1049 contract rows, 0 loose.**
+**31 features: 12 implemented, 19 partial, 0 design-only. 1054 contract rows, 0 loose.**

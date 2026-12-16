@@ -67,6 +67,14 @@ pub fn default_face_label() -> &'static str {
     ambre_commands::tr!("Noto Sans (default)", "Noto Sans (par d\u{e9}faut)")
 }
 
+/// The name of the base face the canvas draws an element that names no
+/// family in. The closed font field shows it, and the open list adds the
+/// default mark (`TOILE-UI-397`).
+#[must_use]
+pub fn default_face_name() -> &'static str {
+    "Noto Sans"
+}
+
 /// Optional drop shadow. Its offset and its blur are board lengths, so the
 /// camera scales them with the shape. Each encodes as the bare `f32` it was.
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]

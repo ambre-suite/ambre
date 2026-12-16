@@ -25,7 +25,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-163` | `OBS` | The sidebar MUST group the public channels of the space it shows by category, then list the private channels of that space and the direct messages of every space. | this spec section 3, the sidebar | `ambre_murmure::ui::sidebar::entries::tests::the_sidebar_shows_one_space_and_every_direct_message`; `ambre_murmure::ui::sidebar::entries::tests::the_sidebar_groups_public_channels_by_category_then_private_then_direct`; `ambre_app::shell::murmure_regions::the_sidebar_draws_its_sections_in_order` -- wasm tier | none | verified |
 | `MURMURE-711` | `OBS` | The top of the sidebar MUST hold the space switcher, which names the space shown and lists every space of the user. | this spec section 3, the sidebar | `ambre_murmure::ui::sidebar::entries::tests::the_sidebar_shows_one_space_and_every_direct_message`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
 | `MURMURE-714` | `INV` | The space switcher MUST carry an accessible name, take the keyboard focus and carry its expanded state. | this spec section 3, the sidebar; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
-| `MURMURE-715` | `OBS` | Under the phone width, the channel list MUST show a bar of tabs on its bottom edge: the channels, the direct messages and the search. | this spec section 3, the phone | `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier, at a phone width | none | verified |
+| `MURMURE-715` | `OBS` | Under the phone width, the channel list MUST show a bar of tabs on its bottom edge: the channels, the direct messages and the search. | this spec section 3, the phone | `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier, at a phone width; `ambre_app::shell::murmure_regions::the_bar_of_tabs_sits_on_the_bottom_edge_of_a_phone` -- wasm tier: the bar ends on the bottom edge of a 390 x 800 screen, and of a screen the list runs past | none | verified |
+| `MURMURE-869` | `OBS` | Under the phone width, the channel list MUST name the space shown once, in the space switcher. | this spec section 3, the phone; `MURMURE-711` | `ambre_app::shell::murmure_regions::a_phone_list_names_its_space_once` -- wasm tier at 390 pixels: a space with no channel reads its name in the switcher alone | none | verified |
 | `MURMURE-716` | `OBS` | The bar of tabs MUST NOT show over a channel or a thread. | this spec section 3, the phone | `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier: a channel and a desktop show no bar | none | verified |
 | `MURMURE-719` | `INV` | Each tab MUST carry an accessible name, take the keyboard focus and carry its selected state. | this spec section 3, the phone; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier | none | verified |
 | `MURMURE-164` | `OBS` | A channel to join MUST be shown apart from the joined channels. | this spec section 3; `features/ambre-spec-murmure-spaces.md` | `ambre_murmure::ui::sidebar::entries::tests::a_channel_to_join_sits_apart_from_the_joined_ones` -- a section of its own, left once joined; `ambre_app::shell::murmure_regions::the_sidebar_draws_its_sections_in_order` -- the last section drawn is the one to join | none | verified |
@@ -163,7 +164,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 71 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 72 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -201,10 +202,14 @@ The channel list is a Murmure view inside it, not a second drawer.
 
 **The phone, a stack and a bar of tabs.** Under the phone width the views stack: the channel list
 is the home, a channel stacks on it and a thread on the channel (`MURMURE-160`). Back pops one
-view, as the gesture of the browser does (`MURMURE-168`). The channel list carries a bar of tabs
-on its bottom edge: the channels, the direct messages and the search (`MURMURE-715`). A tab shows
-its view in place of the list (`MURMURE-717`). The bar leaves with the list, so a channel and a
-thread keep their height for the messages and the composer (`MURMURE-716`).
+view, as the gesture of the browser does (`MURMURE-168`).
+
+The channel list carries a bar of tabs on the bottom edge of the screen, however long the list.
+The tabs are the channels, the direct messages and the search (`MURMURE-715`). The switcher at
+the top of the list names the space, and no other row of the list repeats the name
+(`MURMURE-869`). A tab shows its view in place of the list (`MURMURE-717`). The bar leaves with
+the list, so a channel and a thread keep their height for the messages and the composer
+(`MURMURE-716`).
 
 The bar is Murmure's, and no other application lays one out. `ambre-spec-shell.md` binds Prose,
 Trame and Toile alone, and its bans name a toolbar, a bar of menus and a button of commands

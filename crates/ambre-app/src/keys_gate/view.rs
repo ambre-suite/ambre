@@ -197,6 +197,7 @@ pub(crate) fn keys_gate_view(
         let second = NodeRef::<html::Input>::new();
         let submission = RwSignal::new(Submission::Idle);
         let to_logic_who = to_logic.clone();
+        let to_offer = to_logic.clone();
         let to_logic = to_logic.clone();
         // A `Callback` is `Copy`, so the Enter key of either field and the
         // button each hold it.
@@ -301,6 +302,7 @@ pub(crate) fn keys_gate_view(
                     {passphrase_field(field, first, validity, entry, submit)}
                     {again.map(|again| passphrase_field(again, second, quiet, entry, submit))}
                     <Show when=move || face == KeysFace::SetUp>
+                        {crate::account::offer_link(to_offer.clone())}
                         <p class="ambre-hint">{ambre_chrome::commands::tr!(
                             "Four or more random words resist a guess. Ambre checks the strength on this device when you continue.",
                             "Quatre mots al\u{e9}atoires ou plus r\u{e9}sistent \u{e0} une tentative. Ambre v\u{e9}rifie la solidit\u{e9} sur cet appareil quand vous continuez."

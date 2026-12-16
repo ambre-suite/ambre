@@ -4,14 +4,16 @@ use ambre_canvas::FitRange;
 use ambre_core::{Board, Doc, Px, Rgba};
 use ambre_draw::Rect;
 
-use super::board::{
-    BoardWalk, STICKY_FONT_FLOOR, TEXT_PAD, TextHost, body_look, sticky_or_style_font_size,
-};
+use super::board::{BoardWalk, STICKY_FONT_FLOOR, TextHost, body_look, sticky_or_style_font_size};
 use crate::message::ElementStyle;
 
-/// How far the shadow of a note falls below the card, in world units: the
-/// `4px` of the mockup's `0 4px 10px #0002`.
-const SHADOW_DROP: Px<Board> = Px::<Board>::new(4.0);
+/// How far the shadow of a note falls right of and below the card, in world
+/// units: the `5px 5px` of the mockup's `5px 5px 10px -1px #0002`.
+const SHADOW_DROP: Px<Board> = Px::<Board>::new(5.0);
+/// How far the shadow shrinks before its blur, in world units: the `-1px` of
+/// that shadow. With the drop, it keeps the whole blur under the card at its
+/// top and left edges, as from a light at the top left.
+const SHADOW_SPREAD: Px<Board> = Px::<Board>::new(-1.0);
 /// The blur of that shadow, in world units: its `10px`.
 const SHADOW_BLUR: Px<Board> = Px::<Board>::new(10.0);
 /// The count of layers that stand in for the blur. Six keep each step of the
@@ -24,14 +26,16 @@ pub(crate) const SHADOW_LAYER: Rgba = Rgba::from_bits(0x0000_0006);
 
 /// The layers of the shadow under a note of box `card`, innermost first
 /// (`TOILE-UI-447`). The surface has no blur, so the shadow is six cards, each
-/// dropped by the mockup's offset. Their growth steps from half the blur
-/// inside the card to half the blur outside it. So the stack fades out over
-/// the width a blur fades over. Each layer is painted in [`SHADOW_LAYER`].
+/// moved by the mockup's offset and shrunk by its spread. Their growth steps
+/// from half the blur inside that box to half the blur outside it. So the
+/// stack fades out over the width a blur fades over. Each layer is painted in
+/// [`SHADOW_LAYER`].
 pub(crate) fn sticky_shadow_layers(card: Rect) -> impl Iterator<Item = Rect> {
+    let drop = SHADOW_DROP.get();
     (0..SHADOW_LAYERS).map(move |at| {
         let step = (f64::from(at) + 0.5) / f64::from(SHADOW_LAYERS);
-        let grow = SHADOW_BLUR.get() * (step - 0.5);
-        card.inflate(grow, grow) + ambre_draw::Vec2::new(0.0, SHADOW_DROP.get())
+        let grow = SHADOW_SPREAD.get() + SHADOW_BLUR.get() * (step - 0.5);
+        card.inflate(grow, grow) + ambre_draw::Vec2::new(drop, drop)
     })
 }
 
@@ -62,7 +66,7 @@ pub(crate) fn fitted_body_size(
     if host != TextHost::Sticky || style.font.size.as_fixed().is_some() || text.is_empty() {
         return tracked;
     }
-    let pad = TEXT_PAD.get();
+    let pad = host.inset().get();
     // The layout is in world units, as the walk lays it out.
     #[expect(clippy::cast_possible_truncation, reason = "a box size in world units")]
     let (wrap_w, room) = (

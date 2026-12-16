@@ -73,12 +73,17 @@ impl Frame {
     }
 
     async fn with(width: u32, relay: MurmureRelay) -> Self {
+        Self::sized(width, HEIGHT, relay).await
+    }
+
+    /// The shell in a frame of `width` by `height` pixels.
+    async fn sized(width: u32, height: u32, relay: MurmureRelay) -> Self {
         let frame: web_sys::HtmlIFrameElement = document()
             .create_element("iframe")
             .unwrap()
             .dyn_into()
             .unwrap();
-        let style = format!("width:{width}px;height:{HEIGHT}px;border:0");
+        let style = format!("width:{width}px;height:{height}px;border:0");
         frame.set_attribute("style", &style).unwrap();
         document().body().unwrap().append_child(&frame).unwrap();
         let inner = frame.content_document().unwrap();
@@ -2960,6 +2965,38 @@ async fn the_bar_of_tabs_shows_on_the_phone_list_alone() {
     );
 }
 
+/// The bar of tabs sits on the bottom edge of a phone, whether the list is shorter than the
+/// screen or longer (`MURMURE-715`).
+#[wasm_bindgen_test]
+async fn the_bar_of_tabs_sits_on_the_bottom_edge_of_a_phone() {
+    let acme = Acme::new();
+    for height in [800_u32, 240] {
+        let frame = Frame::sized(390, height, MurmureRelay::new()).await;
+        frame.absorb(acme.members(&[])).await;
+        frame.absorb(acme.catalogue()).await;
+        leptos::task::tick().await;
+        let bar = frame
+            .query(".murmure-tabs")
+            .expect("the list carries the bar")
+            .get_bounding_client_rect();
+        let list = frame
+            .query(".murmure-channel-list")
+            .expect("the list")
+            .get_bounding_client_rect();
+        assert!(
+            (bar.bottom() - f64::from(height)).abs() < 0.5,
+            "the bar ends on the bottom edge of a {height} px phone, at {}",
+            bar.bottom()
+        );
+        if height == 240 {
+            assert!(
+                list.bottom() > f64::from(height),
+                "the list runs past the screen"
+            );
+        }
+    }
+}
+
 /// A sidebar entry whose channel holds a live call shows a call mark and the count of its
 /// participants, and no name (`MURMURE-689`). The entry of the channel shown adds their initials
 /// (`MURMURE-690`). An answer of no state takes the mark away.
@@ -4628,4 +4665,99 @@ async fn the_space_switcher_offers_its_owner_to_invite_people() {
         ),
         "{sent:?}"
     );
+}
+
+/// A shell in a frame of `width` by 800 pixels, on the one space `Climbing Club`, which holds no
+/// channel and where the user plays `role`.
+async fn empty_space(width: u32, role: ambre_bus::Role) -> Frame {
+    let space = Id::<Space>::mint();
+    let frame = Frame::sized(width, 800, MurmureRelay::new()).await;
+    frame
+        .absorb(UiEvent::MemberChannels {
+            channels: Vec::new(),
+            spaces: vec![space],
+            names: Vec::new(),
+            peers: Vec::new(),
+        })
+        .await;
+    frame
+        .absorb(UiEvent::Space {
+            space_id: space,
+            event: SpaceEvent::Catalogue {
+                name: Some(
+                    ambre_core::Validated::<ambre_core::Name>::parse("Climbing Club").unwrap(),
+                ),
+                mark: None,
+                role,
+                categories: Vec::new(),
+                channels: Vec::new(),
+            },
+        })
+        .await;
+    frame
+}
+
+/// Whether the element `selector` names draws a box on screen.
+fn on_screen(frame: &Frame, selector: &str) -> bool {
+    frame.query(selector).is_some_and(|el| {
+        let rect = el.get_bounding_client_rect();
+        rect.width() > 0.0 && rect.height() > 0.0
+    })
+}
+
+/// Under the phone width, the channel list names its space in the switcher alone
+/// (`MURMURE-869`). A space with no channel names itself in the channel header beside the
+/// sidebar, so a phone list shows that header with no name.
+#[wasm_bindgen_test]
+async fn a_phone_list_names_its_space_once() {
+    let frame = empty_space(390, ambre_bus::Role::Owner).await;
+    assert_eq!(frame.texts(".murmure-space-button-name"), ["Climbing Club"]);
+    assert!(
+        !on_screen(&frame, ".murmure-channel-title"),
+        "the header of the list names nothing"
+    );
+    assert!(!on_screen(&frame, ".murmure-channel-topic"));
+    let tablet = empty_space(600, ambre_bus::Role::Owner).await;
+    assert!(
+        on_screen(&tablet, ".murmure-channel-title"),
+        "beside the sidebar, the header names the space"
+    );
+}
+
+/// In a space with no channel, the head `Channels` holds the `+` of a category head for its
+/// owner, whose form sends the creation (`MURMURE-870`). A viewer reads no `+`.
+#[wasm_bindgen_test]
+async fn an_empty_space_offers_the_plus_on_its_head() {
+    let frame = empty_space(390, ambre_bus::Role::Owner).await;
+    let add = ".murmure-empty-space-head .murmure-section-add";
+    assert!(on_screen(&frame, add), "the owner reads the +");
+    assert_eq!(
+        frame.style_of(add, "opacity"),
+        "1",
+        "a phone shows it at rest"
+    );
+    assert_eq!(
+        attribute(&frame, add, "aria-label").as_deref(),
+        Some("Create a channel")
+    );
+    frame.click(add).await;
+    assert_eq!(
+        attribute(&frame, add, "aria-expanded").as_deref(),
+        Some("true")
+    );
+    frame.sent.set(Vec::new());
+    submit_form(&frame, "murmure-section-new-channel", "crags").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Space {
+                command: ambre_murmure::message::SpaceCommand::CreatePublicChannel { draft, .. },
+                ..
+            }] if draft.name.as_str() == "crags"
+        ),
+        "{sent:?}"
+    );
+    let viewer = empty_space(390, ambre_bus::Role::Viewer).await;
+    assert!(viewer.query(add).is_none(), "a viewer reads no +");
 }

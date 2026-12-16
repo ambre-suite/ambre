@@ -14,7 +14,8 @@ use leptos::prelude::*;
 
 use super::MurmureRelay;
 use super::prompts::{
-    INVITE_TO_SPACE, NEW_CHANNEL, PromptControl, PromptForm, SWITCHER_INVITE, UNNAMED_SPACE,
+    INVITE_TO_SPACE, NEW_CHANNEL, PromptControl, PromptForm, SECTION_NEW_CHANNEL, SWITCHER_INVITE,
+    UNNAMED_SPACE,
 };
 use crate::message::LogicCommand;
 use crate::ui::commands::SHOW_SPACE;
@@ -264,8 +265,36 @@ fn EmptySpace(
             } else {
                 ambre_commands::tr!("No channel yet.", "Aucun canal pour l'instant.")
             };
+            // The head holds the `+` of a category head, for the owner and the editors
+            // (`MURMURE-870`).
+            let space = head.space;
+            let adding = RwSignal::new(ambre_chrome::Openness::Closed);
+            let add = head.is_admin().then(|| {
+                let label = ambre_commands::shown(&NEW_CHANNEL.toggle);
+                view! {
+                    <button
+                        r#type="button"
+                        class="murmure-section-add"
+                        aria-label=label
+                        title=label
+                        aria-expanded=move || adding.get().aria()
+                        on:click=move |_| adding.update(|o| *o = o.toggled())
+                    >
+                        <span class="murmure-i-plus" aria-hidden="true"></span>
+                    </button>
+                }
+            });
+            let form = head.is_admin().then(|| {
+                let on_submit =
+                    Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
+                view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
+            });
             view! {
-                <h3 class="murmure-empty-space-head">{ambre_commands::tr!("Channels", "Canaux")}</h3>
+                <h3 class="murmure-empty-space-head">
+                    {ambre_commands::tr!("Channels", "Canaux")}
+                    {add}
+                </h3>
+                {form}
                 <div class="murmure-space murmure-empty-space">
                     <p>{alone}</p>
                     {controls(relay, send, now, &head)}

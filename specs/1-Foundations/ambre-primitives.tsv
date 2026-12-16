@@ -2577,10 +2577,10 @@ ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_target_clear_of(pad_frac) | param | f64	math	a scalar multiplier: the padding fraction forwarded to the same 1 + pad_frac scale
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | ELLIPSE_FOUR_CUBICS_MAX_R | const | f64	generic	the widest radius four cubics draw within 0.1 of the ellipse, in the space of the rect ellipse_path fills: the board walk and the screen-space draft both call it, so no one length type fits
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | KAPPA | const | f64	math	a scalar multiplier: the multiplier a radius takes to place a quarter-circle Bezier control point
-ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
-ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
-ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
-ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
+ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
+ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
+ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
+ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
 ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | paint_text(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
@@ -3071,6 +3071,7 @@ ambre-core | src/secret.rs | crate::secret | Credential<AccessToken>::present_be
 ambre-core | src/secret.rs | crate::secret | Credential<AccessToken>::present_bearer::SCHEME | const | &str	foreign-api	the Bearer scheme of the HTTP Authorization header
 ambre-core | src/secret.rs | crate::secret | Credential<OidcState>::present_state(store) | param | impl FnOnce(&str)->R	generic	lends the state text to the one foreign call that stores it (ARCH-049)
 ambre-core | src/secret.rs | crate::secret | Confidential<RecoveryWords>::present_words(show) | param | impl FnOnce(&str)->R	generic	lends the recovery words to the one foreign call that writes them on the setup screen (ARCH-049, CHROME-099)
+ambre-core | src/secret.rs | crate::secret | Confidential<Passphrase>::present_offer(show) | param | impl FnOnce(&str)->R	generic	lends the passphrase the Sync worker offered to the one foreign call that writes it into the fields of the form shown (ARCH-049, CHROME-594)
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::object_address() | ret | &str	newtype-inner	the object address before the signed query, for a log or an error
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::present_link(send) | param | impl FnOnce(&str)->R	generic	lends the signed address to the one foreign call that fetches it (ARCH-049)
 ambre-core | src/secret.rs | crate::secret | Confidential<RecoveryWords>::word_matches() | ret | bool	generic	state flag/predicate: whether a typed word spells the word at a place
@@ -3090,6 +3091,8 @@ ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | split_anchored(p
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | PHRASE_WORDS | const | usize	local	module-private count of the words of a recovery phrase, which bounds one loop and is compared with the word count of the phrase read back
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_BITS | const | usize	local	module-private shift width of the BIP39 codec: the bits one word carries, as the list holds 2^11 words
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_LIST | const | &str	generic	the BIP39 English word list, the table of the codec between seed bits and words; a data file that recovery_words and from_recovery_words alone read
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | spell_offer(draw) | param | &Secret<[u8;12]>	generic	the BIP39 codec read from random bytes: one draw of an offered passphrase, two bytes per word, in a Secret that wipes them (ZK-062)
+ambre-crypto | src/offer.rs | crate::offer | offer_from(draw) | param | impl FnMut()->Secret<[u8;12]>	generic	the source of the random bytes of each draw, two per word, in a Secret that wipes them: the CSPRNG of the device, or a fixed draw in a test (ZK-062)
 ambre-crypto | src/passphrase.rs | crate::passphrase | UserKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/passphrase.rs | crate::passphrase | argon2id() | ret | Result<Secret<[u8;USER_KEY_LEN]>,CryptoError>	generic	Argon2id output in a Secret; its one caller wraps it in UserKey
 ambre-crypto | src/passphrase.rs | crate::passphrase | SealingKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field: the sealing key a chosen passphrase derives, as UserKey holds the unlock key
@@ -3856,6 +3859,7 @@ ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <MessageKe
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | <ThreadKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/message/style.rs | crate::message::style | default_face_label() | ret | &'static str	free-text	the name of the default face a reader reads in the font picker
+ambre-toile | src/message/style.rs | crate::message::style | default_face_name() | ret | &'static str	free-text	the name of the default face the closed font field shows
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ConnectorKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ConnectorKey as message::clipboard::ClipKey>::parse_key(word) | param | &str	newtype-inner	the parse of the clipboard key from its word, the key's own spelling, written by clip_key!
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | <ElementKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -5094,9 +5098,14 @@ ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SLIDER_STEPS |
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
+ambre-chrome | src/controls/select.rs | crate::controls::select | Select(shown_as) | param | Option<Signal<Option<String>>>	free-text	the words a closed trigger shows in place of the current choice, display text
 ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, display text
+ambre-chrome | src/font.rs | crate::font | FontPicker(default_name) | param | Option<&'static str>	free-text	the name the closed picker shows while no family is named, display text
+ambre-chrome | src/font.rs | crate::font | FontPicker(detail) | param | Option<Signal<Option<String>>>	free-text	the words the closed picker shows after the family, a size or a weight as display text
 ambre-chrome | src/kit.rs | crate::kit | FontField(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, handed to the picker, display text
+ambre-chrome | src/kit.rs | crate::kit | FontField(default_name) | param | Option<&'static str>	free-text	the name the closed field shows while no family is named, handed to the picker, display text
+ambre-chrome | src/kit.rs | crate::kit | FontField(detail) | param | Option<Signal<Option<String>>>	free-text	the words the closed field shows after the family, handed to the picker, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Slider(label) | param | String	free-text	the accessible name of a range input, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(label) | param | String	free-text	the accessible name of a stepper, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(on_text) | param | Callback<String>	foreign-api	the value an `<input>` reports; the property shim of `kit` parses it into its length at once
@@ -5411,3 +5420,5 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::text() | ret | String	free-text	the body under edit, as typed
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | const | u8	generic	the count of shadow layers, private to its module: the bound of the one range that draws them, and the divisor of their steps
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths

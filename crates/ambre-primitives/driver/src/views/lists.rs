@@ -168,6 +168,11 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-toile",
+        "crate::ui::walk::ink",
+        "the ink of a body on its card or fill, read from the colours alone",
+    ),
+    (
+        "ambre-toile",
         "crate::ui::walk::note",
         "the shadow and the fitted body size of a note, in board units",
     ),

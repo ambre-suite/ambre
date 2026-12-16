@@ -118,6 +118,7 @@ pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
 pub use for_each::For;
 pub use format::{
     FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle, Pressed,
+    size_label,
 };
 #[cfg(feature = "gallery")]
 pub use gallery::Gallery;

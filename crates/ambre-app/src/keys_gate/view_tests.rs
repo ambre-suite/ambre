@@ -537,3 +537,55 @@ async fn an_open_gate_shows_nothing() {
     tick().await;
     assert!(container.query_selector(".ambre-keys").unwrap().is_none());
 }
+
+/// `CHROME-594`: the setup offers the words the Sync worker draws, in both
+/// fields and shown, and a passphrase typed over them is the one sent. The
+/// unlock offers nothing.
+#[wasm_bindgen_test]
+async fn the_setup_offers_the_drawn_words_and_takes_typed_ones() {
+    let (container, gate, _keys, rx) = mounted();
+    gate.face.set(Some(KeysFace::Unlock));
+    tick().await;
+    assert!(container.query_selector(".ambre-offer").unwrap().is_none());
+    gate.face.set(Some(KeysFace::SetUp));
+    tick().await;
+    let offer: web_sys::HtmlElement = container
+        .query_selector(".ambre-offer")
+        .unwrap()
+        .expect("the setup offers no passphrase")
+        .unchecked_into();
+    offer.click();
+    let asked = rx
+        .try_iter()
+        .filter(|cmd| {
+            matches!(
+                cmd,
+                LogicCommand::Rest {
+                    cmd: RestCommand::OfferPassphrase,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(asked, 1, "the click asks the worker for one offer");
+    let words = "bundle orbit timber velvet humble crane";
+    // The launcher hands the worker's answer to the form shown.
+    crate::account::fill_offer(&typed(words));
+    tick().await;
+    for class in ["ambre-keys-passphrase", "ambre-keys-confirm"] {
+        let input = field(&container, class);
+        assert_eq!(input.value(), words, "{class}");
+        assert_eq!(input.type_(), "text", "{class}");
+        let eye = input.next_element_sibling().unwrap();
+        assert_eq!(
+            eye.get_attribute("aria-pressed").as_deref(),
+            Some("true"),
+            "{class}"
+        );
+    }
+    field(&container, "ambre-keys-passphrase").set_value("anchovy glider");
+    field(&container, "ambre-keys-confirm").set_value("anchovy glider");
+    click_action(&container);
+    tick().await;
+    assert_eq!(sent(&rx), vec![("setup", true)]);
+}

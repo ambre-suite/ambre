@@ -1723,8 +1723,11 @@ fn a_body_is_laid_out_in_board_units_under_the_camera() {
     };
     let one = origin(1.0);
     assert_eq!(origin(2.0), one, "the layout does not follow the zoom");
-    assert_eq!(one.x, bounds.x0 + crate::ui::walk::TEXT_PAD.get());
-    assert!(one.y > bounds.y0 + crate::ui::walk::TEXT_PAD.get());
+    assert_eq!(
+        one.x,
+        bounds.x0 + crate::ui::walk::TextHost::Sticky.inset().get()
+    );
+    assert!(one.y > bounds.y0 + crate::ui::walk::TextHost::Sticky.inset().get());
 }
 
 /// `TOILE-UI-265`: a rotated note rotates its body and its rules with it.
@@ -2197,12 +2200,13 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
     }
 }
 
-/// `TOILE-UI-447`: the shadow of a note is the mockup's `0 4px 10px #0002`,
-/// stacked as layers. Each layer is wider than the one before. The stack
-/// starts inside the card and ends outside it, lower than higher. The
-/// layers together carry the mockup's alpha.
+/// `TOILE-UI-447`: a note casts the soft shadow of the mockup, as from a
+/// light at the top left. The stack of layers widens from inside the card
+/// to outside it. It shows past the right and bottom edges, and no layer
+/// reaches past the top or left edge. The layers together carry the
+/// mockup's alpha.
 #[test]
-fn a_note_casts_a_soft_shadow_that_falls_below_it() {
+fn a_note_casts_a_soft_shadow_to_the_right_and_below() {
     let card = Rect::new(0.0, 0.0, 120.0, 120.0);
     let layers: Vec<Rect> = crate::ui::walk::sticky_shadow_layers(card).collect();
     assert_eq!(layers.len(), 6, "six layers stand in for the blur");
@@ -2214,11 +2218,13 @@ fn a_note_casts_a_soft_shadow_that_falls_below_it() {
         inner.x0 > card.x0 && inner.x1 < card.x1,
         "the stack starts inside"
     );
-    assert!(outer.x0 < card.x0 && outer.y1 > card.y1, "and ends outside");
-    assert!(
-        outer.y1 - card.y1 > card.y0 - outer.y0,
-        "the shadow falls further below the card than above it"
-    );
+    assert!(outer.x1 > card.x1 && outer.y1 > card.y1, "and ends outside");
+    for layer in &layers {
+        assert!(
+            layer.x0 >= card.x0 && layer.y0 >= card.y0,
+            "no shadow past the top or the left edge: {layer:?}"
+        );
+    }
     let alpha = u32::from(crate::ui::walk::SHADOW_LAYER.channels()[3]) * layers.len() as u32;
     assert!(
         (0x20..=0x24).contains(&alpha),
@@ -2308,7 +2314,7 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
     let bottom = note_body_bottom(long, card);
     assert!(bottom > card.y0, "the body is drawn");
     assert!(
-        bottom <= card.y1 - crate::ui::walk::TEXT_PAD.get(),
+        bottom <= card.y1 - crate::ui::walk::TextHost::Sticky.inset().get(),
         "the last line sits inside the card: {bottom}"
     );
     let style = ElementStyle::for_kind(ElementKind::Sticky);
@@ -2336,5 +2342,160 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
         fit(&long.repeat(40)),
         crate::ui::walk::STICKY_FONT_FLOOR,
         "and stops at the floor"
+    );
+}
+
+/// The rectangle body painted for a lone rectangle with `corner`: the first
+/// filled outline of the walk.
+fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {
+    let DisplayNode::Element(mut e) = elem(
+        "r",
+        DisplayGeom::Rect(String::new()),
+        Rect::new(0.0, 0.0, 100.0, 60.0),
+    ) else {
+        panic!("elem builds an element")
+    };
+    e.style.corner = corner;
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![DisplayNode::Element(e)],
+    };
+    paint(&vp)
+        .filled_paths()
+        .first()
+        .cloned()
+        .expect("the rectangle fills its body")
+}
+
+/// `TOILE-UI-454`: a rectangle paints the corner radius its style stores, so
+/// a rectangle born with rounded corners reads rounded on the board. A square
+/// one stays square.
+#[test]
+fn a_rectangle_paints_the_corner_radius_it_stores() {
+    let curves = |p: &BezPath| {
+        p.elements()
+            .iter()
+            .filter(|el| matches!(el, kurbo::PathEl::CurveTo(..)))
+            .count()
+    };
+    assert_eq!(
+        curves(&painted_rect_body(crate::message::SHAPE_CORNER)),
+        4,
+        "one arc per corner"
+    );
+    assert_eq!(
+        curves(&painted_rect_body(Px::<ambre_core::StoredBoard>::ZERO)),
+        0,
+        "a square rectangle stays square"
+    );
+}
+
+/// A lone arrow from (0, 40) to (200, 40) with `arrows`, its stroke `w` wide.
+fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
+    let mut path = ambre_draw::BezPath::new();
+    path.move_to((0.0, 40.0));
+    path.line_to((200.0, 40.0));
+    DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![DisplayNode::Connector(DisplayConnector {
+            id: Id::<Connector>::from_text("c".into()),
+            path,
+            style: ElementStyle {
+                stroke_w: Px::<ambre_core::StoredBoard>::new(w),
+                ..ElementStyle::default()
+            },
+            arrows,
+            label: String::new(),
+        })],
+    }
+}
+
+/// `TOILE-UI-455`: an arrow paints a filled head at each end its caps mark,
+/// and none at a plain end. The head is a triangle seven stroke widths long
+/// and wide, its tip a fifth of its length past the end it marks.
+#[test]
+fn an_arrow_paints_a_head_at_the_end_its_caps_mark() {
+    use crate::message::{Cap, EndCaps};
+    let new_arrow = EndCaps {
+        start: Cap::Plain,
+        end: Cap::Arrow,
+    };
+    let surface = paint(&arrow_viewport(new_arrow, 2.0));
+    let heads = surface.filled_paths();
+    assert_eq!(heads.len(), 1, "one head, at the end alone");
+    let head = heads[0].control_box();
+    // Fourteen long, the tip 2.8 past the end at x = 200.
+    assert!((head.x1 - 202.8).abs() < 1e-9, "the tip: {head:?}");
+    assert!((head.x0 - 188.8).abs() < 1e-9, "the base: {head:?}");
+    assert!((head.height() - 14.0).abs() < 1e-9, "the width: {head:?}");
+    assert!((head.center().y - 40.0).abs() < 1e-9, "on the line");
+
+    let both = paint(&arrow_viewport(
+        EndCaps {
+            start: Cap::Arrow,
+            end: Cap::Arrow,
+        },
+        1.0,
+    ));
+    let starts: Vec<f64> = both
+        .filled_paths()
+        .iter()
+        .map(|p| p.control_box().x0)
+        .collect();
+    assert_eq!(both.filled_paths().len(), 2, "a head at each end");
+    assert!(
+        starts.iter().any(|x| (x + 1.4).abs() < 1e-9),
+        "the start head points back past x = 0: {starts:?}"
+    );
+    let plain = paint(&arrow_viewport(
+        EndCaps {
+            start: Cap::Plain,
+            end: Cap::Plain,
+        },
+        1.0,
+    ));
+    assert!(plain.filled_paths().is_empty(), "a plain arrow has no head");
+}
+
+/// `TOILE-UI-457`: a note body starts 16 board units inside its card, the
+/// 12 px padding of the mockup at its zoom of 75 percent. The inline editor
+/// takes the same inset, so the body does not move when an edit opens. A
+/// text element keeps the narrow inset of the other bodies.
+#[test]
+fn a_note_body_starts_at_the_inset_of_the_mockup() {
+    use crate::ui::walk::TextHost;
+    let bounds = Rect::new(-100.0, -80.0, 100.0, 80.0);
+    let vp = board(vec![note(
+        "s",
+        "Plan",
+        Rgba::from_bits(0xFEF0_8AFF),
+        bounds,
+    )]);
+    let painted = runs(&paint_pass(&vp, &cam(), &Pass::default()));
+    let (_, first, _) = *painted.first().expect("the body is shaped");
+    assert_eq!(first.translation().x, bounds.x0 + 16.0, "the note inset");
+    assert!(first.translation().y > bounds.y0 + 16.0, "below the inset");
+    let zoom = ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(0.75);
+    assert_eq!(
+        crate::ui::edit::InlineEditor::pad(zoom, TextHost::Sticky.inset()).get(),
+        12.0,
+        "the editor of a note pads by the mockup's 12 px at 75 percent"
+    );
+    assert_eq!(
+        crate::ui::edit::InlineEditor::pad(zoom, TextHost::Text.inset()).get(),
+        3.0,
+        "a text element keeps the narrow inset"
     );
 }

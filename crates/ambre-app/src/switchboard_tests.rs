@@ -854,6 +854,27 @@ fn drawn(cells: u32) -> PerfSnapshot {
     }
 }
 
+/// The passphrase the Sync worker drew reaches the form alone, and
+/// redacted in any log line (`CHROME-594`).
+#[test]
+fn an_offered_passphrase_reaches_the_form_alone() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let offered = rest(RestEvent::PassphraseOffered(Confidential::<
+        ambre_core::Passphrase,
+    >::new(
+        "abandon art".to_owned()
+    )));
+    match switchboard
+        .service(&offered, on(None), &nobody())
+        .as_slice()
+    {
+        [Effect::Offer(offer)] => {
+            assert_eq!(format!("{offer:?}"), "Passphrase(Secret([REDACTED]))");
+        }
+        _ => panic!("the offer did not reach the form alone"),
+    }
+}
+
 /// The words of the account just created reach the keys face alone, and
 /// a refusal of the Sync worker reaches the form (`CHROME-099`,
 /// `CHROME-130`). A form over the gate reads it too (`CHROME-134`).

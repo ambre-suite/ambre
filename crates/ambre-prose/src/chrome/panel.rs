@@ -307,10 +307,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                            label: &'static str,
                            get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
                            field: fn(PrintLength<Pt>) -> ParagraphStyle| {
-            // The indents read in the measure system of the document
-            // locale: inches in the United States (`PROSE-UI-293`).
+            // The indents read in the unit of the ruler, the measure system
+            // of the document locale, whatever holds the focus
+            // (`PROSE-UI-293`, `PROSE-UI-391`).
             let length = move || {
-                match values.with(|v| v.measure) {
+                match signals.ruler.with(|r| r.measure) {
                 ambre_client_core::MeasureSystem::Metric => view! {
                     <LengthField
                         property=prop(id)
@@ -523,11 +524,21 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
 
     let defaults_section = move || {
         let fonts = move || signals.fonts.get().unwrap_or_default();
+        // Each field names its face, then the size the body draws at or the
+        // weight the headings draw at, as the mockup reads them.
+        let body_size = Signal::derive(move || Some(ambre_chrome::size_label(fonts().size, None)));
+        let heading_weight = Signal::derive(|| {
+            let weight = ambre_core::Bounded::<ambre_core::FontWeight>::of(
+                crate::logic::layout::pass::HEADING_WEIGHT,
+            );
+            Some(weight.get().to_string())
+        });
         view! {
             <Field label=ambre_commands::tr!("Body", "Corps")>
                 <FontField
                     property=prop(panel::BODY_FONT)
                     value=Signal::derive(move || Reading::Uniform(Some(fonts().body)))
+                    detail=body_size
                     on_write=Callback::new(move |f: Option<ambre_core::FontFamily>| {
                         if let Some(f) = f {
                             text_write(TextValue::DefaultFont(DefaultFont::Body(f)));
@@ -545,6 +556,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         text_write(TextValue::DefaultFont(DefaultFont::Heading(f)));
                     })
                     default_label=ambre_commands::tr!("Body font", "Police du corps")
+                    detail=heading_weight
                 />
             </Field>
         }

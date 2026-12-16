@@ -763,6 +763,61 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     sheet.remove();
 }
 
+/// `CHROME-601`: each step of the ladder of the zoom menu is 35 px tall,
+/// under the theme and the shell stylesheet, in both themes.
+#[wasm_bindgen_test]
+async fn a_step_of_the_zoom_menu_is_35_px_tall() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-statusbar" style="width: 1100px">
+                <StatusBar
+                    stats=RwSignal::new(None)
+                    perf=RwSignal::new(PerfSnapshot::default())
+                    zoom=RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0))
+                    board=RwSignal::new(Default::default())
+                    on_command=Callback::new(|_| {})
+                />
+            </div>
+        }
+    });
+    settle().await;
+    let chip: web_sys::HtmlElement = root
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    chip.click();
+    settle().await;
+    let html = document().document_element().unwrap();
+    for theme in ["light", "dark"] {
+        html.set_attribute("data-theme", theme).unwrap();
+        let steps = root
+            .query_selector_all(".statusbar-zoom-item:not(.statusbar-zoom-fit)")
+            .unwrap();
+        assert!(steps.length() > 10, "{theme}: the ladder");
+        for i in 0..steps.length() {
+            let step: web_sys::Element = steps.item(i).unwrap().dyn_into().unwrap();
+            let height = step.get_bounding_client_rect().height();
+            assert!(
+                (height - 35.0).abs() <= 1.0,
+                "{theme}: the step {:?} is {height} px tall",
+                step.text_content()
+            );
+        }
+    }
+    html.remove_attribute("data-theme").unwrap();
+    root.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
 // -- Context menu -----------------------------------------------------
 // The pure `CtxScope -> entries` mapping and the `StaticKey<Commands> -> ToileCommand`
 // resolver are host-tested in `ui::menu`; here we mount the real
@@ -2649,6 +2704,7 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
         placement: None,
         lone: None,
         kinds: Vec::new(),
+        drawn_size: None,
     }
 }
 
@@ -2958,7 +3014,10 @@ fn mount_rectangle(count: u32) -> web_sys::Element {
     use ambre_toile::ui::panel::{Lone, Placement};
     let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
     let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.base = ambre_toile::message::ElementStyle::for_kind(rect);
     model.kinds = (0..count).map(|_| rect).collect();
+    // A rectangle draws its automatic label at 10.5 points.
+    model.drawn_size = ambre_core::FontSize::new(10.5);
     if count == 1 {
         model.placement = Some(Placement {
             id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
@@ -3223,6 +3282,98 @@ async fn the_named_choices_of_the_board_are_lists_in_text() {
     let shape = mount_rectangle(1);
     leptos::task::tick().await;
     assert!(is_text_list(&shape, &Reach::Property(panel::FONT).marker()));
+    shape.remove();
+}
+
+/// `TOILE-UI-453`: under the shell stylesheet, the font field of the panel
+/// shows the family, then the size. The family ends before the size starts,
+/// so the default face and `Auto` never draw over each other.
+#[wasm_bindgen_test]
+async fn the_font_field_shows_the_family_before_the_size() {
+    let sheet = with_shell_stylesheet();
+    // The paddings and the gaps of the panel are theme tokens.
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(include_str!("../../ambre-canvas/src/theme.css")));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let shape = mount_rectangle(1);
+    // The shell docks the panel at its default width; the container alone
+    // would let it span the page.
+    shape
+        .query_selector(".ambre-ctx-panel")
+        .unwrap()
+        .expect("the panel")
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .style()
+        .set_property("width", "var(--ctx-panel-w)")
+        .unwrap();
+    settle().await;
+    let rect = |selector: &str| {
+        shape
+            .query_selector(selector)
+            .unwrap()
+            .expect("the font field shows the control")
+            .get_bounding_client_rect()
+    };
+    let family = rect(".ambre-font-field .ambre-font .ambre-select-trigger");
+    let size = rect(".ambre-font-field .ambre-font-size .ambre-select-trigger");
+    let field = rect(".ambre-font-field");
+    assert!(
+        family.width() > 0.0 && size.width() > 0.0,
+        "the field shows both values"
+    );
+    assert!(
+        family.right() <= size.left() + 0.5,
+        "the family ends at {}, the size starts at {}",
+        family.right(),
+        size.left()
+    );
+    assert!(
+        family.left() >= field.left() - 0.5 && size.right() <= field.right() + 0.5,
+        "both values sit inside the field"
+    );
+    shape.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
+/// `TOILE-UI-397`: the closed font field names the face of a fresh rectangle
+/// by its name, and the size it draws in points. The mockup reads it as
+/// `Noto Sans 13`. The default mark and `Auto` stay in the open lists.
+#[wasm_bindgen_test]
+async fn the_font_field_reads_the_face_and_the_size_it_draws() {
+    let shape = mount_rectangle(1);
+    settle().await;
+    let text = |selector: &str| {
+        shape
+            .query_selector(selector)
+            .unwrap()
+            .expect("the font field shows the control")
+            .text_content()
+            .unwrap_or_default()
+    };
+    assert_eq!(
+        text(".ambre-font-field .ambre-font .ambre-select-value"),
+        "Noto Sans"
+    );
+    assert_eq!(
+        text(".ambre-font-field .ambre-font-size .ambre-select-value"),
+        "10.5"
+    );
+    let options = |selector: &str| {
+        let found = shape.query_selector_all(selector).unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.text_content())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        options(".ambre-font [role=\"option\"]").contains(&"Noto Sans (default)".to_owned()),
+        "the list marks the default"
+    );
+    assert!(
+        options(".ambre-font-size [role=\"option\"]").contains(&"Auto".to_owned()),
+        "the list keeps Auto"
+    );
     shape.remove();
 }
 

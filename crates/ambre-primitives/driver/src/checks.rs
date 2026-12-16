@@ -55,6 +55,7 @@ const SINKS: &[(&str, &[&str])] = &[
     ("present_link", &["crates/ambre-sync/src/http/rows.rs"]),
     ("present_state", &["crates/ambre-app/src/signin.rs"]),
     ("present_words", &["crates/ambre-app/src/account.rs"]),
+    ("present_offer", &["crates/ambre-app/src/account.rs"]),
     (
         "refresh_key",
         &[

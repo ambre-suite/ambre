@@ -127,6 +127,9 @@ fn brush_color(brush: &Brush) -> Option<Color> {
 #[derive(Default)]
 pub struct RecordingSurface {
     ops: Vec<DrawOp>,
+    /// The outline of each `fill_path` call, in call order, so a test can read
+    /// the shape a fill drew as well as its colour.
+    filled: Vec<BezPath>,
     /// Current clip-stack depth, updated live so tests can assert balance even
     /// mid-frame. Underflow (pop without push) panics -- that is a renderer bug.
     clip_depth: Count<OpenPushes>,
@@ -142,6 +145,11 @@ impl RecordingSurface {
     /// The ordered log of every draw call since construction.
     pub fn ops(&self) -> &[DrawOp] {
         &self.ops
+    }
+
+    /// The outline of every filled path since construction, in call order.
+    pub fn filled_paths(&self) -> &[BezPath] {
+        &self.filled
     }
 
     /// Whether every clip pushed so far is popped: true at a balanced frame
@@ -232,7 +240,8 @@ impl DrawSurface for RecordingSurface {
         self.ops.push(DrawOp::PopClip);
     }
 
-    fn fill_path(&mut self, _path: &BezPath, brush: &Brush) {
+    fn fill_path(&mut self, path: &BezPath, brush: &Brush) {
+        self.filled.push(path.clone());
         self.ops.push(DrawOp::FillPath {
             color: brush_color(brush),
         });

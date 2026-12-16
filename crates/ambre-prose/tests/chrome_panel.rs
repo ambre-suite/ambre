@@ -754,9 +754,11 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     assert_eq!(unit, "cm");
     // Under a locale that measures in US units, they read in inches
     // (`PROSE-UI-293`): half an inch for 36 points.
+    signals
+        .ruler
+        .update(|r| r.measure = ambre_client_core::MeasureSystem::UsCustomary);
     signals.toolbar.update(|bar| {
         let mut marks = ambre_prose::message::ActiveMarks::default();
-        marks.values.measure = ambre_client_core::MeasureSystem::UsCustomary;
         marks.values.indent_left =
             ambre_commands::Reading::Uniform(ambre_core::PrintLength::<ambre_core::Pt>::new(36.0));
         bar.active = Some(marks);
@@ -1636,6 +1638,33 @@ async fn with_no_selection_the_panel_shows_the_default_fonts() {
     root.remove();
 }
 
+/// `PROSE-UI-392`: each Default styles field names its face, then the size
+/// the body draws at or the weight the headings draw at. The mockup reads
+/// them as `Noto Serif 11` and `Noto Sans 600`.
+#[wasm_bindgen_test]
+async fn the_default_styles_fields_read_the_face_then_the_size_or_the_weight() {
+    let signals = ProseSignals::new();
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            body: ambre_core::FontFamily::from_label("Noto Serif"),
+            heading: Some(ambre_core::FontFamily::Sans),
+            size: ambre_core::FontSize::from_whole_points(11),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let shown = |field: &str| {
+        root.query_selector(&format!("[aria-label=\"{field}\"] .ambre-select-value"))
+            .unwrap()
+            .expect("the field shows")
+            .text_content()
+    };
+    assert_eq!(shown("Body font").as_deref(), Some("Noto Serif 11"));
+    assert_eq!(shown("Heading font").as_deref(), Some("Noto Sans 700"));
+    root.remove();
+}
+
 /// The heading picker shows "Body font" while the document names no
 /// heading font. A family hands its pick to the view, and the "Body font"
 /// entry hands the deletion of the key (`PROSE-UI-266`).
@@ -1659,7 +1688,7 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
         .unwrap()
         .expect("the heading picker shows")
         .text_content();
-    assert_eq!(shown.as_deref(), Some("Body font"));
+    assert_eq!(shown.as_deref(), Some("Body font 700"));
     let option = |n: usize| -> web_sys::HtmlElement {
         root.query_selector(&format!("{field} [role=\"option\"]:nth-child({n})"))
             .unwrap()
@@ -1907,5 +1936,44 @@ fn the_palette_shows_the_slash_word_of_an_insert_and_the_two_steps_of_link() {
     assert_eq!(chip_of(INSERT_SEPARATOR).as_deref(), Some("/separator"));
     assert_eq!(chip_of(LINK).as_deref(), Some("Ctrl+K K"));
     assert_eq!(chip_of(INSERT_PICTURE), None, "no item of the menu yet");
+    root.remove();
+}
+
+/// `CHROME-281`: each glyph the table of Prose declares resolves to its
+/// asset. Each row of the palette then shows the glyph of its command,
+/// `Import a file...` among them.
+#[wasm_bindgen_test]
+fn each_glyph_the_table_declares_resolves() {
+    let lost: Vec<&str> = ambre_prose::ui::commands::COMMANDS
+        .iter()
+        .filter(|c| c.icon.is_some() && chrome::icon_of(c).is_none())
+        .map(|c| c.title.en)
+        .collect();
+    assert!(lost.is_empty(), "no glyph for {lost:?}");
+}
+
+/// `PROSE-UI-391`: with a caret and no selection, the indents of the panel
+/// read in the unit of the ruler, before any read of the marks.
+#[wasm_bindgen_test]
+async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
+    use ambre_client_core::MeasureSystem;
+    let signals = ProseSignals::new();
+    signals.caret.set(Some(ambre_core::index::Pos::new(0)));
+    let root = mount_prose_panel(signals);
+    let unit = || {
+        root.query_selector("[aria-label=\"Left indent\"] ~ .ambre-stepper-unit")
+            .unwrap()
+            .expect("the indent shows its unit")
+            .text_content()
+            .unwrap()
+    };
+    for (measure, word) in [
+        (MeasureSystem::UsCustomary, "in"),
+        (MeasureSystem::Metric, "cm"),
+    ] {
+        signals.ruler.update(|r| r.measure = measure);
+        leptos::task::tick().await;
+        assert_eq!(unit(), word, "{measure:?}");
+    }
     root.remove();
 }

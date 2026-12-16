@@ -538,12 +538,22 @@
   read 11 319 755 raw bytes. No cut was tried first: the owner ruled the raise. The row is the Main
   holds the limits and the MVP product choices together (`ambre-roadmap-journal.md`, shipped
   under MVP).
-* **The ceiling of Main is 11 360 000 by a ruling of the owner of 2026-12-15.** The tab stops and
+* **The ceiling of Main went up to 11 360 000 by a ruling of the owner of 2026-12-15.** The tab stops and
   the ruler read 11 357 120 raw bytes over the integration branch at `ba16ff4`. One cut came
   first: the keys and the stops of the ruler share one view builder of an erased type, for
   -10 588 raw bytes. Two tries grew Main and were reverted: an erased type for the branches of
   the root view, +13 KB, and one shared sort, +1.6 KB. The row is the Main ceiling has room for
   the tab stops and the ruler (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Main is 11 340 000 since 2026-12-15.** Two cuts took Main from 11 357 116 to
+  11 331 847 raw bytes, read by `just size` on the session container. The parley shaper is
+  instantiated in `ambre-draw` alone, for -23 039. The debug form of `StopCause` is written once,
+  for -2 230. The ceiling was the new measure rounded up to 10 000. The row is the Win back the
+  Main bytes of the tab stops (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Main is 11 560 000 by a ruling of the owner of 2026-12-15.** It sits 2 % above
+  the measure of 11 331 847, rounded up to 10 000, as the rule of this section states. The three
+  ceilings before it sat a few thousand bytes above their measure, and each story that grew Main
+  needed a raise or a cut. The row is the Main ceiling holds the margin of its rule
+  (`ambre-roadmap-journal.md`, shipped under MVP).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
