@@ -90,11 +90,21 @@ impl Grid {
 /// The rectangle a region covers in the grid the table has now.
 ///
 /// `None` when either corner no longer resolves to a live cell of this table
-/// (`PROSE-009`, `PROSE-FEAT-253`).
+/// (`PROSE-009`, `PROSE-FEAT-253`). `None` too when a row of the rectangle
+/// holds no cell at its right edge. A peer can write a ragged table and one
+/// region from its lone first cell to the last cell of a long last row. The
+/// rectangle would then list rows times columns positions no cell backs
+/// (`PROSE-156`, audit `W452`).
 pub(crate) fn rect_of(grid: &Grid, region: &Region) -> Option<CellRect> {
     let anchor = grid.position_of(&region.anchor)?;
     let extent = grid.position_of(&region.extent)?;
-    Some(CellRect::spanning(anchor, extent))
+    let rect = CellRect::spanning(anchor, extent);
+    let right = rect.bottom_right.col.to_usize();
+    let rows = rect.top_left.row.to_usize()..=rect.bottom_right.row.to_usize();
+    let backed = rows
+        .into_iter()
+        .all(|row| grid.cells.get(row).is_some_and(|cells| cells.len() > right));
+    backed.then_some(rect)
 }
 
 /// The regions that stand, each with its rectangle, and the ones to drop.

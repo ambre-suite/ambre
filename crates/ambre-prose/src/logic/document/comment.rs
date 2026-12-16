@@ -250,14 +250,19 @@ pub(crate) fn text_blocks(document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
 pub fn threads(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<CommentThread> {
     let runs = runs(document, &text_blocks(document, roots));
     let spans = spans_of(&runs);
+    // A set for each membership test. A peer writes the runs and the
+    // threads, and a scan per test made the walk cost their product (audit
+    // `W456`).
     let mut order: Vec<Id<Comment>> = Vec::new();
+    let mut met: ambre_core::hash::HashSet<Id<Comment>> = ambre_core::hash::HashSet::default();
     for (thread, _) in &runs {
-        if !order.contains(thread) {
+        if met.insert(*thread) {
             order.push(*thread);
         }
     }
     let ids = all(document, roots);
-    let marked = order.iter().filter(|id| ids.contains(id)).copied();
+    let known: ambre_core::hash::HashSet<Id<Comment>> = ids.iter().copied().collect();
+    let marked = order.iter().filter(|id| known.contains(id)).copied();
     let orphans = ids.iter().filter(|id| !spans.contains_key(id)).copied();
     marked
         .chain(orphans)
