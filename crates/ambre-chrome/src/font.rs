@@ -86,6 +86,10 @@ pub fn FontPicker(
     current: Signal<Option<FontFamily>>,
     on_pick: Callback<Option<FontFamily>>,
     #[prop(default = None)] default_label: Option<&'static str>,
+    /// The name the closed picker shows while no family is named, where
+    /// `default_label` marks the list entry.
+    #[prop(default = None)]
+    default_name: Option<&'static str>,
 ) -> impl IntoView {
     let choices = FONT_FAMILIES
         .iter()
@@ -118,6 +122,11 @@ pub fn FontPicker(
                 selected=selected
                 on_pick=pick
                 placeholder=unlisted
+                shown_as=Signal::derive(move || {
+                    default_name
+                        .filter(|_| current.get().is_none())
+                        .map(str::to_owned)
+                })
             />
         </span>
     }
