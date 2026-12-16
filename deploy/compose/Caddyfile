@@ -17,6 +17,9 @@
 	https_port 8443
 	# The front owns port 443, so the redirect below names no port.
 	auto_https disable_redirects
+	# A browser that opens `https://<address>` names no server, and gets the
+	# certificate of the page (`SRV-416`).
+	default_sni {$AMBRE_DOMAIN}
 	servers 127.0.0.1:8443 {
 		listener_wrappers {
 			proxy_protocol {
@@ -27,7 +30,9 @@
 	}
 }
 
-http://{$AMBRE_DOMAIN}, http://{$AMBRE_STORE_DOMAIN} {
+# The store needs no redirect: a browser fetches it and never navigates to
+# it. Caddy answers the ACME challenge of its name on port 80 all the same.
+http://{$AMBRE_DOMAIN} {
 	redir https://{host}{uri} permanent
 }
 
@@ -62,8 +67,12 @@ http://{$AMBRE_DOMAIN}, http://{$AMBRE_STORE_DOMAIN} {
 # bytes to save, never a page or a script (`SRV-393`). The page origin alone
 # may read it, and a preflight gets its answer here, since the store keeps
 # no CORS rule.
+#
+# A name answers on the loopback, behind the TLS front, as the page does. A
+# `host:port` of a LAN with no DNS answers on that port of the host, with no
+# front: `AMBRE_STORE_BIND` then names every address (`deploy/README.md`).
 {$AMBRE_STORE_DOMAIN} {
-	bind 127.0.0.1
+	bind {$AMBRE_STORE_BIND}
 	tls {$AMBRE_TLS}
 
 	header {

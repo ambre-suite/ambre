@@ -351,21 +351,25 @@ pub(crate) fn changed_paragraph_style(
 /// the default is what the cascade resolves (`PROSE-096`).
 #[must_use]
 pub fn read_paragraph_style(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
-    let Some(node) = block_fields(tree, id) else {
-        return ParagraphStyle::default();
-    };
+    block_fields(tree, id).map_or_else(ParagraphStyle::default, |node| read_paragraph_fields(&node))
+}
+
+/// The paragraph fields a map holds under the names of the block node map: a
+/// block, or an entry of `styles` (`PROSE-FEAT-360`).
+#[must_use]
+pub(crate) fn read_paragraph_fields(node: &Fields<NodeKey>) -> ParagraphStyle {
     ParagraphStyle {
-        align: read_i64(&node, NodeKey::Align)
+        align: read_i64(node, NodeKey::Align)
             .and_then(|n| u8::try_from(n).ok())
             .and_then(Align::from_code),
-        indent_first: read_pt(&node, NodeKey::IndentFirst),
-        indent_left: read_pt(&node, NodeKey::IndentLeft),
-        indent_right: read_pt(&node, NodeKey::IndentRight),
-        space_before: read_pt(&node, NodeKey::SpaceBefore),
-        space_after: read_pt(&node, NodeKey::SpaceAfter),
-        line_height: read_line_height(&node),
-        keep_together: read_bool(&node, NodeKey::KeepTogether).map(KeepTogether::from_bool),
-        keep_with_next: read_bool(&node, NodeKey::KeepWithNext).map(KeepWithNext::from_bool),
+        indent_first: read_pt(node, NodeKey::IndentFirst),
+        indent_left: read_pt(node, NodeKey::IndentLeft),
+        indent_right: read_pt(node, NodeKey::IndentRight),
+        space_before: read_pt(node, NodeKey::SpaceBefore),
+        space_after: read_pt(node, NodeKey::SpaceAfter),
+        line_height: read_line_height(node),
+        keep_together: read_bool(node, NodeKey::KeepTogether).map(KeepTogether::from_bool),
+        keep_with_next: read_bool(node, NodeKey::KeepWithNext).map(KeepWithNext::from_bool),
     }
 }
 

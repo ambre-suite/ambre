@@ -95,6 +95,17 @@ class Caddyfile(unittest.TestCase):
         got = faults(GOOD.replace("Allow-Origin https://page.test", "Allow-Origin *"))
         self.assertTrue(any("not https://page.test alone" in f for f in got), got)
 
+    def test_a_store_on_a_port_of_a_lan_holds(self) -> None:
+        # A LAN with no DNS: the store takes a port of the host, another origin.
+        lan = GOOD.replace("store.page.test {", "192.168.1.10:8444 {").replace(
+            ", http://store.page.test", ""
+        )
+        self.assertEqual(store_origin.check_caddyfile(lan, "page.test", "192.168.1.10:8444"), [])
+        self.assertIn(
+            "0 sites serve the store under 192.168.1.10:8445, not one",
+            store_origin.check_caddyfile(lan, "page.test", "192.168.1.10:8445"),
+        )
+
     def test_an_outside_store_needs_no_site_and_no_page_route(self) -> None:
         self.assertEqual(faults(GOOD, None), [])
         self.assertIn("the site of the page page.test forwards a request to the store", faults(UNDER_PAGE, None))

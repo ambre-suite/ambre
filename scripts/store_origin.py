@@ -4,8 +4,9 @@
 A presigned link names the public endpoint of the object store. Served under
 the origin of the page, an object a writer put as a page would run there, with
 the keys of the client in reach (audit `W601`). So each install serves the
-store under a site of its own (`SRV-392`), and that site answers each object as
-bytes to save (`SRV-393`).
+store under a site of its own (`SRV-392`): a name, or a `host:port` of a LAN
+with no DNS, since another port is another origin. That site answers each
+object as bytes to save (`SRV-393`).
 
 `lint` reads the web server of the compose stack, `deploy/compose/Caddyfile`,
 and the relay of `deploy/compose/compose.yml`. It fails on each of these:

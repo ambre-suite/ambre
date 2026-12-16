@@ -4,9 +4,11 @@
 
 # The public name of the suite, which its certificate and its links carry.
 domain: ""
-# The name the object store answers under, with its own certificate, never
-# `domain` (`SRV-392`). Empty reads as `store.` before `domain`. It needs its
-# DNS record, as `domain` does. Unused when `garage.enabled` is false.
+# The origin the object store answers under, with its own certificate, never
+# `domain` (`SRV-392`). Empty reads as `store.` before `domain`, which needs
+# its DNS record, as `domain` does. A `host:port`, such as
+# `192.168.1.10:8444`, serves a LAN with no DNS: the web pod listens on that
+# port and its Service publishes it. Unused when `garage.enabled` is false.
 storeDomain: ""
 # The ACME account of Caddy, or "internal" for a certificate of its own
 # authority, which no browser trusts unless told to.
