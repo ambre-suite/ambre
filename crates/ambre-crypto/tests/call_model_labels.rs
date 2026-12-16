@@ -236,9 +236,10 @@ fn a_wrap_opens_under_the_wrap_label_of_the_model() {
             },
         )
         .expect("the wrap seals");
-    let wrapped =
-        WrappedSenderKey::from_bytes(&Payload::new([&nonce[..], ciphertext.as_slice()].concat()))
-            .expect("a wrap is 217 bytes");
+    let wrapped = WrappedSenderKey::from_bytes(&Payload::new(
+        [&[1u8][..], &nonce[..], ciphertext.as_slice()].concat(),
+    ))
+    .expect("a wrap is its version byte and 217 bytes");
     let opened = unwrap_sender_key(
         &recipient,
         &FixedBytes::from_array(sender_public.to_bytes()),
@@ -278,6 +279,10 @@ fn a_signed_join_covers_the_join_label_of_the_model() {
     let (fields, signature) = bytes
         .split_at_checked(bytes.len() - 64)
         .expect("a signed join ends on its signature");
+    // The version byte opens the bytes on the wire, and the signature covers
+    // the fields after it (`CALL-168`).
+    let (version, fields) = fields.split_first().expect("a version byte");
+    assert_eq!(*version, 1);
     let signature = ed25519_dalek::Signature::from_slice(signature).expect("64 bytes");
     identity
         .verifying_key()
