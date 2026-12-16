@@ -44,7 +44,7 @@ pub(crate) struct ListedChannels {
     /// hint: a seal that failed, or two renames racing, leave an older one.
     hints: HashMap<Id<Channel>, HeldName>,
     /// Where the latest listing places each channel: the space whose
-    /// catalogue may list a public one (`MURMURE-875`).
+    /// catalogue may list a public one (`MURMURE-879`).
     places: HashMap<Id<Channel>, ChannelPlace>,
 }
 
@@ -130,7 +130,7 @@ impl<D> Runtime<D> {
         }
         self.watch_unheld();
         // A channel that waited for its place opens under the space the
-        // listing names, once that space lists it (`MURMURE-875`).
+        // listing names, once that space lists it (`MURMURE-879`).
         let placed: Vec<Id<Channel>> = self
             .awaiting_listing
             .iter()

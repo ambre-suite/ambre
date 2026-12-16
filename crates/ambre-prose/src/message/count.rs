@@ -36,10 +36,11 @@ impl ambre_core::NarrowCount for Paragraphs {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WordCount {
     pub words: Count<Words>,
-    /// Grapheme clusters that are not whitespace (`PROSE-FEAT-039`).
+    /// Grapheme clusters that are not whitespace (`PROSE-FEAT-039`,
+    /// `PROSE-FEAT-121`).
     pub characters: Count<Graphemes>,
-    /// The same clusters, whitespace and paragraph breaks included
-    /// (`PROSE-FEAT-121`).
+    /// The same clusters, whitespace and paragraph breaks included: the
+    /// count the status bar shows (`PROSE-FEAT-120`).
     pub characters_with_spaces: Count<Graphemes>,
     pub paragraphs: Count<Paragraphs>,
     /// From the layout, never from the count (`PROSE-FEAT-038`).

@@ -113,7 +113,7 @@ pub enum Refusal {
     #[error("a fresh link receipt its signer may not write")]
     ForeignReceipt,
     /// A delta that waits on an operation the document lacks: Loro would
-    /// hold it back and apply it later, with no check (`MURMURE-880`).
+    /// hold it back and apply it later, with no check (`MURMURE-885`).
     #[error("a delta that waits on an operation the document lacks")]
     Waiting,
 }

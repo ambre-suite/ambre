@@ -1,5 +1,5 @@
 //! The check of a binary delta: one on a channel `meta` document or on a
-//! space document (`MURMURE-872`, `MURMURE-873`).
+//! space document (`MURMURE-876`, `MURMURE-877`).
 //!
 //! Both documents travel as binary Loro updates, which name their
 //! operations only once imported. Both are small, so the check imports the
@@ -21,10 +21,10 @@ use loro::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Binary {
     /// The `meta` document of a channel: its header, its name and its
-    /// segments (`MURMURE-872`).
+    /// segments (`MURMURE-876`).
     Meta,
     /// The document of a space: its header, its mark and its catalogue
-    /// (`MURMURE-873`).
+    /// (`MURMURE-877`).
     Space,
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn check_binary(
     let copy = doc.fork();
     let before = copy.oplog_vv();
     // An update Loro holds back for a missing operation names no operation
-    // yet, so nothing it would write later is checked (`MURMURE-874`).
+    // yet, so nothing it would write later is checked (`MURMURE-878`).
     let status = copy
         .import(payload.as_bytes())
         .map_err(|_| Refusal::Malformed)?;
@@ -105,7 +105,7 @@ impl Context {
     }
 }
 
-/// Whether one operation on a `meta` document is allowed (`MURMURE-872`).
+/// Whether one operation on a `meta` document is allowed (`MURMURE-876`).
 ///
 /// * The `channel` map takes a name. Its type is the creating delta's alone.
 /// * The `segments` list takes new entries, each the map its own operation
@@ -290,7 +290,7 @@ fn tail_allowed(doc: &LoroDoc, copy: &LoroDoc, fresh: &[ContainerID]) -> Result<
     }
 }
 
-/// Whether one operation on a space document is allowed (`MURMURE-873`).
+/// Whether one operation on a space document is allowed (`MURMURE-877`).
 /// The `space` map takes its name and its mark. The `categories` and the
 /// `channels` maps take their entries, each a map Loro merges by its key.
 /// Every other container is refused.

@@ -55,8 +55,10 @@ pub fn status_figures(count: &WordCount, page: Pos<Page>) -> StatusFigures {
             ambre_commands::tr!("word", "mot"),
             ambre_commands::tr!("words", "mots"),
         ),
+        // The status bar counts the spaces and the breaks, by a ruling of
+        // the owner of 2026-12-16 (`PROSE-FEAT-120`).
         characters: plural(
-            count.characters.get(),
+            count.characters_with_spaces.get(),
             ambre_commands::tr!("character", "caract\u{e8}re"),
             ambre_commands::tr!("characters", "caract\u{e8}res"),
         ),

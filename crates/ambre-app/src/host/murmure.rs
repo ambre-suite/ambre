@@ -87,6 +87,7 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         call: Rc::new(move || {
             crate::call_stage::stage(relay.me(), relay.pane.get_untracked().shown_channel())
         }),
+        covered_top: Rc::new(follow_room),
         press_call: Rc::new(crate::call_stage::press),
         join_call: Rc::new(crate::call::join),
     }
@@ -113,6 +114,30 @@ fn cap_room() -> ambre_core::Px<ambre_core::View> {
         ambre_core::Px::<ambre_core::View>::new(tall as f32) + ambre_canvas::theme::SPACE_3
     } else {
         ambre_core::Px::<ambre_core::View>::ZERO
+    }
+}
+
+/// How far down the follow banner covers the content region, with the gap under it, zero
+/// while no banner shows (`MURMURE-872`). The banner floats over the top of the channel, so the
+/// list starts under it.
+fn follow_room() -> ambre_core::Px<ambre_core::View> {
+    let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+        return ambre_core::Px::<ambre_core::View>::ZERO;
+    };
+    let rect = |selector: &str| {
+        document
+            .query_selector(selector)
+            .ok()
+            .flatten()
+            .map(|e| e.get_bounding_client_rect())
+    };
+    match (rect(".murmure-follow"), rect(".ambre-content")) {
+        // The gap under the banner is the stylesheet's `--space-5`.
+        (Some(banner), Some(content)) if banner.bottom() > content.top() => {
+            ambre_core::Px::<ambre_core::View>::new((banner.bottom() - content.top()) as f32)
+                + ambre_canvas::theme::SPACE_5
+        }
+        _ => ambre_core::Px::<ambre_core::View>::ZERO,
     }
 }
 

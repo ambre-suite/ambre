@@ -51,7 +51,7 @@ pub(crate) fn write(
 
 /// The most attachments one message is read with. A peer writes the list,
 /// and each viewer fetches and decodes each picture of a row it shows
-/// (`MURMURE-875`, audit `W474`).
+/// (`MURMURE-880`, audit `W474`).
 pub(crate) const MESSAGE_MAX_ATTACHMENTS: Count<Attachments> = Count::<Attachments>::new(32);
 
 /// The attachments of one message.

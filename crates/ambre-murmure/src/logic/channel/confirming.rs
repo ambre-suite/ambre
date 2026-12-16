@@ -63,7 +63,7 @@ impl ChannelState {
             .map_or(&empty, Sequence::relayed);
         // A delta the check refused, or one Loro holds pending, is no
         // operation of this copy: the snapshot owes it nothing
-        // (`MURMURE-878`, audit `W424`).
+        // (`MURMURE-883`, audit `W424`).
         if relayed
             .iter()
             .any(|(peer, &end)| held(&their_vv, peer) < end.min(held(&own_vv, peer)))
@@ -87,7 +87,7 @@ impl ChannelState {
 }
 
 /// What a reader reads of `doc`, as a snapshot check compares it
-/// (`MURMURE-876`, audit `W422`). Each container stands with its identity,
+/// (`MURMURE-881`, audit `W422`). Each container stands with its identity,
 /// and each text with its marks. A deep value holds the plain string of a
 /// text alone, so a changed link or mention would pass unseen.
 pub(super) fn reader_view(doc: &LoroDoc) -> LoroValue {

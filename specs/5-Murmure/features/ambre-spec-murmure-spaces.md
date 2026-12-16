@@ -48,8 +48,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-875` | `FAIL` | Given a catalogue entry for a channel in a space other than the home of that channel, the client MUST open the channel as if no catalogue listed it. | this spec section 3; `MURMURE-014`; `SYNC-299` | `ambre_logic::spaces::tests::a_catalogue_entry_of_another_space_opens_nothing` -- a direct message and a public channel of another space, both listed by Mallory, open with no space and no key of hers; `ambre_logic::spaces::tests::a_self_join_hands_the_sealed_key_to_sync_and_writes_no_catalogue` -- the space a self-join names is the home | none | verified |
-| `MURMURE-873` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
+| `MURMURE-879` | `FAIL` | Given a catalogue entry for a channel in a space other than the home of that channel, the client MUST open the channel as if no catalogue listed it. | this spec section 3; `MURMURE-014`; `SYNC-299` | `ambre_logic::spaces::tests::a_catalogue_entry_of_another_space_opens_nothing` -- a direct message and a public channel of another space, both listed by Mallory, open with no space and no key of hers; `ambre_logic::spaces::tests::a_self_join_hands_the_sealed_key_to_sync_and_writes_no_catalogue` -- the space a self-join names is the home | none | verified |
+| `MURMURE-877` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
 
 ### 1.4 Join a public channel alone
 
@@ -156,11 +156,11 @@ member with the viewer role reads it, and the relay refuses a write from them (`
 
 **Which space may list a channel.** A public channel has one home: the space the relay lists it
 in, or the space this session created or joined it from. An open follows an entry of the home
-alone (`MURMURE-875`).
+alone (`MURMURE-879`).
 
 **What a delta of a space may write.** A client checks a copy of the space first. The `header`
 and the version register are the creating delta's alone, and any other root is refused
-(`MURMURE-873`).
+(`MURMURE-877`).
 
 **An entry can outlive its channel.** The owner's client unlists a deleted channel only once the
 relay answers (`MURMURE-247`). A closed tab loses that write, and so does an owner who is a viewer

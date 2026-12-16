@@ -63,7 +63,6 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 
 /* stage */
 .stage{overflow-x:auto;border-radius:12px}
-.scale-note{margin:0 0 6px;font-size:12px;color:var(--faint)}
 .stage.phone{display:flex;justify-content:center;padding:8px 0}
 
 /* ---------- desktop mock ---------- */
@@ -211,7 +210,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .float .b.on{background:var(--accent-soft);color:var(--accent)}
 .float .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .near{bottom:calc(100% + 10px);left:50%;transform:translateX(-50%)}
-.tools{bottom:14px;left:50%;transform:translateX(-50%);padding:6px}
+.tools{bottom:14px;left:50%;transform:translateX(-50%);padding:5px}
 .tools .b{height:36px;min-width:36px}
 .tools .b.on{background:var(--accent);color:var(--accent-ink)}
 .tools .b .subchev{width:12px;height:12px;margin-left:-2px;color:var(--muted)}
@@ -250,10 +249,10 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 /* ---------- app canvases ---------- */
 /* Prose */
 .prose-scroll{position:absolute;inset:0;overflow:hidden;display:flex;justify-content:center;padding-top:28px}
-.page{width:500px;height:707px;background:#fffdf9;color:#000;box-shadow:0 1px 3px #0002,0 10px 30px #0001;padding:62px 64px;font-family:var(--font-page);font-size:14.5px;line-height:1.7;transform-origin:top center;flex:none;position:relative}
+.page{width:794px;height:1123px;background:#fffdf9;color:#000;box-shadow:0 1px 3px #0002,0 10px 30px #0001;padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.7;transform-origin:top center;flex:none;position:relative}
 :root[data-theme="dark"] .page{background:#fbf8f2}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
-.page p{margin:0 0 12px}
+.page p{margin:0 0 9pt}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
    canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded and
@@ -531,7 +530,7 @@ const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
-  zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:false},
+  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
   phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
@@ -609,19 +608,19 @@ const kbdHTML=ch=>ch?`<span class="kbd">${ch}</span>`:"";
 /* ---------- per-app data: lists of command ids ---------- */
 const APP={
  prose:{
-  near:[["bold",1],"italic","underline","link","|",["heading",0,1],"comment"],
+  near:["bold","italic","underline","link","|",["heading",0,1],"comment"],
   ctx:["bold","italic","link","|","comment","erase"],
   tools:[["ptext",1],"pimage","ptable","psep","addcomment"],
   stats:()=>`<span class="stat">Prose</span><span class="stat">312 words</span><span class="stat">1,840 characters</span><span class="stat">page 1 of 2</span>`,
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
   views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
-  selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing in focus",
+  selTitle:"Selection",selCtx:"3 words",docTitle:"Document",docCtx:"nothing in focus",
   /* the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
    +sec("Paragraph style",field("Body ▾"))
-   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#000"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
+   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#000"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
    +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
@@ -632,13 +631,13 @@ const APP={
   /* the Page panel shows only while nothing in the document has focus */
   /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
   docPanel:()=>sec("Page",APP.prose.pageBody(true))
-   +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 600 ▾")))
+   +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 700 ▾")))
  },
  trame:{
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
   ctx:["rowup","rowdn","colins","rowdel","coldel","|","sort","sortd","filter","merge"],
   tools:["fx","chart","pimage","addcomment"],
-  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 18,960</span><span class="stat">Average 1,580</span>`:""}`,
+  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 12,580</span><span class="stat">Average 1,048.33</span>`:""}`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
@@ -661,7 +660,7 @@ const APP={
   selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",multiTitle:"2 elements",multiCtx:"Rectangle, Rectangle",
   /* Appearance and Text open; Align only for two elements or more, after Text; Arrange and Position folded, Position last */
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
-   +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
+   +sec("Text",row("Font",field("Noto Sans 10.5 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
    +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
    /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
@@ -734,7 +733,10 @@ function subMenu(id){
 }
 function zoomMenu(){
   const [lo,hi]=RANGE[S.app];const z=S.zoom[S.app];
-  return `<div class="pop" style="right:0;bottom:calc(100% + 6px);min-width:250px;max-height:430px;overflow:auto">`+
+  /* the menu fits its room (CHROME-274): the canvas over the chip, 578 px under the header and 546 under
+     the formula bar of Trame, less the 6 px gap to the chip and 8 px clear of the bar above */
+  const room=(S.app==="trame"?546:578)-14;
+  return `<div class="pop" style="right:0;bottom:calc(100% + 6px);min-width:250px;max-height:${room}px;overflow:auto">`+
     LADDER.filter(v=>v>=lo&&v<=hi).reverse().map(v=>`<button class="it${v===z?" cur":""}" data-zoom="${v}">${v}%</button>`).join("")+
     `<hr><button class="it" data-act="fit">Fit to window<span class="kbd">Ctrl+Alt+0</span>${S.app==="toile"?`<span class="kbd" style="margin-left:6px">Shift+1</span>`:""}</button>${S.sel?`<button class="it" data-act="fitsel">Zoom to selection${S.app==="toile"?`<span class="kbd">Shift+2</span>`:""}</button>`:""}
     <div class="note">The same ladder of steps everywhere; ${S.app[0].toUpperCase()+S.app.slice(1)} shows only ${lo}% to ${hi}%.</div></div>`;
@@ -830,8 +832,8 @@ function ctxItems(phone){
 function ctxMenu(){
   return `<div class="pop ctxmenu" role="menu" aria-label="Context menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px" ${roleAttr("ctx","Context menu")}>${ctxItems(false)}</div>`;
 }
-/* The ruler band of a Prose page (features/ambre-spec-prose-ruler.md): the page drawn 500 px wide for
-   21 cm, its margins 64 px, at the zoom of the page. The caret paragraph sets its first line 1 cm in,
+/* The ruler band of a Prose page (features/ambre-spec-prose-ruler.md): the page drawn 794 px wide for
+   21 cm, its margins 2.5 cm, at the zoom of the page. The caret paragraph sets its first line 1 cm in,
    and holds a left stop at 6 cm and a right stop with a dotted leader at 13 cm. */
 const RULER={sel:"left",stops:[{at:6,a:"left"},{at:13,a:"right"}]};
 const KEY={first:`<svg class="key" width="16" height="12" viewBox="0 0 16 12"><path d="M3 .5h10a1.5 1.5 0 0 1 1.5 1.5v4.2L8 11.5 1.5 6.2V2A1.5 1.5 0 0 1 3 .5z"/></svg>`,
@@ -844,7 +846,7 @@ const TABMARK={left:`<svg class="tabmark" width="9" height="11" viewBox="0 0 9 1
   decimal:`<svg class="tabmark" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 .9V10 M1 10H12"/><circle cx="10" cy="5.5" r="1.1"/></svg>`};
 const TABNAME={left:"Left tab stop",center:"Centred tab stop",right:"Right tab stop",decimal:"Decimal tab stop"};
 function rulerBand(){
-  const z=S.zoom.prose/100, w=500*z, cm=w/21, m=64*z;
+  const z=S.zoom.prose/100, w=794*z, cm=w/21, m=2.5*cm;
   let ticks="";
   for(let q=Math.ceil(-m/(cm/2));q<=Math.floor((w-m)/(cm/2));q++){
     const x=m+q*cm/2;
@@ -863,10 +865,9 @@ function rulerBand(){
     </div></div>`;
 }
 /* app canvases */
-/* the page is 500 px wide here, where 100 % draws an A4 page 794 px wide (PROSE-UI-296):
-   the mockup draws the page at about 63 % of its printed size, whatever the zoom control reads */
+/* at 100 % an A4 page is drawn at its printed size, 794 px wide (PROSE-UI-296) */
 function proseCanvas(phone){
-  const w=phone?330:500, z=S.zoom.prose/100;
+  const w=phone?330:794, z=S.zoom.prose/100;
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
   const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
@@ -922,8 +923,8 @@ function desktop(){
     :`<aside class="panel closed" ${roleAttr("doc","Context panel · collapsed")}><div class="rail">${iconBtn("panelopen","icobtn",'data-act="panel"')}
       ${iconBtn("aa","icobtn",'data-act="panel"')}${iconBtn("layout","icobtn",'data-act="panel"')}</div></aside>`;
   const z=S.zoom[S.app];
-  const scale=S.app==="prose"?`<p class="scale-note">Scale: the page is drawn 500 px wide, about 63 % of the 794 px an A4 page takes at 100 %. The app opens a document on Fit to window.</p>`:"";
-  return `${scale}<div class="mock${S.roles?" roles":""}" id="mock">
+  
+  return `<div class="mock${S.roles?" roles":""}" id="mock">
     <div class="topbar">
       <span class="anchor"><button class="logo" data-menu="file" aria-haspopup="menu" aria-expanded="${S.menu==="file"}" ${roleAttr("file","Ambre menu")}><span class="mark"></span>Ambre ${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
       <span class="docname" contenteditable="true" spellcheck="false" data-doc>${limOpen()?"":S.docName[S.app]}</span>
@@ -979,7 +980,7 @@ function phone(){
   }
   if(proseEditing&&S.phoneSheet!=="format"){
     bottom=`<div class="acc" ${roleAttr("near","Context bar")}>
-      ${["bold","italic","underline","link","list"].map((id,k)=>iconBtn(id,"b"+(k===0?" on":""))).join("")}
+      ${["bold","italic","underline","link","list"].map((id,k)=>iconBtn(id,"b")).join("")}
       <span class="grow"></span>${iconBtn("aa","b",'data-act="sheet-format" style="color:var(--accent)"')}
       ${iconBtn("kb","b",'data-act="kb"')}</div>
       ${S.kb?`<div class="kb" aria-hidden="true"><div>${"<span></span>".repeat(10)}</div><div>${"<span></span>".repeat(9)}</div><div>${"<span></span>".repeat(7)}</div><div><span></span><span class="wide"></span><span></span></div></div>`:""}`;
