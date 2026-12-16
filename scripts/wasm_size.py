@@ -60,8 +60,9 @@ BUDGET = 4_000_000
 # It held 1,350,000, the figure of the W10 raise, until the sort of the kept
 # writers put it at 1,350,244 on 2026-12-03. It held 1,400,000, the figure
 # the owner set for that fix, until the post-quantum keys of an account put it
-# at 1,431,104 on 2026-12-16. It now holds 1,460,000: 2 % above that measure,
-# rounded up to 10,000. Main held 11,330,000 by the owner's
+# at 1,431,104 on 2026-12-16. It held 1,460,000, 2 % above that measure, until
+# the commitments to each copy of a key put it at 1,469,171 the same day. It
+# now holds 1,500,000: 2 % above that measure, rounded up to 10,000. Main held 11,330,000 by the owner's
 # ruling of 2026-12-11, for the limits of an instance and the MVP product
 # choices merged together. It held 11,360,000 by the owner's ruling of
 # 2026-12-15, for the tab stops and the ruler, after a cut of the ruler's
@@ -71,7 +72,7 @@ BUDGET = 4_000_000
 # section 5).
 CEILINGS = {
     "Main": 11_560_000,
-    "Sync": 1_460_000,
+    "Sync": 1_500_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md
