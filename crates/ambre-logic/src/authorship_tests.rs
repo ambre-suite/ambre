@@ -328,8 +328,13 @@ fn a_registry_key_another_peer_rewrote_keeps_the_claim() {
         .expect("the document");
     rewriter.set_peer_id(MALLORY.get()).expect("a PeerID");
     let base = rewriter.oplog_vv();
-    rewriter
-        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str())
+    // Loro skips an insert of the value a key already holds, so the key is
+    // deleted first and written again, under Mallory's PeerID.
+    let registry = rewriter.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    registry
+        .delete(ambre_core::PeerKey::of(ALICE).as_str())
+        .expect("a delete");
+    registry
         .insert(
             ambre_core::PeerKey::of(ALICE).as_str(),
             crate::test_entry(ALICE).to_bytes(),
