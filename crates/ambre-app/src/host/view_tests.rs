@@ -1,20 +1,16 @@
-//! The body of a note beside the mockup (`TOILE-UI-458` to `TOILE-UI-460`),
-//! measured off the glyph runs the board walk paints in the browser.
+//! The body of a Toile note beside the mockup, measured off the glyph runs
+//! the board walk paints in the browser.
 //!
 //! The note is the one `research/mockups/shared-chrome.html` draws: 170 by
 //! 130 board units, a lemon card, a body of 10 points in ink `#4a4020`. Each
-//! run is one line, so its origin gives the baseline of that line. They run
-//! under `wasm-bindgen-test-runner` in headless Chrome (`just test-wasm`). On
-//! the host target the whole file is empty.
-#![cfg(target_arch = "wasm32")]
-#![expect(
-    clippy::unwrap_used,
-    reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
-)]
+//! run is one line, so its origin gives the baseline of that line. The test
+//! fetches the shipped faces from `/fonts/`, as the application does: a font
+//! embedded in a binary is refused (`CANVAS-018`). So it lives in the crate
+//! whose root holds those faces, which the test runner serves.
 
 use ambre_canvas::{TextCache, Theme};
 use ambre_core::id::{Element, Id};
-use ambre_core::{FontBytes, FontFamily, FontSize, Payload, Rgba};
+use ambre_core::{FontBytes, FontFamily, FontSize, Payload, Rgba, StaticKey};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Affine, Color, Rect};
 use ambre_toile::message::{
@@ -25,9 +21,7 @@ use ambre_toile::ui::ViewportTransform;
 use ambre_toile::ui::grid::GridShown;
 use ambre_toile::ui::render::{Scene, paint_content};
 use ambre_toile::ui::walk::BoardWalk;
-use wasm_bindgen_test::*;
-
-wasm_bindgen_test_configure!(run_in_browser);
+use wasm_bindgen_test::wasm_bindgen_test;
 
 /// The words of the mockup's note.
 const WORDS: &str = "Customers find the offer mostly by word of mouth.";
@@ -40,23 +34,28 @@ const MOCKUP_LINES: [&str; 3] = ["Customers find the", "offer mostly by word", "
 /// The card of the mockup's note, in board units.
 const CARD: Rect = Rect::new(10.0, 300.0, 180.0, 430.0);
 
-/// The inset of a note body, in board units (`TOILE-UI-457`).
+/// The inset of a note body, in board units.
 const INSET: f64 = 16.0;
 
 /// The lemon card and the ink the mockup draws on it.
 const LEMON: Rgba = Rgba::from_bits(0xFFF3_A8FF);
 const MOCKUP_INK: Rgba = Rgba::from_bits(0x4A40_20FF);
 
-/// The faces the walk may shape the body in: every family a note can name.
-fn shipped_fonts() -> ambre_draw::FontContext {
-    let face = |bytes: &[u8]| Payload::<FontBytes>::new(bytes.to_vec());
-    ambre_canvas::fonts::font_context_from_bytes([
-        face(include_bytes!("../../ambre-app/fonts/NotoSans-Regular.ttf")),
-        face(include_bytes!("../../ambre-app/fonts/DejaVuSerif.ttf")),
-        face(include_bytes!(
-            "../../ambre-app/fonts/NotoSerif-Regular.ttf"
-        )),
-    ])
+/// The faces the walk may shape the body in: the sans, and the serif with
+/// the face that stands in for it.
+async fn shipped_fonts() -> ambre_draw::FontContext {
+    let mut faces = Vec::new();
+    // The runner serves the root of this crate, so `/fonts/` holds the faces
+    // the application ships, at the paths the application fetches them from.
+    for path in [
+        "/fonts/NotoSans-Regular.ttf",
+        "/fonts/DejaVuSerif.ttf",
+        "/fonts/NotoSerif-Regular.ttf",
+    ] {
+        let bytes = ambre_canvas::host::fetch_bytes(StaticKey::new(path)).await;
+        faces.push(Payload::<FontBytes>::new(bytes.unwrap()));
+    }
+    ambre_canvas::fonts::font_context_from_bytes(faces)
 }
 
 /// The mockup's note, in `family`, with the style the chrome shots give it.
@@ -80,7 +79,7 @@ fn mockup_note(family: FontFamily) -> DisplayNode {
 }
 
 /// Each glyph run of the body, as its glyph count, its colour and its origin.
-fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, Affine)> {
+async fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, Affine)> {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: ambre_toile::ui::grid::BASE_GRID,
@@ -92,7 +91,7 @@ fn body_runs(node: DisplayNode, theme: Theme) -> Vec<(u32, Option<Color>, Affine
         nodes: vec![node],
     };
     let mut surface = RecordingSurface::new();
-    let (mut font_cx, mut cache) = (shipped_fonts(), TextCache::new());
+    let (mut font_cx, mut cache) = (shipped_fonts().await, TextCache::new());
     paint_content(
         &mut surface,
         &ViewportTransform::new(ambre_draw::Size::new(1000.0, 800.0)),
@@ -129,15 +128,15 @@ fn baselines(runs: &[(u32, Option<Color>, Affine)]) -> Vec<f64> {
     runs.iter().map(|(_, _, at)| at.translation().y).collect()
 }
 
-/// `TOILE-UI-458`, the line height: in both themes, the baselines of a note
+/// The line height: in both themes, the baselines of a note
 /// body stand 1.45 times its size apart, as the mockup sets them. The
 /// shaper sets each baseline on a whole unit. So one pitch is off by up to
 /// a unit, and the span from the first to the last line by less than one.
 #[wasm_bindgen_test]
-fn a_note_body_sets_its_lines_as_the_mockup() {
+async fn a_note_body_sets_its_lines_as_the_mockup() {
     let pitch = f64::from(FontSize::from_whole_points(10).to_px().get()) * 1.45;
     for theme in [Theme::Light, Theme::Dark] {
-        let lines = baselines(&body_runs(mockup_note(FontFamily::Serif), theme));
+        let lines = baselines(&body_runs(mockup_note(FontFamily::Serif), theme).await);
         assert!(!lines.is_empty(), "{theme:?}: the body paints no line");
         let (first, last) = (lines.first().unwrap(), lines.last().unwrap());
         let gaps = u32::try_from(lines.len() - 1).unwrap();
@@ -157,13 +156,13 @@ fn a_note_body_sets_its_lines_as_the_mockup() {
     }
 }
 
-/// `TOILE-UI-459`, the wrap: in both themes, a note body in the serif
+/// The wrap: in both themes, a note body in the serif
 /// breaks into the lines of the mockup, each starting at the inset. The
 /// width left between the two insets holds "offer mostly by word".
 #[wasm_bindgen_test]
-fn a_note_body_wraps_as_the_mockup() {
+async fn a_note_body_wraps_as_the_mockup() {
     for theme in [Theme::Light, Theme::Dark] {
-        let runs = body_runs(mockup_note(FontFamily::Serif), theme);
+        let runs = body_runs(mockup_note(FontFamily::Serif), theme).await;
         let counts: Vec<u32> = runs.iter().map(|(count, _, _)| *count).collect();
         let mockup: Vec<u32> = MOCKUP_LINES
             .iter()
@@ -182,13 +181,13 @@ fn a_note_body_wraps_as_the_mockup() {
     }
 }
 
-/// `TOILE-UI-460`, the ink: in both themes, every run of a note body draws
+/// The ink: in both themes, every run of a note body draws
 /// in the ink its style names, opaque, as the mockup draws `#4a4020`.
 #[wasm_bindgen_test]
-fn a_note_body_draws_the_ink_of_the_mockup() {
+async fn a_note_body_draws_the_ink_of_the_mockup() {
     let [r, g, b, a] = MOCKUP_INK.channels();
     for theme in [Theme::Light, Theme::Dark] {
-        let runs = body_runs(mockup_note(FontFamily::Serif), theme);
+        let runs = body_runs(mockup_note(FontFamily::Serif), theme).await;
         assert!(!runs.is_empty(), "{theme:?}: the body paints");
         for (_, color, _) in runs {
             assert_eq!(
