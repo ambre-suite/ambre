@@ -231,6 +231,17 @@ impl TextHost {
         }
     }
 
+    /// How far apart the lines of the body are set (`TOILE-UI-458`). A note
+    /// sets them 1.45 times its size apart, as the mockup's note inherits
+    /// from the shell. A label or a text keeps the metrics of its face.
+    #[must_use]
+    pub fn line_height(self) -> ambre_canvas::LineHeight {
+        match self {
+            Self::Sticky => ambre_canvas::LineHeight::Shell,
+            Self::Text | Self::Shape => ambre_canvas::LineHeight::Metrics,
+        }
+    }
+
     /// How the lines of the body align across its box: a label is centred,
     /// a note and a text start at the left edge.
     #[must_use]
@@ -291,6 +302,7 @@ pub(crate) fn body_look(
         slant: style.font.italic,
         family: Some(style.font.face()),
         align: host.alignment(),
+        line_height: host.line_height(),
         ..ambre_canvas::Look::body(font_size, wrap_w)
     }
 }

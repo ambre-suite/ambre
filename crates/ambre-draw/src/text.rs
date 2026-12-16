@@ -27,13 +27,16 @@ use parley::fontique::Script;
 pub enum BundledFamily {
     /// Noto Sans, in regular, bold, italic and bold-italic.
     Sans,
-    /// DejaVu Serif.
+    /// DejaVu Serif, a base face. No family resolves to it: it stands in for
+    /// the serif until Noto Serif arrives (`CANVAS-107`).
     Serif,
     /// DejaVu Sans Mono.
     Mono,
-    /// Noto Serif in a Latin subset, in regular, bold and italic: the face of
-    /// the Prose page. It is a lazy face, fetched on the first open of a
-    /// Prose page. A run in it falls back to the sans until it arrives.
+    /// Noto Serif in a Latin subset, in regular, bold and italic: the serif
+    /// of every application, and the face of the Prose page. It is a lazy
+    /// face, fetched on the first open of a Prose page or the first run set
+    /// in the serif. A run in it shapes on DejaVu Serif until it arrives
+    /// (`CANVAS-107`).
     PageSerif,
     /// A face with the metrics of a family Ambre cannot ship, in regular,
     /// bold, italic and bold-italic (`CANVAS-101`). Each style is a lazy face,
@@ -131,10 +134,13 @@ impl MetricStyle {
 /// A family that a metric face stands in for resolves to that face, by its
 /// label alone (`CANVAS-101`). The arrival of the face does not change the
 /// answer, so two peers measure one family on one face.
+///
+/// The serif resolves to Noto Serif, the face of the Prose page, by a ruling
+/// of the owner of 2026-12-16 (`CANVAS-107`).
 #[must_use]
 pub fn resolve_family(family: &FontFamily) -> BundledFamily {
     match family {
-        FontFamily::Serif => BundledFamily::Serif,
+        FontFamily::Serif => BundledFamily::PageSerif,
         FontFamily::Mono => BundledFamily::Mono,
         FontFamily::Other(name) if name == BundledFamily::PageSerif.face_name() => {
             BundledFamily::PageSerif
@@ -162,7 +168,8 @@ pub enum LazyFont {
     /// Full-color emoji, from the CBDT bitmap build of Noto Color Emoji.
     Emoji,
     /// The page serif, [`BundledFamily::PageSerif`]. No codepoint asks for
-    /// it; the first open of a Prose page does. A run set in it that a
+    /// it; the first open of a Prose page, or the first run in the serif,
+    /// does. A run set in it that a
     /// context cannot cover is missing it, as a run misses a script.
     PageSerif,
     /// One style of a metric face, [`BundledFamily::Metric`]. No codepoint

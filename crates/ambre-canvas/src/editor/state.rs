@@ -6,8 +6,8 @@ use super::kinds::{CARET_WIDTH, EditIntent, Extend, Stride, TextEditorStyle, Tex
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Byte, Doc, Px, Scale, View};
 use ambre_draw::{
-    Alignment, BoundingBox, Brush, FontContext, FontFamily, FontFamilyName, FontStyle, FontWeight,
-    LayoutContext, PlainEditor, StyleProperty,
+    Alignment, BoundingBox, Brush, FontContext, FontStyle, FontWeight, LayoutContext, PlainEditor,
+    StyleProperty,
 };
 use parley::{AlignmentOptions, Cursor, Layout, Selection};
 
@@ -443,8 +443,8 @@ impl TextEditor {
     /// The pinned style as layout properties, with the zoom baked into the
     /// size. The family resolves to the registered face the static render
     /// uses, so the in-edit body matches its committed look.
-    fn base_styles(&self, zoom: Scale<Doc, View>) -> [StyleProperty<'static, Brush>; 5] {
-        let face = registered_face(Some(&self.style.family)).face_name();
+    fn base_styles(&self, zoom: Scale<Doc, View>) -> [StyleProperty<'static, Brush>; 6] {
+        let face = registered_face(Some(&self.style.family));
         [
             StyleProperty::FontSize(self.style.base_size.get() * zoom.get() as f32),
             StyleProperty::FontWeight(FontWeight::new(f32::from(self.style.weight.get()))),
@@ -453,8 +453,9 @@ impl TextEditor {
             } else {
                 FontStyle::Normal
             }),
-            StyleProperty::FontFamily(FontFamily::Single(FontFamilyName::Named(face.into()))),
+            StyleProperty::FontFamily(ambre_draw::family_stack(face)),
             StyleProperty::Brush(Brush::Solid(self.style.color)),
+            StyleProperty::LineHeight(self.style.line_height.parley()),
         ]
     }
 
