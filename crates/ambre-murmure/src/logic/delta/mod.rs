@@ -21,6 +21,8 @@ mod authorship;
 mod binary;
 /// The import of checked deltas and the verdict on each arrival.
 mod import;
+/// Whether a delta lands whole, and each item it inserts at the end.
+mod placing;
 /// The JSON update of a segment delta, its signer, its refusal and its codec.
 mod update;
 
@@ -28,4 +30,4 @@ pub use update::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
 pub(crate) use update::{encode, read};
 
 #[cfg(test)]
-pub(crate) use update::TEST_NONCE;
+pub(crate) use update::{TEST_NONCE, forged};

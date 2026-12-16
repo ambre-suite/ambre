@@ -2,6 +2,7 @@
 //! signer (`ambre-spec-op-authorship.md`). The reads of the peer registry and
 //! of the thread fields those rules rest on sit here too.
 
+use super::placing::{appended, lands_whole};
 use crate::logic::document::schema::{self, AmendmentKey, DeletedBy, Fields, MessageKey, Root};
 use crate::logic::reaction;
 use crate::{Refusal, Signer};
@@ -46,7 +47,10 @@ pub(crate) fn check(
     {
         return Err(Refusal::NotSigners);
     }
-    if !appended(update, held.placed) {
+    if !lands_whole(update, held.version) {
+        return Err(Refusal::Waiting);
+    }
+    if !appended(update, Root::Messages, held.at, held.placed) {
         return Err(Refusal::Misplaced);
     }
     // The identifiers this delta gives its new messages, each once.
@@ -236,6 +240,9 @@ pub(crate) fn check_amendments(
     {
         return Err(Refusal::NotSigners);
     }
+    if !lands_whole(update, held.version) {
+        return Err(Refusal::Waiting);
+    }
     for op in update.changes.iter().flat_map(|c| &c.ops) {
         match &op.container {
             ContainerID::Normal { peer, .. } => {
@@ -370,40 +377,13 @@ pub(crate) struct Held<'a> {
     /// Whether a root the document holds names the thread, or records it.
     /// A fresh link receipt of any other thread is refused (`MURMURE-739`).
     pub(super) named: &'a dyn Fn(Id<Document>) -> bool,
-    /// How many messages the list held as of the given dependencies, `None`
-    /// when the document lacks one of them. The list only grows, so this is
-    /// the end a writer at those dependencies appended at (`MURMURE-890`).
-    pub(super) placed: &'a dyn Fn(&[ID]) -> Option<usize>,
-}
-
-/// Whether each message `update` inserts lands at the end of the list its
-/// change held. That end sits at its dependencies, past the messages the
-/// change inserted before it (`MURMURE-890`, audit `W427`). Every peer that holds those
-/// dependencies counts the same messages, so every peer reaches the same
-/// verdict.
-fn appended(update: &JsonSchema, placed: &dyn Fn(&[ID]) -> Option<usize>) -> bool {
-    update.changes.iter().all(|change| {
-        let mut end: Option<usize> = None;
-        change.ops.iter().all(|op| {
-            if !is_root(&op.container, Root::Messages, ContainerType::List) {
-                return true;
-            }
-            let JsonOpContent::List(ListOp::Insert { pos, value }) = &op.content else {
-                return true;
-            };
-            let at = match end {
-                Some(at) => Some(at),
-                None => placed(&change.deps),
-            };
-            match at {
-                Some(at) if usize::try_from(*pos).is_ok_and(|pos| pos == at) => {
-                    end = at.checked_add(value.len());
-                    end.is_some()
-                }
-                _ => false,
-            }
-        })
-    })
+    /// The version the given dependencies name, `None` when the document
+    /// lacks one of them.
+    pub(super) at: &'a dyn Fn(&[ID]) -> Option<VersionVector>,
+    /// How many messages of the list the given version holds. The list only
+    /// grows, so this is the end a writer at that version appended at
+    /// (`MURMURE-890`).
+    pub(super) placed: &'a dyn Fn(&VersionVector) -> usize,
 }
 
 /// Whether `content` adds a fresh link receipt that `user` may write

@@ -5534,7 +5534,7 @@ ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	ge
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
-ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
 ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
@@ -5554,7 +5554,7 @@ ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret 
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended() | ret | bool	generic	predicate result: whether each message lands at the end
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | appended(placed) | param | &dyn Fn(&[ID])->Option<usize>	foreign-api	a count of loro list items at the loro ids a change depends on
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended() | ret | bool	generic	predicate result: whether each item lands at the end of its list
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with

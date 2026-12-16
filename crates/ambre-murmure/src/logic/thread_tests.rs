@@ -603,34 +603,37 @@ fn a_link_writes_its_receipt_with_the_thread_field_alone() {
     // Carol copies Alice, Bob's link included.
     let carol = peer_of(&alice);
     let carol_doc = carol.doc(doc).expect("held");
-    let message = |at: u32| {
-        crate::logic::document::schema::root_list(carol_doc, Root::Messages)
-            .get(at as usize)
+    let message = |within: &LoroDoc, at: usize| {
+        crate::logic::document::schema::root_list(within, Root::Messages)
+            .get(at)
             .and_then(crate::logic::document::schema::fields_of)
             .expect("a message")
     };
     let late = Receipt::from_array([1; 64]).to_hex();
-    let forged: [&dyn Fn(); 2] = [
-        &|| {
-            message(0)
+    let forged: [&dyn Fn(&LoroDoc); 2] = [
+        &|within| {
+            message(within, 0)
                 .insert(MessageKey::Receipt, late.clone())
                 .expect("write");
         },
-        &|| {
-            let map = message(1);
+        &|within| {
+            let map = message(within, 1);
             map.insert(MessageKey::Thread, Id::<Document>::mint().to_string())
                 .expect("write");
             map.insert(MessageKey::Receipt, "zz").expect("write");
         },
     ];
-    for (seq, forge) in (11..).zip(forged) {
-        let before = carol_doc.oplog_vv();
-        forge();
+    let held = alice.doc(doc).expect("held");
+    let forgeries: Vec<Payload<DeltaBytes>> = forged
+        .iter()
+        .map(|forge| crate::logic::delta::forged(carol_doc, held, |within| forge(within)))
+        .collect();
+    for (seq, forged) in (11..).zip(&forgeries) {
         assert_eq!(
             alice.apply_signed(
                 doc,
                 Seq::<Relay>::new(seq),
-                &json_since(carol_doc, &before),
+                forged,
                 signer(&carol, doc, carol_user)
             ),
             Err(MurmureError::Refused(Refusal::ForeignMessage))
@@ -729,40 +732,48 @@ fn a_member_adds_a_fresh_receipt_under_their_own_key_alone() {
     // Carol copies Alice, every entry included, then forges.
     let carol = peer_of(&alice);
     let carol_doc = carol.doc(doc).expect("held");
-    let fresh_root = || crate::logic::document::schema::root_map(carol_doc, Root::ThreadReceipts);
+    let fresh_root =
+        |within: &LoroDoc| crate::logic::document::schema::root_map(within, Root::ThreadReceipts);
     let key = |thread, by| schema::FreshKey { thread, by }.spell();
     let hex = garbage.to_hex();
-    let forged: [&dyn Fn(); 5] = [
-        &|| {
-            fresh_root()
+    let forged: [&dyn Fn(&LoroDoc); 5] = [
+        &|within| {
+            fresh_root(within)
                 .insert(&key(thread, bob_user), hex.clone())
                 .expect("write");
         },
-        &|| {
-            fresh_root()
+        &|within| {
+            fresh_root(within)
                 .insert(&key(Id::<Document>::mint(), carol_user), hex.clone())
                 .expect("write");
         },
-        &|| {
-            fresh_root()
+        &|within| {
+            fresh_root(within)
                 .insert(&key(thread, carol_user), "zz")
                 .expect("write");
         },
-        &|| {
-            fresh_root()
+        &|within| {
+            fresh_root(within)
                 .insert(&key(thread, carol_user).to_uppercase(), hex.clone())
                 .expect("write");
         },
-        &|| fresh_root().delete(&key(thread, bob_user)).expect("delete"),
+        &|within| {
+            fresh_root(within)
+                .delete(&key(thread, bob_user))
+                .expect("delete");
+        },
     ];
-    for (seq, forge) in (20..).zip(forged) {
-        let before = carol_doc.oplog_vv();
-        forge();
+    let held = alice.doc(doc).expect("held");
+    let forgeries: Vec<Payload<DeltaBytes>> = forged
+        .iter()
+        .map(|forge| crate::logic::delta::forged(carol_doc, held, |within| forge(within)))
+        .collect();
+    for (seq, forged) in (20..).zip(&forgeries) {
         assert_eq!(
             alice.apply_signed(
                 doc,
                 Seq::<Relay>::new(seq),
-                &json_since(carol_doc, &before),
+                forged,
                 signer(&carol, doc, carol_user)
             ),
             Err(MurmureError::Refused(Refusal::ForeignReceipt))
@@ -815,21 +826,25 @@ fn a_reply_takes_no_thread_field_from_another_member() {
         Payload::<PeerEntryBytes>::new(peer.get().to_le_bytes().to_vec()),
     )
     .expect("adopt");
-    let bob_doc = bob.doc(thread).expect("held");
-    let before = bob_doc.oplog_vv();
-    let Some(map) = crate::logic::document::schema::root_list(bob_doc, Root::Messages)
-        .get(0)
-        .and_then(crate::logic::document::schema::fields_of)
-    else {
-        panic!("the reply");
-    };
-    map.insert(MessageKey::Thread, Id::<Document>::mint().to_string())
-        .expect("write");
+    let forged = crate::logic::delta::forged(
+        bob.doc(thread).expect("held"),
+        alice.doc(thread).expect("held"),
+        |within| {
+            let Some(map) = crate::logic::document::schema::root_list(within, Root::Messages)
+                .get(0)
+                .and_then(crate::logic::document::schema::fields_of)
+            else {
+                panic!("the reply");
+            };
+            map.insert(MessageKey::Thread, Id::<Document>::mint().to_string())
+                .expect("write");
+        },
+    );
     assert_eq!(
         alice.apply_signed(
             thread,
             Seq::<Relay>::new(3),
-            &json_since(bob_doc, &before),
+            &forged,
             signer(&bob, thread, bob_user)
         ),
         Err(MurmureError::Refused(Refusal::ForeignMessage))
