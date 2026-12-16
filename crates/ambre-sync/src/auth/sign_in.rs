@@ -104,6 +104,8 @@ impl SyncState {
             let signing_pub_key =
                 ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes());
             let exchange_pub_key = crate::sharing::own_exchange_key(&exchange_key);
+            let xwing_pub_key = master_seed.derive_xwing_key().public_key();
+            let mldsa_pub_key = master_seed.derive_mldsa_key().public_key();
             crate::spawn(async move {
                 let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
                     .route("/auth/dev/login");
@@ -111,6 +113,8 @@ impl SyncState {
                     username,
                     signing_pub_key,
                     exchange_pub_key,
+                    xwing_pub_key,
+                    mldsa_pub_key,
                 };
                 match http::post_json::<_, http::DevLoginResponse>(&url, &body).await {
                     Ok(resp) => {

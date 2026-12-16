@@ -67,13 +67,25 @@ pub struct DevLoginRequest {
     pub signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     #[serde(default)]
     pub exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The two post-quantum keys the name derives, which a development
+    /// account registers beside its classical pair (`SRV-421`). A body that
+    /// names no classical key names none of them.
+    #[serde(default)]
+    pub xwing_pub_key: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pub_key: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 /// The two public keys of a development sign-in, or none.
 fn dev_keys(req: &DevLoginRequest) -> Result<Option<db::DevKeys<'_>>, AppError> {
     match (&req.signing_pub_key, &req.exchange_pub_key) {
-        (Some(signing), Some(exchange)) => Ok(Some(db::DevKeys { signing, exchange })),
-        (None, None) => Ok(None),
+        (Some(signing), Some(exchange)) => Ok(Some(db::DevKeys {
+            signing,
+            exchange,
+            xwing: req.xwing_pub_key.as_ref(),
+            mldsa: req.mldsa_pub_key.as_ref(),
+        })),
+        (None, None) if req.xwing_pub_key.is_none() && req.mldsa_pub_key.is_none() => Ok(None),
         _ => Err(AppError::BadRequest(
             "a development sign-in carries both keys or neither".into(),
         )),
