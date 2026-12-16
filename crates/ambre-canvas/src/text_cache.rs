@@ -35,6 +35,7 @@ enum LazyFaces {
 }
 use crate::GlyphMisses;
 use crate::space::{Parley, ParleyHundredths, ParleyTenths, WholeParley};
+use crate::text_fit::Fitted;
 
 /// Map a font family to the face the application ships. `None` names the
 /// default family.
@@ -302,17 +303,28 @@ fn indent_units(indent: Px<WholeParley>) -> Px<Parley> {
 pub trait TextLength: Copy {
     /// The length in the units parley lays out in.
     fn layout_units(self) -> Px<Parley>;
+    /// The length of `units` in the units parley lays out in: the way back
+    /// for a size a fit found.
+    fn from_layout_units(units: Px<Parley>) -> Self;
 }
 
 impl TextLength for Px<View> {
     fn layout_units(self) -> Px<Parley> {
         Px::new(self.get())
     }
+
+    fn from_layout_units(units: Px<Parley>) -> Self {
+        Px::new(units.get())
+    }
 }
 
 impl TextLength for Px<Doc> {
     fn layout_units(self) -> Px<Parley> {
         Px::new(self.get())
+    }
+
+    fn from_layout_units(units: Px<Parley>) -> Self {
+        Px::new(units.get())
     }
 }
 
@@ -354,6 +366,9 @@ impl<L> Look<'_, L> {
 struct CachedLayout {
     layout: Layout<Brush>,
     last_used: Seq<LayoutReads>,
+    /// The last fit read off this layout, so a later frame reads it rather
+    /// than searching again. It leaves the cache with the layout.
+    fit: Option<Fitted>,
 }
 
 /// The reads of the text cache, one number each: the clock the cache steps on
@@ -564,6 +579,18 @@ impl TextCache {
         self.get_or_build_look(font_cx, text, Look::body(font_size, max_width), spans)
     }
 
+    /// The layout of `text` in `look`, built on first access, and the slot of
+    /// the fit last read off it. A fit reads the one and writes the other.
+    pub(crate) fn fit_slot<L: TextLength>(
+        &mut self,
+        font_cx: &mut FontContext,
+        text: &str,
+        look: Look<'_, L>,
+    ) -> (&Layout<Brush>, &mut Option<Fitted>) {
+        let cached = self.cached_look(font_cx, text, look, &[]);
+        (&cached.layout, &mut cached.fit)
+    }
+
     fn get_or_build_look<L: TextLength>(
         &mut self,
         font_cx: &mut FontContext,
@@ -571,6 +598,16 @@ impl TextCache {
         look: Look<'_, L>,
         spans: &[SpanShape],
     ) -> &Layout<Brush> {
+        &self.cached_look(font_cx, text, look, spans).layout
+    }
+
+    fn cached_look<L: TextLength>(
+        &mut self,
+        font_cx: &mut FontContext,
+        text: &str,
+        look: Look<'_, L>,
+        spans: &[SpanShape],
+    ) -> &mut CachedLayout {
         let Look {
             font_size,
             max_width,
@@ -601,7 +638,7 @@ impl TextCache {
                 self.frame_hits = self.frame_hits.incremented();
                 let cached = e.into_mut();
                 cached.last_used = tick;
-                &cached.layout
+                cached
             }
             Entry::Vacant(e) => {
                 self.frame_misses = self.frame_misses.incremented();
@@ -630,11 +667,11 @@ impl TextCache {
                     look,
                     &e.key().spans,
                 );
-                &e.insert(CachedLayout {
+                e.insert(CachedLayout {
                     layout,
                     last_used: tick,
+                    fit: None,
                 })
-                .layout
             }
         }
     }

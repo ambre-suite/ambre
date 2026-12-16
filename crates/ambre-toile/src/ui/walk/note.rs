@@ -1,5 +1,6 @@
 //! The card of a note: its shadow, and the size its body fits at.
 
+use ambre_canvas::FitRange;
 use ambre_core::{Board, Doc, Px, Rgba};
 use ambre_draw::Rect;
 
@@ -49,6 +50,11 @@ const FIT_PRECISION: Px<Doc> = Px::<Doc>::new(0.25);
 /// taller than the card less its padding. The size then shrinks to the
 /// largest that fits, and never below [`STICKY_FONT_FLOOR`]. The walk and the inline
 /// editor both call this, so a body keeps its size across an edit.
+///
+/// The search shapes the body at the tracked size, and at the size it picks,
+/// which is the layout the walk draws. A page of a deck export so pays two
+/// shapings for a note, not one per probe (`TOILE-IO-099`). The cache keeps
+/// the size found, so a later frame searches nothing.
 pub(crate) fn fitted_body_size(
     walk: BoardWalk<'_>,
     text: &str,
@@ -61,36 +67,24 @@ pub(crate) fn fitted_body_size(
         return tracked;
     }
     let pad = host.inset().get();
-    let room = bounds.height() - 2.0 * pad;
     // The layout is in world units, as the walk lays it out.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a box width in world units"
-    )]
-    let wrap_w = Px::<Doc>::new((bounds.width() - 2.0 * pad).max(1.0) as f32);
+    #[expect(clippy::cast_possible_truncation, reason = "a box size in world units")]
+    let (wrap_w, room) = (
+        Px::<Doc>::new((bounds.width() - 2.0 * pad).max(1.0) as f32),
+        Px::<Doc>::new((bounds.height() - 2.0 * pad) as f32),
+    );
     let BoardWalk {
         font_cx,
         text_cache,
     } = walk;
-    let mut fits = |size: Px<Doc>| {
-        let layout = text_cache.get_or_build(font_cx, text, body_look(host, style, size, wrap_w));
-        f64::from(layout.height()) <= room
-    };
-    if fits(tracked) {
-        return tracked;
-    }
-    if !fits(STICKY_FONT_FLOOR) {
-        return STICKY_FONT_FLOOR;
-    }
-    // The floor fits and the tracked size does not: bisect between them.
-    let (mut low, mut high) = (STICKY_FONT_FLOOR, tracked);
-    while high - low > FIT_PRECISION {
-        let mid = Px::<Doc>::new((low.get() + high.get()) / 2.0);
-        if fits(mid) {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    low
+    text_cache.fit_font_size(
+        font_cx,
+        text,
+        body_look(host, style, tracked, wrap_w),
+        room,
+        FitRange {
+            floor: STICKY_FONT_FLOOR,
+            precision: FIT_PRECISION,
+        },
+    )
 }

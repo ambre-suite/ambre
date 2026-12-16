@@ -827,6 +827,8 @@ ambre-canvas | src/render/surface.rs | crate::render::surface | split_linear() |
 ambre-canvas | src/render/surface.rs | crate::render::surface | stroke_mesh() | ret | Option<Mesh>	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
 ambre-canvas | src/text_cache.rs | crate::text_cache | CacheKey.text | field | Box<str>	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::build_layout(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::cached_look(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::fit_slot(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_look(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_spans(text) | param | &str	free-text	text, label or message
@@ -835,6 +837,11 @@ ambre-canvas | src/text_cache.rs | crate::text_cache | break_indented(text) | pa
 ambre-canvas | src/text_cache.rs | crate::text_cache | paragraphs(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | push_shape() | ret | bool	generic	predicate result
 ambre-canvas | src/text_cache.rs | crate::text_cache | push_shape(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_fit.rs | crate::text_fit | TextCache::fit_font_size(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_fit.rs | crate::text_fit | TextCache::fits_at() | ret | bool	generic	predicate result: whether a text fits a height at a size
+ambre-canvas | src/text_fit.rs | crate::text_fit | TextCache::fits_at(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_fit.rs | crate::text_fit | TextCache::search_shaped(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_fit.rs | crate::text_fit | search(fits) | param | impl FnMut(Px<Parley>)->bool	generic	predicate result: whether a text fits a height at a size
 ambre-canvas | src/text_input.rs | crate::text_input | ContentKind::label() | ret | &'static str	free-text	text, label or message
 ambre-canvas | src/text_input.rs | crate::text_input | ContentKind::role_description() | ret | &'static str	free-text	text, label or message
 ambre-canvas | src/text_input.rs | crate::text_input | TextInput::announce(text) | param | &str	free-text	text, label or message

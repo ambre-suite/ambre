@@ -19,6 +19,6 @@ pub use parley::{
 /// Brush type used inside Parley layouts across Ambre.
 ///
 /// peniko::Brush (the enum) implements Default (returns Brush::Solid(TRANSPARENT))
-/// and satisfies all parley::Brush bounds.  Note: peniko::Color = AlphaColor<Srgb>
+/// and satisfies all parley::Brush bounds.  Note: peniko::Color = `AlphaColor<Srgb>`
 /// does NOT implement Default and cannot be used as a layout brush type.
 pub type ParleyBrush = Brush;

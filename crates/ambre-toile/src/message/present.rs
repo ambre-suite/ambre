@@ -37,7 +37,7 @@ impl fmt::Debug for DeckFrame {
 }
 
 /// The board's frames, split by whether the deck names them
-/// (`toile-presentation`): the answer to a [`ReadDeck`](ToileCommand::ReadDeck).
+/// (`toile-presentation`): the answer to a [`ReadDeck`](super::ToileCommand::ReadDeck).
 /// `slides` is the deck in playback order. A slide whose frame is gone drops
 /// out, so the deck holds only live frames (`TOILE-FEAT-027`). `off_deck`
 /// is every other frame, in paint order, so the panel can offer them for adding
@@ -109,9 +109,9 @@ pub struct SnapElement {
     pub bounds: Rect,
     /// The rotation (the element `rot` field).
     pub rotation: ambre_core::Radians,
-    /// Opacity (from [`ElementStyle::opacity`]).
+    /// Opacity (from [`ElementStyle::opacity`](super::ElementStyle::opacity)).
     pub opacity: ambre_core::Bounded<ambre_core::Opacity>,
-    /// Fill color, `None` = no fill (from [`ElementStyle::fill`]).
+    /// Fill color, `None` = no fill (from [`ElementStyle::fill`](super::ElementStyle::fill)).
     pub fill: Option<Rgba>,
 }
 
@@ -201,6 +201,8 @@ impl SlidePosition {
 /// board, so it captures the two frame snapshots and the target frame rect here
 /// in one shot. The UI holds no board state and cannot derive them itself. Local
 /// view state, never crosses the wire.
+///
+/// [`ToileEvent::SlideChanged`]: super::ToileEvent::SlideChanged
 #[derive(Clone, Default, PartialEq)]
 pub struct SlideChange {
     /// The new active slide and the deck's length: the presenter panel's

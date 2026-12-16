@@ -474,7 +474,7 @@ impl ToileState {
     /// A board with no content at all yields no pages, and the caller's
     /// [`export_pdf`](crate::logic::interop::export_pdf) reports
     /// [`Empty`](crate::logic::interop::PdfExportError::Empty). Read-only: every
-    /// page is derived through [`derive_viewport_at`](Self::derive_viewport_at)
+    /// page is derived through `derive_viewport_at`
     /// without touching `self.viewport`.
     #[cfg(feature = "pdf")]
     pub fn pdf_pages(&self, page: PageSize) -> Vec<PdfPage> {

@@ -36,6 +36,8 @@ pub struct FindMatch {
 }
 
 /// Why a find was refused, the reason a [`ProseRefusal::FindRefused`] carries.
+///
+/// [`ProseRefusal::FindRefused`]: super::ProseRefusal::FindRefused
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FindRefusal {
     RegexUnbuilt,

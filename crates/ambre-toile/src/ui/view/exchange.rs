@@ -147,6 +147,9 @@ impl ToileView {
     /// cut appends [`ToileCommand::DeleteElements`] on the same selection
     /// immediately after -- queue order guarantees Logic captured the payload
     /// before the delete. An empty selection returns [`CopyOutcome::Nothing`].
+    ///
+    /// [`CopyOutcome::Deferred`]: ambre_bus::CopyOutcome::Deferred
+    /// [`CopyOutcome::Nothing`]: ambre_bus::CopyOutcome::Nothing
     pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
         // An open inline edit takes precedence over the board selection: copy /
         // cut act on the text selection, not the elements (`toile-text-editing`).

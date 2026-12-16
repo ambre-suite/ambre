@@ -8,7 +8,7 @@ use super::*;
 /// Logic thread, so it cannot hold a queue `Sender<LogicEvent>` directly:
 /// instead it calls this type-erased closure. In the wasm worker the closure
 /// postcard-encodes the event and `postMessage`s it to the Main instance. In
-/// native tests it pushes into a `conduit` queue (see [`LogicSink::queue`]).
+/// native tests it pushes into a `conduit` queue (see [`LogicSink::channel`]).
 ///
 /// `Rc`-backed (clonable, `'static`) so it can be captured by the `spawn_local`
 /// HTTP tasks and JS callbacks. Single-threaded by construction (one worker).

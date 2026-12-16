@@ -9,6 +9,7 @@ Read this section at session start. Each line points to the section below that d
 
 * Start a story with `just story "<NAME>"`, then `just spec-context-story "<NAME>"`, and read what they print alone ([Before the first line](#before-the-first-line)).
 * On an empty output, write the rows first, `unimplemented`, bound to the story ([A story that lands no row](#a-story-that-lands-no-row)).
+* Take each new id from `just next-id PREFIX [COUNT]`, never from a grep ([A story that lands no row](#a-story-that-lands-no-row)).
 * Make code answer a row, never a `Touches` cell ([A story that lands no row](#a-story-that-lands-no-row)).
 * Write the question and the time box of a spike before its first line ([A spike before the rows](#a-spike-before-the-rows)).
 * Never spike in place of a row on security or convergence ([A spike before the rows](#a-spike-before-the-rows)).
@@ -36,6 +37,8 @@ Read this section at session start. Each line points to the section below that d
 * **The empty output is an answer.** The corpus carries no rule for that work yet.
 * **Write the rows first**, `unimplemented`, under `specs/ambre-spec-template.md` section 1, each
   landing with that story.
+* **Take each new id from `just next-id PREFIX`.** It reads `main` and the sibling branches. It
+  reserves nothing, so `contracts.py` still catches a clash at merge.
 * **Code answers a row, never a `Touches` cell.**
 * **A row you cannot write without a measure or a trial** waits for a spike, as the next section
   states.

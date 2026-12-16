@@ -266,7 +266,7 @@ pub(super) struct CurrencyForm {
 }
 
 /// What CLDR says one locale writes numbers and dates in. The records live
-/// in the generated [`table`] alone.
+/// in the generated `table` alone.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct LocaleData {
     /// The tag, lowercased: a language, or a language and a region.

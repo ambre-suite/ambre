@@ -40,7 +40,7 @@ pub enum ProseCommand {
     Noop,
     /// The view has taken every text change up to `seen`, the number the
     /// last one it applied carried. The Logic thread answers with
-    /// [`ProseEvent::Synced`] once everything sent before has landed.
+    /// [`ProseEvent::Synced`](super::ProseEvent::Synced) once everything sent before has landed.
     Sync {
         seen: ambre_core::Seq<TextChangeSeq>,
     },
@@ -476,6 +476,8 @@ pub enum ProseCommand {
     // -- Spell checking (`features/ambre-spec-prose-spell-check.md`) --
     /// Ask for the corrections of the misspelled word at `range`. It writes
     /// nothing, and the answer is [`ProseEvent::SpellingSuggestions`].
+    ///
+    /// [`ProseEvent::SpellingSuggestions`]: super::ProseEvent::SpellingSuggestions
     SuggestSpelling {
         block_id: BlockId,
         range: Span<DocChar>,
@@ -605,7 +607,7 @@ pub enum ProseCommand {
     /// dispatcher serves it, because the native header needs the identity its
     /// registry holds. An import brings a file in after the last block, as one
     /// batch (`PROSE-IO-027`, `PROSE-IO-051`). Each answers one
-    /// [`ProseEvent::Interop`].
+    /// [`ProseEvent::Interop`](super::ProseEvent::Interop).
     Interop(ProseInterop),
 }
 

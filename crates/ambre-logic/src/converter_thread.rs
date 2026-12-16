@@ -87,7 +87,7 @@ pub const RESET_FOOTPRINT: Count<Octets> = Count::new(64 * 1024 * 1024);
 /// A measured figure is three times the dearest module call of the family
 /// on the largest input it admits, at the phone rate of
 /// `ambre-spec-budgets.md section 8`. No figure falls under
-/// [`FLOOR_DEADLINE`]. The deadline runs from the latest answer, so a queue
+/// `FLOOR_DEADLINE`. The deadline runs from the latest answer, so a queue
 /// of slow jobs that each answer never trips it.
 #[must_use]
 pub const fn answer_deadline(family: ConverterFamily) -> TimeSpan<FracMs> {

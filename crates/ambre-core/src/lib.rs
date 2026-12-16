@@ -14,7 +14,7 @@
 //! - [`Error`]: core error types
 //! - [`container`]: the version space, the salt role and the digest role of
 //!   the `.ambre` container. Its reader and writer live in `ambre-client-core`
-//! - [`fixtures`] (feature `fixtures`, host-only): the document-fixture
+//! - `fixtures` (feature `fixtures`, host-only): the document-fixture
 //!   generator contract and its sidecar manifest
 
 // No hand-written `unsafe` in this crate (constitution pillar). Any future

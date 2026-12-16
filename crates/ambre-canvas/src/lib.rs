@@ -40,6 +40,8 @@ pub mod shaders;
 pub mod space;
 /// The cache of parley layouts.
 pub mod text_cache;
+/// The largest font size at which a text fits a height.
+pub mod text_fit;
 /// The transparent `<textarea>` keyboard and IME pipe.
 // Pure web_sys DOM glue; it compiles on every target so app crates can name
 // the handle in host-side tests.
@@ -81,6 +83,7 @@ pub use text_cache::{
     CachedLayouts, FaceWeight, GlyphHits, Look, Slant, SpanShape, TextCache, TextLength, Weight,
     WordBreak, registered_face,
 };
+pub use text_fit::FitRange;
 pub use text_input::{
     Composition, ContentKind, Embedding, FocusRequests, TYPING_ATTR, TextInput, Typing,
 };

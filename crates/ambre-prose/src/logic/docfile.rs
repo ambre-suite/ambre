@@ -76,7 +76,7 @@ impl ProseState {
     /// validated, so a refused file leaves the state as it was.
     ///
     /// # Errors
-    /// Every error of the free [`import_ambre_plaintext`], plus
+    /// Every error of the free `import_ambre_plaintext`, plus
     /// [`DocFileError::PayloadRejected`] when the CRDT engine refuses the
     /// payload and [`DocFileError::PayloadSchema`] when the schema gate does.
     pub fn import_ambre_plaintext(

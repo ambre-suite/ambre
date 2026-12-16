@@ -206,7 +206,7 @@ fn seed_aad(salt: &FixedBytes<MasterKeySalt>, account: &FixedBytes<PublicKey>) -
 /// The 32-byte key that seals the rows of this user's local store, derived
 /// from the [`MasterSeed`] and never stored.
 ///
-/// A type of its own, like [`FileKey`]. A row sealed under a document key
+/// A type of its own, like [`FileKey`](crate::FileKey). A row sealed under a document key
 /// would stop opening at the next rotation, and no AEAD entry point takes the
 /// other's key. It carries no [`Clone`], so the one copy is the one wiped.
 #[derive(Debug)]

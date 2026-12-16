@@ -55,7 +55,7 @@ const BASE_FONTS: [StaticKey<AssetPaths>; 6] = [
     StaticKey::new("/fonts/DejaVuSansMono.ttf"),
 ];
 
-/// Fetch the [`BASE_FONTS`] same-origin and return each face's bytes that
+/// Fetch the `BASE_FONTS` same-origin and return each face's bytes that
 /// resolved. The UI thread builds its own context from them, and the Main
 /// thread ships the same bytes to the Logic thread (`LogicCommand::LoadFonts`),
 /// which cannot fetch. A face that fails to fetch is logged and omitted.
@@ -77,7 +77,7 @@ pub async fn fetch_base_font_faces() -> Vec<Payload<FontBytes>> {
     faces
 }
 
-/// Build the UI thread's [`parley::FontContext`] with the [`BASE_FONTS`]
+/// Build the UI thread's [`parley::FontContext`] with the `BASE_FONTS`
 /// registered, on the one constructor [`font_context_from_bytes`].
 #[cfg(target_arch = "wasm32")]
 pub async fn font_context_from() -> parley::FontContext {

@@ -7,6 +7,9 @@
 //!
 //! The `impl` splits by responsibility across the modules below. Each of them
 //! reaches the struct's fields, consts and shared helpers through `super::`.
+//!
+//! [`ToileCommand`]: crate::message::ToileCommand
+//! [`ToileOutcome`]: crate::logic::command::ToileOutcome
 
 /// The read accessors and the debug hooks of the engine.
 mod accessors;

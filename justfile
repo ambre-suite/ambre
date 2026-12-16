@@ -90,6 +90,19 @@ lint-wasm:
     # without the host gate fails here. The benches need criterion, host-only.
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-toile --tests --features pdf
 
+# Rustdoc (native): every rustdoc warning denied, so each intra-doc link
+# resolves and none points at an item the public pages hide (`ARCH-136`). The
+# features are those of the host line of `lint`, so a module behind one is read
+# too; keep the two lists equal. `--no-deps` documents the workspace alone.
+doc:
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-server/db,ambre-server/test-helpers,ambre-canvas/tokens,ambre-canvas/shaders,ambre-sync/fuzz,ambre-prose/fuzz,ambre-belt/browser
+
+# Rustdoc (wasm): the libraries of the first line of `lint-wasm`, whose
+# wasm-only modules the host build never documents. `RUSTFLAGS` is the one of
+# `lint-wasm`: it drops the threading flags and their `-A warnings`.
+doc-wasm:
+    RUSTFLAGS="-D warnings -C debuginfo=0" RUSTDOCFLAGS="-D warnings" cargo doc --target wasm32-unknown-unknown --workspace --exclude ambre-server --exclude ambre-sfu --no-deps
+
 # **One invocation for the whole tier.** Cargo caches a build per feature set, so
 # four `cargo test` lines under four sets compile the workspace four times over
 # and keep all four: 21 min from a clean tree and a `target/` of 18 GB, past the
@@ -605,6 +618,15 @@ contracts:
 # Rewrite the ledger after a contract row changed.
 contracts-write:
     python3 scripts/contracts.py --write
+
+# The next free id of a prefix, read on main and on every branch that moved in
+# the last 14 days, so two parallel stories stop taking one number. It reserves
+# nothing: two sessions asking in one minute get one number, and `contracts.py`
+# catches that at merge. A number above an abandoned branch's ids leaves a hole
+# on main, which `contracts.py` refuses; the late branch renumbers.
+[positional-arguments]
+next-id *ARGS:
+    @python3 scripts/next_id.py "$@"
 
 # The corpus parsed once, for a reader that is not a human: one record per
 # contract row, and the edges each row asserts. The ledger is a roll-up and drops

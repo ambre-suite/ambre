@@ -149,7 +149,7 @@ pub enum ToileEvent {
     /// takes to the UI (`TOILE-205`).
     CommentThreadData(CommentThread),
     /// The board's frames, deck first: the answer to a
-    /// [`ReadDeck`](ToileCommand::ReadDeck). Goes straight to the deck panel's
+    /// [`ReadDeck`](super::ToileCommand::ReadDeck). Goes straight to the deck panel's
     /// signals, which are the panel's only source (`toile-presentation`).
     DeckData(DeckView),
     /// The shared deck changed under this viewer (`toile-presentation`): a

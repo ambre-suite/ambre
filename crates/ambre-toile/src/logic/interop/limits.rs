@@ -104,6 +104,8 @@ impl Limits {
     /// # Errors
     ///
     /// [`ImportError::TooManyElements`], carrying the limit it holds.
+    ///
+    /// [`max_elements`]: Self::max_elements
     pub fn check_element_count(&self, current: Count<Elements>) -> Result<(), ImportError> {
         if current >= self.max_elements {
             Err(ImportError::TooManyElements {
@@ -114,7 +116,7 @@ impl Limits {
         }
     }
 
-    /// Fail the import if `depth` exceeds [`max_depth`].
+    /// Fail the import if `depth` exceeds [`max_depth`](Self::max_depth).
     ///
     /// # Errors
     ///
@@ -129,7 +131,7 @@ impl Limits {
         }
     }
 
-    /// Fail the import if a decoded image exceeds [`max_image`] on either axis.
+    /// Fail the import if a decoded image exceeds [`max_image`](Self::max_image) on either axis.
     ///
     /// # Errors
     ///

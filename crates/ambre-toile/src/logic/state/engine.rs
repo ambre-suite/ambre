@@ -249,7 +249,7 @@ impl ToileState {
     /// to [`export_ambre_plaintext`](Self::export_ambre_plaintext).
     ///
     /// * **`PeerID`** -- `LoroDoc::new()` draws one at random. Construction
-    ///   caches [`peer`](Self::peer) and mints it into every [`Id<Element>`] /
+    ///   caches `peer` and mints it into every [`Id<Element>`] /
     ///   [`Id<Connector>`], so an unpinned peer changes the board's *content*, not
     ///   merely its encoding.
     /// * **Commit timestamps** -- Loro records one per commit unless told not to.

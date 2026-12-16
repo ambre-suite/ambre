@@ -504,7 +504,7 @@ const FALLBACK_ORDER: [LazyFont; 4] = [
 ///
 /// The table names only the faces already in the collection, so a lazy face
 /// still costs nothing until its script appears (`CANVAS-006`). Each call
-/// rewrites the table whole, in [`FALLBACK_ORDER`]: a face registered twice
+/// rewrites the table whole, in `FALLBACK_ORDER`: a face registered twice
 /// is named once, and the order of arrival leaves no trace.
 ///
 /// The context registers the shared blob of `face`, so it reads the bytes the
