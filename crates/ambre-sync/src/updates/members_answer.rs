@@ -3,6 +3,17 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// Whether the walked log bound this client's user and no one else
+    /// (`SETTINGS-067`).
+    pub enum BoundAlone {
+        /// The log binds another member too, or none.
+        Shared,
+        /// The log binds this client's user alone.
+        Alone,
+    }
+}
+
 impl SyncState {
     /// Reads the key, the directory and our role out of ONE members answer
     /// (`SYNC-092`).
@@ -90,7 +101,9 @@ impl SyncState {
             word: membership_log::SpaceWord::of(&log),
             heads: log.heads(),
             members: log.member_pins(),
-            alone: my_user_id.is_some_and(|me| log.binds_only(me)),
+            alone: <BoundAlone as ambre_core::flag::Flag>::from_bool(
+                my_user_id.is_some_and(|me| log.binds_only(me)),
+            ),
         })
     }
 
@@ -289,7 +302,7 @@ pub(crate) struct OpenedMembers {
     pub members: Vec<FixedBytes<ambre_core::InviterPin>>,
     /// Whether the log bound this client's user and no one else, which a
     /// settings document must (`SETTINGS-067`).
-    pub alone: bool,
+    pub alone: BoundAlone,
 }
 
 /// What the members request says about a document being opened (`SYNC-040`).
