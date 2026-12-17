@@ -518,6 +518,12 @@ impl Log {
         if self.anchored { &self.copies } else { &[] }
     }
 
+    /// Whether the log, walked from its anchor, bound `member` and no one
+    /// else, revoked members included (`SETTINGS-067`).
+    pub(crate) fn binds_only(&self, member: Id<User>) -> bool {
+        self.anchored && self.held.len() == 1 && self.held.contains_key(&member)
+    }
+
     /// The member a valid entry last bound `key` to (`SYNC-215`).
     pub(crate) fn member_of(&self, key: &FixedBytes<PublicKey>) -> Option<Id<User>> {
         self.bound.get(key).copied()

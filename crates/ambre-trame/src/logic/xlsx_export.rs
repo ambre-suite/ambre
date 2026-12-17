@@ -243,8 +243,13 @@ impl TrameState {
         if let Some(excel) = verbatim_formula(&raw) {
             // A peer can store any text behind the marker. One that reaches
             // past the workbook leaves as the text the cell shows, so no
-            // desktop spreadsheet runs it (`TRAME-IO-106`, audit `W465`).
+            // desktop spreadsheet runs it (`TRAME-IO-106`, audit `W465`). The
+            // report names each one, so the user knows (`TRAME-IO-109`).
             if reaches_out(excel) {
+                report.record(
+                    TrameConstruct::Excel(XlsxConstruct::ForeignFormula),
+                    Outcome::Approximated,
+                );
                 return BookContent::Literal(format!("={excel}"));
             }
             // Restored as it came, byte for byte (`TRAME-IO-011`).

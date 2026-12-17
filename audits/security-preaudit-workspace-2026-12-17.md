@@ -42,14 +42,14 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
-| `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
+| `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | fixed, `SRV-448` |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
-| `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
-| `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
+| `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
+| `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | answered -- the relay needs the kind for its checks, and the boundary table lists it, `ZK-068` |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
 | `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | open |
 | `W715` | low | server | Two creation routes tell whether a document identifier exists | open |
@@ -215,13 +215,17 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   with another member passes the key check, and its sealed kind can read as empty.
 - **Impact:** with a writer of such a document, the relay reads and sets the user's preferences:
   theme, language, locale, panel state.
-- **Fix:** see the status.
+- **Fix:** see the status. The open of a settings document now requires a log that binds its user
+  and no one else. A relay that cuts the log down to the creation and its seal also drops the other
+  writer, whose deltas then fail their signature check.
 
 ### W712 -- low -- The kind of a document is outside the boundary table
 
 - **Where:** `crates/ambre-sync/src/http/rows.rs`, `CreateDocumentRequest`; the `documents` table.
 - **Rule:** `ZK-007` and the table of `ambre-spec-zero-knowledge.md` section 2 name no kind.
-- **Fix:** see the status.
+- **Fix:** see the status. The kind stays in the clear, and the boundary table now lists it. The
+  relay reads it for retention, for the one settings document of an account, and for the spaces
+  and channels of Murmure. Sealed, each of those checks would trust the client that sets it.
 
 ### W713 -- low -- Toile and Trame imports take no byte cap
 

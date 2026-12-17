@@ -111,6 +111,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-047` | `FRAME` | An Excel export MUST NOT change the document it reads, exactly as the CSV export MUST NOT (`TRAME-IO-026`). | this spec section 3 | `ambre_trame::logic::xlsx_tests::an_export_leaves_the_document_as_it_was` -- no operation and no delta | none | verified |
 | `TRAME-IO-089` | `POST` | An Excel or OpenDocument export MUST write the frozen pane of each sheet that freezes one. | this spec section 3 | `ambre_trame::logic::xlsx_tests::a_frozen_pane_imports_frozen_and_leaves_frozen`; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` | none | verified |
 | `TRAME-IO-106` | `POST` | An XLSX export MUST write a kept formula that reaches past the workbook as the text the cell shows. | this spec section 3; `TRAME-IO-011` | `ambre_trame::logic::xlsx_export::tests::a_formula_that_reaches_past_the_workbook_is_named` -- a fetch, a server, a library call, a dynamic data exchange and a link to another workbook reach out, and a string, a table column and a plain call do not; `ambre_trame::logic::xlsx::tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- through an import and an export | none | verified |
+| `TRAME-IO-109` | `POST` | The report of an XLSX export MUST name each kept formula that `TRAME-IO-106` wrote as text, as a formula approximated. | this spec section 3; `TRAME-IO-106`, `TRAME-IO-012` | `ambre_trame::logic::xlsx_tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- the call left as text counts once as approximated, and the formula kept whole once as carried | none | verified |
 
 ### 1.8 Read a workbook with the xlsx codec
 
@@ -147,7 +148,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 79 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 80 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the

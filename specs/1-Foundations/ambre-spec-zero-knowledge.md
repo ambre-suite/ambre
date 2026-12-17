@@ -32,6 +32,7 @@ that component's prefix instead.
 | `ZK-031` | `INV` | A log line or a metric of the relay or the SFU MUST NOT carry the full address of a client. | this spec section 2; `ZK-006` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads the type of each value a log macro of `ambre-server` or `ambre-sfu` formats or records, at every level. It refuses a socket address or an IP address of the toolchain, bare, wrapped, or held by a field of a type of the workspace (`ambre_primitives::driver::wiring::an_identifier_at_the_info_level_and_an_address_at_any_level_are_refused_in_a_log_line`); type-level -- a metric label is a closed `enum` (`ZK-029`), so no address reaches a metric; `ambre_server::metrics::tests::the_scrape_answers_the_text_format_under_closed_labels_alone` -- every label value of a scrape is the spelling of a variant; `ambre_sfu::serve::tests::the_metrics_answer_on_their_own_port_under_closed_labels_alone` -- the same over the SFU, and no address of a seated participant appears | none | verified |
 | `ZK-046` | `INV` | A relay started with no log filter MUST log at the info level, unless it runs in development mode. | this spec section 2; `ZK-030` | `ambre_server::log_filter_tests::the_default_filter_is_info_outside_dev_mode` -- the filter the relay takes when `RUST_LOG` is unset tops out at info outside `DEV_MODE`, and at debug inside it | none | verified |
 | `ZK-007` | `INV` | What a sealed envelope shows the relay MUST be limited to `{document_id, pub_key, key_id, snapshot_id, snapshot horizon, clock, log head, log entry, counter, nonce, commitment tag, signature, parent snapshot proof, parent clocks}`. Beyond it, the relay learns only `{seq, blob size, timestamp, source IP}`. The snapshot horizon is a `seq` the relay already records with the snapshot. | this spec section 2, the boundary table and its accepted leak | `ambre_protocol::tests::the_relay_reads_only_the_listed_fields` -- it destructures every envelope without `..`, so a new field fails to compile until a writer weighs it here | none | verified |
+| `ZK-068` | `INV` | What the relay learns of the kind of a document MUST be limited to one word of `{prose, trame, toile, murmure, settings}`. | this spec section 2, the kind of a document; `audits/security-preaudit-workspace-2026-12-17.md`, finding `W712` | type-level -- the relay reads and stores the kind through `ambre_core::DocType`, a closed enum of five variants; `ambre_core::doc_type::tests::each_type_reads_back_from_its_word_only` -- every kind reads back from its word, and another word is refused | none | verified |
 | `ZK-067` | `INV` | A sealed Murmure update MUST take the size of its bucket: a power of two from 256 bytes, then a multiple of 1 MiB. | this spec section 2, the boundary table and its accepted leak | `ambre_sync::pipeline::pad::tests::a_body_takes_the_smallest_bucket_that_holds_it`; `ambre_sync::pipeline::pad::tests::two_bodies_of_one_bucket_seal_to_one_size_and_open_back` -- a reply and a paragraph of one bucket seal to one size, and each opens to its own bytes; `ambre_sync::pipeline::pad::tests::an_exact_body_keeps_its_size_and_a_lying_length_is_refused`; structural -- the one outbound seal of an update picks the buckets for a document of `DocType::Murmure` | none | verified |
 | `ZK-008` | `INV` | A presigned S3 URL MUST be issued only after the ACL check. | `ambre-spec-object-store.md`, `SRV-002` | `ambre_server::routes::tests::handler_tests::a_presigned_url_is_signed_only_after_the_access_check` -- an outsider is refused all four URLs, and a viewer both uploads | none | verified |
 | `ZK-009` | `INV` | The two key-derivation domains MUST stay frozen at `ambre-sign-v1` and `ambre-exch-v1`, one context each. | this spec section 2; derived | `ambre_crypto::tests::derived_keys_match_the_frozen_domains` -- it pins the key pair one seed derives under each domain, so a renamed domain fails it | none | verified |
@@ -91,7 +92,7 @@ that component's prefix instead.
   `ambre-crypto/benches`, which no CI job runs.
 * **Boundary.** this document **is** the boundary. Every other document either refines one of these
   rows on its own side, or answers `none` and says why.
-* **Verification.** 65 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
+* **Verification.** 66 `verified`, 1 `human-review`, 1 `unimplemented`. Every row is an `INV`. This
   document owns no gesture, so it declares no operation table, and each rule binds the boundary at
   every instant.
 
@@ -143,6 +144,7 @@ that component's prefix instead.
 |-----------|----------------------------|-------------|
 | `ambre-server` | `document_id`, `pub_key` (Ed25519), `clock`, `seq`, `snapshot_id`, `key_id`, `nonce` | CRDT content, Document Key, Master Seed, User Key, passphrase |
 | `ambre-server`, per update and per ephemeral | the head of the membership log the author of the frame read (`SYNC-207`, `SYNC-263`), and the entry that head names (`SYNC-218`, `SYNC-262`) | anything else about that author's view of the log |
+| `ambre-server`, per document | its kind, one word of five (`ZK-068`) | its name, its content |
 | `ambre-server`, per key link | the head of the membership log the rotator read (`SYNC-204`) | the key the link seals |
 | `ambre-server`, per confirmation | the head of the membership log the confirmer read, when its walk readmits a writer (`AUTHOR-038`) | the snapshot it checked against |
 | `ambre-sfu` | the set of `ZK-021`, each participant under the pseudonyms of `ZK-023`, who shares a screen and when (`ZK-033`), and whose video each receiver chose (`ZK-044`) | the audio and video of a call, every sender key, the channel, the user and the key of a participant |
@@ -154,6 +156,14 @@ already, and learns nothing from sending them. A refusal by the cap tells a memb
 of that document has no space left. A member of the document may know that (`ZK-061`). A
 deleted document answers as one the relay never held, so no answer tells a stranger that an
 identifier existed (`ambre-spec-server.md`, `SRV-381`).
+
+**The kind of a document.** The relay stores the kind of each document in the clear (`ZK-068`).
+It needs it: the retention of a document depends on its kind. The relay keeps one settings document
+per account and refuses every member to it. It takes only a Murmure document as a space or a
+channel. A sealed kind would leave each of those checks to the client that sets it.
+
+So the relay learns how many documents of each kind a user owns or joins. A kind names an
+application, and never a word of the document.
 
 **A web page on a board.** A frame tells its host the address of the client. So no frame loads
 before its user chose that host (`ZK-048`).
