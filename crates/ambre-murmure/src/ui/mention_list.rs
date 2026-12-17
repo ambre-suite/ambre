@@ -104,7 +104,8 @@ fn matches(name: &ambre_core::Validated<ambre_core::DisplayName>, query: &str) -
 }
 
 /// The entries `query` keeps: `@channel` first, then each member in name
-/// order. `me` is never offered.
+/// order. `me` is never offered. A name another listed member holds, letter
+/// case aside, shows the handle beside it (`MURMURE-897`, audit `W473`).
 pub fn offers(
     query: &str,
     members: &[(Id<User>, ambre_core::Validated<ambre_core::DisplayName>)],
@@ -127,9 +128,18 @@ pub fn offers(
         });
     channel
         .into_iter()
-        .chain(kept.into_iter().map(|(user, name)| Offer {
-            target: MentionTarget::User(*user),
-            name: name.clone(),
+        .chain(kept.into_iter().map(|(user, name)| {
+            let shared = members
+                .iter()
+                .any(|(other, held)| other != user && crate::message::same_name(held, name));
+            Offer {
+                target: MentionTarget::User(*user),
+                name: if shared {
+                    ambre_core::attributed_label(user, Some(name))
+                } else {
+                    name.clone()
+                },
+            }
         }))
         .collect()
 }

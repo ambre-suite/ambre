@@ -3540,6 +3540,7 @@ ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whet
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
 ambre-core | src/lang.rs | crate::lang | primary_subtag() | ret | String	generic	the primary subtag of a tag, lowercased, which a caller matches against language codes
 ambre-murmure | src/message/space.rs | crate::message::space | <CatalogPosition as RankKind>::Repr | assoc | u32	newtype-inner	the number a rank of the catalogue holds, the inside of Rank
+ambre-murmure | src/message/space.rs | crate::message::space | same_name() | ret | bool	generic	predicate result: whether two display names read as one
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
 ambre-core | src/rank.rs | crate::rank | <Rank<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/rank.rs | crate::rank | Rank<K>::from_stored(stored) | param | u64	newtype-inner	the inside of a Rank from zero, as the Loro map stores it; the Loro call is at the caller
