@@ -49,10 +49,10 @@ impl MurmureView {
             list.as_ref().and_then(|l| l.entries.get(l.chosen).cloned())
         };
         let said = chosen(&list);
-        if let Some(text) = &said
+        if let Some(entry) = &said
             && said != chosen(&self.listed)
         {
-            (self.reads.announce)(text);
+            (self.reads.announce)(&entry.written);
         }
         self.listed.clone_from(&list);
         (self.reads.show_mentions)(self.region, list);

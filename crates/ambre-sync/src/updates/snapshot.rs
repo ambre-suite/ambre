@@ -429,7 +429,7 @@ impl SyncState {
         let draft = pipeline::SnapshotDraft::new(
             payload.clone(),
             public_data,
-            doc_key.clone(),
+            doc_key.clone().into_key(),
             signing_key.clone(),
         )?;
         // The Logic thread names the last delta it holds with no gap below it,

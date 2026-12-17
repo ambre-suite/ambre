@@ -210,7 +210,13 @@ async fn space(state: &AppState, owner: Id<User>, members: &[(Id<User>, Role)]) 
     for &(member, role) in members {
         grant(state, space, member, role).await;
     }
-    Id::<Space>::from_document(space)
+    // A space created through the routes is held as one, which the consent
+    // of a direct message reads (`SRV-437`).
+    let space = Id::<Space>::from_document(space);
+    db::register_space(&state.db, &space)
+        .await
+        .expect("a space");
+    space
 }
 
 struct Channel {
@@ -1092,6 +1098,20 @@ async fn invite(
     invitee: &str,
     key: [u8; 16],
 ) -> StatusCode {
+    // A document that keeps a membership log takes the invite with its
+    // entry, signed by whoever invites, at the next place (`SRV-104`).
+    let log = db::membership_log(&state.db, &document).await.expect("log");
+    let invitee_id = db::get_user_by_email(&state.db, &ambre_core::Email::new(invitee.to_owned()))
+        .await
+        .expect("query")
+        .map(|found| found.id);
+    let entry = match invitee_id {
+        Some(invitee_id) if !log.is_empty() => {
+            let place = u64::try_from(log.len()).expect("a place");
+            Some(invite_entry(document, place, who, invitee_id, key))
+        }
+        _ => None,
+    };
     status(
         crate::routes::share::invite_to_document(
             State(state.clone()),
@@ -1103,11 +1123,50 @@ async fn invite(
                 role: Role::Editor,
                 doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
                 key_id: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key),
-                entry: None,
+                entry,
             }),
         )
         .await,
     )
+}
+
+/// The entry `author` signs to invite `member` at `position` of
+/// `document`'s log, as an editor, under the key `key`.
+fn invite_entry(
+    document: Id<Document>,
+    position: u64,
+    author: Id<User>,
+    member: Id<User>,
+    key: [u8; 16],
+) -> ambre_core::Encoded<ambre_core::EncodedLogEntry> {
+    use ed25519_dalek::Signer;
+    let signer = signing_key_of(author);
+    let mut entry = ambre_protocol::MembershipEntry {
+        document,
+        position: ambre_core::Seq::<ambre_protocol::LogPlaces>::new(position),
+        member,
+        member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+            signing_key_of(member).verifying_key().to_bytes(),
+        ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        wrap: None,
+        act: MembershipAct::Invite,
+        role: Role::Editor,
+        key: Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key)),
+        previous: (position > 0)
+            .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
+        author,
+        cap: None,
+        document_caps: Vec::new(),
+        elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
+    };
+    entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
+        signer
+            .sign(entry.signed_bytes().expect("signed bytes").as_bytes())
+            .to_bytes(),
+    );
+    entry.encode().expect("encode")
 }
 
 /// An invite on a private channel's `meta` opens every document of the
@@ -5395,4 +5454,45 @@ async fn the_member_list_names_whom_a_direct_message_waits_for(pool: sqlx::PgPoo
     assert_eq!(consent_of(bob).await, Some(db::Consent::Pending));
     assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
     assert_eq!(consent_of(bob).await, Some(db::Consent::Accepted));
+}
+
+/// `SRV-446`: requests Bob never asked for fill none of his
+/// channels. With one channel left and fifty requests waiting, a stranger's
+/// direct message still asks him, and his own next channel still lands.
+/// Once his channels are full, an accept is refused and he stays asked.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn requests_fill_none_of_the_channels_of_an_account(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    fill_channels(
+        &state,
+        bob,
+        db::CHANNELS_PER_ACCOUNT.get() - 1,
+        db::Consent::Accepted,
+    )
+    .await;
+    fill_channels(&state, bob, 50, db::Consent::Pending).await;
+
+    let asked = direct_request(alice, &[bob]);
+    let asked_channel = asked.channel_id;
+    let answer = open_direct(&state, alice, asked).await.expect("a request");
+    assert_eq!(answer.created, Creation::Created);
+    let own = open_direct(&state, bob, direct_request(bob, &[carol]))
+        .await
+        .expect("his own last channel");
+    assert_eq!(own.created, Creation::Created);
+    assert_eq!(
+        accept(&state, bob, asked_channel).await,
+        StatusCode::CONFLICT
+    );
+    assert!(
+        requests_of(&state, bob)
+            .await
+            .iter()
+            .any(|request| request.channel_id == asked_channel),
+        "the request still waits"
+    );
 }

@@ -111,7 +111,7 @@ impl SyncState {
             .get(&document_id)
             .ok_or(SyncError::NotOpen)
             .and_then(|ds| {
-                let key = ds.sealing_key().cloned()?;
+                let key = ds.sealing_key()?.clone().into_key();
                 Ok((key, ds.keyring(), ds.writers.clone()))
             });
 

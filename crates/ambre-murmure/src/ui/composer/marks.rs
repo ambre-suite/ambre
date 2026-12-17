@@ -60,7 +60,7 @@ impl Composer {
     ) -> Option<MentionList> {
         let asking = self.asking.as_ref().filter(|a| !a.offers.is_empty())?;
         Some(MentionList {
-            entries: asking.offers.iter().map(Offer::written).collect(),
+            entries: asking.offers.iter().map(Offer::shown).collect(),
             chosen: asking.chosen,
             at,
             region,
