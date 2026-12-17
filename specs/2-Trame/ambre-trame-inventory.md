@@ -28,7 +28,7 @@
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 15 |  |
 | `trame-cell-styles` | A user selects a range and presses Bold. | partial | 30 |  |
 | `trame-clipboard` | A user selects a thousand rows, scrolls past them and copies. | partial | 10 |  |
-| `trame-engine` | A user types into a cell, and every value that depended on it changes before the next frame. | partial | 29 |  |
+| `trame-engine` | A user types into a cell, and every value that depended on it changes before the next frame. | partial | 30 |  |
 | `trame-formula-engine` | A user types `=SUM(A1:A3)*2`. | partial | 52 |  |
 | `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 37 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 24 |  |
@@ -41,4 +41,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**25 features: 8 implemented, 17 partial, 0 design-only. 660 contract rows, 0 loose.**
+**25 features: 8 implemented, 17 partial, 0 design-only. 661 contract rows, 0 loose.**

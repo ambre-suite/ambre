@@ -5548,6 +5548,8 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape() | ret | String	foreign-api	the sheet id text Id::from_text takes, read back from a Loro root name
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape(sheet) | param | &str	foreign-api	the sheet part of a Loro root name, from str::strip_prefix
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
 ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone

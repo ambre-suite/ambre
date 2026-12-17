@@ -158,7 +158,13 @@ fn peer_updates(data: &[u8]) -> Vec<u8> {
     let mut program = Program { bytes: data };
     let roots = program.next().unwrap_or(1) % 4 + 1;
     for _ in 0..roots {
-        let root = doc.get_map(program.name());
+        // A root takes a name Loro accepts: the empty name of `NAMES` is a key a
+        // writer may store, and no root an encoded update can carry.
+        let name = match program.name() {
+            "" => "zz",
+            name => name,
+        };
+        let root = doc.get_map(name);
         write_map(&mut program, &root, 6);
     }
     let tree = doc.get_tree("blocks");
