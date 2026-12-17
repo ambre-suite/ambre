@@ -52,7 +52,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
 | `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | fixed, `PROSE-IO-148` |
-| `W715` | low | server | Two creation routes tell whether a document identifier exists | open |
+| `W715` | low | server | Two creation routes tell whether a document identifier exists | answered -- by design. The client mints the identifier, since the signed creation entry of the log names it before the relay sees it, and a free identifier is created: no answer to a taken one can match that success. The caller must already hold the random identifier, and a foreign one reads not-found, as `SRV-005` asks |
 
 ## The findings
 
