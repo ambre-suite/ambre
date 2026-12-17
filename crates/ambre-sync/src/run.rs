@@ -8,8 +8,8 @@ use super::*;
 ///
 /// The task is boxed here. So `spawn_local` keeps one copy of its scheduler
 /// for the worker, not one per future type (`ambre-spec-budgets.md` section 5).
-// A spawned task runs on the event loop of the browser, and a host test
-// runs it on its own `LocalSet`, so cargo-mutants skips the two functions.
+// A spawned task runs on the event loop of the browser, or on the
+// `LocalSet` of a host test. cargo-mutants skips the two functions.
 #[cfg_attr(test, mutants::skip)]
 pub(super) fn spawn(task: impl std::future::Future<Output = ()> + 'static) {
     spawn_boxed(Box::pin(task));

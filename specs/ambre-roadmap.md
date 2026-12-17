@@ -170,9 +170,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` Call video stall on real hardware | MVP | the stall budget measured with real browsers on a machine apart from the SFU and its synthetic clients, so that no receiver is starved of CPU. The SFU and 46 synthetic clients on one host; two Chrome and two Firefox receivers on another, at 150 ms of round trip and 2 % loss, for 10 minutes. The figure is `totalFreezesDuration` from `getStats()`, dated in the budget register with both machines. Done when each received video freezes 1 s per 10 minutes at most; else the SFU switches to mediasoup behind the same signalling |
-| `[ ]` The call model proves the pair key of two encapsulations | MVP | the ProVerif model of the call keys keeps one exchange between the join keys, where the code derives a pair key from one X-Wing encapsulation each way (`CALL-169`). A draft of the two encapsulations sits in `crates/ambre-crypto/proofs/drafts/`, and does not end within the CI budget. Done when a model of the two encapsulations proves the queries of `CALL-142` in the CI `proverif` job, and `CALL-170` reads `verified` |
 | `[ ]` A reviewer of another model family audits the call keys | MVP | the call path is audited by reviewers of the model family that wrote it, so a wrong assumption the writer missed is likely missed again, and no external review comes before the MVP. Comes before `A security pre-audit of the call path`. Done when a reviewer of another model family has read the chunk format and the sender keys, and each finding is fixed or answered in writing |
-| `[ ]` A stopped share leaves the scene of each receiver in the browser belt | MVP | the page marks the stop of its share, and a receiver counts the last picture of an ended screen as none, but no browser test reads either: the SFU half alone is held (`CALL-165`). Done when a belt test stops a share and reads the mark on the socket of the SFU, the call of a receiver leaving the scene, and the next share taking it again, and `CALL-166` and `CALL-167` read `verified` |
 
 ---
 
@@ -582,6 +580,7 @@ row reads `V1`.
 | `[ ]` Snapshot tests of the wire and the surfaces | `insta` over the recording surface's operation sequences, the wire encodings and the PDF primitives |
 | `[ ]` A coverage gate on added lines | `cargo-llvm-cov` in diff mode, which turns a baseline nobody reads into a check |
 | `[ ]` A worker pause the belt confirms | the belt pauses a worker through a DevTools message that gets no answer, so it never knows the pause took. A busy test sees its effect, and the image test sees none. Done when each pause waits for `Debugger.paused` over WebDriver BiDi |
+| `[ ]` The belt reads the stop mark on the socket of the SFU | the belt reads the stop of a share through a receiver, and `CALL-165` holds the SFU half in a unit test. No belt test reads the mark on the socket, since the belt cannot capture the frames of a worker's WebSocket. Done when the belt captures those frames through DevTools and a test reads the mark |
 
 ### Prose
 

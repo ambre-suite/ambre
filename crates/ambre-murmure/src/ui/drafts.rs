@@ -38,8 +38,6 @@ pub enum DraftWrite {
     /// Delete every row whose key falls in `lower..=upper`: a channel's
     /// draft and its threads' (`MURMURE-215`).
     DeleteRange { lower: DraftKey, upper: DraftKey },
-    /// Delete every row of every user (`MURMURE-216`).
-    DeleteAll,
 }
 
 /// The kind of a draft as a row of the store keeps it: the JSON text the
@@ -105,7 +103,8 @@ struct Shelf {
 pub enum Loss {
     /// The drafts of a channel and of its threads (`MURMURE-215`).
     Channel(Id<Channel>),
-    /// Every draft: the user signed out (`MURMURE-216`).
+    /// Every draft this page shows: the user signed out. The store keeps
+    /// them for that user's next sign-in (`MURMURE-216`).
     All,
 }
 
@@ -188,8 +187,10 @@ impl DraftShelf {
         }
     }
 
-    /// Delete every draft on the device: the user signed out, and the next
-    /// person finds none (`MURMURE-216`).
+    /// Forget every draft this page holds: the user signed out. The store
+    /// keeps each one, sealed under its tag in the database of that user. The
+    /// next sign-in finds it, and the next person reads none (`MURMURE-216`,
+    /// `RESID-037`).
     pub fn sign_out(&self) {
         let mut shelf = self.0.borrow_mut();
         shelf.user = None;
@@ -197,7 +198,6 @@ impl DraftShelf {
         shelf.unsaved.clear();
         shelf.losses.push(Loss::All);
         shelf.version = shelf.version.next();
-        shelf.write(DraftWrite::DeleteAll);
     }
 
     /// Moves at each load and each loss.

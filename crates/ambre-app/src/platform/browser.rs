@@ -181,6 +181,18 @@ pub(crate) fn keep_volumes(volumes: &ambre_murmure::ui::call_volumes::Volumes) {
     }
 }
 
+/// Forgets the volumes of a call at a sign-out. Each entry names a member
+/// of a call, which the next person on the profile would read (`RESID-043`,
+/// audit `W416`).
+pub(crate) fn forget_volumes() {
+    if let Some(storage) =
+        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+    {
+        let key = ambre_murmure::ui::call_volumes::Volumes::storage_key();
+        let _ = storage.remove_item(key.as_str());
+    }
+}
+
 /// The gain of the microphone the local storage of this browser holds.
 pub(crate) fn stored_gain() -> ambre_murmure::ui::call_volumes::Gain {
     let key = ambre_murmure::ui::call_volumes::Gain::storage_key();
