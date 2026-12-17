@@ -1242,7 +1242,7 @@ fn an_import_of_many_groups_seeds_each_box_once() {
     );
 }
 
-/// `INTEROP-028`: a file past the bound, in any format, loads no module and
+/// `INTEROP-029`: a file past the bound, in any format, loads no module and
 /// owes the converter nothing. It fails as too large and leaves the board as
 /// it was.
 #[test]

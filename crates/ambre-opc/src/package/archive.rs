@@ -37,7 +37,7 @@ impl<'a> Archive<'a> {
         }
         // The reader decodes every central entry the end record declares, so
         // the count is checked first, off every record it could pick
-        // (`INTEROP-029`).
+        // (`INTEROP-028`).
         if declared_parts(bytes) > MAX_PARTS {
             return Err(OpcError::TooManyParts);
         }

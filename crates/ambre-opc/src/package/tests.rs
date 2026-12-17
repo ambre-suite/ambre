@@ -224,7 +224,7 @@ fn a_package_past_its_part_count_is_refused() {
     assert_eq!(Package::open(&bytes).err(), Some(OpcError::TooManyParts));
 }
 
-/// `INTEROP-029`: an end record that declares more parts than
+/// `INTEROP-028`: an end record that declares more parts than
 /// [`MAX_PARTS`] refuses the archive before the reader decodes a central
 /// entry. So does one that defers to a ZIP64 record and locates none. The
 /// archive holds one part, so the refusal reads the record alone.

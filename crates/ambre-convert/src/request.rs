@@ -174,7 +174,7 @@ pub const RASTER_EDGE: ambre_core::Px<ambre_core::Image> = ambre_core::Px::new(4
 /// a package inflates in all (`ambre_opc::MAX_INFLATED`), which a stored
 /// package reaches with no compression. A Trame workbook and every Toile file
 /// are refused past it on the Logic thread, before the bytes cross to the
-/// converter thread (`INTEROP-028`).
+/// converter thread (`INTEROP-029`).
 pub const FILE_MAX_SIZE: ambre_core::Count<ambre_core::Octets> =
     ambre_core::Count::<ambre_core::Octets>::new(64 * 1024 * 1024);
 
