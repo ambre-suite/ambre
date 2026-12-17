@@ -882,6 +882,19 @@ fn reopened(
     Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
     ambre_core::PeerId,
 ) {
+    reopened_as(relayed, Role::Owner)
+}
+
+/// [`reopened`], the ready signal naming `role`.
+fn reopened_as(
+    relayed: usize,
+    role: Role,
+) -> (
+    Vec<SyncCommand>,
+    Vec<PersistWrite>,
+    Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
+    ambre_core::PeerId,
+) {
     let hers = session_wrote(ALICE, &["one", "two"]);
     let (mut rig, persist) = unidentified(DocType::Trame);
     rig.state
@@ -902,7 +915,10 @@ fn reopened(
             .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
         "sent before the replay was done"
     );
-    ready(&mut rig);
+    rig.state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: rig.document_id,
+        role,
+    });
     let sent = rig.sync.try_iter().collect();
     let saved = persist.try_iter().map(|(_, write)| write).collect();
     (sent, saved, hers, peer)
@@ -951,6 +967,54 @@ fn an_earlier_sessions_unsent_edits_travel_with_its_nonce() {
             .any(|w| matches!(w, PersistWrite::ForgetSession { .. })),
         "a session with unsent edits was forgotten"
     );
+}
+
+/// `AUTHOR-042`: a role with no right to write sends nothing an earlier
+/// session left unsent. Every peer would refuse it, and each open would
+/// send it again.
+#[test]
+fn a_role_that_may_not_write_sends_no_unsent_edit() {
+    let (sent, _, _, _) = reopened_as(1, Role::Viewer);
+    assert!(
+        !sent
+            .iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
+        "a viewer sent an earlier session's edits"
+    );
+}
+
+/// `SYNC-376`: a role a walk names during the session reaches the gate. An
+/// editor demoted to viewer sends no further edit, and promoted again sends
+/// the next one.
+#[test]
+fn a_role_changed_during_the_session_gates_the_next_command() {
+    let mut rig = rig();
+    ready(&mut rig);
+    let _ = edit(&mut rig, "as an owner");
+    let role = |rig: &mut Rig, role| {
+        rig.state.handle_logic_event(LogicEvent::DocumentRole {
+            document_id: rig.document_id,
+            role,
+        });
+    };
+    role(&mut rig, Role::Viewer);
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Trame(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(1),
+            col: Pos::<Col>::new(1),
+            text: "as a viewer".to_owned(),
+        }),
+    });
+    rig.state.answer_pass();
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "a viewer's edit was sent"
+    );
+    role(&mut rig, Role::Editor);
+    let _ = edit(&mut rig, "as an editor");
 }
 
 /// `AUTHOR-028`: an earlier session the relay holds whole sends nothing

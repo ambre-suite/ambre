@@ -3890,6 +3890,8 @@ ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | Styl
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.structural | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	generic	a flag the document's subscription sets from its own thread of calls
+ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	predicate result: whether a change may move a root in or out of the flow
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZone as TryFrom<String>>::try_from(name) | param | String	newtype-inner	the decoded IANA name of a time zone, checked by TimeZone::named
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw | assoc | String	newtype-inner	the refused zone name, whose length alone the refusal prints
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone.0 | field | std::borrow::Cow<'static,str>	newtype-inner	the IANA name the newtype holds, borrowed for the const UTC
@@ -5575,6 +5577,7 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexS
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
+ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | MAX_THREAD_NAMES_PER_DELTA | const | usize	math	a count of thread names, the bound of a budget row

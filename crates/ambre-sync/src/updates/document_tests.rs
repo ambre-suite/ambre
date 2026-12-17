@@ -7267,3 +7267,92 @@ fn one_snapshot_fetch_runs_per_document() {
     assert_eq!(fetch.ended(), None, "nothing waits after it");
     assert_eq!(fetch.announce(b, at(4)), Some((b, at(4))), "idle again");
 }
+
+/// Holds `SYNC-376`: a listing whose walked log names another role for this
+/// client reaches the open document. A row the log removed reads as a
+/// viewer. A row the log does not reach changes nothing, and a role the
+/// document already holds says nothing.
+#[test]
+fn a_role_a_walk_names_during_the_session_reaches_the_document() {
+    let (mut state, rx, doc, _, _, _) = setup();
+    let me = Id::<User>::mint();
+    state.user_id = Some(me);
+    let row = |role, standing| MemberInfo {
+        user_id: me,
+        display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Me")
+            .expect("a name"),
+        email: ambre_core::Email::new("me@example.org".to_owned()),
+        role,
+        standing,
+    };
+    let list = |state: &mut SyncState, members: Vec<MemberInfo>| {
+        let asked = state
+            .documents
+            .get_mut(&doc)
+            .expect("open")
+            .directory_asked
+            .issue();
+        state.handle_sync_event(crate::SyncEvent::DocumentMembersReady {
+            id: None,
+            asked,
+            document_id: doc,
+            word: crate::membership_log::SpaceWord::default(),
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            members,
+            signing_keys: Vec::new(),
+            heads: Default::default(),
+            writers: Default::default(),
+            departed: None,
+            revoked: None,
+            root: Default::default(),
+        });
+        drain(&rx)
+            .into_iter()
+            .filter_map(|event| match event {
+                LogicEvent::DocumentRole { document_id, role } if document_id == doc => Some(role),
+                _ => None,
+            })
+            .collect::<Vec<Role>>()
+    };
+    let held = |state: &SyncState| state.documents.get(&doc).expect("open").role;
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Owner, ambre_bus::MemberStanding::Unverified)]
+        ),
+        [],
+        "a row the log does not reach"
+    );
+    assert_eq!(held(&state), Role::Owner);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Viewer]
+    );
+    assert_eq!(held(&state), Role::Viewer);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [],
+        "the role held already"
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Editor]
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Revoked)]
+        ),
+        [Role::Viewer],
+        "a row the log removed"
+    );
+}

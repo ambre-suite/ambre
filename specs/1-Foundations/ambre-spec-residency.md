@@ -243,6 +243,7 @@ Residency has no control of its own.
 | Immutable documents leave first | least recently viewed alone | an immutable document reloads with no loss, so it is the cheapest to drop |
 | A refused write evicts, then retries | stopping the document | the relay holds every acknowledged change, so losing the local copy costs a download, never data |
 | Editing pauses when an unsent change cannot be stored | keeping the change in memory alone | a reload or a closed tab offline would lose it, and the user would never know |
+| A sealed row binds its document and its kind | a version in its associated data, so an old row served again does not open | a party that writes the profile's storage can delete any row, and an old row served again only takes the copy back to a state the relay brings forward at the next open. A version would need a counter that party cannot write, which the browser does not offer. Audit `W434` named the replay |
 
 ---
 

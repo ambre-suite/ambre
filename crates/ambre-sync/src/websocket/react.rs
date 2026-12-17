@@ -934,6 +934,10 @@ impl SyncState {
                 // directory held changes nothing (`SYNC-037`).
                 let mut word_changed = false;
                 let mut reread = false;
+                let mut role_changed = None;
+                // The role this walk names for this client, when it names one
+                // (`SYNC-376`, audit `W432`).
+                let walked_role = walked_role(&members, self.user_id);
                 let log_document = self.log_document(document_id);
                 let fresh = match self.documents.get_mut(&document_id) {
                     Some(doc_state) if asked > doc_state.directory_held => {
@@ -956,6 +960,10 @@ impl SyncState {
                             doc_state.set_writers(writers);
                             word_changed = doc_state.word != word;
                             doc_state.word = word;
+                            if let Some(role) = walked_role.filter(|role| *role != doc_state.role) {
+                                doc_state.role = role;
+                                role_changed = Some(role);
+                            }
                         } else {
                             crate::log::warning!(
                                 "[Sync] doc={document_id}: a member listing walked a log that drops a writer; kept the log of the open"
@@ -1012,6 +1020,9 @@ impl SyncState {
                 }
                 if word_changed {
                     self.space_word_changed(document_id);
+                }
+                if let Some(role) = role_changed {
+                    self.send_to_logic(LogicEvent::DocumentRole { document_id, role });
                 }
                 if reread {
                     crate::log::warning!(
@@ -1145,5 +1156,20 @@ impl SyncState {
                 self.snapshot_known(document_id, snapshot_id);
             }
         }
+    }
+}
+
+/// The role a walked listing names for `me`. A row the log verifies gives
+/// its logged role, and a row it removed the read-only one. A row the log
+/// does not reach gives nothing, so the role held stays (`SYNC-376`).
+fn walked_role(members: &[ambre_bus::MemberInfo], me: Option<Id<User>>) -> Option<Role> {
+    let me = me?;
+    let row = members.iter().find(|member| member.user_id == me)?;
+    match row.standing {
+        ambre_bus::MemberStanding::Verified => Some(row.role)
+            .filter(|role| role.is_valid_for_document())
+            .or(Some(Role::Viewer)),
+        ambre_bus::MemberStanding::Revoked => Some(Role::Viewer),
+        ambre_bus::MemberStanding::Unverified => None,
     }
 }

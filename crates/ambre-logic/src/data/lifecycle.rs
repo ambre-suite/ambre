@@ -285,9 +285,13 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
+        // A role that may not write sends nothing: every peer refuses what
+        // it would send, and each open would send it again (`AUTHOR-042`,
+        // audit `W432`).
         if doc.ready == Readiness::Opening
             || doc.identity.is_none()
             || !doc.held_restores.is_empty()
+            || !doc.role.can_write_document()
         {
             return;
         }
