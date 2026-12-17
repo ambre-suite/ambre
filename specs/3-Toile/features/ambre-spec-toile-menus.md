@@ -36,6 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-052` | `OBS` | A shortcut shown beside an entry MUST be the one the keymap binds. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_shown_shortcut_does_what_its_entry_does` -- it presses the chord the registry announces for each board entry and picks the entry on a twin board, and reads the same commands and selection back | none | verified |
 | `TOILE-UI-417` | `OBS` | Set link and remove link MUST have the context panel as their home region. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::the_link_entries_home_in_the_context_panel` -- the home of both ids, neither resolving to a board command of its own | none | verified |
 | `TOILE-UI-418` | `OBS` | The save to an `.ambre` file MUST have the Ambre menu as its home region, and resolve to the board's export of it. | this spec section 3; `ambre-spec-docfile.md section 4`; `CHROME-154` | `ambre_toile::ui::menu_bar::tests::the_ambre_menu_offers_the_native_file_and_resolves_it` -- the home of the two saves, and the plain one resolving to the native export | none | verified |
+| `TOILE-UI-462` | `OBS` | The palette rows Zoom in, Zoom out and Zoom to 100% MUST show the chords `Ctrl+=`, `Ctrl+-` and `Ctrl+0`, which zoom the board. | this spec section 3; `ZOOM-004`; `CHROME-158` | not built | unbuilt -- lands with the `A last conformance review closes the MVP interface` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Right-click over the board
 
@@ -107,7 +108,7 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 60 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+* **Verification.** 60 `verified`, 2 `unimplemented`. What holds is the entry set, the omission of
   what does not apply and the home of each other command. A scope reads the whole selection
   (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
   chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while
