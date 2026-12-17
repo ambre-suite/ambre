@@ -30,6 +30,14 @@ async fn tick() {
     sleep(0).await;
 }
 
+/// Wait until the fonts of `doc` have loaded. A row measured before reads the
+/// metrics of a fallback font, and a slow runner wraps a line there.
+async fn fonts_ready(doc: &web_sys::Document) {
+    let fonts = js_sys::Reflect::get(doc, &"fonts".into()).unwrap();
+    let ready = js_sys::Reflect::get(&fonts, &"ready".into()).unwrap();
+    let _ = wasm_bindgen_futures::JsFuture::from(js_sys::Promise::from(ready)).await;
+}
+
 fn click(el: &web_sys::Element) {
     el.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
 }
@@ -1641,6 +1649,9 @@ impl Frame {
                 </leptos_router::components::Router>
             }
         });
+        tick().await;
+        // Each measure reads the laid out fonts, never a fallback.
+        fonts_ready(&inner).await;
         tick().await;
         Self {
             frame,
