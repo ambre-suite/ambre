@@ -901,6 +901,8 @@ fn a_style_of_the_document_lands_on_every_block_of_the_selection() {
         )
         .expect("the style is written");
     }
+    // The commit notes the styles root, which a read asks first (`PROSE-142`).
+    state.doc.commit();
     let listed: Vec<(String, String)> = values(&mut state, anchor, focus)
         .styles
         .iter()

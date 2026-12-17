@@ -60,6 +60,10 @@ pub(super) struct StyleDef {
     pub(super) run: RunProps,
     pub(super) column_width: Option<PrintLength<Pt>>,
     pub(super) fill: Option<Rgb>,
+    /// The display name as the file spells it, decoded.
+    pub(super) spelled: String,
+    /// The paragraph fields a named style carries into the model.
+    pub(super) format: ambre_docx::model::ParagraphFormat,
 }
 
 /// The format of a run as one style sets it. `None` leaves the style below
@@ -205,6 +209,15 @@ pub(super) struct Reader {
     /// The list each `xml:id` names, for a list that continues it.
     pub(super) list_ids: BTreeMap<String, WordId<ListInstance>>,
     pub(super) built: Built,
+    /// The named styles a paragraph or a span of the text names, by family.
+    pub(super) used: std::collections::BTreeSet<(Family, String)>,
+    /// The named styles the writer gives a text with none of its own, as
+    /// this file defines them: they read as no style.
+    pub(super) own: std::collections::BTreeSet<(Family, String)>,
+    /// The families whose styles the story being read does not keep. The
+    /// form holds the runs of a note, the text of a comment and no band. A
+    /// style named there alone so stays out of the list.
+    pub(super) unlisted: std::collections::BTreeSet<Family>,
 }
 
 /// The vertical merges a table holds open: by grid column, the rows the
@@ -222,6 +235,8 @@ pub(super) struct InlineState {
     /// Whether the last character met was white space. ODF collapses a run
     /// of it into one space, and drops it at the start of a paragraph.
     pub(super) space: bool,
+    /// The named text style the walk stands in.
+    pub(super) style: Option<String>,
 }
 
 impl InlineState {

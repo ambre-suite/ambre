@@ -732,3 +732,27 @@ fn a_heading_under_a_style_of_the_file_keeps_its_level() {
     let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
     assert_eq!(decoded.document, document.renumbered());
 }
+
+/// `PROSE-IO-142`: a style of the document holds the id of a role. A
+/// heading of that role that names no style reads back with none, at its
+/// level. The style of the file stays as it was.
+#[test]
+fn a_role_whose_id_the_file_holds_reads_back_as_no_style() {
+    use ambre_docx::model::{WordStyle, WordStyleKind};
+    let document = WordDocument {
+        styles: vec![WordStyle {
+            id: "Heading2".to_owned(),
+            name: "heading 2".to_owned(),
+            kind: WordStyleKind::Paragraph,
+            ..WordStyle::default()
+        }],
+        body: vec![Block::Paragraph(Paragraph {
+            role: ParagraphRole::Heading(Bounded::new(2).expect("a level")),
+            inlines: vec![Inline::Run(Run::plain("Part"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
+}

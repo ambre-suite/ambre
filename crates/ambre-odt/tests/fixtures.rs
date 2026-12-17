@@ -223,9 +223,9 @@ fn an_odt_import_lands_as_the_word_import_of_the_same_source() {
     for pair in PAIRS {
         let (odt, odt_report) = odt_form(&fixture(&format!("{pair}.odt")));
         let (docx, docx_report) = docx_form(&fixture(&format!("{pair}.docx")));
-        // The named styles of a Word file are its own: OpenDocument names
-        // its styles apart, and the reader keeps none of them.
-        let (odt, docx) = (joined(odt), joined(docx.without_styles()));
+        // Each format names its styles apart: the two forms compare with
+        // their styles aside.
+        let (odt, docx) = (joined(odt.without_styles()), joined(docx.without_styles()));
         assert_eq!(dump(&odt), dump(&docx), "{pair}: the form differs");
         assert_eq!(odt, docx, "{pair}: the form differs past the dump");
         assert_eq!(
@@ -285,9 +285,9 @@ fn an_odt_export_reads_back_as_the_word_export_of_the_same_form() {
         let docx = ambre_docx::write(&document).expect(pair);
         let (odt, odt_report) = odt_form(odt.as_bytes());
         let (docx, docx_report) = docx_form(docx.as_bytes());
-        // The named styles of a Word file are its own: OpenDocument names
-        // its styles apart, and the reader keeps none of them.
-        let (odt, docx) = (joined(odt), joined(docx.without_styles()));
+        // Each format names its styles apart: the two forms compare with
+        // their styles aside.
+        let (odt, docx) = (joined(odt.without_styles()), joined(docx.without_styles()));
         assert_eq!(dump(&odt), dump(&docx), "{pair}: the form differs");
         assert_eq!(odt, docx, "{pair}: the form differs past the dump");
         assert_eq!(

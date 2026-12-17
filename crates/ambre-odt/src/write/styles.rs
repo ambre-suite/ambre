@@ -1,10 +1,11 @@
 //! The automatic styles the walk names in the order it first needs them, and
 //! the values the format spells.
 
+use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::model::{
-    Alignment, BreakKind, ListKind, NumberFormat, Orientation, RunFormat, TabAlignment, TabLeader,
-    TabStop, VerticalPosition, WordDocument,
+    Alignment, BreakKind, ListKind, NumberFormat, Orientation, ParagraphFormat, RunFormat,
+    TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument, WordStyleKind,
 };
 
 use crate::xml::XmlWriter;
@@ -15,14 +16,16 @@ pub(super) struct Styles {
     pub(super) paragraph_prefix: &'static str,
     pub(super) text_prefix: &'static str,
     pub(super) paragraphs: Vec<ParagraphStyle>,
-    pub(super) texts: Vec<RunFormat>,
+    /// Each run format, with the named text style it derives from.
+    pub(super) texts: Vec<(RunFormat, Option<String>)>,
     pub(super) lists: Vec<Vec<Option<ListKind>>>,
     pub(super) tables: Vec<(Vec<PrintLength<Pt>>, Vec<Rgb>)>,
 }
 
 #[derive(Clone, PartialEq)]
 pub(super) struct ParagraphStyle {
-    pub(super) parent: &'static str,
+    /// The named style it derives from: the file's own, or the role's.
+    pub(super) parent: String,
     pub(super) align: Option<Alignment>,
     pub(super) tabs: Vec<TabStop>,
     pub(super) before: Option<BreakKind>,
@@ -40,14 +43,15 @@ impl Styles {
         format!("{}{}", self.paragraph_prefix, at + 1)
     }
 
-    pub(super) fn text(&mut self, format: &RunFormat) -> Option<String> {
-        if *format == RunFormat::default() {
+    pub(super) fn text(&mut self, format: &RunFormat, style: Option<&str>) -> Option<String> {
+        if *format == RunFormat::default() && style.is_none() {
             return None;
         }
-        let at = match self.texts.iter().position(|held| held == format) {
+        let key = (format.clone(), style.map(str::to_owned));
+        let at = match self.texts.iter().position(|held| *held == key) {
             Some(at) => at,
             None => {
-                self.texts.push(format.clone());
+                self.texts.push(key);
                 self.texts.len() - 1
             }
         };
@@ -63,7 +67,7 @@ impl Styles {
                 &[
                     ("style:name", &name),
                     ("style:family", "paragraph"),
-                    ("style:parent-style-name", style.parent),
+                    ("style:parent-style-name", &style.parent),
                 ],
             );
             let mut props: Vec<(&str, &str)> = Vec::new();
@@ -86,12 +90,13 @@ impl Styles {
             }
             xml.close("style:style");
         }
-        for (at, format) in self.texts.iter().enumerate() {
+        for (at, (format, parent)) in self.texts.iter().enumerate() {
             let name = format!("{}{}", self.text_prefix, at + 1);
-            xml.open(
-                "style:style",
-                &[("style:name", &name), ("style:family", "text")],
-            );
+            let mut attrs = vec![("style:name", name.as_str()), ("style:family", "text")];
+            if let Some(parent) = parent {
+                attrs.push(("style:parent-style-name", parent));
+            }
+            xml.open("style:style", &attrs);
             text_properties(&mut xml, format);
             xml.close("style:style");
         }
@@ -147,6 +152,62 @@ impl Styles {
             }
         }
         xml.into_string()
+    }
+}
+
+/// The named styles of `document`, each with its parent, its paragraph
+/// fields and its run format, as `office:styles` holds them.
+pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
+    for style in &document.styles {
+        let family = match style.kind {
+            WordStyleKind::Paragraph => "paragraph",
+            WordStyleKind::Character => "text",
+        };
+        let mut attrs = vec![
+            ("style:name", style.id.as_str()),
+            ("style:display-name", style.name.as_str()),
+            ("style:family", family),
+        ];
+        if let Some(parent) = &style.based_on {
+            attrs.push(("style:parent-style-name", parent));
+        }
+        xml.open("style:style", &attrs);
+        if style.kind == WordStyleKind::Paragraph {
+            paragraph_properties(xml, &style.paragraph);
+        }
+        if style.run != RunFormat::default() {
+            text_properties(xml, &style.run);
+        }
+        xml.close("style:style");
+    }
+}
+
+/// The paragraph properties of a named style. Nothing when it sets none.
+fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    let lengths = [
+        ("fo:margin-left", format.indent_left),
+        ("fo:margin-right", format.indent_right),
+        ("fo:text-indent", format.indent_first),
+        ("fo:margin-top", format.space_before),
+        ("fo:margin-bottom", format.space_after),
+    ];
+    let spelled: Vec<(&str, String)> = lengths
+        .into_iter()
+        .filter_map(|(name, length)| Some((name, self::length(length?))))
+        .collect();
+    let keep = |on: bool| if on { "always" } else { "auto" };
+    let mut props: Vec<(&str, &str)> = spelled.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    if let Some(align) = format.align {
+        props.push(("fo:text-align", align_value(align)));
+    }
+    if let Some(next) = format.keep_next {
+        props.push(("fo:keep-with-next", keep(next.as_bool())));
+    }
+    if let Some(lines) = format.keep_lines {
+        props.push(("fo:keep-together", keep(lines.as_bool())));
+    }
+    if !props.is_empty() {
+        xml.empty("style:paragraph-properties", &props);
     }
 }
 

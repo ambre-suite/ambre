@@ -1192,12 +1192,33 @@ mod word {
             let odt_report = import_as(&mut from_odt, file("odt"), ImportFormat::OpenDocument);
             let mut from_docx = signed_in();
             let docx_report = import_as(&mut from_docx, file("docx"), ImportFormat::Word);
-            let (mut odt, mut docx) = (from_odt.walk(), from_docx.walk());
+            // Each format names its styles apart: the documents compare
+            // with their styles aside.
+            let (mut odt, mut docx) = (
+                from_odt.walk().without_styles(),
+                from_docx.walk().without_styles(),
+            );
             joined(&mut odt.blocks);
             joined(&mut docx.blocks);
             assert!(!odt.blocks.is_empty(), "{pair}");
             assert_eq!(odt, docx, "{pair}");
-            assert_eq!(odt_report.entries(), docx_report.entries(), "{pair}");
+            // What the styles of each lose is the styles' own.
+            let unstyled = |report: &ConversionReport| -> Vec<_> {
+                report
+                    .entries()
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(
+                            entry.construct,
+                            ProseConstruct::Feature(
+                                UnsupportedFeature::FontFamily | UnsupportedFeature::StyleLink
+                            )
+                        )
+                    })
+                    .cloned()
+                    .collect()
+            };
+            assert_eq!(unstyled(&odt_report), unstyled(&docx_report), "{pair}");
             assert_eq!(odt_report.format(), ambre_bus::interop::FileFormat::Odt);
         }
     }

@@ -81,7 +81,9 @@ impl<'a> Writer<'a> {
     }
 
     fn run(&mut self, run: &Run, text: &mut TextState) {
-        let style = self.styles.text(&run.format);
+        let style = self
+            .styles
+            .text(&run.format, run.style.as_ref().map(|style| style.as_str()));
         let mut xml = XmlWriter::fragment();
         if let Some(style) = &style {
             xml.open("text:span", &[("text:style-name", style)]);
