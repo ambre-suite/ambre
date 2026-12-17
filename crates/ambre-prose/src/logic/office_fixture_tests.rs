@@ -27,7 +27,7 @@ use crate::message::{
 };
 
 /// The Word input fixtures of `ambre-docx`: every file its tests read.
-const DOCX: [&str; 17] = [
+const DOCX: [&str; 18] = [
     "pandoc/block_quotes.docx",
     "pandoc/codeblock.docx",
     "pandoc/comments.docx",
@@ -45,6 +45,7 @@ const DOCX: [&str; 17] = [
     "open-xml-sdk/Comment004.docx",
     "open-xml-sdk/strict-numbering.docx",
     "libreoffice/features.docx",
+    "styles/styles.docx",
 ];
 
 /// The OpenDocument text input fixtures of `ambre-odt`.
@@ -639,4 +640,45 @@ fn the_tab_stops_of_a_paragraph_survive_a_word_and_an_opendocument_file() {
             .collect();
         assert_eq!(landed, vec![stops.to_vec()], "{format:?}");
     }
+}
+
+/// `PROSE-IO-147`: the Word fixture of styles lands three styles. One is a
+/// paragraph style derived from the body text. One is a heading pandoc
+/// redefines in the place of the built-in. One is a character style. After
+/// an export and an import the store holds the same styles.
+#[test]
+fn the_styles_fixture_lands_its_custom_derived_and_redefined_styles() {
+    use crate::logic::document::sheet::{StyleKind, read_sheet};
+    use crate::message::StyleId;
+    let zone = paris();
+    let mut store = Store::default();
+    let bytes = Text::Word.fixture("styles/styles.docx");
+    let (mut first, _) = import(&mut store, Text::Word, bytes, &zone);
+    let sheet = read_sheet(&first.doc, &first.roots);
+    let id = |text: &str| StyleId::new(text.to_owned());
+    let lede = sheet.get(&id("Lede")).expect("the custom style lands");
+    assert_eq!(lede.kind, StyleKind::Paragraph);
+    assert_eq!(lede.based_on, Some(id("BodyText")));
+    // pandoc's `Normal` is the one the Word writer writes, so it reads as no
+    // style, and the body text rests on the body itself.
+    let body = sheet.get(&id("BodyText")).expect("its parent lands");
+    assert_eq!(body.based_on, None);
+    assert!(sheet.get(&id("Normal")).is_none());
+    let heading = sheet
+        .get(&id("Heading1"))
+        .expect("the redefined heading lands");
+    assert!(heading.overrides.is_some(), "it takes the built-in's place");
+    let term = sheet
+        .get(&id("KeyTerm"))
+        .expect("the character style lands");
+    assert_eq!(term.kind, StyleKind::Character);
+    let tree = crate::logic::document::blocks(&first.doc);
+    let named: Vec<Option<StyleId>> = crate::logic::document::flow(&tree)
+        .iter()
+        .map(|block| crate::logic::document::style_of(&tree, block))
+        .collect();
+    assert_eq!(named.iter().filter(|s| **s == Some(id("Lede"))).count(), 2);
+    let (file, _) = export(&mut store, &mut first, Text::Word, &zone);
+    let (second, _) = import(&mut store, Text::Word, file, &zone);
+    assert_eq!(read_sheet(&second.doc, &second.roots), sheet);
 }
