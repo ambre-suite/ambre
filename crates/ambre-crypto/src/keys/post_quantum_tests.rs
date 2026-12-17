@@ -77,3 +77,56 @@ fn a_post_quantum_key_prints_no_byte() {
         "MlDsaKey([REDACTED])"
     );
 }
+
+/// The bytes of a hexadecimal fixture.
+fn unhex(text: &str) -> Vec<u8> {
+    let text = text.trim();
+    (0..text.len())
+        .step_by(2)
+        .map(|at| u8::from_str_radix(text.get(at..at + 2).expect("two digits"), 16).expect("hex"))
+        .collect()
+}
+
+/// A message an ML-DSA-65 known answer signs.
+struct KnownMessage(&'static [u8]);
+
+impl ambre_core::Transcript for KnownMessage {
+    fn covered_bytes(&self) -> &[u8] {
+        self.0
+    }
+}
+
+/// `ZK-069`: the X-Wing key of the seed opens a stored ciphertext to its
+/// stored secret. The same randomness encapsulates to that ciphertext again.
+/// The ML-DSA-65 key verifies a stored signature, and signs the message to the
+/// same bytes. Both crates are pinned. So a release that moved the combiner
+/// or the signing fails here before any wrap or anchor turns unreadable.
+#[test]
+fn the_post_quantum_schemes_hold_their_known_answers() {
+    const SHARED: &str = "7dc62a939db136931d6189a0fa2bae2ead8233abc34ac869f519ea60a047330f";
+    let stored = unhex(include_str!(
+        "../../tests/fixtures/post_quantum/xwing_ciphertext.hex"
+    ));
+    let ct: [u8; x_wing::CIPHERTEXT_SIZE] = stored.as_slice().try_into().expect("a ciphertext");
+    let key = seed().derive_xwing_key();
+    assert_eq!(hex(key.decapsulate(&ct).expose()), SHARED);
+    let encapsulation = x_wing::EncapsulationKey::try_from(key.public_key().as_slice())
+        .expect("an encapsulation key");
+    let randomness = x_wing::kem::common::array::ArrayN::<u8, 64>::from([0x42; 64]);
+    let (again, shared) = encapsulation.encapsulate_deterministic(&randomness);
+    let again: [u8; x_wing::CIPHERTEXT_SIZE] = again.into();
+    assert_eq!(again, ct);
+    assert_eq!(hex(&shared), SHARED);
+
+    let message = KnownMessage(b"ambre-mldsa-known-answer");
+    let signature = ambre_core::FixedBytes::<ambre_core::MlDsaSignature>::from_slice(&unhex(
+        include_str!("../../tests/fixtures/post_quantum/mldsa_signature.hex"),
+    ))
+    .expect("a signature");
+    let signer = seed().derive_mldsa_key();
+    assert_eq!(
+        super::verify_ml_dsa(&signer.public_key(), &message, &signature),
+        Ok(())
+    );
+    assert_eq!(signer.sign(&message).expect("a signature"), signature);
+}
