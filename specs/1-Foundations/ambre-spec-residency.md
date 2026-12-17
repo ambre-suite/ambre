@@ -33,6 +33,7 @@ prefix is `RESID`, and it belongs to this document alone.
 | `RESID-036` | `INV` | A row key of the local store MUST NOT name a user, a document, a channel or a contact. | this spec section 3; `RESID-035`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W416` | type-level -- every method of `PersistenceStore` takes a tag, never an identifier; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- browser tier: a copy, a delta, a session, an inviter, a log, the settings, a pin and a draft land, and no key names an identifier; `ambre_logic::store_rows::tests::a_record_names_its_document_in_its_plaintext` -- each record reads its document back from its plaintext; `::a_write_waits_behind_one_whose_tag_is_on_its_way` -- a write keeps its turn while its tag is asked | none | verified |
 | `RESID-037` | `INV` | The rows of a user MUST sit in a database of that user alone, named by the tag of the user. | this spec section 3; `RESID-035`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W417` | `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- browser tier: two user tags open two databases, and a copy, an inviter and a ledger row of the first are missing from the second | none | verified |
 | `RESID-038` | `INV` | A pin MUST be sealed, keyed by the tag of its contact, with a seal bound to its kind and its tag. | this spec section 3; `ambre-spec-key-verification.md`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W415` | `ambre_sync::local_store::tests::a_record_opens_at_its_kind_and_its_tag_alone` -- a pin served under another tag or as another record does not open; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- browser tier: the pin lands under `pin:` and the tag of its contact, and its value holds no key in the clear | none | verified |
+| `RESID-044` | `INV` | A session row MUST be sealed at the tag of its document, under a key that holds the tags of its document and of its session alone. | this spec section 3; `RESID-025`; `AUTHOR-028` | `ambre_logic::store_rows::tests::a_session_row_reads_back_as_its_peer_and_its_nonce` -- the PeerID and the nonce ride inside; `ambre_sync::local_store::tests::a_record_opens_at_its_kind_and_its_tag_alone` -- a row served as a session does not open as a pin; `ambre_logic::persistence::store::wasm_tests::sessions_are_kept_until_forgotten` -- wasm tier: the rows keyed by two tags, read back sealed, forgotten one by one | none | verified |
 
 ### 1.2 Evict a document
 
@@ -98,13 +99,14 @@ A browser profile may serve several accounts in turn.
 | `RESID-040` | `FRAME` | A sign-in of a second account MUST NOT read or delete a row of the first account. | this spec section 3; `RESID-019`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W417` | `ambre_app::local_store::tests::a_second_account_that_opens_a_shared_document_leaves_the_firsts_copy` -- browser tier: the second account reads back no copy of a document the first holds, and every row of the first stays as it was; `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- a delete in the second database leaves the first | none | verified |
 | `RESID-041` | `POST` | A sign-in MUST resume the copies its user left on the device at an earlier sign-out. | this spec section 3; `CHROME-529` | `ambre_app::local_store::tests::the_home_counts_only_the_copies_of_the_account_signed_in` -- browser tier: two accounts in turn, and each later page of an account counts that account's copy alone | none | verified |
 | `RESID-042` | `FRAME` | A page whose session names no user MUST NOT open the local store. | this spec section 3; `RESID-037` | structural -- `PersistLink::open` holds no store, and only `PersistLink::signed_in` starts the open of a user's database | none | verified |
+| `RESID-045` | `FAIL` | Given a second account that signs in on a page whose store is open for another, the page MUST write nothing to any database until it loads again. | this spec section 3; `RESID-040` | structural -- `PersistLink::signed_in` drops the store of the page and closes it for good at a second user, so every write waiting for it goes | none | verified |
 | `RESID-043` | `POST` | A sign-out MUST remove from the device store each key that names an account or a contact. | this spec section 3; `RESID-036` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- an embed choice keyed by an account and a host, and the volumes of a call keyed by member, are gone after the sign-out | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 43 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 45 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -234,15 +236,16 @@ into its plaintext. Such are the ledger row, the inviter (`SYNC-238`), the log (
 the settings document. The Main thread keeps each tag for the page, and a write waits for its tag
 behind every write before it.
 
-A session row keeps a PeerID and a nonce in the clear, and names no user, document or contact.
+A session row keeps a PeerID and a nonce. A PeerID is a lasting pseudonym, so the row is sealed
+under the tag of its document. Its key holds that tag and the tag of the session (`RESID-044`).
 
 **Pins.** The keys pinned for a contact sit under the tag of that contact, sealed (`RESID-038`).
 The seal binds the kind of the record and its tag. A pin served under another contact, or as an
 inviter, does not open. A row planted in the profile opens as nothing (audit `W415`).
 
 **Sign-out, and a second account.** A sign-out closes the user's database and keeps it, so the
-next sign-in of that user resumes its copies, pins and records (`RESID-041`). Only the drafts
-leave, as the composer rules (`ambre-spec-murmure-composer.md`, `MURMURE-216`). A second account
+next sign-in of that user resumes its copies, pins, records and drafts (`RESID-041`,
+`MURMURE-216`). A sign-out deletes no row. A second account
 opens its own database, so it reads, replaces and deletes none of the first's rows (`RESID-040`,
 audit `W417`). The next person on the profile reads no account, document or contact in a name or
 a key (audit `W416`). That person still reads how many databases the profile holds, their sizes

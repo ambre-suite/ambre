@@ -98,6 +98,13 @@ fn fake_tag(label: &RowLabel) -> FixedBytes<RowTag> {
             }
             (0x3C, folded)
         }
+        RowLabel::Session(id, peer) => {
+            let mut folded = *id.as_bytes();
+            for (at, byte) in peer.get().to_le_bytes().into_iter().enumerate() {
+                folded[at] ^= byte;
+            }
+            (0xC3, folded)
+        }
     };
     FixedBytes::from_array(bytes.map(|byte| byte ^ mask))
 }
@@ -533,10 +540,11 @@ async fn a_second_account_that_opens_a_shared_document_leaves_the_firsts_copy() 
     );
 }
 
-/// `RESID-036` and `RESID-038`: a page writes a copy, a session, an
-/// inviter, a log, the settings document, a pin and a draft. No key of the
-/// user's database names the document, the user or the contact, and each
-/// record is sealed. The pin sits under the tag of its contact.
+/// `RESID-036`, `RESID-038` and `CHROME-052`: a page writes a copy, a
+/// session, an inviter, a log, the settings document, a pin and a draft. No
+/// key of the user's database names the document, the user or the contact,
+/// and each record is sealed. The pin sits under the tag of its contact, and
+/// answers once its row committed.
 #[wasm_bindgen_test]
 async fn no_row_key_names_a_document_a_user_or_a_contact() {
     let user_tag = FixedBytes::<RowTag>::from_array([0xF1; 16]);
@@ -590,7 +598,7 @@ async fn no_row_key_names_a_document_a_user_or_a_contact() {
         exchange: FixedBytes::from_array([0x5A; 32]),
         signing: FixedBytes::from_array([0xDA; 32]),
     };
-    local.save_pin(contact, &keys);
+    local.save_pin(contact, &keys).await;
     let shelf = ambre_murmure::ui::drafts::DraftShelf::default();
     let keeper = crate::host::DraftKeeper::new(shelf.clone(), vault);
     keeper.store_opened(store);

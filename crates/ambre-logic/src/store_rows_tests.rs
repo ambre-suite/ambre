@@ -113,3 +113,15 @@ fn a_locked_answer_asks_again_on_the_next_turn() {
     assert!(queue.ready(&book).is_empty());
     assert_eq!(queue.to_ask(&book), vec![RowLabel::Document(doc)]);
 }
+
+/// `RESID-044`: a session row reads back as its PeerID and its nonce, and
+/// a row of any other length reads as none.
+#[test]
+fn a_session_row_reads_back_as_its_peer_and_its_nonce() {
+    let peer = ambre_core::PeerId::new(0x0123_4567_89ab_cdef);
+    let nonce = FixedBytes::<ambre_core::SessionNonce>::from_array([7; 16]);
+    let row = session_row(peer, &nonce);
+    assert_eq!(read_session_row(&row), Some((peer, nonce)));
+    let short = Confidential::<Plaintext>::new(vec![1; 23]);
+    assert_eq!(read_session_row(&short), None);
+}

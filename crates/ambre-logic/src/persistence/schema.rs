@@ -1,7 +1,7 @@
 //! The shape of the local store: its version, its object stores, and
 //! the decoding of a row it holds.
 
-use ambre_core::{FixedBytes, OpenRange, SessionNonce, Version, VersionKind};
+use ambre_core::{OpenRange, Version, VersionKind};
 
 #[cfg(doc)]
 use super::store::IdbKey;
@@ -35,9 +35,9 @@ pub(super) enum IdbStore {
     /// the order it is fed, so the suffix only has to be unique.
     Deltas,
     /// This user's earlier sessions on each document, keyed by the
-    /// document's tag and the PeerID. The value is the PeerID's eight
-    /// little-endian bytes and then the nonce, so what a session left
-    /// unsent travels at the next open (`AUTHOR-028`).
+    /// document's tag and the session's. The value is sealed, and holds the
+    /// PeerID and the nonce, so what a session left unsent travels at the
+    /// next open (`AUTHOR-028`, `RESID-044`).
     Sessions,
     /// The sealed records that are no copy, each keyed by
     /// [`IdbKey::record`]. A pin holds the keys of a contact (`RESID-038`).
@@ -78,15 +78,4 @@ impl IdbStore {
             Self::Drafts => "drafts",
         }
     }
-}
-
-/// Parse one `sessions` row: the PeerID's eight little-endian bytes, then
-/// the bytes of the nonce. `None` for any other length.
-pub(super) fn session_of(row: &[u8]) -> Option<(ambre_core::PeerId, FixedBytes<SessionNonce>)> {
-    let (peer, rest) = row.split_first_chunk::<{ size_of::<u64>() }>()?;
-    let (nonce, rest) = FixedBytes::<SessionNonce>::split_from(rest)?;
-    if !rest.is_empty() {
-        return None;
-    }
-    Some((ambre_core::PeerId::new(u64::from_le_bytes(*peer)), nonce))
 }

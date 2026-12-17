@@ -268,6 +268,9 @@ pub enum RecordRow {
     Pin,
     /// The settings document of the user (`SETTINGS-031`).
     Settings,
+    /// One earlier session of this user on one document: its PeerID and
+    /// its nonce (`AUTHOR-028`, `RESID-044`).
+    Session,
 }
 
 /// What a tag of the local store names (`RESID-035`). The store keys each
@@ -283,6 +286,9 @@ pub enum RowLabel {
     /// The draft the composer keeps under this key, which names a channel
     /// and a thread.
     Draft(DraftKey),
+    /// One session of this user on this document, under this PeerID. A
+    /// PeerID is a lasting pseudonym, so no row key holds it (`RESID-044`).
+    Session(Id<Document>, ambre_core::PeerId),
 }
 
 /// Which row of a document's copy a sealed row is.

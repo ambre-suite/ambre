@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::{IdbDatabase, IdbOpenDbRequest, IdbTransactionMode};
 
 use ambre_bus::{DraftKey, RecordRow};
-use ambre_core::{FixedBytes, Payload, RowTag, SealedRowBytes, SessionNonce, Version};
+use ambre_core::{FixedBytes, Payload, RowTag, SealedRowBytes, Version};
 use futures_channel::oneshot;
 
 use super::*;
@@ -48,6 +48,9 @@ impl IdbKey {
             RecordRow::KeptLog => "log:",
             RecordRow::Pin => "pin:",
             RecordRow::Settings => "settings:",
+            // A session row is keyed by its document, then its own tag, as
+            // [`IdbKey::session`] writes it: no record of this kind is kept.
+            RecordRow::Session => "session:",
         }
     }
 
@@ -89,8 +92,12 @@ impl IdbKey {
     }
 
     /// The row of one session of `peer` on the document tagged `document`.
-    fn session(document: &FixedBytes<RowTag>, peer: ambre_core::PeerId) -> Self {
-        Self(format!("{}:{peer}", Self::tagged(document)))
+    fn session(document: &FixedBytes<RowTag>, session: &FixedBytes<RowTag>) -> Self {
+        Self(format!(
+            "{}:{}",
+            Self::tagged(document),
+            Self::tagged(session)
+        ))
     }
 
     /// The key, for the call into IndexedDB.
@@ -307,6 +314,57 @@ impl PersistenceStore {
         {
             tracing::warn!("Persistence: {row:?} write failed: {e:?}");
         }
+    }
+
+    /// As [`put_record`](Self::put_record), answering once the transaction
+    /// committed or failed. A pin lands before the invite it vouches for
+    /// leaves (`CHROME-052`).
+    pub fn put_record_committed(
+        &self,
+        row: RecordRow,
+        tag: &FixedBytes<RowTag>,
+        sealed: &Payload<SealedRowBytes>,
+        keep: Keep,
+    ) -> oneshot::Receiver<Commit> {
+        let (tx, rx) = answer();
+        let key = IdbKey::record(row, tag);
+        let name = record_store(row).name();
+        let bytes = Uint8Array::from(sealed.as_bytes());
+        let txn = self
+            .db
+            .transaction_with_str_and_mode(name, IdbTransactionMode::Readwrite)
+            .ok();
+        let written = txn.as_ref().and_then(|txn| {
+            txn.object_store(name)
+                .and_then(|store| match keep {
+                    Keep::First => store.add_with_key(bytes.as_ref(), &key.to_js()),
+                    Keep::Latest => store.put_with_key(bytes.as_ref(), &key.to_js()),
+                })
+                .ok()
+        });
+        let (Some(txn), Some(_)) = (txn, written) else {
+            tracing::warn!("Persistence: {row:?} write failed");
+            tx.send(Commit::Lost);
+            return rx;
+        };
+        let tx_done = tx.clone();
+        let on_complete = Closure::<dyn FnMut(web_sys::Event)>::new(move |_e: web_sys::Event| {
+            tx_done.send(Commit::Landed);
+        });
+        txn.set_oncomplete(Some(on_complete.as_ref().unchecked_ref()));
+        on_complete.forget();
+        let tx_err = tx.clone();
+        let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_e: web_sys::Event| {
+            tx_err.send(Commit::Lost);
+        });
+        txn.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+        on_error.forget();
+        let on_abort = Closure::<dyn FnMut(web_sys::Event)>::new(move |_e: web_sys::Event| {
+            tx.send(Commit::Lost);
+        });
+        txn.set_onabort(Some(on_abort.as_ref().unchecked_ref()));
+        on_abort.forget();
+        rx
     }
 
     /// Delete the record `row` under `tag` (fire-and-forget).
@@ -581,27 +639,23 @@ impl PersistenceStore {
     pub fn save_session(
         &self,
         document: &FixedBytes<RowTag>,
-        peer: ambre_core::PeerId,
-        nonce: FixedBytes<SessionNonce>,
+        session: &FixedBytes<RowTag>,
+        sealed: &Payload<SealedRowBytes>,
     ) {
-        let key = IdbKey::session(document, peer);
+        let key = IdbKey::session(document, session);
         let Some(store) = self.sessions_store(&key) else {
             return;
         };
-        let mut value = [0u8; 24];
-        let (head, tail) = value.split_at_mut(8);
-        head.copy_from_slice(&peer.get().to_le_bytes());
-        tail.copy_from_slice(nonce.as_slice());
         if let Err(e) =
-            store.put_with_key(Uint8Array::from(value.as_slice()).as_ref(), &key.to_js())
+            store.put_with_key(Uint8Array::from(sealed.as_bytes()).as_ref(), &key.to_js())
         {
             tracing::warn!("Persistence: session put failed for {key}: {e:?}");
         }
     }
 
     /// Drop one session the relay already holds whole (fire-and-forget).
-    pub fn forget_session(&self, document: &FixedBytes<RowTag>, peer: ambre_core::PeerId) {
-        let key = IdbKey::session(document, peer);
+    pub fn forget_session(&self, document: &FixedBytes<RowTag>, session: &FixedBytes<RowTag>) {
+        let key = IdbKey::session(document, session);
         let Some(store) = self.sessions_store(&key) else {
             return;
         };
@@ -628,12 +682,12 @@ impl PersistenceStore {
 
     /// Load every recorded session of this user on a document.
     ///
-    /// Resolves to an empty list when there is none or the read failed. A row
-    /// of the wrong length is skipped.
+    /// Resolves to an empty list when there is none or the read failed. Each
+    /// row comes back sealed, as it was written (`RESID-044`).
     pub fn load_sessions(
         &self,
         document: &FixedBytes<RowTag>,
-    ) -> oneshot::Receiver<Vec<(ambre_core::PeerId, FixedBytes<SessionNonce>)>> {
+    ) -> oneshot::Receiver<Vec<Payload<SealedRowBytes>>> {
         let (tx, rx) = answer();
         let request = self
             .db
@@ -655,7 +709,7 @@ impl PersistenceStore {
                     .map(|rows| {
                         rows.iter()
                             .filter_map(|row| row.dyn_into::<Uint8Array>().ok())
-                            .filter_map(|a| session_of(&a.to_vec()))
+                            .map(|a| Payload::<SealedRowBytes>::new(a.to_vec()))
                             .collect()
                     })
                     .unwrap_or_default();
@@ -740,15 +794,6 @@ impl PersistenceStore {
             && let Err(e) = store.delete(&range)
         {
             tracing::warn!("Persistence: drafts delete failed: {e:?}");
-        }
-    }
-
-    /// Delete every draft on the device (fire-and-forget).
-    pub fn clear_drafts(&self) {
-        if let Some(store) = self.drafts_store()
-            && let Err(e) = store.clear()
-        {
-            tracing::warn!("Persistence: drafts clear failed: {e:?}");
         }
     }
 
@@ -883,6 +928,7 @@ const fn record_store(row: RecordRow) -> IdbStore {
         RecordRow::Inviter | RecordRow::KeptLog | RecordRow::Pin | RecordRow::Settings => {
             IdbStore::TrustedKeys
         }
+        RecordRow::Session => IdbStore::Sessions,
     }
 }
 

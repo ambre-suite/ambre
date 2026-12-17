@@ -314,11 +314,6 @@ impl DraftKeeper {
                         !within(key)
                     });
                 }
-                DraftWrite::DeleteAll => {
-                    sealing.borrow_mut().latest.clear();
-                    slots.borrow_mut().clear();
-                    sink.clear_drafts();
-                }
             }));
         self.0.borrow_mut().store = Some(store);
         self.load();

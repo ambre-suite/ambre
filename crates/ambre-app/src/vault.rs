@@ -161,6 +161,19 @@ impl Vault {
         settle(move |done| vault.open(rows, done)).await.flatten()
     }
 
+    /// [`Vault::seal`], as a future the Main thread awaits: `None` when the
+    /// store is locked.
+    pub(crate) async fn sealed(
+        &self,
+        place: RowPlace,
+        plaintext: Confidential<Plaintext>,
+    ) -> Option<Payload<SealedRowBytes>> {
+        let vault = self.clone();
+        settle(move |done| vault.seal(place, plaintext, done))
+            .await
+            .flatten()
+    }
+
     /// [`Vault::tags_of`], as a future the Main thread awaits.
     pub(crate) async fn tagged(&self, labels: Vec<RowLabel>) -> Option<Vec<FixedBytes<RowTag>>> {
         let vault = self.clone();

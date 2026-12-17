@@ -114,6 +114,31 @@ pub fn read_pin_row(row: &Confidential<Plaintext>) -> Option<RecipientKeys> {
     })
 }
 
+/// The plaintext of a session row: the PeerID on eight little-endian bytes,
+/// then the nonce. The row sits under the tag of its document, and the seal
+/// binds it (`RESID-044`).
+#[must_use]
+pub fn session_row(
+    peer: ambre_core::PeerId,
+    nonce: &FixedBytes<ambre_core::SessionNonce>,
+) -> Confidential<Plaintext> {
+    Confidential::<Plaintext>::new([peer.get().to_le_bytes().as_slice(), nonce.as_slice()].concat())
+}
+
+/// The PeerID and the nonce a session row holds. `None` for any other
+/// length.
+#[must_use]
+pub fn read_session_row(
+    row: &Confidential<Plaintext>,
+) -> Option<(ambre_core::PeerId, FixedBytes<ambre_core::SessionNonce>)> {
+    row.with_plaintext(|bytes| {
+        let (peer, rest) = bytes.split_first_chunk::<{ size_of::<u64>() }>()?;
+        let (nonce, rest) = FixedBytes::<ambre_core::SessionNonce>::split_from(rest)?;
+        rest.is_empty()
+            .then(|| (ambre_core::PeerId::new(u64::from_le_bytes(*peer)), nonce))
+    })
+}
+
 /// The plaintext of a draft row: the length of the shelf's key on four
 /// little-endian bytes, the key, then the draft. The row key is the tag of
 /// the shelf's key, so a boot reads the key back from here.

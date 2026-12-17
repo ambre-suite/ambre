@@ -313,7 +313,7 @@ async fn read_kept(
                 settings = plain.and_then(store_rows::read_settings_row);
                 settings
             }
-            RecordRow::Ledger | RecordRow::Pin => None,
+            RecordRow::Ledger | RecordRow::Pin | RecordRow::Session => None,
         };
         match document_id {
             Some(id) if row != RecordRow::Settings => {

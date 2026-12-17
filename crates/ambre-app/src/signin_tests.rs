@@ -173,8 +173,16 @@ fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
     let mut reloaded = false;
     leave_session(|| reloaded = true);
     assert!(reloaded, "the page boots afresh");
-    assert_eq!(local.get_item(choice).unwrap(), None, "the embed choice goes");
-    assert_eq!(local.get_item(volumes.as_str()).unwrap(), None, "the volumes go");
+    assert_eq!(
+        local.get_item(choice).unwrap(),
+        None,
+        "the embed choice goes"
+    );
+    assert_eq!(
+        local.get_item(volumes.as_str()).unwrap(),
+        None,
+        "the volumes go"
+    );
     #[cfg(feature = "dev-login")]
     assert_eq!(crate::dev_login::stored_user(), None);
     assert!(take_pending_state().is_none());

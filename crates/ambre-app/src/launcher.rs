@@ -734,19 +734,26 @@ pub fn main() {
         // owned (this relay). Writing the pin before dispatch is normative.
         if let Some(p) = tofu_confirm.get_untracked() {
             tofu_confirm.set(None);
-            tofu::confirm(
-                &p,
-                invite_role.get_untracked(),
-                Instant::<Authored>::new(js_sys::Date::now() as u64),
-                |user, keys| {
-                    if let Some(local) = persist_store_frame.borrow().as_ref() {
-                        local.save_pin(user, keys);
-                    }
-                },
-                |cmd| {
-                    relay_tx.send(cmd);
-                },
-            );
+            let role = invite_role.get_untracked();
+            let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
+            let local = persist_store_frame.borrow().clone();
+            let relay_tx = relay_tx.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                tofu::confirm(
+                    &p,
+                    role,
+                    now,
+                    async |user, keys| {
+                        if let Some(local) = local {
+                            local.save_pin(user, keys).await;
+                        }
+                    },
+                    |cmd| {
+                        relay_tx.send(cmd);
+                    },
+                )
+                .await;
+            });
         }
 
         // Relay Logic -> Sync: drain commands and postMessage them to the Sync

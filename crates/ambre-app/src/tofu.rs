@@ -133,16 +133,18 @@ pub(crate) fn classify(
 
 /// Pin the confirmed key, then dispatch the request that carries it
 /// (`CHROME-052`). The pin is filed under the recipient's identity alone.
-/// `now` dates the request.
+/// The request waits until the pin is durable, so no crash between the two
+/// sends a request whose pin the device forgot (`CHROME-052`). `now` dates
+/// the request.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn confirm(
+pub(crate) async fn confirm(
     prompt: &TofuPrompt,
     role: Role,
     now: Instant<Authored>,
-    pin: impl FnOnce(Id<User>, &RecipientKeys),
+    pin: impl AsyncFnOnce(Id<User>, &RecipientKeys),
     dispatch: impl FnOnce(LogicCommand),
 ) {
-    pin(prompt.user_id, &prompt.keys);
+    pin(prompt.user_id, &prompt.keys).await;
     dispatch(request(prompt, role, now));
 }
 

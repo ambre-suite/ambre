@@ -1,6 +1,5 @@
 use super::store::{IdbKey, SHARED_DB, drop_database, request_database};
 use super::*;
-use ambre_core::PeerId;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
@@ -402,11 +401,6 @@ async fn drafts_outlive_an_eviction() {
     assert_eq!(every().await.unwrap(), [(mine.clone(), row(b"one again"))]);
     store.delete_draft(&mine);
     assert!(every().await.unwrap().is_empty());
-
-    store.save_draft(&mine, &row(b"one"));
-    store.save_draft(&theirs, &row(b"two"));
-    store.clear_drafts();
-    assert!(every().await.unwrap().is_empty());
 }
 
 /// `RESID-008`: the ledger rows come back at boot, each with the tag of its
@@ -428,38 +422,29 @@ async fn ledger_rows_come_back_until_the_copy_leaves() {
     );
 }
 
-/// `AUTHOR-028`: a session saved is read back with its nonce, per
-/// document, until it is forgotten or the document is deleted.
+/// `AUTHOR-028`, `RESID-044`: a session row is kept sealed under the tags of
+/// its document and of its session. It reads back per document until it is
+/// forgotten or the document is deleted. Its key holds no PeerID.
 #[wasm_bindgen_test]
 async fn sessions_are_kept_until_forgotten() {
     let store = fresh("ambre-test-sessions").await;
     let (doc, other) = (tag(7), tag(8));
-    let (one, two) = (
-        FixedBytes::<SessionNonce>::from_array([1; 16]),
-        FixedBytes::<SessionNonce>::from_array([2; 16]),
-    );
-
-    store.save_session(&doc, PeerId::new(11), one);
-    store.save_session(&doc, PeerId::new(22), two);
-    store.save_session(&other, PeerId::new(33), one);
+    let (eleven, twenty_two, thirty_three) = (tag(11), tag(22), tag(33));
+    store.save_session(&doc, &eleven, &row(b"one"));
+    store.save_session(&doc, &twenty_two, &row(b"two"));
+    store.save_session(&other, &thirty_three, &row(b"one"));
     let mut sessions = store.load_sessions(&doc).await.unwrap();
-    sessions.sort_by_key(|(peer, _)| *peer);
-    assert_eq!(
-        sessions,
-        vec![(PeerId::new(11), one), (PeerId::new(22), two)]
-    );
+    sessions.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
+    assert_eq!(sessions, vec![row(b"one"), row(b"two")]);
 
-    store.forget_session(&doc, PeerId::new(11));
-    assert_eq!(
-        store.load_sessions(&doc).await.unwrap(),
-        vec![(PeerId::new(22), two)]
-    );
+    store.forget_session(&doc, &eleven);
+    assert_eq!(store.load_sessions(&doc).await.unwrap(), vec![row(b"two")]);
 
     store.delete_snapshot(&doc);
     assert!(store.load_sessions(&doc).await.unwrap().is_empty());
     assert_eq!(
         store.load_sessions(&other).await.unwrap(),
-        vec![(PeerId::new(33), one)]
+        vec![row(b"one")]
     );
 }
 
@@ -476,10 +461,9 @@ async fn an_upgrade_adds_deltas_and_sessions() {
     assert_eq!(store.load_snapshot(&doc).await.unwrap(), Some(row(&[1, 2])));
     assert_eq!(store.save_delta(&doc, &row(&[4])).await, Ok(Stored::Done));
     assert_eq!(store.load_deltas(&doc).await.unwrap(), vec![row(&[4])]);
-    let nonce = FixedBytes::<SessionNonce>::from_array([3; 16]);
-    store.save_session(&doc, PeerId::new(5), nonce);
+    store.save_session(&doc, &tag(5), &row(b"session"));
     assert_eq!(
         store.load_sessions(&doc).await.unwrap(),
-        vec![(PeerId::new(5), nonce)]
+        vec![row(b"session")]
     );
 }

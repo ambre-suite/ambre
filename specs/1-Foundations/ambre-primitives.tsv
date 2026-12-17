@@ -1439,7 +1439,6 @@ ambre-logic | src/doc_state.rs | crate::doc_state | peer_unclaimed() | ret | boo
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
 ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
 ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call

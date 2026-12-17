@@ -25,6 +25,6 @@ mod schema;
 mod store;
 
 use answer::answer;
-use schema::{DB_VERSION, IdbShape, IdbStore, session_of};
+use schema::{DB_VERSION, IdbShape, IdbStore};
 
 pub use store::{Commit, Keep, PersistenceStore, Stored};

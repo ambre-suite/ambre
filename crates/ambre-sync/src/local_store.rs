@@ -34,6 +34,7 @@ fn place_bytes(place: &RowPlace) -> ambre_core::Aad {
                 RecordRow::KeptLog => b"record-v1:log:",
                 RecordRow::Pin => b"record-v1:pin:",
                 RecordRow::Settings => b"record-v1:settings:",
+                RecordRow::Session => b"record-v1:session:",
             };
             [kind, tag.as_slice()].concat()
         }
@@ -48,6 +49,12 @@ fn label_bytes(label: &RowLabel) -> Vec<u8> {
         RowLabel::Document(id) => [b"doc:".as_slice(), id.as_bytes()].concat(),
         RowLabel::Contact(id) => [b"contact:".as_slice(), id.as_bytes()].concat(),
         RowLabel::Draft(key) => [b"draft:".as_slice(), key.as_str().as_bytes()].concat(),
+        RowLabel::Session(id, peer) => [
+            b"session:".as_slice(),
+            id.as_bytes(),
+            &peer.get().to_le_bytes(),
+        ]
+        .concat(),
     }
 }
 
@@ -306,9 +313,9 @@ mod tests {
         );
     }
 
-    /// `RESID-038`: a record opens at the kind and the tag it was sealed
-    /// at alone. A pin served under another contact's tag, or as an
-    /// inviter, does not open.
+    /// `RESID-038`, `RESID-044`: a record opens at the kind and the tag it
+    /// was sealed at alone. A pin served under another contact's tag, as an
+    /// inviter or as a session, does not open.
     #[test]
     fn a_record_opens_at_its_kind_and_its_tag_alone() {
         let (mine, theirs) = (
@@ -334,6 +341,7 @@ mod tests {
             at(RecordRow::Pin, theirs),
             at(RecordRow::Inviter, mine),
             at(RecordRow::Ledger, mine),
+            at(RecordRow::Session, mine),
             at(RecordRow::Pin, mine),
         ];
         let RestEvent::LocalRowsOpened { rows } = open(&mut state, &rx, rows) else {
@@ -345,7 +353,13 @@ mod tests {
             .collect();
         assert_eq!(
             opened,
-            [None, None, None, Some(b"the keys of a contact".to_vec())]
+            [
+                None,
+                None,
+                None,
+                None,
+                Some(b"the keys of a contact".to_vec())
+            ]
         );
     }
 
