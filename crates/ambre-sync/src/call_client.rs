@@ -99,6 +99,10 @@ impl CountKind for HeldWraps {
 /// per held key, and holds two keys at most, so a few calls of joins fit.
 const HELD_WRAPS: Count<HeldWraps> = Count::new(64);
 
+/// The most frames the client holds for one sender: its encapsulation and its wraps. So no
+/// sender fills the room the others' frames wait in (audit `W725`).
+const HELD_PER_SENDER: Count<HeldWraps> = Count::new(4);
+
 /// Where the session stands in the call.
 enum Phase {
     /// The join is sent, and the admission has not come back.
@@ -246,9 +250,13 @@ impl CallClient {
                         }
                     }
                     // The join of `from` comes on the same topic before its frames. A relay
-                    // of several processes may still reorder them, so the frame waits.
+                    // of several processes may still reorder them, so the frame waits. A frame
+                    // that never opens is dropped instead (`CALL-173`).
                     Err(Refusal::UnknownSender)
-                        if Count::<HeldWraps>::of(held.len()) < HELD_WRAPS =>
+                        if Count::<HeldWraps>::of(held.len()) < HELD_WRAPS
+                            && Count::<HeldWraps>::of(
+                                held.iter().filter(|(sender, _)| *sender == from).count(),
+                            ) < HELD_PER_SENDER =>
                     {
                         held.push((from, wrap));
                     }

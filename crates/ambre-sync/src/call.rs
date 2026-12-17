@@ -63,8 +63,12 @@ pub(crate) enum Refusal {
     /// The join arrives after this participant's own, but is older than it past the clock
     /// skew. A relay replays a join of an earlier session (`CALL-124`).
     Stale,
-    /// The wrap comes from no participant this client admitted, or does not open.
+    /// The frame comes from no participant this client admitted, or from one whose pair
+    /// key has not formed yet. It may open later, so the client holds it.
     UnknownSender,
+    /// The frame does not parse, or the wrap does not open under the pair key. It never
+    /// opens, so the client drops it at once (audit `W725`).
+    Unopened,
     /// The sender index or the generation is past the width of a key identifier.
     Exhausted,
     /// The wrap carries a key its sender drew before a removal, and the switch delay of that
@@ -409,7 +413,7 @@ impl CallKeys {
         if let Some(encapsulation) = Encapsulation::from_bytes(bytes) {
             return self.paired(from, &encapsulation);
         }
-        let wrapped = WrappedSenderKey::from_bytes(bytes).map_err(|_| Refusal::UnknownSender)?;
+        let wrapped = WrappedSenderKey::from_bytes(bytes).map_err(|_| Refusal::Unopened)?;
         let handoffs = self.open(from, &wrapped, now)?;
         Ok(Moves {
             wraps: Vec::new(),
@@ -476,8 +480,7 @@ impl CallKeys {
             sender: from,
             recipient: self.own,
         };
-        let opened =
-            unwrap_sender_key(pair, binding, wrapped).map_err(|_| Refusal::UnknownSender)?;
+        let opened = unwrap_sender_key(pair, binding, wrapped).map_err(|_| Refusal::Unopened)?;
         let epoch = opened.generation.epoch_start();
         let drawn = Drawn {
             departures: opened.departures,

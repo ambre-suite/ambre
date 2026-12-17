@@ -718,6 +718,44 @@ fn the_client_holds_a_bounded_number_of_wraps_ahead_of_their_joins() {
     }
 }
 
+/// `CALL-173`: a seated participant sends frames that never open, malformed or under no pair
+/// key, past the bound of held frames. A later joiner's frames still wait for its join, and its
+/// key opens (audit `W725`).
+#[test]
+fn frames_that_never_open_take_no_room_from_a_later_joiner() {
+    let mut world = World::new(3);
+    let alice = world.join(0);
+    let carol = world.join(2);
+    let seat = |world: &World, session: usize| {
+        world
+            .sessions
+            .get(session)
+            .and_then(|s| s.seat)
+            .expect("a seat")
+    };
+    let (to, from) = (seat(&world, alice), seat(&world, carol));
+    let mut forged = vec![2];
+    forged.extend([7; 24 + 8 + 32 + (1 + 8 * 16) + 8 + 16]);
+    for junk in [vec![1, 2, 3], forged] {
+        for _ in 0..HELD_WRAPS.get() {
+            let wrap = CallServerMsg::Wrap {
+                from,
+                to,
+                wrap: Payload::new(junk.clone()),
+            };
+            world.deliver(alice, wrap);
+        }
+    }
+    world.defer_joins = true;
+    let bob = world.join(1);
+    world.release();
+    let from_bob = world.worker(bob).seal();
+    assert!(
+        world.worker(alice).opens(&from_bob),
+        "the frames of carol crowded out the key of bob"
+    );
+}
+
 /// A leave drops the wraps its sender left waiting, and keeps those of every other sender.
 #[test]
 fn a_leave_keeps_the_wraps_other_senders_left_waiting() {
