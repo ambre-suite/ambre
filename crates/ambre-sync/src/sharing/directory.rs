@@ -13,11 +13,10 @@ use super::*;
 // selection, the `nonce || ciphertext` wire format, and best-effort rotation.
 // ============================================================================
 
-/// Wraps `doc_key` for the holder of `peer_pub` via X25519 ECDH and returns the
-/// `version || nonce || ciphertext` blob the server stores as `doc_key_enc`.
-/// Only that peer (using its own secret against our public key) can unwrap it.
-/// The anchor of the membership log is sealed beside the key (`SYNC-104`), so
-/// the recipient learns where the log starts from the member who wrapped.
+/// A copy of version 2 of `doc_key` for the test account of `peer_pub`. The
+/// test account of the exchange key `my_xk` wraps it, with the anchor sealed
+/// beside the key (`SYNC-104`). Both accounts take the signing key and the
+/// X-Wing key of [`test_signing`] and [`test_post_quantum`].
 ///
 /// `document` is the document whose rows carry the copy: the `meta` of a
 /// channel, or the document itself (`SRV-272`). The wrap binds it, so the
@@ -30,9 +29,15 @@ pub(crate) fn wrap_anchored_b64(
     doc_key: &DocumentKey,
     anchor: Option<FixedBytes<EntryDigest>>,
 ) -> Result<ambre_core::Encoded<ambre_core::WrappedDocKey>, ambre_crypto::CryptoError> {
-    // Fails if the peer public key is non-contributory (low-order): we refuse to
-    // wrap under a predictable KEK rather than hand out a forgeable share.
-    ambre_crypto::ecdh::wrap_anchored(my_xk, peer_pub, document, doc_key, anchor.as_ref())
+    let wrapper = test_signing(&own_exchange_key(my_xk));
+    let (_, xwing, _) = test_post_quantum(peer_pub);
+    ambre_crypto::kem_wrap::KemWrapper::new(wrapper).wrap(
+        &test_signing(peer_pub),
+        &xwing,
+        document,
+        doc_key,
+        anchor.as_ref(),
+    )
 }
 
 /// The keys this client opens its own copy of a document key with. A wrap
@@ -118,27 +123,15 @@ impl OwnKeys {
         &self.exchange
     }
 
-    /// Opens `wrapped`, a copy of `document`'s key for this client. A wrap of
-    /// version 2 binds the signing key of its wrapper, `wrapper_signing`; one
-    /// of version 1 meets `wrapper`, the exchange key of its wrapper.
+    /// Opens `wrapped`, a copy of `document`'s key for this client. The wrap
+    /// binds the signing key of its wrapper, `wrapper_signing`. A copy of any
+    /// version but 2 is refused (`SYNC-347`).
     pub(crate) fn open(
         &self,
         document: Id<Document>,
         wrapped: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
-        (wrapper, wrapper_signing): (
-            &FixedBytes<ambre_core::ExchangePublicKey>,
-            Option<&FixedBytes<ambre_core::PublicKey>>,
-        ),
+        wrapper_signing: Option<&FixedBytes<ambre_core::PublicKey>>,
     ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
-        let byte = wrapped.as_bytes().first().copied();
-        if byte != Some(ambre_crypto::WrapVersion::V2.byte()) {
-            return Ok(ambre_crypto::ecdh::unwrap_anchored(
-                &self.exchange,
-                wrapper,
-                document,
-                wrapped,
-            )?);
-        }
         let own = self.post_quantum.as_ref().ok_or(SyncError::Crypto(
             ambre_crypto::CryptoError::UnversionedWrap,
         ))?;
@@ -227,23 +220,22 @@ pub(crate) type ServedCopy<'a> = (
 /// Unwraps our own copy of the key among `rows`, and the log anchor sealed
 /// with it.
 ///
-/// Our row is the one carrying our exchange key. A copy of version 1 meets
-/// whoever wrapped, never our own key (`SYNC-034`). A row with no wrapper
-/// recorded falls back to the member's own key, for an older relay. A copy
-/// of version 2 opens with our X-Wing key, and binds the signing key of its
-/// wrapper (`SYNC-345`). The copy must be a wrap for `document`, the document
-/// whose rows these are (audit `P59`).
+/// Our row is the one carrying our exchange key. The copy opens with our
+/// X-Wing key, and binds the signing key of its wrapper (`SYNC-345`). A row
+/// with no wrapper recorded is a copy we wrapped ourselves. The copy must be
+/// a wrap of version 2 (`SYNC-347`) for `document`, the document whose rows
+/// these are (audit `P59`).
 pub(crate) fn unwrap_own<'a>(
     own: &OwnKeys,
     document: Id<Document>,
     rows: impl IntoIterator<Item = ServedCopy<'a>>,
 ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
     let ours = own_exchange_key(&own.exchange);
-    let (row, enc, wrapper, wrapper_signing) = rows
+    let (_, enc, _, wrapper_signing) = rows
         .into_iter()
         .find(|(row, _, _, _)| **row == ours)
         .ok_or(SyncError::OwnRowMissing)?;
-    own.open(document, enc, (wrapper.unwrap_or(row), wrapper_signing))
+    own.open(document, enc, wrapper_signing)
 }
 
 /// The X25519 public key of `secret`: this user's own exchange key.

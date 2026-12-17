@@ -179,12 +179,7 @@ mod tests {
         let stranger_pub = sharing::own_exchange_key(&stranger);
         let row = [(&stranger_pub, &doc_key_enc, Some(&registered), None)];
         assert!(
-            sharing::unwrap_own(
-                &crate::sharing::OwnKeys::classical(stranger.clone()),
-                document,
-                row
-            )
-            .is_err(),
+            sharing::unwrap_own(&crate::sharing::OwnKeys::test(&stranger), document, row).is_err(),
             "another seed opens nothing"
         );
     }

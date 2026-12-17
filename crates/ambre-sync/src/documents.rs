@@ -38,9 +38,6 @@ impl SyncState {
                                     let listed = ListedName {
                                         document_id,
                                         doc_key_enc: &e.doc_key_enc,
-                                        wrapper_exchange_pub_key: e
-                                            .wrapper_exchange_pub_key
-                                            .as_ref(),
                                         wrapper_signing_pub_key: e.wrapper_signing_pub_key.as_ref(),
                                         name_enc,
                                         kept: kept.keys.get(&document_id).copied(),
@@ -415,14 +412,12 @@ pub(crate) struct KeptNames {
 }
 
 /// One sealed name of a listing, with the wrapped key that opens it: a
-/// document of the launcher, or the meta of a channel. The wrapper's
-/// exchange key is `None` for a self-wrapped owner row.
+/// document of the launcher, or the meta of a channel.
 pub(crate) struct ListedName<'a> {
     pub(crate) document_id: Id<Document>,
     pub(crate) doc_key_enc: &'a ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    pub(crate) wrapper_exchange_pub_key:
-        Option<&'a ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-    /// The signing key of the wrapper, which a copy of version 2 binds.
+    /// The signing key of the wrapper, which the copy binds. `None` for a
+    /// self-wrapped owner row.
     pub(crate) wrapper_signing_pub_key: Option<&'a ambre_core::FixedBytes<ambre_core::PublicKey>>,
     pub(crate) name_enc: &'a ambre_core::Encoded<ambre_core::SealedName>,
     /// The key id the walked or kept log of the document accepted last,
@@ -469,31 +464,24 @@ impl ListedName<'_> {
     fn unwrap_key(&self, own: &crate::sharing::OwnKeys) -> Option<DocumentKey> {
         unwrap_listed_key(
             self.doc_key_enc,
-            (self.wrapper_exchange_pub_key, self.wrapper_signing_pub_key),
+            self.wrapper_signing_pub_key,
             own,
             self.document_id,
         )
     }
 }
 
-/// The key a listing wrapped for this user. A copy of version 1 meets the
-/// wrapper's exchange key, `None` for a self-wrapped owner row. A copy of
-/// version 2 binds the wrapper's signing key. The copy must be a wrap for
-/// `document`, the document the listing names it under (audit `P59`). `None`
-/// on any decode or crypto failure.
+/// The key a listing wrapped for this user. The copy binds the wrapper's
+/// signing key, `None` for a self-wrapped owner row. The copy must be a wrap
+/// of version 2 for `document`, the document the listing names it under
+/// (`SYNC-347`, audit `P59`). `None` on any decode or crypto failure.
 pub(crate) fn unwrap_listed_key(
     doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    (wrapper_exchange, wrapper_signing): (
-        Option<&ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-        Option<&ambre_core::FixedBytes<ambre_core::PublicKey>>,
-    ),
+    wrapper_signing: Option<&ambre_core::FixedBytes<ambre_core::PublicKey>>,
     own: &crate::sharing::OwnKeys,
     document: Id<Document>,
 ) -> Option<DocumentKey> {
-    // Self-wrapped owner row: the exchange peer is our own public key.
-    let own_pub = crate::sharing::own_exchange_key(own.exchange());
-    let peer = wrapper_exchange.unwrap_or(&own_pub);
-    own.open(document, doc_key_enc, (peer, wrapper_signing))
+    own.open(document, doc_key_enc, wrapper_signing)
         .ok()
         .map(|(key, _)| key)
 }
@@ -812,21 +800,20 @@ mod tests {
         let own = x25519_dalek::StaticSecret::from([1; 32]);
         let own_pub = crate::sharing::own_exchange_key(&own);
         let doc_key_enc =
-            ambre_crypto::ecdh::wrap_document_key(&own, &own_pub, document_id, &current).unwrap();
+            crate::sharing::wrap_anchored_b64(&own, &own_pub, document_id, &current, None).unwrap();
         let authors = NameAuthors::unchecked(document_id);
         let chain = crate::chain::Chain::new(document_id, [link.clone()]);
         let listed = |kept: Option<&DocumentKey>, chain: Option<&crate::chain::Chain>| {
             ListedName {
                 document_id,
                 doc_key_enc: &doc_key_enc,
-                wrapper_exchange_pub_key: None,
                 wrapper_signing_pub_key: None,
                 name_enc: &name,
                 kept: kept.map(DocumentKey::id),
                 chain,
                 authors: &authors,
             }
-            .open(&crate::sharing::OwnKeys::classical(own.clone()))
+            .open(&crate::sharing::OwnKeys::test(&own))
             .map(|name| name.as_str().to_owned())
         };
         assert_eq!(

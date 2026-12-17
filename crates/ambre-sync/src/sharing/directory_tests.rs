@@ -79,7 +79,7 @@ fn unwrap_anchor_b64(
 ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
     let own = own_exchange_key(recipient);
     unwrap_own(
-        &crate::sharing::OwnKeys::classical(recipient.clone()),
+        &crate::sharing::OwnKeys::test(recipient),
         document,
         [(&own, doc_key_enc, Some(wrapper_pub), None)],
     )
@@ -1713,7 +1713,7 @@ async fn a_refused_leave_answers_its_reason() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         written: Vec::new(),
     };
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
@@ -2230,7 +2230,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         cap: Seq::<DeltaAuthor>::new(0),
         footing: None,
         rule: LogRule::document(),
@@ -2254,7 +2254,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         written: Vec::new(),
     };
     let left = leave_channel_task(&http, params).await;
@@ -2824,7 +2824,7 @@ fn list_params() -> ListMembersParams {
         document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         rule: LogRule::document(),
         log_document: document_id,
         footing: None,
@@ -5357,4 +5357,27 @@ fn a_copy_of_version_2_opens_with_the_own_x_wing_key() {
         opens(&OwnKeys::classical(exchange), Some(&wrapper)).is_err(),
         "no X-Wing key"
     );
+}
+
+/// Holds `SYNC-347`. A copy of version 1 opens nothing, even one this
+/// client wrapped for itself under its own exchange key, whatever wrapper
+/// the row names.
+#[test]
+fn a_copy_of_version_1_is_refused() {
+    let (exchange, own_pub) = keypair(0x53);
+    let own = OwnKeys::test(&exchange);
+    let doc_key = DocumentKey::generate();
+    let anchor = FixedBytes::<EntryDigest>::from_array([0x16; 32]);
+    let copy =
+        ambre_crypto::ecdh::wrap_anchored(&exchange, &own_pub, TEST_DOC, &doc_key, Some(&anchor))
+            .expect("a wrap of version 1");
+    assert_eq!(
+        copy.as_bytes().first(),
+        Some(&ambre_crypto::WrapVersion::V1.byte())
+    );
+    let signing = crate::sharing::test_signing(&own_pub);
+    for wrapper in [None, Some(&signing)] {
+        let opened = unwrap_own(&own, TEST_DOC, [(&own_pub, &copy, Some(&own_pub), wrapper)]);
+        assert!(opened.is_err(), "a copy of version 1 under {wrapper:?}");
+    }
 }
