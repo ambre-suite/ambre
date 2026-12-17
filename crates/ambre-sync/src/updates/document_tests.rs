@@ -7361,3 +7361,113 @@ fn a_role_a_walk_names_during_the_session_reaches_the_document() {
         "a row the log removed"
     );
 }
+
+/// Holds `SETTINGS-067`: an open reports its document as its user's alone
+/// only while the log bound that user and no one else. So a settings
+/// document another member joined is refused.
+#[test]
+fn an_open_is_alone_only_while_the_log_binds_its_user_alone() {
+    use crate::membership_log::tests::Person;
+    use crate::membership_log::{Draft, LogHead, digest, sign};
+    let document_id = Id::<Document>::mint();
+    let (alice, bob) = (Person::new(0x41), Person::new(0x42));
+    let alice_xk = ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_exchange_key();
+    let bob_xk = ambre_crypto::MasterSeed::from_array([0x42; 32]).derive_exchange_key();
+    let k0 = DocumentKey::generate();
+    let draft = |member: &Person, xk: &x25519_dalek::StaticSecret, act, role| Draft {
+        document: document_id,
+        member: member.id,
+        member_key: member.public(),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
+        act,
+        role,
+        key: Some(k0.id()),
+    };
+    let create = sign(
+        draft(
+            &alice,
+            &alice_xk,
+            ambre_protocol::MembershipAct::Create,
+            Role::Owner,
+        ),
+        LogHead::EMPTY,
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let anchor = digest(&create).unwrap();
+    let alice_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&alice_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
+    // The creator commits to its own copy, as a settings claim does
+    // (`SYNC-376`).
+    let seal = sign(
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&alice_copy)),
+            ..draft(
+                &alice,
+                &alice_xk,
+                ambre_protocol::MembershipAct::Seal,
+                Role::Owner,
+            )
+        },
+        LogHead::EMPTY.after(anchor),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let invite = sign(
+        draft(
+            &bob,
+            &bob_xk,
+            ambre_protocol::MembershipAct::Invite,
+            Role::Editor,
+        ),
+        LogHead::EMPTY.after(anchor).after(digest(&seal).unwrap()),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let alice_row = || http::MemberEntry {
+        user_id: alice.id,
+        signing_pub_key: http::ServedKey::of(alice.public()),
+        exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(&alice_xk)),
+        doc_key_enc: alice_copy.clone(),
+        role: Role::Owner,
+        wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(&alice_xk)),
+        wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+            &crate::sharing::own_exchange_key(&alice_xk),
+        )),
+    };
+    let alone = |log: &[&ambre_protocol::MembershipEntry]| {
+        let resp = http::MembersResponse {
+            members: vec![alice_row()],
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            log: log
+                .iter()
+                .map(|e| membership_log::encode(e).unwrap())
+                .collect(),
+        };
+        SyncState::opened_from_members(
+            &resp,
+            (document_id, document_id),
+            &crate::sharing::OwnKeys::test(&alice_xk),
+            Some(alice.id),
+            &membership_log::LogRule::document(),
+            &crate::key_vouch::Roots::default(),
+            None,
+        )
+        .map(|opened| opened.alone)
+        .map_err(|(cause, _)| cause)
+    };
+    assert_eq!(alone(&[&create, &seal]), Ok(true));
+    assert_eq!(alone(&[&create, &seal, &invite]), Ok(false));
+    // A log that does not walk from its anchor binds no one alone.
+    assert_eq!(alone(&[]), Ok(false));
+}
