@@ -5596,3 +5596,6 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | cons
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
+ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	whether the annots of a document hold a footnote
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	whether one container change moves the tree or writes a key that reshapes a node
