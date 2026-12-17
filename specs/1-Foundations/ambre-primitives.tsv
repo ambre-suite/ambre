@@ -859,6 +859,9 @@ ambre-canvas | src/render/surface.rs | crate::render::surface | WgpuSurface<'r>:
 ambre-canvas | src/video.rs | crate::video::page | holds() | ret | bool	generic	predicate result: whether the page holds a video under the slot
 ambre-canvas | src/video.rs | crate::video::page | is_live() | ret | bool	generic	predicate result: whether the video of a slot holds a picture and its track carries media
 ambre-canvas | src/video.rs | crate::video::page | still_ended() | ret | bool	generic	predicate result: whether the sender of a slot stopped and sent no picture since
+ambre-canvas | src/video.rs | crate::video | VIDEO_MAX_PIXELS | const | u64	math	the pixel count of a picture, width times height, the budget of a received video texture
+ambre-canvas | src/video.rs | crate::video | fits() | ret | bool	generic	predicate result: whether a received picture may take a texture
+ambre-canvas | src/video.rs | crate::video | fits(device_side) | param | u32	foreign-api	wgpu::Limits::max_texture_dimension_2d, as the device reports it
 ambre-canvas | src/render/surface.rs | crate::render::surface | affine_scale() | ret | f64	math	a scalar multiplier: the uniform scale of a transform, the square root of the determinant of its linear part
 ambre-canvas | src/render/surface.rs | crate::render::surface | fill_mesh() | ret | Option<Mesh>	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
 ambre-canvas | src/render/surface.rs | crate::render::surface | split_linear() | ret | Option<(f64,Affine)>	math	a scalar multiplier: the uniform scale of a transform, beside the linear part it divides
@@ -5086,6 +5089,9 @@ ambre-sfu | src/forward/member.rs | crate::forward::member | names_its_seat() | 
 ambre-sfu | src/serve/process.rs | crate::serve::process | Session::renewed_by() | ret | bool	generic	predicate
 ambre-sfu | src/serve/process.rs | crate::serve::process | send_wire() | ret | bool	generic	predicate result
 ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	generic	predicate result
+ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | Sfu::keyframe_due() | ret | bool	generic	predicate result: whether a keyframe of a layer may be asked now
+ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | screen_carries() | ret | bool	generic	predicate result: whether a screen track has carried a packet
+ambre-sfu | src/serve/limits.rs | crate::serve::limits | SIGNAL_QUEUE | const | usize	foreign-api	the capacity tokio's bounded channel takes
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries

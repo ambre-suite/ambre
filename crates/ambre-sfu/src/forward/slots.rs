@@ -239,20 +239,20 @@ pub(super) enum Role {
     Audio,
     Camera,
     Screen,
-    /// A video section past the screen, which the SFU forwards to no one.
+    /// An audio section past the first, or a video section past the screen, which the SFU
+    /// forwards to no one. One participant holds one audio track, so it holds one audio slot of
+    /// a receiver at most (`CALL-171`).
     Unused,
 }
 
 impl Role {
     /// The role of a new section of `kind`, after the sections `before` of the same offer.
     pub(super) fn of(kind: MediaKind, before: &[TrackIn]) -> Self {
-        if kind == MediaKind::Audio {
-            return Self::Audio;
-        }
-        let videos = before.iter().filter(|t| t.kind == MediaKind::Video).count();
-        match videos {
-            0 => Self::Camera,
-            1 => Self::Screen,
+        let same = before.iter().filter(|t| t.kind == kind).count();
+        match (kind, same) {
+            (MediaKind::Audio, 0) => Self::Audio,
+            (MediaKind::Video, 0) => Self::Camera,
+            (MediaKind::Video, 1) => Self::Screen,
             _ => Self::Unused,
         }
     }
@@ -463,6 +463,10 @@ pub(super) struct Member {
     /// the signalling socket (`CALL-106`). A still screen sends no packet for seconds, so no
     /// pause in the packets tells a share apart. A start may come before the screen section.
     pub(super) shared: Option<Instant>,
+    /// When this participant's page marked a share whose screen track has carried no packet
+    /// yet. The share takes the screen of the room at this start, once the track carries one.
+    /// So a mark with no screen ends no other presentation (`CALL-176`).
+    pub(super) share_waits: Option<Instant>,
     /// The senders whose video this receiver chose, and the one it shows large (`CALL-126`,
     /// `CALL-128`). Empty until its page chooses.
     pub(super) choice: VideoChoice,

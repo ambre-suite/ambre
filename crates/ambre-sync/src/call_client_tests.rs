@@ -718,7 +718,7 @@ fn the_client_holds_a_bounded_number_of_wraps_ahead_of_their_joins() {
     }
 }
 
-/// `CALL-173`: a seated participant sends frames that never open, malformed or under no pair
+/// `CALL-181`: a seated participant sends frames that never open, malformed or under no pair
 /// key, past the bound of held frames. A later joiner's frames still wait for its join, and its
 /// key opens (audit `W725`).
 #[test]

@@ -78,6 +78,72 @@ pub fn cover(frame: Size<Px<Image>>, dest: Rect) -> Option<UvBox> {
     })
 }
 
+/// The most pixels one received picture may hold. A screen of 1 920 by 1 080 is the largest an
+/// honest sender sends (`CALL-178`, `ambre-spec-budgets.md section 6`, received video textures).
+pub const VIDEO_MAX_PIXELS: u64 = 1_920 * 1_080;
+
+/// Whether a picture of `frame` may take a texture on a device whose textures hold at most
+/// `device_side` on a side. A peer sets the size of what it sends. So a picture of no size,
+/// past the side of the device, or past [`VIDEO_MAX_PIXELS`] takes none (`CALL-178`, audit
+/// `W716`).
+#[must_use]
+pub fn fits(frame: Size<Px<Image>>, device_side: u32) -> bool {
+    let (width, height) = (frame.width.get(), frame.height.get());
+    width > 0
+        && height > 0
+        && width <= device_side
+        && height <= device_side
+        && u64::from(width) * u64::from(height) <= VIDEO_MAX_PIXELS
+}
+
+/// The size of the texture a picture of `frame` lands in, given the size of the texture its
+/// tile holds, `held`. The held texture serves while the picture fits in it, and a texture
+/// grows to hold both while that stays within [`VIDEO_MAX_PIXELS`]. So a sender that changes
+/// its size each frame makes a texture only as the tile grows, never one per frame.
+#[must_use]
+pub fn texture_for(held: Option<Size<Px<Image>>>, frame: Size<Px<Image>>) -> Size<Px<Image>> {
+    let Some(held) = held else {
+        return frame;
+    };
+    let grown = Size::new(
+        Px::<Image>::new(held.width.get().max(frame.width.get())),
+        Px::<Image>::new(held.height.get().max(frame.height.get())),
+    );
+    let pixels = u64::from(grown.width.get()) * u64::from(grown.height.get());
+    if pixels <= VIDEO_MAX_PIXELS {
+        grown
+    } else {
+        frame
+    }
+}
+
+/// `uv`, a part of a picture of `frame`, as the part of a texture of `texture` it covers. The
+/// picture sits in the top-left corner of the texture.
+#[must_use]
+pub fn within(uv: UvBox, frame: Size<Px<Image>>, texture: Size<Px<Image>>) -> UvBox {
+    let share = |part: u32, whole: u32| {
+        if whole == 0 {
+            1.0
+        } else {
+            f64::from(part) / f64::from(whole)
+        }
+    };
+    let (sx, sy) = (
+        share(frame.width.get(), texture.width.get()),
+        share(frame.height.get(), texture.height.get()),
+    );
+    let at = |p: ambre_core::Point<Px<Uv>>| {
+        ambre_core::Point::new(
+            Px::<Uv>::new((f64::from(p.x.get()) * sx) as f32),
+            Px::<Uv>::new((f64::from(p.y.get()) * sy) as f32),
+        )
+    };
+    UvBox {
+        min: at(uv.min),
+        max: at(uv.max),
+    }
+}
+
 /// The box inside `dest` that a picture of `frame` fills with its aspect kept, centred on
 /// the free axis. A picture of no size fills nothing.
 pub fn contain(frame: Size<Px<Image>>, dest: Rect) -> Option<Rect> {

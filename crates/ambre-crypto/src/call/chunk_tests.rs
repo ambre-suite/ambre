@@ -1640,7 +1640,7 @@ fn a_wrap_with_a_count_of_departures_past_the_slots_is_refused() {
     assert!(unwrap_sender_key(&bob, binding(1, 2), &full).is_ok());
 }
 
-/// `CALL-171`: a forged chunk at the edge of the reach costs its ratchets once. A second one
+/// `CALL-179`: a forged chunk at the edge of the reach costs its ratchets once. A second one
 /// costs none, and one past the reach is refused before any (audit `W724`).
 #[test]
 fn a_forged_chunk_ratchets_once_and_a_chunk_past_the_reach_none() {
@@ -1673,7 +1673,7 @@ fn a_forged_chunk_ratchets_once_and_a_chunk_past_the_reach_none() {
     assert!(keys.open_audio(seal(&mut bob, b"honest"), T0).is_ok());
 }
 
-/// `CALL-172`: a sender wraps step after step of one epoch, and the receiver keeps four keys.
+/// `CALL-180`: a sender wraps step after step of one epoch, and the receiver keeps four keys.
 /// A step back inside the epoch is dropped (audit `W732`).
 #[test]
 fn a_receiver_holds_a_few_keys_per_sender_and_no_step_back() {

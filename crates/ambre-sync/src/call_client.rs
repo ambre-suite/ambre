@@ -251,7 +251,7 @@ impl CallClient {
                     }
                     // The join of `from` comes on the same topic before its frames. A relay
                     // of several processes may still reorder them, so the frame waits. A frame
-                    // that never opens is dropped instead (`CALL-173`).
+                    // that never opens is dropped instead (`CALL-181`).
                     Err(Refusal::UnknownSender)
                         if Count::<HeldWraps>::of(held.len()) < HELD_WRAPS
                             && Count::<HeldWraps>::of(

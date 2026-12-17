@@ -81,6 +81,7 @@ impl Sfu {
             congestion: Congestion::new(INITIAL_ESTIMATE),
             spoke: None,
             shared: None,
+            share_waits: None,
             choice: VideoChoice::default(),
             new_layer: false,
             rechoose: false,
@@ -127,7 +128,38 @@ impl Sfu {
     /// The participant whose share held the screen of the room until now hears that it lost it
     /// (`CALL-107`). The SFU alone knows the order of the starts, so no chunk in flight and no
     /// silence of a slot stands in for it.
+    ///
+    /// A mark whose screen track has carried no packet takes nothing yet. It waits for the
+    /// first packet of that track, then takes the screen at the time of the mark (`CALL-176`).
+    /// A mark alone ends no other presentation.
     pub fn share_started(&mut self, now: Instant, id: Seq<Participant>) {
+        let Some(member) = self.members.iter_mut().find(|m| m.id == id) else {
+            return;
+        };
+        if screen_carries(member) {
+            self.take_screen(now, id);
+        } else {
+            member.share_waits = Some(now);
+        }
+    }
+
+    /// Hands the screen of the room to each waiting share whose track now carries a packet, at
+    /// the time its page marked it (`CALL-176`).
+    fn settle_shares(&mut self) {
+        let ready: Vec<(Instant, Seq<Participant>)> = self
+            .members
+            .iter_mut()
+            .filter(|m| screen_carries(m))
+            .filter_map(|m| m.share_waits.take().map(|at| (at, m.id)))
+            .collect();
+        for (started, id) in ready {
+            self.take_screen(started, id);
+        }
+    }
+
+    /// The screen of the room moves to the share of participant `id`, started at `now`. The
+    /// share that held it hears that it lost it (`CALL-106`, `CALL-107`).
+    fn take_screen(&mut self, now: Instant, id: Seq<Participant>) {
         let Some(room) = self
             .members
             .iter()
@@ -167,6 +199,7 @@ impl Sfu {
         let Some(member) = self.members.iter_mut().find(|m| m.id == id) else {
             return;
         };
+        member.share_waits = None;
         if member.shared.take().is_none() {
             return;
         }
@@ -317,6 +350,7 @@ impl Sfu {
             self.ufrags.retain(|_, id| live.contains(id));
         }
         self.work();
+        self.settle_shares();
         // A new layer is chosen at once, so the first packets of a track reach the receivers.
         // Every flag is cleared, so the count reads them all where `any` would stop early.
         let fresh = self
@@ -332,7 +366,7 @@ impl Sfu {
         }
         while !self.propagated.is_empty() {
             while let Some(p) = self.propagated.pop_front() {
-                self.propagate(p);
+                self.propagate(p, now);
             }
             self.work();
         }
@@ -589,15 +623,9 @@ impl Sfu {
             bwe.set_bitrate(minimum, desired);
             member.touched = true;
         }
-        // One keyframe of a layer serves every receiver that waits for it. So a layer is asked
-        // once per retry, however many receivers page to its sender (`CALL-130`).
-        self.keyframes_asked
-            .retain(|(_, at)| now < *at + KEYFRAME_RETRY);
+        // One keyframe of a layer serves every receiver that waits for it. The asks go out
+        // through the one fold of [`Self::keyframe_due`] (`CALL-130`).
         for feed in asks {
-            if self.keyframes_asked.iter().any(|(asked, _)| *asked == feed) {
-                continue;
-            }
-            self.keyframes_asked.push((feed, now));
             self.propagated.push_back(Propagated::Keyframe(
                 feed.source,
                 feed.mid,
@@ -607,11 +635,39 @@ impl Sfu {
         }
     }
 
+    /// Whether a keyframe of `feed` may be asked of its sender at `now`, and if so, records the
+    /// ask. One keyframe of a layer serves every receiver that waits for it. So a layer is asked
+    /// once per retry, or again once a keyframe of it passes. The fold holds for the asks of the
+    /// layer choice and the requests of receivers alike. No receiver drives the keyframes of a
+    /// sender (`CALL-130`, `CALL-172`).
+    pub(super) fn keyframe_due(&mut self, feed: Feed, now: Instant) -> bool {
+        self.keyframes_asked
+            .retain(|(_, at)| now < *at + KEYFRAME_RETRY);
+        if self.keyframes_asked.iter().any(|(asked, _)| *asked == feed) {
+            return false;
+        }
+        self.keyframes_asked.push((feed, now));
+        true
+    }
+
     /// Hands `p` to every participant it concerns.
-    fn propagate(&mut self, p: Propagated) {
+    fn propagate(&mut self, p: Propagated, now: Instant) {
         let origin = match &p {
             Propagated::TrackOpen(id, ..) | Propagated::Packet(id, ..) => *id,
             Propagated::Keyframe(source, mid, layer, kind) => {
+                let due = layer.is_none_or(|layer| {
+                    self.keyframe_due(
+                        Feed {
+                            source: *source,
+                            mid: *mid,
+                            layer,
+                        },
+                        now,
+                    )
+                });
+                if !due {
+                    return;
+                }
                 if let Some(member) = self.members.iter_mut().find(|m| m.id == *source) {
                     member.request_keyframe(*mid, *layer, *kind);
                     member.touched = true;
@@ -661,4 +717,13 @@ impl Sfu {
             }
         }
     }
+}
+
+/// Whether the screen track of `member` has carried a packet: the one sign of a share the SFU
+/// reads itself (`CALL-176`).
+fn screen_carries(member: &Member) -> bool {
+    member
+        .tracks_in
+        .iter()
+        .any(|t| t.role == Role::Screen && !t.layers.is_empty())
 }

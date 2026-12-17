@@ -120,7 +120,8 @@ impl<T> ImageCache<T> {
 
 pub(super) type ImageTextures = ImageCache<wgpu::BindGroup>;
 
-/// The texture of one received video, at the size of its last picture (`CALL-015`).
+/// The texture of one received video, as large as the largest picture of its tile within the
+/// budget (`CALL-015`, `CALL-178`).
 pub(super) struct VideoTexture {
     /// The texture a paint copies the picture into. Only the copy reads it.
     #[cfg_attr(
@@ -130,7 +131,7 @@ pub(super) struct VideoTexture {
     texture: wgpu::Texture,
     /// What the image pipeline binds to draw it.
     bind_group: wgpu::BindGroup,
-    /// The size of the picture the texture holds. A picture of another size makes another.
+    /// The size of the texture. A picture that fits in it lands in its top-left corner.
     #[cfg_attr(
         not(target_arch = "wasm32"),
         expect(dead_code, reason = "a host holds no video")
@@ -193,7 +194,11 @@ impl QuadRenderer {
 
     /// Copy the current picture of `element`, the video of `slot`, into the texture of the slot,
     /// then append one textured quad for it (`CALL-015`). The copy runs inside the device, so no
-    /// picture crosses WebAssembly memory. A picture of a new size makes a new texture.
+    /// picture crosses WebAssembly memory.
+    ///
+    /// A peer sets the size of what it sends. A picture past the side of the device or past the
+    /// budget draws nothing. The texture of a tile only grows, within the budget. So a size that
+    /// changes each frame makes no texture each frame (`CALL-178`, audit `W716`).
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn push_video(
         &mut self,
@@ -205,18 +210,24 @@ impl QuadRenderer {
         uv: UvBox,
     ) {
         let (element, size) = picture;
-        if size.width == Px::ZERO || size.height == Px::ZERO {
+        if !crate::video::fits(size, device.limits().max_texture_dimension_2d) {
             return;
         }
-        let extent = wgpu::Extent3d {
-            width: size.width.get(),
-            height: size.height.get(),
-            depth_or_array_layers: 1,
-        };
-        if self.videos.get(&slot).is_none_or(|v| v.size != size) {
+        // Every resource call of the picture runs in these scopes, the making of its texture
+        // and its bind group as well as the copy. A refused one costs this picture alone, and
+        // the default handler of wgpu never sees it: under WebGL2 it would panic the page.
+        let out_of_memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let held = self.videos.get(&slot).map(|v| v.size);
+        let texture_size = crate::video::texture_for(held, size);
+        if held != Some(texture_size) {
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("video_texture"),
-                size: extent,
+                size: wgpu::Extent3d {
+                    width: texture_size.width.get(),
+                    height: texture_size.height.get(),
+                    depth_or_array_layers: 1,
+                },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
@@ -247,20 +258,20 @@ impl QuadRenderer {
                 VideoTexture {
                     texture,
                     bind_group,
-                    size,
+                    size: texture_size,
                 },
             );
         }
         let Some(video) = self.videos.get(&slot) else {
+            drop(validation.pop());
+            drop(out_of_memory.pop());
             return;
         };
         // The browser decodes a remote video on a thread of its own. Its picture changes size
         // whenever the sender or the SFU changes its layer. The copy reads the size of the
         // element a second time, and it may already name the next picture. Validation then
-        // refuses the copy, and the default handler of wgpu would panic the page. The scope
-        // takes that error instead, so this frame draws the texture without the picture. The
-        // next frame reads the new size and makes a texture to fit it.
-        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        // refuses the copy, and the scope takes that error, so this frame draws the texture
+        // without the picture. The next frame reads the new size.
         queue.copy_external_image_to_texture(
             &wgpu::CopyExternalImageSourceInfo {
                 source: wgpu::ExternalImageSource::HTMLVideoElement(element.clone()),
@@ -275,12 +286,18 @@ impl QuadRenderer {
                 color_space: wgpu::PredefinedColorSpace::Srgb,
                 premultiplied_alpha: false,
             },
-            extent,
+            wgpu::Extent3d {
+                width: size.width.get(),
+                height: size.height.get(),
+                depth_or_array_layers: 1,
+            },
         );
-        // The pop takes effect at once. A refused copy only skips one picture, so the page
+        // The pops take effect at once. A refused call only skips one picture, so the page
         // never reads the error back.
-        drop(scope.pop());
+        drop(validation.pop());
+        drop(out_of_memory.pop());
         self.videos_drawn = VideosDrawn::Some;
+        let uv = crate::video::within(uv, size, texture_size);
         self.push_textured(Binding::Video(slot), corners, uv);
     }
 
