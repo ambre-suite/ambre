@@ -983,7 +983,7 @@ fn a_role_that_may_not_write_sends_no_unsent_edit() {
     );
 }
 
-/// `SYNC-376`: a role a walk names during the session reaches the gate. An
+/// `SYNC-377`: a role a walk names during the session reaches the gate. An
 /// editor demoted to viewer sends no further edit, and promoted again sends
 /// the next one.
 #[test]

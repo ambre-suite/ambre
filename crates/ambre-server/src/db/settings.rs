@@ -44,7 +44,7 @@ pub async fn claim_settings_document(
     user: &Id<User>,
     document: &Id<Document>,
     doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    entry: &LogEntry,
+    entries: &[LogEntry],
 ) -> Result<SettingsClaim, AppError> {
     let uid = id_to_uuid(*user);
     let mut tx = pool.begin().await?;
@@ -78,7 +78,9 @@ pub async fn claim_settings_document(
             detail: "the document id is taken".into(),
         });
     }
-    append_entry(&mut tx, *document, entry).await?;
+    for entry in entries {
+        append_entry(&mut tx, *document, entry).await?;
+    }
     upsert_member(
         &mut tx,
         document,

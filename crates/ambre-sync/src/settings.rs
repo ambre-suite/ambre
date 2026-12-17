@@ -23,6 +23,8 @@ pub(crate) struct ClaimSettingsRequest {
     pub document_id: Id<Document>,
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub entry: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+    /// The seal after `entry`, which commits to `doc_key_enc` (`SYNC-376`).
+    pub seal: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
 }
 
 /// The settings document of the account: the one the relay names, or a new
@@ -43,11 +45,16 @@ pub(crate) async fn settings_document_via(
     }
     let document_id = Id::<Document>::mint();
     let doc_key = DocumentKey::generate();
-    let (doc_key_enc, entry) = sharing::creation(document_id, &doc_key, own, author)?;
+    let sharing::Creation {
+        doc_key_enc,
+        entry,
+        seal,
+    } = sharing::creation(document_id, &doc_key, own, author)?;
     let body = ClaimSettingsRequest {
         document_id,
         doc_key_enc,
         entry,
+        seal,
     };
     let claimed: SettingsDocumentResponse =
         http::post_json_auth_via(transport, &route, &body, auth).await?;
@@ -149,8 +156,9 @@ mod tests {
             std::rc::Rc::new(seed.derive_xwing_key()),
             author.public(),
         );
-        let (doc_key_enc, _entry) =
-            sharing::creation(document, &doc_key, &own, &author).expect("a creation");
+        let doc_key_enc = sharing::creation(document, &doc_key, &own, &author)
+            .expect("a creation")
+            .doc_key_enc;
         let registered = sharing::own_exchange_key(&first);
         drop((seed, first, own));
 
@@ -179,12 +187,7 @@ mod tests {
         let stranger_pub = sharing::own_exchange_key(&stranger);
         let row = [(&stranger_pub, &doc_key_enc, Some(&registered), None)];
         assert!(
-            sharing::unwrap_own(
-                &crate::sharing::OwnKeys::classical(stranger.clone()),
-                document,
-                row
-            )
-            .is_err(),
+            sharing::unwrap_own(&crate::sharing::OwnKeys::test(&stranger), document, row).is_err(),
             "another seed opens nothing"
         );
     }
@@ -236,7 +239,7 @@ mod tests {
         fields.sort_unstable();
         assert_eq!(
             fields,
-            ["doc_key_enc", "document_id", "entry"],
+            ["doc_key_enc", "document_id", "entry", "seal"],
             "no setting rides the claim (`ZK-054`)"
         );
     }

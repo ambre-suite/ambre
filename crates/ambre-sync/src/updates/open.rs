@@ -473,14 +473,12 @@ impl SyncState {
         }
     }
 
-    /// Decrypts the DocumentKey from the server's member list using X25519 ECDH.
+    /// Opens the DocumentKey from the server's member list, as the test
+    /// account of the exchange key `exchange_key`.
     ///
-    /// 1. Computes the local exchange public key from `exchange_key`.
-    /// 2. Finds our own [`MemberEntry`] by matching `exchange_pub_key`.
-    /// 3. Hex-decodes the `doc_key_enc` blob (24-byte nonce + AEAD ciphertext
-    ///    with Poly1305 tag).
-    /// 4. Calls [`ambre_crypto::ecdh::unwrap_document_key`] to perform the
-    ///    ECDH shared-secret derivation, KEK derivation, and AEAD decryption.
+    /// 1. Finds our own [`MemberEntry`] by its exchange key.
+    /// 2. Opens its copy of version 2 with the account's X-Wing key, under
+    ///    the signing key of the wrapper the row names (`SYNC-345`).
     ///
     /// It runs no check of an open, so no product path calls it: a path that
     /// unwraps a key calls [`members_key_via`] (audit `P45`).
@@ -490,7 +488,7 @@ impl SyncState {
         document: Id<Document>,
         members: &[http::MemberEntry],
     ) -> Result<DocumentKey, crate::error::SyncError> {
-        let own = crate::sharing::OwnKeys::classical(exchange_key.clone());
+        let own = crate::sharing::OwnKeys::test(exchange_key);
         Self::unwrap_anchored(&own, document, members).map(|(key, _)| key)
     }
 

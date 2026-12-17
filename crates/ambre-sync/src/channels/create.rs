@@ -51,16 +51,16 @@ impl SyncState {
                 ]
                 .into_iter()
                 .map(|(document_id, name_enc)| {
-                    let (doc_key_enc, entry) =
+                    let created =
                         crate::sharing::creation(document_id, &channel_key, &own, &author)?;
-                    Ok((document_id, doc_key_enc, entry, name_enc))
+                    Ok((document_id, created, name_enc))
                 })
                 .collect::<Result<Vec<_>, SyncError>>()?;
                 let sealed = match space_key {
                     Some(space_key) => {
                         let meta_anchor = documents
                             .first()
-                            .and_then(|(_, _, entry, _)| digest_of(entry))
+                            .and_then(|(_, created, _)| digest_of(&created.entry))
                             .ok_or(SyncError::NoDigest)?;
                         Some(seal_channel_key(
                             channel_id,
@@ -83,13 +83,14 @@ impl SyncState {
         crate::spawn(async move {
             let base = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base);
             let result = async {
-                for (document_id, doc_key_enc, entry, name_enc) in documents {
+                for (document_id, created, name_enc) in documents {
                     let body = http::CreateDocumentRequest {
                         doc_type: DocType::Murmure,
                         name_enc,
-                        doc_key_enc,
+                        doc_key_enc: created.doc_key_enc,
                         document_id: Some(document_id),
-                        entry: Some(entry),
+                        entry: Some(created.entry),
+                        seal: Some(created.seal),
                         space: ambre_core::DocumentScope::Personal,
                     };
                     http::post_json_auth::<_, http::CreateDocumentResponse>(

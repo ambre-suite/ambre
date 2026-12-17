@@ -79,7 +79,7 @@ fn unwrap_anchor_b64(
 ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
     let own = own_exchange_key(recipient);
     unwrap_own(
-        &crate::sharing::OwnKeys::classical(recipient.clone()),
+        &crate::sharing::OwnKeys::test(recipient),
         document,
         [(&own, doc_key_enc, Some(wrapper_pub), None)],
     )
@@ -1199,7 +1199,11 @@ fn log_inviting(
     Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     serde_json::Value,
 ) {
-    let (enc, first) = creation(
+    let Creation {
+        doc_key_enc: enc,
+        entry: first,
+        seal,
+    } = creation(
         document_id,
         &DocumentKey::generate(),
         &OwnKeys::test(owner_xk),
@@ -1209,7 +1213,10 @@ fn log_inviting(
     let own_pub = own_exchange_key(owner_xk);
     let mut row = member_row(&owner.user_id.to_string(), "Me", &own_pub);
     row["doc_key_enc"] = serde_json::json!(enc);
-    (inviting_after(document_id, owner, &[first], invited), row)
+    (
+        inviting_after(document_id, owner, &[first, seal], invited),
+        row,
+    )
 }
 
 /// The entries of `texts`, then one invite by `owner` of each of
@@ -1504,10 +1511,10 @@ async fn a_revoke_refused_for_a_newcomer_is_built_again_under_a_new_key() {
     // wrapped opens nothing that the second try's key seals.
     assert_eq!(first.previous, second.previous, "one key replaced");
     assert_ne!(first.key, second.key, "a new key per try");
-    // Each try signs the head it read (`SYNC-204`): the creation and two
-    // invites, then the newcomer's invite too.
-    assert_eq!(first.head.position, ambre_core::Seq::new(3));
-    assert_eq!(second.head.position, ambre_core::Seq::new(4));
+    // Each try signs the head it read (`SYNC-204`): the creation, its seal
+    // and two invites, then the newcomer's invite too.
+    assert_eq!(first.head.position, ambre_core::Seq::new(4));
+    assert_eq!(second.head.position, ambre_core::Seq::new(5));
     assert_eq!(second, link);
 }
 
@@ -1748,7 +1755,7 @@ async fn a_refused_leave_answers_its_reason() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         written: Vec::new(),
     };
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
@@ -2265,7 +2272,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         cap: Seq::<DeltaAuthor>::new(0),
         footing: None,
         rule: LogRule::document(),
@@ -2289,7 +2296,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         written: Vec::new(),
     };
     let left = leave_channel_task(&http, params).await;
@@ -2859,7 +2866,7 @@ fn list_params() -> ListMembersParams {
         document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        own: crate::sharing::OwnKeys::classical(keypair(1).0),
+        own: crate::sharing::OwnKeys::test(&keypair(1).0),
         rule: LogRule::document(),
         log_document: document_id,
         footing: None,
@@ -3097,7 +3104,11 @@ impl Logged {
     /// The log `owner` creates for `document_id`.
     fn of(document_id: Id<Document>, owner: &Peer) -> Self {
         let doc_key = DocumentKey::generate();
-        let (enc, entry) = creation(
+        let Creation {
+            doc_key_enc: enc,
+            entry,
+            seal,
+        } = creation(
             document_id,
             &doc_key,
             &OwnKeys::test(&owner.xk),
@@ -3115,7 +3126,7 @@ impl Logged {
             owner_exchange: owner.exchange_hex(),
             owner_signing: signing_hex(&owner.author.signing_key),
             rows: Vec::new(),
-            log: vec![entry],
+            log: vec![entry, seal],
         };
         logged.row(owner, enc, Role::Owner);
         logged
@@ -3224,7 +3235,8 @@ fn posted_entry(body: &serde_json::Value) -> ambre_protocol::MembershipEntry {
 }
 
 /// Holds `SYNC-132` and `SYNC-104` at the creation: the creator signs the
-/// first entry, and its own copy of the key seals that entry's digest.
+/// first entry, and its own copy of the key seals that entry's digest. Holds
+/// `SYNC-376` too: the second entry commits to the digest of that copy.
 #[test]
 fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     let owner = Peer::new(1);
@@ -3241,8 +3253,18 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
         (MemberStanding::Verified, Some(Role::Owner))
     );
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
-    // The creator's own copy is a wrap of version 2 (`SYNC-375`).
-    assert!(is_version_2(&resp.members[0].doc_key_enc));
+    // The creator's own copy is a wrap of version 2 (`SYNC-375`), and the
+    // seal after the creation commits to its digest (`SYNC-376`).
+    let copy = &resp.members[0].doc_key_enc;
+    assert!(is_version_2(copy));
+    assert_eq!(
+        log.copies(),
+        [crate::membership_log::CommittedCopy {
+            member: owner.author.user_id,
+            key: logged.doc_key.id(),
+            wrap: ambre_crypto::kem_wrap::wrap_digest(copy),
+        }]
+    );
 }
 
 /// Whether `copy` opens with the byte of the wrap of version 2.
@@ -3392,7 +3414,7 @@ async fn an_invite_overtaken_in_the_log_is_signed_again_after_it() {
         .collect();
     assert_eq!(
         positions,
-        vec![Seq::<LogPlaces>::new(1), Seq::<LogPlaces>::new(2)]
+        vec![Seq::<LogPlaces>::new(2), Seq::<LogPlaces>::new(3)]
     );
 }
 
@@ -5392,4 +5414,27 @@ fn a_copy_of_version_2_opens_with_the_own_x_wing_key() {
         opens(&OwnKeys::classical(exchange), Some(&wrapper)).is_err(),
         "no X-Wing key"
     );
+}
+
+/// Holds `SYNC-347`. A copy of version 1 opens nothing, even one this
+/// client wrapped for itself under its own exchange key, whatever wrapper
+/// the row names.
+#[test]
+fn a_copy_of_version_1_is_refused() {
+    let (exchange, own_pub) = keypair(0x53);
+    let own = OwnKeys::test(&exchange);
+    let doc_key = DocumentKey::generate();
+    let anchor = FixedBytes::<EntryDigest>::from_array([0x16; 32]);
+    let copy =
+        ambre_crypto::ecdh::wrap_anchored(&exchange, &own_pub, TEST_DOC, &doc_key, Some(&anchor))
+            .expect("a wrap of version 1");
+    assert_eq!(
+        copy.as_bytes().first(),
+        Some(&ambre_crypto::WrapVersion::V1.byte())
+    );
+    let signing = crate::sharing::test_signing(&own_pub);
+    for wrapper in [None, Some(&signing)] {
+        let opened = unwrap_own(&own, TEST_DOC, [(&own_pub, &copy, Some(&own_pub), wrapper)]);
+        assert!(opened.is_err(), "a copy of version 1 under {wrapper:?}");
+    }
 }

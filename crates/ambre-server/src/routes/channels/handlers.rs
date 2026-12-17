@@ -443,9 +443,9 @@ pub async fn create_direct_message(
             "a direct message needs distinct members besides the caller",
         ));
     }
-    if Some(req.entries.len()) != req.members.len().checked_add(2) {
+    if Some(req.entries.len()) != req.members.len().checked_add(3) {
         return Err(invalid(
-            "one entry per member, plus the creation and the role",
+            "one entry per member, plus the creation, its seal and the role",
         ));
     }
     for member in &req.members {
@@ -468,8 +468,8 @@ pub async fn create_direct_message(
         .iter()
         .zip(ambre_protocol::ownerless_log(auth.user_id, &others))
     {
-        // The creation and each invite name the key they hand over, and the
-        // role change names none.
+        // The creation, its seal and each invite name the key they hand
+        // over, and the role change names none.
         let key = (act != MembershipAct::ChangeRole).then_some(key_id);
         let expected = Expected {
             act,

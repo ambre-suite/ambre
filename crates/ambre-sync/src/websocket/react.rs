@@ -936,7 +936,7 @@ impl SyncState {
                 let mut reread = false;
                 let mut role_changed = None;
                 // The role this walk names for this client, when it names one
-                // (`SYNC-376`, audit `W432`).
+                // (`SYNC-377`, audit `W432`).
                 let walked_role = walked_role(&members, self.user_id);
                 let log_document = self.log_document(document_id);
                 let fresh = match self.documents.get_mut(&document_id) {
@@ -1161,7 +1161,7 @@ impl SyncState {
 
 /// The role a walked listing names for `me`. A row the log verifies gives
 /// its logged role, and a row it removed the read-only one. A row the log
-/// does not reach gives nothing, so the role held stays (`SYNC-376`).
+/// does not reach gives nothing, so the role held stays (`SYNC-377`).
 fn walked_role(members: &[ambre_bus::MemberInfo], me: Option<Id<User>>) -> Option<Role> {
     let me = me?;
     let row = members.iter().find(|member| member.user_id == me)?;
