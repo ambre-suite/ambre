@@ -91,15 +91,11 @@ impl SyncState {
         let answering = match answer {
             DirectAnswer::Accept => Answering::Accept,
             DirectAnswer::Decline => {
-                let signer = self.author().zip(self.exchange_key.as_ref());
-                let Some((author, exchange)) = signer else {
+                let Some(author) = self.author() else {
                     crate::log::warning!("Sync: a decline needs the keys of the session");
                     return self.reply(id, failed);
                 };
-                Answering::Decline(Box::new(Decliner {
-                    author,
-                    exchange: crate::sharing::own_exchange_key(exchange),
-                }))
+                Answering::Decline(Box::new(Decliner { author }))
             }
         };
         let base = crate::http::Url::<crate::http::ApiRoot>::of(self.url_scheme, &self.api_base);
@@ -137,11 +133,10 @@ pub(super) async fn list_direct_requests(
         .collect())
 }
 
-/// Who signs the removal a decline carries: this user, under the exchange
-/// key of the session.
+/// Who signs the removal a decline carries: this user, under the keys of
+/// the session.
 pub(super) struct Decliner {
     pub(super) author: crate::sharing::Author,
-    pub(super) exchange: FixedBytes<ambre_core::ExchangePublicKey>,
 }
 
 /// An answer as the task sends it: a decline carries its signer.
@@ -187,7 +182,7 @@ pub(super) fn decline_removal(
     decliner: &Decliner,
     head: &http::JoinHeadResponse,
 ) -> Result<http::LeaveRequest, SyncError> {
-    let Decliner { author, exchange } = decliner;
+    let Decliner { author } = decliner;
     let previous = head
         .last
         .as_ref()
@@ -197,7 +192,6 @@ pub(super) fn decline_removal(
         document: head.meta_id.document_id(),
         member: author.user_id,
         member_key: author.public(),
-        member_exchange_key: *exchange,
         member_keys: author.member_keys,
         wrap: None,
         act: ambre_protocol::MembershipAct::Revoke,

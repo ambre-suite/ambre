@@ -24,7 +24,6 @@ fn decliner() -> Decliner {
             signing_key: SigningKey::from_bytes(&[4; 32]),
             member_keys: crate::sharing::test_member_keys(&FixedBytes::from_array([0; 32])),
         },
-        exchange: FixedBytes::from_array([5; 32]),
     }
 }
 
@@ -36,7 +35,6 @@ fn first_entry(meta: Id<Meta>) -> ambre_protocol::MembershipEntry {
             document: meta.document_id(),
             member: Id::<User>::mint(),
             member_key: FixedBytes::from_array(owner.verifying_key().to_bytes()),
-            member_exchange_key: FixedBytes::from_array([6; 32]),
             member_keys: crate::sharing::test_member_keys(&FixedBytes::from_array([6; 32])),
             wrap: None,
             act: ambre_protocol::MembershipAct::Create,
