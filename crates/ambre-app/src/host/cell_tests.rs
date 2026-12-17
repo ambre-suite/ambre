@@ -27,6 +27,15 @@ impl Drop for Mounted {
 /// A box of `width` x `height` holding the thread's canvas, in the page.
 fn thread_cell(width: u32, height: u32) -> (Mounted, HtmlCanvasElement) {
     let document = web_sys::window().and_then(|w| w.document()).unwrap();
+    // A test that panicked never dropped its cell: a wasm panic does not
+    // unwind. Its canvas would hold the id, and every later test would bind
+    // it. So each test starts from a page with none.
+    while let Some(stale) = document.get_element_by_id(THREAD_CANVAS.as_str()) {
+        match stale.parent_element() {
+            Some(cell) => cell.remove(),
+            None => stale.remove(),
+        }
+    }
     let cell: web_sys::HtmlElement = document.create_element("div").unwrap().dyn_into().unwrap();
     resize(&cell, width, height);
     let canvas: HtmlCanvasElement = document

@@ -308,6 +308,14 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     let channel = id_to_uuid(new.channel_id);
     let space = id_to_uuid(new.space_id);
     let mut tx = pool.begin().await?;
+    // A channel joins a space the relay holds as one (`SRV-448`).
+    let is_space: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM spaces WHERE id = $1)")
+        .bind(space)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !is_space {
+        return Err(AppError::Forbidden);
+    }
     sqlx::query(
         "INSERT INTO channels (id, space_id, is_public) VALUES ($1, $2, $3) \
          ON CONFLICT (id) DO NOTHING",
@@ -338,6 +346,22 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     .fetch_one(&mut *tx)
     .await?;
     if !registered {
+        // A new channel holds only members of its space, so no outsider
+        // reads it (`SRV-448`).
+        let outsider: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM document_members m WHERE m.document_id = $1 \
+             AND NOT EXISTS (SELECT 1 FROM document_members s WHERE s.document_id = $2 \
+             AND s.user_id = m.user_id AND NOT s.pending))",
+        )
+        .bind(meta)
+        .bind(space)
+        .fetch_one(&mut *tx)
+        .await?;
+        if outsider {
+            return Err(AppError::Conflict {
+                detail: "a member of the meta is no member of the space".into(),
+            });
+        }
         let members: Vec<uuid::Uuid> = sqlx::query_scalar(
             // A pending row counts against the requests alone (`SRV-446`).
             "SELECT user_id FROM document_members WHERE document_id = $1 AND NOT pending \

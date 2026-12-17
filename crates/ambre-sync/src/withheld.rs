@@ -72,6 +72,16 @@ pub(crate) enum Verdict {
     Withheld,
 }
 
+/// What the entry of a signed head guards against (`SYNC-378`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Guard {
+    /// A revoke its author signed over another member: an edit under the old
+    /// key would reach the member it removes, so edits wait.
+    Revoke,
+    /// Any other entry: a withheld one warns, and no edit waits.
+    Nothing,
+}
+
 /// The lowest relay number this client opened a delta at, under one key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct KeySince {
@@ -104,6 +114,10 @@ pub(crate) struct HeadWatch {
     check: HeadCheck,
     /// Edits made while a head is under check, unsealed and in order.
     held: Vec<UpdateFrame>,
+    /// Whether the check under way guards a revoke of another member, the one
+    /// entry an edit sealed under the old key would betray. Any other entry
+    /// warns and holds nothing (`SYNC-378`, audit `W701`).
+    guards: Guard,
     /// The lowest relay number of a delta opened under the current key.
     /// A rotation leaves it naming the replaced key (`SYNC-298`).
     current_since: Option<KeySince>,
@@ -119,6 +133,7 @@ impl Default for HeadWatch {
             served: ServedHeads::default(),
             check: HeadCheck::Clear,
             held: Vec::new(),
+            guards: Guard::Nothing,
             current_since: None,
             behind: HashSet::new(),
         }
@@ -190,10 +205,28 @@ impl HeadWatch {
             }
     }
 
+    /// Whether a signed head asks for the log again, by what its entry
+    /// guards (`SYNC-378`). A revoke also asks while a check that guards
+    /// nothing is under way. So a member who signs their own departure and
+    /// never posts it hides no revoke behind it. A head that guards nothing
+    /// never replaces a check that guards a revoke, so it lifts no hold.
+    pub(crate) fn asks_for(&self, head: LogHead, guard: Guard) -> bool {
+        let guarding = self.holds_edits();
+        match guard {
+            Guard::Revoke => {
+                self.asks(head)
+                    || (!guarding
+                        && self.check != HeadCheck::Clear
+                        && !self.served.walked_through(head))
+            }
+            Guard::Nothing => !guarding && self.asks(head),
+        }
+    }
+
     /// Whether an edit waits instead of leaving (`SYNC-220`): a signed head
-    /// is asked about, unanswered or withheld.
+    /// that guards a revoke is asked about, unanswered or withheld.
     pub(crate) fn holds_edits(&self) -> bool {
-        self.check != HeadCheck::Clear
+        self.guards == Guard::Revoke && self.check != HeadCheck::Clear
     }
 
     /// Keeps an edit made while a head is under check, unsealed.
@@ -226,9 +259,18 @@ impl HeadWatch {
         }
     }
 
-    /// Records that `listing` left to check `head`.
+    /// Records that `listing` left to check `head`, whose entry guards a
+    /// revoke of another member: edits wait from now on (`SYNC-220`).
     pub(crate) fn asked(&mut self, head: LogHead, listing: Seq<Listing>) {
         self.check = HeadCheck::Asked { head, listing };
+        self.guards = Guard::Revoke;
+    }
+
+    /// Records that `listing` left to check `head`, whose entry guards
+    /// nothing: a withheld head warns, and no edit waits (`SYNC-378`).
+    pub(crate) fn asked_to_warn(&mut self, head: LogHead, listing: Seq<Listing>) {
+        self.check = HeadCheck::Asked { head, listing };
+        self.guards = Guard::Nothing;
     }
 
     /// A fresh members answer to `listing`, which served `served`. A head
@@ -324,9 +366,21 @@ impl SyncState {
         let Some(doc_state) = self.documents.get(&document_id) else {
             return;
         };
+        // Only a revoke its author signed over another member guards: an edit
+        // under the old key would reach the member it removes. A departure or
+        // an invite exposes nothing its signer does not hold. So a member who
+        // signs one and never posts it freezes no edit (audit `W701`).
+        let revoke = frame.entry().is_some_and(|entry| {
+            entry.act == ambre_protocol::MembershipAct::Revoke && entry.author != entry.member
+        });
+        let guard = if revoke {
+            Guard::Revoke
+        } else {
+            Guard::Nothing
+        };
         // The cheap checks run first: a current head costs one comparison,
         // and only a head past the log pays for the signature.
-        let asks = doc_state.head_watch.asks(head)
+        let asks = doc_state.head_watch.asks_for(head, guard)
             && doc_state
                 .head_watch
                 .served
@@ -343,7 +397,11 @@ impl SyncState {
         self.handle_list_document_members(None, document_id);
         if let Some(doc_state) = self.documents.get_mut(&document_id) {
             let listing = doc_state.directory_asked.latest();
-            doc_state.head_watch.asked(head, listing);
+            if guard == Guard::Revoke {
+                doc_state.head_watch.asked(head, listing);
+            } else {
+                doc_state.head_watch.asked_to_warn(head, listing);
+            }
         }
     }
 
@@ -729,6 +787,113 @@ mod tests {
         assert_eq!(doc_state.directory_asked.latest(), listing);
     }
 
+    /// `SYNC-378`, audit `W701`: a member signs an invite over the head Bob
+    /// read and never posts it. Bob reads the log again and is warned, and
+    /// no edit of his waits. A revoke of another member, hidden the same way,
+    /// holds his edits.
+    #[test]
+    fn a_withheld_entry_holds_edits_only_when_it_revokes_another_member() {
+        let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+        let mut entries = created(&alice, &bob);
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Invite,
+            Role::Editor,
+        );
+        let key = crate::DocumentKey::generate();
+        let (mut state, rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 2);
+        state.receive_update(
+            ambre_core::Seq::nth(1),
+            alice_writes(&alice, doc, snapshot, &key, &entries),
+        );
+        let watch = |state: &SyncState| state.documents.get(&doc).expect("open").head_watch.clone();
+        assert_eq!(
+            state
+                .documents
+                .get(&doc)
+                .expect("open")
+                .directory_asked
+                .latest(),
+            Seq::nth(1),
+            "the signed invite asks for the log again"
+        );
+        assert!(
+            !watch(&state).holds_edits(),
+            "an invite under check holds no edit"
+        );
+        answer(&mut state, doc, &alice, heads(&entries, 2));
+        assert_eq!(codes(&rx), vec![SyncWarningCode::LogEntryWithheld]);
+        assert!(
+            !watch(&state).holds_edits(),
+            "a withheld invite holds no edit"
+        );
+
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Revoke,
+            Role::Editor,
+        );
+        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 3);
+        state.receive_update(
+            ambre_core::Seq::nth(1),
+            alice_writes(&alice, doc, snapshot, &key, &entries),
+        );
+        assert!(
+            watch(&state).holds_edits(),
+            "a hidden revoke holds the edits"
+        );
+    }
+
+    /// `SYNC-378`: a head that guards nothing never replaces a check that
+    /// guards a revoke, so it releases no held edit. A revoke asks while a
+    /// check that guards nothing is out.
+    #[test]
+    fn a_head_that_guards_nothing_never_lifts_a_hold() {
+        let alice = Person::new(1);
+        let bob = Person::new(2);
+        let mut entries = created(&alice, &bob);
+        append(
+            &mut entries,
+            &alice,
+            &bob,
+            MembershipAct::Revoke,
+            Role::Viewer,
+        );
+        let signed = walk(&entries).heads().last();
+        let other = LogHead::EMPTY.after(ambre_core::FixedBytes::from_array([7; 32]));
+        let mut watch = HeadWatch::default();
+        watch.read(heads(&entries, entries.len() - 1));
+        watch.asked_to_warn(other, Seq::nth(1));
+        assert!(!watch.holds_edits());
+        assert!(
+            !watch.asks_for(signed, Guard::Nothing),
+            "one listing out at a time"
+        );
+        assert!(
+            watch.asks_for(signed, Guard::Revoke),
+            "a revoke asks past a warning"
+        );
+        watch.asked(signed, Seq::nth(2));
+        assert!(watch.holds_edits());
+        assert!(
+            !watch.asks_for(other, Guard::Nothing),
+            "a warning leaves the hold"
+        );
+        assert_eq!(
+            watch.served(Seq::nth(2), heads(&entries, entries.len() - 1)),
+            Verdict::Withheld
+        );
+        assert!(watch.holds_edits());
+        assert!(
+            !watch.asks_for(other, Guard::Nothing),
+            "nor lifts a withheld revoke"
+        );
+    }
+
     /// Holds `SYNC-298`: Alice revoked Carol and rotated the key, and the
     /// relay hides it from Bob. Bob's delta under the retired key, with the
     /// head before the revoke, opens on Alice's client. Numbered after a
@@ -1108,8 +1273,17 @@ mod tests {
             MembershipAct::Invite,
             Role::Editor,
         );
+        // A revoke of another member guards; an invite would only warn
+        // (`SYNC-378`).
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Revoke,
+            Role::Editor,
+        );
         let key = crate::DocumentKey::generate();
-        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 1);
+        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 3);
         state.signing_key = Some(bob.key.clone());
         state
             .session_nonces
@@ -1302,8 +1476,17 @@ mod tests {
             MembershipAct::Invite,
             Role::Editor,
         );
+        // A revoke of another member guards; an invite would only warn
+        // (`SYNC-378`).
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Revoke,
+            Role::Editor,
+        );
         let key = crate::DocumentKey::generate();
-        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 2);
+        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 3);
         state.signing_key = Some(bob.key.clone());
         // A sample names the open it comes from (`SYNC-287`).
         state
@@ -1357,8 +1540,17 @@ mod tests {
             MembershipAct::Invite,
             Role::Editor,
         );
+        // A revoke of another member guards; an invite would only warn
+        // (`SYNC-378`).
+        append(
+            &mut entries,
+            &alice,
+            &carol,
+            MembershipAct::Revoke,
+            Role::Editor,
+        );
         let key = crate::DocumentKey::generate();
-        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 2);
+        let (mut state, _rx, doc, snapshot) = bob_reads(&alice, &key, &entries, 3);
         state.signing_key = Some(bob.key.clone());
         let upload = |state: &SyncState| {
             state.snapshot_upload(

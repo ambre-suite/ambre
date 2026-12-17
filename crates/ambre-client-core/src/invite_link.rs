@@ -1,4 +1,4 @@
-//! The fragment of an invite link: the pin of the inviter's signing key, in hexadecimal
+//! The fragment of an invite link: the pin of the inviter, in hexadecimal
 //! (`ambre-spec-membership.md section 3`). The launcher writes and reads it, and the Murmure
 //! screen that joins a space reads a pasted link with the same codec.
 //!
@@ -10,8 +10,8 @@ use ambre_core::{FixedBytes, InviterPin};
 /// The field of a link fragment that carries the inviter's pin.
 const INVITER_FIELD: &str = "inviter=";
 
-/// The fragment an invite link appends to the path of its page: the pin of the inviter's
-/// signing key, in hexadecimal. Inverse of [`inviter_in`].
+/// The fragment an invite link appends to the path of its page: the pin of the inviter,
+/// in hexadecimal. Inverse of [`inviter_in`].
 #[must_use]
 pub fn invite_fragment(inviter: &FixedBytes<InviterPin>) -> String {
     format!("#{INVITER_FIELD}{}", inviter.to_hex())

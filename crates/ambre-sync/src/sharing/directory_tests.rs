@@ -693,12 +693,18 @@ async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
             ..
         } => {
             assert_eq!(display_name.as_str(), "Invitee");
-            assert_eq!(inviter, ambre_crypto::inviter_pin(&author().public()));
+            assert_eq!(
+                inviter,
+                ambre_crypto::inviter_pin(&author().public(), &author().member_keys)
+            );
             // The pin of the signing key the entry names for the invitee
             // (`SYNC-237`).
             assert_eq!(
                 invitee,
-                ambre_crypto::inviter_pin(&crate::sharing::test_signing(&invitee_pub))
+                ambre_crypto::inviter_pin(
+                    &crate::sharing::test_signing(&invitee_pub),
+                    &crate::sharing::test_member_keys(&invitee_pub)
+                )
             );
         }
         _ => panic!("unexpected event (want InviteSent)"),
@@ -4299,7 +4305,10 @@ async fn a_call_log_the_relay_alone_roots_admits_no_one() {
     assert!(read(crate::key_vouch::Roots::default()).await.is_none());
     let relay_key = FixedBytes::from_array(relay.author.signing_key.verifying_key().to_bytes());
     let rooted = crate::key_vouch::Roots {
-        session: vec![ambre_crypto::inviter_pin(&relay_key)],
+        session: vec![ambre_crypto::inviter_pin(
+            &relay_key,
+            &relay.author.member_keys,
+        )],
         ..crate::key_vouch::Roots::default()
     };
     let log = read(rooted).await;

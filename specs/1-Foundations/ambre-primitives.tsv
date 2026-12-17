@@ -2311,6 +2311,7 @@ ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | Sy
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks_for() | ret | bool	generic	predicate: does a signed head ask for the log again, by what its entry guards
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
@@ -3285,6 +3286,9 @@ ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::into_str
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_empty() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_formula() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::new(text) | param | String	newtype-inner	CellText newtype, its text
+ambre-trame | src/message/text.rs | crate::message::text | CellText<StoredForm>::literal() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of(raw) | param | &str	foreign-api	the raw text a Loro map hands back for a cell
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::key() | ret | &'static str	newtype-inner	the mark key LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
@@ -4113,6 +4117,40 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | Walk::group(depth) | pa
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_drawn() | ret | bool	generic	whether a source element pairs with a node of the usvg tree
 ambre-convert | src/engine/svg.rs | crate::engine::svg | paint(opacity) | param | f32	foreign-api	the opacity usvg gives a fill or a stroke, from 0 to 1, copied into the drawing
 ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DEPTH | const | usize	local	the deepest group the private walk enters, compared with its own depth alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.copied | field | usize	local	the picture bytes one private read copied so far, compared with MAX_PICTURE_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.decoded | field | usize	local	the pixel bytes one private read decoded so far, compared with MAX_DECODED_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.past | field | bool	local	whether a private read passed its picture budget, read once to refuse the file
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy() | ret | bool	generic	predicate: whether the copy just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy(len) | param | usize	foreign-api	the length of the picture bytes usvg holds, from Vec::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode() | ret | bool	generic	predicate: whether the decode just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode(len) | param | usize	foreign-api	the length of the decoded pixel bytes, from slice::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | HashMap<Drawn,usize>	local	the node count of each state the private walk closed, summed and compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | HashMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges() | ret | (Vec<Drawn>,usize)	local	the states a private state expands into and the nodes it adds itself, summed alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of() | ret | Option<usize>	local	the node count of one state, compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(start) | param | Drawn	local	the private state the walk starts from
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Drawn | alias | (roxmltree::NodeId,bool)	local	the private state of the node walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DECODED_BYTES | const | usize	local	the pixel bytes one read may decode, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DRAWN_NODES | const | usize	local	the nodes one drawing may hold once copies expand, compared with a private count alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_EXPANSION | const | usize	local	the entity text one file may expand to, compared with a private bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_INFLATED | const | usize	foreign-api	the bytes an SVGZ body may inflate to, handed to Read::take
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_PICTURE_BYTES | const | usize	local	the picture bytes one read may copy, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_SOURCE_NODES | const | u32	foreign-api	the node limit roxmltree takes in ParsingOptions::nodes_limit
+ambre-convert | src/engine/svg.rs | crate::engine::svg | carries_marker() | ret | bool	generic	predicate: whether a node sets a marker property
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within() | ret | bool	generic	predicate: whether a drawing stays within its node bound
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound() | ret | usize	local	an upper bound on entity text, compared with MAX_EXPANSION alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound(src) | param | &str	foreign-api	the SVG text roxmltree parses
+ambre-convert | src/engine/svg.rs | crate::engine::svg | inflated() | ret | Result<std::borrow::Cow<'_,[u8]>,ambre_core::FileRefusal>	foreign-api	the SVG bytes str::from_utf8 reads, borrowed or inflated by flate2
+ambre-convert | src/engine/svg.rs | crate::engine::svg | inflated(bytes) | param | &[u8]	foreign-api	the bytes of the file, from Payload::as_bytes
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined() | ret | bool	generic	predicate: whether a reference names an entity XML predefines
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined(rest) | param | &str	foreign-api	the SVG text after an ampersand, from str::get
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_shape() | ret | bool	generic	predicate: whether a node is a shape a marker sits on
+ambre-convert | src/engine/svg.rs | crate::engine::svg | vertices() | ret | usize	local	an upper bound on the vertices of a shape, multiplied into a private sum alone
 ambre-convert | src/images.rs | crate::images | SvgPaint::Solid.opacity | field | f32	foreign-api	the opacity usvg gives a paint, from 0 to 1: the drawing mirrors the usvg schema, and Toile clamps it into a Bounded<Opacity>
 ambre-convert | src/images.rs | crate::images | SvgPoint.x | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
 ambre-convert | src/images.rs | crate::images | SvgPoint.y | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
@@ -4928,6 +4966,7 @@ ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	t
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_by() | ret | bool	generic	predicate: did this key sign a valid entry of the anchored log
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -5503,7 +5542,9 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | currency_
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at() | ret | Option<&'static str>	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
+ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
@@ -5567,7 +5608,6 @@ ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::s
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its layout with, the first byte of a signed join and of a call wrap
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::from_byte(byte) | param | u8	newtype-inner	the first byte of a signed join or a call wrap a fieldless enum reads its layout from
 ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_V3_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
-ambre-crypto | src/hash.rs | crate::hash | INVITER_PIN_V2_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-crypto | src/hash.rs | crate::hash | spell_fingerprint(digest) | param | &[u8;FINGERPRINT_LEN]	generic	the truncated digest the base32 encoder spells: bytes of a codec, typed by the Opaque<KeyFingerprints> it returns
 ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.host | field | &'a str	generic	a host sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
 ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.scheme | field | &'a str	generic	a scheme sliced from a presigned link while it is checked: text of the URL codec, never kept past the check

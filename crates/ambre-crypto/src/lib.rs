@@ -44,9 +44,7 @@ pub mod wrap;
 
 pub use envelope::{Sealed, open, seal};
 pub use error::CryptoError;
-pub use hash::{
-    IdentityKeys, PostQuantumKeys, fingerprint, fingerprint_v3, inviter_pin, inviter_pin_v2,
-};
+pub use hash::{IdentityKeys, PostQuantumKeys, fingerprint, fingerprint_v3, inviter_pin};
 pub use keys::{DocumentKey, FileKey, MasterSeed, MlDsaKey, StoreKey, StoreTagKey, XWingKey};
 pub use wrap::WrapVersion;
 
