@@ -374,8 +374,39 @@ impl ProseState {
             {
                 return Self::err_write(e);
             }
+            // A body paragraph that keeps the space of a new document takes
+            // the space of a heading. A space the user set stays
+            // (`PROSE-UI-394`).
+            if let Err(e) = self.swap_space_after(
+                id,
+                super::selection::NEW_SPACE_AFTER,
+                super::selection::NEW_HEADING_SPACE_AFTER,
+            ) {
+                return Self::err_write(e);
+            }
         }
         self.write_attr(id, document::AttrKey::Level, i64::from(level.get()).into())
+    }
+
+    /// Write `to` as the space after the block `id` when the block holds
+    /// `from` exactly. Any other space, or none, stays as it is.
+    fn swap_space_after(
+        &self,
+        id: &TreeID,
+        from: ambre_core::PrintLength<ambre_core::Pt>,
+        to: ambre_core::PrintLength<ambre_core::Pt>,
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        if document::read_paragraph_style(&tree, id).space_after != Some(from) {
+            return Ok(());
+        }
+        match document::node_of(&tree, id) {
+            Some(node) => {
+                node.insert(document::NodeKey::SpaceAfter, f64::from(to.get()))?;
+                Ok(())
+            }
+            None => Ok(()),
+        }
     }
 
     /// Turn a heading back into a paragraph, keeping its text and its place.
@@ -394,6 +425,15 @@ impl ProseState {
         if let Err(e) = node.insert(
             document::NodeKey::Type,
             i64::from(BlockType::Paragraph.code()),
+        ) {
+            return Self::err_write(e);
+        }
+        // The space of a heading goes back to the space of a body paragraph
+        // (`PROSE-UI-394`).
+        if let Err(e) = self.swap_space_after(
+            id,
+            super::selection::NEW_HEADING_SPACE_AFTER,
+            super::selection::NEW_SPACE_AFTER,
         ) {
             return Self::err_write(e);
         }
