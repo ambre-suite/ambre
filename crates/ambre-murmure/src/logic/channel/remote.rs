@@ -199,7 +199,7 @@ impl ChannelState {
         let doc = self
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
-        delta::verdict(doc, rules, &update, signer)?;
+        delta::verdict(doc, document_id, rules, &update, signer)?;
         let created = delta::created_messages(&update).pop();
         let numbered = delta::created_with_ops(&update);
         let before = doc.oplog_vv();

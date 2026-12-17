@@ -487,6 +487,25 @@ fn a_copy_is_found_from_its_reply() {
     let copy = message_at(&state, 1).id;
     assert_ne!(copy, copied, "the copy has an identifier of its own");
     assert_eq!(state.copy_of(root, copied), Some((state.active_id(), copy)));
+    // `MURMURE-538`: Mallory writes a copy that names Alice's reply, ahead of
+    // Alice's own. Its author is not the reply's, so it is no copy of it.
+    let doc = state
+        .doc(state.active_id().document_id())
+        .expect("the active segment");
+    let forged = crate::logic::document::schema::Fields::<MessageKey>::new(
+        doc.get_list(Root::Messages.as_str())
+            .insert_container(0, loro::LoroMap::new())
+            .expect("a forged copy"),
+    );
+    for (key, value) in [
+        (MessageKey::Id, Id::<Message>::mint().to_string()),
+        (MessageKey::Author, Id::<User>::mint().to_string()),
+        (MessageKey::AlsoInThread, thread.to_string()),
+        (MessageKey::CopyOf, copied.to_string()),
+    ] {
+        forged.insert(key, value).expect("a field");
+    }
+    assert_eq!(state.copy_of(root, copied), Some((state.active_id(), copy)));
     assert_eq!(state.copy_of(root, alone), None, "no copy was sent");
     assert_eq!(
         state.copy_of(Id::<Message>::mint(), copied),

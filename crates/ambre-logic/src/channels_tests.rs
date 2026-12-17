@@ -3895,7 +3895,9 @@ fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
 }
 
 /// A message the relay refused for the lock leaves again for the active
-/// segment, and the view moves it there (the Murmure segments spec).
+/// segment, and the view moves it there (the Murmure segments spec). It
+/// leaves the view under the identifier it held, and comes back under the one
+/// its new map derives.
 #[test]
 fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
     let (mut state, ui, sync) = harness();
@@ -3951,8 +3953,13 @@ fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
     assert!(
         matches!(
             moved.as_slice(),
-            [(_, MurmureEvent::Messages { segment, messages })]
-                if *segment == successor && messages[0].text == "one"
+            [
+                (_, MurmureEvent::Withdrawn { messages: gone }),
+                (_, MurmureEvent::Messages { segment, messages }),
+            ] if *segment == successor
+                && messages[0].text == "one"
+                && gone.len() == 1
+                && gone[0] != messages[0].id
         ),
         "the view was told {moved:?}"
     );

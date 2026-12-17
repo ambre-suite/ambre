@@ -422,6 +422,16 @@ impl<D> Runtime<D> {
         let rewound = (!relocated.replay.is_empty())
             .then(|| channel.messages(segment).ok())
             .flatten();
+        // A moved message leaves the list under the identifier it held, and
+        // comes back under the one its new map derives (`MURMURE-002`).
+        if !relocated.withdrawn.is_empty() {
+            self.emit(UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::Withdrawn {
+                    messages: relocated.withdrawn,
+                },
+            });
+        }
         if let Some(sent) = relocated.sent {
             self.ask(SyncCommand::SendUpdate {
                 document_id: sent.document,
