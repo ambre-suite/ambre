@@ -125,6 +125,13 @@ impl TrameState {
         let settled = self.settle_xlsx();
         self.seal_history();
         let outcome = match cmd {
+            // A workbook past the bound of a file is refused before its
+            // bytes cross to the module (`INTEROP-028`).
+            TrameCommand::Interop(InteropRequest::Import(
+                TrameImport::Xlsx(ref import) | TrameImport::Ods(ref import),
+            )) if import.data.len() > ambre_convert::FILE_MAX_SIZE => {
+                import_failed(InteropError::TooLarge(import.data.len()))
+            }
             TrameCommand::Interop(InteropRequest::Import(TrameImport::Xlsx(import))) => {
                 self.ask_workbook_read(super::xlsx::SheetFile::Xlsx, import.data)
             }

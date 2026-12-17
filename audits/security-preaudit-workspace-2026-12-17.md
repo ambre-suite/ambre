@@ -43,16 +43,16 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
-| `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
+| `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | fixed, `SRV-446` |
 | `W707` | medium | parsers | An SVG import expands with no bound | fixed, `INTEROP-027` |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | answered -- the relay needs the kind for its checks, and the boundary table lists it, `ZK-068` |
-| `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
-| `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | open |
-| `W715` | low | server | Two creation routes tell whether a document identifier exists | open |
+| `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | fixed, `INTEROP-029`, `INTEROP-028` |
+| `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | fixed, `PROSE-IO-148` |
+| `W715` | low | server | Two creation routes tell whether a document identifier exists | answered -- by design. The client mints the identifier, since the signed creation entry of the log names it before the relay sees it, and a free identifier is created: no answer to a taken one can match that success. The caller must already hold the random identifier, and a foreign one reads not-found, as `SRV-005` asks |
 
 ## The findings
 
