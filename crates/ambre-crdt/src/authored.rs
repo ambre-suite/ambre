@@ -8,8 +8,8 @@
 //!
 //! The PeerID that created a container never changes, and Loro names the
 //! last writer of each key and of each character. Each of those PeerIDs
-//! resolves to one user: through the signer the Sync worker verified for its
-//! delta, or through the peer registry. A field binds to its user only when
+//! resolves to one user through the signer the Sync worker verified: for its
+//! delta, or for its registry entry (`AUTHOR-043`). A field binds to its user only when
 //! every write to it resolves to that user. Every peer holds the same
 //! operations, so every peer reaches the same verdict (`AUTHOR-007`).
 //!
@@ -81,6 +81,39 @@ impl Signers {
         self.by_peer.entry(peer).or_insert(Signed { user, nonce });
     }
 
+    /// The registry entries of `doc` no signer answers for yet, each with its
+    /// PeerID. The Sync worker checks them once a document opened from a
+    /// snapshot or its local copy (`AUTHOR-043`).
+    ///
+    /// An entry counts only when the session of its own PeerID wrote it last:
+    /// no session writes the entry of another (`AUTHOR-011`). The PeerID of
+    /// `doc` itself resolves to its own user, and is left out.
+    #[must_use]
+    pub fn unvouched(&self, doc: &LoroDoc) -> Vec<(PeerId, PeerEntry)> {
+        let registry = doc.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+        let mut entries = Vec::new();
+        registry.for_each(|key, value| {
+            let Some(writer) = registry.get_last_editor(key) else {
+                return;
+            };
+            let peer = PeerId::new(writer);
+            // The key names the PeerID that wrote it, in the one spelling
+            // the registry uses, so no key is parsed.
+            if writer == doc.peer_id()
+                || ambre_core::PeerKey::of(peer).as_str() != key
+                || self.by_peer.contains_key(&peer)
+            {
+                return;
+            }
+            if let ValueOrContainer::Value(LoroValue::Binary(bytes)) = value
+                && let Some(entry) = PeerEntry::from_bytes(&bytes)
+            {
+                entries.push((peer, entry));
+            }
+        });
+        entries
+    }
+
     /// The user the signer of `peer` resolves to: `None` when no accepted
     /// delta named `peer`, `Some(None)` for a signer the directory does not
     /// name.
@@ -94,13 +127,13 @@ impl Signers {
 ///
 /// A PeerID resolves, in this order:
 /// 1. to `own` when it is the PeerID of this session;
-/// 2. to the signer the Sync worker verified, when a delta of it was
-///    accepted;
-/// 3. to the user of its registry entry, when the session of that PeerID
-///    wrote the entry itself.
+/// 2. to the signer the Sync worker verified: for the PeerID of an accepted
+///    delta, or for a registry entry it vouched for (`AUTHOR-043`).
 ///
-/// The third step serves the PeerIDs a snapshot folded, whose deltas this
-/// session never received.
+/// A registry entry alone resolves nobody. It is document content, and a
+/// writer fills the entry of its own PeerID with any user (audit `W700`). The
+/// PeerIDs a snapshot or the local copy folded resolve once the Sync worker
+/// checked their entries' signatures, read from [`Signers::unvouched`].
 pub struct Binder<'a> {
     doc: &'a LoroDoc,
     own: Option<Id<User>>,
@@ -121,24 +154,7 @@ impl<'a> Binder<'a> {
         if peer.get() == self.doc.peer_id() {
             return self.own;
         }
-        if let Some(user) = self.signers.user(peer) {
-            return user;
-        }
-        let registry = self
-            .doc
-            .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
-        let key = ambre_core::PeerKey::of(peer);
-        // An entry another peer wrote names nobody: no session writes the
-        // entry of another (`AUTHOR-011`).
-        if registry.get_last_editor(key.as_str()) != Some(peer.get()) {
-            return None;
-        }
-        match registry.get(key.as_str()) {
-            Some(ValueOrContainer::Value(LoroValue::Binary(bytes))) => {
-                PeerEntry::from_bytes(&bytes).map(|entry| entry.user)
-            }
-            _ => None,
-        }
+        self.signers.user(peer).flatten()
     }
 
     /// The user the PeerID that created `id` resolves to. A root container

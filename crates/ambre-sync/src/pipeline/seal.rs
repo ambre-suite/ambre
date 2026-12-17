@@ -405,6 +405,11 @@ fn decompress_zstd_bounded(body: &[u8]) -> Result<Vec<u8>, PipelineError> {
     // and this function drops the error anyway.
     let mut source = body;
     let mut decoder = ruzstd::decoding::FrameDecoder::new();
+    // The frame names its own window, and the decoder holds that window
+    // before `collect` hands a byte out. A window past the ceiling is refused
+    // at the header, so a frame never sizes the decoder past it (audit
+    // `W704`).
+    decoder.set_max_window_size(ceiling.get());
     decoder
         .init(&mut source)
         .map_err(|_| PipelineError::Decompress)?;

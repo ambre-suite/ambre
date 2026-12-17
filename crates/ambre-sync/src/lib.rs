@@ -111,6 +111,8 @@ mod membership_log;
 pub mod mock;
 /// A blind relay in memory, for tests that run without a server.
 pub mod mock_relay;
+/// The check of the peer registry entries a document folded (`AUTHOR-043`).
+mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
 /// What this client sent, and what it owes, around a rotation.
@@ -133,6 +135,8 @@ mod space_rotation;
 mod state;
 /// The inbound and outbound updates of a document, its opens and its quarantine.
 mod updates;
+/// The one way a key becomes the key of a document (`SYNC-357`).
+mod vouched;
 /// The session socket: its opening, its callbacks, its reconnects and its replays.
 mod websocket;
 /// A log entry the relay withholds from this client.

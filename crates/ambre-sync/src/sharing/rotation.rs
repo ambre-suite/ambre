@@ -187,7 +187,7 @@ pub(crate) async fn settle_task<H: ShareHttp>(
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
         // Each try draws its own key (`SYNC-352`).
-        let new_doc_key = DocumentKey::generate();
+        let new_doc_key = crate::vouched::Vouched::generate();
         let resp = match http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await

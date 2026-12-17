@@ -194,6 +194,7 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::CreateAmendments { .. } => "CreateAmendments",
         SyncCommand::CreateThread { .. } => "CreateThread",
         SyncCommand::FreshenReceipt { .. } => "FreshenReceipt",
+        SyncCommand::CheckPeers { .. } => "CheckPeers",
         SyncCommand::CheckThread { .. } => "CheckThread",
         SyncCommand::TakeFinalizeLease { .. } => "TakeFinalizeLease",
         SyncCommand::FinalizeSegment { .. } => "FinalizeSegment",
@@ -278,6 +279,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::AmendmentsLinked { .. } => "AmendmentsLinked",
         LogicEvent::AmendmentsLinkFailed { .. } => "AmendmentsLinkFailed",
         LogicEvent::ThreadLinked { .. } => "ThreadLinked",
+        LogicEvent::PeersVouched { .. } => "PeersVouched",
         LogicEvent::ThreadVouched { .. } => "ThreadVouched",
         LogicEvent::ThreadLinkFailed { .. } => "ThreadLinkFailed",
         LogicEvent::FinalizeLeaseAnswered { .. } => "FinalizeLeaseAnswered",
@@ -311,8 +313,8 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 }
 
 /// The number of arms of `sync_variant` and of `event_variant`.
-const SYNC_VARIANTS: usize = 57;
-const EVENT_VARIANTS: usize = 72;
+const SYNC_VARIANTS: usize = 58;
+const EVENT_VARIANTS: usize = 73;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -465,6 +467,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 thread: Id::<Document>::mint(),
                 signature: ambre_core::FixedBytes::from_array([6; 64]),
             }],
+        },
+        SyncCommand::CheckPeers {
+            document_id: Id::<Document>::mint(),
+            entries: vec![(ambre_core::PeerId::new(7), an_entry(4))],
         },
         SyncCommand::CheckThread {
             channel_id: chan,
@@ -780,6 +786,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             root: Id::<Message>::mint(),
             thread: Id::<Document>::mint(),
             receipt: Some(ambre_core::FixedBytes::from_array([3; 64])),
+        },
+        LogicEvent::PeersVouched {
+            document_id: Id::<Document>::mint(),
+            entries: vec![(ambre_core::PeerId::new(7), an_entry(5))],
         },
         LogicEvent::ThreadVouched {
             channel_id: chan,

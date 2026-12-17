@@ -479,14 +479,21 @@ pub async fn find_or_create_direct_message(
     ordered.sort_unstable_by_key(|u| id_to_uuid(*u));
     let mut pending = Vec::new();
     for &member in &ordered {
-        super::consent::ensure_channel_room(&mut tx, member).await?;
-        if member == new.creator {
-            continue;
-        }
-        let consent = super::consent::consent_of(&mut tx, new.creator, member).await?;
-        if consent == super::Consent::Pending {
-            super::consent::ensure_request_room(&mut tx, member).await?;
-            pending.push(member);
+        let consent = if member == new.creator {
+            super::Consent::Accepted
+        } else {
+            super::consent::consent_of(&mut tx, new.creator, member).await?
+        };
+        // A row the member was not asked for counts against their requests
+        // alone, never against their channels (`SRV-446`).
+        match consent {
+            super::Consent::Accepted => {
+                super::consent::ensure_channel_room(&mut tx, member).await?;
+            }
+            super::Consent::Pending => {
+                super::consent::ensure_request_room(&mut tx, member).await?;
+                pending.push(member);
+            }
         }
     }
     let conflict = || AppError::Conflict {

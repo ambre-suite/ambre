@@ -351,6 +351,14 @@ pub enum LogicEvent {
         root: Id<Message>,
         thread: Id<Document>,
     },
+    /// The registry entries of `document_id` the Sync worker checked under
+    /// the walked log, which now resolve their PeerID to their user. It
+    /// answers [`SyncCommand::CheckPeers`](crate::SyncCommand::CheckPeers)
+    /// (`AUTHOR-043`).
+    PeersVouched {
+        document_id: Id<Document>,
+        entries: Vec<(ambre_core::PeerId, ambre_core::PeerEntry)>,
+    },
     /// The relay refused the creation or the registration of `thread` for
     /// `root`, or never answered it.
     ThreadLinkFailed {

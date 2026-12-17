@@ -897,7 +897,7 @@ mod tests {
         state.handle_sync_event(crate::SyncEvent::RevocationComplete {
             id: ambre_bus::next_request(),
             document_id: META,
-            new_doc_key: fresh,
+            new_doc_key: crate::vouched::Vouched::assumed(fresh),
             link,
         });
         let reads = state.call.as_ref().map(|l| l.sent.log_reads);

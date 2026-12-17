@@ -251,7 +251,8 @@ impl SyncState {
             .get(&meta.document_id())
             .ok_or(SyncError::NotOpen)?
             .sealing_key()?
-            .clone();
+            .clone()
+            .into_key();
         let own = self.own_keys_with(self.exchange_key.clone().ok_or(SyncError::SessionLocked)?);
         let author = self.author().ok_or(SyncError::SessionLocked)?;
         Ok((tx, meta_key, own, author))
