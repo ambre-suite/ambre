@@ -1049,7 +1049,9 @@ fn a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it() {
     });
     let user_of = |rig: &Rig| {
         let state = &rig.state.docs[&rig.document_id].state;
-        ambre_crdt::authored::Binder::new(state.crdt(), None, state.signers()).user_of(MALLORY)
+        let writers = ambre_crdt::authored::ContainerWriters::default();
+        ambre_crdt::authored::Binder::new(state.crdt(), None, state.signers(), &writers)
+            .user_of(MALLORY)
     };
     assert_eq!(user_of(&rig), None, "an unchecked entry resolved");
     ready(&mut rig);

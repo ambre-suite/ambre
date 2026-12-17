@@ -164,7 +164,10 @@ impl SyncState {
                     // The settings of a user live in a document only that
                     // user ever held. Otherwise a writer the relay chose reads
                     // and sets them (`SETTINGS-067`, audit `W711`).
-                    Ok(o) if doc_type == DocType::Settings && !o.alone => {
+                    Ok(o)
+                        if doc_type == DocType::Settings
+                            && o.alone == crate::updates::members_answer::BoundAlone::Shared =>
+                    {
                         crate::log::warning!(
                             "Sync: open of {doc_id:?}: a settings document another member held"
                         );

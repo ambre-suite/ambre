@@ -40,13 +40,13 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | fixed, `AUTHOR-043` |
 | `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | open |
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
-| `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | open |
+| `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | fixed, `SRV-448` |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
-| `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
-| `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
+| `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
+| `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | answered -- the relay needs the kind for its checks, and the boundary table lists it, `ZK-068` |
@@ -117,7 +117,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Impact:** any editor changes the meaning of another member's comment, "Do not sign this" to
   "Do sign this", while it stays under that member's name. Characters can be removed, never
   added.
-- **Fix:** an authored text binds to nobody once another peer wrote any operation inside it.
+- **Fix:** an authored text binds to nobody once another peer wrote any operation inside it. The
+  binder keeps, per container, the PeerIDs of every operation the log holds in it, and reads only
+  the operations written since its last read. Test:
+  `ambre_crdt::authored::tests::a_message_another_user_cut_binds_to_nobody`, added to
+  `AUTHOR-039`.
 
 ### W704 -- medium -- A zstd frame that names a large window passes the ceiling
 
@@ -173,7 +177,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Facts:** each `text:s` of 1 024 spaces writes 1 024 bytes into the cell or the paragraph, and
   the text is charged once it is whole. The notes of a slide are never charged.
 - **Impact:** one cell or one paragraph asks for about a gigabyte.
-- **Fix:** see the status.
+- **Fix:** each space mark is held to the room the text bound leaves before it is written: in an
+  ODS cell, whatever the cell keeps of its text, and in each ODP paragraph, a shape's or the
+  notes'. The notes of a slide now count against the bound. Tests:
+  `ambre_xlsx::hostile::space_marks_past_the_text_bound_are_refused_as_they_are_written`,
+  `ambre_pptx::read::odp::tests::space_marks_past_the_text_bound_are_refused_in_notes_and_shapes`.
 
 ### W709 -- medium -- A pasted table grid is minted whole before the cap
 
@@ -183,7 +191,10 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Facts:** one cell with a span of 64, then many empty rows. Each row makes 64 cells in the
   module, which are encoded, decoded on the Logic thread, and only then refused.
 - **Impact:** a copy from any page makes a paste exhaust the memory of the module and of Logic.
-- **Fix:** see the status.
+- **Fix:** the reader counts the slots of the grid as it lays them out, and refuses a grid past
+  the paste cell bound before it fills it. Such a table reads as its blocks, as one wider than 64
+  columns does (`PROSE-163`). The bound now lives in `ambre-prose-form`, shared by the reader and
+  the paste.
 
 ### W710 -- low -- The kept session record leaves freed copies of its secrets
 

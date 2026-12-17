@@ -7468,8 +7468,17 @@ fn an_open_is_alone_only_while_the_log_binds_its_user_alone() {
         .map(|opened| opened.alone)
         .map_err(|(cause, _)| cause)
     };
-    assert_eq!(alone(&[&create, &seal]), Ok(true));
-    assert_eq!(alone(&[&create, &seal, &invite]), Ok(false));
+    assert_eq!(
+        alone(&[&create, &seal]),
+        Ok(crate::updates::members_answer::BoundAlone::Alone)
+    );
+    assert_eq!(
+        alone(&[&create, &seal, &invite]),
+        Ok(crate::updates::members_answer::BoundAlone::Shared)
+    );
     // A log that does not walk from its anchor binds no one alone.
-    assert_eq!(alone(&[]), Ok(false));
+    assert_eq!(
+        alone(&[]),
+        Ok(crate::updates::members_answer::BoundAlone::Shared)
+    );
 }

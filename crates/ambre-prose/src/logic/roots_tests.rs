@@ -9,7 +9,8 @@ use crate::logic::document::{self, Root};
 fn binder(document: &LoroDoc) -> ambre_crdt::authored::Binder<'_> {
     static NONE: std::sync::LazyLock<ambre_crdt::authored::Signers> =
         std::sync::LazyLock::new(ambre_crdt::authored::Signers::default);
-    ambre_crdt::authored::Binder::new(document, None, &NONE)
+    let touched: &'static ambre_crdt::authored::ContainerWriters = Box::leak(Box::default());
+    ambre_crdt::authored::Binder::new(document, None, &NONE, touched)
 }
 
 /// A document with operations in `annots` alone: no tree, no `meta`.

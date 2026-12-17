@@ -2,7 +2,9 @@
 //! and the items the blocks and tables make.
 
 use ambre_core::index::{Axis, Len, Pos, Span};
-use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipRow, ClipTable};
+use ambre_prose_form::clip::{
+    ClipBlock, ClipCell, ClipCover, ClipItem, ClipRow, ClipTable, PASTE_MAX_CELLS,
+};
 
 use crate::engine::prose::html_read::state::{
     COLSPAN_MAX, COLUMNS_MAX, GridCol, OpenTable, ROWSPAN_MAX, ReadBlock, ReadCell, ReadTable,
@@ -116,12 +118,22 @@ enum Slot {
 /// The grid a table's cells lay out on, as a browser places them. Each cell
 /// takes the first free slot of its row, and covers the slots its spans
 /// ask for. A span stops at a slot another cell holds, so no two cells
-/// overlap. `None` when a cell reaches past [`COLUMNS_MAX`], or the table
-/// holds no cell.
+/// overlap. `None` when a cell reaches past [`COLUMNS_MAX`], when the grid
+/// would hold more than [`PASTE_MAX_CELLS`] slots, or when the table holds
+/// no cell.
+///
+/// A row of no cell still becomes a row as wide as the widest, and a span
+/// covers rows of no cell. So the slots are counted as they are set, and
+/// the grid is refused before it is filled (`PROSE-163`, audit `W709`).
 fn layout(rows: &[Vec<ReadCell>]) -> Option<Vec<Vec<Slot>>> {
     let height = rows.len();
     let max = COLUMNS_MAX.to_usize();
+    let cap = usize::try_from(PASTE_MAX_CELLS.get()).unwrap_or(usize::MAX);
+    if height > cap {
+        return None;
+    }
     let mut grid: Vec<Vec<Slot>> = vec![Vec::new(); height];
+    let mut placed: usize = 0;
     let free = |grid: &Vec<Vec<Slot>>, row: usize, col: usize| {
         grid.get(row)
             .is_some_and(|cells| matches!(cells.get(col), None | Some(Slot::Free)))
@@ -159,6 +171,10 @@ fn layout(rows: &[Vec<ReadCell>]) -> Option<Vec<Vec<Slot>>> {
                 + (1..wanted)
                     .take_while(|down| (0..width).all(|step| free(&grid, row + down, col + step)))
                     .count();
+            placed = placed.saturating_add(width.saturating_mul(depth));
+            if placed > cap {
+                return None;
+            }
             set(&mut grid, row, col, Slot::Own(cell.blocks));
             for step in 1..width {
                 set(&mut grid, row, col + step, Slot::Covered(ClipCover::Left));
@@ -177,7 +193,7 @@ fn layout(rows: &[Vec<ReadCell>]) -> Option<Vec<Vec<Slot>>> {
         }
     }
     let width = grid.iter().map(Vec::len).max().unwrap_or(0);
-    if width == 0 {
+    if width == 0 || height.saturating_mul(width) > cap {
         return None;
     }
     for cells in &mut grid {
@@ -231,3 +247,8 @@ pub(super) fn items(blocks: Vec<ClipBlock>, tables: Vec<ReadTable>) -> Vec<ClipI
     items.extend(take(Span::new(next, end)).into_iter().map(ClipItem::Block));
     items
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "table_tests.rs"]
+mod tests;

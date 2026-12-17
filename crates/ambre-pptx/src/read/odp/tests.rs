@@ -537,6 +537,30 @@ fn a_master_that_flattens_past_the_item_bound_is_refused() {
     assert_eq!(crate::read_odp(&file), Err(PptxError::TooLarge));
 }
 
+/// `W708`: space marks past the text bound are
+/// refused as they are written, in the notes of a slide as in a shape. The
+/// notes counted for nothing before.
+#[test]
+fn space_marks_past_the_text_bound_are_refused_in_notes_and_shapes() {
+    let marks = r#"<text:s text:c="1024"/>"#.repeat(70_000);
+    let notes = format!(
+        r##"<draw:page draw:name="page1" draw:master-page-name="Default"><presentation:notes><draw:frame presentation:class="notes" svg:x="2cm" svg:y="14cm" svg:width="17cm" svg:height="12cm"><draw:text-box><text:p>{marks}</text:p></draw:text-box></draw:frame></presentation:notes></draw:page>"##
+    );
+    let file = package(
+        &content_xml("", &notes),
+        &styles_xml(SlideSize::WIDESCREEN, "", ""),
+        &[],
+    );
+    assert_eq!(crate::read_odp(&file), Err(PptxError::TooLarge));
+    let shape = format!(
+        r##"<draw:frame svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:text-box><text:p>{marks}</text:p></draw:text-box></draw:frame>"##
+    );
+    assert_eq!(
+        crate::read_odp(&one_page("", &shape, &[])),
+        Err(PptxError::TooLarge)
+    );
+}
+
 /// The master page draws its shapes on every page, under the page's own.
 /// It gives its background to a page with none. Its title placeholder
 /// gives its box and its style to the title of a page.
