@@ -183,6 +183,16 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-175` | `POST` | A direct message MUST be created whole in one transaction, in no space, with an editor row for each member and no owner, and only from a log that says so. | this spec section 3; `SRV-104` | `ambre_server::routes::channels::tests::a_direct_message_has_no_space_and_no_owner` -- database tier, an editor row per member; `ambre_server::routes::channels::tests::each_member_holds_the_key_wrapped_for_them` -- each row holds its own wrap; `ambre_server::routes::channels::tests::a_direct_message_with_an_owner_is_refused` -- a log that keeps an owner writes nothing | none | verified |
 | `SRV-176` | `FRAME` | A direct message request MUST NOT create a second direct message for a set of members that already holds one. | this spec section 3; `SRV-175` | `ambre_server::routes::channels::tests::the_same_members_reach_the_same_direct_message` -- database tier, the existing one answers; `ambre_server::routes::channels::tests::racing_requests_create_one_direct_message` -- two racing requests create one | none | verified |
 | `SRV-430` | `FAIL` | Given a direct message request for a set of members whose only direct message lost its creator, the relay MUST create another one, never answer that one. | this spec section 3; `SRV-175`, `SRV-176` | `ambre_server::routes::channels::tests::a_direct_message_answers_the_set_it_was_created_for` -- database tier, a creator who leaves a direct message of three leaves no channel that answers for the two others | none | verified |
+| `SRV-435` | `FRAME` | A pending member of a direct message MUST NOT read its listing entry, its documents or the key wrapped for them. | this spec section 3, a direct message request; `SRV-175` | `ambre_server::routes::channels::tests::a_pending_member_reads_nothing_of_a_direct_message` -- database tier, no channel or document entry, no row, no channel document and no call reach a member who shares no space with the creator, while the creator reads his row | none | verified |
+| `SRV-436` | `FRAME` | A direct message MUST NOT send the share notice of its `meta` to a pending member. | this spec section 3, a direct message request; `SRV-192` | `ambre_server::routes::channels::tests::a_pending_member_hears_no_share_of_the_direct_message` -- database tier, the creator hears the share, the member asked and a stranger invited hear nothing, and an accept then tells the member | none | verified |
+| `SRV-437` | `POST` | A member added to a direct message MUST be a member at once when a space holds a row of them and of whoever added them, and pending otherwise. | this spec section 3, a direct message request; `SRV-175`, `SRV-224` | `ambre_server::routes::channels::tests::a_member_who_shares_a_space_joins_a_direct_message_at_once` -- database tier, at the creation and at an invite, a member of a shared space is an editor and a stranger is asked, and a second invite of a member asked is refused | none | verified |
+| `SRV-438` | `POST` | An accept from a pending member of a direct message MUST make them a member of it. | this spec section 3, a direct message request; `SRV-435` | `ambre_server::routes::channels::tests::an_accept_makes_the_pending_member_a_member` -- database tier, the channel is then listed with his own wrap, and a stranger or a second accept is refused | none | verified |
+| `SRV-439` | `POST` | A decline from a pending member of a direct message MUST delete their row, and leave the channel owing no rotation. | this spec section 3, a direct message request; `SRV-435`, `SRV-142` | `ambre_server::routes::channels::tests::a_decline_removes_the_pending_member` -- database tier, the others stay with no rotation owed, a member declines nothing he accepted, and a decline of the last row deletes the channel | none | verified |
+| `SRV-440` | `POST` | The listing of a user's requests MUST answer each direct message that holds a pending row of theirs, with whoever added them and its other members, and no other. | this spec section 3, a direct message request; `SRV-435`, `SRV-411`; `ZK-015` | `ambre_server::routes::channels::tests::a_member_lists_the_direct_messages_that_ask_them` -- database tier, one request names its channel, its `meta`, its creator and the names of the others, and an accepted direct message stays out | none | verified |
+| `SRV-441` | `FAIL` | Given a direct message request past the creations of a rolling day that `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and write nothing. | `ambre-spec-budgets.md section 6`; `SRV-175` | `ambre_server::routes::channels::tests::a_direct_message_past_the_creations_of_a_day_is_refused` -- database tier, the last creation of the day lands, a reuse counts none, a creation older than a day counts no more, and the next creation writes no document | none | verified |
+| `SRV-442` | `FAIL` | Given an add of a member who holds a row in as many channels as `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and add no row. | `ambre-spec-budgets.md section 6`; `SRV-105`, `SRV-175`, `SRV-224` | `ambre_server::routes::channels::tests::an_add_past_the_channels_of_an_account_is_refused` -- database tier, a direct message, a self-join and an invite each add nothing past the budget, and one place short a direct message lands | none | verified |
+| `SRV-443` | `FAIL` | Given a direct message that would ask a member who waits on as many requests as `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and write nothing. | `ambre-spec-budgets.md section 6`; `SRV-437` | `ambre_server::routes::channels::tests::a_request_past_the_requests_of_an_account_is_refused` -- database tier, the request past the budget writes no document, and one request short the direct message lands | none | verified |
+| `SRV-444` | `POST` | A direct message request from a pending member of the direct message of the same set MUST answer that one and make them a member of it. | this spec section 3, a direct message request; `SRV-176`, `SRV-438` | `ambre_server::routes::channels::tests::a_pending_member_who_opens_the_same_set_accepts_it` -- database tier, the member asked reaches the existing channel, holds an editor row and lists it | none | verified |
 | `SRV-240` | `FAIL` | Given a direct message request of more members than its budget, the relay MUST refuse it before any lookup of a member. | `ambre-spec-budgets.md section 6`; `SYNC-180` | `ambre_server::routes::channels::tests::a_direct_message_past_its_budget_is_refused_before_any_lookup` -- database tier, unknown members are refused as a bad request, not as unknown, and one member fewer is created | none | verified |
 | `SRV-177` | `POST` | A change of the members of a document MUST reach every connection subscribed to it, naming the document alone. | this spec section 3; `MURMURE-440` | `ambre_server::routes::tests::handler_tests::a_change_of_members_reaches_the_subscribers_of_the_document` -- database tier, an invitation, a change of role and a removal each publish it on the topic of the document; `ambre_server::routes::channels::tests::a_self_join_tells_the_subscribers_of_every_channel_document` -- a self-join that adds a row publishes it on `meta` and on its segment, whose access `meta` decides, and one that adds none is silent | none | verified |
 
@@ -283,7 +293,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 186 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 196 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -462,6 +472,8 @@ the set `ZK-015` names.
 | a space | its retention duration | the retention (`SRV-111`) |
 | a space document | that a Murmure document is a space, set at its creation | the listing of a user's channels (`SRV-216`) |
 | a read cursor | a member, a document and a number | the activity answer (`SRV-109`) |
+| a pending flag on a member row | that a member of a direct message was asked and has not answered | the access reads and the listing of requests (`SRV-435`, `SRV-440`) |
+| a direct message creation | the account that created one, and the time, for a day | the cap of a day (`SRV-441`) |
 
 A space is a document like any other, so its members are its member rows. A direct message is a
 channel with no space. It arrives whole in one request: both documents, an editor row for each
@@ -476,6 +488,25 @@ Two direct messages never hold the same members (`SRV-176`). The request takes a
 keyed by the sorted set of members. It then looks for a channel with no space whose rows on `meta`
 are exactly that set. A racing request waits on the lock and finds the first one's channel. The
 lock is advisory and lasts the transaction, so no table holds the set.
+
+**A direct message request** (audit W641). A direct message once added any account, and listed
+itself to each with a share notice. A member who shares no space with whoever adds them now holds
+a pending row (`SRV-437`). The access reads skip that row, so the member reads no entry, no
+document and no key of the channel (`SRV-435`). They hear no share notice either (`SRV-436`). The
+rows of every other member name them as any member, so the log and a rotation stay whole.
+
+The member lists what waits for them (`SRV-440`), then accepts or declines each. An accept makes the
+row a member row (`SRV-438`). A decline deletes it, and the channel owes no rotation, since the
+relay served no key (`SRV-439`). A member asked who opens the same set accepts it (`SRV-444`).
+
+Three caps bound what one account sets off, each a 409 that writes nothing.
+
+An account creates a
+bounded number of direct messages in a rolling day (`SRV-441`). A record of each creation outlives
+the channel, so a delete frees no place. An account holds a row in a bounded number of channels,
+a pending row included (`SRV-442`). An account waits on a bounded number of requests (`SRV-443`).
+The figures are rows of `ambre-spec-budgets.md` section 6. Each count runs under a lock on its
+account, so two adds that race never both pass the last place.
 
 A change of the member rows of a document is said on the topic of that document (`SRV-177`). An
 invitation says it, as do a change of role, a removal and a self-join that adds a row. The message
@@ -841,7 +872,7 @@ group needs a token.
 | content | the snapshot record, the delta page, and the presigned links | `ambre-spec-sequencer.md`, `ambre-spec-object-store.md` |
 | media | the two presigned links and the confirmation | `ambre-spec-object-store.md` |
 | organizations | the organization, its members and the escrow release | `ambre-spec-organizations.md` |
-| channels | the documents a channel groups, listed to a member alone; the public channels of a space, listed to its members; a public or private channel registered in its space; a direct message, created or found; a self-join; the owner's delete | this document, `5-Murmure/features/ambre-spec-murmure-spaces.md` and `5-Murmure/features/ambre-spec-murmure-channels.md` |
+| channels | the documents a channel groups, listed to a member alone; the public channels of a space, listed to its members; a public or private channel registered in its space; a direct message, created or found; the requests of a direct message, listed, accepted or declined; a self-join; the owner's delete | this document, `5-Murmure/features/ambre-spec-murmure-spaces.md` and `5-Murmure/features/ambre-spec-murmure-channels.md` |
 | read cursors | a cursor, the activity answer, marking read | this document, and `ambre-spec-murmure-unread.md` |
 | the socket | one upgrade | `ambre-spec-broadcast.md` |
 

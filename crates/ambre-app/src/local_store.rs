@@ -22,12 +22,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ambre_bus::{
-    Confidential, DocType, DocumentRow, Plaintext, RecordRow, RowLabel, RowPlace, SealedRow,
+    Confidential, DocType, DocumentRow, Plaintext, RecipientKeys, RecordRow, RowLabel, RowPlace,
+    SealedRow,
 };
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{Count, FixedBytes, NarrowCount, RowTag, Seq, SeqKind};
 use ambre_logic::app::LogicCommand;
-use ambre_logic::persistence::{Keep, PersistenceStore, Stored};
+use ambre_logic::persistence::{Commit, Keep, PersistenceStore, Stored};
 use ambre_logic::seal_queue::SealQueue;
 use ambre_logic::store_ledger::{QuotaAttempt, Refusal, RowChange, StoreLedger};
 use ambre_logic::store_rows::{self, TagQueue};
@@ -426,108 +427,6 @@ impl LocalStore {
         }
     }
 
-    /// Seal the session `peer` opened on `id` with `nonce`, and write it under
-    /// the tag of the document and of the session (`RESID-044`). At the boot
-    /// document, the copy comes back once the row is written.
-    fn keep_session(
-        &self,
-        id: Id<Document>,
-        tag: FixedBytes<RowTag>,
-        peer: ambre_core::PeerId,
-        nonce: FixedBytes<ambre_core::SessionNonce>,
-    ) {
-        let boot = self.inner.boot.get().is_some_and(|(_, boot)| boot == id);
-        let this = self.clone();
-        wasm_bindgen_futures::spawn_local(async move {
-            let session = this
-                .inner
-                .vault
-                .tagged(vec![RowLabel::Session(id, peer)])
-                .await
-                .and_then(|tags| tags.first().copied());
-            let then = this.clone();
-            let written = move |sealed: Option<ambre_core::Payload<ambre_core::SealedRowBytes>>| {
-                match (session, sealed) {
-                    (Some(session), Some(sealed)) => {
-                        then.inner.store.save_session(&tag, &session, &sealed);
-                    }
-                    _ => tracing::warn!("Persistence: no session seals a session row"),
-                }
-                if boot {
-                    then.inner.boot_identity.set(Identity::Adopted);
-                    then.restore_boot();
-                }
-            };
-            this.inner.vault.seal(
-                RowPlace::Record(RecordRow::Session, tag),
-                store_rows::session_row(peer, &nonce),
-                written,
-            );
-        });
-    }
-
-    /// Drop the session row of `peer` on `id`: the relay holds the session
-    /// whole.
-    fn forget_session(&self, id: Id<Document>, tag: FixedBytes<RowTag>, peer: ambre_core::PeerId) {
-        let this = self.clone();
-        wasm_bindgen_futures::spawn_local(async move {
-            let session = this
-                .inner
-                .vault
-                .tagged(vec![RowLabel::Session(id, peer)])
-                .await
-                .and_then(|tags| tags.first().copied());
-            if let Some(session) = session {
-                this.inner.store.forget_session(&tag, &session);
-            }
-        });
-    }
-
-    /// Seal `plaintext` as the record `row` under `tag`, and write it once
-    /// sealed. A record no session seals is dropped.
-    fn keep_record(
-        &self,
-        row: RecordRow,
-        tag: FixedBytes<RowTag>,
-        plaintext: Confidential<Plaintext>,
-        keep: Keep,
-    ) {
-        let store = self.inner.store.clone();
-        self.inner.vault.seal(
-            RowPlace::Record(row, tag),
-            plaintext,
-            move |sealed| match sealed {
-                Some(sealed) => store.put_record(row, &tag, &sealed, keep),
-                None => tracing::warn!("Persistence: no session seals the {row:?} record"),
-            },
-        );
-    }
-
-    /// Seal and write the ledger row of `id`. Only the latest row of a
-    /// document lands, and none once its copy left.
-    fn save_ledger(&self, id: Id<Document>, tag: FixedBytes<RowTag>, row: Confidential<Plaintext>) {
-        let number = self.inner.next_ledger_seal.get().next();
-        self.inner.next_ledger_seal.set(number);
-        self.inner.ledger_seals.borrow_mut().insert(id, number);
-        let this = self.clone();
-        self.inner.vault.seal(
-            RowPlace::Record(RecordRow::Ledger, tag),
-            row,
-            move |sealed| {
-                let latest = this.inner.ledger_seals.borrow().get(&id) == Some(&number);
-                if !latest {
-                    return;
-                }
-                this.inner.ledger_seals.borrow_mut().remove(&id);
-                if let Some(sealed) = sealed {
-                    this.inner
-                        .store
-                        .put_record(RecordRow::Ledger, &tag, &sealed, Keep::Latest);
-                }
-            },
-        );
-    }
-
     /// Read the document's copy back, open it, and hand it to Logic. A copy
     /// with a row that does not open leaves the store, and Logic receives
     /// none (`RESID-027`). At boot, a store that holds no copy hands
@@ -777,9 +676,9 @@ impl LocalStore {
     }
 }
 
-/// The pins of the contacts, sealed rows of the store (`RESID-038`).
-#[path = "local_store_pins.rs"]
-mod pins;
+/// The sealed records of the store: sessions, the ledger and the pins.
+#[path = "local_store_records.rs"]
+mod records;
 
 /// The unit tests of this module.
 #[cfg(test)]

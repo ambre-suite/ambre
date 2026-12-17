@@ -116,8 +116,8 @@ pub async fn delete_channel(
     // Read under the lock on `meta`, which an added member waits for, so
     // none joins between this list and the delete.
     let members: Vec<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT user_id FROM document_members WHERE document_id = (SELECT document_id \
-         FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
+        "SELECT user_id FROM document_members WHERE NOT pending AND document_id = \
+         (SELECT document_id FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
     )
     .bind(channel)
     .fetch_all(&mut *tx)
@@ -343,7 +343,9 @@ pub(super) struct ChannelMeta {
 /// The membership of `space` is read again under a share lock on the space
 /// document, taken before `meta`'s. A leave of the space holds that lock
 /// while it empties every channel of it, so no join lands behind it
-/// (`SRV-136`). A caller no longer a member is refused with a 403.
+/// (`SRV-136`). A caller no longer a member is refused with a 403. A caller
+/// who holds the most channels an account may hold is refused with a 409
+/// (`SRV-442`).
 pub async fn add_channel_member_if_absent(
     pool: &PgPool,
     space: &Id<Space>,
@@ -372,6 +374,13 @@ pub async fn add_channel_member_if_absent(
         return Err(AppError::Forbidden);
     }
     super::members::lock_document(&mut tx, meta_id.document_id()).await?;
+    // A new row holds the cap of the channels of an account (`SRV-442`).
+    if super::consent::row_consent(&mut tx, meta_id.document_id(), *user_id)
+        .await?
+        .is_none()
+    {
+        super::consent::ensure_channel_room(&mut tx, *user_id).await?;
+    }
     let done = sqlx::query(
         "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
          VALUES ($1, $2, $3, $4, $2) ON CONFLICT (document_id, user_id) DO NOTHING",
@@ -407,8 +416,10 @@ pub struct NewDirectMessage<'a> {
 /// What a direct message request found or made.
 #[derive(Debug, PartialEq, Eq)]
 pub enum DirectMessage {
-    /// The relay made the direct message the request named.
-    Created,
+    /// The relay made the direct message the request named. `pending` names
+    /// each member it asked, who shares no space with the creator
+    /// (`SRV-435`, `SRV-437`).
+    Created { pending: Vec<Id<User>> },
     /// A direct message of exactly these members was there already, so
     /// nothing was written (`SRV-176`).
     Existing(Id<Channel>),
@@ -422,6 +433,11 @@ pub enum DirectMessage {
 /// the second finds the first. The new channel belongs to no space and is not
 /// public. Every member gets an editor row on `meta`, so nobody owns it. The
 /// segment gets no row: its access resolves to `meta` (`access_document!`).
+///
+/// A member who shares no space with the creator gets a pending row
+/// (`SRV-437`). The creation holds three caps, each a 409 that writes
+/// nothing. They bound the creations of a day (`SRV-441`), the channels of
+/// each member (`SRV-442`) and the requests of each pending one (`SRV-443`).
 pub async fn find_or_create_direct_message(
     pool: &PgPool,
     new: &NewDirectMessage<'_>,
@@ -456,6 +472,22 @@ pub async fn find_or_create_direct_message(
     .await?;
     if let Some(existing) = existing {
         return Ok(DirectMessage::Existing(uuid_row_to_id(existing)));
+    }
+    super::consent::record_direct_creation(&mut tx, new.creator).await?;
+    // The accounts in identifier order, as `lock_account` asks.
+    let mut ordered: Vec<Id<User>> = new.members.iter().map(|(u, _)| *u).collect();
+    ordered.sort_unstable_by_key(|u| id_to_uuid(*u));
+    let mut pending = Vec::new();
+    for &member in &ordered {
+        super::consent::ensure_channel_room(&mut tx, member).await?;
+        if member == new.creator {
+            continue;
+        }
+        let consent = super::consent::consent_of(&mut tx, new.creator, member).await?;
+        if consent == super::Consent::Pending {
+            super::consent::ensure_request_room(&mut tx, member).await?;
+            pending.push(member);
+        }
     }
     let conflict = || AppError::Conflict {
         detail: "the channel or one of its documents already exists".into(),
@@ -499,14 +531,16 @@ pub async fn find_or_create_direct_message(
     let meta = id_to_uuid(new.meta_id);
     for (member, doc_key_enc) in new.members {
         sqlx::query(
-            "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
-             VALUES ($1, $2, $3, $4, $5)",
+            "INSERT INTO document_members \
+             (document_id, user_id, role, doc_key_enc, invited_by, pending) \
+             VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(meta)
         .bind(id_to_uuid(*member))
         .bind(ambre_core::Role::Editor.as_str())
         .bind(doc_key_enc.as_bytes())
         .bind(creator)
+        .bind(pending.contains(member))
         .execute(&mut *tx)
         .await?;
     }
@@ -514,5 +548,5 @@ pub async fn find_or_create_direct_message(
         super::members::append_entry(&mut tx, new.meta_id.document_id(), entry).await?;
     }
     tx.commit().await?;
-    Ok(DirectMessage::Created)
+    Ok(DirectMessage::Created { pending })
 }
