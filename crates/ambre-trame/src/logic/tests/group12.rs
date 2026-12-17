@@ -613,3 +613,35 @@ fn a_computed_value_stays_out_of_the_document() {
         "a result reached the CRDT: {whole}"
     );
 }
+
+/// `TRAME-IO-110`: a CSV field that opens with `=` lands as a text that
+/// never runs. The cell shows it, and a formula reads it as a text. A field
+/// behind an apostrophe, as a CSV export writes it, lands as the text after
+/// it. A number still lands as a number.
+#[test]
+fn a_csv_field_that_opens_with_an_equals_sign_lands_as_text() {
+    let mut state = TrameState::new();
+    import(
+        &mut state,
+        b"=1+1\n'=SUM(A1)\n=HYPERLINK(\"https://x.example/\")\n42\n",
+        None,
+    );
+    let shown: Vec<String> = (0..4).map(|r| read_cell(&mut state, r, 0)).collect();
+    assert_eq!(
+        shown,
+        [
+            "=1+1",
+            "=SUM(A1)",
+            "=HYPERLINK(\"https://x.example/\")",
+            "42"
+        ]
+    );
+    for (r, is_text) in [(0, "true"), (1, "true"), (2, "true"), (3, "false")] {
+        state.handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(r),
+            col: Pos::<Col>::new(1),
+            text: format!("=ISTEXT(A{})", r + 1),
+        });
+        assert_eq!(read_cell(&mut state, r, 1), is_text, "row {r}");
+    }
+}

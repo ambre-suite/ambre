@@ -419,7 +419,15 @@ impl TrameState {
         for (r, record) in records.iter().enumerate() {
             for (c, value) in record.fields().enumerate() {
                 if !value.is_empty() {
-                    self.write_cell(land(r, c), &CellText::<SourceForm>::new(value.to_owned()));
+                    // A field that opens with `=` is a text the file holds,
+                    // never a formula to run: it lands behind the quote prefix
+                    // (`TRAME-IO-110`). One that opens with the prefix keeps it.
+                    let text = if value.starts_with('=') {
+                        format!("{}{value}", ambre_xlsx::book::QUOTE_PREFIX)
+                    } else {
+                        value.to_owned()
+                    };
+                    self.write_cell(land(r, c), &CellText::<SourceForm>::new(text));
                 }
             }
         }
@@ -585,7 +593,8 @@ impl TrameState {
                 index,
                 at,
             ) {
-                Some(LoroValue::String(s)) => s.to_string(),
+                // A plain text leaves past its quote prefix (`TRAME-IO-110`).
+                Some(LoroValue::String(s)) => crate::message::literal_of(&s).to_owned(),
                 _ => String::new(),
             },
         };

@@ -39,10 +39,11 @@ impl TrameState {
         if let Some(LoroValue::String(s)) = cell_value(&map, &self.index, at) {
             // A formula Trame cannot run shows its Excel text, without the
             // marker it is stored behind (`TRAME-IO-011`).
-            return s
-                .strip_prefix(super::xlsx::VERBATIM_MARKER)
-                .unwrap_or(s.as_str())
-                .to_owned();
+            // A plain text shows past its quote prefix (`TRAME-IO-110`).
+            return match s.strip_prefix(super::xlsx::VERBATIM_MARKER) {
+                Some(excel) => excel.to_owned(),
+                None => crate::message::literal_of(&s).to_owned(),
+            };
         }
         String::new()
     }

@@ -197,6 +197,35 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 11: one sheet whose cells hold a text that opens with an
+        // apostrophe, and a plain text. The step to 12 doubles the apostrophe,
+        // so the cell shows what it showed (`TRAME-IO-110`).
+        11 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 11_i64)
+                .expect("version 11");
+            doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+                .insert(sheet.as_str(), "Sheet1")
+                .expect("a sheet");
+            let cells = doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str());
+            cells
+                .insert(
+                    "0000000000000001_00000000:0000000000000001_00000001",
+                    "'quoted",
+                )
+                .expect("a cell");
+            cells
+                .insert(
+                    "0000000000000001_00000001:0000000000000001_00000001",
+                    "plain",
+                )
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical workbook: write one here"),
     }
 }
