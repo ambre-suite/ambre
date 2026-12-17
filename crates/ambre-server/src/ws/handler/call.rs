@@ -67,6 +67,9 @@ struct Seat {
 pub(crate) struct Holder {
     pub(crate) user: Id<User>,
     pub(crate) channel: Id<Channel>,
+    /// When the access token the seat holds expires. The seat ends there, unless a
+    /// [`CallClientMsg::Refresh`] brought a later token of the same member (`SRV-449`).
+    pub(crate) expires: ambre_core::Instant<ambre_core::UnixSec>,
 }
 
 /// What the first frame earns: a seat and the admission to the SFU, or the notice of a
@@ -168,6 +171,10 @@ pub(crate) async fn answer_join(
     let Ok(session) = auth::authenticate_token(state, &token) else {
         return Ok(CallAnswer::Refused(CallRefusal::Unauthorized));
     };
+    let now = crate::s3::unix_now();
+    let Ok(left) = auth::token_left(state, &token, now) else {
+        return Ok(CallAnswer::Refused(CallRefusal::Unauthorized));
+    };
     if !db::is_channel_member(&state.db, &channel, &session.user_id).await? {
         return Ok(CallAnswer::Refused(CallRefusal::NotMember));
     }
@@ -187,7 +194,7 @@ pub(crate) async fn answer_join(
             participant,
             member,
             sender,
-            expires: crate::s3::unix_now().plus(ADMISSION_LIFETIME),
+            expires: admission_expiry(now, now.plus(left)),
         };
         Ok((state.jwt.sign_admission(&claims)?, claims))
     });
@@ -208,6 +215,7 @@ pub(crate) async fn answer_join(
         holder: Holder {
             user: session.user_id,
             channel,
+            expires: now.plus(left),
         },
     })
 }
@@ -221,12 +229,17 @@ pub(crate) async fn answer_join(
 async fn renewal(
     state: &AppState,
     seat: &Seat,
+    expires: ambre_core::Instant<ambre_core::UnixSec>,
 ) -> Result<Option<ambre_core::Credential<ambre_core::CallAdmission>>, AppError> {
-    if !db::is_channel_member(&state.db, &seat.holder.channel, &seat.holder.user).await? {
+    let now = crate::s3::unix_now();
+    // A token that expired renews nothing, whatever the membership (`SRV-449`).
+    if expires.get() <= now.get()
+        || !db::is_channel_member(&state.db, &seat.holder.channel, &seat.holder.user).await?
+    {
         return Ok(None);
     }
     let claims = Admission {
-        expires: crate::s3::unix_now().plus(ADMISSION_LIFETIME),
+        expires: admission_expiry(now, expires),
         ..seat.admission.clone()
     };
     state
@@ -234,6 +247,33 @@ async fn renewal(
         .sign_admission(&claims)
         .map(Some)
         .map_err(|e| AppError::Internal(format!("no admission: {e}")))
+}
+
+/// The expiry of an admission signed at `now` under a token that expires at `token`: its
+/// lifetime, and never past the token (`SRV-449`).
+fn admission_expiry(
+    now: ambre_core::Instant<ambre_core::UnixSec>,
+    token: ambre_core::Instant<ambre_core::UnixSec>,
+) -> ambre_core::Instant<ambre_core::UnixSec> {
+    let full = now.plus(ADMISSION_LIFETIME);
+    if full.get() <= token.get() {
+        full
+    } else {
+        token
+    }
+}
+
+/// The expiry `token`, a fresh access token, gives the seat of `holder`. It is `None` when
+/// the token does not verify, names another member, or expires no later than the one held.
+fn refreshed(
+    state: &AppState,
+    holder: &Holder,
+    token: &ambre_core::Credential<ambre_protocol::ws::AccessToken>,
+) -> Option<ambre_core::Instant<ambre_core::UnixSec>> {
+    let session = auth::authenticate_token(state, token).ok()?;
+    let now = crate::s3::unix_now();
+    let expires = now.plus(auth::token_left(state, token, now).ok()?);
+    (session.user_id == holder.user && expires.get() > holder.expires.get()).then_some(expires)
 }
 
 /// A frame of the call socket, encoded.
@@ -411,8 +451,19 @@ async fn serve_seat(
         // socket that answered nothing, a pong included, for one time to live ends its
         // seat (`CALL-073`).
         let mut heard = Instant::now();
+        // The seat ends when the token it holds expires, as a document socket does
+        // (`SRV-303`). A fresh token of the same member moves the end (`SRV-449`). A
+        // session that signed out renews no token, so its seat ends at its last one.
+        let mut holder = seat.holder;
+        let expiry = tokio::time::sleep(holder.expires.since(crate::s3::unix_now()).to_duration());
+        tokio::pin!(expiry);
         loop {
             tokio::select! {
+                () = &mut expiry => {
+                    tracing::debug!("a call seat ended at the expiry of its token");
+                    let _ = sink.send(Message::Close(None)).await;
+                    return SeatExit::Closed;
+                }
                 _ = hold.tick() => {
                     if heard.elapsed() > ttl.to_duration() {
                         return SeatExit::Closed;
@@ -442,7 +493,7 @@ async fn serve_seat(
                             // A member removed from the channel gets no renewal, and its seat
                             // ends: the SFU drops its connection once its admission expires
                             // (audit `N25`).
-                            match renewal(state, seat).await {
+                            match renewal(state, seat, holder.expires).await {
                                 Ok(Some(admission)) => {
                                     let renewed = call_frame(&CallServerMsg::Renewed(admission));
                                     if let Some(frame) = renewed
@@ -503,6 +554,16 @@ async fn serve_seat(
                             }
                             let _ = sink.send(Message::Close(None)).await;
                             return SeatExit::Left;
+                        }
+                        Ok(CallClientMsg::Refresh { token }) => {
+                            if let Some(expires) = refreshed(state, &holder, &token) {
+                                holder.expires = expires;
+                                if let Some(at) = tokio::time::Instant::now()
+                                    .checked_add(expires.since(crate::s3::unix_now()).to_duration())
+                                {
+                                    expiry.as_mut().reset(at);
+                                }
+                            }
                         }
                         Ok(CallClientMsg::Wrap { to, wrap }) if wrap.len() <= WRAP_MAX => {
                             let signal = CallServerMsg::Wrap { from: seat.sender, to, wrap };

@@ -438,6 +438,27 @@ impl SyncState {
         self.send_call_relay(&frame);
     }
 
+    /// Hands the relay the fresh access token of a renewal, once the seat is admitted. The
+    /// seat ends when the token it holds expires, so a call outlives one token through this
+    /// frame alone (`SRV-449`). Before the admission, the first frame carries the token.
+    pub(crate) fn refresh_call_token(&mut self) {
+        let Some(token) = self
+            .tokens
+            .borrow()
+            .as_ref()
+            .map(|t| t.access_token().clone())
+        else {
+            return;
+        };
+        let seated = self
+            .call
+            .as_ref()
+            .is_some_and(|link| link.leaving == Leaving::No && link.client.is_seated());
+        if seated {
+            self.send_call_relay(&CallClientMsg::Refresh { token });
+        }
+    }
+
     /// A frame of the call socket.
     pub(crate) fn call_relay(&mut self, msg: CallServerMsg) {
         if let CallServerMsg::Departed(departure) = msg {
@@ -1412,6 +1433,40 @@ mod tests {
             rx.try_recv().is_err(),
             "no end for a leave that was not the last"
         );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    /// `SRV-449`, audit `W720`: a renewal hands the seat its fresh token, once the relay
+    /// admitted it. Before the admission the first frame carries the token, and a renewal sends
+    /// nothing.
+    #[test]
+    fn a_renewed_token_reaches_the_seat_once_admitted() {
+        let alice = Person::new(1);
+        let (mut state, _, port, _rx) = worker_heard(&alice);
+        state.join_call(TARGET, META, port.clone(), Opening::Start);
+        state.call_log(META, Some(log_of(&alice)));
+        let refreshes = |state: &SyncState| {
+            state.call.as_ref().map_or(0, |link| {
+                link.sent
+                    .relay
+                    .iter()
+                    .filter(|frame| matches!(frame, CallClientMsg::Refresh { .. }))
+                    .count()
+            })
+        };
+        let renew = |state: &mut SyncState, access: &str| {
+            *state.tokens.borrow_mut() = Some(crate::http::TokenPair::new(
+                ambre_core::Credential::new(access.to_owned()),
+                ambre_core::Credential::new("refresh".to_owned()),
+                TimeSpan::<Sec>::new(900),
+            ));
+            state.tokens_renewed();
+        };
+        renew(&mut state, "before");
+        assert_eq!(refreshes(&state), 0, "a token before the admission");
+        admit(&mut state);
+        renew(&mut state, "after");
+        assert_eq!(refreshes(&state), 1);
     }
 
     /// Seats `state` in its call, admitted under the sender index 0.

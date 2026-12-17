@@ -40,7 +40,7 @@ speaks moves.
 | `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | fixed under `MURMURE-911` |
 | `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | fixed, `CALL-171` |
 | `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | fixed, `CALL-172` |
-| `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | open |
+| `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | fixed, `SRV-449` |
 | `W721` | medium | SFU | Unauthenticated signalling sockets are unbounded in number | D | fixed, `CALL-173` |
 | `W722` | medium | SFU | An admitted participant's signalling has no rate limit, on the one loop of every room | D | fixed, `CALL-174`, `CALL-175` |
 | `W723` | medium | worker | The Sync worker hands every call key to whichever port the Main instance gives it | C | open |
@@ -48,8 +48,8 @@ speaks moves.
 | `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | fixed, `CALL-181` |
 | `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | fixed under `MURMURE-910` |
 | `W727` | low | worker | Both workers take ports and key handoffs from any message, at any time | C | open |
-| `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | open |
-| `W729` | low | worker | The call worker takes a key that arrives after `End` | C | open |
+| `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | fixed, `CALL-147` |
+| `W729` | low | worker | The call worker takes a key that arrives after `End` | C | fixed, `CALL-029` |
 | `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | open |
 | `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | open |
 | `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | fixed, `CALL-180` |
@@ -119,7 +119,13 @@ speaks moves.
   token, a sign-out or a revocation.
 - **Impact:** a signed-out session, or one whose token expired, keeps its seat and its media path.
 - **Fix:** renew only under a token still valid, and close the seat at its expiry, as the document
-  socket does.
+  socket does. Done (`SRV-449`): the seat holds the expiry of its token, no admission outlives it,
+  and the seat closes there. A call outlives one token through a `Refresh` frame that carries the
+  member's fresh token after each renewal. A relay that predates the frame drops it as one that
+  does not decode and keeps the seat, so no wire version moved. A sign-out ends the seat at the
+  expiry of its last token, within fifteen minutes, as it ends a document socket: the relay
+  revokes no access token, so nothing tells it of the sign-out sooner. Ending the seat at the
+  sign-out itself would need a revocation of access tokens the relay does not hold.
 
 ### W721 -- medium -- Unauthenticated signalling sockets are unbounded
 
@@ -195,7 +201,9 @@ speaks moves.
 - **Facts:** Main-instance code can inject handoffs. One `Seal` at a generation of 2^48 or more
   mutes this session's media for the rest of the call. A port that came with an unrelated command
   takes the keys of the next call.
-- **Fix:** one port per call, from the first message alone.
+- **Fix:** one port per call, from the first message alone. Done in part: the call worker refuses a
+  `Seal` whose key identifier does not fit the header, and keeps sealing under its key, so a
+  handoff mutes nothing. The ports stay open with `W723`.
 
 ### W728 -- low -- The seal counter guard compares with the last sender alone
 
@@ -203,7 +211,8 @@ speaks moves.
 - **Rule:** `CALL-147`.
 - **Facts:** `Seal(A, g, K)`, then `Seal(B, ...)`, then `Seal(A, g, K)` restarts the counter under
   the same key, and `End` resets the guard. The Sync worker never sends that sequence.
-- **Fix:** keep the highest generation sealed per key identifier for the whole call.
+- **Fix:** keep the highest generation sealed per sender index for the whole call. Done: a `Seal`
+  at or below the generation of its sender is refused, whatever came between (`CALL-147`).
 
 ### W729 -- low -- The call worker takes a key after `End`
 
@@ -212,7 +221,9 @@ speaks moves.
 - **Rule:** `CALL-029`.
 - **Facts:** a key switch pending at a leave can still post a `Seal`, and the call worker, which
   keeps no ended state, takes it after it reported `Erased`.
-- **Fix:** an ended flag in the call worker, and the pending switch dropped at the leave.
+- **Fix:** an ended flag in the call worker, and the pending switch dropped at the leave. Done in
+  the call worker: once `End` is taken, every key handed is refused (`CALL-029`). The switch the
+  Sync worker keeps pending is left as it is, since the worker now refuses what it posts.
 
 ### W730 -- low -- A malformed join key drifts sealing from wrapping
 
@@ -295,5 +306,6 @@ of 300 s relaying to the SFU alone.
 - The nonce generation of `crate::aead::seal`, the ProVerif model, the page's transform wiring,
   the cost of `W722` and `W724`, and whether a camera request that resolves after the call ended
   stops its track.
-- Drift between spec and code: the spec names the admission domain `-v2` and no member pseudonym,
-  the code uses `-v3` and carries one.
+- Drift between spec and code: the spec named the admission domain `-v2` and no member pseudonym,
+  the code uses `-v3` and carries one. The table of `ambre-spec-call-media.md` now reads as the
+  code does.
