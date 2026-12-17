@@ -49,15 +49,6 @@ pub(crate) struct MemberKeys {
 }
 
 impl SpaceWord {
-    /// Whether `exchange` is the exchange key of a member the space holds
-    /// present with a writing role at its latest head. Only such a member
-    /// re-keys a channel it is no member of (audit `P57`).
-    pub(crate) fn writes_under(&self, exchange: &FixedBytes<ExchangePublicKey>) -> bool {
-        self.present
-            .values()
-            .any(|keys| keys.exchange == *exchange && self.writing.contains(&keys.key))
-    }
-
     /// What the walked log of a space says. An unanchored log verifies
     /// nobody, so it grants no writer.
     pub(crate) fn of(log: &Log) -> Self {
@@ -619,15 +610,6 @@ impl Log {
             .get(&member)
             .filter(|held| held.present)
             .map(|held| held.exchange)
-    }
-
-    /// Whether a valid entry signed `key` as the exchange key of a member the
-    /// log keeps (`SYNC-201`). The relay serves the exchange key of each row
-    /// outside any signature, so a wrapper check reads this answer instead.
-    pub(crate) fn signs_exchange_key(&self, key: &FixedBytes<ExchangePublicKey>) -> bool {
-        self.held
-            .values()
-            .any(|held| held.present && held.exchange == *key)
     }
 
     /// The key the entry that added `member` wraps, when the log reaches it.

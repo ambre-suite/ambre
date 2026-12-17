@@ -481,7 +481,7 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
     );
 }
 
-/// Holds `SYNC-200` and `SYNC-201` at the open. A relay wraps a key of its
+/// Holds `SYNC-200` and `SYNC-348` at the open. A relay wraps a key of its
 /// own for Bob with the genuine anchor. It puts its exchange key on
 /// Alice's row and drops Bob's invite, so the invite check stays silent. The
 /// unwrap succeeds, and the open still refuses the key. The same swap under
@@ -625,9 +625,9 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         rotation_owed: ambre_core::RotationDebt::Settled,
         log: encoded(&[&create]),
     };
-    // The log signs Alice's true exchange key, so the wrapper the relay
-    // put on her row is refused first (`SYNC-201`).
-    assert_eq!(opens(&substituted), Err(OpenFailure::KeyNotReceived));
+    // No writer named the relay's key, so the open names the relay's fault,
+    // whatever wrapper it put on Alice's row (`SYNC-212`).
+    assert_eq!(opens(&substituted), Err(OpenFailure::KeyUnsigned));
 
     // A copy of a key no writer named, under a wrapper the log verifies.
     // No member signed that key, so the open names the relay's fault,
