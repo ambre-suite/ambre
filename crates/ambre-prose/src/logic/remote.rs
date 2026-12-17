@@ -153,7 +153,12 @@ impl ProseState {
     /// The resolution of each PeerID of the document to its user
     /// (`AUTHOR-039`).
     pub(crate) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {
-        ambre_crdt::authored::Binder::new(&self.doc, self.my_user_id, &self.signers)
+        ambre_crdt::authored::Binder::new(
+            &self.doc,
+            self.my_user_id,
+            &self.signers,
+            &self.container_writers,
+        )
     }
 
     /// Take in a whole document (`PROSE-055`).
