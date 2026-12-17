@@ -779,7 +779,9 @@ fn the_sockets_that_wait_for_their_admission_are_bounded() {
 }
 
 /// `CALL-173`: behind the proxy on the host, the last `X-Forwarded-For` entry names the
-/// client. A proxy on a private network names no one, and a public peer names itself.
+/// client. A proxy on a private network names no one, and a public peer names itself. The
+/// header a peer off the host sends is never read, so a client cannot spread its sockets over
+/// addresses it forges.
 #[test]
 fn a_waiting_socket_counts_against_its_client_address() {
     use super::limits::client_address;
@@ -794,10 +796,20 @@ fn a_waiting_socket_counts_against_its_client_address() {
         Some("203.0.113.9".parse().expect("an address"))
     );
     assert_eq!(client_address(at([10, 1, 2, 3]), &headers), None);
-    assert_eq!(
-        client_address(at([203, 0, 113, 5]), &headers),
-        Some("203.0.113.5".parse().expect("an address"))
-    );
+    for forged in ["198.51.100.1", "203.0.113.9, 198.51.100.2", "127.0.0.1"] {
+        let mut spoofed = axum::http::HeaderMap::new();
+        spoofed.append("x-forwarded-for", forged.parse().expect("a value"));
+        assert_eq!(
+            client_address(at([203, 0, 113, 5]), &spoofed),
+            Some("203.0.113.5".parse().expect("an address")),
+            "a public peer's own header {forged} named the client"
+        );
+        assert_eq!(
+            client_address(at([10, 1, 2, 3]), &spoofed),
+            None,
+            "a private peer's header {forged} named the client"
+        );
+    }
     assert_eq!(
         client_address(at([127, 0, 0, 1]), &axum::http::HeaderMap::new()),
         None

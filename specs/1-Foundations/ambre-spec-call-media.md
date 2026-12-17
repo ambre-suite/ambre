@@ -683,7 +683,7 @@ of the SFU, and on no socket of the relay. The SFU takes that instant as the sta
 that participant (`CALL-106`). A start that comes before the screen section holds until it opens.
 
 A start whose screen track has carried no packet takes the screen of no one yet. It takes it at
-that instant once the first packet of the track passes (`CALL-176`). So a mark alone ends no
+that instant once the first packet of the track passes (`CALL-176`, audit `W735`). So a mark alone ends no
 other presentation.
 
 The packets cannot mark a start. A still screen sends none for seconds, and a pause would read as
@@ -882,15 +882,15 @@ One socket holds a bounded share of the SFU (audit `N39`):
 * A socket waits for its admission, then for its offer, five seconds each. Past either, it closes
   (`CALL-151`).
 * The sockets that wait for their admission are bounded in all and per client address
-  (`CALL-173`). Behind the proxy on the host, the last `X-Forwarded-For` entry names the client,
+  (`CALL-173`, audit `W721`). Behind the proxy on the host, the last `X-Forwarded-For` entry names the client,
   as the relay reads it. A proxy on a private network names no one, and its sockets count against
   the whole alone. A socket stops counting once it spends its admission.
 * A seat sends signalling messages under a token budget, and one past it closes its socket
-  (`CALL-174`). The media loop serves every room, so no seat holds it.
+  (`CALL-174`, audit `W722`). The media loop serves every room, so no seat holds it.
 * The media loop queues a bounded count of messages to each seat and never waits on one. A seat
-  whose queue is full loses its seat (`CALL-175`).
+  whose queue is full loses its seat (`CALL-175`, audit `W722`).
 * A media loop that ends, by a panic too, ends the process with an error, and its supervisor
-  starts it again (`CALL-177`).
+  starts it again (`CALL-177`, audit `W736`).
 * A socket spends its admission before the SFU mints its TURN credential. A second socket
   under the same admission reads nothing, so one admission mints one credential (`CALL-152`).
 
@@ -981,7 +981,7 @@ that holds no whole header, since the next packet could complete it under anothe
   SFU offers them once, when the room first carries a track of another participant.
 * The SFU reads the first audio section of the offer of a participant as its audio, and forwards
   no other. So one participant holds one audio slot of a receiver at most, and the slots rank
-  participants (`CALL-171`).
+  participants (`CALL-171`, audit `W718`).
 * The SFU reads the second video section of the offer of a participant as its screen. A screen
   travels over the screen slot alone, never over a video slot (`CALL-104`).
 * The screen slot carries the share that started last, at its one encoding. The layer choice of
@@ -1046,7 +1046,7 @@ relay. A choice replaces the one before it.
    (`CALL-129`). The SFU asks one layer of a sender once until a keyframe of it passes, or for
    300 ms at most. The count of receivers that wait for the layer does not matter: one keyframe
    serves them all (`CALL-130`). A request a receiver sends folds into the same asks, so no
-   receiver drives the keyframes of a sender (`CALL-172`).
+   receiver drives the keyframes of a sender (`CALL-172`, audit `W719`).
 
 The audio does not follow the choice. The three audio slots carry the most recent speakers alone
 (`CALL-047`). So the SFU learns which senders each receiver watches (`ZK-044`).
