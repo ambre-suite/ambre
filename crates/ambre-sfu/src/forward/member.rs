@@ -157,12 +157,17 @@ impl Member {
                 let now = self.now;
                 // Only a chunk that names its own seat counts as speech. A packet with no
                 // chunk header opens for no receiver, so it takes no speaker slot
-                // (audit `N25`).
-                if packet
-                    .header
-                    .ext_vals
-                    .audio_level
-                    .is_some_and(|l| l > SPEECH_LEVEL)
+                // (audit `N25`). Nor does a packet of an audio section past the first, which
+                // the SFU forwards to no one (`CALL-171`).
+                if self
+                    .tracks_in
+                    .iter()
+                    .any(|t| t.mid == mid && t.role == Role::Audio)
+                    && packet
+                        .header
+                        .ext_vals
+                        .audio_level
+                        .is_some_and(|l| l > SPEECH_LEVEL)
                     && names_its_seat(&*packet.payload, params.spec().codec, self.sender)
                 {
                     self.spoke = Some(now);
