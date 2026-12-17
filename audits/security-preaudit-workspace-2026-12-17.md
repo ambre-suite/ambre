@@ -45,7 +45,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
-| `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
+| `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | open |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
@@ -173,7 +173,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Facts:** each `text:s` of 1 024 spaces writes 1 024 bytes into the cell or the paragraph, and
   the text is charged once it is whole. The notes of a slide are never charged.
 - **Impact:** one cell or one paragraph asks for about a gigabyte.
-- **Fix:** see the status.
+- **Fix:** each space mark is held to the room the text bound leaves before it is written: in an
+  ODS cell, whatever the cell keeps of its text, and in each ODP paragraph, a shape's or the
+  notes'. The notes of a slide now count against the bound. Tests:
+  `ambre_xlsx::hostile::space_marks_past_the_text_bound_are_refused_as_they_are_written`,
+  `ambre_pptx::read::odp::tests::space_marks_past_the_text_bound_are_refused_in_notes_and_shapes`.
 
 ### W709 -- medium -- A pasted table grid is minted whole before the cap
 
