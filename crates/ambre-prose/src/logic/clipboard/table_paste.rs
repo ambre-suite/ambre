@@ -9,7 +9,9 @@
 use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
-use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable};
+use ambre_prose_form::clip::{
+    ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable, PASTE_MAX_CELLS,
+};
 
 use super::{init, len_of, marked};
 use crate::logic::ProseState;
@@ -35,20 +37,6 @@ enum Landing {
 
 /// The block the last pasted item ended in, and the offset after it.
 type Caret = (TreeID, Pos<DocChar>);
-
-/// The most cells a pasted table mints. A spreadsheet range of 100 rows by
-/// 100 columns fits, and a page of a document holds far fewer
-/// (`PROSE-157`, `ambre-spec-budgets.md section 6`).
-pub(crate) const PASTE_MAX_CELLS: ambre_core::Count<PastedCells> =
-    ambre_core::Count::<PastedCells>::new(10_000);
-
-/// The cells of one pasted table.
-pub(crate) enum PastedCells {}
-
-impl ambre_core::NarrowCount for PastedCells {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("PastedCells");
-}
 
 impl ProseState {
     /// Write `items` at `at`, in one commit. A first block joins the

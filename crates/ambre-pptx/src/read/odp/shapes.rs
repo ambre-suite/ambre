@@ -52,7 +52,7 @@ impl OdpReader<'_, '_> {
         let layers = Self::layers(shape, context.doc);
         let fill = self.fill(&layers, Props::Graphic).flatten();
         let line = self.line(&layers);
-        let text = self.text(holder, shape, &layers, context.doc);
+        let text = self.text(holder, shape, &layers, context.doc)?;
         if matches!(class, Some("title")) && out.title.is_none() {
             out.title = text
                 .as_ref()

@@ -5,7 +5,7 @@ use ambre_core::{Count, Octets, Rgba};
 
 use super::Doc;
 use super::styles::{Family, Layer, Prop, Props, StyleIndex};
-use super::text::{paragraph_text, paragraphs};
+use super::text::paragraphs;
 use super::values::descendants;
 use crate::PptxError;
 use crate::model::Slide;
@@ -73,7 +73,7 @@ impl OdpReader<'_, '_> {
         self.children(page, context, &mut out)?;
         let background = self.background(page, master);
         self.effects(page);
-        let notes = page
+        let notes = match page
             .child(Ns::Presentation, "notes")
             .and_then(|notes| {
                 notes
@@ -81,14 +81,16 @@ impl OdpReader<'_, '_> {
                     .find(|e| e.attr_in(Ns::Presentation, "class") == Some("notes"))
             })
             .and_then(|frame| frame.child(Ns::Draw, "text-box"))
-            .map(|body| {
-                paragraphs(body)
-                    .iter()
-                    .map(|p| paragraph_text(p))
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            })
-            .unwrap_or_default();
+        {
+            Some(body) => self.paragraphs_text(&paragraphs(body))?,
+            None => String::new(),
+        };
+        // The notes count against the text bound, as the text of an item
+        // does (audit `W708`).
+        self.text_bytes = self.text_bytes.plus(Count::of(notes.len()));
+        if self.text_bytes > crate::read::bounds::MAX_TEXT_BYTES {
+            return Err(PptxError::TooLarge);
+        }
         // A page LibreOffice names itself, `page1`, carries no title of the
         // user's.
         let generated = |n: &str| {

@@ -164,6 +164,20 @@ impl std::fmt::Debug for ClipValue {
     }
 }
 
+/// The most cells a pasted table holds. A spreadsheet range of 100 rows by
+/// 100 columns fits, and a page of a document holds far fewer
+/// (`PROSE-157`, `PROSE-163`, `ambre-spec-budgets.md section 6`). The reader
+/// lays out no grid past it, and Prose mints no table past it.
+pub const PASTE_MAX_CELLS: Count<PastedCells> = Count::<PastedCells>::new(10_000);
+
+/// The cells of one pasted table.
+pub enum PastedCells {}
+
+impl ambre_core::NarrowCount for PastedCells {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("PastedCells");
+}
+
 /// The longest family name a paste keeps, in bytes.
 pub const FAMILY_MAX: Count<Octets> = Count::<Octets>::new(64);
 
