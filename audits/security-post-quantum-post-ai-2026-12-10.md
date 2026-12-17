@@ -672,7 +672,7 @@ Grover iterations, under a KEM of category 3.
 
 ### R-10 -- Low -- Other corrections
 
-* Section 6.3: the key derivation of a wrap is HKDF over BLAKE2b (`crates/ambre-crypto/src/ecdh.rs`),
+* Section 6.3: the key derivation of a wrap is HKDF over BLAKE2b (`ecdh.rs` of `ambre-crypto`, since removed),
   not HKDF-SHA256. Version 2 names its hash, and its HKDF input names the X-Wing key of the recipient.
 * Section 6.5: no rule rotates `JWT_SIGNING_SEED`, `CALL_ADMISSION_SEED` or `THREAD_LINK_SEED`. A
   token is safe because the relay publishes no token key. The link key is public (`ZK-058`), so a

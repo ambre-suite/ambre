@@ -2458,7 +2458,7 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
             other => panic!("expected the rotate POST, got {other:?}"),
         }
     }
-    // `SYNC-264`: two reads of the members, one exchange per member.
+    // `SYNC-346`: two reads of the members, one encapsulation per member.
     assert_eq!(wrapper.borrow().encapsulations().get(), 2);
 
     // A second channel of the same leave wraps for the same members, and
@@ -5421,22 +5421,20 @@ fn a_copy_of_version_2_opens_with_the_own_x_wing_key() {
     );
 }
 
-/// Holds `SYNC-347`. A copy of version 1 opens nothing, even one this
-/// client wrapped for itself under its own exchange key, whatever wrapper
-/// the row names.
+/// Holds `SYNC-347`. A copy of version 1 opens nothing, even one in this
+/// client's own name, whatever wrapper the row names.
 #[test]
 fn a_copy_of_version_1_is_refused() {
     let (exchange, own_pub) = keypair(0x53);
     let own = OwnKeys::test(&exchange);
     let doc_key = DocumentKey::generate();
     let anchor = FixedBytes::<EntryDigest>::from_array([0x16; 32]);
-    let copy =
-        ambre_crypto::ecdh::wrap_anchored(&exchange, &own_pub, TEST_DOC, &doc_key, Some(&anchor))
-            .expect("a wrap of version 1");
-    assert_eq!(
-        copy.as_bytes().first(),
-        Some(&ambre_crypto::WrapVersion::V1.byte())
-    );
+    let v2 =
+        crate::sharing::wrap_anchored_b64(&exchange, &own_pub, TEST_DOC, &doc_key, Some(anchor))
+            .expect("a wrap");
+    let mut bytes = v2.as_bytes().to_vec();
+    bytes[0] = ambre_crypto::WrapVersion::V1.byte();
+    let copy = ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(bytes);
     let signing = crate::sharing::test_signing(&own_pub);
     for wrapper in [None, Some(&signing)] {
         let opened = unwrap_own(&own, TEST_DOC, [(&own_pub, &copy, Some(&own_pub), wrapper)]);

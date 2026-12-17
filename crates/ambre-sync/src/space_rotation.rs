@@ -25,7 +25,7 @@ pub(crate) struct SpaceRotation {
     /// The channels whose rotation runs, so a second drive starts none twice.
     in_flight: HashSet<Id<Channel>>,
     /// The wrapper the running channel rotations share, so each member
-    /// costs one exchange for the whole leave (`SYNC-264`). It drops once
+    /// costs one encapsulation for the whole leave (`SYNC-346`). It drops once
     /// no rotation runs, and its keys are wiped with it (`SYNC-265`).
     wrapper: Option<Rc<RefCell<KemWrapper>>>,
 }

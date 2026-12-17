@@ -25,7 +25,7 @@
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 23 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
-| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 42 |  |
+| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
 | `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 23 |  |
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 26 implemented, 22 partial, 2 design-only. 2570 contract rows, 18 loose.**
+**50 features: 26 implemented, 22 partial, 2 design-only. 2569 contract rows, 18 loose.**

@@ -15,8 +15,8 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_core::{Aad, Confidential, EntryDigest, ExchangePublicKey, FixedBytes, Plaintext};
-use ambre_crypto::ecdh::{KeyWrapper, unwrap_anchored};
+use ambre_core::{Aad, Confidential, EntryDigest, FixedBytes, Plaintext};
+use ambre_crypto::kem_wrap::{KemWrapper, WrapEnds, open_kem_wrap};
 use ambre_crypto::{DocumentKey, MasterSeed, envelope};
 use serde_json::{Value, json};
 use wasm_bindgen_test::{console_log, wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -108,13 +108,22 @@ fn clock_step() -> f64 {
     ((next - start) * 1000.0 * 10.0).round() / 10.0
 }
 
-/// The exchange key of one member, derived from a seed of its own.
-fn member(index: usize) -> (x25519_dalek::StaticSecret, FixedBytes<ExchangePublicKey>) {
+/// The keys of member `index` a wrap of version 2 reads: its X-Wing key, the
+/// public half, and its signing key.
+fn member(
+    index: usize,
+) -> (
+    ambre_crypto::XWingKey,
+    FixedBytes<ambre_core::XWingPublicKey>,
+    FixedBytes<ambre_core::PublicKey>,
+) {
     let mut seed = [0x5A; 32];
     seed[..8].copy_from_slice(&(index as u64).to_le_bytes());
-    let secret = MasterSeed::from_array(seed).derive_exchange_key();
-    let public = x25519_dalek::PublicKey::from(&secret).to_bytes();
-    (secret, FixedBytes::<ExchangePublicKey>::from_array(public))
+    let seed = MasterSeed::from_array(seed);
+    let xwing = seed.derive_xwing_key();
+    let public = xwing.public_key();
+    let signing = FixedBytes::from_array(seed.derive_signing_key().verifying_key().to_bytes());
+    (xwing, public, signing)
 }
 
 /// Every figure of the Sync worker, with `channels` public channels and
@@ -151,10 +160,10 @@ fn measure(channels: usize, members: usize, samples: usize) -> Value {
     );
 
     // The leave: the admin wraps the fresh space key and one fresh key per
-    // public channel for each member who stays. The space key takes a
-    // wrapper of its own, and every channel key shares one (`SYNC-264`), as
-    // the Sync worker does. So each sample derives every pair key again.
-    let (admin, admin_pub) = member(0);
+    // public channel for each member who stays, at version 2. One batch
+    // serves the whole leave, so each member costs one encapsulation
+    // (`SYNC-346`), as the Sync worker does. Each sample encapsulates again.
+    let (_, admin_xwing, admin_signing) = member(0);
     let staying: Vec<_> = (1..members - 1).map(member).collect();
     let keys: Vec<DocumentKey> = (0..=channels).map(|_| DocumentKey::generate()).collect();
     let anchor = FixedBytes::<EntryDigest>::from_array([0x33; 32]);
@@ -163,23 +172,17 @@ fn measure(channels: usize, members: usize, samples: usize) -> Value {
     let leave = spread(samples.min(5), wraps, |runs| {
         let start = now();
         for _ in 0..runs {
-            let mut space = KeyWrapper::new(&admin);
-            let mut channels = KeyWrapper::new(&admin);
-            for (index, key) in keys.iter().enumerate() {
-                let wrapper = if index == 0 {
-                    &mut space
-                } else {
-                    &mut channels
-                };
+            let mut wrapper = KemWrapper::new(admin_signing);
+            for key in &keys {
                 std::hint::black_box(
                     wrapper
-                        .wrap(&admin_pub, space_id, key, Some(&anchor))
+                        .wrap(&admin_signing, &admin_xwing, space_id, key, Some(&anchor))
                         .expect("wrap own"),
                 );
-                for (_, public) in &staying {
+                for (_, xwing, signing) in &staying {
                     std::hint::black_box(
                         wrapper
-                            .wrap(public, space_id, key, Some(&anchor))
+                            .wrap(signing, xwing, space_id, key, Some(&anchor))
                             .expect("wrap"),
                     );
                 }
@@ -187,17 +190,28 @@ fn measure(channels: usize, members: usize, samples: usize) -> Value {
         }
         now() - start
     });
-    let (last_secret, last_public) = staying.last().expect("one member stays");
-    // The member opens a wrap the shared wrapper made from a held pair key.
-    let mut shared = KeyWrapper::new(&admin);
+    let (last_key, last_xwing, last_signing) = staying.last().expect("one member stays");
+    // The member opens a wrap the batch made from a held encapsulation.
+    let mut shared = KemWrapper::new(admin_signing);
     shared
-        .wrap(last_public, space_id, &keys[0], Some(&anchor))
+        .wrap(last_signing, last_xwing, space_id, &keys[0], Some(&anchor))
         .expect("wrap");
     let wrapped = shared
-        .wrap(last_public, space_id, &keys[channels], Some(&anchor))
+        .wrap(
+            last_signing,
+            last_xwing,
+            space_id,
+            &keys[channels],
+            Some(&anchor),
+        )
         .expect("wrap");
+    let ends = WrapEnds {
+        wrapper: &admin_signing,
+        recipient: last_signing,
+        recipient_xwing: last_xwing,
+    };
     let (unwrapped, read_anchor) =
-        unwrap_anchored(last_secret, &admin_pub, space_id, &wrapped).expect("unwrap");
+        open_kem_wrap(last_key, ends, space_id, &wrapped).expect("unwrap");
     assert_eq!(
         unwrapped.id(),
         keys[channels].id(),
