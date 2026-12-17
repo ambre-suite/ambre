@@ -38,7 +38,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | Id | Severity | Area | Finding | Status |
 | :-- | :-- | :-- | :-- | :-- |
 | `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | fixed, `AUTHOR-043` |
-| `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | open |
+| `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | fixed, `SYNC-378` |
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
@@ -91,8 +91,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   again.
 - **Impact:** one member stops every other client from sending edits on a document, and the relay
   is blamed.
-- **Fix:** hold edits only for a proved revoke whose author is not its member, the entry a hold
-  protects against. Any other proved entry warns and holds nothing.
+- **Fix:** edits wait only for a proved revoke whose author is not its member, the entry a hold
+  protects against. Any other proved entry asks for the log and warns, and holds nothing. A head
+  that guards nothing never replaces a check that guards a revoke, so it lifts no hold, and a
+  revoke asks past a check that guards nothing (`SYNC-378`, `SYNC-220` restated). The walk of
+  the log is unchanged.
 
 ### W702 -- high -- The sheet of named styles has no bound
 
@@ -168,8 +171,8 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   fans out with no node bound. Each embedded picture is decoded alone, with no budget for the file.
 - **Impact:** a small file exhausts the memory of the images module, whose thread is never ended.
 - **Fix:** see the status. The reader parses once, with a node limit. Before that, it bounds what the
-  entities could expand to. It counts the nodes each `<use>` would copy, and charges every picture
-  to one budget per file. A marker still copies its content at each vertex of its path, unbounded.
+  entities could expand to. It counts the nodes each `<use>` and each marker would copy, and charges
+  every picture to one budget per file.
 
 ### W708 -- medium -- The space marks of ODS and ODP are charged late
 
@@ -251,6 +254,34 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Impact:** a signed-in user learns whether an identifier they hold still exists. Identifiers
   are random, so nothing is enumerated.
 - **Fix:** see the status.
+
+## The post-quantum crates
+
+`x-wing` 0.1.1 and `ml-dsa` 0.1.3 are young and have no published audit. Lane C read how
+`ambre-crypto` calls them (`keys/post_quantum.rs`, `kem_wrap.rs`), outside the call path. No finding
+came of it; the version risk stands in writing here.
+
+- **Secret keys wipe.** Both crates build with `zeroize`, which reaches `ml-kem` and `x25519-dalek`.
+  `x_wing::DecapsulationKey` wipes its seed on drop, and `ml_dsa::SigningKey` and its expanded key
+  are `ZeroizeOnDrop`. The wrappers `XWingKey` and `MlDsaKey` implement no `Clone`, print no byte,
+  and hand the derived seed by reference, so no copy of it outlives the key. The shared secret of an
+  encapsulation and of a decapsulation is copied into a `Secret` and wiped. X-Wing expands its
+  seed again at each decapsulation; those halves live on the stack of the call alone.
+- **The API is called as its draft and FIPS 204 state.** Encapsulation takes 64 fresh bytes of the
+  platform source, wiped after use. Decapsulation rejects nothing, and the AEAD of the wrap refuses
+  a secret of another key. ML-DSA-65 signs deterministically in the empty context, and verifies
+  in that context alone; a key or a signature of the wrong length is refused before it decodes.
+- **Constant time.** Neither crate branches on a secret in its source: `ml-dsa` 0.1.3 carries the
+  constant-time division in `decompose` (`algebra.rs`), and the X25519 half runs on
+  `curve25519-dalek`. A WebAssembly engine promises no timing of its own, as for every primitive
+  of the module.
+- **Version risk.** Both crates sit at 0.1, so `cargo update` may take a patch release, and
+  `x-wing` follows a CFRG draft whose combiner can still move. The frozen test of `ZK-065` holds
+  the public keys a seed derives, so a change to key generation fails it. Nothing holds the
+  encapsulation, the decapsulation or a signature to a known answer: a release that changed the
+  combiner would leave every wrap of version 2 unreadable, and no test would fail. Recommended,
+  not done here: pin both crates to the exact version, and add a known-answer test that opens a
+  stored X-Wing ciphertext and verifies a stored ML-DSA-65 signature.
 
 ## Notes with no identifier
 
