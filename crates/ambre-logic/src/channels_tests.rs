@@ -3132,6 +3132,7 @@ fn member(user_id: Id<User>) -> MemberInfo {
         email: ambre_core::Email::from("bob@example.org"),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 

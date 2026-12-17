@@ -2,7 +2,7 @@ use super::*;
 use std::rc::Rc;
 use wasm_bindgen_test::wasm_bindgen_test;
 
-/// `CHROME-627`, audit `W419`: a sign-out in one tab reaches a tab that
+/// `CHROME-633`, audit `W419`: a sign-out in one tab reaches a tab that
 /// listens. A second channel of the same name stands for the other tab,
 /// since a channel never hears its own post. A word other than the sign-out
 /// leaves the listener in its session.

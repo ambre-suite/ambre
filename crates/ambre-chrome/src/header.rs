@@ -64,6 +64,46 @@ pub fn CommandSearch(
     }
 }
 
+/// The event that asks the Ambre menu to open on its Export submenu.
+const EXPORT_EVENT: &str = "ambre-show-export";
+
+thread_local! {
+    /// Whether a request for the Export submenu waits for the menu to draw
+    /// its rows.
+    static EXPORT_ASKED: std::cell::Cell<MenuRequest> = const { std::cell::Cell::new(MenuRequest::None) };
+}
+
+/// Open the Ambre menu on its Export submenu. The Export... row of the
+/// palette of Prose calls it (`CHROME-629`).
+pub fn show_export() {
+    EXPORT_ASKED.with(|asked| asked.set(MenuRequest::Export));
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    if let Ok(event) = web_sys::Event::new(EXPORT_EVENT) {
+        let _ = window.dispatch_event(&event);
+    }
+}
+
+/// The request that waits for the rows of the Ambre menu, which this read
+/// consumes: `Export` once the palette asked for the Export submenu. The
+/// rows read it as they draw.
+#[must_use]
+pub fn take_export_request() -> MenuRequest {
+    EXPORT_ASKED.with(|asked| asked.replace(MenuRequest::None))
+}
+
+/// The request a header menu answers besides a press on its button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MenuRequest {
+    /// A press on the button alone opens the menu.
+    #[default]
+    None,
+    /// A request for the Export submenu opens the menu too: the Ambre menu
+    /// of a document.
+    Export,
+}
+
 /// The button of a header menu, and the menu it opens under it
 /// (`ambre-spec-shell.md` section 2). The Ambre menu opens on the mark, the
 /// avatar menu on the avatar. `trigger` draws the button, and `children` the
@@ -82,8 +122,25 @@ pub fn HeaderMenu(
     trigger: ViewFn,
     /// The items of the menu.
     children: ChildrenFn,
+    /// The request that opens the menu besides its button.
+    #[prop(optional)]
+    request: MenuRequest,
 ) -> impl IntoView {
     let open = RwSignal::new(crate::Openness::Closed);
+    let root_ref = NodeRef::<leptos::html::Div>::new();
+    if request == MenuRequest::Export {
+        // Only a menu the page shows answers: a menu out of the document
+        // stays shut, so the request opens one menu alone.
+        let asked = window_event_listener_untyped(EXPORT_EVENT, move |_| {
+            if root_ref
+                .get_untracked()
+                .is_some_and(|root| root.is_connected())
+            {
+                open.set(crate::Openness::Open);
+            }
+        });
+        on_cleanup(move || asked.remove());
+    }
     let menu_ref = NodeRef::<leptos::html::Div>::new();
     // An opened menu takes the focus, so the keys reach it (`CHROME-026`).
     Effect::new(move |_| {
@@ -93,7 +150,7 @@ pub fn HeaderMenu(
     });
     let close = move || open.set(crate::Openness::Closed);
     view! {
-        <div class=format!("ambre-header-menu {}", class.as_str())>
+        <div class=format!("ambre-header-menu {}", class.as_str()) node_ref=root_ref>
             <button
                 class="ambre-header-menu-button"
                 aria-label=label

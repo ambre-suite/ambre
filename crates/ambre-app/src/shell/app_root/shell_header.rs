@@ -499,6 +499,7 @@ pub(crate) fn HeaderTitle(
         <ambre_chrome::HeaderMenu
             label=ambre_chrome::commands::tr!("Ambre menu", "Menu Ambre")
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-brand")}
+            request=if file_menu.is_some() { ambre_chrome::MenuRequest::Export } else { ambre_chrome::MenuRequest::None }
             trigger={move || view! {
                 <span class="ambre-mark" aria-hidden="true"></span>
                 <span class="ambre-brand-name">"Ambre"</span>

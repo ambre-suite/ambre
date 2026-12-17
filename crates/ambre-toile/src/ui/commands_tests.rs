@@ -39,7 +39,7 @@ fn zoom_to_selection_answers_shift_2() {
 
 /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
 /// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset
-/// to one, which the view decodes.
+/// to one: its row shows the chord, and the view decodes it.
 #[test]
 fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
     let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
@@ -53,7 +53,10 @@ fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
     let row =
         ambre_commands::find(COMMANDS, menu_bar::ZOOM_FIT).map(ambre_commands::Command::chord);
     assert_eq!(row, Some(Some(shared::FIT_CHORD)));
-    assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+    assert_eq!(
+        keymap.resolve(KeyBinding::primary(KeyChar::new('0'))),
+        Some(menu_bar::ZOOM_RESET)
+    );
 }
 
 /// Each command is described once, with a title in every locale, a
@@ -259,6 +262,27 @@ fn declared_chords_are_distinct() {
         assert!(
             !chords[i + 1..].contains(chord),
             "{chord:?} is declared twice"
+        );
+    }
+}
+
+/// `TOILE-UI-462`: the zoom rows of the palette show the chords that step
+/// the board. Each chord asks the step its row names.
+#[test]
+fn the_zoom_rows_show_the_chords_that_zoom_the_board() {
+    use ambre_core::ZoomStep;
+    for (id, shown, step) in [
+        (menu_bar::ZOOM_IN, '=', ZoomStep::In),
+        (menu_bar::ZOOM_OUT, '-', ZoomStep::Out),
+        (menu_bar::ZOOM_RESET, '0', ZoomStep::Reset),
+    ] {
+        let chord = ambre_commands::find(COMMANDS, id)
+            .and_then(ambre_commands::Command::chord)
+            .expect("a zoom row with no chord");
+        assert_eq!(chord, KeyBinding::primary(KeyChar::new(shown)));
+        assert_eq!(
+            ambre_commands::shared::zoom_step(chord.key, chord.mods),
+            Some(step)
         );
     }
 }

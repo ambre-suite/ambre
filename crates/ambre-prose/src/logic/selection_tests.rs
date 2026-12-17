@@ -875,7 +875,7 @@ fn a_quote_is_laid_out_italic_and_set_in() {
     let _ = MarkRoot::Bold.as_str();
 }
 
-/// `PROSE-UI-393`, `PROSE-UI-394`, `PROSE-UI-395`, `PROSE-UI-396`: the
+/// `PROSE-UI-397`, `PROSE-UI-398`, `PROSE-UI-395`, `PROSE-UI-396`: the
 /// reading of a selection lists the paragraph styles of the document under
 /// their names, and no character style. A pick of one gives it to every
 /// block of the selection in one commit, and the reading names it. A pick

@@ -62,6 +62,8 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palet
 
 /// Save the document to a native `.ambre` file (`PROSE-IO-028`).
 pub const SAVE_FILE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.save");
+/// Open the Ambre menu on its Export submenu, from the palette (`CHROME-629`).
+pub const EXPORT_MENU: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.export_menu");
 /// Show the page and the default styles in the context panel, with the caret
 /// where it is (`PROSE-UI-322` to `PROSE-UI-326`).
 pub const PAGE_SETUP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.page_setup");

@@ -36,7 +36,7 @@ pub struct FileMenu {
     /// The commands on the file that no entry shows: the `.ambre` save and
     /// the import of one format. The palette reaches each (`CHROME-307`).
     pub palette_only: &'static [StaticKey<Commands>],
-    /// The commands on the view the menu lists after Rename, under a rule.
+    /// The commands on the view the menu lists right after Print.
     /// The one exception `CHROME-307` makes: the start of the presentation of
     /// the board. Prose and Trame list none.
     pub view_rows: &'static [StaticKey<Commands>],

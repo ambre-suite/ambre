@@ -161,6 +161,35 @@ fn a_refused_request_holds_nothing() {
     )));
 }
 
+/// A request the relay refused past a cap tells the view
+/// which cap. A 409 names the channels or requests of an account. A 429
+/// names the creations of a day. Neither holds anything.
+#[test]
+fn a_request_past_a_cap_tells_which_cap() {
+    for (status, told) in [
+        (409, DirectMessageEvent::Capped),
+        (429, DirectMessageEvent::Throttled),
+    ] {
+        let (mut state, ui_rx, sync_rx) = harness();
+        let (requested, _, _) = request(&mut state, &sync_rx, vec![bob()]);
+        state.handle_logic_event(LogicEvent::ChannelRequestFailed {
+            channel_id: requested,
+            failure: ambre_bus::ApiFailure::Relay {
+                status: ambre_bus::HttpStatus::new(status),
+                code: None,
+            },
+        });
+        assert!(state.rt().direct_requests().is_empty());
+        assert!(
+            drain(&ui_rx).iter().any(|e| matches!(
+                e,
+                UiEvent::DirectMessage { event, .. } if *event == told
+            )),
+            "{status}"
+        );
+    }
+}
+
 /// A direct message the relay created, with `listed` members, and this
 /// user signed in. Its documents have no identity yet.
 fn created_with(
@@ -180,6 +209,7 @@ fn created_with(
         email: ambre_core::Email::from("m@test.local"),
         role: ambre_bus::Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     };
     state
         .rt_mut()
