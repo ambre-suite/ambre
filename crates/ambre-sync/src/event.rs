@@ -185,7 +185,9 @@ pub(super) enum SyncEvent {
     },
     OpenDocumentReady {
         document_id: Id<Document>,
-        doc_key: DocumentKey,
+        /// The key the checks of the open passed, or a fresh one for a
+        /// document only this client holds (`SYNC-357`).
+        doc_key: crate::vouched::Vouched,
         /// The snapshot the open adopts whole, and the author its trust
         /// names (`AUTHOR-030`).
         snapshot_payload: Option<StartBlob>,
@@ -485,7 +487,7 @@ pub(super) enum SyncEvent {
     RevocationComplete {
         id: Seq<Request>,
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The link the revoke left, from `new_doc_key` back to the key it
         /// replaced (`SYNC-116`).
         link: ambre_protocol::KeyLink,
@@ -548,7 +550,7 @@ pub(super) enum SyncEvent {
     /// and unwrapped via ECDH; the local key cache must be swapped.
     KeyRotated {
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The document's chain as the relay serves it after the rotation
         /// (`SYNC-117`).
         links: Vec<ambre_protocol::KeyLink>,
@@ -577,7 +579,7 @@ pub(super) enum SyncEvent {
     /// every member, and it becomes the current key (`SYNC-128`).
     DebtSettled {
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The link the rotation left (`SYNC-116`).
         link: ambre_protocol::KeyLink,
         /// The latest departure the log the payment read holds. The link

@@ -556,7 +556,6 @@ pub(crate) fn creation(
         document: document_id,
         member: author.user_id,
         member_key: author.public(),
-        member_exchange_key: own_exchange_key(own.exchange()),
         member_keys: author.member_keys,
         wrap,
         act,

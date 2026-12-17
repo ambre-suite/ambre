@@ -22,7 +22,7 @@ fn a_direct_message_that_failed_is_told_without_its_cause() {
     assert_eq!(warning_of(&opened), None);
 }
 
-/// `MURMURE-904`: a 409 and a 429 of the relay each raise their own notice,
+/// `MURMURE-905`: a 409 and a 429 of the relay each raise their own notice,
 /// apart from a plain failure. The logic reads each status so.
 #[test]
 fn a_cap_of_the_relay_is_told_apart_from_a_failure() {
@@ -46,7 +46,7 @@ fn a_cap_of_the_relay_is_told_apart_from_a_failure() {
     );
 }
 
-/// `MURMURE-901`: an answer that failed is told, and one the relay took or
+/// `MURMURE-902`: an answer that failed is told, and one the relay took or
 /// found gone raises nothing.
 #[test]
 fn an_answer_that_failed_is_told() {

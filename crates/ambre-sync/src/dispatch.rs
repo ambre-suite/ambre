@@ -190,6 +190,10 @@ impl SyncState {
                 thread,
                 receipts,
             } => self.handle_freshen_receipt(channel_id, segment, root, thread, receipts),
+            SyncCommand::CheckPeers {
+                document_id,
+                entries,
+            } => self.check_peers(document_id, entries),
             SyncCommand::CheckThread {
                 channel_id,
                 root,

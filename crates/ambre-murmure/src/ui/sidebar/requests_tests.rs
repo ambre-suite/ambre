@@ -19,7 +19,7 @@ fn request(from: &str) -> DirectRequest {
     }
 }
 
-/// `MURMURE-900`: each listed request is a row, in the relay's order, that
+/// `MURMURE-901`: each listed request is a row, in the relay's order, that
 /// names who asks and offers both answers.
 #[test]
 fn a_listed_request_is_a_row_that_names_who_asks() {
@@ -32,7 +32,7 @@ fn a_listed_request_is_a_row_that_names_who_asks() {
     assert!(request_title(&alice.from_name).contains("Alice"));
 }
 
-/// `MURMURE-901`: an accept leaves once, and the row goes once the relay
+/// `MURMURE-902`: an accept leaves once, and the row goes once the relay
 /// took it. The channel comes through the share the relay sends.
 #[test]
 fn an_accept_leaves_once_and_its_row_goes() {
@@ -55,7 +55,7 @@ fn an_accept_leaves_once_and_its_row_goes() {
     assert!(requests.rows().is_empty());
 }
 
-/// `MURMURE-902`: a decline the relay took removes its row, and leaves the
+/// `MURMURE-903`: a decline the relay took removes its row, and leaves the
 /// others.
 #[test]
 fn a_decline_removes_its_row() {
@@ -72,7 +72,7 @@ fn a_decline_removes_its_row() {
     assert_eq!(shown, [&bob]);
 }
 
-/// `MURMURE-903`: a request the relay no longer holds leaves the sidebar,
+/// `MURMURE-904`: a request the relay no longer holds leaves the sidebar,
 /// and one whose answer failed stays and may be answered again.
 #[test]
 fn a_request_gone_leaves_and_a_failed_answer_stays() {
@@ -104,7 +104,7 @@ fn a_request_gone_leaves_and_a_failed_answer_stays() {
     );
 }
 
-/// `MURMURE-906`: a direct message names the members it waits for, and
+/// `MURMURE-907`: a direct message names the members it waits for, and
 /// nothing once every member answered.
 #[test]
 fn a_direct_message_names_whom_it_waits_for() {

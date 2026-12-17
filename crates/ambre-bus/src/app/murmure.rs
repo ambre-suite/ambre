@@ -143,7 +143,7 @@ pub struct DirectPeers {
 }
 
 /// A direct message that waits for this user's answer, as the relay lists
-/// it (`MURMURE-900`). The relay serves no key of it before an accept, so it
+/// it (`MURMURE-901`). The relay serves no key of it before an accept, so it
 /// names the people alone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DirectRequest {

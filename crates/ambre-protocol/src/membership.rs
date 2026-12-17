@@ -22,10 +22,11 @@ use crate::transcript::SignedTranscript;
 /// other use. Version 2 signs the member's exchange key, and version 3 the
 /// cap of a revoke. Version 4 signs the digest of the member's keys
 /// (`SYNC-369`), and version 5 the digest of the wrap the entry carries
-/// (`SYNC-371`).
+/// (`SYNC-371`). Version 6 drops the exchange key, which the digest of the
+/// member's keys covers (`SYNC-197`).
 /// An entry of an older version checks under no key, so a log verifies
 /// nothing past one.
-pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v5";
+pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v6";
 
 /// The length of an Ed25519 signature.
 pub const ENTRY_SIGNATURE_LEN: usize = 64;
@@ -220,9 +221,6 @@ pub struct MembershipEntry {
     /// The member's signing key, so an entry that member signs later checks
     /// against the log alone.
     pub member_key: FixedBytes<PublicKey>,
-    /// The member's exchange key. A rotation wraps the next key for the key
-    /// the log signs, never for one the relay alone serves (`SYNC-197`).
-    pub member_exchange_key: FixedBytes<ExchangePublicKey>,
     /// The digest of the member's three public keys beside the signing key:
     /// X25519, X-Wing and ML-DSA-65 ([`member_keys_digest`]). A wrap to the
     /// X-Wing key goes to keys the log signs, never to keys the relay alone
@@ -322,7 +320,6 @@ struct Wire {
     position: Seq<LogPlaces>,
     member: Id<User>,
     member_key: FixedBytes<PublicKey>,
-    member_exchange_key: FixedBytes<ExchangePublicKey>,
     member_keys: FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
@@ -341,7 +338,6 @@ impl From<MembershipEntry> for Wire {
             position: entry.position,
             member: entry.member,
             member_key: entry.member_key,
-            member_exchange_key: entry.member_exchange_key,
             member_keys: entry.member_keys,
             act: entry.act,
             role: entry.role,
@@ -365,7 +361,6 @@ impl TryFrom<Wire> for MembershipEntry {
             position: wire.position,
             member: wire.member,
             member_key: wire.member_key,
-            member_exchange_key: wire.member_exchange_key,
             member_keys: wire.member_keys,
             act: wire.act,
             role: wire.role,
@@ -388,7 +383,6 @@ struct Signed<'a> {
     position: Seq<LogPlaces>,
     member: &'a Id<User>,
     member_key: &'a FixedBytes<PublicKey>,
-    member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
     member_keys: &'a FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
@@ -412,7 +406,6 @@ impl MembershipEntry {
             position: self.position,
             member: &self.member,
             member_key: &self.member_key,
-            member_exchange_key: &self.member_exchange_key,
             member_keys: &self.member_keys,
             act: self.act,
             role: self.role,
@@ -521,7 +514,6 @@ mod tests {
             position: Seq::<LogPlaces>::new(1),
             member: Id::<User>::from_bytes([2; 16]),
             member_key: FixedBytes::from_array([3; 32]),
-            member_exchange_key: FixedBytes::from_array([10; 32]),
             member_keys: FixedBytes::from_array([11; 32]),
             act: MembershipAct::Invite,
             role: Role::Editor,
@@ -544,12 +536,11 @@ mod tests {
         let base = entry();
         let signed = base.signed_bytes().unwrap();
         assert!(signed.as_bytes().starts_with(ENTRY_DOMAIN));
-        let changes: [fn(&mut MembershipEntry); 13] = [
+        let changes: [fn(&mut MembershipEntry); 12] = [
             |e| e.document = Id::<Document>::from_bytes([9; 16]),
             |e| e.position = Seq::<LogPlaces>::new(2),
             |e| e.member = Id::<User>::from_bytes([9; 16]),
             |e| e.member_key = FixedBytes::from_array([9; 32]),
-            |e| e.member_exchange_key = FixedBytes::from_array([9; 32]),
             |e| e.member_keys = FixedBytes::from_array([9; 32]),
             |e| e.act = MembershipAct::Revoke,
             |e| e.role = Role::Viewer,
@@ -577,7 +568,6 @@ mod tests {
         position: u64,
         member: &'a Id<User>,
         member_key: &'a FixedBytes<PublicKey>,
-        member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
         member_keys: &'a FixedBytes<MemberKeysDigest>,
         act: MembershipAct,
         role: Role,
@@ -600,7 +590,6 @@ mod tests {
                 position: raw,
                 member: &sent.member,
                 member_key: &sent.member_key,
-                member_exchange_key: &sent.member_exchange_key,
                 member_keys: &sent.member_keys,
                 act: sent.act,
                 role: sent.role,

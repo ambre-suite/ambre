@@ -126,7 +126,7 @@ impl MurmureRelay {
                 Vec::new()
             }
             // The requests that wait for this user, listed with the channels
-            // or on a reopened socket (`MURMURE-900`, `MURMURE-905`).
+            // or on a reopened socket (`MURMURE-901`, `MURMURE-906`).
             UiEvent::Rest {
                 evt: RestEvent::DirectRequests { requests },
                 ..
@@ -135,7 +135,7 @@ impl MurmureRelay {
                 Vec::new()
             }
             // An accept brings the channel through the share of its `meta`,
-            // which lists the channels again (`MURMURE-901`).
+            // which lists the channels again (`MURMURE-902`).
             UiEvent::Rest {
                 evt:
                     RestEvent::DirectRequestAnswered {
@@ -182,7 +182,7 @@ impl MurmureRelay {
                 let listed = self.sidebar.with_untracked(|s| s.spaces().to_vec());
                 self.settle_join(|join| join.listed(&listed));
                 // No push tells of a request: each listing of the channels
-                // reads them again (`MURMURE-900`).
+                // reads them again (`MURMURE-901`).
                 let mut commands = opens;
                 commands.push(LogicCommand::Rest {
                     id: ambre_bus::next_request(),

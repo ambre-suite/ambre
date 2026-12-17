@@ -155,7 +155,7 @@ pub(crate) struct KeyCheck {
 pub(crate) async fn members_key_via(
     transport: &impl http::Transport,
     check: KeyCheck,
-) -> Result<DocumentKey, crate::http::Failed> {
+) -> Result<crate::vouched::Vouched, crate::http::Failed> {
     use crate::http::Reported as _;
     let members_url =
         crate::http::Url::<crate::http::ApiRoot>::of(check.url_scheme, &check.api_base)
@@ -172,7 +172,7 @@ async fn checked_members_key_via(
     transport: &impl http::Transport,
     check: KeyCheck,
     resp: &http::MembersResponse,
-) -> Result<DocumentKey, crate::http::Failed> {
+) -> Result<crate::vouched::Vouched, crate::http::Failed> {
     use crate::http::Reported as _;
     let refused = |step: &str| crate::error::SyncError::KeyOutOfReach.at(step);
     let opened = SyncState::opened_from_members(
@@ -204,9 +204,8 @@ async fn checked_members_key_via(
     .map_err(|_| refused("the named key"))?;
     opened
         .vouch
-        .check(check.log_document, &opened.doc_key, &links)
-        .map_err(|_| refused("the checks of an open"))?;
-    Ok(opened.doc_key)
+        .vouch(check.log_document, opened.doc_key, &links)
+        .map_err(|_| refused("the checks of an open"))
 }
 
 /// Whether a 404 on the members of a document may open it local-only. The

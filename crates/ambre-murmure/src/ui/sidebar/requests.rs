@@ -19,7 +19,7 @@ pub struct RequestRow {
 }
 
 /// The requests the sidebar shows, oldest first, as the relay last listed
-/// them (`MURMURE-900`).
+/// them (`MURMURE-901`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DirectRequests {
     rows: Vec<RequestRow>,
@@ -64,8 +64,8 @@ impl DirectRequests {
     }
 
     /// Settle the answer to the request of `channel`. A request the relay
-    /// took or no longer holds leaves the sidebar (`MURMURE-901`,
-    /// `MURMURE-902`, `MURMURE-903`). One whose answer failed stays, and
+    /// took or no longer holds leaves the sidebar (`MURMURE-902`,
+    /// `MURMURE-903`, `MURMURE-904`). One whose answer failed stays, and
     /// offers its answers again.
     pub fn answered(&mut self, channel: Id<Channel>, outcome: AnswerOutcome) {
         match outcome {
@@ -87,7 +87,7 @@ impl DirectRequests {
 }
 
 impl super::Sidebar {
-    /// The requests the sidebar lists above the channels (`MURMURE-900`).
+    /// The requests the sidebar lists above the channels (`MURMURE-901`).
     #[must_use]
     pub fn requests(&self) -> &DirectRequests {
         &self.requests
@@ -99,7 +99,7 @@ impl super::Sidebar {
     }
 
     /// Take the members `channel` waits for, none once every member
-    /// answered (`MURMURE-906`).
+    /// answered (`MURMURE-907`).
     pub fn set_awaiting(&mut self, channel: Id<Channel>, names: Vec<Validated<DisplayName>>) {
         if names.is_empty() {
             self.awaiting.remove(&channel);
@@ -115,7 +115,7 @@ impl super::Sidebar {
     }
 }
 
-/// The words of a request row: who asks (`MURMURE-900`).
+/// The words of a request row: who asks (`MURMURE-901`).
 #[must_use]
 pub fn request_title(from: &Validated<DisplayName>) -> String {
     ambre_commands::trf!(
@@ -126,7 +126,7 @@ pub fn request_title(from: &Validated<DisplayName>) -> String {
 }
 
 /// The words a direct message shows for the members who have not answered
-/// its request yet, `None` when every member answered (`MURMURE-906`).
+/// its request yet, `None` when every member answered (`MURMURE-907`).
 #[must_use]
 pub fn awaiting_title(names: &[Validated<DisplayName>]) -> Option<String> {
     if names.is_empty() {

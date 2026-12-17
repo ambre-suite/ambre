@@ -181,9 +181,9 @@ pub struct Sidebar {
     /// The spaces whose open failed. The next listing naming one opens it
     /// anew (`MURMURE-550`).
     unopened: Vec<Id<Space>>,
-    /// The direct messages that wait for this user's answer (`MURMURE-900`).
+    /// The direct messages that wait for this user's answer (`MURMURE-901`).
     pub(super) requests: super::DirectRequests,
-    /// The members each open direct message waits for (`MURMURE-906`).
+    /// The members each open direct message waits for (`MURMURE-907`).
     pub(super) awaiting: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
 }
 

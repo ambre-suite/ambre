@@ -1240,7 +1240,6 @@ fn inviting_after(
             // A key binds one member alone (audit `P58`): each takes
             // the bytes of its own exchange key.
             member_key: crate::sharing::test_signing(exchange),
-            member_exchange_key: **exchange,
             member_keys: crate::sharing::test_member_keys(exchange),
             wrap: None,
             act: MembershipAct::Invite,
@@ -2615,7 +2614,6 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
             document: meta.document_id(),
             member: joiner.user_id,
             member_key,
-            member_exchange_key: exchange,
             member_keys: crate::sharing::test_member_keys(&exchange),
             wrap: None,
             act: MembershipAct::SelfJoin,
@@ -2628,7 +2626,6 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
         rows.push(member_row(uid, "Joiner", &exchange));
         let keys = membership_log::MemberKeys {
             key: member_key,
-            exchange,
             keys: crate::sharing::test_member_keys(&exchange),
         };
         word.present.insert(joiner.user_id, keys);
@@ -3172,7 +3169,6 @@ impl Logged {
             document: self.document_id,
             member: peer.author.user_id,
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
-            member_exchange_key: own_exchange_key(&peer.xk),
             member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
             wrap: None,
             act: MembershipAct::Invite,
@@ -3202,7 +3198,6 @@ impl Logged {
             document: self.document_id,
             member: peer.author.user_id,
             member_key: FixedBytes::from_array(peer.author.signing_key.verifying_key().to_bytes()),
-            member_exchange_key: own_exchange_key(&peer.xk),
             member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&peer.xk))),
             wrap: None,
             act: MembershipAct::Revoke,
@@ -3545,7 +3540,10 @@ async fn a_re_invite_of_a_revoked_member_under_other_keys_posts_nothing() {
         .log
         .push(serde_json::from_value(serde_json::json!(text)).unwrap());
     let after = logged.footing().walk(&logged.log, &rule).unwrap();
-    assert_eq!(after.log().exchange_key(bob.author.user_id), Some(bob_pub));
+    assert_eq!(
+        after.log().present_keys_digest(bob.author.user_id),
+        Some(crate::sharing::test_member_keys(&bob_pub))
+    );
     assert_eq!(
         after.log().standing(bob.author.user_id),
         (MemberStanding::Verified, Some(Role::Editor))
@@ -3581,7 +3579,10 @@ async fn an_invite_of_a_present_member_under_other_keys_posts_nothing() {
 
     let body = invite_by_id(&logged, &owner, &bob, bob_pub).await;
     let entry = posted_entry(&body);
-    assert_eq!(entry.member_exchange_key, bob_pub);
+    assert_eq!(
+        entry.member_keys,
+        crate::sharing::test_member_keys(&bob_pub)
+    );
     let text = body["entry"].as_str().unwrap();
     logged
         .log
@@ -3590,7 +3591,10 @@ async fn an_invite_of_a_present_member_under_other_keys_posts_nothing() {
         .footing()
         .walk(&logged.log, &LogRule::document())
         .unwrap();
-    assert_eq!(after.log().exchange_key(bob.author.user_id), Some(bob_pub));
+    assert_eq!(
+        after.log().present_keys_digest(bob.author.user_id),
+        Some(crate::sharing::test_member_keys(&bob_pub))
+    );
     assert_eq!(
         after.log().standing(bob.author.user_id),
         (MemberStanding::Verified, Some(Role::Editor))
@@ -4170,7 +4174,6 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
         document: logged.document_id,
         member: joiner.author.user_id,
         member_key: FixedBytes::from_array(joiner.author.signing_key.verifying_key().to_bytes()),
-        member_exchange_key: own_exchange_key(&joiner.xk),
         member_keys: crate::sharing::test_member_keys(&(own_exchange_key(&joiner.xk))),
         wrap: None,
         act: MembershipAct::SelfJoin,
@@ -4186,7 +4189,6 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
     // names (`SYNC-227`).
     let joiner_keys = membership_log::MemberKeys {
         key: FixedBytes::from_array(joiner.author.signing_key.verifying_key().to_bytes()),
-        exchange: own_exchange_key(&joiner.xk),
         keys: crate::sharing::test_member_keys(&(own_exchange_key(&joiner.xk))),
     };
     let space = membership_log::SpaceWord {
@@ -4714,7 +4716,6 @@ fn a_reopen_before_its_space_refuses_the_self_join_it_kept() {
                 .map(|p| {
                     let keys = MemberKeys {
                         key: p.public(),
-                        exchange: p.exchange(),
                         keys: crate::sharing::test_member_keys(&p.exchange()),
                     };
                     (p.id, keys)
@@ -5101,7 +5102,6 @@ async fn a_thread_a_signed_revoke_caps_takes_no_erasure() {
         document: meta,
         member: bob,
         member_key: FixedBytes::from_array(*bob_xk.as_array()),
-        member_exchange_key: bob_xk,
         member_keys: crate::sharing::test_member_keys(&bob_xk),
         wrap: None,
         act: MembershipAct::Revoke,

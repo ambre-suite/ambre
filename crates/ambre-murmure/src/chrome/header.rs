@@ -42,7 +42,7 @@ pub fn ChannelHeader(
         }
     };
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
-    // A direct message names in the place of a topic the members it waits for (`MURMURE-906`).
+    // A direct message names in the place of a topic the members it waits for (`MURMURE-907`).
     let awaiting = relay.shown_awaiting();
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel

@@ -4939,9 +4939,10 @@ fn mention_types_an_at_and_send_sends_as_enter_does() {
 /// The entries of the `@` list the page holds now, `None` when closed.
 fn listed(page: &Page) -> Option<Vec<String>> {
     let lists = page.lists.borrow();
-    lists
-        .last()
-        .and_then(|(_, list)| list.as_ref().map(|l| l.entries.as_slice().to_vec()))
+    lists.last().and_then(|(_, list)| {
+        list.as_ref()
+            .map(|l| l.entries.iter().map(|e| e.written.clone()).collect())
+    })
 }
 
 /// The entry the `@` list chose, as the page holds it.

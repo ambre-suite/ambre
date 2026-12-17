@@ -104,11 +104,11 @@ pub enum DirectMessageEvent {
     /// logs the cause; the view tells a fixed notice (`MURMURE-581`).
     Failed,
     /// The relay refused the request with a 409: a member holds as many
-    /// channels or requests as an account may (`MURMURE-904`).
+    /// channels or requests as an account may (`MURMURE-905`).
     Capped,
     /// The relay refused the request with a 429. This user created as many
     /// direct messages as a day allows, and the cap frees on its own
-    /// (`MURMURE-904`).
+    /// (`MURMURE-905`).
     Throttled,
 }
 
@@ -222,6 +222,20 @@ pub fn name_in(
     })
 }
 
+/// The keyword that mentions the whole channel, as `@channel`
+/// (`MURMURE-900`).
+pub const CHANNEL_KEYWORD: &str = "channel";
+
+/// Whether `name` reads as the keyword that mentions the whole channel,
+/// letter case aside. A member may take it, and then shows the handle beside
+/// it, as on any shared name (`MURMURE-900`, audit `W477`).
+pub fn is_keyword(name: &ambre_core::Validated<ambre_core::DisplayName>) -> bool {
+    name.as_str()
+        .chars()
+        .flat_map(char::to_lowercase)
+        .eq(CHANNEL_KEYWORD.chars())
+}
+
 /// Whether `a` and `b` read as one name: equal once letter case is folded.
 pub fn same_name(
     a: &ambre_core::Validated<ambre_core::DisplayName>,
@@ -243,10 +257,11 @@ pub fn shown_name_in(
     user: Id<User>,
 ) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
     let name = name_in(spaces, first, user)?;
-    let shared = spaces
-        .values()
-        .flatten()
-        .any(|member| member.user_id != user && same_name(&member.display_name, &name));
+    let shared = is_keyword(&name)
+        || spaces
+            .values()
+            .flatten()
+            .any(|member| member.user_id != user && same_name(&member.display_name, &name));
     Some(if shared {
         ambre_core::attributed_label(&user, Some(&name))
     } else {

@@ -1382,9 +1382,8 @@ fn a_self_join_extends_the_log_the_join_head_names() {
         length: ambre_core::Seq::ZERO,
         last: None,
     };
-    let exchange = FixedBytes::from_array([5; 32]);
     assert_eq!(
-        self_join_entry(&author, exchange, &head, (key, None)).expect("empty"),
+        self_join_entry(&author, &head, (key, None)).expect("empty"),
         None
     );
 
@@ -1394,7 +1393,6 @@ fn a_self_join_extends_the_log_the_join_head_names() {
             document: meta_id.document_id(),
             member: Id::<User>::mint(),
             member_key: FixedBytes::from_array(owner.verifying_key().to_bytes()),
-            member_exchange_key: FixedBytes::from_array([6; 32]),
             member_keys: crate::sharing::test_member_keys(&(FixedBytes::from_array([6; 32]))),
             wrap: None,
             act: ambre_protocol::MembershipAct::Create,
@@ -1409,7 +1407,7 @@ fn a_self_join_extends_the_log_the_join_head_names() {
     head.length = ambre_core::Seq::new(1);
     head.last = Some(membership_log::encode(&first).expect("encode"));
     let copy = FixedBytes::<ambre_core::WrapDigest>::from_array([0x3c; 32]);
-    let entry = self_join_entry(&author, exchange, &head, (key, Some(copy)))
+    let entry = self_join_entry(&author, &head, (key, Some(copy)))
         .expect("joined")
         .expect("an entry");
     let joined = membership_log::decode(std::slice::from_ref(&entry));

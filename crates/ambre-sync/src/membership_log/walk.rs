@@ -311,7 +311,6 @@ impl Log {
                     Held {
                         role: entry.role,
                         key: entry.member_key,
-                        exchange: entry.member_exchange_key,
                         keys: entry.member_keys,
                         present: true,
                         wraps: entry.key,
@@ -392,11 +391,7 @@ fn allowed(
             entry.author == entry.member
                 && held.role == Role::Owner
                 && held.wraps == entry.key
-                && held.names(
-                    &entry.member_key,
-                    &entry.member_exchange_key,
-                    &entry.member_keys,
-                )
+                && held.names(&entry.member_key, &entry.member_keys)
         }),
         // An editor or an owner adds a member at or below their own rank.
         // Only an owner re-invites a present member, as the relay checks
@@ -434,14 +429,8 @@ fn allowed(
     // entry names the pair the log last bound to its member. That holds
     // after a revoke too: another pair is a key the relay chose
     // (`SYNC-217`, `SYNC-325`).
-    let replaced = binds
-        && bound.is_some_and(|held| {
-            !held.names(
-                &entry.member_key,
-                &entry.member_exchange_key,
-                &entry.member_keys,
-            )
-        });
+    let replaced =
+        binds && bound.is_some_and(|held| !held.names(&entry.member_key, &entry.member_keys));
     let key = match entry.act {
         MembershipAct::SelfJoin => Some(&entry.member_key),
         _ => author.map(|held| &held.key),

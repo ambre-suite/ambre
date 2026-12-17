@@ -46,21 +46,21 @@ pub const DIRECT_MESSAGE_NOT_OPENED: ambre_commands::TitleWords = ambre_commands
 
 /// What the user reads when the relay refused a direct message with a 409.
 /// A member holds as many channels or requests as an account may
-/// (`MURMURE-904`).
+/// (`MURMURE-905`).
 pub const DIRECT_MESSAGE_CAPPED: ambre_commands::TitleWords = ambre_commands::words!(
     "A limit on channels or requests is reached, so this direct message could not open.",
     "Une limite de canaux ou de demandes est atteinte\u{a0}: ce message direct n'a pas pu s'ouvrir."
 );
 
 /// What the user reads when the relay refused a direct message with a 429:
-/// the cap of a day frees on its own (`MURMURE-904`).
+/// the cap of a day frees on its own (`MURMURE-905`).
 pub const DIRECT_MESSAGE_THROTTLED: ambre_commands::TitleWords = ambre_commands::words!(
     "You opened as many direct messages as a day allows. Try again later.",
     "Vous avez ouvert autant de messages directs qu'une journ\u{e9}e le permet. R\u{e9}essayez plus tard."
 );
 
 /// What the user reads when an answer to a direct message request failed.
-/// The request stays, so the user may answer again (`MURMURE-901`).
+/// The request stays, so the user may answer again (`MURMURE-902`).
 pub const REQUEST_NOT_ANSWERED: ambre_commands::TitleWords = ambre_commands::words!(
     "Your answer could not be sent. Try again.",
     "Votre r\u{e9}ponse n'a pas pu \u{ea}tre envoy\u{e9}e. R\u{e9}essayez."

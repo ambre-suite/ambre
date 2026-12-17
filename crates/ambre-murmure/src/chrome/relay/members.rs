@@ -164,7 +164,7 @@ impl MurmureRelay {
     }
 
     /// The line a shown direct message reads under its name while it waits
-    /// for members to answer its request, `None` otherwise (`MURMURE-906`).
+    /// for members to answer its request, `None` otherwise (`MURMURE-907`).
     pub fn shown_awaiting(&self) -> Signal<Option<String>> {
         let (pane, sidebar) = (self.pane, self.sidebar);
         Signal::derive(move || {
@@ -174,7 +174,7 @@ impl MurmureRelay {
     }
 
     /// The command that sends `answer` to the request of `channel`, once
-    /// (`MURMURE-901`, `MURMURE-902`).
+    /// (`MURMURE-902`, `MURMURE-903`).
     pub fn answer_request(
         &self,
         channel: Id<Channel>,

@@ -124,7 +124,7 @@ impl Frame {
     /// Hand the relay one event, as the per-frame loop does, and return the
     /// commands it answers.
     /// Every listing of the channels also asks for the direct message
-    /// requests (`MURMURE-900`), which these tests never answer: the commands
+    /// requests (`MURMURE-901`), which these tests never answer: the commands
     /// returned leave that ask out.
     async fn absorb(&self, ev: UiEvent) -> Vec<LogicCommand> {
         let mut commands = self.relay.absorb(&ev);

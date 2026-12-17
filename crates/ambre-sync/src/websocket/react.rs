@@ -315,7 +315,7 @@ impl SyncState {
                 let doc_state = self
                     .documents
                     .entry(document_id)
-                    .insert_entry(SyncDocumentState::new(
+                    .insert_entry(SyncDocumentState::opened(
                         document_id,
                         doc_key,
                         doc_type,

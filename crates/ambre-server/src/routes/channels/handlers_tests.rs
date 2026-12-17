@@ -92,9 +92,6 @@ fn shaped_entry(
         member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             key.verifying_key().to_bytes(),
         ),
-        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            [4; 32],
-        ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
         // A seal commits to a copy of the key it names (`SYNC-376`).
         wrap: (act == MembershipAct::Seal)
@@ -1151,9 +1148,6 @@ fn invite_entry(
         member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             signing_key_of(member).verifying_key().to_bytes(),
         ),
-        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            [4; 32],
-        ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
         wrap: None,
         act: MembershipAct::Invite,
@@ -1977,9 +1971,6 @@ fn authored_entry(
         member,
         member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             signing_key_of(member).verifying_key().to_bytes(),
-        ),
-        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
         // A seal commits to a copy of the key it names (`SYNC-376`).

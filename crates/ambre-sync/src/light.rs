@@ -59,7 +59,9 @@ enum LightWriters {
 /// What the Sync worker keeps of a document the Logic thread evicted.
 pub(crate) struct LightSubscription {
     /// Opens the summaries. A frame sealed under another key is counted as
-    /// activity alone, and the reopen reads it whole.
+    /// activity alone, and the reopen reads it whole. Nothing seals under
+    /// it, and a reopen runs the checks of an open for its own key
+    /// (`SYNC-355`, `SYNC-357`).
     doc_key: DocumentKey,
     /// The kind of the document, for the reopen.
     doc_type: DocType,
@@ -127,7 +129,7 @@ impl LightSubscription {
             on_relay: doc.existence,
             applied: doc.take_applied(),
             ..Self::new(
-                doc.doc_key,
+                doc.doc_key.into_key(),
                 doc.doc_type,
                 applied.min(doc.last_seq),
                 doc.last_seq,
@@ -394,7 +396,7 @@ impl SyncState {
             .or_else(|| {
                 self.documents.get(&meta).map(|doc| {
                     let writers = LightWriters::Walked(doc.writers.clone());
-                    (doc.doc_key.clone(), writers)
+                    ((*doc.doc_key).clone(), writers)
                 })
             })
         else {
@@ -980,7 +982,7 @@ mod tests {
             );
             state.handle_sync_event(SyncEvent::OpenDocumentReady {
                 document_id,
-                doc_key,
+                doc_key: crate::vouched::Vouched::assumed(doc_key),
                 snapshot_payload: None,
                 snapshot_id,
                 covered_seq: Seq::<Relay>::new(9),
@@ -1350,7 +1352,7 @@ mod tests {
 
         state.handle_sync_event(SyncEvent::KeyRotated {
             document_id: m,
-            new_doc_key: new_key.clone(),
+            new_doc_key: crate::vouched::Vouched::assumed(new_key.clone()),
             links: Vec::new(),
             departed: None,
         });
@@ -1421,7 +1423,7 @@ mod tests {
 
         let rotated = |key: &DocumentKey| SyncEvent::KeyRotated {
             document_id: m,
-            new_doc_key: key.clone(),
+            new_doc_key: crate::vouched::Vouched::assumed(key.clone()),
             links: Vec::new(),
             departed: None,
         };

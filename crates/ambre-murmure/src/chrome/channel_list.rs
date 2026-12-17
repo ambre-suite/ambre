@@ -81,7 +81,7 @@ pub fn ChannelList(
 }
 
 /// The direct messages that wait for this user's answer, above the channels
-/// (`MURMURE-900`). Each row names who asks, and offers Accept and Decline. An
+/// (`MURMURE-901`). Each row names who asks, and offers Accept and Decline. An
 /// answer on its way disables both, so a row sends one answer.
 #[component]
 fn RequestList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {

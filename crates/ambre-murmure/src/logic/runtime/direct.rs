@@ -74,7 +74,7 @@ impl<D> Runtime<D> {
 
     /// The relay or this device refused a request, and the relay changed
     /// nothing. A cap of the relay is told apart from any other failure
-    /// (`MURMURE-904`).
+    /// (`MURMURE-905`).
     pub(crate) fn direct_refused(&self, requested: Id<Channel>, failure: &ambre_bus::ApiFailure) {
         tracing::warn!("Logic: direct message {requested}: {failure:?}");
         self.emit(UiEvent::DirectMessage {
@@ -200,7 +200,7 @@ impl<D> Runtime<D> {
 
 /// The event a refused direct message request tells the view. A 409 is a
 /// cap that frees once a row goes, and a 429 the cap of a day, which frees
-/// on its own (`MURMURE-904`).
+/// on its own (`MURMURE-905`).
 #[must_use]
 pub fn refusal_event(failure: &ambre_bus::ApiFailure) -> DirectMessageEvent {
     match failure {

@@ -233,7 +233,6 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         document: document_id,
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         wrap: None,
         act,
@@ -389,7 +388,6 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
         document: document_id,
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)),
         wrap: None,
         act,
@@ -499,7 +497,6 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         document: document_id,
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         wrap: None,
         act,
@@ -684,7 +681,6 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             document: document_id,
             member: member.id,
             member_key: member.public(),
-            member_exchange_key: crate::sharing::own_exchange_key(xk),
             member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             wrap: None,
             act,
@@ -807,7 +803,6 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         document: meta.document_id(),
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
         member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
         wrap: None,
         act,
@@ -951,7 +946,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
     // The session the open makes keeps the meta's link in its chain.
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: segment,
-        doc_key: k1.clone(),
+        doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(segment),
         covered_seq: Seq::<Relay>::ZERO,
@@ -1084,7 +1079,6 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
             document: document_id,
             member: member.id,
             member_key: member.public(),
-            member_exchange_key: crate::sharing::own_exchange_key(xk),
             member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
             wrap: None,
             act,
@@ -1283,7 +1277,7 @@ fn a_frame_opens_with_the_key_it_names_and_no_other() {
     let new_key = DocumentKey::generate();
     let stranger = DocumentKey::generate();
     let doc_state = state.documents.get_mut(&document_id).unwrap();
-    doc_state.rotate_key(new_key.clone());
+    doc_state.rotate_key(crate::vouched::Vouched::assumed(new_key.clone()));
 
     let under = |key: &DocumentKey| {
         make_update(
@@ -1336,7 +1330,7 @@ fn an_open_walks_the_chain_to_a_snapshot_older_than_the_cache() {
     let blob = snapshot_blob(doc, served(snapshot_id, 3), b"snap", &keys[0], &sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: current.clone(),
+        doc_key: crate::vouched::Vouched::assumed(current.clone()),
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(3),
@@ -1910,7 +1904,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
     state.signing_key = Some(sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::mint(),
         covered_seq: Seq::<Relay>::new(0),
@@ -1939,7 +1933,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
 fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> SyncEvent {
     SyncEvent::OpenDocumentReady {
         document_id,
-        doc_key,
+        doc_key: crate::vouched::Vouched::assumed(doc_key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(document_id),
         covered_seq: Seq::<Relay>::ZERO,
@@ -2048,7 +2042,7 @@ fn open_document_ready_gates_request_missing_on_covered_seq() {
     let blob = snapshot_blob(doc, served(snapshot_id, 1500), b"snap", &key, &_sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: Some(started(blob, &_sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(1500),
@@ -2091,7 +2085,7 @@ fn open_document_ready_without_snapshot_requests_full_history() {
 
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2463,7 +2457,7 @@ fn a_start_blob_signed_by_another_author_is_refused() {
         let blob = snapshot_blob(doc, served(snapshot_id, 3), b"snap", &key, signer);
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key,
+            doc_key: crate::vouched::Vouched::assumed(key),
             snapshot_payload: Some(started(blob, &author)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -2506,7 +2500,7 @@ fn open_document_ready_deferred_to_initial_replay() {
 
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(0),
@@ -2571,7 +2565,7 @@ fn a_held_snapshot_is_checked_once_the_replay_is_done() {
     let held = Id::<Snapshot>::mint();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: Some(started(
             snapshot_blob(doc, served(reference, 3), b"reference", &key, &sk),
             &sk,
@@ -2660,7 +2654,7 @@ fn a_snapshot_whose_sealed_identifier_differs_is_refused() {
     // start and as the held snapshot.
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: Some(started(swapped(3), &sk)),
         snapshot_id: asked,
         covered_seq: Seq::<Relay>::new(3),
@@ -2761,7 +2755,7 @@ fn a_snapshot_whose_sealed_horizon_differs_is_refused() {
 
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(sealed(start), &sk)),
             snapshot_id: start,
             covered_seq: Seq::<Relay>::new(covered),
@@ -2825,7 +2819,7 @@ fn open_document_ready_immediate_without_replay() {
     let (mut state, rx, doc, key, _sk, _snap) = setup();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2868,7 +2862,7 @@ fn document_ready_carries_the_role_on_both_paths() {
     state.set_mock_ws(ws_tx);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2898,7 +2892,7 @@ fn document_ready_carries_the_role_on_both_paths() {
     let (mut state, rx, doc, key, _sk, _snap) = setup();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -4166,7 +4160,7 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
     .unwrap();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link,
         departed: None,
     });
@@ -4213,7 +4207,7 @@ fn a_frame_refused_under_an_older_key_is_sent_again_at_once() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4242,7 +4236,7 @@ fn a_rotation_installs_the_new_key_and_keeps_the_document_open() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4276,13 +4270,13 @@ fn a_rotation_back_to_a_replaced_key_is_refused() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4297,7 +4291,7 @@ fn a_rotation_back_to_a_replaced_key_is_refused() {
     doc_state.chain.push(link);
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4344,7 +4338,7 @@ fn a_departure_the_relay_calls_settled_still_owes_a_rotation() {
     // The payment met a settled answer, and the relay served k1 again.
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: left,
     });
@@ -4354,7 +4348,7 @@ fn a_departure_the_relay_calls_settled_still_owes_a_rotation() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: left,
     });
@@ -4393,7 +4387,7 @@ fn a_revoke_whose_key_is_withheld_holds_every_edit() {
     };
     let rotated = |doc, key: &DocumentKey, links| SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: key.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(key.clone()),
         links,
         departed: None,
     };
@@ -4481,7 +4475,7 @@ fn a_key_past_the_withheld_revoke_ends_the_wait() {
     ];
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links,
         departed: None,
     });
@@ -4502,7 +4496,7 @@ fn the_previous_key_cache_holds_ten() {
         let next = DocumentKey::generate();
         state.handle_sync_event(SyncEvent::KeyRotated {
             document_id: doc,
-            new_doc_key: next.clone(),
+            new_doc_key: crate::vouched::Vouched::assumed(next.clone()),
             links: Vec::new(),
             departed: None,
         });
@@ -4583,7 +4577,7 @@ fn a_writer_opening_an_owed_document_pays_before_its_first_frame() {
         let doc = Id::<Document>::mint();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: DocumentKey::generate(),
+            doc_key: crate::vouched::Vouched::assumed(DocumentKey::generate()),
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(doc),
             covered_seq: Seq::<Relay>::new(0),
@@ -4666,7 +4660,7 @@ fn an_open_sends_no_update() {
         });
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key,
+            doc_key: crate::vouched::Vouched::assumed(key),
             snapshot_payload: blob.map(|blob| started(blob, &sk)),
             snapshot_id: if with_snapshot {
                 snapshot_id
@@ -4912,7 +4906,7 @@ fn a_revoke_changes_no_content() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link,
     });
 
@@ -4957,7 +4951,7 @@ fn each_rotation_this_client_makes_reaches_logic() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
     });
     assert_eq!(rotated(&rx), 1, "a revoke");
@@ -4965,7 +4959,7 @@ fn each_rotation_this_client_makes_reaches_logic() {
     let k3 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k3.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k3.clone()),
         link: pipeline::seal_link(doc, &k2, &k3, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -5001,7 +4995,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
     });
     assert_eq!(asked(&rx), 1, "a revoke");
@@ -5010,7 +5004,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     let k3 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k3.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k3.clone()),
         link: pipeline::seal_link(doc, &k2, &k3, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -5021,7 +5015,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     // replaced it, so nothing is installed and no snapshot is asked.
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -5128,7 +5122,7 @@ fn an_unsent_delta_is_sealed_with_its_sessions_nonce() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -5365,7 +5359,7 @@ fn a_relay_forwarding_a_readers_delta_reaches_no_document() {
     let current = DocumentKey::generate();
     let doc_state = state.documents.get_mut(&doc).unwrap();
     doc_state.writers = writers.clone();
-    doc_state.rotate_key(current.clone());
+    doc_state.rotate_key(crate::vouched::Vouched::assumed(current.clone()));
 
     let frame = |clock: u64, payload: &[u8], key: &DocumentKey, by: &SigningKey| {
         make_update(doc, snap, Seq::<DeltaAuthor>::new(clock), payload, key, by)
@@ -5665,7 +5659,7 @@ fn an_open_refuses_a_delta_past_the_cap_of_its_writer() {
         );
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -5757,7 +5751,7 @@ fn a_start_past_a_lifted_cap_opens_nothing() {
         );
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -5848,7 +5842,7 @@ fn a_start_past_a_lifted_cap_opens_under_a_head_past_the_grant() {
         start.proof = proof;
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
@@ -5900,7 +5894,6 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         document: DOC,
         member: bob.id,
         member_key: bob.public(),
-        member_exchange_key: bob.exchange(),
         member_keys: crate::sharing::test_member_keys(&bob.exchange()),
         wrap: None,
         act: MembershipAct::Revoke,
@@ -5946,7 +5939,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         start.proof = proof;
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: thread,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
@@ -6066,7 +6059,7 @@ fn an_open_replay_refuses_a_delta_past_the_cap_of_its_writer() {
     let genesis = Id::<Snapshot>::genesis(doc);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: None,
         snapshot_id: genesis,
         covered_seq: Seq::<Relay>::ZERO,
@@ -6222,7 +6215,7 @@ fn a_snapshot_past_a_cap_starts_from_the_reference_as_a_full_replay_does() {
         let (mut state, rx, _doc, _key, _sk, _snap) = setup();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: start,
             snapshot_id: if covered == 0 { genesis } else { latest },
             covered_seq: Seq::<Relay>::new(covered),
@@ -6374,7 +6367,7 @@ fn a_viewers_catalogue_entry_reaches_no_space_document() {
     });
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: space,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: None,
         snapshot_id,
         covered_seq: Seq::<Relay>::ZERO,
@@ -6428,7 +6421,7 @@ fn a_snapshot_no_writer_signed_opens_nothing() {
         let snapshot_id = Id::<Snapshot>::mint();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(
                 snapshot_blob(doc, served(snapshot_id, 3), b"snap", &key, &author.key),
                 &author.key,
@@ -6613,7 +6606,6 @@ fn a_channel_opened_before_its_space_walks_its_log_again_under_the_spaces_rule()
             erin.id,
             crate::membership_log::MemberKeys {
                 key: erin.public(),
-                exchange: erin.exchange(),
                 keys: crate::sharing::test_member_keys(&erin.exchange()),
             },
         )]),
