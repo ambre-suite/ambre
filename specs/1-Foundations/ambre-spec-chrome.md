@@ -144,6 +144,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-396` | `OBS` | Each Chrome the shots drive MUST name the language `en-US`, so a time reads as the browser locale formats it there. | `ambre-spec-testing.md section 4`; `MURMURE-418` | `ambre_belt::driver::tests::every_chrome_names_english` -- the switch `--lang=en-US` and the accepted language `en-US` | none | verified |
 | `CHROME-619` | `OBS` | The seed MUST create each document through the launcher, so each takes the defaults a new document of a user takes. | `ambre-spec-testing.md section 4`; `TOILE-UI-440`; `LOCALE-019` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the board panel reads a grid of `20 px`, and the status bar of the workbook reads the grouped sum `12,580` of `B2:D5` | none | verified |
 | `CHROME-620` | `OBS` | The seeded board MUST hold the two frames of the mockup panel, `Customer journey` with 5 items and `Loose ideas` with 9, out of sight of every shot. | `ambre-spec-testing.md section 4`; `CHROME-352`; `TOILE-IO-140` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the seed drops the frames right of the items, and waits until the Frames section names each frame with its count | none | verified |
+| `CHROME-630` | `OBS` | The board seed MUST type each label of the mockup into its shape, so the band of the board reads `20 items`: three shapes, the note, the two frames and their 14 notes. | `ambre-spec-testing.md section 4`; `CHROME-352`; `TOILE-309` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the seed draws `First trial` and `Retention` with their tools, types each label after `Enter` and reads it in the head of the panel, the band reads `20 items` with nothing selected, and a select-all announces 20 elements | none | verified |
 
 * **Budget.** none: the chrome renders in the DOM, off the frame loop, and
   `ambre-spec-budgets.md` budgets no chrome operation. What it does spend on the frame is the pause
@@ -151,7 +152,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 80 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 81 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.

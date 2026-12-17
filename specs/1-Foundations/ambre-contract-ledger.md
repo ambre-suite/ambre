@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6081 rows: 5651 shipped, of which 21 loose. 430 unbuilt.**
+**6082 rows: 5652 shipped, of which 21 loose. 430 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2287 | 615 | 1036 | 986 | 706 | 5630 |
+| `verified` | 2288 | 615 | 1036 | 986 | 706 | 5631 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 143 | 61 | 34 | 23 | 169 | 430 |
@@ -42,7 +42,7 @@
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-call-media.md` | 167 | 167 | 165 | 2 |  |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
-| `ambre-spec-chrome.md` | 81 | 80 | 80 |  | 1 |
+| `ambre-spec-chrome.md` | 82 | 81 | 81 |  | 1 |
 | `ambre-spec-clipboard.md` | 20 | 19 | 19 |  | 1 |
 | `ambre-spec-commands.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-delta-order.md` | 23 | 23 | 23 |  |  |
@@ -210,7 +210,7 @@
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350 |
 | `ambre-spec-call-media.md` | CALL-001..167 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
-| `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625 |
+| `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630 |
 | `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061 |
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276 |

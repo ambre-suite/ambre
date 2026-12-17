@@ -459,7 +459,7 @@ pub(crate) fn FileRows(
 
 /// The commands on the view that the Ambre menu of `booted` lists right
 /// after Print. The board lists the start of its presentation
-/// (`CHROME-307`, `TOILE-UI-436`). Each row takes its words and its chord from
+/// (`CHROME-307`). Each row takes its words and its chord from
 /// the table of the application.
 fn view_rows(
     menu: &'static FileMenu,

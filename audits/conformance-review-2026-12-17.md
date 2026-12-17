@@ -44,23 +44,23 @@ A state it cannot reach keeps its mockup render and no app shot; section 5 names
 | 6 | A plain field of the board panel reads `2px`, `10px` and `100%`, its unit glued to its number; the mockup reads `2 px`, `10 px` and `100 %`. | toile-desktop-selection, toile-phone-format-sheet | fixed under `TOILE-UI-461` |
 | 7 | The palette rows Zoom in, Zoom out and Zoom to 100% show no chord; the mockup shows `Ctrl+=`, `Ctrl+-` and `Ctrl+0`, the chords that zoom the board (`ZOOM-004`). | toile-desktop-palette | fixed under `TOILE-UI-462` |
 
-## 3. Gaps put to the owner
+## 3. Gaps ruled by the owner
 
-Each gap below sets the mockup against a row, or asks a product choice. The review decides none.
-The recommendation is the reviewer's.
+Each gap below set the mockup against a row, or asked a product choice. The review decided none.
+The owner ruled each one on 2026-12-17, as the reviewer recommended.
 
 | # | Gap | Pairs | Recommendation | Outcome |
 | :--- | :--- | :--- | :--- | :--- |
-| 8 | The mockup band reads `5 items` while its Frames section counts 5 and 9 items, against `TOILE-UI-107`. The app reads `23 items`: 5 drawn items, 2 frames, 14 notes, and 2 labels the seed draws as texts of their own. | toile-desktop-none, toile-desktop-panel-closed | the mockup reads `21 items`; the seed types each label into its shape | asked on 2026-12-17 |
-| 9 | The mockup page draws a line height of 1.7 while its panel reads 1.5, and 14 px under the heading. The app draws 1.5 and nothing under the heading. Both are stored defaults of a new document. | prose-desktop-none, prose-desktop-selection | keep 1.5; a heading takes 10.5 points after it | asked on 2026-12-17 |
-| 10 | The mockup labels its phone page `100%` and draws the text at about 70 percent of 11 points; the app draws a true 100 percent flow (`PROSE-UI-356`). | prose-phone-none | keep the app; the mockup draws its phone page at true size | asked on 2026-12-17 |
-| 11 | The mockup grid draws 12.5 px text under a panel that reads `Noto Sans 11`; the app draws 11 points. | trame-desktop-none | keep the app; the mockup grid takes 11 points | asked on 2026-12-17 |
-| 12 | On a paragraph in Body, the mockup floating bar reads `Heading`; the app bar names the style the paragraph holds. | prose-desktop-selection | keep the app; the mockup bar reads Body | asked on 2026-12-17 |
-| 13 | The mockup palette opens with one `Export...` row after Import; the app lists each export further down, and `PROSE-UI-366` names no Export row. | prose-desktop-palette | add an `Export...` row that opens the submenu | asked on 2026-12-17 |
-| 14 | Under en-US, Prose indents and the ruler read inches (`PROSE-UI-293`, `PROSE-UI-375`), margins centimetres; the mockup reads centimetres. | prose-desktop-selection, prose-desktop-ruler | keep the rows | asked on 2026-12-17 |
-| 15 | The mockup lists Start presentation after Print; `TOILE-UI-436` puts it after Rename, under a rule. | toile-desktop-file, toile-phone-file | follow the mockup and amend `TOILE-UI-436` | asked on 2026-12-17 |
-| 16 | While the member follows a presenter, the mockup frames the followed view in the mention ink; the app draws the banner alone. Present is not built (`MURMURE-705`). | present-desktop | a row bound to the `Present a document in a call` Story | asked on 2026-12-17 |
-| 17 | The mockup heads the user's own reply in a thread `You`; the app heads it with the name of the user. | channel-desktop | keep the name; the mockup writes it | asked on 2026-12-17 |
+| 8 | The mockup band reads `5 items` while its Frames section counts 5 and 9 items, against `TOILE-UI-107`. The app reads `23 items`: 5 drawn items, 2 frames, 14 notes, and 2 labels the seed draws as texts of their own. | toile-desktop-none, toile-desktop-panel-closed | the mockup reads `21 items`; the seed types each label into its shape | ruled by the owner on 2026-12-17: the seed types each label into its shape under `CHROME-630`, and the band reads `20 items`: a connector joins two items and counts as none, so the mockup reads `20 items` and not the `21` first asked |
+| 9 | The mockup page draws a line height of 1.7 while its panel reads 1.5, and 14 px under the heading. The app draws 1.5 and nothing under the heading. Both are stored defaults of a new document. | prose-desktop-none, prose-desktop-selection | keep 1.5; a heading takes 10.5 points after it | ruled by the owner on 2026-12-17: the mockup page draws 1.5; a heading of a new document takes 10.5 points after it, under `PROSE-UI-394` |
+| 10 | The mockup labels its phone page `100%` and draws the text at about 70 percent of 11 points; the app draws a true 100 percent flow (`PROSE-UI-356`). | prose-phone-none | keep the app; the mockup draws its phone page at true size | ruled by the owner on 2026-12-17: the mockup draws its phone page at true size |
+| 11 | The mockup grid draws 12.5 px text under a panel that reads `Noto Sans 11`; the app draws 11 points. | trame-desktop-none | keep the app; the mockup grid takes 11 points | ruled by the owner on 2026-12-17: the mockup grid draws 11 points |
+| 12 | On a paragraph in Body, the mockup floating bar reads `Heading`; the app bar names the style the paragraph holds. | prose-desktop-selection | keep the app; the mockup bar reads Body | ruled by the owner on 2026-12-17: the mockup bar reads Body |
+| 13 | The mockup palette opens with one `Export...` row after Import; the app lists each export further down, and `PROSE-UI-366` names no Export row. | prose-desktop-palette | add an `Export...` row that opens the submenu | ruled by the owner on 2026-12-17: an `Export...` row opens the Export submenu, under `CHROME-629`; `PROSE-UI-366` names it in the order of the palette |
+| 14 | Under en-US, Prose indents and the ruler read inches (`PROSE-UI-293`, `PROSE-UI-375`), margins centimetres; the mockup reads centimetres. | prose-desktop-selection, prose-desktop-ruler | keep the rows | ruled by the owner on 2026-12-17: by spec, no change |
+| 15 | The mockup lists Start presentation after Print; `TOILE-UI-436` puts it after Rename, under a rule. | toile-desktop-file, toile-phone-file | follow the mockup and amend `TOILE-UI-436` | ruled by the owner on 2026-12-17: Start presentation follows Print; `TOILE-UI-436` reads so |
+| 16 | While the member follows a presenter, the mockup frames the followed view in the mention ink; the app draws the banner alone. Present is not built (`MURMURE-705`). | present-desktop | a row bound to the `Present a document in a call` Story | ruled by the owner on 2026-12-17: `MURMURE-875`, unimplemented, bound to the `Present a document in a call` Story |
+| 17 | The mockup heads the user's own reply in a thread `You`; the app heads it with the name of the user. | channel-desktop | keep the name; the mockup writes it | ruled by the owner on 2026-12-17: the mockup heads the reply with the name of the user |
 
 ## 4. Differences that are no gap of the app
 

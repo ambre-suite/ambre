@@ -246,8 +246,8 @@ whatever overlaps its box. An element in no frame never animates.
 | typing in the panel's notes area | splices that slide's notes (`TOILE-UI-088`) |
 | a slide change | glides the camera and animates the content until the transition ends |
 
-**Where the start sits.** Start presentation follows Print in the Ambre menu, as the shared chrome
-mockup draws it: a show is an output of the board, as a print is. `F5` follows PowerPoint and
+**Where the start sits.** Start presentation follows Print in the Ambre menu. A show is an output
+of the board, as a print is. `F5` follows PowerPoint and
 Impress (`TOILE-UI-436`).
 
 **The panel** is chrome, not a painted overlay: it is a floating Leptos component, like the find panel

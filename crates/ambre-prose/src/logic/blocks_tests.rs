@@ -376,8 +376,8 @@ fn an_undone_deletion_brings_the_block_back_whole() {
 }
 
 /// `PROSE-UI-394`: in a new document, a body paragraph made a heading takes
-/// 10.5 points after it, and the space of the body comes back when it turns
-/// into a paragraph again. A block that holds no default space gets none.
+/// 10.5 points after it. The space of the body comes back when it turns into
+/// a paragraph again. A block that holds no default space gets none.
 #[test]
 fn a_heading_of_a_new_document_takes_its_own_space_after() {
     use ambre_core::{PrintLength, Pt};

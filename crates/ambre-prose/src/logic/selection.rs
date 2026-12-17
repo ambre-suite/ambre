@@ -27,9 +27,9 @@ use super::lists::{parent_of, previous_sibling};
 /// at 96 DPI (`PROSE-UI-285`).
 pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
-/// The space after a heading that a body paragraph of a new document becomes:
-/// 10.5 points, the 14 CSS pixels the shared chrome mockup sets under its
-/// heading (`PROSE-UI-394`).
+/// The space after a heading made from a body paragraph of a new document:
+/// 10.5 points. It draws the 14 CSS pixels the mockup sets under its heading
+/// (`PROSE-UI-394`).
 pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
 
 /// The four margins of a new document: 2.5 cm, a metric value 0.4 mm short

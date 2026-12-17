@@ -331,7 +331,7 @@ fn the_palette_is_fed_the_whole_declared_table() {
     );
 }
 
-/// `CHROME-307`, `TOILE-UI-436`: the Ambre menu of a board lists Start
+/// `CHROME-307`: the Ambre menu of a board lists Start
 /// presentation right after Print, with its icon and its chord `F5`. A
 /// press on it runs the start of the presentation.
 #[wasm_bindgen_test]
