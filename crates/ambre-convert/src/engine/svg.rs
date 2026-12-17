@@ -19,7 +19,7 @@ use usvg::tiny_skia_path::PathSegment;
 
 use crate::images::{
     SvgDepth, SvgImage, SvgItem, SvgJpeg, SvgKind, SvgNode, SvgPaint, SvgPath, SvgPicture,
-    SvgPoint, SvgRect, SvgSegment, SvgSource, SvgStroke, SvgText, SvgTransform, SvgTree,
+    SvgPoint, SvgRect, SvgSegment, SvgStroke, SvgText, SvgTransform, SvgTree,
 };
 
 /// The deepest group the module walks. Toile refuses a drawing far shallower
@@ -87,7 +87,7 @@ pub(super) fn read(data: &Payload<FileBytes>) -> Result<SvgTree, ambre_core::Fil
     if walk.pictures.past {
         return Err(ambre_core::FileRefusal::PastBound);
     }
-    Ok(SvgTree::new(walk.nodes, SvgSource::Read, walk.depth))
+    Ok(SvgTree::new(walk.nodes, walk.depth))
 }
 
 /// The SVG text of `bytes`: an SVGZ body inflated, refused past

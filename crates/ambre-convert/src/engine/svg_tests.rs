@@ -24,7 +24,6 @@ fn text_lands_between_the_shapes_the_source_puts_it_between() {
         })
         .collect();
     assert_eq!(kinds, ["path", "text", "path"]);
-    assert_eq!(tree.source, SvgSource::Read);
 }
 
 #[test]
@@ -116,7 +115,6 @@ fn a_file_with_a_short_dtd_reads_with_its_text() {
         r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY ns_svg "http://www.w3.org/2000/svg">]>
         <svg xmlns="&ns_svg;"><text x="1" y="2">hello</text></svg>"#,
     );
-    assert_eq!(tree.source, SvgSource::Read);
     let text = tree
         .get(SvgTree::ROOT)
         .and_then(|root| root.children.first())
