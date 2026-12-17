@@ -422,8 +422,8 @@ pub(crate) async fn lock_retired_segments(state: &AppState, document_id: &Id<Doc
 /// direct message already holding exactly these members answers its id, and
 /// the request writes nothing: no member is added to it.
 ///
-/// A member who shares no space with the caller is asked first (`SRV-434`,
-/// `SRV-436`). A caller asked into the direct message it finds accepts it.
+/// A member who shares no space with the caller is asked first (`SRV-435`,
+/// `SRV-437`). A caller asked into the direct message it finds accepts it.
 pub async fn create_direct_message(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
@@ -446,9 +446,9 @@ pub async fn create_direct_message(
             "a direct message needs distinct members besides the caller",
         ));
     }
-    if Some(req.entries.len()) != req.members.len().checked_add(2) {
+    if Some(req.entries.len()) != req.members.len().checked_add(3) {
         return Err(invalid(
-            "one entry per member, plus the creation and the role",
+            "one entry per member, plus the creation, its seal and the role",
         ));
     }
     for member in &req.members {
@@ -471,8 +471,8 @@ pub async fn create_direct_message(
         .iter()
         .zip(ambre_protocol::ownerless_log(auth.user_id, &others))
     {
-        // The creation and each invite name the key they hand over, and the
-        // role change names none.
+        // The creation, its seal and each invite name the key they hand
+        // over, and the role change names none.
         let key = (act != MembershipAct::ChangeRole).then_some(key_id);
         let expected = Expected {
             act,
@@ -502,7 +502,7 @@ pub async fn create_direct_message(
             // Each member's clients learn of the new channel as the share of
             // its `meta`, the creator's other clients included (`SRV-192`).
             // A member asked hears nothing of it: their listing of requests
-            // holds it (`SRV-435`).
+            // holds it (`SRV-436`).
             for (member, _) in keys.iter().filter(|(m, _)| !pending.contains(m)) {
                 share_notice(&state, member, meta).await;
             }
@@ -510,7 +510,7 @@ pub async fn create_direct_message(
         }
         db::DirectMessage::Existing(channel_id) => {
             // A member asked who opens the same set answers the request with
-            // a yes (`SRV-443`).
+            // a yes (`SRV-444`).
             if let Some(held) =
                 db::accept_direct_request(&state.db, &channel_id, &auth.user_id).await?
             {

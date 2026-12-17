@@ -172,10 +172,7 @@ pub(super) fn listed_keys(
         .filter_map(|entry| {
             let key = crate::documents::unwrap_listed_key(
                 &entry.doc_key_enc,
-                (
-                    entry.wrapper_exchange_pub_key.as_ref(),
-                    entry.wrapper_signing_pub_key.as_ref(),
-                ),
+                entry.wrapper_signing_pub_key.as_ref(),
                 own,
                 entry.meta_id.document_id(),
             )?;
@@ -210,7 +207,6 @@ pub(super) fn open_channel_names(
         let listed = crate::documents::ListedName {
             document_id: entry.meta_id.document_id(),
             doc_key_enc: &entry.doc_key_enc,
-            wrapper_exchange_pub_key: entry.wrapper_exchange_pub_key.as_ref(),
             wrapper_signing_pub_key: entry.wrapper_signing_pub_key.as_ref(),
             name_enc,
             kept: kept.keys.get(&entry.meta_id.document_id()).copied(),

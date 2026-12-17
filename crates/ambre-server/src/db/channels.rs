@@ -267,7 +267,7 @@ pub async fn channel_of_document(
 }
 
 /// The role `user_id` holds on a document, or `None` for a stranger to it.
-/// A pending row of a direct message reads as none (`SRV-434`).
+/// A pending row of a direct message reads as none (`SRV-435`).
 ///
 /// # Errors
 /// A stored role no build wrote is a decode error: the column's check
@@ -329,7 +329,7 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
         return Err(conflict());
     }
     // Each member of `meta` gains a channel, under the cap of an account
-    // (`SRV-441`). A second registration gains none.
+    // (`SRV-442`). A second registration gains none.
     let meta = id_to_uuid(new.meta_id.document_id());
     let registered: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM channel_documents WHERE document_id = $1)",
@@ -812,7 +812,7 @@ mod tests {
                 doc_key_enc: &ambre_core::Encoded::new([6u8; 32].to_vec()),
                 invited_by: &owner,
             },
-            None,
+            &[],
         )
         .await
         .expect("add member");

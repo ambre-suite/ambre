@@ -93,7 +93,7 @@ async fn shared_document(pool: &sqlx::PgPool) -> (Id<Document>, Id<User>) {
             doc_key_enc: &ambre_core::Encoded::new([5u8; 32].to_vec()),
             invited_by: &owner,
         },
-        None,
+        &[],
     )
     .await
     .unwrap();

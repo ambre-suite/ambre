@@ -112,7 +112,7 @@ fn member_row(
         .unwrap(),
         role,
         wrapper_exchange_pub_key: http::ServedKey::of(wrapper_pub),
-        wrapper_signing_pub_key: http::ServedKey::default(),
+        wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(&wrapper_pub)),
     }
 }
 
@@ -136,7 +136,7 @@ fn the_key_the_directory_and_the_role_come_from_one_answer() {
     let opened = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &crate::sharing::OwnKeys::classical(my_xk.clone()),
+        &crate::sharing::OwnKeys::test(&my_xk),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -176,7 +176,7 @@ fn a_key_that_does_not_unwrap_opens_nothing() {
     let refused = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &crate::sharing::OwnKeys::classical(my_xk.clone()),
+        &crate::sharing::OwnKeys::test(&my_xk),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -303,6 +303,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
             "doc_key_enc": wrapped,
             "role": "editor",
             "wrapper_exchange_pub_key": crate::sharing::own_exchange_key(wrapper).to_hex(),
+            "wrapper_signing_pub_key": crate::sharing::test_signing(&crate::sharing::own_exchange_key(wrapper)).to_hex(),
         })
     };
     let answer = |rows: Vec<serde_json::Value>| serde_json::json!({ "members": rows, "rotation_owed": false, "log": log });
@@ -311,7 +312,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     let check = || KeyCheck {
         document_id,
         log_document: document_id,
-        own: crate::sharing::OwnKeys::classical(bob_xk.clone()),
+        own: crate::sharing::OwnKeys::test(&bob_xk),
         my_user_id: Some(bob.id),
         rule: membership_log::LogRule::document(),
         roots: crate::key_vouch::Roots {
@@ -438,14 +439,16 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 &alice_xk,
             )),
-            wrapper_signing_pub_key: http::ServedKey::default(),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(&alice_xk),
+            )),
         }
     };
     let opened_role = |resp: &http::MembersResponse| {
         SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots::default(),
@@ -569,7 +572,9 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
-            wrapper_signing_pub_key: http::ServedKey::default(),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(wrapper),
+            )),
         }
     };
     // Bob opens from the link Alice sent him (`SYNC-205`).
@@ -578,7 +583,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -723,7 +728,9 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 alice_xk,
             )),
-            wrapper_signing_pub_key: http::ServedKey::default(),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(alice_xk),
+            )),
         }
     };
     let alice_pin = ambre_crypto::inviter_pin(&alice.public());
@@ -739,7 +746,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
         let opened = SyncState::opened_from_members(
             &resp,
             (document_id, document_id),
-            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
+            &crate::sharing::OwnKeys::test(bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -854,7 +861,9 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
-            wrapper_signing_pub_key: http::ServedKey::default(),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(wrapper),
+            )),
         }
     };
     let log = vec![
@@ -891,7 +900,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         let opened = SyncState::opened_from_members(
             resp,
             (log_document, log_document),
-            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &roots,
@@ -1137,7 +1146,9 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                     &creator_xk,
                 )),
-                wrapper_signing_pub_key: http::ServedKey::default(),
+                wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                    &crate::sharing::own_exchange_key(&creator_xk),
+                )),
             }
         };
         let resp = http::MembersResponse {
@@ -1154,7 +1165,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -4503,9 +4514,9 @@ fn the_previous_key_cache_holds_ten() {
     assert!(doc_state.key_named(first.id()).is_none());
 }
 
-/// A copy unwraps against the exchange key of whoever wrapped it, never
-/// against its holder's (`SYNC-034`). A row that names the holder as its
-/// wrapper opens only a copy the holder wrapped itself.
+/// A copy opens under the signing key of whoever wrapped it, never under
+/// its holder's (`SYNC-034`). A row that names the holder as its wrapper, or
+/// names no wrapper, opens only a copy the holder wrapped itself.
 #[test]
 fn a_copy_unwraps_against_its_wrapper_and_never_its_holder() {
     let me = Id::<User>::mint();
@@ -4514,20 +4525,22 @@ fn a_copy_unwraps_against_its_wrapper_and_never_its_holder() {
     let doc_key = DocumentKey::generate();
     // The row `wrapper` wrapped, its wrapper field rewritten to `named`.
     let unwrapped = |wrapper: &x25519_dalek::StaticSecret,
-                     named: Option<FixedBytes<ambre_core::ExchangePublicKey>>| {
+                     named: Option<Option<FixedBytes<ambre_core::PublicKey>>>| {
         let mut row = member_row(me, &my_xk, wrapper, &doc_key, ambre_core::Role::Editor);
         if let Some(named) = named {
-            row.wrapper_exchange_pub_key = http::ServedKey::of(named);
+            row.wrapper_signing_pub_key = named.map(http::ServedKey::of).unwrap_or_default();
         }
         SyncState::unwrap_document_key(&my_xk, ROWS_DOC, &[row])
             .map(|key| key.id())
             .ok()
     };
-    let mine = crate::sharing::own_exchange_key(&my_xk);
+    let mine = crate::sharing::test_signing(&crate::sharing::own_exchange_key(&my_xk));
 
     assert_eq!(unwrapped(&peer_xk, None), Some(doc_key.id()));
-    assert!(unwrapped(&peer_xk, Some(mine)).is_none());
-    assert_eq!(unwrapped(&my_xk, Some(mine)), Some(doc_key.id()));
+    assert!(unwrapped(&peer_xk, Some(Some(mine))).is_none());
+    assert!(unwrapped(&peer_xk, Some(None)).is_none());
+    assert_eq!(unwrapped(&my_xk, Some(Some(mine))), Some(doc_key.id()));
+    assert_eq!(unwrapped(&my_xk, Some(None)), Some(doc_key.id()));
 }
 
 /// Every refusal of a live frame reaches the Logic thread as one warning
@@ -7266,4 +7279,93 @@ fn one_snapshot_fetch_runs_per_document() {
     assert_eq!(fetch.ended(), Some((c, at(3))), "the latest runs next");
     assert_eq!(fetch.ended(), None, "nothing waits after it");
     assert_eq!(fetch.announce(b, at(4)), Some((b, at(4))), "idle again");
+}
+
+/// Holds `SYNC-377`: a listing whose walked log names another role for this
+/// client reaches the open document. A row the log removed reads as a
+/// viewer. A row the log does not reach changes nothing, and a role the
+/// document already holds says nothing.
+#[test]
+fn a_role_a_walk_names_during_the_session_reaches_the_document() {
+    let (mut state, rx, doc, _, _, _) = setup();
+    let me = Id::<User>::mint();
+    state.user_id = Some(me);
+    let row = |role, standing| MemberInfo {
+        user_id: me,
+        display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Me")
+            .expect("a name"),
+        email: ambre_core::Email::new("me@example.org".to_owned()),
+        role,
+        standing,
+    };
+    let list = |state: &mut SyncState, members: Vec<MemberInfo>| {
+        let asked = state
+            .documents
+            .get_mut(&doc)
+            .expect("open")
+            .directory_asked
+            .issue();
+        state.handle_sync_event(crate::SyncEvent::DocumentMembersReady {
+            id: None,
+            asked,
+            document_id: doc,
+            word: crate::membership_log::SpaceWord::default(),
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            members,
+            signing_keys: Vec::new(),
+            heads: Default::default(),
+            writers: Default::default(),
+            departed: None,
+            revoked: None,
+            root: Default::default(),
+        });
+        drain(&rx)
+            .into_iter()
+            .filter_map(|event| match event {
+                LogicEvent::DocumentRole { document_id, role } if document_id == doc => Some(role),
+                _ => None,
+            })
+            .collect::<Vec<Role>>()
+    };
+    let held = |state: &SyncState| state.documents.get(&doc).expect("open").role;
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Owner, ambre_bus::MemberStanding::Unverified)]
+        ),
+        [],
+        "a row the log does not reach"
+    );
+    assert_eq!(held(&state), Role::Owner);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Viewer]
+    );
+    assert_eq!(held(&state), Role::Viewer);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [],
+        "the role held already"
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Editor]
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Revoked)]
+        ),
+        [Role::Viewer],
+        "a row the log removed"
+    );
 }

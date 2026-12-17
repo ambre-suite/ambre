@@ -1,5 +1,5 @@
 -- A member added to a direct message by someone who shares no space with
--- them is asked first (`SRV-434` to `SRV-443`, audit W641).
+-- them is asked first (`SRV-435` to `SRV-444`, audit W641).
 --
 -- Their row waits as pending. The relay lists nothing of the channel to
 -- them, sends them no share notice and serves them no key until they

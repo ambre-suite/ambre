@@ -86,7 +86,7 @@ async fn channel_of(pool: &sqlx::PgPool, owner: &Member, members: &[&Member]) ->
                 doc_key_enc: &ambre_core::Encoded::new(vec![6; 32]),
                 invited_by: &owner.user,
             },
-            None,
+            &[],
         )
         .await
         .expect("a member");

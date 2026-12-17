@@ -14,10 +14,10 @@ use ambre_core::{Instant, UnixSec};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Consent {
     /// The member reads the channel: they accepted, or they share a space
-    /// with whoever added them (`SRV-436`).
+    /// with whoever added them (`SRV-437`).
     Accepted,
     /// The member was asked, and sees nothing of the channel until they
-    /// accept (`SRV-434`).
+    /// accept (`SRV-435`).
     Pending,
 }
 
@@ -26,10 +26,10 @@ pub enum Consent {
 pub enum InvitePlace {
     /// A document outside every channel: no cap.
     Document,
-    /// The `meta` of a channel of a space (`SRV-441`).
+    /// The `meta` of a channel of a space (`SRV-442`).
     Channel,
     /// The `meta` of a direct message, which asks a stranger first
-    /// (`SRV-436`).
+    /// (`SRV-437`).
     DirectMessage,
 }
 
@@ -58,15 +58,15 @@ impl ambre_core::NarrowCount for PendingRequests {
 }
 
 /// The direct messages one account creates in a rolling day
-/// (`ambre-spec-budgets.md` section 6, `SRV-440`).
+/// (`ambre-spec-budgets.md` section 6, `SRV-441`).
 pub const DIRECT_MESSAGES_PER_DAY: Count<DirectMessagesCreated> = Count::new(50);
 
 /// The channels that hold a row of one account (`ambre-spec-budgets.md`
-/// section 6, `SRV-441`).
+/// section 6, `SRV-442`).
 pub const CHANNELS_PER_ACCOUNT: Count<ChannelRows> = Count::new(2000);
 
 /// The requests that wait for one account (`ambre-spec-budgets.md` section
-/// 6, `SRV-442`).
+/// 6, `SRV-443`).
 pub const PENDING_REQUESTS_PER_ACCOUNT: Count<PendingRequests> = Count::new(100);
 
 /// Holds the counts of `user` until the transaction ends. A caller takes it
@@ -84,7 +84,7 @@ async fn lock_account(
 }
 
 /// Refuses a new channel row for `user` once the channels that hold one
-/// reach [`CHANNELS_PER_ACCOUNT`] (`SRV-441`). A pending row counts: the
+/// reach [`CHANNELS_PER_ACCOUNT`] (`SRV-442`). A pending row counts: the
 /// listing of the member holds it once they accept.
 pub(super) async fn ensure_channel_room(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
@@ -109,7 +109,7 @@ pub(super) async fn ensure_channel_room(
 }
 
 /// Refuses a new pending row for `user` once their requests reach
-/// [`PENDING_REQUESTS_PER_ACCOUNT`] (`SRV-442`).
+/// [`PENDING_REQUESTS_PER_ACCOUNT`] (`SRV-443`).
 pub(super) async fn ensure_request_room(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: Id<User>,
@@ -131,7 +131,7 @@ pub(super) async fn ensure_request_room(
 }
 
 /// Records a direct message `creator` creates, refused once they created
-/// [`DIRECT_MESSAGES_PER_DAY`] in the last day (`SRV-440`). The record
+/// [`DIRECT_MESSAGES_PER_DAY`] in the last day (`SRV-441`). The record
 /// outlives the channel, so a delete frees no place. A record older than a
 /// day is dropped here, as no count reads it again.
 pub(super) async fn record_direct_creation(
@@ -168,7 +168,7 @@ pub(super) async fn record_direct_creation(
 }
 
 /// The consent a direct message gives `member` when `adder` adds them:
-/// accepted when a space holds a row of each, pending otherwise (`SRV-436`).
+/// accepted when a space holds a row of each, pending otherwise (`SRV-437`).
 pub(super) async fn consent_of(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     adder: Id<User>,
@@ -229,7 +229,7 @@ pub(super) async fn mark_pending(
 }
 
 /// One direct message that waits for its member to answer, as their
-/// listing of requests reads it (`SRV-439`).
+/// listing of requests reads it (`SRV-440`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct DirectRequestRow {
     pub channel: Id<Channel>,
@@ -297,7 +297,7 @@ async fn pending_meta(
     Ok(Some(meta))
 }
 
-/// Makes the pending row of `user` on `channel` a member row (`SRV-437`).
+/// Makes the pending row of `user` on `channel` a member row (`SRV-438`).
 /// Answers its `meta`, or `None` when no pending row of theirs is there.
 pub async fn accept_direct_request(
     pool: &PgPool,
@@ -328,7 +328,7 @@ pub struct Declined {
     pub deleted: Vec<Id<Document>>,
 }
 
-/// Deletes the pending row of `user` on `channel` (`SRV-438`). Answers
+/// Deletes the pending row of `user` on `channel` (`SRV-439`). Answers
 /// `None` when no pending row of theirs is there.
 ///
 /// The member never read the key, as the relay served them none, so the

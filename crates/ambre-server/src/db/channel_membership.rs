@@ -345,7 +345,7 @@ pub(super) struct ChannelMeta {
 /// while it empties every channel of it, so no join lands behind it
 /// (`SRV-136`). A caller no longer a member is refused with a 403. A caller
 /// who holds the most channels an account may hold is refused with a 409
-/// (`SRV-441`).
+/// (`SRV-442`).
 pub async fn add_channel_member_if_absent(
     pool: &PgPool,
     space: &Id<Space>,
@@ -374,7 +374,7 @@ pub async fn add_channel_member_if_absent(
         return Err(AppError::Forbidden);
     }
     super::members::lock_document(&mut tx, meta_id.document_id()).await?;
-    // A new row holds the cap of the channels of an account (`SRV-441`).
+    // A new row holds the cap of the channels of an account (`SRV-442`).
     if super::consent::row_consent(&mut tx, meta_id.document_id(), *user_id)
         .await?
         .is_none()
@@ -418,7 +418,7 @@ pub struct NewDirectMessage<'a> {
 pub enum DirectMessage {
     /// The relay made the direct message the request named. `pending` names
     /// each member it asked, who shares no space with the creator
-    /// (`SRV-434`, `SRV-436`).
+    /// (`SRV-435`, `SRV-437`).
     Created { pending: Vec<Id<User>> },
     /// A direct message of exactly these members was there already, so
     /// nothing was written (`SRV-176`).
@@ -435,9 +435,9 @@ pub enum DirectMessage {
 /// segment gets no row: its access resolves to `meta` (`access_document!`).
 ///
 /// A member who shares no space with the creator gets a pending row
-/// (`SRV-436`). The creation holds three caps, each a 409 that writes
-/// nothing. They bound the creations of a day (`SRV-440`), the channels of
-/// each member (`SRV-441`) and the requests of each pending one (`SRV-442`).
+/// (`SRV-437`). The creation holds three caps, each a 409 that writes
+/// nothing. They bound the creations of a day (`SRV-441`), the channels of
+/// each member (`SRV-442`) and the requests of each pending one (`SRV-443`).
 pub async fn find_or_create_direct_message(
     pool: &PgPool,
     new: &NewDirectMessage<'_>,

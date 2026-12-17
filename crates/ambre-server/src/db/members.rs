@@ -124,16 +124,19 @@ pub(super) use access_document;
 /// same last-owner invariant as `update_document_member_role`. It refuses to demote the
 /// document's only remaining owner. The check and the write run in one transaction with the
 /// target row locked (`FOR UPDATE`) so concurrent demotions cannot both pass the count.
-/// A creation's first `entry` lands in the same transaction (`SRV-104`).
+/// A creation's first two `entries`, the creation and its seal, land in the
+/// same transaction (`SRV-104`, `SRV-434`).
 pub async fn add_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
     member: &NewMember<'_>,
-    entry: Option<&LogEntry>,
+    entries: &[LogEntry],
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
-    if let Some(entry) = entry {
+    if !entries.is_empty() {
         lock_document(&mut tx, *document_id).await?;
+    }
+    for entry in entries {
         append_entry(&mut tx, *document_id, entry).await?;
     }
     upsert_member(&mut tx, document_id, member).await?;
@@ -270,9 +273,9 @@ pub async fn membership_log(
 /// that lands first is among the members a rotation must name (`SRV-167`).
 ///
 /// A new row on a channel holds the cap of the channels of an account
-/// (`SRV-441`). On a direct message, a member who shares no space with the
-/// inviter gets a pending row, under the cap of their requests (`SRV-436`,
-/// `SRV-442`). A member asked already is refused with a 409: the answer is
+/// (`SRV-442`). On a direct message, a member who shares no space with the
+/// inviter gets a pending row, under the cap of their requests (`SRV-437`,
+/// `SRV-443`). A member asked already is refused with a 409: the answer is
 /// theirs. Answers the consent of the row.
 pub async fn invite_document_member(
     pool: &PgPool,
@@ -420,7 +423,7 @@ async fn ensure_not_last_owner(
 ///
 /// For a document of a channel, the row is the caller's on the channel's
 /// `meta` document (`access_document!`). A pending row of a direct message
-/// grants nothing, so it reads as none (`SRV-434`).
+/// grants nothing, so it reads as none (`SRV-435`).
 pub async fn get_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,

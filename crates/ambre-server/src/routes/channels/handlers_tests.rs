@@ -96,10 +96,13 @@ fn shaped_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
-        wrap: None,
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
-        key: None,
+        key: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16])),
         previous: (position > 0)
             .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
         author: who,
@@ -139,7 +142,7 @@ async fn open_log(state: &AppState, meta: Id<Document>, creator: Id<User>) {
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &creator,
         },
-        Some(&entry),
+        std::slice::from_ref(&entry),
     )
     .await
     .expect("open the log");
@@ -198,7 +201,7 @@ async fn grant(state: &AppState, document: Id<Document>, member: Id<User>, role:
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &member,
         },
-        None,
+        &[],
     )
     .await
     .expect("grant");
@@ -378,6 +381,13 @@ async fn create_as(
                 0,
                 who,
                 MembershipAct::Create,
+                Role::Owner,
+            )),
+            seal: Some(signed_entry(
+                document,
+                1,
+                who,
+                MembershipAct::Seal,
                 Role::Owner,
             )),
             space,
@@ -1842,8 +1852,8 @@ async fn the_last_owner_hands_the_role_on_before_leaving(pool: sqlx::PgPool) {
 // --- Direct messages (`SRV-175`, `SRV-176`) ---
 
 /// The request of `creator` for a direct message with `others`, under
-/// fresh ids. Its log creates `meta`, invites each member as an editor,
-/// then sets the creator's own role to editor. Each member's key is
+/// fresh ids. Its log creates `meta`, seals the creator's copy, invites each
+/// member as an editor, then sets the creator's own role to editor. Each member's key is
 /// filled with a byte of its own, so a test tells the wraps apart.
 fn direct_request(creator: Id<User>, others: &[Id<User>]) -> CreateDirectMessageRequest {
     let meta = Id::<Meta>::from_document(Id::<Document>::mint());
@@ -1910,7 +1920,9 @@ fn authored_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
-        wrap: None,
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
         key,
@@ -1941,7 +1953,7 @@ async fn open_direct(
 }
 
 /// Opens `req` as `who`, then accepts it for each member it asked, as
-/// members who share a space hold it at once (`SRV-436`).
+/// members who share a space hold it at once (`SRV-437`).
 async fn open_accepted(
     state: &Arc<AppState>,
     who: Id<User>,
@@ -1993,7 +2005,11 @@ async fn a_direct_message_has_no_space_and_no_owner(pool: sqlx::PgPool) {
         assert_eq!(role_on(&state, meta, who).await, Some(Role::Editor));
     }
     let log = db::membership_log(&state.db, &meta).await.expect("log");
-    assert_eq!(log.len(), 4, "create, two invites, the creator's role");
+    assert_eq!(
+        log.len(),
+        5,
+        "create, seal, two invites, the creator's role"
+    );
     assert_eq!(
         delete(&state, alice, channel_id).await,
         StatusCode::FORBIDDEN
@@ -2300,7 +2316,7 @@ async fn a_member_a_channel_adds_hears_the_share_of_its_meta(pool: sqlx::PgPool)
     let bob = user(&state, "bob@test.dev").await;
     let carol = user(&state, "carol@test.dev").await;
     // Bob shares a space with Alice, so the direct message holds him at
-    // once (`SRV-436`).
+    // once (`SRV-437`).
     space(&state, alice, &[(bob, Role::Editor)]).await;
     let mut topics = Vec::new();
     for member in [alice, bob, carol] {
@@ -2378,7 +2394,7 @@ async fn the_same_members_reach_the_same_direct_message(pool: sqlx::PgPool) {
             .await
             .expect("log")
             .len(),
-        3
+        4
     );
     assert_eq!(direct_messages(&state).await, 1);
 
@@ -2581,7 +2597,7 @@ async fn fill_channels(state: &AppState, user: Id<User>, count: u32, consent: db
     }
 }
 
-/// `SRV-434`: Bob shares no space with Alice, so her direct message asks
+/// `SRV-435`: Bob shares no space with Alice, so her direct message asks
 /// him. Until he answers, nothing of it reaches him: no listing entry, no
 /// document entry, no row, no channel document and no call.
 #[sqlx::test]
@@ -2631,7 +2647,7 @@ async fn a_pending_member_reads_nothing_of_a_direct_message(pool: sqlx::PgPool) 
     );
 }
 
-/// `SRV-435`: a direct message tells its creator of its `meta`, and says
+/// `SRV-436`: a direct message tells its creator of its `meta`, and says
 /// nothing to the member it asked. An invite into it says nothing to a
 /// stranger either. An accept then tells the member.
 #[sqlx::test]
@@ -2685,7 +2701,7 @@ async fn a_pending_member_hears_no_share_of_the_direct_message(pool: sqlx::PgPoo
     assert!(shared(next_notice(&mut topics[1], 5000).await, meta));
 }
 
-/// `SRV-436`: a member who shares a space with whoever adds them joins the
+/// `SRV-437`: a member who shares a space with whoever adds them joins the
 /// direct message at once, and one who shares none is asked. An invite into
 /// a direct message decides the same way.
 #[sqlx::test]
@@ -2730,7 +2746,7 @@ async fn a_member_who_shares_a_space_joins_a_direct_message_at_once(pool: sqlx::
     );
 }
 
-/// `SRV-437`: an accept makes the member asked a member: the channel is
+/// `SRV-438`: an accept makes the member asked a member: the channel is
 /// listed with his own wrap, and his row grants him its documents. A second
 /// accept, or one from a stranger, is refused.
 #[sqlx::test]
@@ -2757,7 +2773,7 @@ async fn an_accept_makes_the_pending_member_a_member(pool: sqlx::PgPool) {
     assert_eq!(accept(&state, bob, channel).await, StatusCode::FORBIDDEN);
 }
 
-/// `SRV-438`: a decline deletes the row of the member asked, and the
+/// `SRV-439`: a decline deletes the row of the member asked, and the
 /// channel stays for the others, owing no rotation. A decline that takes
 /// the last row deletes the channel. A member asked declines nothing else.
 #[sqlx::test]
@@ -2804,7 +2820,7 @@ async fn a_decline_removes_the_pending_member(pool: sqlx::PgPool) {
     );
 }
 
-/// `SRV-439`: the listing of requests names each direct message that asks
+/// `SRV-440`: the listing of requests names each direct message that asks
 /// the caller, who asked and the other members. An accepted one, and one
 /// of a shared space, stay out.
 #[sqlx::test]
@@ -2832,7 +2848,7 @@ async fn a_member_lists_the_direct_messages_that_ask_them(pool: sqlx::PgPool) {
     assert_eq!(requests_of(&state, carol).await.len(), 1, "Alice's");
 }
 
-/// `SRV-440`: an account creates at most its budget of direct messages in
+/// `SRV-441`: an account creates at most its budget of direct messages in
 /// a rolling day. One past it is refused and writes nothing. A creation
 /// older than a day counts no more, and a reuse counts none.
 #[sqlx::test]
@@ -2872,7 +2888,7 @@ async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgP
     assert_eq!(direct_messages(&state).await, 1);
 }
 
-/// `SRV-441`: an account holds a row in at most its budget of channels. A
+/// `SRV-442`: an account holds a row in at most its budget of channels. A
 /// direct message, a self-join and an invite that would add one more are
 /// each refused, and add no row. One place short, the add lands.
 #[sqlx::test]
@@ -2917,7 +2933,7 @@ async fn an_add_past_the_channels_of_an_account_is_refused(pool: sqlx::PgPool) {
     assert_eq!(answer.created, Creation::Created);
 }
 
-/// `SRV-442`: an account waits on at most its budget of requests. A direct
+/// `SRV-443`: an account waits on at most its budget of requests. A direct
 /// message that would ask it once more is refused and writes nothing. One
 /// request short, the direct message lands.
 #[sqlx::test]
@@ -2945,7 +2961,7 @@ async fn a_request_past_the_requests_of_an_account_is_refused(pool: sqlx::PgPool
     assert_eq!(direct_messages(&state).await, 1);
 }
 
-/// `SRV-443`: a member asked who opens the direct message of the same set
+/// `SRV-444`: a member asked who opens the direct message of the same set
 /// reaches it, and joins it as an accept would.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
@@ -3208,6 +3224,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
             document_id: Some(meta),
             entry: None,
+            seal: None,
             space: ambre_core::DocumentScope::default(),
         }),
     )

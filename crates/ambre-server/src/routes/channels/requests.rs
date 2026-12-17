@@ -30,8 +30,8 @@ pub struct DirectRequestsJson {
 }
 
 /// `GET /api/channels/requests`: every direct message that waits for the
-/// caller to answer, oldest first (`SRV-439`). It names no key: the caller
-/// reads none before they accept (`SRV-434`).
+/// caller to answer, oldest first (`SRV-440`). It names no key: the caller
+/// reads none before they accept (`SRV-435`).
 pub async fn list_direct_requests(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
@@ -51,7 +51,7 @@ pub async fn list_direct_requests(
 }
 
 /// `POST /api/channels/{id}/accept`: the caller joins a direct message that
-/// asked them (`SRV-437`). Their clients then learn of it as the share of its
+/// asked them (`SRV-438`). Their clients then learn of it as the share of its
 /// `meta`, as any member does (`SRV-192`).
 ///
 /// A channel that holds no pending row of the caller answers a 403, so the
@@ -71,7 +71,7 @@ pub async fn accept_direct_request(
 }
 
 /// `POST /api/channels/{id}/decline`: the caller leaves a direct message
-/// that asked them, and its row goes (`SRV-438`).
+/// that asked them, and its row goes (`SRV-439`).
 ///
 /// The relay served them no key, so the channel owes no rotation. The members
 /// who stay read the rows again (`SRV-177`). A channel the decline left with

@@ -16,7 +16,7 @@ use crate::state::AppState;
 use ambre_core::Flag as _;
 use ambre_core::{Instant, UnixSec};
 
-pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal};
+pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal, checked_seal};
 
 /// Request to add a user to a document. `doc_key_enc` is the DocumentKey
 /// encrypted with the invitee's X25519 exchange key.
@@ -187,7 +187,7 @@ pub async fn invite_to_document(
     // list refreshes without a manual reload. Best-effort -- the membership row
     // is the source of truth; a missed push self-heals on the next list fetch.
     // A member asked to join a direct message hears no share of its `meta`:
-    // their listing of requests holds it (`SRV-435`).
+    // their listing of requests holds it (`SRV-436`).
     if consent == db::Consent::Accepted
         && let Some(doc_type) = db::get_document(&state.db, &doc_id)
             .await?

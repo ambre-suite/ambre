@@ -589,7 +589,7 @@ pub async fn create_test_document(
             doc_key_enc: &ambre_core::Encoded::new([5u8; 32].to_vec()),
             invited_by: &owner_id,
         },
-        None,
+        &[],
     )
     .await
     .expect("failed to add owner member");

@@ -72,7 +72,7 @@ async fn segment_of_channel(
                 doc_key_enc: &ambre_core::Encoded::new([6u8; 32].to_vec()),
                 invited_by: &owner,
             },
-            None,
+            &[],
         )
         .await
         .expect("member");
