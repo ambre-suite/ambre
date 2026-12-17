@@ -40,7 +40,7 @@ enum Command {
         sender: Seq<SenderIndex>,
         expires: ambre_core::Instant<UnixSec>,
         offer: SdpOffer,
-        signals: mpsc::UnboundedSender<Wire>,
+        signals: mpsc::Sender<Wire>,
         joined: oneshot::Sender<Seq<Participant>>,
     },
     Answer(Seq<Participant>, SdpAnswer),
@@ -58,11 +58,13 @@ enum Command {
     Leave(Seq<Participant>),
 }
 
-/// Binds both sockets, then serves until the signalling listener fails.
+/// Binds both sockets, then serves until the signalling listener fails or the media loop ends.
 ///
 /// # Errors
 ///
-/// The I/O error of a bind, or of the signalling listener.
+/// The I/O error of a bind, or of the signalling listener. An error too when the media loop
+/// ends, a panic in it included: the process then exits, and its supervisor starts it again
+/// (`CALL-177`).
 pub async fn run(addresses: Addresses, admitting: Admitting) -> std::io::Result<()> {
     let udp = UdpSocket::bind(addresses.media).await?;
     let media = udp.local_addr()?;
@@ -74,9 +76,30 @@ pub async fn run(addresses: Addresses, admitting: Admitting) -> std::io::Result<
     let app = Router::new().route("/call", get(upgrade)).with_state(Gate {
         commands,
         admitting: Arc::new(admitting),
+        waiting: Arc::default(),
     });
-    tokio::spawn(media_loop(udp, media, inbox));
-    axum::serve(listener, app).await
+    let media = tokio::spawn(media_loop(udp, media, inbox));
+    let serving = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    );
+    first_end(serving.into_future(), media).await
+}
+
+/// Serves until `serving` ends or the media loop `media` ends, whichever comes first. The
+/// handle of the loop is held. A panic in it ends the process, which no longer stays up with
+/// no loop to serve a seat (`CALL-177`).
+pub(super) async fn first_end(
+    serving: impl std::future::Future<Output = std::io::Result<()>>,
+    media: tokio::task::JoinHandle<()>,
+) -> std::io::Result<()> {
+    tokio::select! {
+        served = serving => served,
+        ended = media => Err(std::io::Error::other(match ended {
+            Err(e) if e.is_panic() => "the media loop panicked",
+            _ => "the media loop ended",
+        })),
+    }
 }
 
 /// How many datagrams one turn of the media loop reads.
@@ -124,6 +147,7 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
     )> = Vec::new();
     let mut buf = vec![0; 2000];
     let mut sweep = Instant::now();
+    let mut behind: Vec<Seq<Participant>> = Vec::new();
     loop {
         if Instant::now() >= sweep {
             sweep = Instant::now() + EXPIRY_SWEEP;
@@ -151,10 +175,14 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                 Signal::TakenOver => Some(Wire::Unshared),
                 Signal::ScreenEnded => Some(Wire::ShareStopped),
             };
-            if let Some(wire) = wire {
-                let _ = session.signals.send(wire);
+            if let Some(wire) = wire
+                && queue(&session.signals, wire) == Queued::Behind
+            {
+                behind.push(id);
             }
         }
+        end(&mut sfu, &mut sessions, &behind);
+        behind.clear();
         tokio::select! {
             read = udp.recv_from(&mut buf) => {
                 if let Ok((n, source)) = read
@@ -207,7 +235,7 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                         && let Ok((id, answer)) = sfu.join(Instant::now(), room.clone(), sender, offer)
                     {
                         if let Ok(answer) = Validated::<SessionDescription>::parse(answer.to_sdp_string()) {
-                            let _ = signals.send(Wire::Answer(answer));
+                            let _ = signals.try_send(Wire::Answer(answer));
                         }
                         let _ = joined.send(id);
                         sessions.push(Session { id, room, participant, member, sender, expires, signals });
@@ -244,8 +272,9 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                     });
                     if let (Some(answer), Some(session)) =
                         (answer, sessions.iter().find(|s| s.id == id))
+                        && queue(&session.signals, Wire::Answer(answer)) == Queued::Behind
                     {
-                        let _ = session.signals.send(Wire::Answer(answer));
+                        end(&mut sfu, &mut sessions, &[id]);
                     }
                 }
                 Some(Command::Leave(id)) => {
@@ -258,6 +287,27 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
             () = tokio::time::sleep_until(wake.min(sweep).into()) => {}
         }
         sfu.tick(Instant::now());
+    }
+}
+
+/// Where a message the media loop hands a seat went.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Queued {
+    /// In the queue of the seat's socket.
+    Sent,
+    /// Nowhere: the queue is full, and the seat loses its seat.
+    Behind,
+    /// Nowhere: the socket closed already.
+    Gone,
+}
+
+/// Queues `wire` to a seat's socket, and never waits. A socket that fell a whole queue behind
+/// answers [`Queued::Behind`], and the media loop ends its seat (`CALL-175`).
+pub(super) fn queue(signals: &mpsc::Sender<Wire>, wire: Wire) -> Queued {
+    match signals.try_send(wire) {
+        Ok(()) => Queued::Sent,
+        Err(mpsc::error::TrySendError::Full(_)) => Queued::Behind,
+        Err(mpsc::error::TrySendError::Closed(_)) => Queued::Gone,
     }
 }
 
@@ -303,7 +353,7 @@ struct Session {
     sender: Seq<SenderIndex>,
     /// When the last admission of the seat expires. The media loop ends the seat past it.
     expires: ambre_core::Instant<UnixSec>,
-    signals: mpsc::UnboundedSender<Wire>,
+    signals: mpsc::Sender<Wire>,
 }
 
 impl Session {
@@ -321,10 +371,14 @@ impl Session {
 struct Gate {
     commands: mpsc::Sender<Command>,
     admitting: Arc<Admitting>,
+    /// The sockets that wait for their admission (`CALL-173`).
+    waiting: Arc<std::sync::Mutex<Waiting>>,
 }
 
 /// How long an open socket may wait for its admission, and then for its offer (audit `N39`).
-pub(super) const ADMISSION_DEADLINE: Duration = Duration::from_secs(10);
+/// A page sends its admission as the socket opens, so a few seconds hold a slow link
+/// (`CALL-173`).
+pub(super) const ADMISSION_DEADLINE: Duration = Duration::from_secs(5);
 
 /// The largest message, and the largest frame, the signalling socket reads (audit `N39`). It
 /// holds an offer at the cap of a session description, each of its bytes escaped once in JSON.
@@ -332,12 +386,23 @@ pub(super) const ADMISSION_DEADLINE: Duration = Duration::from_secs(10);
 pub const SIGNAL_MESSAGE_MAX: Count<Octets> =
     Count::new(SESSION_DESCRIPTION_MAX.get().saturating_mul(2));
 
-/// Opens the signalling session of one browser, under the message bound.
-async fn upgrade(ws: WebSocketUpgrade, State(gate): State<Gate>) -> Response {
+/// Opens the signalling session of one browser, under the message bound. A socket past the
+/// bound of the sockets that wait for their admission is refused before it opens
+/// (`CALL-173`).
+async fn upgrade(
+    ws: WebSocketUpgrade,
+    State(gate): State<Gate>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(place) = WaitingPlace::take(&gate.waiting, client_address(peer, &headers)) else {
+        SFU.admissions.inc(Admission::Refused);
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
     let max = SIGNAL_MESSAGE_MAX.saturating_len().to_usize();
     ws.max_message_size(max)
         .max_frame_size(max)
-        .on_upgrade(move |socket| session(socket, gate))
+        .on_upgrade(move |socket| session(socket, gate, place))
 }
 
 /// The instant of the wall clock, in Unix seconds, which an admission expires on.
@@ -374,7 +439,7 @@ async fn send_wire(socket: &mut WebSocket, wire: &Wire) -> bool {
 /// One browser's signalling: its admission, the TURN servers, its offer, then the SFU's
 /// offers and its answers. A socket without a valid admission closes before the SFU reads an
 /// offer.
-async fn session(mut socket: WebSocket, gate: Gate) {
+async fn session(mut socket: WebSocket, gate: Gate, place: WaitingPlace) {
     let first = tokio::time::timeout(ADMISSION_DEADLINE, next_wire(&mut socket)).await;
     let Ok(Some(Some(Wire::Admission(token)))) = first else {
         SFU.admissions.inc(Admission::Refused);
@@ -400,6 +465,8 @@ async fn session(mut socket: WebSocket, gate: Gate) {
         SFU.admissions.inc(Admission::Refused);
         return;
     }
+    // The socket holds a spent admission: it waits no more (`CALL-173`).
+    drop(place);
     let minted = unix_now();
     // When the last credential the socket read expires. A renewal near it mints a fresh one.
     let mut held = gate.admitting.turn.as_ref().map(|turn| turn.expiry(minted));
@@ -422,7 +489,7 @@ async fn session(mut socket: WebSocket, gate: Gate) {
     };
     let commands = gate.commands;
     let admitting = gate.admitting;
-    let (signals, mut outbox) = mpsc::unbounded_channel();
+    let (signals, mut outbox) = mpsc::channel(SIGNAL_QUEUE);
     let (joined, id) = oneshot::channel();
     let join = Command::Join {
         room,
@@ -440,6 +507,7 @@ async fn session(mut socket: WebSocket, gate: Gate) {
     let Ok(id) = id.await else {
         return;
     };
+    let mut budget = SignalBudget::new(Instant::now());
     loop {
         tokio::select! {
             out = outbox.recv() => {
@@ -451,6 +519,9 @@ async fn session(mut socket: WebSocket, gate: Gate) {
                 }
             }
             read = next_wire(&mut socket) => match read {
+                // A seat past its budget of messages closes: one participant never holds the
+                // loop of every room (`CALL-174`).
+                Some(_) if budget.spend(Instant::now()) == Spent::Over => break,
                 Some(Some(Wire::Answer(answer))) => {
                     let Ok(answer) = SdpAnswer::from_sdp_string(answer.as_str()) else {
                         continue;

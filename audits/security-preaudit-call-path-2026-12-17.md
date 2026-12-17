@@ -36,13 +36,13 @@ speaks moves.
 
 | Id | Severity | Area | Finding | Lane | Status |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | fixed under `CALL-171` |
+| `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | fixed under `CALL-178` |
 | `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | open |
-| `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | open |
-| `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | open |
+| `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | fixed, `CALL-171` |
+| `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | fixed, `CALL-172` |
 | `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | open |
-| `W721` | medium | SFU | Unauthenticated signalling sockets are unbounded in number | D | open |
-| `W722` | medium | SFU | An admitted participant's signalling has no rate limit, on the one loop of every room | D | open |
+| `W721` | medium | SFU | Unauthenticated signalling sockets are unbounded in number | D | fixed, `CALL-173` |
+| `W722` | medium | SFU | An admitted participant's signalling has no rate limit, on the one loop of every room | D | fixed, `CALL-174`, `CALL-175` |
 | `W723` | medium | worker | The Sync worker hands every call key to whichever port the Main instance gives it | C | open |
 | `W724` | medium | keys | One forged chunk costs every receiver up to 64 key ratchets, with nothing cached | A | open |
 | `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | open |
@@ -55,8 +55,8 @@ speaks moves.
 | `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | open |
 | `W733` | low | video | A ring cue dated in the future rings until the user acts | B | open |
 | `W734` | low | video | Tile and screen labels name the display name alone | B | open |
-| `W735` | low | SFU | A `share` with no screen track ends another member's presentation | D | open |
-| `W736` | low | SFU | A panic in the media loop leaves the process up and dead | D | open |
+| `W735` | low | SFU | A `share` with no screen track ends another member's presentation | D | fixed, `CALL-176` |
+| `W736` | low | SFU | A panic in the media loop leaves the process up and dead | D | fixed, `CALL-177` |
 
 ## The findings
 

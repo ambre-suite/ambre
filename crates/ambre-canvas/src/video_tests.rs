@@ -74,7 +74,7 @@ fn a_picture_keeps_its_aspect_inside_its_tile() {
     );
 }
 
-/// `CALL-171`, audit `W716`: a picture takes a texture only within the side
+/// `CALL-178`, audit `W716`: a picture takes a texture only within the side
 /// of the device and the pixel budget. A screen at 1 920 by 1 080 fits, as
 /// does a camera at 1 280 by 720. A picture of no size, a side past the
 /// device and an area past the budget take none.
@@ -93,7 +93,7 @@ fn a_picture_past_the_device_or_the_budget_takes_no_texture() {
     assert!(!fits(size(1_920, 1_080), 1_024), "past a smaller device");
 }
 
-/// `CALL-171`: the texture of a tile grows to hold each picture within the
+/// `CALL-178`: the texture of a tile grows to hold each picture within the
 /// budget and never shrinks. A sender that changes its size each frame then
 /// makes no texture each frame. A picture smaller than the texture covers
 /// its top-left part.
