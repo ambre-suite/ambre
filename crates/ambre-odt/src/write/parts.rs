@@ -6,7 +6,7 @@ use ambre_docx::model::WordDocument;
 use ambre_opc::PartBytes;
 
 use crate::write::state::Writer;
-use crate::write::styles::page_layout;
+use crate::write::styles::{named_styles, page_layout};
 use crate::xml::XmlWriter;
 
 /// The namespaces every part declares on its root.
@@ -101,7 +101,14 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
 
     let mut styles = XmlWriter::new();
     styles.open("office:document-styles", &root_attrs());
-    styles.raw(NAMED_STYLES);
+    styles.open("office:styles", &[]);
+    for (name, xml) in NAMED_STYLES {
+        if !document.styles.iter().any(|style| style.id == name) {
+            styles.raw(xml);
+        }
+    }
+    named_styles(&mut styles, &document);
+    styles.close("office:styles");
     styles.open("office:automatic-styles", &[]);
     page_layout(&mut styles, &document);
     styles.raw(&bands.styles.write());
@@ -162,23 +169,63 @@ fn root_attrs() -> Vec<(&'static str, &'static str)> {
 }
 
 /// The named styles of every text: the body, the nine headings and the
-/// three roles the reader reads by name.
-const NAMED_STYLES: &str = concat!(
-    "<office:styles>",
-    "<style:style style:name=\"Standard\" style:family=\"paragraph\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"text\">",
-    "<style:text-properties fo:font-weight=\"bold\"/></style:style>",
-    "<style:style style:name=\"Heading_20_1\" style:display-name=\"Heading 1\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"1\" style:class=\"text\"><style:text-properties fo:font-size=\"130%\"/></style:style>",
-    "<style:style style:name=\"Heading_20_2\" style:display-name=\"Heading 2\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"2\" style:class=\"text\"><style:text-properties fo:font-size=\"115%\"/></style:style>",
-    "<style:style style:name=\"Heading_20_3\" style:display-name=\"Heading 3\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"3\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_4\" style:display-name=\"Heading 4\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"4\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_5\" style:display-name=\"Heading 5\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"5\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_6\" style:display-name=\"Heading 6\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"6\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_7\" style:display-name=\"Heading 7\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"7\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_8\" style:display-name=\"Heading 8\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"8\" style:class=\"text\"/>",
-    "<style:style style:name=\"Heading_20_9\" style:display-name=\"Heading 9\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"9\" style:class=\"text\"/>",
-    "<style:style style:name=\"Title\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:class=\"chapter\"><style:text-properties fo:font-size=\"200%\"/></style:style>",
-    "<style:style style:name=\"Quotations\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"html\"><style:paragraph-properties fo:margin-left=\"0.4in\" fo:margin-right=\"0.4in\"/></style:style>",
-    "<style:style style:name=\"Preformatted_20_Text\" style:display-name=\"Preformatted Text\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"html\"><style:text-properties style:font-name=\"Liberation Mono\" fo:font-family=\"'Liberation Mono'\" style:font-family-generic=\"modern\" style:font-pitch=\"fixed\"/></style:style>",
-    "</office:styles>",
-);
+/// three roles the reader reads by name. A text that defines a style of the
+/// same name writes its own instead.
+const NAMED_STYLES: [(&str, &str); 14] = [
+    (
+        "Standard",
+        "<style:style style:name=\"Standard\" style:family=\"paragraph\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading",
+        "<style:style style:name=\"Heading\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"text\"><style:text-properties fo:font-weight=\"bold\"/></style:style>",
+    ),
+    (
+        "Heading_20_1",
+        "<style:style style:name=\"Heading_20_1\" style:display-name=\"Heading 1\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"1\" style:class=\"text\"><style:text-properties fo:font-size=\"130%\"/></style:style>",
+    ),
+    (
+        "Heading_20_2",
+        "<style:style style:name=\"Heading_20_2\" style:display-name=\"Heading 2\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"2\" style:class=\"text\"><style:text-properties fo:font-size=\"115%\"/></style:style>",
+    ),
+    (
+        "Heading_20_3",
+        "<style:style style:name=\"Heading_20_3\" style:display-name=\"Heading 3\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"3\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_4",
+        "<style:style style:name=\"Heading_20_4\" style:display-name=\"Heading 4\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"4\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_5",
+        "<style:style style:name=\"Heading_20_5\" style:display-name=\"Heading 5\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"5\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_6",
+        "<style:style style:name=\"Heading_20_6\" style:display-name=\"Heading 6\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"6\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_7",
+        "<style:style style:name=\"Heading_20_7\" style:display-name=\"Heading 7\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"7\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_8",
+        "<style:style style:name=\"Heading_20_8\" style:display-name=\"Heading 8\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"8\" style:class=\"text\"/>",
+    ),
+    (
+        "Heading_20_9",
+        "<style:style style:name=\"Heading_20_9\" style:display-name=\"Heading 9\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:default-outline-level=\"9\" style:class=\"text\"/>",
+    ),
+    (
+        "Title",
+        "<style:style style:name=\"Title\" style:family=\"paragraph\" style:parent-style-name=\"Heading\" style:class=\"chapter\"><style:text-properties fo:font-size=\"200%\"/></style:style>",
+    ),
+    (
+        "Quotations",
+        "<style:style style:name=\"Quotations\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"html\"><style:paragraph-properties fo:margin-left=\"0.4in\" fo:margin-right=\"0.4in\"/></style:style>",
+    ),
+    (
+        "Preformatted_20_Text",
+        "<style:style style:name=\"Preformatted_20_Text\" style:display-name=\"Preformatted Text\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:class=\"html\"><style:text-properties style:font-name=\"Liberation Mono\" fo:font-family=\"'Liberation Mono'\" style:font-family-generic=\"modern\" style:font-pitch=\"fixed\"/></style:style>",
+    ),
+];
