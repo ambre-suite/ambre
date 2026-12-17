@@ -112,16 +112,20 @@ impl SyncState {
                 resp.rotation_owed,
             )
             .knowing(departed);
-            if let Err(refusal) = vouch.check(log_document, &new_doc_key, &links) {
-                crate::log::error!("Sync: KeyRotationRequired key refused: {refusal:?}");
-                // A payment the relay answered settled stays owed: the next
-                // edit tries again, and none seals meanwhile (`SYNC-223`).
-                let _ = tx.send(SyncEvent::DebtUnsettled {
-                    document_id,
-                    message: format!("the rotated key was refused: {refusal:?}"),
-                });
-                return;
-            }
+            let new_doc_key = match vouch.vouch(log_document, new_doc_key, &links) {
+                Ok(key) => key,
+                Err(refusal) => {
+                    crate::log::error!("Sync: KeyRotationRequired key refused: {refusal:?}");
+                    // A payment the relay answered settled stays owed: the
+                    // next edit tries again, and none seals meanwhile
+                    // (`SYNC-223`).
+                    let _ = tx.send(SyncEvent::DebtUnsettled {
+                        document_id,
+                        message: format!("the rotated key was refused: {refusal:?}"),
+                    });
+                    return;
+                }
+            };
             let _ = tx.send(SyncEvent::KeyRotated {
                 document_id,
                 new_doc_key,

@@ -95,10 +95,14 @@ impl SyncState {
                 tx,
             ));
         } else {
-            let doc_key = DocumentKey::generate();
             self.documents.insert(
                 document_id,
-                SyncDocumentState::new(document_id, doc_key, doc_type, crate::Existence::LocalOnly),
+                SyncDocumentState::opened(
+                    document_id,
+                    crate::vouched::Vouched::generate(),
+                    doc_type,
+                    crate::Existence::LocalOnly,
+                ),
             );
             if self.ws_connected() {
                 self.ws_send(&WsClientMsg::Subscribe { document_id });
@@ -167,7 +171,7 @@ impl SyncState {
                         vouch = Some(o.vouch);
                         word = Some((o.word, o.heads));
                         (
-                            o.doc_key,
+                            Some(o.doc_key),
                             crate::Existence::OnRelay,
                             o.signing_keys,
                             o.role,
@@ -208,7 +212,7 @@ impl SyncState {
             // means no directory: a local-only doc has no peers to resolve
             // presence for anyway, and its creator owns it.
             MembersAnswer::Absent => (
-                DocumentKey::generate(),
+                None,
                 crate::Existence::LocalOnly,
                 Vec::new(),
                 Role::Owner,
@@ -247,8 +251,9 @@ impl SyncState {
         } else {
             Vec::new()
         };
-        if let Err((cause, message)) =
-            Self::named_key_holds(log_document, &doc_key, named_key, &links)
+        if let Some(Err((cause, message))) = doc_key
+            .as_ref()
+            .map(|key| Self::named_key_holds(log_document, key, named_key, &links))
         {
             crate::log::warning!("Sync: open of {doc_id:?}: {message}");
             let _ = tx.send(SyncEvent::OpenDocumentFailed {
@@ -258,10 +263,13 @@ impl SyncState {
             return;
         }
         let mut footing = None;
-        match vouch.map(|v| {
-            v.accept(log_document, &doc_key, &links)
-                .map(|accepted| (v.proved(), accepted))
-        }) {
+        // The key becomes the key of the open only through the checks, or
+        // as a fresh draw for a document only this client holds (`SYNC-357`).
+        let served = doc_key.zip(vouch).map(|(key, v)| {
+            v.accept(log_document, key, &links)
+                .map(|(key, accepted)| (v.proved(), key, accepted))
+        });
+        let doc_key = match served {
             Some(Err(refusal)) => {
                 crate::log::warning!("Sync: open of {doc_id:?}: key refused: {refusal:?}");
                 let cause = refusal.open_failure();
@@ -273,7 +281,7 @@ impl SyncState {
             }
             // The members of an accepted log land before the open does, so
             // no open the Logic thread asks after it misses them.
-            Some(Ok((proved, accepted))) => {
+            Some(Ok((proved, key, accepted))) => {
                 // Each write on the log stands on what the open accepted
                 // (audit `P26`).
                 footing = accepted;
@@ -288,9 +296,12 @@ impl SyncState {
                         inviter,
                     });
                 }
+                key
             }
-            None => {}
-        }
+            // No members answer: the document lives here alone, under a key
+            // this client draws.
+            None => crate::vouched::Vouched::generate(),
+        };
         // Download the latest snapshot (when one exists) so the open
         // seeds from compacted state instead of replaying every delta
         // since genesis. Two server round-trips: `GET /snapshot` for the

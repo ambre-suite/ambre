@@ -116,7 +116,7 @@ impl SyncState {
         // An invitation wraps the key the walk of the log settled
         // (`SYNC-234`).
         let doc_key = match self.documents.get(&document_id).map(|ds| ds.sealing_key()) {
-            Some(Ok(doc_key)) => Some(doc_key.clone()),
+            Some(Ok(doc_key)) => Some(doc_key.clone().into_key()),
             Some(Err(refused)) => {
                 let _ = logic_tx.send(LogicEvent::ApiError {
                     id: None,
@@ -318,7 +318,7 @@ impl SyncState {
         // open accepted (audit `P26`).
         let Some((previous, footing)) = self.documents.get(&document_id).and_then(|doc_state| {
             self.footing(document_id)
-                .map(|footing| (doc_state.doc_key.clone(), footing))
+                .map(|footing| ((*doc_state.doc_key).clone(), footing))
         }) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,

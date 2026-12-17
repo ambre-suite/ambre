@@ -84,7 +84,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
         tries = tries.incremented();
         // Each try draws its own key, so a copy a refused try wrapped for a
         // member set of its read opens nothing later (`SYNC-352`).
-        let new_doc_key = DocumentKey::generate();
+        let new_doc_key = crate::vouched::Vouched::generate();
         let resp = match http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
