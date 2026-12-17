@@ -127,9 +127,17 @@ pub fn HeaderMenu(
     request: MenuRequest,
 ) -> impl IntoView {
     let open = RwSignal::new(crate::Openness::Closed);
+    let root_ref = NodeRef::<leptos::html::Div>::new();
     if request == MenuRequest::Export {
+        // Only a menu the page shows answers: a menu out of the document
+        // stays shut, so the request opens one menu alone.
         let asked = window_event_listener_untyped(EXPORT_EVENT, move |_| {
-            open.set(crate::Openness::Open);
+            if root_ref
+                .get_untracked()
+                .is_some_and(|root| root.is_connected())
+            {
+                open.set(crate::Openness::Open);
+            }
         });
         on_cleanup(move || asked.remove());
     }
@@ -142,7 +150,7 @@ pub fn HeaderMenu(
     });
     let close = move || open.set(crate::Openness::Closed);
     view! {
-        <div class=format!("ambre-header-menu {}", class.as_str())>
+        <div class=format!("ambre-header-menu {}", class.as_str()) node_ref=root_ref>
             <button
                 class="ambre-header-menu-button"
                 aria-label=label
