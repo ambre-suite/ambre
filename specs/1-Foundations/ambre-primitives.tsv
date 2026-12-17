@@ -286,6 +286,7 @@ ambre-docx | src/read/styles.rs | crate::read::styles | list_level(format) | par
 ambre-docx | src/read/values.rs | crate::read::values | on_off() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | on_off(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
+ambre-docx | src/read/package.rs | crate::read::package | renamed_role() | ret | bool	generic	predicate result: whether a style is a role style the writer renamed
 ambre-docx | src/read/styles.rs | crate::read::styles | read_numbering() | ret | BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | read_styles() | ret | BTreeMap<String,StyleDef>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(styles) | param | &BTreeMap<String,StyleDef>	foreign-api	the styles of the part keyed by the style id the file spells
@@ -315,6 +316,7 @@ ambre-docx | src/write/context.rs | crate::write::context | Context::blocks_with
 ambre-docx | src/write/context.rs | crate::write::context | Context::paragraph(default_style) | param | Option<&str>	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/context.rs | crate::write::context | Context::relate_part(content_type) | param | &str	foreign-api	an extension or a content type of [Content_Types].xml, as the package spells it
 ambre-docx | src/write/context.rs | crate::write::context | Context::relate_part(name) | param | &str	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
+ambre-docx | src/write/context.rs | crate::write::context | Context.taken | field | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/values.rs | crate::write::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/write/package.rs | crate::write::package | NS_A | const | &str	foreign-api	a namespace URI or a content type the OOXML specification fixes, written into a part
 ambre-docx | src/write/package.rs | crate::write::package | NS_MC | const | &str	foreign-api	a namespace URI or a content type the OOXML specification fixes, written into a part
@@ -406,6 +408,12 @@ ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(ids
 ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style() | ret | Option<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/styles.rs | crate::write::styles | role_style(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | RENAMED_ROLE | const | &str	foreign-api	the prefix of a style id the writer spells into the styles part
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id() | ret | String	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id(taken) | param | &BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_style(written) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | taken_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji::as_str() | ret | &str	newtype-inner	newtype
@@ -462,6 +470,10 @@ ambre-odt | src/read/state.rs | crate::read::state | StyleDef.list_style | field
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.name | field | String	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.outline | field | Option<u8>	foreign-api	the w:outlineLvl the file spells, before its parse into a heading level
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.parent | field | Option<String>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
+ambre-odt | src/read/state.rs | crate::read::state | InlineState.style | field | Option<String>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | Reader.own | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | Reader.used | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	foreign-api	the name of a style as the file spells it, escapes and all
 ambre-odt | src/read/values.rs | crate::read::values | alignment(value) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | break_kind(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | decode_name() | ret | String	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
@@ -472,16 +484,18 @@ ambre-odt | src/read/values.rs | crate::read::values | is_bold(value) | param | 
 ambre-odt | src/read/inlines.rs | crate::read::inlines | is_field() | ret | bool	generic	predicate
 ambre-odt | src/read/inlines.rs | crate::read::inlines | is_field(name) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/styles.rs | crate::read::styles | number_level(format) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named() | ret | Option<String>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named(name) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::word_style(key) | param | &(Family,String)	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/values.rs | crate::read::values | odf_date(text) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | points(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | position(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/parts.rs | crate::read::parts | read_parts(macros) | param | bool	generic	a fact, selects no mode: whether the package carries a macro library, which the report names
+ambre-odt | src/read/parts.rs | crate::read::parts | own_styles() | ret | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/values.rs | crate::read::values | repeat() | ret | u32	foreign-api	a repeat or span attribute of ODF, before its clamp
 ambre-odt | src/read/values.rs | crate::read::values | repeat(value) | param | Option<&str>	foreign-api	a repeat or span attribute of ODF, before its clamp
 ambre-odt | src/write/parts.rs | crate::write::parts | HEADINGS | const | [&str;9]	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
-ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | &str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMESPACES | const | [(&str,&str);11]	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
-ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.paragraph_prefix | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.text_prefix | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::paragraph() | ret | String	foreign-api	an XML piece, a style name or an attribute value the writer spells into a part
@@ -509,7 +523,11 @@ ambre-odt | src/write/state.rs | crate::write::state | merged_below() | ret | us
 ambre-odt | src/write/state.rs | crate::write::state | merged_below(column) | param | usize	local	a position or a count of the walk over a table or a part, private to it
 ambre-odt | src/write/state.rs | crate::write::state | merged_below(row) | param | usize	local	a position or a count of the walk over a table or a part, private to it
 ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
+ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
 ambre-odt | src/write/state.rs | crate::write::state | same_deletion() | ret | bool	generic	predicate
 ambre-odt | src/write/inlines.rs | crate::write::inlines | write_text(text) | param | &str	free-text	the text of a run, which a person wrote
 ambre-odt | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -3602,6 +3620,7 @@ ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | do
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | tab_stops_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | char_style_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader

@@ -97,6 +97,7 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
         images: 0,
         paragraphs: 0,
         lists: BTreeMap::new(),
+        taken: crate::write::styles::taken_ids(&document),
     };
     context.relate_part(
         rel::STYLES,

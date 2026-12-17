@@ -67,7 +67,7 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
     // reads back as it left. A file that changed one of them keeps it.
     let (own_styles, own_defaults) = writer_role_styles()?;
     document.styles.retain(|style| {
-        let own = own_styles.contains(style);
+        let own = own_styles.contains(style) || renamed_role(style, &own_styles);
         if own {
             reader.own.insert(style.id.clone());
         }
@@ -156,6 +156,21 @@ fn find(rels: &[Relationship], kind: RelKind) -> Option<PartName> {
 
 /// The styles and the defaults the writer gives a document with none of its
 /// own, as this reader reads them back.
+/// Whether `style` is a role style the writer renamed, because a style of
+/// the document held the id of the role.
+fn renamed_role(style: &WordStyle, own_styles: &[WordStyle]) -> bool {
+    let Some(id) = style.id.strip_prefix(crate::write::styles::RENAMED_ROLE) else {
+        return false;
+    };
+    own_styles.iter().any(|own| {
+        own.id == id
+            && WordStyle {
+                id: own.id.clone(),
+                ..style.clone()
+            } == *own
+    })
+}
+
 fn writer_role_styles() -> Result<(Vec<WordStyle>, (RunFormat, ParagraphFormat)), DocxError> {
     let root = xml::parse(&crate::write::styles::role_styles())?;
     Ok((word_styles(&read_styles(&root)), read_defaults(&root)))

@@ -13,6 +13,7 @@ use crate::read::state::{
 };
 use crate::read::values::{alignment, break_kind, decode_name, hex_color, odf_date};
 use crate::xml::{Element, Ns};
+use ambre_core::Flag as _;
 
 impl Reader {
     pub(super) fn read_styles(&mut self, root: &Element) {
@@ -38,7 +39,22 @@ impl Reader {
                 let display = style.attr(Ns::Style, "display-name").unwrap_or(name);
                 let paragraph = style.child(Ns::Style, "paragraph-properties");
                 let pick = |name: &str| paragraph.and_then(|p| p.attr(Ns::Fo, name));
+                let margin = |name: &str| pick(name).and_then(points);
+                let keep = |name: &str| pick(name).map(|value| value == "always");
                 let def = StyleDef {
+                    spelled: decode_name(display),
+                    format: ambre_docx::model::ParagraphFormat {
+                        align: pick("text-align").and_then(alignment),
+                        indent_left: margin("margin-left"),
+                        indent_right: margin("margin-right"),
+                        indent_first: margin("text-indent"),
+                        space_before: margin("margin-top"),
+                        space_after: margin("margin-bottom"),
+                        keep_next: keep("keep-with-next")
+                            .map(ambre_docx::model::KeepNext::from_bool),
+                        keep_lines: keep("keep-together")
+                            .map(ambre_docx::model::KeepLines::from_bool),
+                    },
                     name: decode_name(display).to_lowercase(),
                     parent: style
                         .attr(Ns::Style, "parent-style-name")
@@ -71,6 +87,78 @@ impl Reader {
                 self.styles.insert((family, name.to_owned()), def);
             }
         }
+    }
+
+    /// The first named style of the chain of `name` in `family`, the
+    /// writer's own aside, and recorded as used. Nothing in a story that
+    /// keeps no style of `family`.
+    pub(super) fn named(&mut self, family: Family, name: Option<&str>) -> Option<String> {
+        if self.unlisted.contains(&family) {
+            return None;
+        }
+        let mut next = name.map(str::to_owned);
+        for _ in 0..MAX_CHAIN {
+            let at = next.take()?;
+            let def = self.styles.get(&(family, at.clone()))?;
+            if !def.automatic {
+                if self.own.contains(&(family, at.clone())) {
+                    return None;
+                }
+                self.used.insert((family, at.clone()));
+                return Some(at);
+            }
+            next.clone_from(&def.parent);
+        }
+        None
+    }
+
+    /// The named styles of the model: each one the text names, with each
+    /// style it derives from, sorted by name. The writer's own stay out.
+    pub(super) fn word_styles(&self) -> Vec<ambre_docx::model::WordStyle> {
+        let mut keys = std::collections::BTreeSet::new();
+        for (family, name) in &self.used {
+            let mut next = Some(name.clone());
+            for _ in 0..MAX_CHAIN {
+                let Some(at) = next.take() else { break };
+                let key = (*family, at);
+                let Some(def) = self.styles.get(&key) else {
+                    break;
+                };
+                if def.automatic || self.own.contains(&key) || !keys.insert(key) {
+                    break;
+                }
+                next.clone_from(&def.parent);
+            }
+        }
+        keys.into_iter()
+            .filter_map(|key| self.word_style(&key))
+            .collect()
+    }
+
+    /// The model of the named style `key`.
+    pub(super) fn word_style(
+        &self,
+        key: &(Family, String),
+    ) -> Option<ambre_docx::model::WordStyle> {
+        let def = self.styles.get(key)?;
+        let kind = match key.0 {
+            Family::Paragraph => ambre_docx::model::WordStyleKind::Paragraph,
+            Family::Text => ambre_docx::model::WordStyleKind::Character,
+            _ => return None,
+        };
+        Some(ambre_docx::model::WordStyle {
+            id: key.1.clone(),
+            name: def.spelled.clone(),
+            kind,
+            based_on: def.parent.clone(),
+            linked: None,
+            paragraph: if kind == ambre_docx::model::WordStyleKind::Paragraph {
+                def.format
+            } else {
+                ambre_docx::model::ParagraphFormat::default()
+            },
+            run: def.run.format(),
+        })
     }
 
     /// The style `name` of `family`, then each style it derives from. A

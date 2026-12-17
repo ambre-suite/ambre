@@ -72,6 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-151` | `CONC` | Two peers placing stops at two positions of one paragraph MUST both keep both stops, the map created by neither before. | this spec section 3; this spec section 6 | `ambre_prose::logic::convergence_tests::two_peers_placing_two_stops_keep_both` | none | verified |
 | `PROSE-152` | `CONC` | Two peers placing a stop at one position MUST converge on one stop, the same on both. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_placing_at_one_position_converge_on_one_stop` | none | verified |
 | `PROSE-153` | `INV` | The step from version 2 to version 3 MUST NOT set a tab stop on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_tab_stop_on_any_block` | none | verified |
+| `PROSE-161` | `INV` | The step from version 3 to version 4 MUST NOT set a character style on any run. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_character_style_on_any_run` | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::a_version_1_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What opening, shaping and paginating a
@@ -79,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 34 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 35 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The four convergence rows each run a
   two-peer test.
@@ -330,7 +331,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

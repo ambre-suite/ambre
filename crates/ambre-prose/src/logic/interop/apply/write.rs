@@ -415,6 +415,7 @@ impl ProseState {
                 init: BlockInit::Paragraph,
                 runs,
                 tabs,
+                style,
                 ..
             } = op
             && !last.contains_key(&parent)
@@ -428,6 +429,11 @@ impl ProseState {
                 Pos::<DocChar>::ZERO,
                 runs,
             ) {
+                return Err(Self::err_write(e));
+            }
+            if let Some(style) = style
+                && let Err(e) = self.write_block_style(&first, style)
+            {
                 return Err(Self::err_write(e));
             }
             if let Err(e) = self.write_tab_stops(&first, tabs) {
