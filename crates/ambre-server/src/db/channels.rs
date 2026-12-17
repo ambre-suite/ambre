@@ -339,7 +339,9 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     .await?;
     if !registered {
         let members: Vec<uuid::Uuid> = sqlx::query_scalar(
-            "SELECT user_id FROM document_members WHERE document_id = $1 ORDER BY user_id",
+            // A pending row counts against the requests alone (`SRV-446`).
+            "SELECT user_id FROM document_members WHERE document_id = $1 AND NOT pending \
+             ORDER BY user_id",
         )
         .bind(meta)
         .fetch_all(&mut *tx)

@@ -314,13 +314,19 @@ pub async fn invite_document_member(
     }
     let mut consent = super::Consent::Accepted;
     if held.is_none() && place != super::InvitePlace::Document {
-        super::consent::ensure_channel_room(&mut tx, *member.user_id).await?;
         if place == super::InvitePlace::DirectMessage {
             consent =
                 super::consent::consent_of(&mut tx, *member.invited_by, *member.user_id).await?;
         }
-        if consent == super::Consent::Pending {
-            super::consent::ensure_request_room(&mut tx, *member.user_id).await?;
+        // A row the member was not asked for counts against their requests
+        // alone, never against their channels (`SRV-446`).
+        match consent {
+            super::Consent::Accepted => {
+                super::consent::ensure_channel_room(&mut tx, *member.user_id).await?;
+            }
+            super::Consent::Pending => {
+                super::consent::ensure_request_room(&mut tx, *member.user_id).await?;
+            }
         }
     }
     record_change(&mut tx, *document_id, entry).await?;
