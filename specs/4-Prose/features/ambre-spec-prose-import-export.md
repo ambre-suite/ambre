@@ -130,6 +130,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-139` | `POST` | A style the document holds MUST keep its fields when a Word import brings a style of the same id, and a block of the file MUST still name it. | this spec section 3; `PROSE-IO-136` | `ambre_prose::logic::interop::apply::styles::tests::the_document_wins_over_the_file` | none | verified |
 | `PROSE-IO-140` | `POST` | A Word import MUST write the family and the size the file gives its text into the document defaults when the file replaces the empty document, and only then. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-311`) | `ambre_prose::logic::interop::apply::tests::word::a_word_file_in_an_empty_document_brings_its_defaults` | none | verified |
 | `PROSE-IO-141` | `POST` | A Word import MUST name in its report each linked pair of styles it lands apart, and each style font family Ambre ships no face of. | this spec section 3; `INTEROP-003` | `ambre_prose::logic::interop::apply::tests::word::a_word_file_in_an_empty_document_brings_its_defaults` -- one linked pair and one family | none | verified |
+| `PROSE-IO-147` | `POST` | A Word file of custom, derived and redefined styles MUST land each in the style store with its parent, and an export and an import MUST leave the store as it was. | this spec section 3; `PROSE-IO-136`; `PROSE-IO-134` | `ambre_prose::logic::office_fixture_tests::the_styles_fixture_lands_its_custom_derived_and_redefined_styles` -- `styles/styles.docx`, written by pandoc; `ambre_prose::logic::office_fixture_tests::every_text_fixture_lands_the_same_document_after_an_export_and_an_import`; `ambre_docx::fixtures::every_fixture_reads_as_its_expected_dump` -- the dump names each style | none | verified |
 | `PROSE-IO-134` | `POST` | The Word mapping MUST carry each named style of a file into the form, with the style each paragraph, heading and run names, and write them back out to Word. | this spec section 3; `PROSE-IO-132`; `PROSE-IO-133` | `ambre_prose_form::word_write::tests::the_named_styles_of_a_file_cross_the_form` -- a paragraph, a heading under a style that names no level, and a run, with the defaults of the file; `ambre_prose::logic::interop::apply::tests::word::a_word_export_keeps_the_named_styles_it_imported` -- the store, the names and the walk of the file imported again | none | verified |
 
 ### 1.7 Export to Markdown
@@ -210,7 +211,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 119 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 120 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 

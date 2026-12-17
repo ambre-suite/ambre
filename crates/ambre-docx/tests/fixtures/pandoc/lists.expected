@@ -1,15 +1,21 @@
 title None
 page 612x792 Portrait margins 72 90 72 90
-p Heading(HeadingDepth(2)) None Some(Start) | ["Some nested lists"]
-p Body Some((2, 0, Numbered(Decimal))) Some(Start) | ["one"]
-p Body Some((2, 0, Numbered(Decimal))) Some(Start) | ["two"]
-p Body Some((3, 1, Numbered(LowerLetter))) Some(Start) | ["a"]
-p Body Some((3, 1, Numbered(LowerLetter))) Some(Start) | ["b"]
-p Body Some((4, 0, Bullet)) Some(Start) | ["one"]
-p Body Some((4, 0, Bullet)) Some(Start) | ["two"]
-p Body Some((5, 1, Bullet)) Some(Start) | ["three"]
-p Body Some((6, 2, Bullet)) Some(Start) | ["four"]
-p Body None Some(Start) | ["Sub paragraph"]
-p Body Some((4, 0, Bullet)) Some(Start) | ["Same list"]
-p Body Some((7, 0, Bullet)) Some(Start) | ["Different list adjacent to the one above."]
+style "2" "Heading 2" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(16.0)), color: Some(Rgb(5210557)), fill: None, font: Some(7 chars) }
+style "BodyTextChar" "Body Text Char" Character based on Some("DefaultParagraphFont") linked Some("BodyText") ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Compact" "Compact" Paragraph based on Some("Style8") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(1.8)), space_after: Some(PrintLength<Pt>(1.8)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "DefaultParagraphFont" "Default Paragraph Font" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Normal" "Normal" Paragraph based on None linked None ParagraphFormat { align: Some(Start), indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(0.0)), space_after: Some(PrintLength<Pt>(10.0)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: None, fill: None, font: Some(7 chars) }
+style "Style8" "Body Text" Paragraph based on Some("Normal") linked Some("BodyTextChar") ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(9.0)), space_after: Some(PrintLength<Pt>(9.0)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+p Heading(HeadingDepth(2)) None Some(Start) | style "2" | ["Some nested lists"]
+p Body Some((2, 0, Numbered(Decimal))) Some(Start) | style "Normal" | ["one"]
+p Body Some((2, 0, Numbered(Decimal))) Some(Start) | style "Normal" | ["two"]
+p Body Some((3, 1, Numbered(LowerLetter))) Some(Start) | style "Normal" | ["a"]
+p Body Some((3, 1, Numbered(LowerLetter))) Some(Start) | style "Normal" | ["b"]
+p Body Some((4, 0, Bullet)) Some(Start) | style "Normal" | ["one"]
+p Body Some((4, 0, Bullet)) Some(Start) | style "Normal" | ["two"]
+p Body Some((5, 1, Bullet)) Some(Start) | style "Normal" | ["three"]
+p Body Some((6, 2, Bullet)) Some(Start) | style "Normal" | ["four"]
+p Body None Some(Start) | style "Normal" | ["Sub paragraph"]
+p Body Some((4, 0, Bullet)) Some(Start) | style "Normal" | ["Same list"]
+p Body Some((7, 0, Bullet)) Some(Start) | style "Compact" | ["Different list adjacent to the one above."]
 report Some("Dropped: bookmark")

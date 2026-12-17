@@ -1989,7 +1989,7 @@ ambre-prose | src/logic/text.rs | crate::logic::text | MarkedRun.text | field | 
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::insert_text(text) | param | &str	free-text	one committed run of text the user typed, inserted at one position
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::text_of() | ret | Option<String>	free-text	the text a live block carries, for a test and the view's own reads
 ambre-prose | src/logic/text.rs | crate::logic::text | whole_graphemes(text) | param | &str	free-text	one block's text, read for the grapheme clusters a range cuts
-ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::only_typed() | ret | bool	generic	whether every change since the last layout only typed body text
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_reshaped() | ret | bool	generic	whether a change since the last call moved the tree or a root in or out of the flow
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_structural() | ret | bool	generic	whether anything but plain body text changed since the last call
 ambre-prose | src/logic/touched.rs | crate::logic::touched | plain_text() | ret | bool	generic	whether one container change only typed or erased text in a body
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_owned_anchor() | ret | bool	generic	whether a mark key belongs to an anchor its own command writes, so the style path refuses it
@@ -3557,6 +3557,7 @@ ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whet
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
 ambre-core | src/lang.rs | crate::lang | primary_subtag() | ret | String	generic	the primary subtag of a tag, lowercased, which a caller matches against language codes
 ambre-murmure | src/message/space.rs | crate::message::space | <CatalogPosition as RankKind>::Repr | assoc | u32	newtype-inner	the number a rank of the catalogue holds, the inside of Rank
+ambre-murmure | src/message/space.rs | crate::message::space | same_name() | ret | bool	generic	predicate result: whether two display names read as one
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
 ambre-core | src/rank.rs | crate::rank | <Rank<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/rank.rs | crate::rank | Rank<K>::from_stored(stored) | param | u64	newtype-inner	the inside of a Rank from zero, as the Loro map stores it; the Loro call is at the caller
@@ -5594,3 +5595,6 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
+ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	whether the annots of a document hold a footnote
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	whether one container change moves the tree or writes a key that reshapes a node

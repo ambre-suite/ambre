@@ -1,5 +1,7 @@
 title None
 page 612x792 Portrait margins 72 72 72 72
+style "DefaultParagraphFont" "Default Paragraph Font" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Normal" "Normal" Paragraph based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: Some(PrintLength<Pt>(8.0)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
 p Body None None | ["Here is a "] ["dummy" Deletion 1 by "Author" at None] ["test" Insertion 2 by "Author" at None] [" "] CommentStart(WordId(3)) ["document"] CommentEnd(WordId(3)) ["."]
 comment 3 by "Author" at None parent None Open
   p Body None None | ["With a comment!" 12pt "Liberation Serif"]

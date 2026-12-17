@@ -115,3 +115,34 @@ fn the_choice_goes_round_the_list_and_stays_on_it() {
         Pos::<MentionEntry>::new(1)
     );
 }
+
+/// `MURMURE-897`: two members of the channel hold one name, letter case
+/// aside. The `@` list shows each with the handle beside it, and a third
+/// name stays bare.
+#[test]
+fn the_list_shows_the_handle_beside_a_name_two_members_hold() {
+    let name =
+        |text| ambre_core::Validated::<ambre_core::DisplayName>::parse(text).expect("a name");
+    let (alice, mallory, bob) = (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let members = [
+        (alice, name("Alice")),
+        (mallory, name("alice")),
+        (bob, name("Alicia")),
+    ];
+    let found = offers("ali", &members, None);
+    let shown_for = |user| {
+        found
+            .iter()
+            .find(|offer| offer.target == MentionTarget::User(user))
+            .map(|offer| offer.name.as_str().to_owned())
+            .expect("offered")
+    };
+    let label = |user, text| {
+        ambre_core::attributed_label(&user, Some(&name(text)))
+            .as_str()
+            .to_owned()
+    };
+    assert_eq!(shown_for(alice), label(alice, "Alice"));
+    assert_eq!(shown_for(mallory), label(mallory, "alice"));
+    assert_eq!(shown_for(bob), "Alicia");
+}
