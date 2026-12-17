@@ -735,6 +735,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 3: a document with no character style mark. The step to 4
+        // rewrites nothing but the register.
+        3 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical document: write one here"),
     }
 }

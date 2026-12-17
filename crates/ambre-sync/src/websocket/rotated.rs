@@ -11,6 +11,7 @@ impl SyncState {
         let (Some(tx), Some(ek)) = (self.event_tx.clone(), self.exchange_key.clone()) else {
             return;
         };
+        let own_keys = self.own_keys_with(ek);
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
         let auth = self.auth_context();
@@ -50,7 +51,7 @@ impl SyncState {
             // The new key was wrapped by the rotator, and the unwrap runs
             // against their exchange key, not our own.
             let (new_doc_key, anchor) =
-                match Self::unwrap_anchored(&ek, log_document, &resp.members) {
+                match Self::unwrap_anchored(&own_keys, log_document, &resp.members) {
                     Ok(unwrapped) => unwrapped,
                     Err(e) => {
                         crate::log::error!("Sync: KeyRotationRequired unwrap failed: {e}");
@@ -91,7 +92,7 @@ impl SyncState {
             let links = crate::chain::signed_by_writers(links, &log.link_signers());
             // The new key passes the checks of an open before it becomes
             // current (`SYNC-200`, `SYNC-201`, `SYNC-202`).
-            let own = crate::sharing::own_exchange_key(&ek);
+            let own = crate::sharing::own_exchange_key(own_keys.exchange());
             // A document not open at the ask checks nothing. Its key may
             // rekey a light subscription alone, never an open, which the
             // event says (`SYNC-355`, audit `W600`).

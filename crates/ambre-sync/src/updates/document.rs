@@ -188,7 +188,7 @@ impl SyncState {
             .and_then(|doc_state| doc_state.sealing_key().ok().cloned());
         // The payment walks from the log the open accepted (audits `P26`,
         // `P27`).
-        let (Some(tx), Some(exchange_key), Some(signing_key), Some(previous), Some(footing)) = (
+        let (Some(tx), Some(_), Some(signing_key), Some(previous), Some(footing)) = (
             self.event_tx.clone(),
             self.exchange_key.clone(),
             self.signing_key.clone(),
@@ -204,7 +204,6 @@ impl SyncState {
             document_id,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
             previous,
             signing_key,
             footing,
@@ -235,7 +234,10 @@ impl SyncState {
         let Some(tx) = self.event_tx.clone() else {
             return;
         };
-        let (Some(exchange_key), Some(author)) = (self.exchange_key.clone(), self.author()) else {
+        let (Some(own), Some(author)) = (
+            self.exchange_key.clone().map(|ek| self.own_keys_with(ek)),
+            self.author(),
+        ) else {
             crate::log::warning!("[Sync] lazy create for {document_id:?} without session keys");
             return;
         };
@@ -256,17 +258,17 @@ impl SyncState {
         crate::spawn(async move {
             // The copy carries the anchor of the log its creator starts
             // (`SYNC-104`, `SYNC-132`).
-            let (doc_key_enc, entry) =
-                match sharing::creation(document_id, &doc_key, &exchange_key, &author) {
-                    Ok(created) => created,
-                    Err(error) => {
-                        let _ = tx.send(SyncEvent::DocumentCreateFailed {
-                            document_id,
-                            failure: http::Reported::at(&error, "creation"),
-                        });
-                        return;
-                    }
-                };
+            let (doc_key_enc, entry) = match sharing::creation(document_id, &doc_key, &own, &author)
+            {
+                Ok(created) => created,
+                Err(error) => {
+                    let _ = tx.send(SyncEvent::DocumentCreateFailed {
+                        document_id,
+                        failure: http::Reported::at(&error, "creation"),
+                    });
+                    return;
+                }
+            };
 
             // This client signed the creation, so its log stands on it
             // (audit `P26`).

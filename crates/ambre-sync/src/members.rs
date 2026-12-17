@@ -148,7 +148,7 @@ impl SyncState {
             );
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::InviteToDocument,
@@ -177,7 +177,6 @@ impl SyncState {
             invitee_email,
             invitee,
             role,
-            exchange_key,
             doc_key,
             expect_exchange_pub_key,
             expect_signing_pub_key: self.confirmed_signing_key(invitee, expect_exchange_pub_key),
@@ -306,7 +305,7 @@ impl SyncState {
             self.reply(id, RestEvent::RevocationComplete { document_id });
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::RevokeFromDocument,
@@ -338,7 +337,6 @@ impl SyncState {
             user_id,
             url_scheme,
             api_base,
-            exchange_key,
             previous,
             author,
             footing,
@@ -527,6 +525,19 @@ impl SyncState {
         })
     }
 
+    /// The keys this client opens its own copies with, around `exchange`,
+    /// the exchange key of the session. The X-Wing key joins it once the
+    /// session derived it.
+    pub(crate) fn own_keys_with(&self, exchange: StaticSecret) -> sharing::OwnKeys {
+        let post_quantum = self
+            .xwing_key
+            .clone()
+            .zip(self.signing_key.as_ref().map(|key| {
+                FixedBytes::<ambre_core::PublicKey>::from_array(key.verifying_key().to_bytes())
+            }));
+        sharing::OwnKeys::with(exchange, post_quantum)
+    }
+
     /// Holds the keys `master_seed` derives for the session, with the digest
     /// an entry about this user signs (`SYNC-369`). The two post-quantum keys
     /// are derived once here, and only their digest is kept.
@@ -537,6 +548,7 @@ impl SyncState {
         exchange_key: StaticSecret,
     ) {
         self.member_keys = Some(sharing::own_member_keys(&master_seed, &exchange_key));
+        self.xwing_key = Some(std::rc::Rc::new(master_seed.derive_xwing_key()));
         self.master_seed = Some(master_seed);
         self.signing_key = Some(signing_key);
         self.exchange_key = Some(exchange_key);
@@ -584,7 +596,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own: self.own_keys_with(exchange_key),
             cap,
             // A footing of another log, the `meta` of a channel, holds no
             // head of this one.
@@ -642,7 +654,7 @@ impl SyncState {
                 document_id,
                 url_scheme,
                 api_base,
-                exchange_key,
+                own: self.own_keys_with(exchange_key),
                 rule: self.log_rule(document_id),
                 log_document: self.log_document(document_id),
                 footing: self.footing(document_id),
@@ -974,12 +986,13 @@ mod tests {
                 document_id: DOC,
                 doc_key_enc: &doc_key_enc,
                 wrapper_exchange_pub_key: None,
+                wrapper_signing_pub_key: None,
                 name_enc: sealed,
                 kept: kept.keys.get(&DOC).copied(),
                 chain: kept.chains.get(&DOC),
                 authors: &state.name_authors(),
             }
-            .open(&own)
+            .open(&crate::sharing::OwnKeys::classical(own.clone()))
             .map(|name| name.as_str().to_owned())
         };
         let (mut next, _rx) = bare_state();

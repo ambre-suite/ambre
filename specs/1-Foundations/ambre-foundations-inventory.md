@@ -33,7 +33,7 @@
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 42 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
-| `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 101 |  |
+| `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 102 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 63 |  |
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 29 |  |
@@ -50,7 +50,7 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 26 | 2 |
 | `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | partial | 23 |  |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 156 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 150 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 152 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 48 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 27 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 24 implemented, 24 partial, 2 design-only. 2551 contract rows, 18 loose.**
+**50 features: 24 implemented, 24 partial, 2 design-only. 2554 contract rows, 18 loose.**

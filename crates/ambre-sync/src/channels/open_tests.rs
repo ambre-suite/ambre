@@ -118,8 +118,10 @@ fn unwrap_own(
     doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
 ) -> Option<DocumentKey> {
     let own_pub = crate::sharing::own_exchange_key(exchange_key);
-    let (key, anchor) =
-        ambre_crypto::ecdh::unwrap_anchored(exchange_key, &own_pub, META, doc_key_enc).ok()?;
+    // A copy this holder wrapped itself, at either version.
+    let (key, anchor) = crate::sharing::OwnKeys::test(exchange_key)
+        .open(META, doc_key_enc, (&own_pub, None))
+        .ok()?;
     assert_eq!(anchor, Some(ANCHOR), "every wrap carries meta's anchor");
     Some(key)
 }
@@ -176,8 +178,14 @@ fn a_self_join_unseals_the_catalogue_key_and_wraps_it_for_the_joiner_alone() {
     let (sealed, alice_enc) = new_channel_key(channel_id, &space_key, &alice);
     let channel_key = unwrap_own(&alice, &alice_enc).expect("Alice opens her own wrap");
 
-    let (bob_enc, key_id) =
-        join_key(channel_id, META, &sealed, &ring(&space_key, &[]), &bob).expect("join");
+    let (bob_enc, key_id) = join_key(
+        channel_id,
+        META,
+        &sealed,
+        &ring(&space_key, &[]),
+        &crate::sharing::OwnKeys::test(&bob),
+    )
+    .expect("join");
     assert_eq!(key_id, channel_key.id());
     let bob_key = unwrap_own(&bob, &bob_enc).expect("Bob opens his wrap");
     assert!(same_key(&bob_key, &channel_key));
@@ -712,7 +720,7 @@ fn the_live_call_of_a_listed_channel_rides_its_meta() {
         "spaces": [],
     });
     let answer: http::MemberChannelsResponse = serde_json::from_value(json).unwrap();
-    let listed = listed_keys(&answer, &own);
+    let listed = listed_keys(&answer, &crate::sharing::OwnKeys::classical(own.clone()));
     assert_eq!(
         listed.iter().map(|(m, _)| m.call).collect::<Vec<_>>(),
         [Some(call)]
@@ -745,6 +753,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
             name_enc,
             doc_key_enc: doc_key_enc(meta),
             wrapper_exchange_pub_key: None,
+            wrapper_signing_pub_key: None,
             peers: Vec::new(),
             meta_last: None,
             call: None,
@@ -786,7 +795,12 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         chains: HashMap::new(),
     };
     // No log of a listed meta was walked: no name shows (`SYNC-135`).
-    let unwalked = open_channel_names(&answer, &state.name_authors(), &own, &kept);
+    let unwalked = open_channel_names(
+        &answer,
+        &state.name_authors(),
+        &crate::sharing::OwnKeys::classical(own.clone()),
+        &kept,
+    );
     assert!(unwalked.is_empty(), "{unwalked:?}");
     for meta in [named, elsewhere, cleared] {
         state.walked_writers.insert(
@@ -795,7 +809,12 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         );
     }
     let authors = state.name_authors();
-    let names = open_channel_names(&answer, &authors, &own, &kept);
+    let names = open_channel_names(
+        &answer,
+        &authors,
+        &crate::sharing::OwnKeys::classical(own.clone()),
+        &kept,
+    );
     assert_eq!(
         names,
         vec![ChannelName {
@@ -810,7 +829,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         open_channel_names(
             &answer,
             &authors,
-            &own,
+            &crate::sharing::OwnKeys::classical(own.clone()),
             &crate::documents::KeptNames::default()
         )
         .is_empty()
@@ -819,13 +838,21 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         keys: [(named.document_id(), DocumentKey::generate().id())].into(),
         chains: HashMap::new(),
     };
-    assert!(open_channel_names(&answer, &authors, &own, &moved).is_empty());
+    assert!(
+        open_channel_names(
+            &answer,
+            &authors,
+            &crate::sharing::OwnKeys::classical(own.clone()),
+            &moved
+        )
+        .is_empty()
+    );
     // Each key opens, and one that does not is left out.
     // Each keeps the last number of its meta, none where none is listed.
     let mut answer = answer;
     answer.channels[3].doc_key_enc = ambre_core::Encoded::new(vec![0]);
     answer.channels[0].meta_last = Some(ambre_core::Seq::<ambre_core::Relay>::new(6));
-    let keys: Vec<_> = listed_keys(&answer, &own)
+    let keys: Vec<_> = listed_keys(&answer, &crate::sharing::OwnKeys::classical(own.clone()))
         .into_iter()
         .map(|(listed, opened)| (listed.meta, listed.last, opened.id()))
         .collect();
@@ -1227,17 +1254,19 @@ fn with_no_relay_the_open_fails_at_once() {
 
 /// The key a member opens from a wrap `sender` made, with the root it
 /// carries.
+/// The copy `doc_key_enc` of `meta`'s key, opened by `holder` as the test
+/// member of the signing key `holder_signing`, wrapped by the signer of
+/// `sender`.
 fn unwrap_from(
-    holder: &StaticSecret,
-    sender: &StaticSecret,
+    (holder, holder_signing): (&StaticSecret, FixedBytes<ambre_core::PublicKey>),
+    sender: &FixedBytes<ambre_core::PublicKey>,
     meta: Id<Meta>,
     doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
 ) -> Option<(DocumentKey, Option<FixedBytes<ambre_protocol::EntryDigest>>)> {
-    let sender_pub = crate::sharing::own_exchange_key(sender);
-    let (key, root) =
-        ambre_crypto::ecdh::unwrap_anchored(holder, &sender_pub, meta.document_id(), doc_key_enc)
-            .ok()?;
-    Some((key, root))
+    let own = crate::sharing::OwnKeys::for_test(holder.clone(), holder_signing);
+    let own_pub = crate::sharing::own_exchange_key(holder);
+    own.open(meta.document_id(), doc_key_enc, (&own_pub, Some(sender)))
+        .ok()
 }
 
 fn member_of(exchange_key: &StaticSecret) -> DirectMember {
@@ -1273,14 +1302,16 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
                             .to_bytes(),
                     ),
                     keys: crate::sharing::test_member_keys(&m.exchange_pub_key),
+                    xwing: crate::sharing::test_post_quantum(&m.exchange_pub_key).1,
                 },
             )
         })
         .collect();
     let meta = Id::<Meta>::mint();
+    let author_key = author.public();
     let body = direct_message_request(
         &author,
-        &alice,
+        &crate::sharing::OwnKeys::for_test(alice.clone(), author_key),
         Id::<Channel>::mint(),
         (meta, Id::<Segment>::mint()),
         &invited,
@@ -1288,7 +1319,8 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
     .expect("request");
 
     assert_eq!(body.entries.len(), members.len() + 2);
-    let (own_key, root) = unwrap_from(&alice, &alice, meta, &body.doc_key_enc).expect("own wrap");
+    let (own_key, root) =
+        unwrap_from((&alice, author_key), &author_key, meta, &body.doc_key_enc).expect("own wrap");
     assert_eq!(body.key_id, own_key.id());
     let entries = membership_log::decode(&body.entries);
     // `SYNC-123`: the creation and each invite name the key; the role
@@ -1312,9 +1344,13 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
         );
     }
 
-    for (secret, wrap) in [(&bob, &body.members[0]), (&carol, &body.members[1])] {
+    for ((secret, wrap), (_, keys)) in [(&bob, &body.members[0]), (&carol, &body.members[1])]
+        .into_iter()
+        .zip(&invited)
+    {
         let (key, opened_root) =
-            unwrap_from(secret, &alice, meta, &wrap.doc_key_enc).expect("member wrap");
+            unwrap_from((secret, keys.signing), &author_key, meta, &wrap.doc_key_enc)
+                .expect("member wrap");
         assert_eq!(opened_root, root);
         assert!(same_key(&key, &own_key));
         // The invite of the member commits to the copy (`SYNC-371`).

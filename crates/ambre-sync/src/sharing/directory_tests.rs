@@ -21,17 +21,14 @@ fn member(
         user_id: Id::<User>::parse_str(uid).expect("a test id"),
         display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Member").unwrap(),
         email: "m@test.local".into(),
-        signing_pub_key: http::ServedKey::of(FixedBytes::from_array([0; 32])),
+        signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(&exchange_pub_key)),
         exchange_pub_key: http::ServedKey::of(exchange_pub_key),
         doc_key_enc: ambre_core::Encoded::new(Vec::new()),
         role: Role::Editor,
         wrapper_exchange_pub_key: http::ServedKey::of(exchange_pub_key),
-        xwing_pub_key: http::ServedKey::of(FixedBytes::from_array(
-            [exchange_pub_key.as_array()[0]; 1216],
-        )),
-        mldsa_pub_key: http::ServedKey::of(FixedBytes::from_array(
-            [exchange_pub_key.as_array()[0]; 1952],
-        )),
+        wrapper_signing_pub_key: http::ServedKey::default(),
+        xwing_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).1),
+        mldsa_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).2),
     }
 }
 
@@ -40,6 +37,30 @@ const TEST_DOC: Id<Document> = Id::<Document>::from_bytes([0x5d; 16]);
 
 /// Decode helper: the inverse of `wrap_anchored_b64` for `document`,
 /// used by recipients.
+/// The copy of version 2 `doc_key_enc` of `document`, opened by the test
+/// account of the exchange key of `recipient`, as `wrapper` wrapped it.
+fn open_v2(
+    recipient: &StaticSecret,
+    wrapper: &FixedBytes<ambre_core::PublicKey>,
+    document: Id<Document>,
+    doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
+) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
+    let own_pub = own_exchange_key(recipient);
+    let own = OwnKeys::for_test(recipient.clone(), crate::sharing::test_signing(&own_pub));
+    unwrap_own(
+        &own,
+        document,
+        [(&own_pub, doc_key_enc, None, Some(wrapper))],
+    )
+}
+
+/// The batch a test client of the exchange key `exchange` wraps through.
+fn kem_wrapper(
+    exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
+) -> ambre_crypto::kem_wrap::KemWrapper {
+    ambre_crypto::kem_wrap::KemWrapper::new(crate::sharing::test_signing(exchange))
+}
+
 fn unwrap_b64(
     recipient: &StaticSecret,
     wrapper_pub: &FixedBytes<ambre_core::ExchangePublicKey>,
@@ -58,9 +79,9 @@ fn unwrap_anchor_b64(
 ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
     let own = own_exchange_key(recipient);
     unwrap_own(
-        recipient,
+        &crate::sharing::OwnKeys::classical(recipient.clone()),
         document,
-        [(&own, doc_key_enc, Some(wrapper_pub))],
+        [(&own, doc_key_enc, Some(wrapper_pub), None)],
     )
 }
 
@@ -80,6 +101,15 @@ fn decode_exchange_pubkey_rejects_bad_input() {
     assert!(read("ab".repeat(32)).is_ok());
 }
 
+/// The test account of the exchange key `exchange`, as the recipient of a
+/// copy of version 2.
+fn recipient_of(exchange: &FixedBytes<ambre_core::ExchangePublicKey>) -> Recipient {
+    Recipient {
+        signing: crate::sharing::test_signing(exchange),
+        xwing: crate::sharing::test_post_quantum(exchange).1,
+    }
+}
+
 #[test]
 fn invite_request_wraps_for_the_invitee_only() {
     let (my_xk, my_pub) = keypair(1);
@@ -87,9 +117,10 @@ fn invite_request_wraps_for_the_invitee_only() {
     let (stranger_xk, _) = keypair(3);
     let doc_key = DocumentKey::generate();
 
+    let inviter = crate::sharing::test_signing(&my_pub);
     let req = build_invite_request(
-        &my_xk,
-        &invitee_pub_hex,
+        inviter,
+        &recipient_of(&invitee_pub_hex),
         TEST_DOC,
         InviteeName::Email("invitee@test.local".into()),
         &doc_key,
@@ -105,20 +136,23 @@ fn invite_request_wraps_for_the_invitee_only() {
     );
     assert_eq!(req.invitee_id, None);
     assert_eq!(req.role, Role::Editor);
-    // The invitee unwraps against the inviter's public key: succeeds.
-    assert!(unwrap_b64(&invitee_xk, &my_pub, TEST_DOC, &req.doc_key_enc).is_ok());
-    // A stranger cannot (AEAD fails closed under the wrong shared secret).
-    assert!(unwrap_b64(&stranger_xk, &my_pub, TEST_DOC, &req.doc_key_enc).is_err());
+    // The invitee opens it under the inviter's signing key: succeeds.
+    assert!(open_v2(&invitee_xk, &inviter, TEST_DOC, &req.doc_key_enc).is_ok());
+    // A stranger cannot: its X-Wing key decapsulates another secret.
+    assert!(open_v2(&stranger_xk, &inviter, TEST_DOC, &req.doc_key_enc).is_err());
+    let _ = my_xk;
 }
 
 #[test]
 fn invite_request_propagates_bad_pubkey() {
-    let (my_xk, _) = keypair(1);
-    // The identity point: a peer key with no contribution, which the wrap
-    // refuses (`SYNC-035`).
+    let (_, my_pub) = keypair(1);
+    // An X-Wing key that is no valid key, which the wrap refuses.
     let err = build_invite_request(
-        &my_xk,
-        &FixedBytes::from_array([0; 32]),
+        crate::sharing::test_signing(&my_pub),
+        &Recipient {
+            signing: FixedBytes::from_array([0; 32]),
+            xwing: FixedBytes::from_array([0xff; 1216]),
+        },
         TEST_DOC,
         InviteeName::Email("x@y.z".into()),
         &DocumentKey::generate(),
@@ -139,13 +173,14 @@ fn signed_by_the_log(members: &[http::DocumentMemberEntry]) -> Log {
     crate::membership_log::tests::signing(&signed)
 }
 
-/// Holds `SYNC-198`. A rotation wraps the next key for a row only under
-/// an exchange key a valid entry of the log signs. A row the relay adds,
-/// and a row whose key the relay swapped, each get no copy and are
-/// reported by name. This client's own row needs no entry.
+/// Holds `SYNC-198` and `SYNC-375`. A rotation wraps the next
+/// key at version 2 for a row only under keys a valid entry of the log
+/// signs. A row the relay adds, and a row whose key the relay swapped, each
+/// get no copy and are reported by name. This client's own row needs its
+/// entry too.
 #[test]
 fn a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign() {
-    let (my_xk, my_pub) = keypair(1);
+    let (_, my_pub) = keypair(1);
     let (alice_xk, alice_pub) = keypair(2);
     let (bob_signed_xk, bob_signed) = keypair(3);
     let (relay_xk, relay_pub) = keypair(4);
@@ -170,13 +205,15 @@ fn a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign() {
         member("40000000-0000-0000-0000-000000000000", relay_pub),
     );
     let log = crate::membership_log::tests::signing(&[
+        (me().user_id, my_pub),
         (alice().user_id, alice_pub),
         (bob.user_id, bob_signed),
     ]);
     let rows = [me(), alice(), bob, mallory];
     let new_key = DocumentKey::generate();
+    let rotator = crate::sharing::test_signing(&my_pub);
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&my_xk),
+        &mut kem_wrapper(&my_pub),
         TEST_DOC,
         &new_key,
         &AnchoredLog::assumed(log),
@@ -184,15 +221,16 @@ fn a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign() {
     );
     let wrapped: Vec<_> = entries.iter().map(|e| e.user_id).collect();
     assert_eq!(wrapped, [me().user_id, alice().user_id]);
+    assert!(entries.iter().all(|e| is_version_2(&e.doc_key_enc)));
     let names: Vec<_> = unwrapped.iter().map(|n| n.as_str().to_owned()).collect();
     assert_eq!(names, ["Bob", "Mallory"]);
     // Alice opens her copy; the relay's key opens none, nor Bob's own.
-    assert!(unwrap_b64(&alice_xk, &my_pub, TEST_DOC, &entries[1].doc_key_enc).is_ok());
+    assert!(open_v2(&alice_xk, &rotator, TEST_DOC, &entries[1].doc_key_enc).is_ok());
     for entry in &entries {
-        assert!(unwrap_b64(&relay_xk, &my_pub, TEST_DOC, &entry.doc_key_enc).is_err());
-        assert!(unwrap_b64(&bob_signed_xk, &my_pub, TEST_DOC, &entry.doc_key_enc).is_err());
+        assert!(open_v2(&relay_xk, &rotator, TEST_DOC, &entry.doc_key_enc).is_err());
+        assert!(open_v2(&bob_signed_xk, &rotator, TEST_DOC, &entry.doc_key_enc).is_err());
     }
-    // A log that verifies nobody leaves this client's own copy alone.
+    // A log that verifies nobody vouches for no row, this client's own too.
     let unanchored = Log::walk(
         Id::<Document>::from_bytes([7; 16]),
         None,
@@ -200,32 +238,32 @@ fn a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign() {
         crate::membership_log::no_self_join,
     );
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&my_xk),
+        &mut kem_wrapper(&my_pub),
         TEST_DOC,
         &new_key,
         &AnchoredLog::assumed(unanchored),
         &[me(), alice()],
     );
-    assert_eq!(
-        entries.iter().map(|e| e.user_id).collect::<Vec<_>>(),
-        [me().user_id]
-    );
-    assert_eq!(unwrapped.len(), 1);
+    assert!(entries.is_empty());
+    assert_eq!(unwrapped.len(), 2);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 proptest::proptest! {
-    /// Holds `SYNC-198` over any mix of rows. A copy goes to a row exactly
-    /// when the log signs the key it serves, or when the row is this
-    /// client's own. Every other row is reported. Two paths agree: the
-    /// rows the property marks, and the copies the rotation posts.
+    /// Holds `SYNC-198` and `SYNC-375` over any mix of rows. A copy goes to a row exactly
+    /// when the log signs the keys it serves, this client's own row
+    /// included. Every other row is reported. Two paths agree: the rows the
+    /// property marks, and the copies the rotation posts.
     #[test]
     fn a_copy_goes_to_a_signed_key_alone(kinds in proptest::collection::vec(0u8..4, 1..8)) {
-        let (my_xk, my_pub) = keypair(1);
+        let (_, my_pub) = keypair(1);
         let mut rows = Vec::new();
         let mut signed = Vec::new();
         let mut expected = Vec::new();
+        // One account holds one signing key: a second own row is signed.
+        let first_own = kinds.iter().position(|kind| *kind == 3);
         for (place, kind) in kinds.iter().enumerate() {
+            let kind = &if *kind == 3 && Some(place) != first_own { 0 } else { *kind };
             let seed = u8::try_from(place).unwrap() + 10;
             let (_, served) = keypair(seed);
             let uid = format!("{:08x}-0000-0000-0000-000000000000", place);
@@ -234,6 +272,7 @@ proptest::proptest! {
             match kind {
                 0 => signed.push((row.user_id, served)),
                 2 => signed.push((row.user_id, keypair(seed + 100).1)),
+                3 => signed.push((row.user_id, my_pub)),
                 _ => {}
             }
             if matches!(kind, 0 | 3) {
@@ -243,7 +282,7 @@ proptest::proptest! {
         }
         let log = crate::membership_log::tests::signing(&signed);
         let (entries, unwrapped) =
-            rotate_entries_for(&mut KeyWrapper::new(&my_xk), TEST_DOC, &DocumentKey::generate(), &AnchoredLog::assumed(log), &rows);
+            rotate_entries_for(&mut kem_wrapper(&my_pub), TEST_DOC, &DocumentKey::generate(), &AnchoredLog::assumed(log), &rows);
         let wrapped: Vec<_> = entries.iter().map(|e| e.user_id).collect();
         proptest::prop_assert_eq!(&wrapped, &expected);
         proptest::prop_assert_eq!(wrapped.len() + unwrapped.len(), rows.len());
@@ -252,13 +291,13 @@ proptest::proptest! {
 
 #[test]
 fn rotate_entries_cover_valid_members_and_report_malformed() {
-    let (my_xk, my_pub) = keypair(1);
+    let (_my_xk, my_pub) = keypair(1);
     let (a_xk, a_pub) = keypair(2);
     let (_b_xk, b_pub) = keypair(3);
     let new_key = DocumentKey::generate();
 
-    // The middle member's key is the identity point, which no wrap takes.
-    let members = vec![
+    // The middle member's row serves no X-Wing key, so no wrap takes it.
+    let mut members = vec![
         member("11111111-1111-1111-1111-111111111111", a_pub),
         member(
             "22222222-2222-2222-2222-222222222222",
@@ -266,9 +305,10 @@ fn rotate_entries_cover_valid_members_and_report_malformed() {
         ),
         member("33333333-3333-3333-3333-333333333333", b_pub),
     ];
+    members[1].xwing_pub_key = http::ServedKey::default();
     let log = signed_by_the_log(&members);
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&my_xk),
+        &mut kem_wrapper(&my_pub),
         TEST_DOC,
         &new_key,
         &AnchoredLog::assumed(log),
@@ -288,29 +328,40 @@ fn rotate_entries_cover_valid_members_and_report_malformed() {
         entries[1].user_id,
         id("33333333-3333-3333-3333-333333333333")
     );
-    // Member A can unwrap its own rotated entry.
-    assert!(unwrap_b64(&a_xk, &my_pub, TEST_DOC, &entries[0].doc_key_enc).is_ok());
+    // Member A can open its own rotated entry.
+    let rotator = crate::sharing::test_signing(&my_pub);
+    assert!(open_v2(&a_xk, &rotator, TEST_DOC, &entries[0].doc_key_enc).is_ok());
 }
 
 /// `SYNC-043`: a member whose exchange key the relay serves malformed
 /// stays in the answer, is wrapped for by nobody, and is reported by name.
 #[test]
 fn a_malformed_exchange_key_reaches_the_report_by_name() {
-    let (my_xk, _) = keypair(1);
+    let (_, my_pub) = keypair(1);
     let (_, a_pub) = keypair(2);
-    let row = |user_id: &str, name: &str, exchange: String| {
+    let row = |user_id: &str, name: &str, exchange: String, signing: String| {
         serde_json::json!({
             "user_id": user_id,
             "display_name": name, "email": "m@test.local",
-            "signing_pub_key": "cd".repeat(32), "exchange_pub_key": exchange, "xwing_pub_key": crate::sharing::xwing_hex(&exchange), "mldsa_pub_key": crate::sharing::mldsa_hex(&exchange),
+            "signing_pub_key": signing, "exchange_pub_key": exchange, "xwing_pub_key": crate::sharing::xwing_hex(&exchange), "mldsa_pub_key": crate::sharing::mldsa_hex(&exchange),
             "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]),
             "role": "editor", "wrapper_exchange_pub_key": "ab".repeat(32),
         })
     };
     let answer = serde_json::from_value::<http::DocumentMembersResponse>(serde_json::json!({
         "members": [
-            row("11111111-1111-1111-1111-111111111111", "Alice", a_pub.to_hex()),
-            row("22222222-2222-2222-2222-222222222222", "Carol", "zz-not-hex".to_owned()),
+            row(
+                "11111111-1111-1111-1111-111111111111",
+                "Alice",
+                a_pub.to_hex(),
+                crate::sharing::test_signing(&a_pub).to_hex(),
+            ),
+            row(
+                "22222222-2222-2222-2222-222222222222",
+                "Carol",
+                "zz-not-hex".to_owned(),
+                crate::sharing::test_signing(&keypair(3).1).to_hex(),
+            ),
         ]
     }))
     .expect("a malformed key never refuses the whole answer");
@@ -322,7 +373,7 @@ fn a_malformed_exchange_key_reaches_the_report_by_name() {
         (answer.members[1].user_id, keypair(3).1),
     ]);
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&my_xk),
+        &mut kem_wrapper(&my_pub),
         TEST_DOC,
         &new_key,
         &AnchoredLog::assumed(log),
@@ -490,6 +541,18 @@ fn author() -> Author {
     }
 }
 
+/// The author of the test account of the exchange key `exchange`. Its
+/// signing key and its member keys digest are the ones the fixtures serve
+/// for that account ([`crate::sharing::test_signing`]).
+fn author_of(exchange: &StaticSecret) -> Author {
+    let public = own_exchange_key(exchange);
+    Author {
+        user_id: Id::<User>::mint(),
+        signing_key: MasterSeed::from_array(*public.as_array()).derive_signing_key(),
+        member_keys: crate::sharing::test_member_keys(&public),
+    }
+}
+
 /// A hex public key of 32 bytes, as the relay serves it.
 fn signing_hex(key: &SigningKey) -> String {
     key.verifying_key()
@@ -522,15 +585,12 @@ fn user_search_json(
         "id": INVITEE,
         "email": email,
         "display_name": "Invitee",
-        "signing_pubkey": "00".repeat(32),
+        "signing_pubkey": crate::sharing::test_signing(exchange_pub_hex),
         "exchange_pubkey": exchange_pub_hex, "xwing_pubkey": crate::sharing::xwing_hex(&exchange_pub_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&exchange_pub_hex),
     } ] })
 }
 
-fn invite_params(
-    my_xk: &StaticSecret,
-    expect: FixedBytes<ambre_core::ExchangePublicKey>,
-) -> InviteParams {
+fn invite_params(expect: FixedBytes<ambre_core::ExchangePublicKey>) -> InviteParams {
     let document_id = Id::<Document>::mint();
     InviteParams {
         id: ambre_bus::next_request(),
@@ -540,7 +600,6 @@ fn invite_params(
         invitee_email: Some("invitee@test.local".into()),
         invitee: Id::<User>::parse_str(INVITEE).expect("an id"),
         role: Role::Editor,
-        exchange_key: my_xk.clone(),
         doc_key: DocumentKey::generate(),
         expect_exchange_pub_key: expect,
         expect_signing_pub_key: None,
@@ -606,8 +665,7 @@ async fn the_roster_ask_leaves_the_page_on_a_route_no_websocket_proxy_catches() 
 
 #[tokio::test]
 async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
-    let (my_xk, my_pub_hex) = keypair(1);
-    let my_pub = my_pub_hex;
+    let (_my_xk, _) = keypair(1);
     let (invitee_xk, invitee_pub_hex) = keypair(2);
     let invitee_pub = invitee_pub_hex;
 
@@ -620,7 +678,7 @@ async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
         })),
     ]);
     let (etx, erx, sink, lrx) = channels();
-    let params = invite_params(&my_xk, invitee_pub);
+    let params = invite_params(invitee_pub);
     let document_id = params.document_id;
     invite_task(&http, params, &etx, &sink).await;
 
@@ -639,7 +697,7 @@ async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
             // (`SYNC-237`).
             assert_eq!(
                 invitee,
-                ambre_crypto::inviter_pin(&FixedBytes::from_array([0; 32]))
+                ambre_crypto::inviter_pin(&crate::sharing::test_signing(&invitee_pub))
             );
         }
         _ => panic!("unexpected event (want InviteSent)"),
@@ -657,7 +715,7 @@ async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
                 body["doc_key_enc"].clone(),
             )
             .unwrap();
-            assert!(unwrap_b64(&invitee_xk, &my_pub, document_id, enc).is_ok());
+            assert!(open_v2(&invitee_xk, &author().public(), document_id, enc).is_ok());
             assert!(body.get("entry").is_none());
         }
         other => panic!("expected share POST, got {other:?}"),
@@ -670,13 +728,12 @@ async fn invite_success_posts_wrapped_key_and_emits_invitesent() {
 /// the share names the id, never an email.
 #[tokio::test]
 async fn an_invite_by_id_fetches_the_keys_of_that_id_and_shares_by_it() {
-    let (my_xk, my_pub_hex) = keypair(1);
-    let my_pub = my_pub_hex;
+    let (_my_xk, _) = keypair(1);
     let (invitee_xk, invitee_pub_hex) = keypair(2);
     let invitee_pub = invitee_pub_hex;
     let http = FakeHttp::new(vec![
         Ok(serde_json::json!({
-            "signing_pubkey": "00".repeat(32),
+            "signing_pubkey": crate::sharing::test_signing(&invitee_pub_hex),
             "exchange_pubkey": invitee_pub_hex, "xwing_pubkey": crate::sharing::xwing_hex(&invitee_pub_hex), "mldsa_pubkey": crate::sharing::mldsa_hex(&invitee_pub_hex),
         })),
         Ok(serde_json::json!({ "members": [] })),
@@ -685,7 +742,7 @@ async fn an_invite_by_id_fetches_the_keys_of_that_id_and_shares_by_it() {
     let (etx, erx, sink, lrx) = channels();
     let params = InviteParams {
         invitee_email: None,
-        ..invite_params(&my_xk, invitee_pub)
+        ..invite_params(invitee_pub)
     };
     let document_id = params.document_id;
     invite_task(&http, params, &etx, &sink).await;
@@ -706,7 +763,7 @@ async fn an_invite_by_id_fetches_the_keys_of_that_id_and_shares_by_it() {
                 body["doc_key_enc"].clone(),
             )
             .unwrap();
-            assert!(unwrap_b64(&invitee_xk, &my_pub, document_id, enc).is_ok());
+            assert!(open_v2(&invitee_xk, &author().public(), document_id, enc).is_ok());
         }
         other => panic!("expected share POST, got {other:?}"),
     }
@@ -716,7 +773,6 @@ async fn an_invite_by_id_fetches_the_keys_of_that_id_and_shares_by_it() {
 /// before any wrap, as the email path does.
 #[tokio::test]
 async fn an_invite_by_id_refuses_a_key_other_than_the_pin() {
-    let (my_xk, _) = keypair(1);
     let (_, confirmed_hex) = keypair(2);
     let confirmed = confirmed_hex;
     let (_, substituted_hex) = keypair(9);
@@ -727,7 +783,7 @@ async fn an_invite_by_id_refuses_a_key_other_than_the_pin() {
     let (etx, erx, sink, lrx) = channels();
     let params = InviteParams {
         invitee_email: None,
-        ..invite_params(&my_xk, confirmed)
+        ..invite_params(confirmed)
     };
     invite_task(&http, params, &etx, &sink).await;
 
@@ -744,12 +800,11 @@ async fn an_invite_by_id_refuses_a_key_other_than_the_pin() {
 
 #[tokio::test]
 async fn invite_user_not_found_emits_404_and_skips_share() {
-    let (my_xk, _) = keypair(1);
     let http = FakeHttp::new(vec![Ok(serde_json::json!({ "users": [] }))]);
     let (etx, erx, sink, lrx) = channels();
     invite_task(
         &http,
-        invite_params(&my_xk, FixedBytes::from_array([0u8; 32])),
+        invite_params(FixedBytes::from_array([0u8; 32])),
         &etx,
         &sink,
     )
@@ -768,14 +823,13 @@ async fn invite_user_not_found_emits_404_and_skips_share() {
 
 #[tokio::test]
 async fn invite_search_failure_emits_500() {
-    let (my_xk, _) = keypair(1);
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
         ambre_core::LocalFailure::NoRelay,
     ))]);
     let (etx, _erx, sink, lrx) = channels();
     invite_task(
         &http,
-        invite_params(&my_xk, FixedBytes::from_array([0u8; 32])),
+        invite_params(FixedBytes::from_array([0u8; 32])),
         &etx,
         &sink,
     )
@@ -793,7 +847,6 @@ async fn invite_search_failure_emits_500() {
 async fn invite_pin_mismatch_refuses_and_never_wraps() {
     // The server serves a DIFFERENT key at phase 2 than the one pinned at
     // phase 1 (the TOCTOU attack). The pin must refuse before any wrap.
-    let (my_xk, _) = keypair(1);
     let (_confirmed_xk, confirmed_hex) = keypair(2);
     let confirmed = confirmed_hex;
     let (_substituted_xk, substituted_hex) = keypair(9);
@@ -804,7 +857,7 @@ async fn invite_pin_mismatch_refuses_and_never_wraps() {
     ))]);
     let (etx, erx, sink, lrx) = channels();
     // We confirmed `confirmed`, not the substituted key the server now serves.
-    invite_task(&http, invite_params(&my_xk, confirmed), &etx, &sink).await;
+    invite_task(&http, invite_params(confirmed), &etx, &sink).await;
 
     match lrx.try_recv().expect("ApiError emitted") {
         LogicEvent::ApiError { failure, .. } => {
@@ -826,10 +879,10 @@ async fn invite_pin_mismatch_refuses_and_never_wraps() {
 /// before any wrap. The signing key shown passes.
 #[tokio::test]
 async fn an_invite_refuses_a_signing_key_other_than_the_one_shown() {
-    let (my_xk, _) = keypair(1);
     let (_invitee_xk, invitee_pub) = keypair(2);
     let shown = FixedBytes::<ambre_core::PublicKey>::from_array([7; 32]);
-    // The search serves the signing key `00..`, not the one shown.
+    // The search serves the test signing key of the invitee, not the one
+    // shown.
     let http = FakeHttp::new(vec![Ok(user_search_json(
         "invitee@test.local",
         &invitee_pub,
@@ -837,7 +890,7 @@ async fn an_invite_refuses_a_signing_key_other_than_the_one_shown() {
     let (etx, erx, sink, lrx) = channels();
     let params = InviteParams {
         expect_signing_pub_key: Some(shown),
-        ..invite_params(&my_xk, invitee_pub)
+        ..invite_params(invitee_pub)
     };
     invite_task(&http, params, &etx, &sink).await;
     match lrx.try_recv().expect("ApiError emitted") {
@@ -860,8 +913,8 @@ async fn an_invite_refuses_a_signing_key_other_than_the_one_shown() {
     ]);
     let (etx, erx, sink, _lrx) = channels();
     let params = InviteParams {
-        expect_signing_pub_key: Some(FixedBytes::from_array([0; 32])),
-        ..invite_params(&my_xk, invitee_pub)
+        expect_signing_pub_key: Some(crate::sharing::test_signing(&invitee_pub)),
+        ..invite_params(invitee_pub)
     };
     invite_task(&http, params, &etx, &sink).await;
     assert!(matches!(erx.try_recv(), Ok(SyncEvent::InviteSent { .. })));
@@ -872,7 +925,6 @@ async fn an_invite_refuses_a_signing_key_other_than_the_one_shown() {
 async fn an_email_naming_another_user_refuses_the_invite() {
     // The relay answers the email with the confirmed key, but under
     // another user than the one phase 1 answered.
-    let (my_xk, _) = keypair(1);
     let (_invitee_xk, invitee_hex) = keypair(2);
     let invitee_pub = invitee_hex;
     let http = FakeHttp::new(vec![Ok(user_search_json(
@@ -880,7 +932,7 @@ async fn an_email_naming_another_user_refuses_the_invite() {
         &invitee_hex,
     ))]);
     let (etx, erx, sink, lrx) = channels();
-    let mut params = invite_params(&my_xk, invitee_pub);
+    let mut params = invite_params(invitee_pub);
     params.invitee = Id::<User>::mint();
     invite_task(&http, params, &etx, &sink).await;
 
@@ -929,12 +981,14 @@ async fn fetch_invitee_key_emits_key_and_matching_fingerprint() {
             // an independent recomputation over the same keys. It covers
             // the signing key the relay served beside the exchange key, so
             // another signing key reads another string (audit `P44`).
-            let keys = |signing: [u8; 32]| ambre_crypto::IdentityKeys {
+            let keys = |signing: FixedBytes<ambre_core::PublicKey>| ambre_crypto::IdentityKeys {
                 exchange: invitee_pub,
-                signing: FixedBytes::from_array(signing),
+                signing,
             };
-            assert_eq!(fingerprint, ambre_crypto::fingerprint(&keys([0; 32])));
-            assert_ne!(fingerprint, ambre_crypto::fingerprint(&keys([1; 32])));
+            let served = crate::sharing::test_signing(&invitee_pub);
+            assert_eq!(fingerprint, ambre_crypto::fingerprint(&keys(served)));
+            let other = FixedBytes::from_array([1; 32]);
+            assert_ne!(fingerprint, ambre_crypto::fingerprint(&keys(other)));
         }
         _ => panic!("unexpected event (want InviteeKeyReady)"),
     }
@@ -1066,9 +1120,8 @@ fn revoke_params(my_xk: &StaticSecret) -> RevokeParams {
         user_id: Id::<User>::mint(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         previous: DocumentKey::generate(),
-        author: author(),
+        author: author_of(my_xk),
         footing: footing_of(document_id, &[]),
         rule: LogRule::document(),
         applied: HashMap::new(),
@@ -1092,7 +1145,7 @@ fn member_row(
     serde_json::json!({
         "user_id": uid,
         "display_name": name, "email": "m@test.local",
-        "signing_pub_key": "00".repeat(32), "exchange_pub_key": pub_hex, "xwing_pub_key": crate::sharing::xwing_hex(&pub_hex), "mldsa_pub_key": crate::sharing::mldsa_hex(&pub_hex),
+        "signing_pub_key": crate::sharing::test_signing(pub_hex), "exchange_pub_key": pub_hex, "xwing_pub_key": crate::sharing::xwing_hex(&pub_hex), "mldsa_pub_key": crate::sharing::mldsa_hex(&pub_hex),
         "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "editor",
         "wrapper_exchange_pub_key": pub_hex,
     })
@@ -1111,7 +1164,13 @@ fn log_inviting(
     Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     serde_json::Value,
 ) {
-    let (enc, first) = creation(document_id, &DocumentKey::generate(), owner_xk, owner).unwrap();
+    let (enc, first) = creation(
+        document_id,
+        &DocumentKey::generate(),
+        &OwnKeys::test(owner_xk),
+        owner,
+    )
+    .unwrap();
     let own_pub = own_exchange_key(owner_xk);
     let mut row = member_row(&owner.user_id.to_string(), "Me", &own_pub);
     row["doc_key_enc"] = serde_json::json!(enc);
@@ -1137,7 +1196,7 @@ fn inviting_after(
             member: Id::<User>::parse_str(uid).unwrap(),
             // A key binds one member alone (audit `P58`): each takes
             // the bytes of its own exchange key.
-            member_key: FixedBytes::from_array(*exchange.as_array()),
+            member_key: crate::sharing::test_signing(exchange),
             member_exchange_key: **exchange,
             member_keys: crate::sharing::test_member_keys(exchange),
             wrap: None,
@@ -1464,8 +1523,7 @@ async fn an_owed_rotation_refused_for_a_newcomer_is_paid_for_them() {
     let mut params = settle_params(&my_xk);
     let owner = Author {
         user_id: Id::<User>::parse_str(me).unwrap(),
-        signing_key: params.signing_key.clone(),
-        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+        ..author_of(&my_xk)
     };
     let (log, own) = log_inviting(params.document_id, &owner, &my_xk, &[]);
     let log_after = inviting_after(params.document_id, &owner, &log, &[(newcomer, &n_pub)]);
@@ -1500,12 +1558,12 @@ async fn an_owed_rotation_refused_for_a_newcomer_is_paid_for_them() {
 /// can refuse one a rotation overtook.
 #[test]
 fn an_invitation_names_the_key_it_wraps() {
-    let (my_xk, _) = keypair(1);
+    let (_, my_pub) = keypair(1);
     let (_i_xk, i_pub) = keypair(2);
     let doc_key = DocumentKey::generate();
     let req = build_invite_request(
-        &my_xk,
-        &i_pub,
+        crate::sharing::test_signing(&my_pub),
+        &recipient_of(&i_pub),
         TEST_DOC,
         InviteeName::Email("i@test".into()),
         &doc_key,
@@ -1521,7 +1579,6 @@ fn an_invitation_names_the_key_it_wraps() {
 /// reported as such, and nothing is sent as invited.
 #[tokio::test]
 async fn an_invitation_overtaken_by_a_rotation_is_reported() {
-    let (my_xk, _) = keypair(1);
     let (_i_xk, i_pub) = keypair(2);
     let expect = i_pub;
     let http = FakeHttp::new(vec![
@@ -1535,7 +1592,7 @@ async fn an_invitation_overtaken_by_a_rotation_is_reported() {
         )),
     ]);
     let (etx, erx, sink, lrx) = channels();
-    invite_task(&http, invite_params(&my_xk, expect), &etx, &sink).await;
+    invite_task(&http, invite_params(expect), &etx, &sink).await;
     assert!(erx.try_recv().is_err());
     assert!(matches!(
         lrx.try_recv(),
@@ -1560,7 +1617,7 @@ async fn an_invitation_overtaken_by_a_rotation_is_reported() {
         )),
     ]);
     let (etx, _erx, sink, lrx) = channels();
-    invite_task(&http, invite_params(&my_xk, expect), &etx, &sink).await;
+    invite_task(&http, invite_params(expect), &etx, &sink).await;
     assert!(matches!(
         lrx.try_recv(),
         Ok(LogicEvent::ApiError {
@@ -1604,7 +1661,7 @@ async fn leaving_a_channel_posts_this_users_removal_on_its_meta() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         written: vec![
             (segment, meta, Seq::<DeltaAuthor>::new(7)),
             (meta, meta, Seq::<DeltaAuthor>::new(2)),
@@ -1656,7 +1713,7 @@ async fn a_refused_leave_answers_its_reason() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         written: Vec::new(),
     };
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
@@ -1695,7 +1752,7 @@ fn close_params(successor: Id<Segment>) -> SegmentCloseParams {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: OwnKeys::test(&keypair(1).0),
     }
 }
 
@@ -1798,7 +1855,7 @@ fn amendments_params(amendments: Id<Document>) -> AmendmentsParams {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: OwnKeys::test(&keypair(1).0),
     }
 }
 
@@ -1998,7 +2055,7 @@ fn thread_params(thread: Id<Document>) -> ThreadParams {
         step: ThreadStep::Create {
             meta_key: DocumentKey::generate(),
             author: author(),
-            exchange_key: keypair(1).0,
+            own: OwnKeys::test(&keypair(1).0),
         },
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
@@ -2120,7 +2177,7 @@ async fn leaving_posts_the_removal_alone_and_chooses_no_key() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         cap: Seq::<DeltaAuthor>::new(5),
         footing: None,
         rule: LogRule::document(),
@@ -2173,7 +2230,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         cap: Seq::<DeltaAuthor>::new(0),
         footing: None,
         rule: LogRule::document(),
@@ -2197,7 +2254,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
         author: author(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         written: Vec::new(),
     };
     let left = leave_channel_task(&http, params).await;
@@ -2210,9 +2267,8 @@ fn settle_params(my_xk: &StaticSecret) -> SettleParams {
         document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         previous: DocumentKey::generate(),
-        signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
+        signing_key: author_of(my_xk).signing_key,
         footing: footing_of(document_id, &[]),
         rule: LogRule::document(),
     }
@@ -2227,8 +2283,7 @@ async fn an_owed_rotation_is_paid_for_every_member() {
     let mut params = settle_params(&my_xk);
     let owner = Author {
         user_id: Id::<User>::mint(),
-        signing_key: params.signing_key.clone(),
-        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+        ..author_of(&my_xk)
     };
     let a = "22222222-2222-2222-2222-222222222222";
     let (log, own) = log_inviting(params.document_id, &owner, &my_xk, &[(a, &a_pub)]);
@@ -2281,7 +2336,13 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
         signing_key: MasterSeed::from_array([8; 32]).derive_signing_key(),
         member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
-    let (log, _) = log_inviting(meta.document_id(), &creator, &keypair(8).0, &[(a, &a_pub)]);
+    let me = "11111111-1111-1111-1111-111111111111";
+    let (log, _) = log_inviting(
+        meta.document_id(),
+        &creator,
+        &keypair(8).0,
+        &[(me, &my_pub), (a, &a_pub)],
+    );
     let anchor = membership_log::decode(&log[..1])
         .first()
         .and_then(membership_log::digest)
@@ -2308,13 +2369,12 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
     ]);
     let (etx, erx, _sink, _lrx) = channels();
     let (previous, space_key) = (DocumentKey::generate(), DocumentKey::generate());
-    let wrapper = Rc::new(RefCell::new(KeyWrapper::new(&my_xk)));
+    let wrapper = Rc::new(RefCell::new(kem_wrapper(&own_exchange_key(&my_xk))));
     let params = RotateChannelParams {
         space_id,
         channel_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
         previous: previous.clone(),
         anchor,
@@ -2358,7 +2418,7 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
         }
     }
     // `SYNC-264`: two reads of the members, one exchange per member.
-    assert_eq!(wrapper.borrow().recipients().get(), 2);
+    assert_eq!(wrapper.borrow().encapsulations().get(), 2);
 
     // A second channel of the same leave wraps for the same members, and
     // the wrapper derives no new pair key.
@@ -2375,7 +2435,6 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
         channel_id: second,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
         previous: previous.clone(),
         anchor,
@@ -2394,7 +2453,11 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
         }
         other => panic!("expected the rotate POST, got {other:?}"),
     }
-    assert_eq!(wrapper.borrow().recipients().get(), 2, "no new exchange");
+    assert_eq!(
+        wrapper.borrow().encapsulations().get(),
+        2,
+        "no new exchange"
+    );
 
     // A refusal ends the rotation with its error.
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
@@ -2405,7 +2468,6 @@ async fn a_public_channel_is_rekeyed_under_the_current_space_key() {
         channel_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk,
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
         previous,
         anchor,
@@ -2453,12 +2515,11 @@ async fn a_footing_of_another_document_ends_the_rekey() {
         channel_id: Id::<Channel>::mint(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
         previous: DocumentKey::generate(),
         anchor,
         space_key: DocumentKey::generate(),
-        wrapper: Rc::new(RefCell::new(KeyWrapper::new(&my_xk))),
+        wrapper: Rc::new(RefCell::new(kem_wrapper(&own_exchange_key(&my_xk)))),
         word: membership_log::SpaceWord::default(),
         footing: Some(other),
     };
@@ -2483,25 +2544,24 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
         signing_key: MasterSeed::from_array([8; 32]).derive_signing_key(),
         member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
-    let (mut log, _) = log_inviting(meta.document_id(), &creator, &keypair(8).0, &[]);
+    let me = "11111111-1111-1111-1111-111111111111";
+    let (mut log, _) = log_inviting(
+        meta.document_id(),
+        &creator,
+        &keypair(8).0,
+        &[(me, &my_pub)],
+    );
     let mut entries = membership_log::decode(&log);
-    let mut rows = vec![member_row(
-        "11111111-1111-1111-1111-111111111111",
-        "Me",
-        &my_pub,
-    )];
+    let mut rows = vec![member_row(me, "Me", &my_pub)];
     let mut word = membership_log::SpaceWord::default();
     for (seed, uid) in [
         (2, "22222222-2222-2222-2222-222222222222"),
         (3, "33333333-3333-3333-3333-333333333333"),
     ] {
-        let (_, exchange) = keypair(seed);
+        let (joiner_xk, exchange) = keypair(seed);
         let joiner = Author {
             user_id: Id::<User>::parse_str(uid).unwrap(),
-            signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
-            member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
-                [0; 32],
-            )),
+            ..author_of(&joiner_xk)
         };
         let member_key = FixedBytes::from_array(joiner.signing_key.verifying_key().to_bytes());
         let next = LogHead {
@@ -2545,12 +2605,11 @@ async fn a_channel_rekey_wraps_for_every_self_joiner() {
             channel_id: Id::<Channel>::mint(),
             url_scheme: crate::http::UrlScheme::Https,
             api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-            exchange_key: my_xk.clone(),
             signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
             previous: DocumentKey::generate(),
             anchor,
             space_key: DocumentKey::generate(),
-            wrapper: Rc::new(RefCell::new(KeyWrapper::new(&my_xk))),
+            wrapper: Rc::new(RefCell::new(kem_wrapper(&own_exchange_key(&my_xk)))),
             word,
             footing: None,
         };
@@ -2616,12 +2675,11 @@ async fn a_rotation_that_keeps_meeting_newcomers_ends_after_the_tries() {
         channel_id: Id::<Channel>::mint(),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: my_xk.clone(),
         signing_key: MasterSeed::from_array([9; 32]).derive_signing_key(),
         previous: DocumentKey::generate(),
         anchor: FixedBytes::from_array([5; 32]),
         space_key: DocumentKey::generate(),
-        wrapper: Rc::new(RefCell::new(KeyWrapper::new(&my_xk))),
+        wrapper: Rc::new(RefCell::new(kem_wrapper(&own_exchange_key(&my_xk)))),
         word: membership_log::SpaceWord::default(),
         footing: None,
     };
@@ -2706,7 +2764,7 @@ async fn revoke_reports_a_member_it_could_not_rewrap_for() {
             {
                 "user_id": "11111111-1111-1111-1111-111111111111",
                 "display_name": "A", "email": "a@test.local",
-                "signing_pub_key": "00".repeat(32), "exchange_pub_key": a_pub, "xwing_pub_key": crate::sharing::xwing_hex(&a_pub), "mldsa_pub_key": crate::sharing::mldsa_hex(&a_pub),
+                "signing_pub_key": crate::sharing::test_signing(&a_pub), "exchange_pub_key": a_pub, "xwing_pub_key": crate::sharing::xwing_hex(&a_pub), "mldsa_pub_key": crate::sharing::mldsa_hex(&a_pub),
                 "doc_key_enc": ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![0; 73]), "role": "editor",
                 "wrapper_exchange_pub_key": a_pub,
             },
@@ -2766,7 +2824,7 @@ fn list_params() -> ListMembersParams {
         document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: keypair(1).0,
+        own: crate::sharing::OwnKeys::classical(keypair(1).0),
         rule: LogRule::document(),
         log_document: document_id,
         footing: None,
@@ -2956,7 +3014,7 @@ fn same(author: &Author) -> Author {
     Author {
         user_id: author.user_id,
         signing_key: author.signing_key.clone(),
-        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+        member_keys: author.member_keys,
     }
 }
 
@@ -2969,15 +3027,13 @@ struct Peer {
 
 impl Peer {
     fn new(seed: u8) -> Self {
+        let xk = keypair(seed).0;
         Self {
             author: Author {
                 user_id: Id::<User>::from_bytes([seed; 16]),
-                signing_key: MasterSeed::from_array([seed; 32]).derive_signing_key(),
-                member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
-                    [0; 32],
-                )),
+                ..author_of(&xk)
             },
-            xk: keypair(seed).0,
+            xk,
         }
     }
 
@@ -2993,6 +3049,7 @@ struct Logged {
     doc_key: DocumentKey,
     anchor: FixedBytes<EntryDigest>,
     owner_exchange: String,
+    owner_signing: String,
     rows: Vec<serde_json::Value>,
     log: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
@@ -3005,7 +3062,13 @@ impl Logged {
     /// The log `owner` creates for `document_id`.
     fn of(document_id: Id<Document>, owner: &Peer) -> Self {
         let doc_key = DocumentKey::generate();
-        let (enc, entry) = creation(document_id, &doc_key, &owner.xk, &owner.author).unwrap();
+        let (enc, entry) = creation(
+            document_id,
+            &doc_key,
+            &OwnKeys::test(&owner.xk),
+            &owner.author,
+        )
+        .unwrap();
         let anchor = membership_log::decode(std::slice::from_ref(&entry))
             .first()
             .and_then(membership_log::digest)
@@ -3015,6 +3078,7 @@ impl Logged {
             doc_key,
             anchor,
             owner_exchange: owner.exchange_hex(),
+            owner_signing: signing_hex(&owner.author.signing_key),
             rows: Vec::new(),
             log: vec![entry],
         };
@@ -3034,6 +3098,7 @@ impl Logged {
             "signing_pub_key": signing_hex(&peer.author.signing_key),
             "exchange_pub_key": peer.exchange_hex(), "xwing_pub_key": crate::sharing::xwing_hex(&peer.exchange_hex()), "mldsa_pub_key": crate::sharing::mldsa_hex(&peer.exchange_hex()),
             "wrapper_exchange_pub_key": self.owner_exchange,
+            "wrapper_signing_pub_key": self.owner_signing,
             "doc_key_enc": doc_key_enc, "role": role.to_string(),
         }));
     }
@@ -3130,13 +3195,24 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     let owner = Peer::new(1);
     let logged = Logged::new(&owner);
     let resp: http::DocumentMembersResponse = serde_json::from_value(logged.answer()).unwrap();
-    let (log, anchor) = served_log(logged.document_id, &owner.xk, &resp);
+    let (log, anchor) = served_log(
+        logged.document_id,
+        &crate::sharing::OwnKeys::test(&owner.xk),
+        &resp,
+    );
     assert_eq!(anchor, Some(logged.anchor));
     assert_eq!(
         log.standing(owner.author.user_id),
         (MemberStanding::Verified, Some(Role::Owner))
     );
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
+    // The creator's own copy is a wrap of version 2 (`SYNC-375`).
+    assert!(is_version_2(&resp.members[0].doc_key_enc));
+}
+
+/// Whether `copy` opens with the byte of the wrap of version 2.
+fn is_version_2(copy: &ambre_core::Encoded<ambre_core::WrappedDocKey>) -> bool {
+    copy.as_bytes().first() == Some(&ambre_crypto::WrapVersion::V2.byte())
 }
 
 /// Holds `SYNC-369` at the invite. An account the relay serves with no
@@ -3148,7 +3224,7 @@ async fn an_invitee_with_no_post_quantum_key_gets_no_entry() {
     let owner = Peer::new(1);
     let logged = Logged::new(&owner);
     let (_, invitee_hex) = keypair(2);
-    let mut params = invite_params(&owner.xk, invitee_hex);
+    let mut params = invite_params(invitee_hex);
     params.document_id = logged.document_id;
     params.doc_key = logged.doc_key.clone();
     params.author = same(&owner.author);
@@ -3184,7 +3260,7 @@ async fn an_invite_posts_its_signed_entry_beside_the_copy() {
     let owner = Peer::new(1);
     let logged = Logged::new(&owner);
     let (invitee_xk, invitee_hex) = keypair(2);
-    let mut params = invite_params(&owner.xk, invitee_hex);
+    let mut params = invite_params(invitee_hex);
     params.document_id = logged.document_id;
     params.doc_key = logged.doc_key.clone();
     params.author = same(&owner.author);
@@ -3219,18 +3295,20 @@ async fn an_invite_posts_its_signed_entry_beside_the_copy() {
     let copy: ambre_core::Encoded<ambre_core::WrappedDocKey> =
         serde_json::from_value(body["doc_key_enc"].clone()).unwrap();
     assert_eq!(entry.wrap, Some(ambre_crypto::kem_wrap::wrap_digest(&copy)));
+    // The copy is a wrap of version 2 (`SYNC-375`).
+    assert!(is_version_2(&copy));
     let text = body["entry"].as_str().unwrap();
     assert_eq!(
         logged.walk(&[text]).standing(invitee),
         (MemberStanding::Verified, Some(Role::Editor))
     );
-    let owner_pub = own_exchange_key(&owner.xk);
-    let enc = &serde_json::from_value::<ambre_core::Encoded<ambre_core::WrappedDocKey>>(
-        body["doc_key_enc"].clone(),
+    let (key, anchor) = open_v2(
+        &invitee_xk,
+        &owner.author.public(),
+        logged.document_id,
+        &copy,
     )
     .unwrap();
-    let (key, anchor) =
-        unwrap_anchor_b64(&invitee_xk, &owner_pub, logged.document_id, enc).unwrap();
     assert_eq!(key.id(), logged.doc_key.id());
     assert_eq!(anchor, Some(logged.anchor));
 }
@@ -3245,7 +3323,7 @@ async fn an_invite_overtaken_in_the_log_is_signed_again_after_it() {
     let footing = logged.footing();
     logged.invite(&owner, &Peer::new(3), Role::Viewer);
     let (_invitee_xk, invitee_hex) = keypair(2);
-    let mut params = invite_params(&owner.xk, invitee_hex);
+    let mut params = invite_params(invitee_hex);
     params.document_id = logged.document_id;
     params.doc_key = logged.doc_key.clone();
     params.author = same(&owner.author);
@@ -3304,7 +3382,7 @@ async fn invite_by_id(
     peer: &Peer,
     exchange: FixedBytes<ambre_core::ExchangePublicKey>,
 ) -> serde_json::Value {
-    let mut params = invite_params(&owner.xk, exchange);
+    let mut params = invite_params(exchange);
     params.invitee_email = None;
     params.invitee = peer.author.user_id;
     params.document_id = logged.document_id;
@@ -3343,7 +3421,7 @@ async fn refused_invite_by_id(
     signing: &SigningKey,
     exchange: FixedBytes<ambre_core::ExchangePublicKey>,
 ) -> LocalFailure {
-    let mut params = invite_params(&owner.xk, exchange);
+    let mut params = invite_params(exchange);
     params.invitee_email = None;
     params.invitee = peer.author.user_id;
     params.document_id = logged.document_id;
@@ -3470,14 +3548,13 @@ async fn a_member_left_out_of_a_rotation_gets_the_key_back_through_a_fresh_invit
     let owner = Peer::new(1);
     let carol = Peer::new(3);
     let mut logged = Logged::new(&owner);
-    let owner_pub = own_exchange_key(&owner.xk);
     let carol_pub = own_exchange_key(&carol.xk);
     let rows = rotation_rows(&owner, &[(&carol, carol_pub)]);
     let rule = LogRule::document();
 
     let before = logged.footing().walk(&logged.log, &rule).unwrap();
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&owner.xk),
+        &mut kem_wrapper(&own_exchange_key(&owner.xk)),
         logged.document_id,
         &DocumentKey::generate(),
         &before,
@@ -3491,7 +3568,8 @@ async fn a_member_left_out_of_a_rotation_gets_the_key_back_through_a_fresh_invit
         body["doc_key_enc"].clone(),
     )
     .unwrap();
-    let (key, anchor) = unwrap_anchor_b64(&carol.xk, &owner_pub, logged.document_id, &enc).unwrap();
+    let wrapper = owner.author.public();
+    let (key, anchor) = open_v2(&carol.xk, &wrapper, logged.document_id, &enc).unwrap();
     assert_eq!(key.id(), logged.doc_key.id(), "the key in force comes back");
     assert_eq!(anchor, Some(logged.anchor));
     let text = body["entry"].as_str().unwrap();
@@ -3505,7 +3583,7 @@ async fn a_member_left_out_of_a_rotation_gets_the_key_back_through_a_fresh_invit
     );
     let next_key = DocumentKey::generate();
     let (entries, unwrapped) = rotate_entries_for(
-        &mut KeyWrapper::new(&owner.xk),
+        &mut kem_wrapper(&own_exchange_key(&owner.xk)),
         logged.document_id,
         &next_key,
         &after,
@@ -3517,8 +3595,9 @@ async fn a_member_left_out_of_a_rotation_gets_the_key_back_through_a_fresh_invit
         .find(|e| e.user_id == carol.author.user_id)
         .expect("the rotation wraps for Carol, invited back");
     assert_eq!(
-        unwrap_b64(&carol.xk, &owner_pub, logged.document_id, &copy.doc_key_enc)
+        open_v2(&carol.xk, &wrapper, logged.document_id, &copy.doc_key_enc)
             .unwrap()
+            .0
             .id(),
         next_key.id()
     );
@@ -3778,7 +3857,7 @@ async fn a_member_who_leaves_signs_their_own_removal() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: None,
         rule: LogRule::document(),
@@ -3823,7 +3902,7 @@ async fn a_departure_signs_nothing_on_a_log_cut_before_its_footing() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: Some(logged.footing()),
         rule: LogRule::document(),
@@ -3907,7 +3986,7 @@ async fn a_log_that_keeps_moving_ends_after_the_tries() {
     logged.invite(&owner, &bob, Role::Editor);
 
     let (_invitee_xk, invitee_hex) = keypair(3);
-    let mut params = invite_params(&owner.xk, invitee_hex);
+    let mut params = invite_params(invitee_hex);
     params.document_id = logged.document_id;
     params.doc_key = logged.doc_key.clone();
     params.author = same(&owner.author);
@@ -3928,7 +4007,7 @@ async fn a_log_that_keeps_moving_ends_after_the_tries() {
         author: same(&bob.author),
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         cap: Seq::<DeltaAuthor>::new(3),
         footing: None,
         rule: LogRule::document(),
@@ -4003,7 +4082,11 @@ fn the_member_list_shows_what_the_log_verifies() {
         Role::Editor,
     );
     let resp: http::DocumentMembersResponse = serde_json::from_value(logged.answer()).unwrap();
-    let (log, _) = served_log(logged.document_id, &owner.xk, &resp);
+    let (log, _) = served_log(
+        logged.document_id,
+        &crate::sharing::OwnKeys::test(&owner.xk),
+        &resp,
+    );
     let shown = map_members(resp.members, &log);
     let standing: Vec<_> = shown.iter().map(|m| (m.standing, m.role)).collect();
     assert_eq!(
@@ -4075,7 +4158,7 @@ async fn the_member_list_admits_a_self_join_only_in_a_marked_log() {
         let mut params = list_params();
         params.document_id = logged.document_id;
         params.log_document = logged.document_id;
-        params.exchange_key = owner.xk.clone();
+        params.own = crate::sharing::OwnKeys::test(&owner.xk);
         params.rule = LogRule {
             self_join: rule,
             space,
@@ -4100,7 +4183,7 @@ async fn the_log_of_a_call_is_read_from_its_meta() {
         document_id: logged.document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: owner.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&owner.xk),
         rule: LogRule::document(),
         roots: crate::key_vouch::Roots::default(),
     };
@@ -4135,7 +4218,7 @@ async fn a_call_log_the_relay_alone_roots_admits_no_one() {
         document_id: logged.document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: victim.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&victim.xk),
         rule: LogRule::document(),
         roots,
     };
@@ -4185,7 +4268,6 @@ fn settle_as(me: &Peer, logged: &Logged) -> SettleParams {
         document_id: logged.document_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: me.xk.clone(),
         previous: logged.doc_key.clone(),
         signing_key: me.author.signing_key.clone(),
         footing: logged.footing(),
@@ -4272,12 +4354,11 @@ async fn a_channel_rekey_posts_nothing_on_a_log_cut_before_a_head_it_walked() {
             channel_id: Id::<Channel>::mint(),
             url_scheme: crate::http::UrlScheme::Https,
             api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-            exchange_key: me.xk.clone(),
             signing_key: me.author.signing_key.clone(),
             previous: genuine.doc_key.clone(),
             anchor: genuine.anchor,
             space_key: DocumentKey::generate(),
-            wrapper: Rc::new(RefCell::new(KeyWrapper::new(&me.xk))),
+            wrapper: Rc::new(RefCell::new(kem_wrapper(&own_exchange_key(&me.xk)))),
             word: membership_log::SpaceWord::default(),
             footing,
         };
@@ -4330,7 +4411,6 @@ async fn a_revoke_posts_nothing_on_a_log_the_relay_rooted() {
         user_id: carol.author.user_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: me.xk.clone(),
         previous: genuine.doc_key.clone(),
         author: same(&me.author),
         footing: genuine.footing(),
@@ -4357,7 +4437,7 @@ async fn an_invite_posts_nothing_on_a_log_the_relay_rooted() {
     let mut genuine = Logged::new(&me);
     genuine.invite(&me, &alice, Role::Editor);
     let (_, invitee_pub) = keypair(7);
-    let mut params = invite_params(&me.xk, invitee_pub);
+    let mut params = invite_params(invitee_pub);
     params.document_id = genuine.document_id;
     params.author = same(&me.author);
     params.doc_key = genuine.doc_key.clone();
@@ -4418,7 +4498,6 @@ async fn a_write_stands_on_the_head_this_client_signed() {
         user_id: eve.author.user_id,
         url_scheme: crate::http::UrlScheme::Https,
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
-        exchange_key: me.xk.clone(),
         previous: genuine.doc_key.clone(),
         author: same(&me.author),
         footing: genuine.footing(),
@@ -4627,7 +4706,7 @@ async fn a_members_refresh_on_a_cut_log_changes_nothing() {
         id: None,
         document_id: logged.document_id,
         log_document: logged.document_id,
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         footing: Some(held),
         ..list_params()
     };
@@ -4653,7 +4732,7 @@ async fn a_members_refresh_that_extends_the_footing_lands() {
         id: None,
         document_id: logged.document_id,
         log_document: logged.document_id,
-        exchange_key: bob.xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob.xk),
         footing: Some(held),
         ..list_params()
     };
@@ -4851,8 +4930,9 @@ async fn a_removal_past_the_bound_posts_its_erasures_in_batches() {
 /// `SYNC-333`: a hidden thread under no proof and no erasure is set
 /// apart until the owner confirms its erasure, and nothing posts. The
 /// set apart is the hidden threads alone, less those a held erasure
-/// covers. A confirmation erases those it names among them alone, and a
-/// thread it names past them takes no erasure.
+/// covers. Once the owner confirmed, the run erases every such thread it
+/// finds, one the writer named since included. A thread named past them
+/// takes no erasure.
 #[tokio::test]
 async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
     use crate::erasure::{Cleared, ErasureEntry, ErasureParams, erase_hidden, sign_erasure};
@@ -4885,10 +4965,7 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
         signature: sign_erasure(&author(), channel_id, held),
     }] });
 
-    for (confirmed, apart) in [
-        (Vec::new(), vec![phantom, other]),
-        (vec![phantom, stray], vec![other]),
-    ] {
+    for (confirmed, apart) in [(Vec::new(), vec![phantom, other])] {
         let http = FakeHttp::new(vec![Ok(members.clone()), Ok(listed.clone())]);
         assert_eq!(
             erase_hidden(&http, params(confirmed)).await.ok(),
@@ -4906,9 +4983,7 @@ async fn an_owner_erases_no_thread_with_no_proof_before_confirming() {
     let kept = serde_json::json!({ "erasures": [entry(held), entry(phantom), entry(other)] });
     let http = FakeHttp::new(vec![Ok(members), Ok(listed), Ok(erased), Ok(kept)]);
     assert_eq!(
-        erase_hidden(&http, params(vec![other, stray, phantom]))
-            .await
-            .ok(),
+        erase_hidden(&http, params(vec![phantom, stray])).await.ok(),
         Some(Cleared::All)
     );
     let posted: Vec<String> = http
@@ -5152,6 +5227,7 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
                 crate::channels::InvitedKeys {
                     signing: *key,
                     keys: crate::sharing::test_member_keys(&m.exchange_pub_key),
+                    xwing: crate::sharing::test_post_quantum(&m.exchange_pub_key).1,
                 },
             )
         })
@@ -5160,7 +5236,7 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
     let meta = Id::<ambre_core::id::Meta>::mint();
     let log = crate::channels::direct_message_request(
         &carol,
-        &carol_xk,
+        &OwnKeys::for_test(carol_xk.clone(), carol.public()),
         channel_id,
         (meta, Id::<ambre_core::id::Segment>::mint()),
         &invited,
@@ -5244,5 +5320,41 @@ async fn a_writer_of_a_direct_message_erases_a_hidden_thread() {
         http.calls().len(),
         2,
         "an editor under an owner posts nothing"
+    );
+}
+
+/// Holds `SYNC-374`. A copy of version 2 opens with this
+/// client's X-Wing key, under the signing key of its wrapper the row serves.
+/// Another wrapper's key, no wrapper key (read as this client's own), or a
+/// client without its X-Wing key
+/// opens nothing.
+#[test]
+fn a_copy_of_version_2_opens_with_the_own_x_wing_key() {
+    let seed = MasterSeed::from_array([0x52; 32]);
+    let exchange = seed.derive_exchange_key();
+    let xwing = std::rc::Rc::new(seed.derive_xwing_key());
+    let xwing_pub = xwing.public_key();
+    let signing = FixedBytes::<ambre_core::PublicKey>::from_array(
+        seed.derive_signing_key().verifying_key().to_bytes(),
+    );
+    let own = OwnKeys::of(exchange.clone(), xwing, signing);
+    let wrapper = FixedBytes::<ambre_core::PublicKey>::from_array([0x77; 32]);
+    let doc_key = DocumentKey::generate();
+    let anchor = FixedBytes::<EntryDigest>::from_array([0x15; 32]);
+    let copy = ambre_crypto::kem_wrap::KemWrapper::new(wrapper)
+        .wrap(&signing, &xwing_pub, TEST_DOC, &doc_key, Some(&anchor))
+        .expect("a wrap");
+    let own_pub = own_exchange_key(&exchange);
+    let opens = |keys: &OwnKeys, wrapper: Option<&FixedBytes<ambre_core::PublicKey>>| {
+        unwrap_own(keys, TEST_DOC, [(&own_pub, &copy, None, wrapper)])
+    };
+    let (opened, sealed) = opens(&own, Some(&wrapper)).expect("the copy opens");
+    assert_eq!((opened.id(), sealed), (doc_key.id(), Some(anchor)));
+    let other = FixedBytes::<ambre_core::PublicKey>::from_array([0x78; 32]);
+    assert!(opens(&own, Some(&other)).is_err(), "another wrapper");
+    assert!(opens(&own, None).is_err(), "no wrapper key");
+    assert!(
+        opens(&OwnKeys::classical(exchange), Some(&wrapper)).is_err(),
+        "no X-Wing key"
     );
 }

@@ -65,6 +65,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-680` | `FAIL` | Given a delta the check accepts and Loro refuses, a client that opens the document MUST leave the delta out and open the rest. | this spec section 3; `MURMURE-030` | `ambre_murmure::logic::authorship_tests::a_delta_loro_refuses_is_left_out_of_an_opening_document` -- a container named inside a plain value is left out, and the document opens unchanged | none | verified |
 | `MURMURE-885` | `FAIL` | Given a delta that waits on an operation the document lacks, every client MUST refuse it before import. | this spec section 3; `MURMURE-079` | `ambre_murmure::logic::authorship_tests::a_delta_that_waits_on_an_operation_the_document_lacks_is_refused` -- a second message ahead of the first is refused and changes nothing, and both land in order | none | verified |
 | `MURMURE-890` | `FAIL` | Given a delta that inserts a message anywhere but at the end of the list as its change's dependencies hold it, every client MUST refuse it before import. | this spec section 3; `MURMURE-079`, `MURMURE-080`, `MURMURE-885` | `ambre_murmure::logic::authorship_tests::a_message_placed_before_the_end_its_writer_held_is_refused` -- a third message moved to the head of the list is refused and changes nothing, and the delta as sent lands; `ambre_murmure::logic::authorship_tests::a_first_message_after_its_entry_in_one_delta_is_appended` -- a change that depends on an earlier change of its delta counts the items that change inserted | none | verified |
+| `MURMURE-894` | `FAIL` | Given a delta that names more threads than `ambre-spec-budgets.md section 6` allows one delta, every client MUST refuse it before import. | this spec section 3; `MURMURE-079`; `ambre-spec-budgets.md section 6`, thread names per delta | `ambre_murmure::logic::authorship::tests::a_delta_that_names_two_threads_is_refused` -- two names in one delta are refused, one passes | none | verified |
+| `MURMURE-895` | `FAIL` | Given a delta that inserts a message past the end of the list and waits on an operation of another member, every client MUST refuse it before import, and that member's operation MUST then land. | this spec section 3; `MURMURE-885`, `MURMURE-890` | `ambre_murmure::logic::authorship::tests::a_change_planted_past_the_end_to_wait_on_another_member_is_refused` -- the planted change is refused, Alice's next message lands, and bare Loro is shown to roll it back | none | verified |
 | `MURMURE-681` | `FAIL` | Given a delta whose new message or new `reactions` map names a container its own operation does not create, every client MUST refuse the delta. | this spec section 3; `MURMURE-094` | `ambre_murmure::logic::authorship_tests::a_created_container_that_names_another_operation_is_refused` -- a message and a `reactions` map that name a held message are each refused | none | verified |
 
 ### 1.6 Open a link
@@ -78,7 +80,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   `ambre-spec-budgets.md section 1`. A delta weighs about 1.4 times its binary form on the wire.
 * **Boundary.** a message is sealed like any delta (`ZK-001`), and its kind rides in the sealed
   summary (`SYNC-113`). The relay never learns whether a delta is a message, an edit or a delete.
-* **Verification.** 33 `verified`. The send, the authorship check, the edit and the delete are
+* **Verification.** 35 `verified`. The send, the authorship check, the edit and the delete are
   built, live and as amendments. So is the `thread` field another member sets once. The list draws
   the styles of a body, and a click on a link opens it.
 
@@ -208,11 +210,6 @@ which runs step 6 on each received amendments delta.
   author reads hash sets and one index of identifiers per delta, so it is linear (audit `W425`).
   The fix binds an identifier to the operation that creates its map, a change of schema that waits
   on the `A message keeps its identity and its place against one writer` Story (`ambre-roadmap.md`).
-* **A message is accepted at any place of the list** (audit `W427`). A member may insert a message
-  of her own between two older ones. Her name stays on it, so she speaks for no other member. The
-  same Story rules it.
-* **A pending change planted past the end of a list** (audit `W428`) is a lead on Loro, not a
-  finding of this code. The same Story drives it with a hostile JSON update.
 * **A mention added by an edit notifies no one.** The edit summary lists no mention. Whether it
   should is not yet ruled.
 * **The thread document does not exist yet.** The check reads segments and amendments documents.

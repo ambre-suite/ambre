@@ -31,7 +31,8 @@ impl SyncState {
                 } else {
                     None
                 };
-                let exchange_key = self.exchange_key.clone().ok_or(SyncError::SessionLocked)?;
+                let own =
+                    self.own_keys_with(self.exchange_key.clone().ok_or(SyncError::SessionLocked)?);
                 let author = self.author().ok_or(SyncError::SessionLocked)?;
                 // Both documents open a log under the one channel key, and the
                 // channel's members live in meta's. Each creator copy seals its
@@ -50,12 +51,8 @@ impl SyncState {
                 ]
                 .into_iter()
                 .map(|(document_id, name_enc)| {
-                    let (doc_key_enc, entry) = crate::sharing::creation(
-                        document_id,
-                        &channel_key,
-                        &exchange_key,
-                        &author,
-                    )?;
+                    let (doc_key_enc, entry) =
+                        crate::sharing::creation(document_id, &channel_key, &own, &author)?;
                     Ok((document_id, doc_key_enc, entry, name_enc))
                 })
                 .collect::<Result<Vec<_>, SyncError>>()?;
@@ -196,7 +193,7 @@ impl SyncState {
         closing: Id<Segment>,
         successor: Id<Segment>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -215,7 +212,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own,
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),
@@ -240,7 +237,7 @@ impl SyncState {
         (
             ambre_bus::conduit::UnboundedSender<SyncEvent>,
             DocumentKey,
-            StaticSecret,
+            crate::sharing::OwnKeys,
             crate::sharing::Author,
         ),
         SyncError,
@@ -254,9 +251,9 @@ impl SyncState {
             .ok_or(SyncError::NotOpen)?
             .sealing_key()?
             .clone();
-        let exchange_key = self.exchange_key.clone().ok_or(SyncError::SessionLocked)?;
+        let own = self.own_keys_with(self.exchange_key.clone().ok_or(SyncError::SessionLocked)?);
         let author = self.author().ok_or(SyncError::SessionLocked)?;
-        Ok((tx, meta_key, exchange_key, author))
+        Ok((tx, meta_key, own, author))
     }
 
     /// Create the amendments document of the locked `segment`, then link it
@@ -269,7 +266,7 @@ impl SyncState {
         segment: Id<Segment>,
         amendments: Id<Document>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -289,7 +286,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own,
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),
@@ -315,7 +312,7 @@ impl SyncState {
         root: Id<Message>,
         thread: Id<Document>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -331,7 +328,7 @@ impl SyncState {
         let step = crate::sharing::ThreadStep::Create {
             meta_key,
             author,
-            exchange_key,
+            own,
         };
         self.spawn_thread_task(tx, segment, (channel_id, root, thread), step);
     }

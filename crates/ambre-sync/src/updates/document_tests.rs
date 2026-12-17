@@ -112,6 +112,7 @@ fn member_row(
         .unwrap(),
         role,
         wrapper_exchange_pub_key: http::ServedKey::of(wrapper_pub),
+        wrapper_signing_pub_key: http::ServedKey::default(),
     }
 }
 
@@ -135,7 +136,7 @@ fn the_key_the_directory_and_the_role_come_from_one_answer() {
     let opened = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &my_xk,
+        &crate::sharing::OwnKeys::classical(my_xk.clone()),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -175,7 +176,7 @@ fn a_key_that_does_not_unwrap_opens_nothing() {
     let refused = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &my_xk,
+        &crate::sharing::OwnKeys::classical(my_xk.clone()),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -310,7 +311,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     let check = || KeyCheck {
         document_id,
         log_document: document_id,
-        exchange_key: bob_xk.clone(),
+        own: crate::sharing::OwnKeys::classical(bob_xk.clone()),
         my_user_id: Some(bob.id),
         rule: membership_log::LogRule::document(),
         roots: crate::key_vouch::Roots {
@@ -437,13 +438,14 @@ fn the_role_of_an_open_is_the_one_the_log_names() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 &alice_xk,
             )),
+            wrapper_signing_pub_key: http::ServedKey::default(),
         }
     };
     let opened_role = |resp: &http::MembersResponse| {
         SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &bob_xk,
+            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots::default(),
@@ -567,6 +569,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
+            wrapper_signing_pub_key: http::ServedKey::default(),
         }
     };
     // Bob opens from the link Alice sent him (`SYNC-205`).
@@ -575,7 +578,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &bob_xk,
+            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -720,6 +723,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 alice_xk,
             )),
+            wrapper_signing_pub_key: http::ServedKey::default(),
         }
     };
     let alice_pin = ambre_crypto::inviter_pin(&alice.public());
@@ -735,7 +739,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
         let opened = SyncState::opened_from_members(
             &resp,
             (document_id, document_id),
-            bob_xk,
+            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -850,6 +854,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
+            wrapper_signing_pub_key: http::ServedKey::default(),
         }
     };
     let log = vec![
@@ -886,7 +891,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         let opened = SyncState::opened_from_members(
             resp,
             (log_document, log_document),
-            &bob_xk,
+            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &roots,
@@ -1132,6 +1137,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                     &creator_xk,
                 )),
+                wrapper_signing_pub_key: http::ServedKey::default(),
             }
         };
         let resp = http::MembersResponse {
@@ -1148,7 +1154,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &bob_xk,
+            &crate::sharing::OwnKeys::classical(bob_xk.clone()),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {

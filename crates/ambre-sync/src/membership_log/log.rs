@@ -613,6 +613,7 @@ impl Log {
     /// The exchange key a valid entry signed for `member` while the log keeps
     /// them a member (`SYNC-198`). `None` for a member the walk never
     /// reached, so a row the relay alone serves names no key to wrap for.
+    #[cfg(test)]
     pub(crate) fn exchange_key(&self, member: Id<User>) -> Option<FixedBytes<ExchangePublicKey>> {
         self.held
             .get(&member)

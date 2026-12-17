@@ -22,6 +22,7 @@ use super::*;
 /// `document` is the document whose rows carry the copy: the `meta` of a
 /// channel, or the document itself (`SRV-272`). The wrap binds it, so the
 /// relay cannot serve the copy as one of another document (audit `P59`).
+#[cfg(test)]
 pub(crate) fn wrap_anchored_b64(
     my_xk: &StaticSecret,
     peer_pub: &FixedBytes<ambre_core::ExchangePublicKey>,
@@ -34,37 +35,215 @@ pub(crate) fn wrap_anchored_b64(
     ambre_crypto::ecdh::wrap_anchored(my_xk, peer_pub, document, doc_key, anchor.as_ref())
 }
 
-/// Unwraps our own copy of the key among `rows`, given as `(exchange key,
-/// wrapped key, wrapper's exchange key)`, and the log anchor sealed with it.
-///
-/// Our row is the one carrying our exchange key. The exchange runs against
-/// whoever wrapped, never against our own key (`SYNC-034`). A row with no
-/// wrapper recorded falls back to the member's own key, for an older relay.
-/// The copy must be a wrap for `document`, the document whose rows these are
-/// (audit `P59`).
-pub(crate) fn unwrap_own<'a>(
-    exchange_key: &StaticSecret,
-    document: Id<Document>,
-    rows: impl IntoIterator<
-        Item = (
-            &'a FixedBytes<ambre_core::ExchangePublicKey>,
-            &'a ambre_core::Encoded<ambre_core::WrappedDocKey>,
-            Option<&'a FixedBytes<ambre_core::ExchangePublicKey>>,
+/// The keys this client opens its own copy of a document key with. A wrap
+/// of version 1 meets the exchange key. A wrap of version 2 encapsulates to
+/// the X-Wing key, and binds the signing key (`SYNC-345`).
+#[derive(Clone)]
+pub(crate) struct OwnKeys {
+    exchange: StaticSecret,
+    post_quantum: Option<PostQuantumOwn>,
+}
+
+/// The half of [`OwnKeys`] a wrap of version 2 needs.
+#[derive(Clone)]
+struct PostQuantumOwn {
+    xwing: std::rc::Rc<ambre_crypto::XWingKey>,
+    xwing_pub: FixedBytes<ambre_core::XWingPublicKey>,
+    signing: FixedBytes<ambre_core::PublicKey>,
+}
+
+impl OwnKeys {
+    /// The keys of a session: its exchange key, its X-Wing key and its
+    /// signing key, all derived from the Master Seed.
+    pub(crate) fn of(
+        exchange: StaticSecret,
+        xwing: std::rc::Rc<ambre_crypto::XWingKey>,
+        signing: FixedBytes<ambre_core::PublicKey>,
+    ) -> Self {
+        let xwing_pub = xwing.public_key();
+        Self {
+            exchange,
+            post_quantum: Some(PostQuantumOwn {
+                xwing,
+                xwing_pub,
+                signing,
+            }),
+        }
+    }
+
+    /// The keys of a test that opens copies of version 1 alone.
+    #[cfg(test)]
+    pub(crate) fn classical(exchange: StaticSecret) -> Self {
+        Self::with(exchange, None)
+    }
+
+    /// The keys a test derives for the exchange key `exchange`, its signing
+    /// key included (`test_signing`).
+    #[cfg(test)]
+    pub(crate) fn test(exchange: &StaticSecret) -> Self {
+        Self::for_test(exchange.clone(), test_signing(&own_exchange_key(exchange)))
+    }
+
+    /// The keys of a test member of the exchange key `exchange` and the
+    /// signing key `signing`, with the X-Wing key of [`test_post_quantum`].
+    #[cfg(test)]
+    pub(crate) fn for_test(
+        exchange: StaticSecret,
+        signing: FixedBytes<ambre_core::PublicKey>,
+    ) -> Self {
+        let (xwing, _, _) = test_post_quantum(&own_exchange_key(&exchange));
+        Self::of(exchange, xwing, signing)
+    }
+
+    /// `exchange`, with the X-Wing key and the signing key of the session
+    /// when it holds them.
+    pub(crate) fn with(
+        exchange: StaticSecret,
+        post_quantum: Option<(
+            std::rc::Rc<ambre_crypto::XWingKey>,
+            FixedBytes<ambre_core::PublicKey>,
+        )>,
+    ) -> Self {
+        match post_quantum {
+            Some((xwing, signing)) => Self::of(exchange, xwing, signing),
+            None => Self {
+                exchange,
+                post_quantum: None,
+            },
+        }
+    }
+
+    /// The exchange key, which a wrap of version 1 meets.
+    pub(crate) fn exchange(&self) -> &StaticSecret {
+        &self.exchange
+    }
+
+    /// Opens `wrapped`, a copy of `document`'s key for this client. A wrap of
+    /// version 2 binds the signing key of its wrapper, `wrapper_signing`; one
+    /// of version 1 meets `wrapper`, the exchange key of its wrapper.
+    pub(crate) fn open(
+        &self,
+        document: Id<Document>,
+        wrapped: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
+        (wrapper, wrapper_signing): (
+            &FixedBytes<ambre_core::ExchangePublicKey>,
+            Option<&FixedBytes<ambre_core::PublicKey>>,
         ),
-    >,
-) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
-    let ours = own_exchange_key(exchange_key);
-    let (own, enc, wrapper) = rows
-        .into_iter()
-        .find(|(own, _, _)| **own == ours)
-        .ok_or(SyncError::OwnRowMissing)?;
-    let peer = wrapper.unwrap_or(own);
-    Ok(ambre_crypto::ecdh::unwrap_anchored(
-        exchange_key,
-        peer,
+    ) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
+        let byte = wrapped.as_bytes().first().copied();
+        if byte != Some(ambre_crypto::WrapVersion::V2.byte()) {
+            return Ok(ambre_crypto::ecdh::unwrap_anchored(
+                &self.exchange,
+                wrapper,
+                document,
+                wrapped,
+            )?);
+        }
+        let own = self.post_quantum.as_ref().ok_or(SyncError::Crypto(
+            ambre_crypto::CryptoError::UnversionedWrap,
+        ))?;
+        // A row that names no wrapper is a copy this client wrapped itself.
+        let wrapper_signing = wrapper_signing.unwrap_or(&own.signing);
+        let ends = ambre_crypto::kem_wrap::WrapEnds {
+            wrapper: wrapper_signing,
+            recipient: &own.signing,
+            recipient_xwing: &own.xwing_pub,
+        };
+        Ok(ambre_crypto::kem_wrap::open_kem_wrap(
+            &own.xwing, ends, document, wrapped,
+        )?)
+    }
+}
+
+impl OwnKeys {
+    /// This client as the recipient of a copy of version 2: its signing key
+    /// and its X-Wing key. `None` for a session without its X-Wing key.
+    pub(crate) fn recipient(&self) -> Option<Recipient> {
+        self.post_quantum.as_ref().map(|own| Recipient {
+            signing: own.signing,
+            xwing: own.xwing_pub,
+        })
+    }
+}
+
+/// The member a copy of version 2 goes to. It holds the signing key the log
+/// binds to them, and the X-Wing key whose digest the log signs (`SYNC-369`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Recipient {
+    pub(crate) signing: FixedBytes<ambre_core::PublicKey>,
+    pub(crate) xwing: FixedBytes<ambre_core::XWingPublicKey>,
+}
+
+/// Wraps `doc_key` of `document` for `recipient` at version 2, through the
+/// batch `wrapper` (`SYNC-345`, `SYNC-346`). The anchor of the membership log
+/// is sealed beside the key (`SYNC-104`).
+///
+/// # Errors
+///
+/// The wrap's error: an X-Wing key that is no valid key, or the AEAD.
+pub(crate) fn wrap_for(
+    wrapper: &mut ambre_crypto::kem_wrap::KemWrapper,
+    recipient: &Recipient,
+    document: Id<Document>,
+    doc_key: &DocumentKey,
+    anchor: Option<FixedBytes<EntryDigest>>,
+) -> Result<ambre_core::Encoded<ambre_core::WrappedDocKey>, SyncError> {
+    Ok(wrapper.wrap(
+        &recipient.signing,
+        &recipient.xwing,
         document,
-        enc,
+        doc_key,
+        anchor.as_ref(),
     )?)
+}
+
+/// The member of a served row as a recipient of version 2, once the log
+/// vouches for its keys. The log binds the row's signing key to the member.
+/// The row's X-Wing key hashes, with its exchange and ML-DSA-65 keys, to the
+/// digest the log signs for a member it keeps (`SYNC-369`). `None` for any
+/// other row: a member the log removed, or keys the relay alone serves.
+pub(crate) fn vouched_recipient(log: &Log, row: &http::DocumentMemberEntry) -> Option<Recipient> {
+    let signing = *row.signing_pub_key.key()?;
+    let digest = http::served_member_keys(
+        &row.exchange_pub_key,
+        &row.xwing_pub_key,
+        &row.mldsa_pub_key,
+    )?;
+    let xwing = *row.xwing_pub_key.key()?;
+    let present = log.present_keys_digest(row.user_id) == Some(digest);
+    (log.member_of(&signing) == Some(row.user_id) && present)
+        .then_some(Recipient { signing, xwing })
+}
+
+/// One served row, as [`unwrap_own`] reads it: the member's exchange key,
+/// its copy, and the exchange key and the signing key of its wrapper.
+pub(crate) type ServedCopy<'a> = (
+    &'a FixedBytes<ambre_core::ExchangePublicKey>,
+    &'a ambre_core::Encoded<ambre_core::WrappedDocKey>,
+    Option<&'a FixedBytes<ambre_core::ExchangePublicKey>>,
+    Option<&'a FixedBytes<ambre_core::PublicKey>>,
+);
+
+/// Unwraps our own copy of the key among `rows`, and the log anchor sealed
+/// with it.
+///
+/// Our row is the one carrying our exchange key. A copy of version 1 meets
+/// whoever wrapped, never our own key (`SYNC-034`). A row with no wrapper
+/// recorded falls back to the member's own key, for an older relay. A copy
+/// of version 2 opens with our X-Wing key, and binds the signing key of its
+/// wrapper (`SYNC-345`). The copy must be a wrap for `document`, the document
+/// whose rows these are (audit `P59`).
+pub(crate) fn unwrap_own<'a>(
+    own: &OwnKeys,
+    document: Id<Document>,
+    rows: impl IntoIterator<Item = ServedCopy<'a>>,
+) -> Result<(DocumentKey, Option<FixedBytes<EntryDigest>>), SyncError> {
+    let ours = own_exchange_key(&own.exchange);
+    let (row, enc, wrapper, wrapper_signing) = rows
+        .into_iter()
+        .find(|(row, _, _, _)| **row == ours)
+        .ok_or(SyncError::OwnRowMissing)?;
+    own.open(document, enc, (wrapper.unwrap_or(row), wrapper_signing))
 }
 
 /// The X25519 public key of `secret`: this user's own exchange key.
@@ -85,33 +264,88 @@ pub(crate) fn own_member_keys(
     )
 }
 
-/// The digest a test names for the account of the exchange key `exchange`.
-/// Its post-quantum keys are filled with the first byte of `exchange`, as
-/// the relay's test accounts register them (`SYNC-369`).
+/// The post-quantum keys a test derives for the account of the exchange key
+/// `exchange`: those of the Master Seed whose bytes are `exchange`. Each
+/// account then holds real keys a wrap of version 2 encapsulates to, and a
+/// test finds them again from its exchange key alone.
+#[cfg(test)]
+pub(crate) fn test_post_quantum(
+    exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
+) -> (
+    std::rc::Rc<ambre_crypto::XWingKey>,
+    FixedBytes<ambre_core::XWingPublicKey>,
+    FixedBytes<ambre_core::MlDsaPublicKey>,
+) {
+    type Derived = (
+        std::rc::Rc<ambre_crypto::XWingKey>,
+        FixedBytes<ambre_core::XWingPublicKey>,
+        FixedBytes<ambre_core::MlDsaPublicKey>,
+    );
+    thread_local! {
+        static DERIVED: std::cell::RefCell<std::collections::HashMap<[u8; 32], Derived>> =
+            std::cell::RefCell::default();
+    }
+    DERIVED.with(|derived| {
+        derived
+            .borrow_mut()
+            .entry(*exchange.as_array())
+            .or_insert_with(|| {
+                let seed = ambre_crypto::MasterSeed::from_array(*exchange.as_array());
+                let xwing = std::rc::Rc::new(seed.derive_xwing_key());
+                let xwing_pub = xwing.public_key();
+                (xwing, xwing_pub, seed.derive_mldsa_key().public_key())
+            })
+            .clone()
+    })
+}
+
+/// The signing key a test derives for the account of the exchange key
+/// `exchange`, from the same Master Seed as [`test_post_quantum`].
+#[cfg(test)]
+pub(crate) fn test_signing(
+    exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
+) -> FixedBytes<ambre_core::PublicKey> {
+    let seed = ambre_crypto::MasterSeed::from_array(*exchange.as_array());
+    FixedBytes::from_array(seed.derive_signing_key().verifying_key().to_bytes())
+}
+
+/// The digest a test names for the account of the exchange key `exchange`,
+/// over the keys of [`test_post_quantum`] (`SYNC-369`).
 #[cfg(test)]
 pub(crate) fn test_member_keys(
     exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
 ) -> FixedBytes<ambre_core::MemberKeysDigest> {
-    let fill = exchange.as_array()[0];
-    ambre_protocol::member_keys_digest(
-        exchange,
-        &FixedBytes::from_array([fill; 1216]),
-        &FixedBytes::from_array([fill; 1952]),
-    )
+    let (_, xwing, mldsa) = test_post_quantum(exchange);
+    ambre_protocol::member_keys_digest(exchange, &xwing, &mldsa)
 }
 
-/// The X-Wing key [`test_member_keys`] names beside the exchange key whose
-/// serializes to `exchange`, in hexadecimal, as a test relay serves it.
+/// The X-Wing key of [`test_post_quantum`] for the exchange key that
+/// serializes to `exchange`, in hexadecimal, as a test relay serves it. An
+/// exchange key that does not parse gets a key of its first byte.
 #[cfg(test)]
 pub(crate) fn xwing_hex(exchange: &impl serde::Serialize) -> String {
-    first_hex_byte(exchange).repeat(1216)
+    match parsed_exchange(exchange) {
+        Some(key) => hex::encode(test_post_quantum(&key).1.as_slice()),
+        None => first_hex_byte(exchange).repeat(1216),
+    }
 }
 
-/// The ML-DSA-65 key [`test_member_keys`] names beside the exchange key whose
+/// The ML-DSA-65 key of [`test_post_quantum`] for the exchange key that
 /// serializes to `exchange`, in hexadecimal.
 #[cfg(test)]
 pub(crate) fn mldsa_hex(exchange: &impl serde::Serialize) -> String {
-    first_hex_byte(exchange).repeat(1952)
+    match parsed_exchange(exchange) {
+        Some(key) => hex::encode(test_post_quantum(&key).2.as_slice()),
+        None => first_hex_byte(exchange).repeat(1952),
+    }
+}
+
+/// The exchange key `exchange` serializes to, when it is one.
+#[cfg(test)]
+fn parsed_exchange(
+    exchange: &impl serde::Serialize,
+) -> Option<FixedBytes<ambre_core::ExchangePublicKey>> {
+    serde_json::from_value(serde_json::to_value(exchange).ok()?).ok()
 }
 
 /// The first byte of the hexadecimal `exchange` serializes to.
@@ -142,16 +376,16 @@ impl Author {
 /// not unwrap or carries none.
 pub(crate) fn served_log(
     document_id: Id<Document>,
-    exchange_key: &StaticSecret,
+    own: &OwnKeys,
     resp: &http::DocumentMembersResponse,
 ) -> (Log, Option<FixedBytes<EntryDigest>>) {
-    served_log_under(document_id, exchange_key, resp, &LogRule::document())
+    served_log_under(document_id, own, resp, &LogRule::document())
 }
 
 /// [`served_log`], under the rule of the document's log (`SYNC-106`).
 pub(crate) fn served_log_under(
     document_id: Id<Document>,
-    exchange_key: &StaticSecret,
+    own: &OwnKeys,
     resp: &http::DocumentMembersResponse,
     rule: &LogRule,
 ) -> (Log, Option<FixedBytes<EntryDigest>>) {
@@ -161,9 +395,10 @@ pub(crate) fn served_log_under(
             m.exchange_pub_key.key()?,
             &m.doc_key_enc,
             m.wrapper_exchange_pub_key.key(),
+            m.wrapper_signing_pub_key.key(),
         ))
     });
-    let anchor = unwrap_own(exchange_key, document_id, rows)
+    let anchor = unwrap_own(own, document_id, rows)
         .ok()
         .and_then(|(_, anchor)| anchor);
     (
@@ -307,7 +542,7 @@ pub(super) fn entry_at_channel_capped(
 pub(crate) fn creation(
     document_id: Id<Document>,
     doc_key: &DocumentKey,
-    exchange_key: &StaticSecret,
+    own: &OwnKeys,
     author: &Author,
 ) -> Result<
     (
@@ -316,11 +551,12 @@ pub(crate) fn creation(
     ),
     SyncError,
 > {
+    let recipient = own.recipient().ok_or(SyncError::NoPostQuantumKeys)?;
     let draft = Draft {
         document: document_id,
         member: author.user_id,
         member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
-        member_exchange_key: own_exchange_key(exchange_key),
+        member_exchange_key: own_exchange_key(own.exchange()),
         member_keys: author.member_keys,
         wrap: None,
         act: MembershipAct::Create,
@@ -329,23 +565,24 @@ pub(crate) fn creation(
     };
     let entry = membership_log::sign(draft, LogHead::EMPTY, author.user_id, &author.signing_key)?;
     let anchor = membership_log::digest(&entry).ok_or(SyncError::NoDigest)?;
-    let own_pub = own_exchange_key(exchange_key);
-    let doc_key_enc =
-        wrap_anchored_b64(exchange_key, &own_pub, document_id, doc_key, Some(anchor))?;
+    // The creator's own copy, at version 2 (`SYNC-345`).
+    let mut wrapper = ambre_crypto::kem_wrap::KemWrapper::new(author.public());
+    let doc_key_enc = wrap_for(&mut wrapper, &recipient, document_id, doc_key, Some(anchor))?;
     Ok((doc_key_enc, membership_log::encode(&entry)?))
 }
 
-/// Builds the `POST /documents/{id}/share` body: ECDH-wraps `doc_key` of
-/// `document` for the invitee whose exchange pubkey is `invitee_pub`. The wrap
-/// seals the log `anchor` beside the key (`SYNC-104`). `sign` signs the entry
-/// the body carries, given the digest of the copy (`SYNC-371`).
+/// Builds the `POST /documents/{id}/share` body: wraps `doc_key` of
+/// `document` at version 2 for `recipient`, the invitee, under the signing key
+/// `wrapper` of the inviter (`SYNC-345`). The wrap seals the log `anchor`
+/// beside the key (`SYNC-104`). `sign` signs the entry the body carries,
+/// given the digest of the copy (`SYNC-371`).
 #[expect(
     clippy::too_many_arguments,
     reason = "each part of the share is its own typed value, and none groups"
 )]
 pub(crate) fn build_invite_request(
-    my_xk: &StaticSecret,
-    invitee_pub: &FixedBytes<ambre_core::ExchangePublicKey>,
+    wrapper: FixedBytes<ambre_core::PublicKey>,
+    recipient: &Recipient,
     document: Id<Document>,
     invitee: InviteeName,
     doc_key: &DocumentKey,
@@ -360,7 +597,8 @@ pub(crate) fn build_invite_request(
         InviteeName::Email(email) => (Some(email), None),
         InviteeName::Id(id) => (None, Some(id)),
     };
-    let doc_key_enc = wrap_anchored_b64(my_xk, invitee_pub, document, doc_key, anchor)?;
+    let mut kem = ambre_crypto::kem_wrap::KemWrapper::new(wrapper);
+    let doc_key_enc = wrap_for(&mut kem, recipient, document, doc_key, anchor)?;
     // The entry commits to the copy it carries (`SYNC-371`).
     let entry = sign(ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc))?;
     Ok(http::InviteRequest {
@@ -380,12 +618,12 @@ pub(crate) fn build_invite_request(
 /// it (`SYNC-104`). `document` is the document whose rows the copies land
 /// on, which each wrap binds (audit `P59`).
 ///
-/// A copy goes to the exchange key a row serves only when a valid entry of
-/// `anchored` signs that key for that member (`SYNC-198`).
-/// So a row the relay adds, or a key it swaps, receives no copy. This
-/// client's own row is the one exception: its key is the local secret's.
-/// That log stands on the footing of an open, so the relay roots none of it
-/// (audit `P26`).
+/// A copy goes to the X-Wing key a row serves under two conditions. The log
+/// of `anchored` binds the row's signing key to its member. It also signs
+/// the digest of its keys for a member it keeps (`SYNC-198`, `SYNC-369`). So a
+/// row the relay adds, or a key it swaps, receives no copy, this client's
+/// own row included. That log stands
+/// on the footing of an open, so the relay roots none of it (audit `P26`).
 ///
 /// A member whose served key is malformed, unsigned, or refused by the wrap
 /// cannot be re-wrapped for. The rotation goes on for the others, and that member is
@@ -393,7 +631,7 @@ pub(crate) fn build_invite_request(
 /// Nothing is skipped in silence, and nothing is encrypted to a key that did
 /// not parse.
 pub(crate) fn rotate_entries_for(
-    wrapper: &mut KeyWrapper,
+    wrapper: &mut ambre_crypto::kem_wrap::KemWrapper,
     document: Id<Document>,
     new_doc_key: &DocumentKey,
     anchored: &AnchoredLog,
@@ -402,24 +640,16 @@ pub(crate) fn rotate_entries_for(
     Vec<http::RotateKeyEntry>,
     Vec<ambre_core::Validated<ambre_core::DisplayName>>,
 ) {
-    let own = wrapper.own_public();
     let anchor = Some(anchored.anchor());
     let log = anchored.log();
     let mut unwrapped = Vec::new();
     let entries = members
         .iter()
         .filter_map(|m| {
-            // The key served on the row, kept only when the log signs it for
-            // that member or it is this client's own.
-            let recipient = m
-                .exchange_pub_key
-                .key()
-                .copied()
-                .filter(|key| *key == own || log.exchange_key(m.user_id) == Some(*key));
-            let wrapped = recipient.ok_or(()).and_then(|key| {
-                wrapper
-                    .wrap(&key, document, new_doc_key, anchor.as_ref())
-                    .map_err(|_| ())
+            // The keys served on the row, kept only when the log signs them
+            // for that member (`SYNC-198`, `SYNC-369`).
+            let wrapped = vouched_recipient(log, m).ok_or(()).and_then(|recipient| {
+                wrap_for(wrapper, &recipient, document, new_doc_key, anchor).map_err(|_| ())
             });
             match wrapped {
                 Ok(doc_key_enc) => Some(http::RotateKeyEntry {

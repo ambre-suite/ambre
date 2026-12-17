@@ -274,7 +274,13 @@ impl Reader {
             let shown = band.attr(Ns::Style, "display") != Some("false");
             match band.name() {
                 "header" | "footer" if shown => {
-                    let blocks = self.blocks(band, &mut Scope::default(), pictures)?;
+                    // The form holds no band, so a style named there alone
+                    // stays out of the list.
+                    let listed = self.unlisted.clone();
+                    self.unlisted.extend([Family::Paragraph, Family::Text]);
+                    let blocks = self.blocks(band, &mut Scope::default(), pictures);
+                    self.unlisted = listed;
+                    let blocks = blocks?;
                     if band.name() == "header" {
                         document.header = Some(blocks);
                     } else {

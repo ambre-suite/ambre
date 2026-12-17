@@ -400,6 +400,7 @@ impl SyncState {
         self.signing_key = None;
         self.exchange_key = None;
         self.member_keys = None;
+        self.xwing_key = None;
         *self.tokens.borrow_mut() = None;
         self.renewal.cancel();
         // The event queue is the generation of the session. Each task the

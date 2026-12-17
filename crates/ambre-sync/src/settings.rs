@@ -32,7 +32,7 @@ pub(crate) async fn settings_document_via(
     transport: &impl Transport,
     root: &Url<crate::http::ApiRoot>,
     auth: &AuthContext,
-    exchange_key: &x25519_dalek::StaticSecret,
+    own: &sharing::OwnKeys,
     author: &sharing::Author,
 ) -> Result<Id<Document>, SyncError> {
     let route = root.route("/settings");
@@ -43,7 +43,7 @@ pub(crate) async fn settings_document_via(
     }
     let document_id = Id::<Document>::mint();
     let doc_key = DocumentKey::generate();
-    let (doc_key_enc, entry) = sharing::creation(document_id, &doc_key, exchange_key, author)?;
+    let (doc_key_enc, entry) = sharing::creation(document_id, &doc_key, own, author)?;
     let body = ClaimSettingsRequest {
         document_id,
         doc_key_enc,
@@ -67,8 +67,9 @@ impl SyncState {
         };
         let root = Url::<crate::http::ApiRoot>::of(self.url_scheme, &self.api_base);
         let auth = self.auth_context();
+        let own = self.own_keys_with(exchange_key);
         crate::spawn(async move {
-            match settings_document_via(&http::Fetch, &root, &auth, &exchange_key, &author).await {
+            match settings_document_via(&http::Fetch, &root, &auth, &own, &author).await {
                 Ok(document_id) => {
                     let _ = tx.send(SyncEvent::SettingsDocumentFound { document_id });
                 }
@@ -113,9 +114,14 @@ mod tests {
             serde_json::json!({ "document_id": known.to_string() }),
         ))]);
         let (author, exchange) = author();
-        let found =
-            settings_document_via(&transport, &root(), &session("a", "r"), &exchange, &author)
-                .await;
+        let found = settings_document_via(
+            &transport,
+            &root(),
+            &session("a", "r"),
+            &sharing::OwnKeys::test(&exchange),
+            &author,
+        )
+        .await;
         assert_eq!(found.ok(), Some(known));
         assert_eq!(transport.calls().len(), 1, "one read, no claim");
     }
@@ -138,10 +144,15 @@ mod tests {
         let first = seed.derive_exchange_key();
         let document = Id::<Document>::mint();
         let doc_key = DocumentKey::generate();
+        let own = sharing::OwnKeys::of(
+            first.clone(),
+            std::rc::Rc::new(seed.derive_xwing_key()),
+            author.public(),
+        );
         let (doc_key_enc, _entry) =
-            sharing::creation(document, &doc_key, &first, &author).expect("a creation");
+            sharing::creation(document, &doc_key, &own, &author).expect("a creation");
         let registered = sharing::own_exchange_key(&first);
-        drop((seed, first));
+        drop((seed, first, own));
 
         let recovered = MasterSeed::from_recovery_words(&words).expect("the words of the account");
         let derived = recovered.derive_exchange_key();
@@ -150,9 +161,14 @@ mod tests {
             registered,
             "a recovery derives the exchange key the relay registered"
         );
-        let row = [(&registered, &doc_key_enc, None)];
+        let row = [(&registered, &doc_key_enc, None, None)];
+        let recovered_keys = sharing::OwnKeys::of(
+            derived.clone(),
+            std::rc::Rc::new(recovered.derive_xwing_key()),
+            author.public(),
+        );
         let (opened, anchor) =
-            sharing::unwrap_own(&derived, document, row).expect("the self-wrap opens");
+            sharing::unwrap_own(&recovered_keys, document, row).expect("the self-wrap opens");
         assert_eq!(opened.id(), doc_key.id(), "the same document key");
         assert!(
             anchor.is_some(),
@@ -161,9 +177,14 @@ mod tests {
 
         let stranger = MasterSeed::generate().derive_exchange_key();
         let stranger_pub = sharing::own_exchange_key(&stranger);
-        let row = [(&stranger_pub, &doc_key_enc, Some(&registered))];
+        let row = [(&stranger_pub, &doc_key_enc, Some(&registered), None)];
         assert!(
-            sharing::unwrap_own(&stranger, document, row).is_err(),
+            sharing::unwrap_own(
+                &crate::sharing::OwnKeys::classical(stranger.clone()),
+                document,
+                row
+            )
+            .is_err(),
             "another seed opens nothing"
         );
     }
@@ -182,9 +203,14 @@ mod tests {
             )),
         ]);
         let (author, exchange) = author();
-        let found =
-            settings_document_via(&transport, &root(), &session("a", "r"), &exchange, &author)
-                .await;
+        let found = settings_document_via(
+            &transport,
+            &root(),
+            &session("a", "r"),
+            &sharing::OwnKeys::test(&exchange),
+            &author,
+        )
+        .await;
         assert_eq!(found.ok(), Some(winner));
         let calls = transport.calls();
         assert_eq!(calls.len(), 2);

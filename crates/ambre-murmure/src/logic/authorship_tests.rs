@@ -1203,3 +1203,126 @@ fn a_delta_that_waits_on_an_operation_the_document_lacks_is_refused() {
         .apply_signed(segment, Seq::<Relay>::new(3), &second.delta, alice.signer())
         .expect("the second lands after it");
 }
+
+/// `MURMURE-894`: a delta names one thread at most. Alice sets the `thread`
+/// field of two of her own messages in one delta, and Bob refuses it. One
+/// name in one delta passes.
+#[test]
+fn a_delta_that_names_two_threads_is_refused() {
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let segment = bob.segment();
+    for (seq, text) in [(1, "one"), (2, "two")] {
+        let sent = alice
+            .state
+            .send(&draft(text), alice.user, NOW)
+            .expect("send");
+        bob.state
+            .apply_signed(segment, Seq::<Relay>::new(seq), &sent.delta, alice.signer())
+            .expect("accepted");
+    }
+    let name = |doc: &LoroDoc, at: usize| {
+        message_at(doc, at)
+            .insert(MessageKey::Thread, Id::<Document>::mint().to_string())
+            .expect("name");
+    };
+    let two = alice.forge(&bob, |doc| {
+        name(doc, 0);
+        name(doc, 1);
+    });
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(3), &two, alice.signer())
+        ),
+        Some(Refusal::ThreadNames)
+    );
+    let one = alice.forge(&bob, |doc| name(doc, 0));
+    assert_eq!(
+        refusal(
+            bob.state
+                .apply_signed(segment, Seq::<Relay>::new(3), &one, alice.signer())
+        ),
+        None
+    );
+}
+
+// --- MURMURE-895 ---
+
+/// Bob plants a message past the end of the list, made to wait on the next
+/// operation of Alice (audit `W428`). Carol refuses it before import, and
+/// Alice's next message then lands on her copy. The same insert on what Carol
+/// holds is refused too. Loro alone holds the planted change back until
+/// Alice's delta releases it. Loro then fails to apply the state and rolls
+/// back both, so Alice's message is lost. A Loro that fixes this fails the
+/// last assertion, and the refusal still stands.
+#[test]
+fn a_change_planted_past_the_end_to_wait_on_another_member_is_refused() {
+    use loro::ID;
+    use loro::json::{JsonOpContent, ListOp};
+    let mut alice = founder(ChannelType::Public);
+    let mut bob = join(&alice);
+    let mut carol = join(&alice);
+    let segment = alice.segment();
+    let alice_peer = alice.signer().peer.get();
+    let next = alice
+        .doc()
+        .oplog_vv()
+        .get(&alice_peer)
+        .copied()
+        .unwrap_or(0);
+    let planted = bob
+        .state
+        .send(&draft("planted"), bob.user, NOW)
+        .expect("send");
+    let mut past_end = crate::logic::delta::read(&planted.delta).expect("a JSON update");
+    let mut moved = 0;
+    for op in past_end.changes.iter_mut().flat_map(|c| c.ops.iter_mut()) {
+        if let JsonOpContent::List(ListOp::Insert { pos, .. }) = &mut op.content {
+            *pos = 1000;
+            moved += 1;
+        }
+    }
+    assert_eq!(moved, 1, "one message insert");
+    let mut waiting = past_end.clone();
+    for change in &mut waiting.changes {
+        change.deps.push(ID::new(alice_peer, next));
+    }
+    let bare = carol.doc().fork();
+    let was = carol.everything();
+    for (seq, update, refused) in [
+        (1, &waiting, Refusal::Waiting),
+        (2, &past_end, Refusal::Misplaced),
+    ] {
+        let bytes = crate::logic::delta::encode(update).expect("encode");
+        assert_eq!(
+            refusal(carol.state.apply_signed(
+                segment,
+                Seq::<Relay>::new(seq),
+                &bytes,
+                bob.signer()
+            )),
+            Some(refused)
+        );
+        assert_eq!(carol.everything(), was);
+    }
+    let sent = alice
+        .state
+        .send(&draft("after"), alice.user, NOW)
+        .expect("send");
+    carol
+        .state
+        .apply_signed(segment, Seq::<Relay>::new(3), &sent.delta, alice.signer())
+        .expect("Alice's message lands");
+    let messages = |doc: &LoroDoc| doc.get_list(Root::Messages.as_str()).len();
+    assert_eq!(messages(carol.doc()), 1);
+
+    // Loro alone, with no check before it.
+    let held_back = bare
+        .import_json_updates(waiting)
+        .expect("Loro holds it back");
+    assert!(held_back.pending.is_some(), "the planted change waits");
+    let released = bare.import_json_updates(crate::logic::delta::read(&sent.delta).expect("JSON"));
+    assert!(released.is_err(), "the release fails the state");
+    assert_eq!(messages(&bare), 0, "and Alice's message is rolled back");
+}
