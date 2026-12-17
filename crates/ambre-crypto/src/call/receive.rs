@@ -54,7 +54,7 @@ impl ReceiveKeys {
     /// the receiver.
     ///
     /// A key no newer than a held key of its own epoch is dropped, and the oldest held key
-    /// drops past [`KEYS_PER_SENDER`] (audit `W732`).
+    /// drops past four held keys of one sender (audit `W732`).
     ///
     /// A key of an epoch above another held key of `sender` sets a deadline. Once
     /// [`SWITCH_DELAY`] passed after `now`, every older epoch of `sender` closes, whether a
