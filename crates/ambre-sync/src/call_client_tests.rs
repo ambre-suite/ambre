@@ -330,8 +330,10 @@ impl World {
         };
         for frame in steps.relay {
             match frame {
-                CallClientMsg::Join { .. } | CallClientMsg::Start { .. } | CallClientMsg::Leave => {
-                }
+                CallClientMsg::Join { .. }
+                | CallClientMsg::Start { .. }
+                | CallClientMsg::Leave
+                | CallClientMsg::Refresh { .. } => {}
                 CallClientMsg::Announce(join) => {
                     let Some((_, kept)) = self.seats.get_mut(&from) else {
                         continue;

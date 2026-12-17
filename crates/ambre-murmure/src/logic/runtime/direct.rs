@@ -76,20 +76,24 @@ impl<D> Runtime<D> {
     /// nothing. A cap of the relay is told apart from any other failure
     /// (`MURMURE-905`).
     pub(crate) fn direct_refused(&self, requested: Id<Channel>, failure: &ambre_bus::ApiFailure) {
-        tracing::warn!("Logic: direct message {requested}: {failure:?}");
-        self.emit(UiEvent::DirectMessage {
-            requested,
-            event: refusal_event(failure),
-        });
+        self.direct_ended(requested, failure, refusal_event(failure));
     }
 
     /// A request failed, and the relay changed nothing.
     pub(crate) fn direct_failed(&self, requested: Id<Channel>, cause: &dyn std::fmt::Debug) {
+        self.direct_ended(requested, cause, DirectMessageEvent::Failed);
+    }
+
+    /// Logs why the request `requested` ended with no channel, and tells the view `event`. The
+    /// two ends share it, so Main carries one log of them.
+    fn direct_ended(
+        &self,
+        requested: Id<Channel>,
+        cause: &dyn std::fmt::Debug,
+        event: DirectMessageEvent,
+    ) {
         tracing::warn!("Logic: direct message {requested}: {cause:?}");
-        self.emit(UiEvent::DirectMessage {
-            requested,
-            event: DirectMessageEvent::Failed,
-        });
+        self.emit(UiEvent::DirectMessage { requested, event });
     }
 
     /// An invite into a direct message of two announces the member who joins

@@ -167,7 +167,8 @@ fn a_start_posts_one_call_message_and_leaves_the_members() {
 // --- MURMURE-591, MURMURE-598 ---
 
 /// The last leave writes the end of its member: one entry under its own key, and the rest
-/// of the message stays. Every member reads the call ended, and no tick asks about it again.
+/// of the message stays. Every member reads the call ended. The call is asked about once more,
+/// and the relay's answer of no state ends the asks.
 /// A second end of the same member writes nothing.
 #[test]
 fn the_last_leave_writes_an_end_every_member_reads() {
@@ -189,7 +190,47 @@ fn the_last_leave_writes_an_end_every_member_reads() {
     a.call = None;
     b.call = None;
     assert_eq!(a, b, "the end changes nothing else of the message");
-    assert!(alice.state.live_calls().is_empty());
+    assert_eq!(
+        alice.state.live_calls(),
+        [call],
+        "one ask more, which the relay answers gone"
+    );
+}
+
+// --- MURMURE-910 ---
+
+/// An end key of one member, in the call or not, ends no call the relay names a seat of. The
+/// reader shows the call ended from the key alone until the relay answers. A roster with a
+/// seat outweighs the key, and the call stays among those asked about. The relay's answer of
+/// no state ends it (audit `W726`).
+#[test]
+fn an_end_key_ends_no_call_the_relay_names_a_seat_of() {
+    let (mut alice, mut bob) = pair();
+    let call = Id::<Call>::mint();
+    let sent = alice.post(call);
+    bob.receive(&alice, &sent, 1);
+    let ended = bob.end(call).expect("any member writes its own end");
+    alice.receive(&bob, &ended, 2);
+    let mut view = alice.messages()[0].call.clone().expect("a call message");
+    assert_eq!(view.end, CallEnd::Written);
+    assert!(
+        view.has_ended(),
+        "the key alone reads ended until the relay answers"
+    );
+    assert_eq!(
+        alice.state.live_calls(),
+        [call],
+        "a call with an end written is still asked about"
+    );
+    view.members = Some(CallMembers::Live(vec![alice.user]));
+    assert!(
+        !view.has_ended(),
+        "a seat the relay names outweighs the key"
+    );
+    view.members = Some(CallMembers::Live(Vec::new()));
+    assert!(view.has_ended(), "an empty roster leaves the key to decide");
+    view.members = Some(CallMembers::Gone);
+    assert!(view.has_ended());
 }
 
 // --- MURMURE-593 ---

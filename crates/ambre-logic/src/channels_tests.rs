@@ -6112,7 +6112,12 @@ fn a_start_and_a_last_leave_heard_write_the_call_message_and_its_end() {
         at: at(1_000),
     });
     assert_eq!(updated(&sync), [active.document_id()]);
-    assert!(state.rt().channels()[&channel_id].live_calls().is_empty());
+    let channel = &state.rt().channels()[&channel_id];
+    let messages = channel.messages(channel.active_id()).expect("messages");
+    let end = messages
+        .iter()
+        .find_map(|m| m.call.as_ref().map(|view| view.end));
+    assert_eq!(end, Some(ambre_murmure::message::CallEnd::Written));
 }
 
 /// The ring of a call message (the Murmure calls spec, the ring). The post cues a ring in
@@ -6281,7 +6286,12 @@ fn a_decline_opens_the_channel_and_writes_its_end_once_open() {
             at: at(2_000),
         })]
     );
-    assert!(state.rt().channels()[&channel_id].live_calls().is_empty());
+    let channel = &state.rt().channels()[&channel_id];
+    let messages = channel.messages(channel.active_id()).expect("messages");
+    let end = messages
+        .iter()
+        .find_map(|m| m.call.as_ref().map(|view| view.end));
+    assert_eq!(end, Some(ambre_murmure::message::CallEnd::Written));
 }
 
 /// A join shows the channel at once, and its composer takes a message before the

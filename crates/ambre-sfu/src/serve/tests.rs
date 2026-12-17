@@ -762,10 +762,8 @@ fn the_sockets_that_wait_for_their_admission_are_bounded() {
         "an address passed its bound"
     );
     held.pop();
-    assert!(
-        WaitingPlace::take(&waiting, Some(one)).is_some(),
-        "a freed place was lost"
-    );
+    // The place taken back is held, so the address stands at its bound again.
+    held.push(WaitingPlace::take(&waiting, Some(one)).expect("a freed place was lost"));
     let rest = count(WAITING_MAX) - count(WAITING_PER_ADDRESS);
     for n in 0..rest {
         let other = std::net::IpAddr::from([198, 51, 100, u8::try_from(n % 250).expect("a byte")]);
