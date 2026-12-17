@@ -81,12 +81,35 @@ pub async fn decline_direct_request(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
     ids: OpaquePathId<Id<id::Channel>>,
+    body: Json<crate::routes::share::RemovalRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     let channel_id = ids.into_inner();
-    let sweep_due = crate::deletion::sweep_due(&state);
-    let declined = db::decline_direct_request(&state.db, &channel_id, &auth.user_id, sweep_due)
+    let meta = db::pending_direct_meta(&state.db, &channel_id, &auth.user_id)
         .await?
         .ok_or(AppError::Forbidden)?;
+    // The decliner signs their own removal, so the log and the rows agree
+    // (`SRV-439`).
+    let expected = crate::routes::share::Expected {
+        act: ambre_protocol::MembershipAct::Revoke,
+        member: auth.user_id,
+        role: None,
+        key: Some(None),
+    };
+    let request = body.get();
+    let entries = crate::routes::share::checked_removal(
+        &state,
+        &auth,
+        meta,
+        request.entry.as_ref(),
+        &request.continued,
+        expected,
+    )
+    .await?;
+    let sweep_due = crate::deletion::sweep_due(&state);
+    let declined =
+        db::decline_direct_request(&state.db, &channel_id, &auth.user_id, &entries, sweep_due)
+            .await?
+            .ok_or(AppError::Forbidden)?;
     tracing::debug!(channel_id = %channel_id, by = %auth.user_id, "direct message declined");
     if declined.deleted.is_empty() {
         crate::routes::share::members_changed(&state, &declined.meta.document_id()).await;

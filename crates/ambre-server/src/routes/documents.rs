@@ -542,6 +542,10 @@ pub async fn get_pubkeys(
 pub struct MemberInfoJson {
     #[serde(with = "ambre_core::serde_id::text")]
     pub user_id: Id<User>,
+    /// `accepted`, or `pending` for a member of a direct message who has
+    /// not answered, so the creator shows whom it waits for (`SRV-445`).
+    /// Additive: an older client ignores it.
+    pub consent: crate::db::Consent,
     pub email: ambre_core::Email,
     /// Whether the member's email was provider-verified (#3). Additive field;
     /// older clients ignore it.
@@ -594,6 +598,7 @@ pub async fn list_document_members(
             let user_id = m.user_id;
             MemberInfoJson {
                 user_id,
+                consent: m.consent,
                 email: m.email,
                 email_verified: m.email_verified,
                 display_name: m.display_name,

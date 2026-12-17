@@ -65,6 +65,7 @@ use channels::{decode_kind, insert_channel_document};
 pub use consent::{CHANNELS_PER_ACCOUNT, DIRECT_MESSAGES_PER_DAY, PENDING_REQUESTS_PER_ACCOUNT};
 pub use consent::{
     Consent, InvitePlace, accept_direct_request, decline_direct_request, list_direct_requests,
+    pending_direct_meta,
 };
 #[cfg(test)]
 pub(super) use content::vouched_by;
