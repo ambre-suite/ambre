@@ -142,6 +142,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-067` | `FRAME` | A Markdown export MUST NOT write a link whose target `PROSE-UI-186` holds back from the host: the run exports as its text alone. | this spec section 3; `PROSE-UI-186` | `ambre_convert::engine::prose::md_write::tests::a_link_that_could_run_code_exports_as_its_text` -- a `javascript:` and a `data:` link export as text, a `mailto:` link as a link | none | verified |
 | `PROSE-IO-068` | `FRAME` | A Markdown export MUST NOT write a link target that ends its destination, its paragraph or its block: a space, a control character, an angle bracket and a backslash are percent-encoded. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::a_link_target_cannot_break_out_of_its_destination` -- targets carrying a blank line and a link, a blank line and a heading, a paren, angle brackets, a trailing backslash, a tab and a delete | none | verified |
 | `PROSE-IO-069` | `FRAME` | A Markdown export MUST NOT write a link target longer than the HTML half of a copy writes: the run exports as its text alone. | this spec section 3; `PROSE-UI-235` | `ambre_convert::engine::prose::md_write::tests::a_link_longer_than_a_copy_writes_exports_as_its_text` -- a target one byte past the cap exports as text, a target at the cap as a link | none | verified |
+| `PROSE-IO-148` | `FRAME` | A Word and an OpenDocument export MUST NOT write a link whose target `PROSE-UI-186` holds back from the host, or one longer than the HTML half of a copy writes: the run exports as its text alone. | this spec section 3; `PROSE-IO-067`; `PROSE-IO-069` | `ambre_prose_form::word_write::tests::a_link_the_host_would_not_open_leaves_as_its_text` -- a `javascript:`, a `file:` and an overlong target leave as text, a `mailto:` target and one at the cap as links | none | verified |
 
 ### 1.8 Import an HTML file
 
@@ -211,7 +212,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 120 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 121 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 
@@ -799,7 +800,7 @@ draws a structure the model holds, a link or a note call, stays off the run too.
 | inline code | a character style the writer injects |
 | colour, size, family | `w:color`, `w:sz` in half-points, `w:rFonts` |
 | background | the nearest of the eight highlights, or an exact shading |
-| a link | a hyperlink run and an external relationship |
+| a link | a hyperlink run and an external relationship; a target the host would not open, or one longer than a copy writes, leaves as its text alone (`PROSE-IO-148`) |
 | a suggested insertion or deletion | `w:ins` or `w:del`, carrying the author and the date |
 | a comment | a range start and end, plus an entry in the comment part |
 | a dynamic field | a field run: page, page count, date or title |
@@ -876,6 +877,9 @@ LibreOffice writes in both formats.
 Import:  bytes -> Office module: ambre_odt::read, then word_read -> ProseIr + report -> Prose
 Export:  Prose -> ProseIr -> Office module: word_write, then ambre_odt::write -> bytes + report
 ```
+
+The export writes the model `word_write` builds, so a link it keeps is one the Word export keeps
+(`PROSE-IO-148`).
 
 | OpenDocument | The Word model |
 |---|---|

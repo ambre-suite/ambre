@@ -43,7 +43,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | open |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
-| `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
+| `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | fixed, `SRV-446` |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
@@ -51,7 +51,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
-| `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | open |
+| `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | fixed, `PROSE-IO-148` |
 | `W715` | low | server | Two creation routes tell whether a document identifier exists | open |
 
 ## The findings

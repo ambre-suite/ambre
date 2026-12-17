@@ -526,3 +526,50 @@ fn the_named_styles_of_a_file_cross_the_form() {
     assert_eq!(back.styles, ir.styles);
     assert_eq!(back.blocks, ir.blocks);
 }
+
+/// `PROSE-IO-148`: a target the host would not open, and one longer than a
+/// copy writes, leave as their text alone. A `mailto:` link and a target at
+/// the cap stay links. Word and OpenDocument both write this model.
+#[test]
+fn a_link_the_host_would_not_open_leaves_as_its_text() {
+    let link = |url: &str, text: &str| IrRun {
+        link: Some(LinkUrl::new(url.to_owned())),
+        ..IrRun::plain(text)
+    };
+    let base = "https://example.org/";
+    let max = crate::link::HREF_MAX.saturating_len().to_usize();
+    let edge = format!("{base}{}", "a".repeat(max - base.len()));
+    let long = format!("{edge}a");
+    let ir = ProseIr {
+        blocks: vec![para(vec![
+            link("javascript:alert(1)", "run"),
+            link(" file:///etc/passwd", "file"),
+            link(&long, "long"),
+            link("mailto:a@example.org", "mail"),
+            link(&edge, "edge"),
+        ])],
+        ..ProseIr::default()
+    };
+    let (document, _) = write(&ir, &Zone::utc());
+    let Some(ambre_docx::model::Block::Paragraph(paragraph)) = document.body.first() else {
+        panic!("a paragraph");
+    };
+    let targets: Vec<&str> = paragraph
+        .inlines
+        .iter()
+        .filter_map(|inline| match inline {
+            Inline::Link(Link {
+                target: LinkTarget::External(url),
+                ..
+            }) => Some(url.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(targets, vec!["mailto:a@example.org", edge.as_str()]);
+    let texts = paragraph
+        .inlines
+        .iter()
+        .filter(|inline| matches!(inline, Inline::Run(_)))
+        .count();
+    assert_eq!(texts, 3, "the three refused links stay as their text");
+}
