@@ -2311,6 +2311,7 @@ ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | Sy
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks_for() | ret | bool	generic	predicate: does a signed head ask for the log again, by what its entry guards
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
