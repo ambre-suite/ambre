@@ -5402,3 +5402,44 @@ async fn the_member_list_names_whom_a_direct_message_waits_for(pool: sqlx::PgPoo
     assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
     assert_eq!(consent_of(bob).await, Some(db::Consent::Accepted));
 }
+
+/// `SRV-446`: requests Bob never asked for fill none of his
+/// channels. With one channel left and fifty requests waiting, a stranger's
+/// direct message still asks him, and his own next channel still lands.
+/// Once his channels are full, an accept is refused and he stays asked.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn requests_fill_none_of_the_channels_of_an_account(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    fill_channels(
+        &state,
+        bob,
+        db::CHANNELS_PER_ACCOUNT.get() - 1,
+        db::Consent::Accepted,
+    )
+    .await;
+    fill_channels(&state, bob, 50, db::Consent::Pending).await;
+
+    let asked = direct_request(alice, &[bob]);
+    let asked_channel = asked.channel_id;
+    let answer = open_direct(&state, alice, asked).await.expect("a request");
+    assert_eq!(answer.created, Creation::Created);
+    let own = open_direct(&state, bob, direct_request(bob, &[carol]))
+        .await
+        .expect("his own last channel");
+    assert_eq!(own.created, Creation::Created);
+    assert_eq!(
+        accept(&state, bob, asked_channel).await,
+        StatusCode::CONFLICT
+    );
+    assert!(
+        requests_of(&state, bob)
+            .await
+            .iter()
+            .any(|request| request.channel_id == asked_channel),
+        "the request still waits"
+    );
+}
