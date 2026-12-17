@@ -480,8 +480,12 @@ fn now_serial() -> Instant<SheetDateTime> {
 }
 
 /// Parse a plain cell's raw text into a literal [`CellValue`]. Text that
-/// spells no finite number stays text (`TRAME-245`).
+/// spells no finite number stays text (`TRAME-245`). A text after its quote
+/// prefix is that text, even one that spells a number (`TRAME-IO-110`).
 fn literal_value(raw: &CellText<StoredForm>) -> CellValue {
+    if raw.literal() != raw.as_str() {
+        return CellValue::Text(raw.literal().to_owned());
+    }
     match super::types::finite_number(raw.as_str()) {
         Some(n) => CellValue::Number(n),
         None => CellValue::Text(raw.as_str().to_owned()),

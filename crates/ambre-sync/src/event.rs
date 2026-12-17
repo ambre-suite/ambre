@@ -475,8 +475,8 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
         user_id: Id<User>,
         display_name: ambre_core::Validated<ambre_core::DisplayName>,
-        /// The pin of the inviter's signing key, for the invite link
-        /// (`SYNC-208`).
+        /// The pin of the inviter, over its signing key and the digest of its
+        /// member keys, for the invite link (`SYNC-208`, `SYNC-359`).
         inviter: FixedBytes<ambre_core::InviterPin>,
         /// The pin of the signing key the entry names for the invitee. This
         /// client signed it, so it roots the later Murmure opens (`SYNC-237`).

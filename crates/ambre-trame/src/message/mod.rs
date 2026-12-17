@@ -61,4 +61,4 @@ pub use style::{
     CellBorder, CellFormat, CellStyle, Decimals, DecimalsStep, FilterKind, FilterOp, Grouping,
     HAlign, Slant, Strikethrough, StylePatch, Underline, VAlign, Weight, Wrapping,
 };
-pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm};
+pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};

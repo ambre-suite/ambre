@@ -39,12 +39,21 @@ class TheDriver(unittest.TestCase):
         decided = planned(BELT_CHROME=CHROME, CHROMEDRIVER=CHROMEDRIVER)
         self.assertEqual(decided.env[wasm_driver.JSON_VAR], str(FILE))
         self.assertIsNotNone(decided.capabilities)
-        self.assertEqual(json.loads(decided.capabilities or ""), {"goog:chromeOptions": {"binary": CHROME}})
+        self.assertEqual(
+            json.loads(decided.capabilities or ""),
+            {"goog:chromeOptions": {"args": list(wasm_driver.GPU_ARGS), "binary": CHROME}},
+        )
 
-    def test_neither_keeps_the_ci_behaviour(self) -> None:
+    def test_a_runner_chrome_takes_the_gpu_arguments(self) -> None:
         decided = planned()
-        self.assertEqual(decided.env, {"PATH": "/usr/bin", "CHROMEDRIVER": "chromedriver"})
-        self.assertIsNone(decided.capabilities)
+        self.assertEqual(
+            decided.env,
+            {"PATH": "/usr/bin", "CHROMEDRIVER": "chromedriver", wasm_driver.JSON_VAR: str(FILE)},
+        )
+        self.assertEqual(
+            json.loads(decided.capabilities or ""),
+            {"goog:chromeOptions": {"args": ["enable-unsafe-webgpu", "enable-unsafe-swiftshader"]}},
+        )
 
     def test_the_cloud_environment_drives_its_own_chrome(self) -> None:
         decided = planned(
@@ -64,7 +73,8 @@ class TheDriver(unittest.TestCase):
 
     def test_an_empty_belt_chrome_names_no_chrome(self) -> None:
         decided = planned(BELT_CHROME="", CHROMEDRIVER="")
-        self.assertNotIn(wasm_driver.JSON_VAR, decided.env)
+        options = json.loads(decided.capabilities or "")["goog:chromeOptions"]
+        self.assertNotIn("binary", options)
         self.assertEqual(decided.env["CHROMEDRIVER"], "chromedriver")
 
 

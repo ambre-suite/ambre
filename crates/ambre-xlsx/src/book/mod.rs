@@ -16,5 +16,6 @@ mod model;
 #[cfg(feature = "codec")]
 pub use map::{book_of, workbook_of};
 pub use model::{
-    Book, BookCell, BookContent, BookSheet, StyleBytes, TrameCellStyle, TrameFormat, TrameStyle,
+    Book, BookCell, BookContent, BookSheet, QUOTE_PREFIX, StyleBytes, TrameCellStyle, TrameFormat,
+    TrameStyle,
 };

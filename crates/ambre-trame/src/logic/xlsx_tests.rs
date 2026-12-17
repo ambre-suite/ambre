@@ -841,20 +841,6 @@ fn document(state: &TrameState) -> Vec<String> {
     out
 }
 
-/// The text of a cell line of [`document`] that holds a kept formula the
-/// export wrote as text, as it reaches past the workbook (`TRAME-IO-106`).
-fn reached_out(line: &str) -> Option<String> {
-    let (_, content) = line.split_once(" Literal(\"=")?;
-    let excel = content.rsplit_once("\")")?.0;
-    super::xlsx_export::reaches_out(excel).then(|| format!("={excel}"))
-}
-
-/// Whether two cell lines of [`document`] name one cell: its sheet and its
-/// reference.
-fn same_cell(a: &str, b: &str) -> bool {
-    a.splitn(3, ' ').take(2).eq(b.splitn(3, ' ').take(2))
-}
-
 /// The entries of a report, sorted: two readers meet the constructs of one
 /// workbook in their own order.
 fn entries(report: &TrameReport) -> Vec<String> {
@@ -1118,13 +1104,10 @@ fn losses(report: &TrameReport) -> Vec<String> {
 /// exported in its own format and imported again, lands as the same
 /// document. The comparison reads data: each value, each formula text, the
 /// bytes of each style, the merges, the row heights and the hidden sheets.
-///
 /// A kept formula that reaches past the workbook leaves as its text, and
-/// Trame reads a text that opens with `=` as a formula. So such a cell is set apart: it comes back as a formula of the
-/// same text, and every other cell lands as it was.
+/// comes back as that text (`TRAME-IO-110`).
 #[test]
 fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
-    let mut set_apart = 0;
     for (format, name) in SHEET_FIXTURES {
         let (mut first, _) = import_in(&format, sheet_fixture(name));
         let (_, out) = export_as(&mut first, format.clone());
@@ -1132,38 +1115,24 @@ fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
         let (second, _) = import_in(&format, file);
         let before = document(&first);
         assert!(before.len() > 1, "{name}: the fixture lands a cell");
-        let (left_as_text, before): (Vec<String>, Vec<String>) = before
-            .into_iter()
-            .partition(|line| reached_out(line).is_some());
-        let (came_back, after): (Vec<String>, Vec<String>) = document(&second)
-            .into_iter()
-            .partition(|line| left_as_text.iter().any(|left| same_cell(left, line)));
-        set_apart += left_as_text.len();
-        for left in &left_as_text {
-            let text = reached_out(left).unwrap_or_default();
-            assert!(
-                came_back.iter().any(|line| same_cell(left, line)
-                    && line.contains(&format!("trame: Some({} chars)", text.chars().count()))),
-                "{name}: {left} comes back as a formula of its text"
-            );
-        }
         assert_eq!(
-            after,
+            document(&second),
             before,
             "{name}: the export named {:?}",
             losses(&exported)
         );
     }
-    // The external reference of `calamine/errors.xlsx` is the one such cell.
-    assert_eq!(set_apart, 1, "the cells set apart");
 }
 
 /// `TRAME-IO-081`: the export of a document that came from a fixture names
-/// no loss but a circular reference, which neither format spells. Each
-/// other construct the document held, the file holds.
+/// two losses alone. Neither format spells a circular reference. A kept
+/// formula that reaches past the workbook leaves as its text (`TRAME-IO-109`).
+/// Each other construct the document held, the file holds.
 #[test]
 fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
     let circular = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ErrorValue));
+    let reaching = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ForeignFormula));
+    let mut reached = Vec::new();
     for (format, name) in SHEET_FIXTURES {
         let (mut first, _) = import_in(&format, sheet_fixture(name));
         let (_, out) = export_as(&mut first, format.clone());
@@ -1171,9 +1140,18 @@ fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
         let unowed: Vec<_> = losses(&exported)
             .into_iter()
             .filter(|loss| !loss.starts_with(&format!("{circular} Approximated")))
+            .filter(|loss| {
+                let owed = loss.starts_with(&format!("{reaching} Approximated"));
+                if owed {
+                    reached.push(format!("{name}: {loss}"));
+                }
+                !owed
+            })
             .collect();
         assert_eq!(unowed, Vec::<String>::new(), "{name}");
     }
+    // The external reference of `calamine/errors.xlsx` is the one such cell.
+    assert_eq!(reached.len(), 1, "{reached:?}");
 }
 
 /// The names of the sheets an export of `state` writes, in order.
@@ -1353,4 +1331,61 @@ fn a_verbatim_formula_that_reaches_out_leaves_as_text() {
         .collect();
     named.sort();
     assert_eq!(named, [(Outcome::Carried, 1), (Outcome::Approximated, 1)]);
+}
+
+/// `TRAME-IO-110`: a text cell that opens with `=` stays a text through an
+/// xlsx and an OpenDocument import: it shows its text and never runs. So do a
+/// text that spells a number and one that opens with an apostrophe. Each one
+/// leaves an export as the text it came in as.
+#[test]
+fn a_text_that_opens_with_an_equals_sign_stays_text_through_an_import() {
+    let texts = [
+        "=1+1",
+        "=HYPERLINK(\"https://x.example/\")",
+        "0123",
+        "'quoted",
+    ];
+    let cells: Vec<(String, xl::Content)> = texts
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (format!("A{}", i + 1), text(t)))
+        .collect();
+    let source = workbook(vec![sheet(
+        "Data",
+        cells
+            .iter()
+            .map(|(at, c)| (at.as_str(), c.clone()))
+            .collect(),
+    )]);
+    for ods in [false, true] {
+        let mut state = TrameState::new();
+        if ods {
+            import_ods(
+                &mut state,
+                ambre_xlsx::write_ods(&source).expect("an ods").bytes,
+            );
+        } else {
+            import(&mut state, file(&source));
+        }
+        for (row, shown) in texts.iter().enumerate() {
+            let at = CellPos::new(Pos::new(row as u32), Pos::new(0));
+            assert_eq!(state.cell_text(at), *shown, "ods {ods}: {shown} shows");
+            set(&mut state, row as u32, 1, &format!("=ISTEXT(A{})", row + 1));
+            assert_eq!(
+                state.cell_text(CellPos::new(Pos::new(row as u32), Pos::new(1))),
+                "true",
+                "ods {ods}: {shown} reads as a text"
+            );
+        }
+        let (back, _) = export(&mut state);
+        for (row, shown) in texts.iter().enumerate() {
+            assert!(
+                matches!(
+                    content_at(&back, "Data", &format!("A{}", row + 1)),
+                    xl::Content::Value(xl::Value::Text(t)) if t == shown
+                ),
+                "ods {ods}: {shown} leaves as its text"
+            );
+        }
+    }
 }

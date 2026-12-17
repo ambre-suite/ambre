@@ -548,12 +548,31 @@ impl Log {
     /// names (`SYNC-205`). The relay cannot forge that signature, and the
     /// entry names the digest before it back to the first. So the anchor
     /// the walk started from is the one the pinned inviter's log starts from.
+    ///
+    /// The pin covers the signing key and the digest of the member keys a
+    /// valid entry bound to it (`SYNC-359`). A pin of version 1 covered the
+    /// signing key alone under another tag, and matches no author.
     pub(crate) fn signed_under(&self, pin: &FixedBytes<ambre_core::InviterPin>) -> bool {
         self.anchored
             && self
                 .authors
                 .iter()
-                .any(|key| ambre_crypto::inviter_pin(key) == *pin)
+                .filter_map(|key| self.pin_of(key))
+                .any(|held| held == *pin)
+    }
+
+    /// Whether a valid entry of an anchored log was signed by `key`, this
+    /// client's own (`SYNC-210`). Its own key needs no pin.
+    pub(crate) fn signed_by(&self, key: &FixedBytes<PublicKey>) -> bool {
+        self.anchored && self.authors.contains(key)
+    }
+
+    /// The pin of `key` with the digest of the member keys the log holds
+    /// beside it, `None` for a key no member holds now.
+    fn pin_of(&self, key: &FixedBytes<PublicKey>) -> Option<FixedBytes<ambre_core::InviterPin>> {
+        let member = self.bound.get(key)?;
+        let held = self.held.get(member).filter(|held| held.key == *key)?;
+        Some(ambre_crypto::inviter_pin(key, &held.keys))
     }
 
     /// Whether the log lets `key` stand for `member` in the directory that
@@ -574,7 +593,7 @@ impl Log {
         self.held
             .values()
             .filter(|held| held.present)
-            .map(|held| ambre_crypto::inviter_pin(&held.key))
+            .map(|held| ambre_crypto::inviter_pin(&held.key, &held.keys))
             .collect()
     }
 

@@ -12,14 +12,15 @@ This wrapper runs one command in an environment the decision below sets:
 
 * `GECKODRIVER` is removed: the wasm tier is Chrome-bound.
 * `CHROMEDRIVER` keeps its value, or names `chromedriver` on the `PATH`.
-* When `BELT_CHROME` names a Chrome, the wrapper writes a capabilities file
-  that names that binary under `target/`, and points
-  `WASM_BINDGEN_TEST_WEBDRIVER_JSON` at it.
+* The wrapper writes a capabilities file under `target/`, and points
+  `WASM_BINDGEN_TEST_WEBDRIVER_JSON` at it. Its Chrome arguments, `GPU_ARGS`,
+  give headless Chrome a WebGPU adapter in software where the machine has no
+  GPU: a CI runner, a cloud session. A test that draws a frame needs one, and
+  a runner image without a GPU path failed it. The runner appends its own
+  arguments, such as `headless`, after these.
+* When `BELT_CHROME` names a Chrome, the file also names that binary.
 * A `WASM_BINDGEN_TEST_WEBDRIVER_JSON` set by hand wins: the wrapper writes no
   file and keeps the value, since the caller asked for those capabilities.
-
-A CI runner sets neither `GECKODRIVER` nor `BELT_CHROME`, so its command runs
-with `CHROMEDRIVER` alone, as before.
 
 Run: `python3 scripts/wasm_driver.py <command> [args...]`, as `just test-wasm`
 does.
@@ -36,6 +37,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAPABILITIES = ROOT / "target" / "wasm-webdriver.json"
 JSON_VAR = "WASM_BINDGEN_TEST_WEBDRIVER_JSON"
+# WebGPU on a machine with no GPU: Chrome offers its software adapter only
+# under these. The second keeps the software path of WebGL too.
+GPU_ARGS = ("enable-unsafe-webgpu", "enable-unsafe-swiftshader")
 
 
 @dataclass(frozen=True)
@@ -50,11 +54,14 @@ def plan(environ: dict[str, str], capabilities_path: Path) -> Plan:
     """Decide the driver environment from `environ`. Pure: it writes nothing."""
     env = {key: value for key, value in environ.items() if key != "GECKODRIVER"}
     env["CHROMEDRIVER"] = environ.get("CHROMEDRIVER") or "chromedriver"
-    chrome = environ.get("BELT_CHROME")
-    if not chrome or environ.get(JSON_VAR):
+    if environ.get(JSON_VAR):
         return Plan(env, None)
+    options: dict[str, object] = {"args": list(GPU_ARGS)}
+    chrome = environ.get("BELT_CHROME")
+    if chrome:
+        options["binary"] = chrome
     env[JSON_VAR] = str(capabilities_path)
-    return Plan(env, json.dumps({"goog:chromeOptions": {"binary": chrome}}))
+    return Plan(env, json.dumps({"goog:chromeOptions": options}))
 
 
 def main(argv: list[str]) -> int:

@@ -787,7 +787,7 @@ fn a_csv_file_past_the_bound_is_refused_and_one_at_it_imports() {
     assert_eq!(read_cell(&mut state, 0, 1), "b");
 }
 
-/// `INTEROP-028`: an Excel or an OpenDocument workbook past the bound of a
+/// `INTEROP-029`: an Excel or an OpenDocument workbook past the bound of a
 /// file fails as too large and owes the module nothing. One at the bound
 /// leaves for the module.
 #[test]
