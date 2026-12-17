@@ -1000,7 +1000,7 @@ fn an_edit_and_a_remote_delta_land_mid_deck_export() {
 
 /// A deck of one frame holding a 600 x 400 picture, its stored file, and
 /// the Sync link the export's downloads leave on.
-#[cfg(feature = "toile-pdf")]
+#[cfg(all(feature = "toile-pdf", not(target_arch = "wasm32")))]
 fn deck_with_picture() -> (
     Board,
     ambre_core::Payload<ambre_core::MediaBytes>,
@@ -1048,7 +1048,7 @@ fn deck_with_picture() -> (
 }
 
 /// The downloads the Sync worker was asked for, by request id.
-#[cfg(feature = "toile-pdf")]
+#[cfg(all(feature = "toile-pdf", not(target_arch = "wasm32")))]
 fn downloads(sync: &Receiver<SyncCommand>) -> Vec<Seq<ambre_bus::Request>> {
     sync.try_iter()
         .filter_map(|cmd| match cmd {

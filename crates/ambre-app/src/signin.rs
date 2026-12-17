@@ -177,6 +177,10 @@ pub(crate) fn take_boot_return() -> BootReturn {
 /// reset could promise.
 pub(crate) fn leave_session(reload: impl FnOnce()) {
     crate::dev_login::forget_user();
+    // The device store keeps no choice that names the account or a contact
+    // past the session (`RESID-043`, audit `W416`).
+    crate::host::forget_choices();
+    crate::platform::forget_volumes();
     let _ = take_pending_state();
     crate::before_home::forget_pick();
     reload();

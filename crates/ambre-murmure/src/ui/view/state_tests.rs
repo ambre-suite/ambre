@@ -5535,7 +5535,6 @@ fn keep_drafts(
             DraftWrite::DeleteRange { lower, upper } => {
                 store.retain(|key, _| !(&lower..=&upper).contains(&key));
             }
-            DraftWrite::DeleteAll => store.clear(),
         }
     }));
     let kept = rows.borrow().clone().into_iter().collect();

@@ -79,6 +79,8 @@ mod spaces;
 mod state;
 /// What the local store holds, and which copies leave it (`RESID-002`).
 pub mod store_ledger;
+/// The rows of a user's local store, whose keys name no identifier.
+pub mod store_rows;
 /// The helpers the host tests of the crate share.
 #[cfg(test)]
 mod test_support;

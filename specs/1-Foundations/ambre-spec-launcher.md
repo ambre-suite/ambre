@@ -192,7 +192,7 @@ The session ends where it was opened: on this screen. So does a change of the ac
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CHROME-107` | `POST` | A sign-out control MUST end the session on the live threads and show the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-026`; `ambre-spec-sync.md`, `SYNC-066`, `SYNC-177` | `ambre_app::keys_gate::view::tests::each_face_offers_a_sign_out` -- wasm tier, the control sends one sign-out however often it is clicked, and the page stays put until the worker confirms; `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the confirmation boots `/`, where no user is left to sign in | none | verified |
-| `CHROME-108` | `FRAME` | A sign-out MUST leave nothing of the session it ended on screen: no list, no open document, no draft. | this spec section 3; `MURMURE-216` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the page is replaced by a fresh boot, which holds no state of the one it replaced, and that boot signs no one in; `ambre_murmure::ui::drafts::tests::a_sign_out_deletes_every_draft` | none | verified |
+| `CHROME-108` | `FRAME` | A sign-out MUST leave nothing of the session it ended on screen: no list, no open document, no draft. | this spec section 3; `MURMURE-216` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the page is replaced by a fresh boot, which holds no state of the one it replaced, and that boot signs no one in; `ambre_murmure::ui::drafts::tests::a_sign_out_keeps_every_draft_in_the_store` | none | verified |
 | `CHROME-627` | `POST` | A sign-out in one tab MUST end the session of each other tab of the origin that holds one. | this spec section 3; `CHROME-108`; `SRV-324` | `ambre_app::tab_signal::tests::a_sign_out_in_one_tab_reaches_each_other_tab` -- a second channel stands for the other tab: the sign-out reaches the listener once, and another word leaves it in its session | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 | `CHROME-595` | `POST` | A form that offers a passphrase MUST send the passphrase the person types over the offer. | this spec section 2, the screens before the home; `CHROME-594` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the setup sends the passphrase typed over the offer; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form | none | verified |
@@ -390,9 +390,9 @@ reload.
 
 **Signing out.** The control sits in the avatar menu, under the name of the user, and sends one
 sign-out to the live threads. The Logic thread drops every document. The Sync worker clears its
-keys, then asks the relay to revoke the refresh token (`SYNC-177`). Its confirmation deletes the drafts
-(`MURMURE-216`). Once that write has landed, the page forgets who it signed in and boots `/` afresh
-(`CHROME-108`).
+keys, then asks the relay to revoke the refresh token (`SYNC-177`). The drafts stay sealed in the
+database of the user, for that user's next sign-in (`MURMURE-216`). Once the last draft write has
+landed, the page forgets who it signed in and boots `/` afresh (`CHROME-108`).
 
 **Why it reloads.** A sign-out in place would have to empty each list, panel and sidebar an
 application fills, and the next application would forget one. The fresh boot empties all of them,
