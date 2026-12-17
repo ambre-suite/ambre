@@ -138,6 +138,18 @@ impl ProseState {
         self.signers.admit(peer, user, nonce);
     }
 
+    /// The lists that read their authors through the signers, drawn again
+    /// once the Sync worker vouched for more of them (`AUTHOR-043`).
+    #[must_use]
+    pub fn authored_lists(&self) -> Vec<ProseEvent> {
+        vec![
+            ProseEvent::CommentsUpdated {
+                threads: self.comments(),
+            },
+            self.suggestions_event(),
+        ]
+    }
+
     /// The resolution of each PeerID of the document to its user
     /// (`AUTHOR-039`).
     pub(crate) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {

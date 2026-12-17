@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6282 rows: 5851 shipped, of which 18 loose. 431 unbuilt.**
+**6283 rows: 5852 shipped, of which 18 loose. 431 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2409 | 621 | 1049 | 1025 | 729 | 5833 |
+| `verified` | 2410 | 621 | 1049 | 1025 | 729 | 5834 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 146 | 61 | 34 | 22 | 168 | 431 |
@@ -64,7 +64,7 @@
 | `ambre-spec-message-bus.md` | 48 | 47 | 47 |  | 1 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 27 | 26 | 26 |  | 1 |
-| `ambre-spec-op-authorship.md` | 42 | 42 | 42 |  |  |
+| `ambre-spec-op-authorship.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-organizations.md` | 16 | 14 | 14 |  | 2 |
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
@@ -264,7 +264,7 @@
 | `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864 |
 | `ambre-spec-newtypes.md` | NEWTYPE-001 |
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334,394,414 |
-| `ambre-spec-op-authorship.md` | AUTHOR-001..042 |
+| `ambre-spec-op-authorship.md` | AUTHOR-001..043 |
 | `ambre-spec-organizations.md` | SRV-060..067,071,076..077,229,231,233,305,419 |
 | `ambre-spec-pdf-export.md` | PDF-001..021 |
 | `ambre-spec-presence.md` | PRESENCE-001..018 |

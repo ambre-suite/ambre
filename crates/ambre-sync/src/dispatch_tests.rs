@@ -56,3 +56,61 @@ fn a_check_vouches_for_a_thread_only_under_a_receipt_that_counts() {
         "{answered:?}"
     );
 }
+
+/// `AUTHOR-043`: a check vouches for a registry entry only when one key the
+/// directory binds to the user it names signed it. An entry Mallory signs
+/// naming Alice, one naming a stranger, and any entry of a document that is
+/// not open answer nothing (audit `W700`).
+#[test]
+fn a_check_vouches_for_a_registry_entry_only_under_its_users_key() {
+    use ambre_core::id::User;
+    let (sink, rx) = crate::LogicSink::channel();
+    let mut state = SyncState::new(
+        sink,
+        crate::http::Url::<crate::RelayHost>::new(String::new()),
+    );
+    let document_id = Id::<Document>::mint();
+    let mut doc_state = crate::SyncDocumentState::new(
+        document_id,
+        ambre_crypto::DocumentKey::generate(),
+        ambre_core::DocType::Prose,
+        crate::Existence::OnRelay,
+    );
+    let alice_key = ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_signing_key();
+    let mallory_key = ambre_crypto::MasterSeed::from_array([0x4d; 32]).derive_signing_key();
+    let (alice, mallory) = (Id::<User>::mint(), Id::<User>::mint());
+    let public = |key: &ed25519_dalek::SigningKey| {
+        FixedBytes::<ambre_core::PublicKey>::from_array(key.verifying_key().to_bytes())
+    };
+    doc_state.set_signing_keys([(public(&alice_key), alice), (public(&mallory_key), mallory)]);
+    state.documents.insert(document_id, doc_state);
+    let identity = |key, user, fill| {
+        ambre_crypto::peer::session_identity(
+            key,
+            user,
+            document_id,
+            FixedBytes::from_array([fill; 16]),
+        )
+    };
+    let honest = identity(&alice_key, alice, 1);
+    let forged = identity(&mallory_key, alice, 2);
+    let stranger = identity(&mallory_key, Id::<User>::mint(), 3);
+    state.handle_command(SyncCommand::CheckPeers {
+        document_id: Id::<Document>::mint(),
+        entries: vec![honest.clone()],
+    });
+    assert!(
+        rx.try_iter().next().is_none(),
+        "a closed document answers nothing"
+    );
+    state.handle_command(SyncCommand::CheckPeers {
+        document_id,
+        entries: vec![forged, honest.clone(), stranger],
+    });
+    let answered: Vec<LogicEvent> = rx.try_iter().collect();
+    assert!(
+        matches!(answered.as_slice(), [LogicEvent::PeersVouched { document_id: d, entries }]
+            if *d == document_id && *entries == vec![honest.clone()]),
+        "{answered:?}"
+    );
+}

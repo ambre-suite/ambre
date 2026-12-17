@@ -37,7 +37,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 
 | Id | Severity | Area | Finding | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | open |
+| `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | fixed, `AUTHOR-043` |
 | `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | open |
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | open |
@@ -72,8 +72,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   with no check of its signature. `ambre-crdt/src/authored_tests.rs` asserts that reading.
 - **Impact:** any writer posts comments, replies, suggestions and reactions that every member sees
   as another member's after a reload. The verdict also differs between two clients.
-- **Fix:** the third step resolves nobody until the Sync worker vouches for the entry with
-  `entry_resolves`, under the signing key the walked log binds to the user it names.
+- **Fix:** a registry entry alone resolves nobody. Once a document is ready, Logic sends the
+  entries no signer answers for, and the Sync worker returns those that `entry_resolves` accepts
+  under a key the walked directory binds to the user named. Logic admits them as signers and draws
+  its comments, suggestions and reactions again (`AUTHOR-043`). A document opened offline shows the
+  items of a folded PeerID under no name until it reaches the relay.
 
 ### W701 -- high -- Any member freezes every peer's edits with an entry they never post
 
