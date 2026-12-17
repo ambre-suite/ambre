@@ -2249,5 +2249,33 @@ async fn the_export_row_of_the_palette_opens_the_export_submenu() {
         ambre_chrome::MenuRequest::None,
         "the rows took the request"
     );
+    // The request opened this menu alone: no other menu of the page is open.
+    let open = page
+        .query_selector_all(".ambre-header-menu-list")
+        .expect("a selector");
+    assert_eq!(open.length(), 1, "the request opened one menu alone");
+    // Close it, so no later test meets an open menu.
+    let backdrop: web_sys::HtmlElement = container
+        .query_selector(".ambre-header-menu-backdrop")
+        .expect("a selector")
+        .expect("the backdrop of the open menu")
+        .dyn_into()
+        .expect("an element");
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    backdrop
+        .dispatch_event(
+            &web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init)
+                .expect("a pointer event"),
+        )
+        .expect("dispatched");
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-header-menu-list")
+            .expect("a selector")
+            .is_none(),
+        "the menu closed"
+    );
     container.remove();
 }
