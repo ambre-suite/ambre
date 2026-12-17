@@ -355,9 +355,8 @@ fn link_runs_on_ctrl_k_then_k() {
     );
 }
 
-/// `PROSE-UI-397`: the text mode reads Write text, on the bar, the phone
-/// Insert sheet and the palette alike, since each reads the title of the
-/// one command.
+/// `PROSE-UI-397`: the text mode reads Write text. The bar, the phone Insert
+/// sheet and the palette each read the title of this one command.
 #[test]
 fn the_text_mode_reads_write_text() {
     let mode = ambre_commands::find(COMMANDS, INSERT_TEXT).expect("the text mode");

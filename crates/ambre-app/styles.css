@@ -5137,12 +5137,6 @@ body {
         font-size: var(--font-small);
     }
 
-    /* The sheet of the document heads its title alone: its line under the
-       title says nothing the properties button did not (`CHROME-631`). */
-    .ambre-ctx-panel[data-sheet="document"] .ambre-ctx-subtitle {
-        display: none;
-    }
-
     /* The close button of a held sheet takes the place of the collapse
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
@@ -5789,6 +5783,19 @@ body {
     line-height: 1.5;
     z-index: 30;
     white-space: nowrap;
+}
+
+/* The phone sheet of the document heads its title alone: its line under
+   the title says nothing the properties button did not (`CHROME-631`). A
+   wider window reads no sheet, so it keeps the line. */
+.ambre-ctx-panel[data-sheet="document"] .ambre-ctx-subtitle {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-ctx-panel[data-sheet="document"] .ambre-ctx-subtitle {
+        display: block;
+    }
 }
 
 /* The zoom chip and its menu (CHROME-270, CHROME-271): the readout and a

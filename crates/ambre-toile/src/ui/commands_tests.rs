@@ -39,8 +39,7 @@ fn zoom_to_selection_answers_shift_2() {
 
 /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
 /// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset
-/// to one: its row shows the chord, and the view decodes it
-/// (`TOILE-UI-462`).
+/// to one: its row shows the chord, and the view decodes it.
 #[test]
 fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
     let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
@@ -267,9 +266,8 @@ fn declared_chords_are_distinct() {
     }
 }
 
-/// `TOILE-UI-462`: the palette rows of Zoom in, Zoom out and Zoom to 100%
-/// show the chords that step the board, and each chord asks the step its
-/// row names.
+/// `TOILE-UI-462`: the zoom rows of the palette show the chords that step
+/// the board. Each chord asks the step its row names.
 #[test]
 fn the_zoom_rows_show_the_chords_that_zoom_the_board() {
     use ambre_core::ZoomStep;

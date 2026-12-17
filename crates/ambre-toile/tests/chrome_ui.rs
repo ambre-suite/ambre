@@ -818,9 +818,9 @@ async fn a_step_of_the_zoom_menu_is_35_px_tall() {
     sheet.remove();
 }
 
-/// `CHROME-628`: the zoom menu takes the room of the canvas over its chip:
-/// the height of the window less the header, the status bar and the
-/// clearance of the mockup, so a desktop frame shows the ladder whole.
+/// `CHROME-628`: the zoom menu takes the room of the canvas over its chip.
+/// That room is the window less the header, the status bar and the
+/// clearance of the mockup. A desktop frame then shows the ladder whole.
 #[wasm_bindgen_test]
 async fn the_zoom_menu_takes_the_room_over_its_chip() {
     let owner = Owner::new();
