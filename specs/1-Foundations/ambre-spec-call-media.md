@@ -130,6 +130,7 @@ this document alone.
 | `CALL-135` | `FAIL` | Given a chunk of a sender whose epoch is older than a key of that sender held for the switch delay of `ambre-spec-budgets.md section 1`, the receiver MUST drop it, whether a chunk of the newer epoch opened or not. | this spec section 3, the chunk steps; `CALL-125`, `CALL-027`; audit `N36` | `ambre_crypto::call::tests::an_older_epoch_closes_at_the_switch_delay_with_no_fresh_chunk` -- no chunk of the fresh epoch reaches the receiver, and three chunks a removed participant seals under the older key open before the deadline alone: the same step, a step up and a camera chunk; `::a_second_fresh_key_keeps_the_deadline_of_the_first`; `::an_older_key_after_a_fresh_one_still_closes_at_the_deadline`; `ambre_call::tests::the_worker_closes_an_older_epoch_at_the_switch_delay` -- through the handoffs of the call worker; `::a_fresh_key_after_a_spent_deadline_waits_a_whole_delay` -- the first chunk of a fresh epoch spends its deadline; `::a_step_of_the_current_epoch_keeps_the_deadline_a_late_key_set` | none | verified |
 | `CALL-157` | `FAIL` | Given a chunk under a key that its sender drew before a removal the receiver heeded, the receiver MUST drop it once the switch delay of `ambre-spec-budgets.md section 1` passed after the removal, whether a fresh key of that sender arrived or not. | this spec section 3, the chunk steps and the leave steps; `CALL-135`, `CALL-028` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the correspondence on `AcceptedLate` and the witness that reaches it; `ambre_sync::call::tests::a_removal_closes_the_older_key_of_a_sender_whose_fresh_wrap_is_withheld` -- the relay withholds the fresh wrap: the removal alone closes the older key, a replayed wrap of it is refused, and the late fresh wrap opens; `ambre_crypto::call::tests::a_removal_closes_the_older_epochs_with_no_fresh_key` -- the same step, a step up and a camera chunk; `::a_second_removal_keeps_the_time_of_the_first_close`; `::a_fresh_key_deadline_keeps_a_later_removal_pending` -- the deadline of a fresh key spends no close of a newer epoch; `::the_departures_keep_the_newest_indexes`; `::a_wrap_carries_departures_that_fill_every_slot`; `ambre_call::tests::the_worker_closes_an_older_epoch_at_a_removal_with_no_fresh_key` -- through the handoffs of the call worker; `ambre_sync::call::tests::a_fresh_key_opened_first_clears_no_older_wrap_of_its_sender` -- the fresh key opened first clears no older wrap: a replay of it past the delay is refused | none | verified |
 | `CALL-163` | `FAIL` | Given a wrap that opens to a count of departures past the slots of its layout, the receiver MUST refuse it. | this spec section 3, the chunk steps; `CALL-157` | `ambre_crypto::call::tests::a_wrap_with_a_count_of_departures_past_the_slots_is_refused` -- a count one past the slots and a count of 255 are refused, and a count of every slot opens | none | verified |
+| `CALL-171` | `FAIL` | Given a received picture past the side of the device or past the video texture budget of `ambre-spec-budgets.md section 6`, the render runtime MUST draw none of it; it MUST make the texture of a tile only as the tile grows within that budget. | this spec section 3, video on the canvas; `CALL-015`; `ambre-spec-budgets.md section 6`, received video textures | `ambre_canvas::video::tests::a_picture_past_the_device_or_the_budget_takes_no_texture` -- a screen at 1080p and a camera at 720p fit, a side past the device and an area past the budget take none; `ambre_canvas::video::tests::a_tile_texture_grows_within_the_budget_and_serves_smaller_pictures` -- the frames of a sender that changes its size grow the texture once, and a smaller picture covers its top-left part | none | verified |
 | `CALL-100` | `FRAME` | Turning the camera on or off during a call MUST NOT renegotiate the session or replace the transform of the video sender. | this spec section 3, a camera during a call; `CALL-011` | `ambre_belt::murmure::tests::a_member_draws_the_video_of_another_on_its_canvas` -- browser tier, under Chrome and under Firefox: Ada's video sender takes her camera, then gives it up, under its first transform, and her page sets no local description | none | verified |
 
 ### 1.4 Leave a call
@@ -280,7 +281,7 @@ A participant sends a screen or a window into the call, and stops it.
 * **Boundary.** every chunk leaves sealed under a sender key that neither the relay nor the SFU
   holds (`CALL-001`, `CALL-018`). What each of them learns of a call is bounded by `ZK-021` and
   `ZK-022`.
-* **Verification.** 170 `verified`. The relay admits under the cap, and the SFU
+* **Verification.** 171 `verified`. The relay admits under the cap, and the SFU
   mints the TURN credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography, forwards RTP
   and reaches a browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050` to
   `CALL-052`). Each receiver holds fixed slots, and a seed gives one path (`CALL-045` to
@@ -694,6 +695,13 @@ one (`CALL-015`):
 5. The paint then draws each texture as a textured quad.
 6. The quad keeps the aspect of the picture. The view names how it fills its box: a face covers it
    and shows its centre part, and a screen shows whole inside it.
+
+A peer sets the size of what it sends (audit `W716`). A picture past the side the device allows,
+or past the video texture budget, draws nothing (`CALL-171`). The texture of a tile only grows,
+within the budget, and a smaller picture fills its top-left part. A sender that changes its size
+each frame then makes no texture each frame. The texture, its bind group and the copy are each made
+inside an error scope. A refused call costs one picture, and never reaches the default handler of
+wgpu, which panics the page under WebGL2.
 
 The copy runs inside the GPU device, so no picture crosses WebAssembly memory. The texture stays on
 the UI thread (`CANVAS-001`). A video is screen state, so no primitive of the drawing surface

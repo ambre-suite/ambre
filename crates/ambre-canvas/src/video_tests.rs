@@ -73,3 +73,48 @@ fn a_picture_keeps_its_aspect_inside_its_tile() {
         None
     );
 }
+
+/// `CALL-171`, audit `W716`: a picture takes a texture only within the side
+/// of the device and the pixel budget. A screen at 1 920 by 1 080 fits, as
+/// does a camera at 1 280 by 720. A picture of no size, a side past the
+/// device and an area past the budget take none.
+#[test]
+fn a_picture_past_the_device_or_the_budget_takes_no_texture() {
+    let device = 8_192;
+    assert!(fits(size(1_920, 1_080), device));
+    assert!(fits(size(1_080, 1_920), device));
+    assert!(fits(size(1_280, 720), device));
+    assert!(!fits(size(0, 720), device));
+    assert!(
+        !fits(size(16_384, 2), device),
+        "past the side of the device"
+    );
+    assert!(!fits(size(2_000, 2_000), device), "past the budget");
+    assert!(!fits(size(1_920, 1_080), 1_024), "past a smaller device");
+}
+
+/// `CALL-171`: the texture of a tile grows to hold each picture within the
+/// budget and never shrinks. A sender that changes its size each frame then
+/// makes no texture each frame. A picture smaller than the texture covers
+/// its top-left part.
+#[test]
+fn a_tile_texture_grows_within_the_budget_and_serves_smaller_pictures() {
+    assert_eq!(texture_for(None, size(640, 360)), size(640, 360));
+    let grown = texture_for(Some(size(640, 360)), size(1_280, 200));
+    assert_eq!(grown, size(1_280, 360));
+    let mut held = grown;
+    for frame in [size(320, 180), size(1_000, 300), size(641, 361), size(2, 2)] {
+        let next = texture_for(Some(held), frame);
+        assert!(next.width.get() >= held.width.get() && next.height.get() >= held.height.get());
+        held = next;
+    }
+    assert_eq!(held, size(1_280, 361), "one growth for the frames past it");
+    // Past the budget the texture fits the picture alone.
+    assert_eq!(
+        texture_for(Some(size(1_920, 100)), size(100, 1_920)),
+        size(100, 1_920)
+    );
+    let part = within(UvBox::WHOLE, size(320, 180), size(1_280, 360));
+    assert_eq!(part.min, UvBox::WHOLE.min);
+    assert_eq!((part.max.x.get(), part.max.y.get()), (0.25, 0.5));
+}

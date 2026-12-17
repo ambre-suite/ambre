@@ -36,7 +36,7 @@ speaks moves.
 
 | Id | Severity | Area | Finding | Lane | Status |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | open |
+| `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | fixed under `CALL-171` |
 | `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | open |
 | `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | open |
 | `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | open |
