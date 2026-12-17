@@ -2055,6 +2055,7 @@ ambre-protocol | src/master_rotation.rs | crate::master_rotation | ROTATION_DOMA
 ambre-protocol | src/membership.rs | crate::membership | ENTRY_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-protocol | src/membership.rs | crate::membership | ENTRY_SIGNATURE_LEN | const | usize	generic	domain-separation tag or length constant
 ambre-protocol | src/membership.rs | crate::membership | MembershipEntry::well_formed() | ret | bool	generic	predicate
+ambre-protocol | src/membership.rs | crate::membership | MembershipEntry::seals() | ret | bool	generic	predicate
 ambre-protocol | src/membership.rs | crate::membership | place_after(length) | param | usize	generic	the entry count of a log, a std length, read as the place of its next entry
 ambre-protocol | src/membership.rs | crate::membership | LogHead::is_empty() | ret | bool	generic	named predicate of the log head: is the log empty
 ambre-protocol | src/membership.rs | crate::membership | LogHead::is_behind() | ret | bool	generic	predicate: does the other head name a log this head has not reached

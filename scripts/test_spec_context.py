@@ -37,8 +37,10 @@ def compiled(rid: str) -> list[str]:
     return spec_context.closure(rid, records, graph)
 
 
-def a_story(rows: int) -> tuple[str, list[str]]:
+def a_story(rows: int, one_document: bool = False) -> tuple[str, list[str]]:
     """One story of the roadmap landing at least `rows` rows, and those rows.
+    With `one_document`, the rows all sit in one document, so they can share
+    a table.
 
     A story name written into this file is a name a build ticks, and a ticked
     story is a test that fails for the one reason a test must never fail. So the
@@ -48,6 +50,9 @@ def a_story(rows: int) -> tuple[str, list[str]]:
     records, graph = spec_context.load()
     for line in sorted({found[2] for found in spec_context.schedule().values()}):
         ids = spec_context.landing(line, records, graph)
+        documents = {records[rid]["document"] for rid in ids}
+        if one_document and len(documents) != 1:
+            continue
         if len(ids) >= rows:
             name = next(found[3] for found in spec_context.schedule().values()
                         if found[2] == line)
@@ -243,10 +248,12 @@ class Stories(unittest.TestCase):
     def test_a_block_quoted_once_is_not_quoted_again(self):
         """Rows of one story share a table. Quoting it per closure is the full
         read the compiler exists to replace, once per row."""
-        self.assertIn("printed under `", self.text)
-        alone = spec_context.closure(self.ids[0], self.records, self.graph)
-        self.assertLess(spec_context.words(self.out),
-                        spec_context.words(alone) * len(self.ids))
+        name, ids = a_story(2, one_document=True)
+        out = spec_context.for_story(name, self.records, self.graph)
+        self.assertIn("printed under `", "\n".join(out))
+        alone = spec_context.closure(ids[0], self.records, self.graph)
+        self.assertLess(spec_context.words(out),
+                        spec_context.words(alone) * len(ids))
 
     def test_a_dropped_block_names_the_id_that_carries_it(self):
         """What is absent has an address in the same output, or the reader

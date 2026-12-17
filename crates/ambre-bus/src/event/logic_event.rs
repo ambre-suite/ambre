@@ -189,7 +189,7 @@ pub enum LogicEvent {
     },
 
     /// This client's role on an open document changed after its open: a
-    /// walk of the membership log gave it another one (`SYNC-376`, audit
+    /// walk of the membership log gave it another one (`SYNC-377`, audit
     /// `W432`). Logic gates its commands on it from now on.
     DocumentRole {
         document_id: Id<Document>,

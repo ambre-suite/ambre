@@ -518,10 +518,8 @@ pub(crate) struct MemberChannelEntry {
     pub name_enc: Option<ambre_core::Encoded<ambre_core::SealedName>>,
     /// Base64 of `nonce || ciphertext`.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    /// Hex, `null` for a self-wrapped row.
-    pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
-    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    /// The signing key of whoever wrapped `doc_key_enc`, which the wrap
+    /// binds (`SRV-420`, `SYNC-345`). `null` for a self-wrapped row.
     #[serde(default)]
     pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// The display names of a direct message's other members (`SRV-220`).
@@ -662,16 +660,12 @@ pub(crate) struct DocumentEntry {
     pub name_enc: Option<ambre_core::Encoded<ambre_core::SealedName>>,
     #[serde(with = "ambre_core::serde_enums::role")]
     pub role: ambre_core::Role,
-    /// The caller's wrapped copy of the DocumentKey (base64). Unwrapped via ECDH
-    /// to decrypt `name_enc` for the launcher list.
+    /// The caller's wrapped copy of the DocumentKey (base64). Opened with the
+    /// X-Wing key to decrypt `name_enc` for the launcher list.
     #[serde(default)]
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    /// Exchange pubkey (hex) of whoever wrapped `doc_key_enc`. `null` => fall
-    /// back to our own key (self-wrapped owner row).
-    #[serde(default)]
-    pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
-    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    /// The signing key of whoever wrapped `doc_key_enc`, which the wrap
+    /// binds (`SRV-420`, `SYNC-345`). `null` for a self-wrapped owner row.
     #[serde(default)]
     pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// Total member count; `> 1` => shared.
@@ -734,6 +728,10 @@ pub(crate) struct CreateDocumentRequest {
     /// writes it (`SYNC-132`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The seal, the second entry, which commits to the digest of
+    /// `doc_key_enc` (`SYNC-376`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seal: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     /// Whether the document is a Murmure space, which its members list. The
     /// JSON flag `space` is written for a space alone.
     #[serde(

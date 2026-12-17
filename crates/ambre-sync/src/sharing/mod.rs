@@ -50,9 +50,10 @@ mod directory;
 #[cfg(test)]
 use directory::entry_at;
 pub(super) use directory::{
-    Author, GlooHttp, OwnKeys, Recipient, RemovalEntries, ShareHttp, build_invite_request,
-    creation, map_members, own_exchange_key, own_member_keys, own_role, presence_directory_under,
-    rotate_entries_for, served_log, served_log_under, unwrap_own, walk_from_footing, wrap_for,
+    Author, Creation, GlooHttp, OwnKeys, Recipient, RemovalEntries, ShareHttp,
+    build_invite_request, creation, map_members, own_exchange_key, own_member_keys, own_role,
+    presence_directory_under, rotate_entries_for, served_log, served_log_under, unwrap_own,
+    walk_from_footing, wrap_for,
 };
 use directory::{advanced, api_error, entry_after, entry_at_channel_capped, failed};
 #[cfg(test)]

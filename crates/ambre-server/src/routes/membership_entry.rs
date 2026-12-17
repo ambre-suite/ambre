@@ -117,6 +117,26 @@ fn verified_entry(
     Ok(entry)
 }
 
+/// Checks the seal a creation carries beside its first entry: the caller
+/// seals its own copy as owner (`SRV-434`, `SYNC-376`). The digest of the
+/// copy is the clients' to check, as every digest is.
+pub(crate) async fn checked_seal(
+    state: &AppState,
+    auth: &auth::AuthSession,
+    doc_id: Id<Document>,
+    seal: Option<&ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+) -> Result<db::LogEntry, AppError> {
+    let expected = Expected {
+        act: ambre_protocol::MembershipAct::Seal,
+        member: auth.user_id,
+        role: Some(Role::Owner),
+        key: None,
+    };
+    checked_entry(state, auth, doc_id, seal, expected)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("a creation needs its seal".into()))
+}
+
 /// Decodes and checks the signed membership entry a request carries
 /// (`SRV-104`). The entry must record the change the route makes, about
 /// the member it names and under the two keys that member registered

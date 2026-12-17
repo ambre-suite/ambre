@@ -1212,11 +1212,16 @@ pub(super) mod handler_tests {
                     [member.1.to_bytes()[0]; 32],
                 ),
             member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
-            wrap: None,
+            // A seal commits to a copy of the key it names (`SYNC-376`).
+            wrap: (act == ambre_protocol::MembershipAct::Seal)
+                .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
             act,
             role,
-            key: (act == ambre_protocol::MembershipAct::Invite)
-                .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16])),
+            key: matches!(
+                act,
+                ambre_protocol::MembershipAct::Invite | ambre_protocol::MembershipAct::Seal
+            )
+            .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16])),
             previous: (position > 0).then_some(
                 ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array(
                     [position as u8; 32],
@@ -1260,8 +1265,8 @@ pub(super) mod handler_tests {
         json["log"].as_array().unwrap().clone()
     }
 
-    /// The body of a settings claim for `doc`, its first entry signed by
-    /// `key`.
+    /// The body of a settings claim for `doc`, its first two entries signed
+    /// by `key`.
     fn settings_claim(
         doc: Id<Document>,
         user: Id<User>,
@@ -1280,9 +1285,13 @@ pub(super) mod handler_tests {
             ),
             key,
         );
+        let seal = sealed(
+            entry_at(doc, 1, user, (user, key), MembershipAct::Seal, Role::Owner),
+            key,
+        );
         serde_json::json!({
             "document_id": doc.to_string(),
-            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         })
     }
 
@@ -1459,6 +1468,8 @@ pub(super) mod handler_tests {
     /// earlier entries as they were. The relay refuses an entry for a place
     /// another took, one the caller did not sign, and one naming another
     /// change. It refuses a change of a logged document that carries none.
+    /// Holds `SRV-434`: a creation stores its seal after its first entry, and
+    /// one with no seal stores nothing.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn the_register_keeps_each_signed_entry_beside_the_rows(pool: sqlx::PgPool) {
@@ -1477,16 +1488,31 @@ pub(super) mod handler_tests {
             entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner),
             &owner_key,
         );
-        let body = serde_json::json!({
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
+        // A creation with no seal stores nothing (`SRV-434`).
+        let unsealed = serde_json::json!({
             "doc_type": "prose", "document_id": doc_id,
             "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+        });
+        let (status, _) = status_and_code(
+            &app,
+            json_request("POST", "/api/documents", &owner, &unsealed),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let body = serde_json::json!({
+            "doc_type": "prose", "document_id": doc_id,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         });
         let (status, _) =
             status_and_code(&app, json_request("POST", "/api/documents", &owner, &body)).await;
         assert_eq!(status, StatusCode::OK);
 
         let invite = sealed(
-            entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor),
+            entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor),
             &owner_key,
         );
         let body = serde_json::json!({
@@ -1498,7 +1524,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()]
+            [create.as_str(), seal.as_str(), invite.as_str()]
         );
 
         let role = format!("/api/documents/{doc_id}/members/{bob_id}");
@@ -1516,7 +1542,7 @@ pub(super) mod handler_tests {
         // Signed by a key the caller does not hold.
         let (status, code) = status_and_code(
             &app,
-            json_request("PATCH", &role, &owner, &change(2, &bob_key)),
+            json_request("PATCH", &role, &owner, &change(3, &bob_key)),
         )
         .await;
         assert_eq!(
@@ -1526,7 +1552,7 @@ pub(super) mod handler_tests {
         // Signed for a place another entry took.
         let (status, code) = status_and_code(
             &app,
-            json_request("PATCH", &role, &owner, &change(1, &owner_key)),
+            json_request("PATCH", &role, &owner, &change(2, &owner_key)),
         )
         .await;
         assert_eq!((status, code.as_str()), (StatusCode::CONFLICT, "LOG_MOVED"));
@@ -1536,7 +1562,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         // A valid entry with a byte past its end (`SRV-227`): the bytes the
         // relay stores must be the entry's own encoding.
-        let mut padded = base64_decode(change(2, &owner_key)["entry"].as_str().unwrap());
+        let mut padded = base64_decode(change(3, &owner_key)["entry"].as_str().unwrap());
         padded.push(0);
         let body = serde_json::json!({ "role": "viewer", "entry": base64_encode(&padded) });
         let (status, _) = status_and_code(&app, json_request("PATCH", &role, &owner, &body)).await;
@@ -1545,9 +1571,9 @@ pub(super) mod handler_tests {
         let body = serde_json::json!({ "role": "viewer" });
         let (status, _) = status_and_code(&app, json_request("PATCH", &role, &owner, &body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(served_log(&app, &owner, &doc_id).await.len(), 2);
+        assert_eq!(served_log(&app, &owner, &doc_id).await.len(), 3);
 
-        let changed = change(2, &owner_key);
+        let changed = change(3, &owner_key);
         let (status, _) =
             status_and_code(&app, json_request("PATCH", &role, &owner, &changed)).await;
         assert_eq!(status, StatusCode::OK);
@@ -1555,6 +1581,7 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 changed["entry"].as_str().unwrap()
             ]
@@ -1649,10 +1676,14 @@ pub(super) mod handler_tests {
         };
 
         let create = entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner);
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
         let creation = |entry| {
             serde_json::json!({
                 "doc_type": "prose", "document_id": doc_id,
-                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry,
+                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry, "seal": seal,
             })
         };
         let (status, _) = status_and_code(
@@ -1675,7 +1706,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
 
         let share = format!("/api/documents/{doc_id}/share");
-        let invite = entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor);
+        let invite = entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor);
         let invitation = |entry| {
             serde_json::json!({
                 "invitee_email": "bob@xk.test", "role": "editor",
@@ -1709,7 +1740,10 @@ pub(super) mod handler_tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the digest");
-        assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
+        assert_eq!(
+            served_log(&app, &owner, &doc_id).await,
+            [create.as_str(), seal.as_str()]
+        );
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(
             &app,
@@ -1721,7 +1755,7 @@ pub(super) mod handler_tests {
         let member = format!("/api/documents/{doc_id}/members/{bob_id}");
         let change = entry_at(
             doc,
-            2,
+            3,
             owner_id,
             bob,
             MembershipAct::ChangeRole,
@@ -1733,7 +1767,7 @@ pub(super) mod handler_tests {
         let (status, _) =
             status_and_code(&app, json_request("PATCH", &member, &owner, &body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the role change");
-        let revoke = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let revoke = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         let body = serde_json::json!({ "entry": sealed(swapped(revoke), &owner_key) });
         let removal = format!("/api/documents/{doc_id}/share/{bob_id}");
         let (status, _) =
@@ -1741,7 +1775,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "the revoke");
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()],
+            [create.as_str(), seal.as_str(), invite.as_str()],
             "no refused entry joins the log"
         );
 
@@ -1795,10 +1829,14 @@ pub(super) mod handler_tests {
         };
 
         let create = entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner);
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
         let creation = |entry| {
             serde_json::json!({
                 "doc_type": "prose", "document_id": doc_id,
-                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry,
+                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry, "seal": seal,
             })
         };
         for (name, part) in CAP_SLOT {
@@ -1816,7 +1854,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
 
         let share = format!("/api/documents/{doc_id}/share");
-        let invite = entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor);
+        let invite = entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor);
         let invitation = |entry| {
             serde_json::json!({
                 "invitee_email": "bob@cap.test", "role": "editor",
@@ -1830,7 +1868,10 @@ pub(super) mod handler_tests {
                 status_and_code(&app, json_request("POST", &share, &owner, &body)).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "an invite with {name}");
         }
-        assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
+        assert_eq!(
+            served_log(&app, &owner, &doc_id).await,
+            [create.as_str(), seal.as_str()]
+        );
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(
             &app,
@@ -1842,7 +1883,7 @@ pub(super) mod handler_tests {
         let member = format!("/api/documents/{doc_id}/members/{bob_id}");
         let change = entry_at(
             doc,
-            2,
+            3,
             owner_id,
             bob,
             MembershipAct::ChangeRole,
@@ -1857,7 +1898,7 @@ pub(super) mod handler_tests {
         }
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()],
+            [create.as_str(), seal.as_str(), invite.as_str()],
             "no refused entry joins the log"
         );
         let changed = serde_json::json!({ "role": "viewer", "entry": sealed(change, &owner_key) });
@@ -1891,14 +1932,15 @@ pub(super) mod handler_tests {
     }
 
     /// A document `owner` created and shared with `bob` as an editor, so its
-    /// log holds the creation and the invite. Answers the two entries.
+    /// log holds the creation, its seal and the invite. Answers the three
+    /// entries.
     async fn logged_share(
         app: &Router,
         owner: (&str, Id<User>, &ed25519_dalek::SigningKey),
         bob: (Id<User>, &ed25519_dalek::SigningKey),
         bob_email: &str,
         doc: Id<Document>,
-    ) -> [String; 2] {
+    ) -> [String; 3] {
         use ambre_core::Role;
         use ambre_protocol::MembershipAct;
         let (auth, owner_id, owner_key) = owner;
@@ -1913,15 +1955,26 @@ pub(super) mod handler_tests {
             ),
             owner_key,
         );
+        let seal = sealed(
+            entry_at(
+                doc,
+                1,
+                owner_id,
+                (owner_id, owner_key),
+                MembershipAct::Seal,
+                Role::Owner,
+            ),
+            owner_key,
+        );
         let body = serde_json::json!({
             "doc_type": "prose", "document_id": doc.to_string(),
-            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         });
         let (status, _) =
             status_and_code(app, json_request("POST", "/api/documents", auth, &body)).await;
         assert_eq!(status, StatusCode::OK);
         let invite = sealed(
-            entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor),
+            entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor),
             owner_key,
         );
         let body = serde_json::json!({
@@ -1931,7 +1984,7 @@ pub(super) mod handler_tests {
         let share = format!("/api/documents/{doc}/share");
         let (status, _) = status_and_code(app, json_request("POST", &share, auth, &body)).await;
         assert_eq!(status, StatusCode::OK);
-        [create, invite]
+        [create, seal, invite]
     }
 
     /// Holds `SRV-339`. A removal with no rotation appends its entry, then
@@ -1948,7 +2001,7 @@ pub(super) mod handler_tests {
         let doc = Id::<Document>::mint();
         let doc_id = doc.to_string();
         let bob = (bob_id, &bob_key);
-        let [create, invite] = logged_share(
+        let [create, seal, invite] = logged_share(
             &app,
             (&owner, owner_id, &owner_key),
             bob,
@@ -1958,15 +2011,15 @@ pub(super) mod handler_tests {
         .await;
 
         let revoke = sealed(
-            entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor),
+            entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor),
             &owner_key,
         );
         let first = sealed(
-            continuation_at(doc, 3, owner_id, bob, Role::Editor),
+            continuation_at(doc, 4, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let second = sealed(
-            continuation_at(doc, 4, owner_id, bob, Role::Editor),
+            continuation_at(doc, 5, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let body = serde_json::json!({ "entry": revoke, "continued": [first, second] });
@@ -1978,6 +2031,7 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 revoke.as_str(),
                 first.as_str(),
@@ -2001,7 +2055,7 @@ pub(super) mod handler_tests {
         let doc = Id::<Document>::mint();
         let doc_id = doc.to_string();
         let bob = (bob_id, &bob_key);
-        let [create, invite] = logged_share(
+        let [create, seal, invite] = logged_share(
             &app,
             (&owner, owner_id, &owner_key),
             bob,
@@ -2010,13 +2064,13 @@ pub(super) mod handler_tests {
         )
         .await;
 
-        let mut revoke = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let mut revoke = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         revoke.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
             [2; 16],
         ));
         let revoke = sealed(revoke, &owner_key);
         let first = sealed(
-            continuation_at(doc, 3, owner_id, bob, Role::Editor),
+            continuation_at(doc, 4, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let new_key = base64_encode(&[0xEFu8; 73]);
@@ -2035,6 +2089,7 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 revoke.as_str(),
                 first.as_str()
@@ -2072,10 +2127,10 @@ pub(super) mod handler_tests {
         )
         .await;
         let revoke = sealed(
-            entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor),
+            entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor),
             &owner_key,
         );
-        let next = || continuation_at(doc, 3, owner_id, bob, Role::Editor);
+        let next = || continuation_at(doc, 4, owner_id, bob, Role::Editor);
         let keyed = {
             let mut entry = next();
             entry.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
@@ -2097,7 +2152,7 @@ pub(super) mod handler_tests {
             (
                 "a wrong place",
                 sealed(
-                    continuation_at(doc, 4, owner_id, bob, Role::Editor),
+                    continuation_at(doc, 5, owner_id, bob, Role::Editor),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2116,7 +2171,7 @@ pub(super) mod handler_tests {
             (
                 "another role",
                 sealed(
-                    continuation_at(doc, 3, owner_id, bob, Role::Viewer),
+                    continuation_at(doc, 4, owner_id, bob, Role::Viewer),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2124,7 +2179,7 @@ pub(super) mod handler_tests {
             (
                 "another member",
                 sealed(
-                    continuation_at(doc, 3, owner_id, (carol_id, &carol_key), Role::Editor),
+                    continuation_at(doc, 4, owner_id, (carol_id, &carol_key), Role::Editor),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2150,7 +2205,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "no entry");
         assert_eq!(served_log(&app, &owner, &doc_id).await, logged, "no entry");
 
-        let mut rotated = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let mut rotated = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         rotated.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
             [2; 16],
         ));
