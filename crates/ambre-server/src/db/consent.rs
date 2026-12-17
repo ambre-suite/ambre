@@ -140,17 +140,24 @@ pub(super) async fn record_direct_creation(
 ) -> Result<(), AppError> {
     lock_account(tx, creator).await?;
     let user = id_to_uuid(creator);
-    let reached: bool = sqlx::query_scalar(
-        "SELECT COUNT(*) >= $2 FROM direct_message_creations \
-         WHERE user_id = $1 AND created_at > now() - interval '1 day'",
+    // Past the cap, the wait runs until the oldest creation of the day
+    // leaves the window: the record at the cap, counted from the newest.
+    let (reached, wait): (bool, Option<i64>) = sqlx::query_as(
+        "SELECT COUNT(*) >= $2, \
+                CEIL(EXTRACT(EPOCH FROM (MIN(created_at) + interval '1 day' - now())))::BIGINT \
+         FROM (SELECT created_at FROM direct_message_creations \
+               WHERE user_id = $1 AND created_at > now() - interval '1 day' \
+               ORDER BY created_at DESC LIMIT $2) AS recent",
     )
     .bind(user)
     .bind(i64::from(DIRECT_MESSAGES_PER_DAY.get()))
     .fetch_one(&mut **tx)
     .await?;
     if reached {
-        return Err(AppError::Conflict {
+        let seconds = wait.and_then(|w| u64::try_from(w).ok()).unwrap_or(1);
+        return Err(AppError::TooManyRequests {
             detail: "the caller created the most direct messages of a day".into(),
+            retry_after: ambre_core::TimeSpan::<ambre_core::Sec>::new(seconds),
         });
     }
     sqlx::query(

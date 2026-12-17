@@ -2849,8 +2849,9 @@ async fn a_member_lists_the_direct_messages_that_ask_them(pool: sqlx::PgPool) {
 }
 
 /// `SRV-441`: an account creates at most its budget of direct messages in
-/// a rolling day. One past it is refused and writes nothing. A creation
-/// older than a day counts no more, and a reuse counts none.
+/// a rolling day. One past it answers a 429 that names the wait until a
+/// place frees, and writes nothing. A creation older than a day counts no
+/// more, and a reuse counts none.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgPool) {
@@ -2880,10 +2881,22 @@ async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgP
     assert_eq!(reuse.created, Creation::Existing);
     let past = direct_request(alice, &[carol]);
     let past_meta = past.meta_id.document_id();
-    assert!(matches!(
-        open_direct(&state, alice, past).await,
-        Err(AppError::Conflict { .. })
-    ));
+    let Err(refusal) = open_direct(&state, alice, past).await else {
+        panic!("a creation past the day's budget lands");
+    };
+    // The oldest creation of the day left an hour ago, so a place frees in
+    // about 23 hours, which the 429 names.
+    let AppError::TooManyRequests { retry_after, .. } = &refusal else {
+        panic!("expected a 429, got {refusal:?}");
+    };
+    assert!(
+        (82_000..=82_800).contains(&retry_after.get()),
+        "{}",
+        retry_after.get()
+    );
+    let response = axum::response::IntoResponse::into_response(refusal);
+    assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+    assert!(response.headers().contains_key("retry-after"));
     assert!(!exists(&state, past_meta).await);
     assert_eq!(direct_messages(&state).await, 1);
 }

@@ -189,7 +189,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-438` | `POST` | An accept from a pending member of a direct message MUST make them a member of it. | this spec section 3, a direct message request; `SRV-435` | `ambre_server::routes::channels::tests::an_accept_makes_the_pending_member_a_member` -- database tier, the channel is then listed with his own wrap, and a stranger or a second accept is refused | none | verified |
 | `SRV-439` | `POST` | A decline from a pending member of a direct message MUST delete their row, and leave the channel owing no rotation. | this spec section 3, a direct message request; `SRV-435`, `SRV-142` | `ambre_server::routes::channels::tests::a_decline_removes_the_pending_member` -- database tier, the others stay with no rotation owed, a member declines nothing he accepted, and a decline of the last row deletes the channel | none | verified |
 | `SRV-440` | `POST` | The listing of a user's requests MUST answer each direct message that holds a pending row of theirs, with whoever added them and its other members, and no other. | this spec section 3, a direct message request; `SRV-435`, `SRV-411`; `ZK-015` | `ambre_server::routes::channels::tests::a_member_lists_the_direct_messages_that_ask_them` -- database tier, one request names its channel, its `meta`, its creator and the names of the others, and an accepted direct message stays out | none | verified |
-| `SRV-441` | `FAIL` | Given a direct message request past the creations of a rolling day that `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and write nothing. | `ambre-spec-budgets.md section 6`; `SRV-175` | `ambre_server::routes::channels::tests::a_direct_message_past_the_creations_of_a_day_is_refused` -- database tier, the last creation of the day lands, a reuse counts none, a creation older than a day counts no more, and the next creation writes no document | none | verified |
+| `SRV-441` | `FAIL` | Given a direct message request past the creations of a rolling day that `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 429 that names the wait until a place frees, and write nothing. | `ambre-spec-budgets.md section 6`; `SRV-175`; `SRV-182` | `ambre_server::routes::channels::tests::a_direct_message_past_the_creations_of_a_day_is_refused` -- database tier, the refusal is a 429 whose `Retry-After` reads about 23 hours, the last creation of the day lands, a reuse counts none, a creation older than a day counts no more, and the next creation writes no document | none | verified |
 | `SRV-442` | `FAIL` | Given an add of a member who holds a row in as many channels as `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and add no row. | `ambre-spec-budgets.md section 6`; `SRV-105`, `SRV-175`, `SRV-224` | `ambre_server::routes::channels::tests::an_add_past_the_channels_of_an_account_is_refused` -- database tier, a direct message, a self-join and an invite each add nothing past the budget, and one place short a direct message lands | none | verified |
 | `SRV-443` | `FAIL` | Given a direct message that would ask a member who waits on as many requests as `ambre-spec-budgets.md` section 6 allows an account, the relay MUST refuse it with a 409 and write nothing. | `ambre-spec-budgets.md section 6`; `SRV-437` | `ambre_server::routes::channels::tests::a_request_past_the_requests_of_an_account_is_refused` -- database tier, the request past the budget writes no document, and one request short the direct message lands | none | verified |
 | `SRV-444` | `POST` | A direct message request from a pending member of the direct message of the same set MUST answer that one and make them a member of it. | this spec section 3, a direct message request; `SRV-176`, `SRV-438` | `ambre_server::routes::channels::tests::a_pending_member_who_opens_the_same_set_accepts_it` -- database tier, the member asked reaches the existing channel, holds an editor row and lists it | none | verified |
@@ -499,14 +499,17 @@ The member lists what waits for them (`SRV-440`), then accepts or declines each.
 row a member row (`SRV-438`). A decline deletes it, and the channel owes no rotation, since the
 relay served no key (`SRV-439`). A member asked who opens the same set accepts it (`SRV-444`).
 
-Three caps bound what one account sets off, each a 409 that writes nothing.
+Three caps bound what one account sets off, and a refusal of each writes nothing.
 
 An account creates a
-bounded number of direct messages in a rolling day (`SRV-441`). A record of each creation outlives
-the channel, so a delete frees no place. An account holds a row in a bounded number of channels,
-a pending row included (`SRV-442`). An account waits on a bounded number of requests (`SRV-443`).
-The figures are rows of `ambre-spec-budgets.md` section 6. Each count runs under a lock on its
-account, so two adds that race never both pass the last place.
+bounded number of direct messages in a rolling day (`SRV-441`). This cap frees on its own, so its
+refusal is a 429. Its `Retry-After` names the wait until the oldest creation of the day leaves the
+window. A record of each creation outlives the channel, so a delete frees no place.
+
+The two other caps free only when a row goes, so each answers a 409. An account holds a row in a
+bounded number of channels, a pending row included (`SRV-442`). An account waits on a bounded
+number of requests (`SRV-443`). The figures are rows of `ambre-spec-budgets.md` section 6. Each
+count runs under a lock on its account, so two adds that race never both pass the last place.
 
 A change of the member rows of a document is said on the topic of that document (`SRV-177`). An
 invitation says it, as do a change of role, a removal and a self-join that adds a row. The message

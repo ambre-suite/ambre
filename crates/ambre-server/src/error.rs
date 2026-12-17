@@ -41,6 +41,15 @@ pub enum AppError {
     #[error("Conflict: {detail}")]
     Conflict { detail: String },
 
+    /// The caller reached a quota of a rolling window. It frees on its own,
+    /// so the answer is a 429 that names the wait (`SRV-441`).
+    #[error("Too many requests: {detail}")]
+    TooManyRequests {
+        detail: String,
+        /// The wait until the quota frees one place, for `Retry-After`.
+        retry_after: ambre_core::TimeSpan<ambre_core::Sec>,
+    },
+
     #[error("Clock mismatch: expected {expected}, got {got}")]
     ClockMismatch {
         expected: ambre_protocol::messages::Seq<ambre_protocol::messages::DeltaAuthor>,
@@ -121,6 +130,7 @@ impl AppError {
             AppError::SetupRequired => RefusalCode::SetupRequired,
             AppError::NotFound { .. } => RefusalCode::NotFound,
             AppError::Conflict { .. } => RefusalCode::Conflict,
+            AppError::TooManyRequests { .. } => RefusalCode::RateLimited,
             AppError::ClockMismatch { .. } => RefusalCode::ClockMismatch,
             AppError::RotationOwed => RefusalCode::RotationOwed,
             AppError::SegmentLocked => RefusalCode::SegmentLocked,
@@ -210,6 +220,16 @@ impl IntoResponse for AppError {
         }
 
         let message = self.caller_message();
+        // A quota that frees on its own names its wait (`SRV-441`).
+        if let AppError::TooManyRequests { retry_after, .. } = &self {
+            let wait = retry_after.get().max(1).to_string();
+            return (
+                status,
+                [("Retry-After", wait)],
+                ErrorBody::json(code, message),
+            )
+                .into_response();
+        }
 
         (status, ErrorBody::json(code, message)).into_response()
     }
