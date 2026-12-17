@@ -222,7 +222,7 @@ pub async fn list_member_channels(
          JOIN documents doc ON doc.id = d.document_id \
          JOIN document_members m ON m.document_id = d.document_id \
          LEFT JOIN users inv ON inv.id = m.invited_by \
-         WHERE m.user_id = $1 ORDER BY c.id",
+         WHERE m.user_id = $1 AND NOT m.pending ORDER BY c.id",
     )
     .bind(id_to_uuid(*user))
     .fetch_all(pool)
@@ -267,6 +267,7 @@ pub async fn channel_of_document(
 }
 
 /// The role `user_id` holds on a document, or `None` for a stranger to it.
+/// A pending row of a direct message reads as none (`SRV-434`).
 ///
 /// # Errors
 /// A stored role no build wrote is a decode error: the column's check
@@ -277,7 +278,8 @@ pub async fn member_role(
     user_id: &Id<User>,
 ) -> Result<Option<ambre_core::Role>, AppError> {
     let role: Option<String> = sqlx::query_scalar(
-        "SELECT role FROM document_members WHERE document_id = $1 AND user_id = $2",
+        "SELECT role FROM document_members WHERE document_id = $1 AND user_id = $2 \
+         AND NOT pending",
     )
     .bind(id_to_uuid(*document_id))
     .bind(id_to_uuid(*user_id))
@@ -325,6 +327,26 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     };
     if space_id != Some(space) || ambre_core::Visibility::public_if(is_public) != new.visibility {
         return Err(conflict());
+    }
+    // Each member of `meta` gains a channel, under the cap of an account
+    // (`SRV-441`). A second registration gains none.
+    let meta = id_to_uuid(new.meta_id.document_id());
+    let registered: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM channel_documents WHERE document_id = $1)",
+    )
+    .bind(meta)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !registered {
+        let members: Vec<uuid::Uuid> = sqlx::query_scalar(
+            "SELECT user_id FROM document_members WHERE document_id = $1 ORDER BY user_id",
+        )
+        .bind(meta)
+        .fetch_all(&mut *tx)
+        .await?;
+        for member in members {
+            super::consent::ensure_channel_room(&mut tx, uuid_row_to_id(member)).await?;
+        }
     }
     for (document, kind) in [
         (new.meta_id.document_id(), ChannelDocumentKind::Meta),

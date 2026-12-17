@@ -129,6 +129,18 @@ pub fn api_router(
             "/channels/direct",
             axum::routing::post(create_direct_message),
         )
+        .route(
+            "/channels/requests",
+            axum::routing::get(list_direct_requests),
+        )
+        .route(
+            "/channels/{id}/accept",
+            axum::routing::post(accept_direct_request),
+        )
+        .route(
+            "/channels/{id}/decline",
+            axum::routing::post(decline_direct_request),
+        )
         .route("/channels/{id}", axum::routing::delete(delete_channel))
         .route(
             "/channels/{id}/documents",
