@@ -31,9 +31,6 @@ const MAX_DEPTH: usize = 256;
 /// `W707`). A real file declares a few short names, far below it.
 const MAX_EXPANSION: usize = 16 << 20;
 
-/// The most bytes an SVGZ body may inflate to.
-const MAX_INFLATED: usize = 16 << 20;
-
 /// The most nodes the parser builds from the source.
 const MAX_SOURCE_NODES: u32 = 200_000;
 
@@ -51,15 +48,16 @@ const MAX_DECODED_BYTES: usize = 4 * (super::webp::MAX_EDGE.get() as usize).pow(
 ///
 /// Each expansion the file can ask for is bounded before it runs. That is the
 /// text of its entities, the nodes each `<use>` copies, and the bytes of its
-/// pictures (`INTEROP-027`). An SVGZ body inflates under its own bound first.
+/// pictures (`INTEROP-027`). A body usvg would inflate, SVGZ, is refused as
+/// malformed.
 ///
 /// # Errors
 ///
 /// [`ambre_core::FileRefusal::Malformed`] when the file does not parse, and
 /// [`ambre_core::FileRefusal::PastBound`] when it passes a bound.
 pub(super) fn read(data: &Payload<FileBytes>) -> Result<SvgTree, ambre_core::FileRefusal> {
-    let body = inflated(data.as_bytes())?;
-    let src = std::str::from_utf8(&body).map_err(|_| ambre_core::FileRefusal::Malformed)?;
+    let src =
+        std::str::from_utf8(data.as_bytes()).map_err(|_| ambre_core::FileRefusal::Malformed)?;
     if expansion_bound(src) > MAX_EXPANSION {
         return Err(ambre_core::FileRefusal::PastBound);
     }
@@ -84,32 +82,10 @@ pub(super) fn read(data: &Payload<FileBytes>) -> Result<SvgTree, ambre_core::Fil
     };
     let root = walk.push(None, SvgKind::Group(transform(tree.root().abs_transform())));
     walk.group(tree.root(), root, Some(doc.root_element()), 0);
-    if walk.pictures.past {
+    if walk.pictures.past == PictureBudget::Past {
         return Err(ambre_core::FileRefusal::PastBound);
     }
     Ok(SvgTree::new(walk.nodes, walk.depth))
-}
-
-/// The SVG text of `bytes`: an SVGZ body inflated, refused past
-/// [`MAX_INFLATED`], and any other body as it is.
-fn inflated(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, ambre_core::FileRefusal> {
-    use std::io::Read as _;
-    if !bytes.starts_with(&[0x1f, 0x8b]) {
-        return Ok(std::borrow::Cow::Borrowed(bytes));
-    }
-    let mut out = Vec::new();
-    // One byte past the bound tells a body at the bound from one past it.
-    let cap = u64::try_from(MAX_INFLATED)
-        .unwrap_or(u64::MAX)
-        .saturating_add(1);
-    flate2::read::GzDecoder::new(bytes)
-        .take(cap)
-        .read_to_end(&mut out)
-        .map_err(|_| ambre_core::FileRefusal::Malformed)?;
-    if out.len() > MAX_INFLATED {
-        return Err(ambre_core::FileRefusal::PastBound);
-    }
-    Ok(std::borrow::Cow::Owned(out))
 }
 
 /// An upper bound on the text the general entities of `src` expand to.
@@ -312,6 +288,16 @@ fn vertices(node: roxmltree::Node) -> usize {
     runs.max(2)
 }
 
+ambre_core::define_flag! {
+    /// Whether the pictures of one file passed their budget.
+    enum PictureBudget {
+        /// Every picture so far fits.
+        Within,
+        /// A picture passed a bound: the whole file is refused.
+        Past,
+    }
+}
+
 /// What the pictures of one file took so far, and whether they passed it.
 #[derive(Default)]
 struct Budget {
@@ -319,23 +305,29 @@ struct Budget {
     copied: usize,
     /// The bytes of the pixels decoded here.
     decoded: usize,
-    /// Whether a picture passed either bound: the whole file is refused.
-    past: bool,
+    /// Whether a picture passed either bound.
+    past: PictureBudget,
 }
 
 impl Budget {
     /// Charge a copy of `len` bytes, `false` once past the bound.
     fn copy(&mut self, len: usize) -> bool {
         self.copied = self.copied.saturating_add(len);
-        self.past |= self.copied > MAX_PICTURE_BYTES;
-        !self.past
+        self.passes(self.copied > MAX_PICTURE_BYTES)
     }
 
     /// Charge a decode of `len` pixel bytes, `false` once past the bound.
     fn decode(&mut self, len: usize) -> bool {
         self.decoded = self.decoded.saturating_add(len);
-        self.past |= self.decoded > MAX_DECODED_BYTES;
-        !self.past
+        self.passes(self.decoded > MAX_DECODED_BYTES)
+    }
+
+    /// Mark the budget past when `over`, and answer whether it still fits.
+    fn passes(&mut self, over: bool) -> bool {
+        if over {
+            self.past = PictureBudget::Past;
+        }
+        self.past == PictureBudget::Within
     }
 }
 
