@@ -35,6 +35,12 @@ impl<'a> Archive<'a> {
         if bytes.starts_with(&COMPOUND_FILE) {
             return Err(OpcError::CompoundFile);
         }
+        // The reader decodes every central entry the end record declares, so
+        // the count is checked first, off every record it could pick
+        // (`INTEROP-027`).
+        if declared_parts(bytes) > MAX_PARTS {
+            return Err(OpcError::TooManyParts);
+        }
         let archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| OpcError::NotAZip)?;
         if Count::<PackageParts>::of(archive.len()) > MAX_PARTS {
             return Err(OpcError::TooManyParts);
@@ -114,4 +120,68 @@ impl<'a> Archive<'a> {
         self.inflated = self.inflated.plus(read.len());
         Ok(Some(read))
     }
+}
+
+/// The signature of the end of central directory record.
+const END_RECORD: [u8; 4] = [0x50, 0x4B, 0x05, 0x06];
+/// The signature of the ZIP64 end record locator, 20 bytes before the end
+/// record.
+const END64_LOCATOR: [u8; 4] = [0x50, 0x4B, 0x06, 0x07];
+/// The signature of the ZIP64 end of central directory record.
+const END64_RECORD: [u8; 4] = [0x50, 0x4B, 0x06, 0x06];
+/// The fixed bytes of an end record, before its comment.
+const END_RECORD_LEN: usize = 22;
+/// The longest comment an end record may carry.
+const COMMENT_MAX: usize = 0xFFFF;
+
+/// The most parts any end record of `bytes` declares. A reader searches back
+/// from the end for the record. It may settle on any candidate within the
+/// reach of a comment, so each one counts. A record that defers to ZIP64 counts
+/// the ZIP64 record it locates, and one that locates none counts as past any
+/// bound.
+fn declared_parts(bytes: &[u8]) -> Count<PackageParts> {
+    let Some(last) = bytes.len().checked_sub(END_RECORD_LEN) else {
+        return Count::ZERO;
+    };
+    let first = last.saturating_sub(COMMENT_MAX);
+    (first..=last)
+        .rev()
+        .filter(|&at| bytes.get(at..at + 4) == Some(&END_RECORD[..]))
+        .map(|at| Count::<PackageParts>::of(record_parts(bytes, at)))
+        .max()
+        .unwrap_or(Count::ZERO)
+}
+
+/// The parts the end record at `at` declares: its total of entries, or the
+/// total of the ZIP64 record it defers to.
+fn record_parts(bytes: &[u8], at: usize) -> usize {
+    let total = u16_at(bytes, at + 10).unwrap_or(u16::MAX);
+    let on_disk = u16_at(bytes, at + 8).unwrap_or(u16::MAX);
+    if total != u16::MAX && on_disk != u16::MAX {
+        return usize::from(total.max(on_disk));
+    }
+    let zip64 = at
+        .checked_sub(20)
+        .filter(|&locator| bytes.get(locator..locator + 4) == Some(&END64_LOCATOR[..]))
+        .and_then(|locator| u64_at(bytes, locator + 8))
+        .and_then(|offset| usize::try_from(offset).ok())
+        .filter(|&record| bytes.get(record..record.saturating_add(4)) == Some(&END64_RECORD[..]))
+        .and_then(|record| Some(u64_at(bytes, record + 24)?.max(u64_at(bytes, record + 32)?)));
+    zip64.map_or(usize::MAX, |parts| {
+        usize::try_from(parts).unwrap_or(usize::MAX)
+    })
+}
+
+/// The little-endian `u16` at `at`.
+fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(
+        bytes.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
+}
+
+/// The little-endian `u64` at `at`.
+fn u64_at(bytes: &[u8], at: usize) -> Option<u64> {
+    Some(u64::from_le_bytes(
+        bytes.get(at..at.checked_add(8)?)?.try_into().ok()?,
+    ))
 }
