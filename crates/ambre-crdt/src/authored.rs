@@ -138,13 +138,79 @@ pub struct Binder<'a> {
     doc: &'a LoroDoc,
     own: Option<Id<User>>,
     signers: &'a Signers,
+    writers: &'a ContainerWriters,
+}
+
+/// The PeerIDs that wrote inside each container of one document, a
+/// deletion included (audit `W703`).
+///
+/// A deletion leaves no character to name its writer, so the index reads the
+/// operation log. It reads only the part it has not read yet: each read
+/// costs the operations written since the last one. A log that is no longer
+/// a continuation of the one read, as after a document is replaced, is read
+/// again whole.
+#[derive(Debug, Default)]
+pub struct ContainerWriters {
+    index: std::cell::RefCell<TouchIndex>,
+}
+
+#[derive(Debug, Default)]
+struct TouchIndex {
+    /// The operations read so far.
+    read: loro::VersionVector,
+    /// The PeerIDs that wrote inside each container, without repeats.
+    by_container: HashMap<ContainerID, Vec<PeerId>>,
+}
+
+impl ContainerWriters {
+    /// The PeerIDs that wrote inside `id` in `doc`, its own operations only.
+    #[must_use]
+    pub fn writers(&self, doc: &LoroDoc, id: &ContainerID) -> Vec<PeerId> {
+        let mut index = self.index.borrow_mut();
+        let now = doc.oplog_vv();
+        if !matches!(
+            index.read.partial_cmp(&now),
+            Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+        ) {
+            *index = TouchIndex::default();
+        }
+        for (peer, end) in now.iter() {
+            let start = index.read.get(peer).copied().unwrap_or(0);
+            if *end <= start {
+                continue;
+            }
+            // The export reads the log as it stands. A call that commits
+            // first, as `get_changed_containers_in` does, would close the
+            // transaction of the command that reads the binder, and split
+            // its undo step.
+            let changes = doc.export_json_in_id_span(loro::IdSpan::new(*peer, start, *end));
+            for op in changes.iter().flat_map(|change| change.ops.iter()) {
+                let writers = index.by_container.entry(op.container.clone()).or_default();
+                if !writers.iter().any(|w| w.get() == *peer) {
+                    writers.push(PeerId::new(*peer));
+                }
+            }
+        }
+        index.read = now;
+        index.by_container.get(id).cloned().unwrap_or_default()
+    }
 }
 
 impl<'a> Binder<'a> {
     /// The binder of `doc`, where this session writes as `own`.
     #[must_use]
-    pub fn new(doc: &'a LoroDoc, own: Option<Id<User>>, signers: &'a Signers) -> Self {
-        Self { doc, own, signers }
+    pub fn new(
+        doc: &'a LoroDoc,
+        own: Option<Id<User>>,
+        signers: &'a Signers,
+        writers: &'a ContainerWriters,
+    ) -> Self {
+        Self {
+            doc,
+            own,
+            signers,
+            writers,
+        }
     }
 
     /// The user `peer` resolves to, `None` when nothing resolves it
@@ -171,15 +237,45 @@ impl<'a> Binder<'a> {
     ///
     /// The map binds to the user its creating PeerID resolves to. It binds to
     /// nobody when a write to one of `keys`, or inside a container one of
-    /// them holds, resolves to another user. A key absent from the map is
-    /// skipped: its reader finds no value to show.
+    /// them holds, resolves to another user. A deletion inside such a
+    /// container counts as a write (audit `W703`). A key absent from the map
+    /// is skipped: its reader finds no value to show.
     #[must_use]
     pub fn author<K: FieldKey>(&self, map: &Fields<K>, keys: &[K]) -> Option<Id<User>> {
         let user = self.creator(&map.map().id())?;
         let by_user = |peer: PeerId| self.user_of(peer) == Some(user);
         keys.iter()
-            .all(|key| key_written_by(map.map(), key.as_str(), &by_user))
+            .all(|key| {
+                key_written_by(map.map(), key.as_str(), &by_user)
+                    && match map.map().get(key.as_str()) {
+                        Some(ValueOrContainer::Container(container)) => {
+                            self.untouched(&container, &by_user)
+                        }
+                        _ => true,
+                    }
+            })
             .then_some(user)
+    }
+
+    /// Whether every PeerID that wrote inside `container`, or inside a
+    /// container it holds, is one `accept` takes. Each deletion counts.
+    fn untouched(&self, container: &Container, accept: &dyn Fn(PeerId) -> bool) -> bool {
+        let inner = |value: ValueOrContainer| match value {
+            ValueOrContainer::Container(child) => self.untouched(&child, accept),
+            ValueOrContainer::Value(_) => true,
+        };
+        self.writers
+            .writers(self.doc, &container.id())
+            .into_iter()
+            .all(accept)
+            && match container {
+                Container::Map(map) => map.keys().all(|key| map.get(&key).is_none_or(inner)),
+                Container::List(list) => (0..list.len()).all(|at| list.get(at).is_none_or(inner)),
+                Container::MovableList(list) => {
+                    (0..list.len()).all(|at| list.get(at).is_none_or(inner))
+                }
+                _ => true,
+            }
     }
 
     /// The user the last write to `key` of `map` resolves to, `None` for an

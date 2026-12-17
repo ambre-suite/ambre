@@ -135,6 +135,9 @@ pub struct ProseState {
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
     pub(super) signers: ambre_crdt::authored::Signers,
+    /// The PeerIDs that wrote inside each container, deletions included
+    /// (audit `W703`).
+    pub(super) container_writers: ambre_crdt::authored::ContainerWriters,
     /// This session's display name, stamped on every outbound presence sample.
     /// Cosmetic: it decides neither identity nor colour (`PRESENCE-004`).
     pub(super) my_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -360,6 +363,7 @@ impl ProseState {
             peer: ambre_core::PeerId::new(peer),
             my_user_id: None,
             signers: ambre_crdt::authored::Signers::default(),
+            container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
             orphans: std::collections::HashSet::new(),
             edit_mode: crate::message::EditMode::Editing,

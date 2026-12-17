@@ -40,7 +40,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | fixed, `AUTHOR-043` |
 | `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | open |
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
-| `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | open |
+| `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
@@ -117,7 +117,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Impact:** any editor changes the meaning of another member's comment, "Do not sign this" to
   "Do sign this", while it stays under that member's name. Characters can be removed, never
   added.
-- **Fix:** an authored text binds to nobody once another peer wrote any operation inside it.
+- **Fix:** an authored text binds to nobody once another peer wrote any operation inside it. The
+  binder keeps, per container, the PeerIDs of every operation the log holds in it, and reads only
+  the operations written since its last read. Test:
+  `ambre_crdt::authored::tests::a_message_another_user_cut_binds_to_nobody`, added to
+  `AUTHOR-039`.
 
 ### W704 -- medium -- A zstd frame that names a large window passes the ceiling
 
