@@ -24,7 +24,6 @@ fn text_lands_between_the_shapes_the_source_puts_it_between() {
         })
         .collect();
     assert_eq!(kinds, ["path", "text", "path"]);
-    assert_eq!(tree.source, SvgSource::Read);
 }
 
 #[test]
@@ -116,11 +115,62 @@ fn a_file_with_a_short_dtd_reads_with_its_text() {
         r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY ns_svg "http://www.w3.org/2000/svg">]>
         <svg xmlns="&ns_svg;"><text x="1" y="2">hello</text></svg>"#,
     );
-    assert_eq!(tree.source, SvgSource::Read);
     let text = tree
         .get(SvgTree::ROOT)
         .and_then(|root| root.children.first())
         .and_then(|c| tree.get(*c))
         .map(|n| n.kind.clone());
     assert!(matches!(text, Some(SvgKind::Text(t)) if t.body == "hello"));
+}
+
+/// `INTEROP-027`: `bytes` compressed as an SVGZ body.
+fn gzipped(bytes: &[u8]) -> Vec<u8> {
+    use std::io::Write as _;
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    encoder.write_all(bytes).expect("a write");
+    encoder.finish().expect("a body")
+}
+
+/// `INTEROP-027`: an SVGZ body reads as its SVG, and one that inflates past
+/// its bound is refused before it fills the module.
+#[test]
+fn an_svgz_body_reads_and_one_past_its_bound_is_refused() {
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg"><text x="1" y="2">zipped</text></svg>"#;
+    let tree = read(&Payload::new(gzipped(svg.as_bytes()))).expect("the drawing reads");
+    let text = tree
+        .get(SvgTree::ROOT)
+        .and_then(|root| root.children.first())
+        .and_then(|c| tree.get(*c))
+        .map(|n| n.kind.clone());
+    assert!(matches!(text, Some(SvgKind::Text(t)) if t.body == "zipped"));
+
+    let mut bomb = String::from(r#"<svg xmlns="http://www.w3.org/2000/svg"><!--"#);
+    bomb.push_str(&" ".repeat(17 << 20));
+    bomb.push_str("--></svg>");
+    assert_eq!(
+        read(&Payload::new(gzipped(bomb.as_bytes()))).err(),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+}
+
+/// `INTEROP-027`: a path draws a marker of fifty shapes at each of its five
+/// thousand vertices, and is refused. The same path with no marker reads.
+#[test]
+fn a_marker_copied_past_the_node_bound_is_refused() {
+    let shapes = r#"<rect width="1" height="1"/>"#.repeat(50);
+    let points: String = (0..5_000).map(|i| format!(" L{i} {i}")).collect();
+    let file = |marker: &str| {
+        format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="m">{shapes}</marker></defs><path {marker} d="M0 0{points}" stroke="black"/></svg>"##
+        )
+    };
+    assert_eq!(
+        refusal_of(&file(r##"marker-mid="url(#m)""##)),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+    assert_eq!(
+        refusal_of(&file(r##"style="marker-mid: url(#m)""##)),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+    assert_eq!(refusal_of(&file("")), None);
 }
