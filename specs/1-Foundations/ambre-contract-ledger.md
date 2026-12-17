@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6268 rows: 5835 shipped, of which 18 loose. 433 unbuilt.**
+**6268 rows: 5836 shipped, of which 18 loose. 432 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2394 | 621 | 1049 | 1024 | 729 | 5817 |
+| `verified` | 2395 | 621 | 1049 | 1024 | 729 | 5818 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 148 | 61 | 34 | 22 | 168 | 433 |
+| `unimplemented` | 147 | 61 | 34 | 22 | 168 | 432 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -55,7 +55,7 @@
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-interop.md` | 26 | 25 | 23 | 2 | 1 |
 | `ambre-spec-key-rotation.md` | 42 | 42 | 42 |  |  |
-| `ambre-spec-key-verification.md` | 23 | 22 | 22 |  | 1 |
+| `ambre-spec-key-verification.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-launcher.md` | 156 | 155 | 154 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
