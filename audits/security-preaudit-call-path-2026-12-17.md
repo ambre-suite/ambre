@@ -50,8 +50,8 @@ speaks moves.
 | `W727` | low | worker | Both workers take ports and key handoffs from any message, at any time | C | open |
 | `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | open |
 | `W729` | low | worker | The call worker takes a key that arrives after `End` | C | open |
-| `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | open |
-| `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | open |
+| `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | fixed, `CALL-182` |
+| `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | fixed, `CALL-183` |
 | `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | fixed, `CALL-180` |
 | `W733` | low | video | A ring cue dated in the future rings until the user acts | B | open |
 | `W734` | low | video | Tile and screen labels name the display name alone | B | open |
@@ -230,7 +230,10 @@ speaks moves.
 - **Rule:** `CALL-027`, `CALL-157`.
 - **Facts:** the deadlines read `Date::now()`; a clock stepped back by T delays a switch or a
   removal by T, during which a departed member still reads media.
-- **Fix:** a monotonic clock, or the delay clamped to `SWITCH_DELAY`.
+- **Fix:** a monotonic clock, or the delay clamped to `SWITCH_DELAY`. Done by the clamp: the
+  deadlines share the wall clock of the signed joins, so a second clock would split one notion of
+  time across the call. A clock stepped forward still switches early, which costs audio and
+  leaks nothing.
 
 ### W732 -- low -- Keys within one epoch grow with no bound
 

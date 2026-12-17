@@ -352,6 +352,9 @@ impl CallKeys {
         if arrival == Arrival::New && self.joined.since(claim.at) > JOIN_CLOCK_SKEW {
             return Err(Refusal::Stale);
         }
+        // The encapsulation fails on a key the join carries, so it runs before any state
+        // moves. A refused key marks nothing and ratchets nothing (`CALL-182`, audit `W730`).
+        let (encapsulation, sent) = encapsulate(&claim.kem).map_err(|_| Refusal::Signature)?;
         // Only an admitted join marks its key and its index (`CALL-133`).
         self.seen_keys.insert(seen);
         self.seen_senders.insert(claim.sender);
@@ -373,7 +376,6 @@ impl CallKeys {
                 key: self.current.key.clone(),
             });
         }
-        let (encapsulation, sent) = encapsulate(&claim.kem).map_err(|_| Refusal::Signature)?;
         self.peers.insert(
             claim.sender,
             Peer {
@@ -473,6 +475,7 @@ impl CallKeys {
         wrapped: &WrappedSenderKey,
         now: Instant<UnixMs>,
     ) -> Result<Vec<KeyHandoff>, Refusal> {
+        self.clamp_deadlines(now);
         let peer = self.peers.get_mut(&from).ok_or(Refusal::UnknownSender)?;
         let pair = peer.pair.as_ref().ok_or(Refusal::UnknownSender)?;
         let binding = WrapBinding {
@@ -538,6 +541,7 @@ impl CallKeys {
         senders: &[Seq<SenderIndex>],
         now: Instant<UnixMs>,
     ) -> Result<Moves, Refusal> {
+        self.clamp_deadlines(now);
         let mut moves = Moves::default();
         for &sender in senders {
             if self.peers.remove(&sender).is_some() {
@@ -589,6 +593,7 @@ impl CallKeys {
     ///
     /// Each error of [`Self::depart`].
     pub(crate) fn heed(&mut self, log: &Log, now: Instant<UnixMs>) -> Result<Moves, Refusal> {
+        self.clamp_deadlines(now);
         // A key drawn from here on names this log, the fresh key of this removal included.
         let place = log.walked_head().position;
         self.heeded = self.heeded.max(place);
@@ -630,6 +635,22 @@ impl CallKeys {
         Ok(moves)
     }
 
+    /// Pulls every deadline back within one switch delay of `now`.
+    ///
+    /// The deadlines read the wall clock, the one the signed joins carry. A clock stepped back
+    /// by a span would delay each deadline by that span, while a departed member still reads
+    /// media. Clamped, a step back delays a deadline by one switch delay at most
+    /// (`CALL-183`, audit `W731`).
+    fn clamp_deadlines(&mut self, now: Instant<UnixMs>) {
+        let latest = now.plus(SWITCH_DELAY);
+        if let Some(pending) = &mut self.pending {
+            pending.at = pending.at.min(latest);
+        }
+        for mark in &mut self.removals {
+            mark.at = mark.at.min(latest);
+        }
+    }
+
     /// Whether a fresh key waits for its switch.
     pub(crate) fn switch_pending(&self) -> bool {
         self.pending.is_some()
@@ -637,6 +658,7 @@ impl CallKeys {
 
     /// Switches to the fresh key once its delay has passed at `now`.
     pub(crate) fn tick(&mut self, now: Instant<UnixMs>) -> Option<KeyHandoff> {
+        self.clamp_deadlines(now);
         let due = self.pending.as_ref().is_some_and(|p| p.at <= now);
         let pending = self.pending.take_if(|_| due)?;
         self.current = pending.held;
