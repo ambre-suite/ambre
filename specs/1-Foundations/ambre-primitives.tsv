@@ -5594,3 +5594,4 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | cons
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice

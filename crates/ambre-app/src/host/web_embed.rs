@@ -250,6 +250,28 @@ pub(crate) fn embed_account(user: Option<Id<User>>) {
     ACCOUNT.with(|account| *account.borrow_mut() = user);
 }
 
+/// The prefix of every key of an embed choice in the device store.
+const CHOICE_PREFIX: &str = "ambre.embed-site.";
+
+/// Forgets every embed choice the device store holds, at a sign-out. Each
+/// key names an account and a host, which the next person on the profile
+/// would read (`RESID-043`, audit `W416`). The account chooses again at
+/// its next session.
+pub(crate) fn forget_choices() {
+    let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+    else {
+        return;
+    };
+    let count = storage.length().unwrap_or(0);
+    let keys: Vec<String> = (0..count)
+        .filter_map(|index| storage.key(index).ok().flatten())
+        .filter(|key| key.starts_with(CHOICE_PREFIX))
+        .collect();
+    for key in keys {
+        let _ = storage.remove_item(&key);
+    }
+}
+
 /// The key of the choice for `site` in the device store: the account that
 /// made it, then the site (`ZK-048`, audit `W418`). A choice of one
 /// account is never read for another on the same browser. `None` when no
@@ -259,7 +281,7 @@ fn choice_key(site: &Validated<SiteHost>) -> Option<String> {
         account
             .borrow()
             .as_ref()
-            .map(|user| format!("ambre.embed-site.{user}.{}", site.as_str()))
+            .map(|user| format!("{CHOICE_PREFIX}{user}.{}", site.as_str()))
     })
 }
 
@@ -270,7 +292,7 @@ fn choice_key(site: &Validated<SiteHost>) -> Option<String> {
 fn read_choice(site: &Validated<SiteHost>) -> SiteChoice {
     let storage = web_sys::window().and_then(|window| window.local_storage().ok().flatten());
     if let Some(storage) = &storage {
-        let _ = storage.remove_item(&format!("ambre.embed-site.{}", site.as_str()));
+        let _ = storage.remove_item(&format!("{CHOICE_PREFIX}{}", site.as_str()));
     }
     let stored = storage
         .zip(choice_key(site))

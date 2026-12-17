@@ -98,12 +98,13 @@ A browser profile may serve several accounts in turn.
 | `RESID-040` | `FRAME` | A sign-in of a second account MUST NOT read or delete a row of the first account. | this spec section 3; `RESID-019`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W417` | `ambre_app::local_store::tests::a_second_account_that_opens_a_shared_document_leaves_the_firsts_copy` -- browser tier: the second account reads back no copy of a document the first holds, and every row of the first stays as it was; `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- a delete in the second database leaves the first | none | verified |
 | `RESID-041` | `POST` | A sign-in MUST resume the copies its user left on the device at an earlier sign-out. | this spec section 3; `CHROME-529` | `ambre_app::local_store::tests::the_home_counts_only_the_copies_of_the_account_signed_in` -- browser tier: two accounts in turn, and each later page of an account counts that account's copy alone | none | verified |
 | `RESID-042` | `FRAME` | A page whose session names no user MUST NOT open the local store. | this spec section 3; `RESID-037` | structural -- `PersistLink::open` holds no store, and only `PersistLink::signed_in` starts the open of a user's database | none | verified |
+| `RESID-043` | `POST` | A sign-out MUST remove from the device store each key that names an account or a contact. | this spec section 3; `RESID-036` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- an embed choice keyed by an account and a host, and the volumes of a call keyed by member, are gone after the sign-out | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 42 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 43 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---

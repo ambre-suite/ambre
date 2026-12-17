@@ -151,7 +151,8 @@ fn the_provider_address_is_followed_and_its_state_kept() {
 
 /// A confirmed sign-out forgets the user the next boot would sign in,
 /// and replaces the page with a fresh boot of home (`CHROME-107`,
-/// `CHROME-108`).
+/// `CHROME-108`). The device store keeps no key that names someone
+/// (`RESID-043`).
 #[wasm_bindgen_test]
 fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
     #[cfg(feature = "dev-login")]
@@ -162,9 +163,18 @@ fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
         .unwrap()
         .set_item(PENDING_STATE_KEY.as_str(), "st1")
         .unwrap();
+    // A choice of an embed and the volumes of a call each name someone
+    // (`RESID-043`).
+    let local = web_sys::window().unwrap().local_storage().unwrap().unwrap();
+    let choice = "ambre.embed-site.0123456789abcdef0123456789abcdef.example.org";
+    let volumes = ambre_murmure::ui::call_volumes::Volumes::storage_key();
+    local.set_item(choice, "allow").unwrap();
+    local.set_item(volumes.as_str(), "a=0.5").unwrap();
     let mut reloaded = false;
     leave_session(|| reloaded = true);
     assert!(reloaded, "the page boots afresh");
+    assert_eq!(local.get_item(choice).unwrap(), None, "the embed choice goes");
+    assert_eq!(local.get_item(volumes.as_str()).unwrap(), None, "the volumes go");
     #[cfg(feature = "dev-login")]
     assert_eq!(crate::dev_login::stored_user(), None);
     assert!(take_pending_state().is_none());
