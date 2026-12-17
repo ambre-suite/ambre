@@ -150,7 +150,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Impact:** an outsider reads a channel the space believes its own, after the insider leaves.
   A space owner cannot remove them.
 - **Fix:** the registration refuses a `meta` with a row whose user holds no row on the space, and
-  a space that is no space.
+  a space that is no space (`SRV-448`).
 
 ### W706 -- medium -- Unasked channel memberships fill a victim's cap
 
