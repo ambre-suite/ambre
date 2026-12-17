@@ -36,7 +36,8 @@ pub(crate) struct Kept {
 
 /// The plaintext of the record of a session: `user_id` under `profile`, with
 /// its `refresh_token` and its `seed`. The vault seals it. `None` when the
-/// record does not encode, so nothing is kept.
+/// record does not encode, so nothing is kept. It leaves no freed copy of
+/// its secrets behind (`ZK-011`).
 pub(super) fn encode(
     user_id: Id<User>,
     profile: &KeptProfile,
@@ -51,9 +52,23 @@ pub(super) fn encode(
         refresh_token: refresh_token.clone(),
         words: seed.recovery_words(),
     };
-    postcard::to_allocvec(&record)
-        .ok()
-        .map(Confidential::<Plaintext>::new)
+    sealed_plaintext(&record)
+}
+
+/// `record`, encoded once into a buffer of its exact size. A vector that
+/// grows by doubling frees each buffer it outgrows unwiped. Each one holds a
+/// prefix of the recovery words and the refresh token (audit `W710`).
+fn sealed_plaintext(record: &KeptRecord) -> Option<Confidential<Plaintext>> {
+    let size = postcard::serialize_with_flavor::<_, _, usize>(
+        record,
+        postcard::ser_flavors::Size::default(),
+    )
+    .ok()?;
+    let mut bytes = vec![0u8; size];
+    let written = postcard::to_slice(record, &mut bytes).map(|out| out.len());
+    // The buffer is wiped on every path: it drops inside the wrapper.
+    let plaintext = Confidential::<Plaintext>::new(bytes);
+    (written == Ok(size)).then_some(plaintext)
 }
 
 /// The session the opened record `plaintext` holds, or `None` for a record

@@ -47,7 +47,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
-| `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | open |
+| `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |

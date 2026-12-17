@@ -676,3 +676,22 @@ async fn a_sign_out_erases_after_a_renewal_in_flight() {
         })
     ));
 }
+
+/// Holds `ZK-011` at the kept record (audit `W710`). The record is encoded
+/// once into a buffer of its exact size, and it opens back. So no outgrown
+/// buffer is freed with a prefix of the recovery words or the refresh token.
+#[test]
+fn a_kept_record_encodes_once_into_its_exact_size() {
+    let user = Id::<User>::mint();
+    let record = record_of(user, "Ada", "a-refresh-token-long-enough", [7; 32]);
+    let bytes = record.secret().expose();
+    assert_eq!(bytes.capacity(), bytes.len(), "one buffer, never regrown");
+    let kept = decode(&record).expect("the record opens");
+    assert_eq!(kept.user_id, user);
+    assert_eq!(
+        kept.master_seed.derive_signing_key().verifying_key(),
+        MasterSeed::from_array([7; 32])
+            .derive_signing_key()
+            .verifying_key()
+    );
+}
