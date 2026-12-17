@@ -114,7 +114,7 @@ pub(super) struct SyncDocumentState {
     /// The snapshot and the files the storage cap refused, kept to send
     /// again once it has room (`SYNC-341`). The newest snapshot alone.
     pub(super) capped_uploads: Vec<CappedUpload>,
-    pub(super) doc_key: DocumentKey,
+    pub(super) doc_key: crate::vouched::Vouched,
     /// Document kind, used for lazy server creation on the first outbound update.
     pub(super) doc_type: DocType,
     /// Whether the document row exists server-side. Starts local only for a
@@ -351,9 +351,10 @@ pub(crate) struct FallbackStart {
 }
 
 impl SyncDocumentState {
-    pub(super) fn new(
+    /// The state of a document open under a vouched `doc_key` (`SYNC-357`).
+    pub(super) fn opened(
         document_id: Id<Document>,
-        doc_key: DocumentKey,
+        doc_key: crate::vouched::Vouched,
         doc_type: DocType,
         existence: Existence,
     ) -> Self {
@@ -449,12 +450,12 @@ impl SyncDocumentState {
         chain::find_key(&self.doc_key, &self.old_keys, &self.chain, id)
     }
 
-    /// The key each frame of this document is sealed under. Every seal under
-    /// the document key reads it here. It is refused while the log walks
-    /// again, and after a walk found the log rooted outside its space. A
+    /// The vouched key each frame is sealed under (`SYNC-357`): every seal
+    /// reads it here. It is refused while the log walks again, and after a
+    /// walk found the log rooted outside its space. A
     /// writer of the earlier walk may have handed the relay that key
     /// (`SYNC-232`, `SYNC-234`).
-    pub(crate) fn sealing_key(&self) -> Result<&DocumentKey, error::SyncError> {
+    pub(crate) fn sealing_key(&self) -> Result<&crate::vouched::Vouched, error::SyncError> {
         if matches!(self.gate, channels::LogGate::Open) {
             Ok(&self.doc_key)
         } else {
@@ -466,7 +467,7 @@ impl SyncDocumentState {
     pub(super) fn keyring(&self) -> chain::Keyring {
         chain::Keyring {
             document_id: self.document_id,
-            current: self.doc_key.clone(),
+            current: (*self.doc_key).clone(),
             previous: self.old_keys.clone(),
             chain: self.chain.clone(),
         }
@@ -756,13 +757,11 @@ impl SyncDocumentState {
         })
     }
 
-    /// Replaces the active document key with `new_key`, pushing the previous
-    /// active key onto the front of the [`old_keys`] LRU cache. The cache is
-    /// bounded to 10 entries; excess keys are dropped and zeroized on
-    /// `DocumentKey`'s `Drop`.
-    pub(super) fn rotate_key(&mut self, new_key: DocumentKey) {
+    /// Makes `new_key` the active key. The previous one goes first in the
+    /// [`old_keys`] cache of 10 keys, which zeroizes the keys it drops.
+    pub(super) fn rotate_key(&mut self, new_key: crate::vouched::Vouched) {
         let old_key = std::mem::replace(&mut self.doc_key, new_key);
-        self.old_keys.insert(0, old_key);
+        self.old_keys.insert(0, old_key.into_key());
         if self.old_keys.len() > 10 {
             self.old_keys.truncate(10);
         }

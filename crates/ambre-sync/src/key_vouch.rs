@@ -61,6 +61,11 @@ use crate::error::SyncError;
 use crate::http;
 use crate::membership_log::{self, Log, LogHead, LogRule, NamedKey, Root};
 use crate::pipeline;
+use crate::vouched::Vouched;
+
+/// The proof that the checks of an open passed. Only this module builds one,
+/// so only a key these checks accepted becomes [`Vouched`] (`SYNC-357`).
+pub(crate) struct Passed(());
 
 /// Why a key a members answer hands this client cannot become current.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -360,6 +365,23 @@ impl KeyVouch {
         Ok(())
     }
 
+    /// `key`, as [`Vouched`], once every check of an open passes for it
+    /// (`SYNC-357`).
+    ///
+    /// # Errors
+    ///
+    /// The first [`KeyRefusal`] that applies, in the order the variants are
+    /// declared.
+    pub(crate) fn vouch(
+        &self,
+        log_document: Id<Document>,
+        key: DocumentKey,
+        links: &[KeyLink],
+    ) -> Result<Vouched, KeyRefusal> {
+        self.check(log_document, &key, links)?;
+        Ok(Vouched::checked(key, Passed(())))
+    }
+
     /// Whether `key` may become the current key of a document whose log and
     /// links are those of `log_document` (`SYNC-229`).
     ///
@@ -464,7 +486,7 @@ impl KeyVouch {
         }
     }
 
-    /// [`KeyVouch::check`], and the footing of the log of `log_document`
+    /// [`KeyVouch::vouch`], and the footing of the log of `log_document`
     /// once every check passes (audit `P26`). Each path that writes members
     /// or keys stands on that footing. `None` when the log carries no anchor.
     ///
@@ -474,15 +496,16 @@ impl KeyVouch {
     pub(crate) fn accept(
         &self,
         log_document: Id<Document>,
-        key: &DocumentKey,
+        key: DocumentKey,
         links: &[KeyLink],
-    ) -> Result<Option<Footing>, KeyRefusal> {
-        self.check(log_document, key, links)?;
-        Ok(self.anchor.map(|anchor| Footing {
+    ) -> Result<(Vouched, Option<Footing>), KeyRefusal> {
+        let key = self.vouch(log_document, key, links)?;
+        let footing = self.anchor.map(|anchor| Footing {
             document: log_document,
             anchor,
             head: self.walked,
-        }))
+        });
+        Ok((key, footing))
     }
 }
 
@@ -1188,6 +1211,34 @@ mod tests {
         );
     }
 
+    /// Holds `SYNC-357`. A key becomes [`Vouched`] only through the checks
+    /// of an open. The key Alice named and committed to does, and a key the
+    /// relay wrapped for Bob does not. The type is the gate: a document
+    /// installs and seals under a `Vouched` key alone.
+    #[test]
+    fn only_a_key_the_checks_pass_becomes_vouched() {
+        let doc = Shared::new();
+        let log = doc.log();
+        let vouch = |members: &[http::MemberEntry], key: &DocumentKey| {
+            KeyVouch::of(
+                &log,
+                &LogRule::document(),
+                &doc.bob.exchange(),
+                members,
+                &pinned(&doc.alice_pin()),
+                RotationDebt::Settled,
+            )
+            .vouch(doc.document_id, key.clone(), &[])
+            .map(|vouched| vouched.id())
+        };
+        let honest = doc.rows(&doc.k0, &doc.alice.xk);
+        assert_eq!(vouch(&honest, &doc.k0), Ok(doc.k0.id()));
+        let relay_xk = ambre_crypto::MasterSeed::from_array([0x66; 32]).derive_exchange_key();
+        let chosen = fresh_key();
+        let forged = doc.rows(&chosen, &relay_xk);
+        assert_eq!(vouch(&forged, &chosen), Err(KeyRefusal::Unvouched));
+    }
+
     /// Holds `SYNC-348` against a swap. The relay wraps Bob's copy under its
     /// own key, and serves that key on the row of a verified member. No entry
     /// commits to that copy, so the swap is refused, and a withheld row takes
@@ -1239,12 +1290,17 @@ mod tests {
         );
         let anchor = doc.entries.first().and_then(digest).expect("an anchor");
         assert_eq!(
-            vouch.accept(doc.document_id, &doc.k0, &[]),
-            Ok(Some(Footing {
-                document: doc.document_id,
-                anchor,
-                head: log.walked_head(),
-            }))
+            vouch
+                .accept(doc.document_id, doc.k0.clone(), &[])
+                .map(|(key, footing)| (key.id(), footing)),
+            Ok((
+                doc.k0.id(),
+                Some(Footing {
+                    document: doc.document_id,
+                    anchor,
+                    head: log.walked_head(),
+                })
+            ))
         );
     }
 

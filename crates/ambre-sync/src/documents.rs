@@ -839,7 +839,7 @@ mod tests {
         // The open of the document keeps the links it accepted.
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id,
-            doc_key: current.clone(),
+            doc_key: crate::vouched::Vouched::assumed(current.clone()),
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(document_id),
             covered_seq: Seq::<Relay>::ZERO,

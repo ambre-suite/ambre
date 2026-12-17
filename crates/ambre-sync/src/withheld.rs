@@ -764,7 +764,7 @@ mod tests {
             .documents
             .get_mut(&doc)
             .expect("open")
-            .rotate_key(current.clone());
+            .rotate_key(crate::vouched::Vouched::assumed(current.clone()));
         state.signing_key = Some(alice.key.clone());
         let behind = walk(&entries[..3]).heads().last();
         let bob_writes = |key: &crate::DocumentKey, head: LogHead, entry: usize| {
@@ -802,7 +802,7 @@ mod tests {
             .documents
             .get_mut(&doc)
             .expect("open")
-            .rotate_key(current.clone());
+            .rotate_key(crate::vouched::Vouched::assumed(current.clone()));
         state.receive_update(
             Seq::nth(1),
             alice_writes(&alice, doc, snapshot, &current, &entries),

@@ -106,12 +106,12 @@ impl SyncState {
     pub(crate) fn install_key(
         &mut self,
         document_id: Id<Document>,
-        new_key: DocumentKey,
+        new_key: crate::vouched::Vouched,
         links: impl IntoIterator<Item = ambre_protocol::KeyLink>,
         departed: Option<Seq<ambre_protocol::LogPlaces>>,
     ) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
-            self.rekey_light(document_id, new_key);
+            self.rekey_light(document_id, new_key.into_key());
             return;
         };
         if new_key.id() != doc_state.doc_key.id() && doc_state.key_named(new_key.id()).is_some() {
@@ -185,7 +185,8 @@ impl SyncState {
         let previous = self
             .documents
             .get(&document_id)
-            .and_then(|doc_state| doc_state.sealing_key().ok().cloned());
+            .and_then(|doc_state| doc_state.sealing_key().ok())
+            .map(|key| key.clone().into_key());
         // The payment walks from the log the open accepted (audits `P26`,
         // `P27`).
         let (Some(tx), Some(_), Some(signing_key), Some(previous), Some(footing)) = (
@@ -327,7 +328,7 @@ impl SyncState {
         };
         // A presence sample is not worth a hold: one sealed while the log
         // walks again is dropped (`SYNC-232`).
-        let Ok(doc_key) = doc_state.sealing_key().cloned() else {
+        let Ok(doc_key) = doc_state.sealing_key().map(|key| key.clone().into_key()) else {
             return;
         };
         // An edit waits while a rotation is owed or a head is under check.

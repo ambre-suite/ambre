@@ -133,6 +133,8 @@ mod space_rotation;
 mod state;
 /// The inbound and outbound updates of a document, its opens and its quarantine.
 mod updates;
+/// The one way a key becomes the key of a document (`SYNC-357`).
+mod vouched;
 /// The session socket: its opening, its callbacks, its reconnects and its replays.
 mod websocket;
 /// A log entry the relay withholds from this client.
