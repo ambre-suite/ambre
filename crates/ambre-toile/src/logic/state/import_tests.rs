@@ -1241,3 +1241,37 @@ fn an_import_of_many_groups_seeds_each_box_once() {
         Count::<Elements>::of(2 * pairs + pairs + 1)
     );
 }
+
+/// `INTEROP-028`: a file past the bound, in any format, loads no module and
+/// owes the converter nothing. It fails as too large and leaves the board as
+/// it was.
+#[test]
+fn a_file_past_the_file_bound_is_refused_before_any_work() {
+    let bound = usize::try_from(ambre_convert::FILE_MAX_SIZE.get()).expect("the bound fits");
+    let data = ambre_core::Payload::<ambre_client_core::FileBytes>::new(vec![0; bound + 1]);
+    let mut st = ToileState::new();
+    for format in [
+        ToileImportFormat::Svg,
+        ToileImportFormat::Image(ambre_core::MediaType::from("image/webp")),
+        ToileImportFormat::Board,
+        ToileImportFormat::Pptx,
+        ToileImportFormat::Odp,
+    ] {
+        let cmd = import_cmd(format, data.clone(), Point::ZERO);
+        assert_eq!(ToileState::conversion_family(&cmd), None);
+        let out = st.handle_conversion(cmd);
+        assert!(out.update.is_none(), "{:?}", out.display);
+        assert!(
+            matches!(
+                out.display.as_slice(),
+                [ToileEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                    error: InteropError::TooLarge(size),
+                    ..
+                }))] if *size > ambre_convert::FILE_MAX_SIZE
+            ),
+            "{:?}",
+            out.display
+        );
+        assert!(st.take_file_requests().is_empty());
+    }
+}

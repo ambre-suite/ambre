@@ -430,7 +430,13 @@ impl Writer<'_> {
             }
             if !run.text.is_empty() {
                 let word = self.run(run);
-                out.push(match &run.link {
+                // A peer writes a target straight into the document. One the
+                // host would not open leaves as its text alone, and so does
+                // one longer than a copy writes (`PROSE-IO-148`).
+                let link = run.link.as_ref().filter(|url| {
+                    crate::link::openable(url) && crate::link::within_href_max(url.size())
+                });
+                out.push(match link {
                     Some(url) => Inline::Link(Link {
                         target: LinkTarget::External(url.clone()),
                         runs: vec![word],

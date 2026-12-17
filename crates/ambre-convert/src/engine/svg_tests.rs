@@ -50,3 +50,77 @@ fn a_text_reads_its_baseline_its_size_and_its_trimmed_body() {
 fn bytes_that_are_no_svg_are_refused() {
     assert!(read(&Payload::new(b"not svg".to_vec())).is_err());
 }
+
+/// Read `svg` and answer the refusal, if any.
+fn refusal_of(svg: &str) -> Option<ambre_core::FileRefusal> {
+    read(&Payload::new(svg.as_bytes().to_vec())).err()
+}
+
+/// `INTEROP-027`: a file whose entities would expand to some 20 MB of text
+/// is refused before the parser expands them.
+#[test]
+fn an_entity_bomb_is_refused_before_it_expands() {
+    let value = "x".repeat(4_096);
+    let body = "&e;".repeat(5_000);
+    let svg = format!(
+        r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY e "{value}">]>
+        <svg xmlns="http://www.w3.org/2000/svg"><text x="0" y="0">{body}</text></svg>"#
+    );
+    assert_eq!(refusal_of(&svg), Some(ambre_core::FileRefusal::PastBound));
+}
+
+/// `INTEROP-027`: eight levels of five `<use>` copies would build some
+/// 390 000 nodes, and the file is refused before usvg copies one.
+#[test]
+fn a_use_fan_out_past_the_node_bound_is_refused() {
+    let mut defs = String::from(r#"<g id="g0"><rect width="1" height="1"/></g>"#);
+    for level in 1..=8 {
+        defs.push_str(&format!(r#"<g id="g{level}">"#));
+        for _ in 0..5 {
+            defs.push_str(&format!(r##"<use href="#g{}"/>"##, level - 1));
+        }
+        defs.push_str("</g>");
+    }
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg"><defs>{defs}</defs><use href="#g8"/></svg>"##
+    );
+    assert_eq!(refusal_of(&svg), Some(ambre_core::FileRefusal::PastBound));
+}
+
+/// `INTEROP-027`: one picture of 1 MiB copied seventy times passes the
+/// budget of the pictures of a file, and the file is refused whole.
+#[test]
+fn pictures_past_the_budget_of_a_file_are_refused() {
+    // A PNG header of 16 by 16 pixels, then 1 MiB of zero bytes.
+    let picture = format!(
+        "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9h{}",
+        "A".repeat((1 << 20) / 3 * 4)
+    );
+    let uses = r##"<use href="#p"/>"##.repeat(70);
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg"><defs><image id="p" width="16" height="16" href="data:image/png;base64,{picture}"/></defs>{uses}</svg>"##
+    );
+    assert_eq!(refusal_of(&svg), Some(ambre_core::FileRefusal::PastBound));
+    // The same picture drawn once reads.
+    let once = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg"><image width="16" height="16" href="data:image/png;base64,{picture}"/></svg>"##
+    );
+    assert_eq!(refusal_of(&once), None);
+}
+
+/// A file that declares a few short entities, as an editor's export does,
+/// reads with its text.
+#[test]
+fn a_file_with_a_short_dtd_reads_with_its_text() {
+    let tree = read_str(
+        r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY ns_svg "http://www.w3.org/2000/svg">]>
+        <svg xmlns="&ns_svg;"><text x="1" y="2">hello</text></svg>"#,
+    );
+    assert_eq!(tree.source, SvgSource::Read);
+    let text = tree
+        .get(SvgTree::ROOT)
+        .and_then(|root| root.children.first())
+        .and_then(|c| tree.get(*c))
+        .map(|n| n.kind.clone());
+    assert!(matches!(text, Some(SvgKind::Text(t)) if t.body == "hello"));
+}

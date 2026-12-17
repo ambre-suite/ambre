@@ -3286,6 +3286,9 @@ ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::into_str
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_empty() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_formula() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::new(text) | param | String	newtype-inner	CellText newtype, its text
+ambre-trame | src/message/text.rs | crate::message::text | CellText<StoredForm>::literal() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of(raw) | param | &str	foreign-api	the raw text a Loro map hands back for a cell
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::key() | ret | &'static str	newtype-inner	the mark key LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
@@ -4391,6 +4394,21 @@ ambre-xlsx | src/xml.rs | crate::xml | utf8() | ret | Result<&str,XmlError>	gene
 ambre-xlsx | src/xml.rs | crate::xml | utf8(bytes) | param | &[u8]	generic	the bytes of a part
 ambre-convert | src/bytes.rs | crate::bytes | is_webp() | ret | bool	generic	whether a file opens as a WebP picture
 ambre-opc | src/package/archive.rs | crate::package::archive | COMPOUND_FILE | const | [u8;8]	foreign-api	the eight bytes an OLE compound file opens on, which the format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | COMMENT_MAX | const | usize	foreign-api	the longest comment a ZIP end record carries, which its 16-bit length field fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_LOCATOR | const | [u8;4]	foreign-api	the signature of the ZIP64 end record locator, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP64 end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD_LEN | const | usize	foreign-api	the fixed length of a ZIP end record before its comment, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | declared_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts() | ret | usize	foreign-api	the entry total a ZIP end record declares, raw, before it is counted as parts
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(at) | param | usize	foreign-api	the byte offset of an end record within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at() | ret | Option<u16>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at() | ret | Option<u64>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
 ambre-opc | src/package/reader.rs | crate::package::reader | CONTENT_TYPES | const | &str	generic	the zip entry name of the content types part, which ECMA-376 Part 2 fixes
 ambre-opc | src/error.rs | crate::error | OpcError::Malformed.0 | field | &'static str	free-text	the name of the unreadable package part in words the user reads, never a name from the file
 ambre-opc | src/error.rs | crate::error | OpcError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
@@ -5490,7 +5508,9 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | currency_
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at() | ret | Option<&'static str>	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
+ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table

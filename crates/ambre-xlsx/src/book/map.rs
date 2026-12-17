@@ -1,6 +1,7 @@
 //! The map between the model and the [`Book`], both ways. It runs in the
 //! Office module alone, so the Main instance links none of it.
 
+use super::QUOTE_PREFIX;
 use std::collections::BTreeMap;
 
 use ambre_core::index::Pos;
@@ -108,10 +109,18 @@ fn cell_style(twin: &TrameStyle) -> CellStyle {
 
 /// The text Trame stores for a value, never in scientific notation: Rust
 /// prints a finite `f64` in full. A date is its serial already. An error and
-/// an empty value write nothing.
+/// an empty value write nothing. Some texts take [`QUOTE_PREFIX`]: one Trame
+/// would read as a formula, a number or a boolean. So does one that opens
+/// with the prefix itself.
 fn literal(value: &Value) -> String {
     match value {
         Value::Number(n) if n.is_finite() => n.to_string(),
+        Value::Text(text)
+            if text.starts_with(['=', QUOTE_PREFIX])
+                || !matches!(value_of(text), Value::Text(_) | Value::Empty) =>
+        {
+            format!("{QUOTE_PREFIX}{text}")
+        }
         Value::Text(text) => text.clone(),
         Value::Boolean(b) => if *b { "TRUE" } else { "FALSE" }.to_owned(),
         _ => String::new(),
@@ -119,8 +128,12 @@ fn literal(value: &Value) -> String {
 }
 
 /// The value a raw text Trame stores reads as: a finite number, a boolean,
-/// or a text, as Trame's engine reads it.
+/// or a text, as Trame's engine reads it. A text after [`QUOTE_PREFIX`] is
+/// that text.
 fn value_of(raw: &str) -> Value {
+    if let Some(text) = raw.strip_prefix(QUOTE_PREFIX) {
+        return Value::Text(text.to_owned());
+    }
     match raw {
         "" => Value::Empty,
         "TRUE" => Value::Boolean(true),

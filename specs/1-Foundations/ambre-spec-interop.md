@@ -38,7 +38,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `INTEROP`
 | `INTEROP-009` | `POST` | In Prose, an import of a large file MUST report its progress. | this spec section 3; `4-Prose/features/ambre-spec-prose-import-export.md` (`PROSE-IO-021`) | Prose `ambre_prose::logic::sliced::jobs::tests::a_large_import_lands_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one reports the report instead | none | verified |
 | `INTEROP-013` | `POST` | In Trame, an import of a large file MUST report its progress. | this spec section 3; `2-Trame/features/ambre-spec-trame-import-export.md` (`TRAME-IO-013`) | Trame `ambre_trame::logic::xlsx_tests::a_large_import_lands_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one reports the report instead | none | verified |
 | `INTEROP-011` | `FAIL` | In Prose, Trame and Toile, given a file that produces nothing, the import MUST leave the document as it was and tell the user why. | this spec section 3 | `ambre_commands::interop::tests::every_answer_but_a_progress_reads_as_a_message`; `ambre_client_core::interop::tests::a_failure_or_a_loss_reads_as_a_warning`; Trame `ambre_trame::logic::tests::group7::an_import_starting_past_the_grid_edge_writes_nothing`; Toile `ambre_toile::logic::state::import::tests::a_broken_file_fails_without_touching_the_board`; Prose `ambre_prose::logic::interop::apply::tests::a_file_that_does_not_read_changes_nothing` | none | verified |
+| `INTEROP-029` | `FAIL` | Given a ZIP package whose end records declare more parts than the bound of `ambre-spec-budgets.md section 6`, the reader MUST refuse it before it decodes a central entry. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_opc::package::tests::an_end_record_past_the_part_count_is_refused_before_the_directory` -- an archive of one part whose end record declares one part past the bound, and one that defers to a ZIP64 record it does not locate | none | verified |
+| `INTEROP-028` | `FAIL` | In Trame and Toile, given a workbook, a drawing, a picture, a board or a presentation past the file bound of `ambre-spec-budgets.md section 6`, the import MUST fail as too large before its bytes reach a converter module, and MUST leave the document as it was. | this spec section 3; `ambre-spec-budgets.md section 6`; `PROSE-IO-102` | Trame `ambre_trame::logic::tests::group7::a_workbook_past_the_file_bound_is_refused_before_the_module` -- an Excel and an OpenDocument file one byte past, and each at the bound owes the module its read; Toile `ambre_toile::logic::state::import::tests::a_file_past_the_file_bound_is_refused_before_any_work` -- each of the five formats | none | verified |
 | `INTEROP-014` | `FRAME` | A progress report MUST NOT raise a message the user reads. | this spec section 4 | `ambre_commands::interop::tests::every_answer_but_a_progress_reads_as_a_message` -- on the progress, which reads no message | none | verified |
+| `INTEROP-027` | `FAIL` | Given an SVG file whose entities, `<use>` copies or pictures would expand past the bounds of the images module, the module MUST refuse it whole as past a bound, before it expands them. | this spec section 3; `3-Toile/features/ambre-spec-toile-import-export.md`, `TOILE-IO-092`; `audits/security-preaudit-workspace-2026-12-17.md`, finding `W707` | `ambre_convert::engine::svg::tests::an_entity_bomb_is_refused_before_it_expands` -- 5 000 references to a value of 4 KiB; `ambre_convert::engine::svg::tests::a_use_fan_out_past_the_node_bound_is_refused` -- eight levels of five copies; `ambre_convert::engine::svg::tests::pictures_past_the_budget_of_a_file_are_refused` -- one picture of 1 MiB copied seventy times, and the same picture drawn once reads; `ambre_convert::engine::svg::tests::a_file_with_a_short_dtd_reads_with_its_text` | none | verified |
 
 ### 1.3 Take a document out
 
@@ -68,9 +71,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `INTEROP`
   section 7 (`INTEROP-018`).
 * **Boundary.** none: every conversion runs in the Logic thread, and only the sealed delta of an
   import leaves the device (`ZK-001`). A report names constructs, never content.
-* **Verification.** 23 `verified`, 2 `human-review`, 1 `unimplemented`. Murmure reads no format yet.
-  Toile, Trame and Prose slice a large import and report its progress. Whether an input fixture is
-  a real document, and whether its licence is the true one, stay a reader's call.
+* **Verification.** 26 `verified`, 2 `human-review`, 1 `unimplemented`. Murmure reads no format yet.
+  Toile, Trame and Prose slice a large import and report its progress. Whether an input fixture is a
+  real document, and whether its licence is the true one, stay a reader's call.
 
 ---
 
@@ -139,13 +142,17 @@ pub struct ConversionProgress { direction: Direction, done: Count<Steps>, total:
 
 **Steps, on an import:**
 
-1. the reader reads the whole file into the application's form. A file that does not read answers a
+1. the Logic thread weighs the file. A file past the bound of `ambre-spec-budgets.md section 6`
+   fails as too large, and its bytes never cross to a module (`INTEROP-028`). A ZIP package that
+   declares more parts than its bound fails before the reader decodes its directory
+   (`INTEROP-029`);
+2. the reader reads the whole file into the application's form. A file that does not read answers a
    failure and writes nothing (`INTEROP-002`, `INTEROP-011`);
-2. the reader records each construct it moves, approximates or drops, once per outcome
+3. the reader records each construct it moves, approximates or drops, once per outcome
    (`INTEROP-003`);
-3. the application writes the form as one undo item. A sliced import reports its progress after
+4. the application writes the form as one undo item. A sliced import reports its progress after
    every slice but the last (`INTEROP-008`);
-4. the application records what it carried, and answers the report.
+5. the application records what it carried, and answers the report.
 
 **Steps, on an export:** the writer walks the document, records what the format cannot express, and
 answers the file with its report. A document the writer cannot write answers a failure
