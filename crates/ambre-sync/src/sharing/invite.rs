@@ -336,13 +336,24 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
         );
     };
     let exchange_pub_key = invitee.exchange_pubkey;
-    // The string the user compares covers the signing key the relay serves
-    // beside the exchange key, which the invite binds to the user (audit
-    // `P44`).
-    let fingerprint = ambre_crypto::fingerprint(&ambre_crypto::IdentityKeys {
-        exchange: exchange_pub_key,
-        signing: invitee.signing_pubkey,
-    });
+    // The string the user compares covers every public key the relay serves
+    // for the account (`CHROME-626`, audits `P44`, `R-05`). Those are the
+    // signing key the invite binds, the exchange key and the two
+    // post-quantum keys. An account with no post-quantum key shows none.
+    let (Some(xwing), Some(mldsa)) = (invitee.xwing_pubkey, invitee.mldsa_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::FetchInviteeKey,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
+    let fingerprint = ambre_crypto::fingerprint_v3(
+        &ambre_crypto::IdentityKeys {
+            exchange: exchange_pub_key,
+            signing: invitee.signing_pubkey,
+        },
+        &ambre_crypto::PostQuantumKeys { xwing, mldsa },
+    );
     // The pin is filed under this id. An invented one would make the invitee
     // new on every invitation, and a substituted key would read as a first
     // contact (`CHROME-074`).
@@ -387,13 +398,24 @@ pub(crate) async fn fetch_member_key_task<H: ShareHttp>(
         }
     };
     let exchange_pub_key = served.exchange_pubkey;
+    // The fingerprint of version 3, as for an invitee (`CHROME-626`).
+    let (Some(xwing), Some(mldsa)) = (served.xwing_pubkey, served.mldsa_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::FetchMemberKey,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
     let _ = event_tx.send(SyncEvent::MemberKeyReady {
         id: p.id,
         user_id: p.user_id,
-        fingerprint: ambre_crypto::fingerprint(&ambre_crypto::IdentityKeys {
-            exchange: exchange_pub_key,
-            signing: served.signing_pubkey,
-        }),
+        fingerprint: ambre_crypto::fingerprint_v3(
+            &ambre_crypto::IdentityKeys {
+                exchange: exchange_pub_key,
+                signing: served.signing_pubkey,
+            },
+            &ambre_crypto::PostQuantumKeys { xwing, mldsa },
+        ),
         exchange_pub_key,
         signing_pub_key: served.signing_pubkey,
     });

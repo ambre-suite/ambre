@@ -41,8 +41,9 @@ pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
 pub use calls::RosterQuery;
 pub use calls::call_roster;
 pub use channels::{
-    close_segment, create_channel, create_direct_message, delete_channel, erase_thread,
-    finalize_segment, fold_segment, join_channel, join_channel_head, list_channel_documents,
+    accept_direct_request, close_segment, create_channel, create_direct_message,
+    decline_direct_request, delete_channel, erase_thread, finalize_segment, fold_segment,
+    join_channel, join_channel_head, list_channel_documents, list_direct_requests,
     list_member_channels, list_space_channels, list_thread_erasures, register_amendments,
     register_thread, take_finalize_lease, take_fold_lease, thread_receipt,
 };

@@ -942,6 +942,7 @@ fn an_empty_list_paints_only_its_backdrop() {
             oldest_shown: OnScreen::Hidden,
             line_shown: OnScreen::Hidden,
             rest: None,
+            links: Vec::new(),
             top: None,
             bottom: None,
             focus: None,

@@ -511,6 +511,13 @@ fn reopened(state: &ToileState) -> ToileState {
     reader
         .import_snapshot(&state.export_snapshot())
         .expect("a board this build wrote reopens");
+    // The writer's PeerID resolves to its user, as Sync vouches for each
+    // signed delta, so the authored maps bind (`AUTHOR-039`).
+    reader.admit_signer(
+        ambre_core::PeerId::new(state.doc.peer_id()),
+        state.my_user_id,
+        ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]),
+    );
     reader
 }
 

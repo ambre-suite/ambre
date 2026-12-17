@@ -87,6 +87,7 @@ pub async fn invite_to_document(
     // The rows of a channel's `meta` grant every document of it, so an
     // invite into a channel goes there and nowhere else (`SRV-190`).
     let mut channel_space = None;
+    let mut place = db::InvitePlace::Document;
     if let Some(channel_id) = db::channel_of_document(&state.db, &doc_id).await? {
         let channel = db::get_channel(&state.db, &channel_id).await?;
         let meta = channel.as_ref().and_then(|channel| channel.meta_id);
@@ -96,6 +97,11 @@ pub async fn invite_to_document(
             });
         }
         channel_space = channel.and_then(|channel| channel.space_id);
+        place = if channel_space.is_some() {
+            db::InvitePlace::Channel
+        } else {
+            db::InvitePlace::DirectMessage
+        };
     }
     let invalid_role = || AppError::Conflict {
         detail: "invalid role".into(),
@@ -160,7 +166,7 @@ pub async fn invite_to_document(
         key: Some(Some(key_id)),
     };
     let entry = checked_entry(&state, &s, doc_id, req.entry.as_ref(), expected).await?;
-    db::invite_document_member(
+    let consent = db::invite_document_member(
         &state.db,
         &doc_id,
         &db::NewMember {
@@ -171,6 +177,7 @@ pub async fn invite_to_document(
         },
         &key_id,
         entry.as_ref(),
+        place,
     )
     .await?;
     // Log the resolved invitee_id (UUID), never the email passed in the request.
@@ -179,9 +186,12 @@ pub async fn invite_to_document(
     // Live push: tell the invitee's connections a document was shared so their
     // list refreshes without a manual reload. Best-effort -- the membership row
     // is the source of truth; a missed push self-heals on the next list fetch.
-    if let Some(doc_type) = db::get_document(&state.db, &doc_id)
-        .await?
-        .map(|d| d.doc_type)
+    // A member asked to join a direct message hears no share of its `meta`:
+    // their listing of requests holds it (`SRV-436`).
+    if consent == db::Consent::Accepted
+        && let Some(doc_type) = db::get_document(&state.db, &doc_id)
+            .await?
+            .map(|d| d.doc_type)
     {
         let msg = crate::payload::StoredPayload::server_msg(
             &ambre_protocol::ws::WsServerMsg::DocumentShared {

@@ -26,6 +26,8 @@ pub(crate) use ambre_crdt::Fields;
 mod admission;
 /// The container names, the keys, the values and the version gate.
 mod containers;
+/// The identifier of a message, derived from the operation that creates its map.
+mod identity;
 
 pub use containers::HeaderKey;
 pub(crate) use containers::{
@@ -38,3 +40,4 @@ pub(crate) use containers::{
     root_list, root_map, space, string, string_value, ts_value, unsigned, value, write_header,
     write_space_header,
 };
+pub(crate) use identity::message_id;

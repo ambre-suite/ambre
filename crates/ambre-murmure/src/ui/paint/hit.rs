@@ -2,9 +2,9 @@
 //! preview, and the boxes each takes.
 
 use super::{
-    Above, LaidRow, PILL_GAP, PLACEHOLDER_ASPECT, PREVIEW_TALL, Pictured, Placed, TEXT_LEFT, body,
-    card_parts, place, previewed, shape, surface_px, text_column, text_height, text_width,
-    view_rect,
+    Above, LaidRow, LinkHit, PILL_GAP, PLACEHOLDER_ASPECT, PREVIEW_TALL, Pictured, Placed,
+    TEXT_LEFT, body, card_parts, place, previewed, shape, surface_px, text_column, text_height,
+    text_width, view_rect,
 };
 use crate::message::{Attachment, TextStyle};
 use crate::ui::list::{ListRow, RowKey, RowWords, chip_label, file_label};
@@ -140,7 +140,7 @@ impl Hit<'_, '_> {
         font_cx: &mut FontContext,
         cache: &mut TextCache,
         at: ambre_core::Point<Px<View>>,
-    ) -> Option<ambre_core::LinkUrl> {
+    ) -> Option<LinkHit> {
         let (_, row, placed) = self.row_at(font_cx, cache, at.y)?;
         let layout = body(font_cx, cache, row, text_column(self.width));
         let (x, y) = (
@@ -158,8 +158,46 @@ impl Hit<'_, '_> {
                 .geometry(layout)
                 .iter()
                 .any(|(bb, _)| bb.x0 <= x && x < bb.x1 && bb.y0 <= y && y < bb.y1);
-            (hit && crate::logic::style::linkable(address)).then(|| address.clone())
+            (hit && crate::logic::style::linkable(address)).then(|| LinkHit {
+                address: address.clone(),
+                shown: row
+                    .body
+                    .get(mark.bytes.start.to_usize()..mark.bytes.end.to_usize())
+                    .unwrap_or_default()
+                    .to_owned(),
+            })
         })
+    }
+
+    /// Each link of the rows on screen that opens, with the boxes its text
+    /// covers on the surface. The view finds the link under the pointer here,
+    /// with no paint (`MURMURE-899`).
+    pub(super) fn links(
+        &self,
+        font_cx: &mut FontContext,
+        cache: &mut TextCache,
+    ) -> Vec<(Rect, ambre_core::LinkUrl)> {
+        let mut links = Vec::new();
+        for laid in self.rows {
+            let Some((row, above)) = self.words.get(&laid.index) else {
+                continue;
+            };
+            let opens = |mark: &&crate::ui::list::BodyMark| matches!(&mark.style, TextStyle::Link(address) if crate::logic::style::linkable(address));
+            if !row.marks.iter().any(|mark| opens(&mark)) {
+                continue;
+            }
+            let placed = place(font_cx, cache, row, above, laid.top, self.width, self.pics);
+            let layout = body(font_cx, cache, row, text_column(self.width));
+            for mark in row.marks.iter().filter(opens) {
+                let TextStyle::Link(address) = &mark.style else {
+                    continue;
+                };
+                for rect in byte_boxes(layout, mark.bytes, placed.body) {
+                    links.push((rect, address.clone()));
+                }
+            }
+        }
+        links
     }
 
     /// The end of a selection under `at`: the byte of the body the layout

@@ -90,6 +90,11 @@ pub enum MurmureEvent {
         retracted: Vec<Id<Message>>,
         held: HeldSend,
     },
+    /// These messages left the list under their identifiers. The relay
+    /// refused them for the lock of their segment. Each came back in the
+    /// active segment under the identifier its new map derives
+    /// (`MURMURE-002`), in a [`MurmureEvent::Messages`] of its own.
+    Withdrawn { messages: Vec<Id<Message>> },
     /// A member reported the snapshot of `segment` as false, and the relay
     /// dropped it. The view names its author and the reporter; `None` for a
     /// key no member holds any more (`MURMURE-239`).

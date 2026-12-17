@@ -52,6 +52,9 @@ pub struct SpaceLeave {
 #[derive(Debug)]
 pub struct MemberWithUserRow {
     pub user_id: Id<User>,
+    /// Whether the member read the channel or still waits to be asked
+    /// (`SRV-445`).
+    pub consent: super::Consent,
     pub email: ambre_core::Email,
     /// Whether the member's email was provider-verified vs self-asserted at
     /// the retired account setup (#3). Lets the member list flag an unverified peer for the
@@ -271,13 +274,20 @@ pub async fn membership_log(
 /// rotation has replaced that key (`SRV-168`). The check runs under the
 /// document lock every rotation takes, so the two are ordered. An invitation
 /// that lands first is among the members a rotation must name (`SRV-167`).
+///
+/// A new row on a channel holds the cap of the channels of an account
+/// (`SRV-442`). On a direct message, a member who shares no space with the
+/// inviter gets a pending row, under the cap of their requests (`SRV-437`,
+/// `SRV-443`). A member asked already is refused with a 409: the answer is
+/// theirs. Answers the consent of the row.
 pub async fn invite_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
     member: &NewMember<'_>,
     key_id: &FixedBytes<ambre_core::KeyId>,
     entry: Option<&LogEntry>,
-) -> Result<(), AppError> {
+    place: super::InvitePlace,
+) -> Result<super::Consent, AppError> {
     let did = id_to_uuid(*document_id);
     let mut tx = pool.begin().await?;
     lock_document(&mut tx, *document_id).await?;
@@ -296,10 +306,30 @@ pub async fn invite_document_member(
     {
         return Err(AppError::KeyChanged);
     }
+    let held = super::consent::row_consent(&mut tx, *document_id, *member.user_id).await?;
+    if held == Some(super::Consent::Pending) {
+        return Err(AppError::Conflict {
+            detail: "the member has not answered the direct message yet".into(),
+        });
+    }
+    let mut consent = super::Consent::Accepted;
+    if held.is_none() && place != super::InvitePlace::Document {
+        super::consent::ensure_channel_room(&mut tx, *member.user_id).await?;
+        if place == super::InvitePlace::DirectMessage {
+            consent =
+                super::consent::consent_of(&mut tx, *member.invited_by, *member.user_id).await?;
+        }
+        if consent == super::Consent::Pending {
+            super::consent::ensure_request_room(&mut tx, *member.user_id).await?;
+        }
+    }
     record_change(&mut tx, *document_id, entry).await?;
     upsert_member(&mut tx, document_id, member).await?;
+    if consent == super::Consent::Pending {
+        super::consent::mark_pending(&mut tx, *document_id, *member.user_id).await?;
+    }
     tx.commit().await?;
-    Ok(())
+    Ok(consent)
 }
 
 /// The columns of one `document_members` row that a join writes. They name
@@ -395,7 +425,8 @@ async fn ensure_not_last_owner(
 /// Fetches the membership row that decides access to a document.
 ///
 /// For a document of a channel, the row is the caller's on the channel's
-/// `meta` document (`access_document!`).
+/// `meta` document (`access_document!`). A pending row of a direct message
+/// grants nothing, so it reads as none (`SRV-435`).
 pub async fn get_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
@@ -407,7 +438,7 @@ pub async fn get_document_member(
         "SELECT role, doc_key_enc, invited_by FROM document_members \
          WHERE document_id = ",
         access_document!(),
-        " AND user_id = $2"
+        " AND user_id = $2 AND NOT pending"
     ))
     .bind(did)
     .bind(uid)
@@ -438,7 +469,7 @@ pub async fn list_document_members(
 ) -> Result<Vec<MemberWithUserRow>, AppError> {
     let did = id_to_uuid(*document_id);
     let rows = sqlx::query(concat!(
-        "SELECT dm.user_id, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
+        "SELECT dm.user_id, dm.pending, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE u.signing_pubkey IS NOT NULL AND dm.document_id = ",
         access_document!()
     ))
@@ -450,6 +481,11 @@ pub async fn list_document_members(
         .map(|r| {
             Ok(MemberWithUserRow {
                 user_id: r.try_get::<PgId, _>("user_id")?.into(),
+                consent: if r.try_get("pending")? {
+                    super::Consent::Pending
+                } else {
+                    super::Consent::Accepted
+                },
                 email: ambre_core::Email::new(r.try_get("email")?),
                 email_verified: ambre_core::Flag::from_bool(r.try_get("email_verified")?),
                 display_name: decode_display_name(r.try_get("display_name")?)?,

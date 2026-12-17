@@ -130,6 +130,12 @@ pub(crate) fn MurmureShell(
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
         <UnprovenThreadsConfirm relay=relay send=send />
+        // A link whose text names another host opens on the user's yes alone.
+        <LinkConfirm
+            relay=relay
+            open=Callback::new(|address: ambre_core::LinkUrl| crate::host::open_address(&address))
+        />
+        <LinkTarget relay=relay />
         // The view stamps a reaction, as it stamps a deletion.
         <EmojiPicker
             relay=relay

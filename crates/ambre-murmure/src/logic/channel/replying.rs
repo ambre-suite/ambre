@@ -1,7 +1,7 @@
 //! A reply to a root: its write, the proof of its root, its receipt and its
 //! copy in the channel (`features/ambre-spec-murmure-threads.md section 3`).
 
-use super::threading::{Replied, RootProof, copy_id, named_receipts};
+use super::threading::{Replied, RootProof, named_receipts};
 use super::{ChannelState, Sent, amending, message_map, summary_of};
 use crate::logic::document::schema::{self, MessageKey, Root};
 use crate::logic::error::MurmureError;
@@ -72,8 +72,15 @@ impl ChannelState {
         let segment = thread.segment;
         let document = thread.held.id;
         let (doc, session) = thread.held.session()?;
-        let (id, mentions, _) =
-            super::write_message(doc, draft, attachments, author, now, channel, None)?;
+        let (id, mentions, _) = super::write_message(
+            (doc, document),
+            draft,
+            attachments,
+            author,
+            now,
+            channel,
+            None,
+        )?;
         let delta = session.export_json(doc)?;
         let event = self
             .thread_view(document)
@@ -204,18 +211,30 @@ impl ChannelState {
     /// thread alone, or a thread the channel does not hold.
     ///
     /// The copy is written after its root. The held segments run from the
-    /// active one back, so a held root leaves its copy held too.
+    /// active one back, so a held root leaves its copy held too. The copy
+    /// names its reply, and its author is the reply's. A copy another member
+    /// writes in the name of a reply is no copy of it.
     pub fn copy_of(
         &self,
         root: Id<Message>,
         reply: Id<Message>,
     ) -> Option<(Id<Segment>, Id<Message>)> {
-        let thread = self.thread_id(root)?.to_string();
-        let copy = copy_id(reply);
+        let held = self.threads.get(&root)?;
+        let thread = held.held.id.to_string();
+        let author = schema::string(&message_map(&held.held.doc, reply)?, MessageKey::Author)?;
+        let wanted = reply.to_string();
         self.held_segments().into_iter().find_map(|segment| {
-            let map = message_map(self.doc(segment.document_id())?, copy)?;
-            (schema::string(&map, MessageKey::AlsoInThread).as_deref() == Some(thread.as_str()))
-                .then_some((segment, copy))
+            let list = schema::root_list(self.doc(segment.document_id())?, Root::Messages);
+            (0..list.len()).find_map(|index| {
+                let map = list.get(index).and_then(schema::fields_of::<MessageKey>)?;
+                let copies = schema::string(&map, MessageKey::CopyOf).as_deref()
+                    == Some(wanted.as_str())
+                    && schema::string(&map, MessageKey::AlsoInThread).as_deref()
+                        == Some(thread.as_str())
+                    && schema::string(&map, MessageKey::Author).as_deref() == Some(author.as_str());
+                let id = Id::<Message>::parse_str(&schema::string(&map, MessageKey::Id)?).ok()?;
+                copies.then_some((segment, id))
+            })
         })
     }
 }

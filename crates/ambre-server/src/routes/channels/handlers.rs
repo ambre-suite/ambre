@@ -421,6 +421,9 @@ pub(crate) async fn lock_retired_segments(state: &AppState, document_id: &Id<Doc
 /// role to editor. Every entry is checked before anything is written. A
 /// direct message already holding exactly these members answers its id, and
 /// the request writes nothing: no member is added to it.
+///
+/// A member who shares no space with the caller is asked first (`SRV-435`,
+/// `SRV-437`). A caller asked into the direct message it finds accepts it.
 pub async fn create_direct_message(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
@@ -495,17 +498,28 @@ pub async fn create_direct_message(
     )
     .await?;
     let (channel_id, created) = match found {
-        db::DirectMessage::Created => (req.channel_id, ambre_core::Creation::Created),
-        db::DirectMessage::Existing(channel_id) => (channel_id, ambre_core::Creation::Existing),
+        db::DirectMessage::Created { pending } => {
+            // Each member's clients learn of the new channel as the share of
+            // its `meta`, the creator's other clients included (`SRV-192`).
+            // A member asked hears nothing of it: their listing of requests
+            // holds it (`SRV-436`).
+            for (member, _) in keys.iter().filter(|(m, _)| !pending.contains(m)) {
+                share_notice(&state, member, meta).await;
+            }
+            (req.channel_id, ambre_core::Creation::Created)
+        }
+        db::DirectMessage::Existing(channel_id) => {
+            // A member asked who opens the same set answers the request with
+            // a yes (`SRV-444`).
+            if let Some(held) =
+                db::accept_direct_request(&state.db, &channel_id, &auth.user_id).await?
+            {
+                share_notice(&state, &auth.user_id, held.document_id()).await;
+            }
+            (channel_id, ambre_core::Creation::Existing)
+        }
     };
     tracing::debug!(channel_id = %channel_id, by = %auth.user_id, members = keys.len(), created = created.as_bool(), "direct message");
-    // Each member's clients learn of the new channel as the share of its
-    // `meta`, the creator's other clients included (`SRV-192`).
-    if created == ambre_core::Creation::Created {
-        for (member, _) in &keys {
-            share_notice(&state, member, meta).await;
-        }
-    }
     Ok(axum::Json(DirectMessageJson {
         channel_id,
         created,

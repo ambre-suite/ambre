@@ -368,7 +368,7 @@ async fn wait_pressed(page: &Page, label: &str, pressed: &str) {
 async fn a_chord_and_its_control_toggle_one_mark() {
     let page = Page::new_document("prose").await;
     write(&page, "Make this bold").await;
-    wait_counted(&page, "12 characters").await;
+    wait_counted(&page, "14 characters").await;
     page.browser
         .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
             { "type": "keyDown", "value": SHIFT },
@@ -408,7 +408,7 @@ async fn a_chord_and_its_control_toggle_one_mark() {
 async fn a_highlight_picked_in_the_panel_reaches_the_screen() {
     let page = Page::new_document("prose").await;
     write(&page, "Make this green").await;
-    wait_counted(&page, "13 characters").await;
+    wait_counted(&page, "15 characters").await;
     let mut keys = vec![json!({ "type": "keyDown", "value": SHIFT })];
     for _ in 0..5 {
         keys.push(json!({ "type": "keyDown", "value": LEFT }));
@@ -498,7 +498,7 @@ async fn the_keyboard_walks_the_caret_through_the_text() {
     press(&page, &[ENTER]).await;
     type_text(&page, "Second").await;
     wait_counted(&page, "2 words").await;
-    wait_counted(&page, "11 characters").await;
+    wait_counted(&page, "12 characters").await;
 
     press(&page, &[UP]).await;
     page.wait_announced("Paragraph, First").await;
@@ -509,7 +509,7 @@ async fn the_keyboard_walks_the_caret_through_the_text() {
     type_text(&page, "1").await;
     press(&page, &[END, LEFT]).await;
     type_text(&page, "2").await;
-    wait_counted(&page, "13 characters").await;
+    wait_counted(&page, "14 characters").await;
     let text = export_markdown(&page).await;
     assert_eq!(text.trim(), "1Firs2t\n\nSecond", "{text}");
 }
@@ -696,8 +696,8 @@ async fn a_paragraph_one_peer_types_reaches_the_other() {
 
     // Bob holds the document open while Alice types on.
     type_text(&alice, " Bob").await;
-    wait_counted(&alice, "8 characters").await;
-    wait_counted(&bob, "8 characters").await;
+    wait_counted(&alice, "9 characters").await;
+    wait_counted(&bob, "9 characters").await;
     let text = wait_markdown(&bob, &["Hello Bob"]).await;
     assert_eq!(text.trim(), "Hello Bob", "{text}");
 }
@@ -774,10 +774,10 @@ async fn two_peers_typing_in_two_paragraphs_converge() {
     write(&alice, "Alpha").await;
     press(&alice, &[ENTER]).await;
     type_text(&alice, "Beta").await;
-    wait_counted(&alice, "9 characters").await;
+    wait_counted(&alice, "10 characters").await;
     let bob = invite_second(&alice).await;
     open_document_of(&bob, &alice).await;
-    wait_counted(&bob, "9 characters").await;
+    wait_counted(&bob, "10 characters").await;
     let sync = bob.worker("ambre-sync").await;
     let paused = bob.pause_worker(&sync).await;
 
@@ -786,12 +786,12 @@ async fn two_peers_typing_in_two_paragraphs_converge() {
     type_text(&bob, " B2").await;
     chord(&alice, &[CONTROL], HOME).await;
     type_text(&alice, "A1 ").await;
-    wait_counted(&alice, "11 characters").await;
-    wait_counted(&bob, "11 characters").await;
-
-    bob.resume_worker(paused).await;
     wait_counted(&alice, "13 characters").await;
     wait_counted(&bob, "13 characters").await;
+
+    bob.resume_worker(paused).await;
+    wait_counted(&alice, "16 characters").await;
+    wait_counted(&bob, "16 characters").await;
     let theirs = wait_markdown(&bob, &["A1 Alpha", "Beta B2"]).await;
     let ours = wait_markdown(&alice, &["A1 Alpha", "Beta B2"]).await;
     assert_eq!(ours.trim(), "A1 Alpha\n\nBeta B2", "{ours}");

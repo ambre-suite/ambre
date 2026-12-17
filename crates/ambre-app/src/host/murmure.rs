@@ -76,6 +76,10 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         }),
         cap_sent: Rc::new(move |channel| relay.cap_sent(channel)),
         open_link: Rc::new(super::open_address),
+        check_link: Rc::new(move |check| relay.checking_link.set(Some(check))),
+        show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
+            relay.link_target.set(target.cloned())
+        }),
         drafts: relay.drafts(),
         ask_emoji: Rc::new(move |region| relay.ask_emoji(region)),
         take_emoji: Rc::new(move |region| relay.take_emoji(region)),
