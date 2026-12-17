@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6318 rows: 5888 shipped, of which 18 loose. 430 unbuilt.**
+**6319 rows: 5889 shipped, of which 18 loose. 430 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2427 | 623 | 1051 | 1029 | 740 | 5870 |
+| `verified` | 2427 | 623 | 1051 | 1029 | 741 | 5871 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 144 | 61 | 34 | 22 | 169 | 430 |
@@ -174,7 +174,7 @@
 | `ambre-spec-prose-word-count.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-murmure-schema.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-murmure-attachments.md` | 24 | 23 | 23 |  | 1 |
-| `ambre-spec-murmure-calls.md` | 139 | 131 | 131 |  | 8 |
+| `ambre-spec-murmure-calls.md` | 140 | 132 | 132 |  | 8 |
 | `ambre-spec-murmure-channels.md` | 66 | 51 | 51 |  | 15 |
 | `ambre-spec-murmure-composer.md` | 64 | 64 | 64 |  |  |
 | `ambre-spec-murmure-emoji.md` | 14 | 5 | 5 |  | 9 |
@@ -234,7 +234,7 @@
 | `ambre-spec-message-bus.md` | BUS-001..048 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
-| `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875 |
+| `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875,910 |
 | `ambre-spec-murmure-channels.md` | MURMURE-046..061,243..246,251..252,257,262,264,323..335,461..465,467..469,473..475,491,498,500..501,579,589,600,682,729,901..908 |
 | `ambre-spec-murmure-composer.md` | MURMURE-193..204,210..212,214..217,259,430..434,523..526,530..531,534..535,544,561..564,570..576,787..793,795,800..802,853..854,856,862..863,867..868,874 |
 | `ambre-spec-murmure-emoji.md` | MURMURE-137..141,374..381,569 |

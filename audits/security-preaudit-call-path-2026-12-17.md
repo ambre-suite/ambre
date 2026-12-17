@@ -46,7 +46,7 @@ speaks moves.
 | `W723` | medium | worker | The Sync worker hands every call key to whichever port the Main instance gives it | C | open |
 | `W724` | medium | keys | One forged chunk costs every receiver up to 64 key ratchets, with nothing cached | A | open |
 | `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | open |
-| `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | open |
+| `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | fixed under `MURMURE-910` |
 | `W727` | low | worker | Both workers take ports and key handoffs from any message, at any time | C | open |
 | `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | open |
 | `W729` | low | worker | The call worker takes a key that arrives after `End` | C | open |

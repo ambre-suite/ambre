@@ -95,9 +95,11 @@ pub struct Runtime<D> {
     /// The asks of who is in the calls of each open channel (the Murmure
     /// calls spec).
     pub(super) call_asks: HashMap<Id<Channel>, calls::CallAsks>,
-    /// The live call of each channel this thread holds no state of (`MURMURE-691`). A sealed
-    /// cue or the ask of the live calls names it. Removed at its end, and on logout.
-    pub(super) unheld_calls: HashMap<Id<Channel>, Id<Call>>,
+    /// The live calls of each channel this thread holds no state of (`MURMURE-691`), two at
+    /// most. The first is the call the listing or a cue named first, the second the latest
+    /// call a ring cue names. A cue is sealed by any member, so only the relay's answer of no state removes one
+    /// (`MURMURE-910`, audit `W726`). Cleared on logout.
+    pub(super) unheld_calls: HashMap<Id<Channel>, Vec<Id<Call>>>,
     /// The commands of a channel not yet open, each held until the channel opens. A decline
     /// of a ring opens its channel (the Murmure calls spec, the ring). Any other command waits
     /// on an open already asked (`MURMURE-838`).
