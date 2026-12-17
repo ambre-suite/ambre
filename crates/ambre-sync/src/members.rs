@@ -148,7 +148,7 @@ impl SyncState {
             );
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::InviteToDocument,
@@ -177,7 +177,6 @@ impl SyncState {
             invitee_email,
             invitee,
             role,
-            exchange_key,
             doc_key,
             expect_exchange_pub_key,
             expect_signing_pub_key: self.confirmed_signing_key(invitee, expect_exchange_pub_key),
@@ -306,7 +305,7 @@ impl SyncState {
             self.reply(id, RestEvent::RevocationComplete { document_id });
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::RevokeFromDocument,
@@ -338,7 +337,6 @@ impl SyncState {
             user_id,
             url_scheme,
             api_base,
-            exchange_key,
             previous,
             author,
             footing,

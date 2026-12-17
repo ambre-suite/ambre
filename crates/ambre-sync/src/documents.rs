@@ -168,13 +168,13 @@ impl SyncState {
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let auth = self.auth_context();
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             let author = self.author();
             crate::spawn(async move {
                 // E2EE: the server only ever stores ciphertext. Generate a fresh
                 // DocumentKey, seal the name with it, and wrap the key for the
                 // owner (ourselves) via X25519. We can then recover it on open.
-                let (Some(exchange_key), Some(author)) = (exchange_key, author) else {
+                let (Some(own), Some(author)) = (own, author) else {
                     let _ = tx.send(SyncEvent::http_error(
                         id,
                         SyncError::SessionLocked.at("CreateDocument"),
@@ -198,7 +198,7 @@ impl SyncState {
                 // The copy carries the anchor of the log its creator starts
                 // (`SYNC-104`, `SYNC-132`).
                 let sealed = name_enc.and_then(|name_enc| {
-                    sharing::creation(document_id, &doc_key, &exchange_key, &author)
+                    sharing::creation(document_id, &doc_key, &own, &author)
                         .map(|created| (name_enc, created))
                         .map_err(|e| e.at("CreateDocument"))
                 });
