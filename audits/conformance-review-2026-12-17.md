@@ -36,11 +36,11 @@ A state it cannot reach keeps its mockup render and no app shot; section 5 names
 
 | # | Gap | Pairs | Outcome |
 | :--- | :--- | :--- | :--- |
-| 1 | The zoom menu stops at 430 px and scrolls: Fit to window and the note of the range fall under the fold. The mockup gives the menu the room of the canvas. | prose-desktop-zoom, trame-desktop-zoom, toile-desktop-zoom | fixed under `CHROME-628` |
-| 2 | On a desktop, the two fields of the word check touch, and the second runs past the edge of the face. | signin-desktop-words-check | fixed under `CHROME-629` |
-| 3 | The step line of the setup reads its count in the dim ink of the line; the mockup sets `Step 1 of 2.` in bold. | signin-desktop-setup, signin-desktop-words, signin-phone-setup | fixed under `CHROME-630` |
-| 4 | On a phone, the sheet the properties button opens heads its title with the line of a selection sheet: `nothing in focus`, `sheet "Expenses"`, `nothing selected`. The mockup heads it with the title alone. | prose-phone-doc-sheet, trame-phone-doc-sheet, toile-phone-doc-sheet | fixed under `CHROME-631` |
-| 5 | The text mode of the Prose creation bar reads `Insert text`; the mockup reads `Write text`. | prose-phone-insert-sheet, prose-desktop-palette | fixed under `PROSE-UI-397` |
+| 1 | The zoom menu stops at 430 px and scrolls: Fit to window and the note of the range fall under the fold. The mockup gives the menu the room of the canvas. | prose-desktop-zoom, trame-desktop-zoom, toile-desktop-zoom | fixed under `CHROME-625` |
+| 2 | On a desktop, the two fields of the word check touch, and the second runs past the edge of the face. | signin-desktop-words-check | fixed under `CHROME-626` |
+| 3 | The step line of the setup reads its count in the dim ink of the line; the mockup sets `Step 1 of 2.` in bold. | signin-desktop-setup, signin-desktop-words, signin-phone-setup | fixed under `CHROME-627` |
+| 4 | On a phone, the sheet the properties button opens heads its title with the line of a selection sheet: `nothing in focus`, `sheet "Expenses"`, `nothing selected`. The mockup heads it with the title alone. | prose-phone-doc-sheet, trame-phone-doc-sheet, toile-phone-doc-sheet | fixed under `CHROME-628` |
+| 5 | The text mode of the Prose creation bar reads `Insert text`; the mockup reads `Write text`. | prose-phone-insert-sheet, prose-desktop-palette | fixed under `PROSE-UI-393` |
 | 6 | A plain field of the board panel reads `2px`, `10px` and `100%`, its unit glued to its number; the mockup reads `2 px`, `10 px` and `100 %`. | toile-desktop-selection, toile-phone-format-sheet | fixed under `TOILE-UI-461` |
 | 7 | The palette rows Zoom in, Zoom out and Zoom to 100% show no chord; the mockup shows `Ctrl+=`, `Ctrl+-` and `Ctrl+0`, the chords that zoom the board (`ZOOM-004`). | toile-desktop-palette | fixed under `TOILE-UI-462` |
 

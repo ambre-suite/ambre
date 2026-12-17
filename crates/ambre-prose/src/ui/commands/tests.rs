@@ -355,7 +355,7 @@ fn link_runs_on_ctrl_k_then_k() {
     );
 }
 
-/// `PROSE-UI-397`: the text mode reads Write text. The bar, the phone Insert
+/// `PROSE-UI-393`: the text mode reads Write text. The bar, the phone Insert
 /// sheet and the palette each read the title of this one command.
 #[test]
 fn the_text_mode_reads_write_text() {

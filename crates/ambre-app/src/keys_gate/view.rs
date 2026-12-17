@@ -148,7 +148,7 @@ fn who(gate: KeysGate, to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
 }
 
 /// The step of the setup, and the step that follows (`CHROME-549`). The
-/// count reads in bold, ahead of the words that follow it (`CHROME-630`).
+/// count reads in bold, ahead of the words that follow it (`CHROME-627`).
 pub(crate) fn step(n: SetupStep) -> impl IntoView {
     let (second, count, words) = match n {
         SetupStep::Passphrase => (

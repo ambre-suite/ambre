@@ -522,7 +522,7 @@ async fn the_phone_check_of_the_words_stacks_inside_the_screen() {
     );
 }
 
-/// `CHROME-629`: on a desktop, the check of the recovery words sets its two
+/// `CHROME-626`: on a desktop, the check of the recovery words sets its two
 /// fields side by side. Each stays inside its half of the face, and the gap
 /// of the mockup parts them.
 #[tokio::test(flavor = "multi_thread")]

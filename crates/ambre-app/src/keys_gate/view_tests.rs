@@ -337,7 +337,7 @@ async fn the_setup_names_its_step_and_the_next() {
     assert!(container.query_selector(".ambre-step").unwrap().is_none());
 }
 
-/// `CHROME-630`: the step line sets its count in bold, then the words that
+/// `CHROME-627`: the step line sets its count in bold, then the words that
 /// follow in the dim ink of the line.
 #[wasm_bindgen_test]
 async fn the_step_line_sets_its_count_in_bold() {

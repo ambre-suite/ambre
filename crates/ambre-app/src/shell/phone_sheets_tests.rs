@@ -239,7 +239,7 @@ async fn the_document_sheet_of_a_phone_opens_on_the_expiry() {
     frame.remove();
 }
 
-/// `CHROME-631`: on a phone, the sheet of the document heads its title
+/// `CHROME-628`: on a phone, the sheet of the document heads its title
 /// alone, and the sheet of the selection keeps its line under the title.
 #[wasm_bindgen_test]
 async fn the_document_sheet_heads_its_title_alone() {
