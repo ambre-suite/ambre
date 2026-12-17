@@ -138,8 +138,9 @@ impl KeyRefusal {
 /// Who wrapped the copy of this client, as the log sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Wrapper {
-    /// This client wrapped its own copy. The relay cannot build such a copy:
-    /// the exchange needs the secret half of the key on both sides.
+    /// The row names this client as the wrapper of its own copy. A KEM
+    /// authenticates no wrapper, so this proves nothing of who wrapped: only
+    /// the commitment of a signed entry does (`SYNC-348`).
     Holder,
     /// A valid entry signs the wrapper's key as the exchange key of a member
     /// the log keeps. The key the relay serves on a row counts for nothing.
@@ -420,8 +421,10 @@ impl KeyVouch {
             return Err(KeyRefusal::NotFromInviter);
         }
         // An open with no link and no root fails closed (`SYNC-210`,
-        // `SYNC-235`).
-        if self.inviter == Inviter::Unpinned && self.wrapper != Wrapper::Holder {
+        // `SYNC-235`). A copy that names this client as its wrapper proves
+        // nothing: a KEM authenticates no wrapper, so the relay builds one.
+        // Only an entry this client signed vouches for the log.
+        if self.inviter == Inviter::Unpinned {
             return Err(KeyRefusal::Unpinned);
         }
         if self.wrapper == Wrapper::Unverified {
@@ -2112,8 +2115,8 @@ mod tests {
 
     /// Audit `N16`, at the open. A viewer of a space puts a key and an anchor
     /// of its own in the catalogue. The relay serves a log the viewer
-    /// created. Bob joins alone, so he wraps his own copy, and every other
-    /// check passes. No writer of the space created that log, so the key is
+    /// created. Bob wraps his own copy, and his session holds a root of each
+    /// creator, as a Murmure open does, so every other check passes. No writer of the space created that log, so the key is
     /// refused.
     ///
     /// The genuine log, created by a space writer, opens. A space whose word
@@ -2122,6 +2125,10 @@ mod tests {
     fn a_channel_log_no_space_writer_created_is_refused() {
         let doc = Shared::own_copies();
         let viewer = Member::new(0x6a);
+        let roots = vec![
+            ambre_crypto::inviter_pin(&doc.alice.person.public()),
+            ambre_crypto::inviter_pin(&viewer.person.public()),
+        ];
         let forged = Shared::created_by(doc.document_id, viewer).with_own_copies();
         let mut rule = LogRule::document();
         let mut word = crate::membership_log::SpaceWord::default();
@@ -2136,6 +2143,7 @@ mod tests {
                 &own,
                 &Roots {
                     signer: Some(bob_key()),
+                    session: roots.clone(),
                     ..Roots::default()
                 },
                 RotationDebt::Settled,
@@ -2218,9 +2226,12 @@ mod tests {
 
     /// Holds `SYNC-210`. An open with no link fails closed. Bob, invited by
     /// Alice, is refused without her link, on her log and on a log the relay
-    /// rooted alike. A copy he wrapped himself still opens. Alice signed the
-    /// creation, so she opens unpinned the copy her seal commits to. She is
-    /// refused when the open knows no signing key of hers.
+    /// rooted alike. A copy that names him as its own wrapper opens nothing
+    /// either. A KEM authenticates no wrapper, so the relay builds one, and
+    /// roots a log that commits to it.
+    ///
+    /// Alice signed the creation, so she opens unpinned the copy her seal
+    /// commits to. She is refused when the open knows no signing key of hers.
     ///
     /// Holds `SYNC-376` too: a copy Bob wrapped for her is no copy her seal
     /// commits to.
@@ -2261,29 +2272,44 @@ mod tests {
             Err(KeyRefusal::Unpinned)
         );
 
-        // His client knows its own signing key, which finds the entry that
-        // commits to his copy (`SYNC-348`).
+        // The relay roots its own log, invites Bob, and commits to a copy it
+        // wrapped to his X-Wing key under his own signing key.
+        let rooted = Shared::created_by(doc.document_id, Member::new(0x66)).with_own_copies();
+        let self_named = rooted.rows(&rooted.k0, &doc.bob.xk);
+        assert_eq!(
+            KeyVouch::of(
+                &rooted.log(),
+                &LogRule::document(),
+                &doc.bob.exchange(),
+                &self_named,
+                &signed(Some(bob_key)),
+                RotationDebt::Settled
+            )
+            .check(doc.document_id, &rooted.k0, &[]),
+            Err(KeyRefusal::Unpinned),
+            "a copy the relay wrapped in Bob's name"
+        );
+
+        // On Alice's log too, a copy in his own name signs nothing of his.
         let own = doc.rows(&doc.k0, &doc.bob.xk);
-        assert_eq!(unpinned(&doc.bob, &own, Some(&doc.bob)), Ok(()));
+        assert_eq!(
+            unpinned(&doc.bob, &own, Some(&doc.bob)),
+            Err(KeyRefusal::Unpinned)
+        );
 
         let for_alice = vec![
             row(&doc.alice, &doc.k0, &doc.alice.xk),
             row(&doc.bob, &doc.k0, &doc.bob.xk),
         ];
         assert_eq!(unpinned(&doc.alice, &for_alice, Some(&doc.alice)), Ok(()));
-        // With no key of hers, the open names no holder for the seal either.
         assert_eq!(
             unpinned(&doc.alice, &for_alice, None),
-            Err(KeyRefusal::Uncommitted)
+            Err(KeyRefusal::Unpinned)
         );
         let wrapped_by_bob = vec![
             row(&doc.alice, &doc.k0, &doc.bob.xk),
             row(&doc.bob, &doc.k0, &doc.bob.xk),
         ];
-        assert_eq!(
-            unpinned(&doc.alice, &wrapped_by_bob, None),
-            Err(KeyRefusal::Unpinned)
-        );
         assert_eq!(
             unpinned(&doc.alice, &wrapped_by_bob, Some(&doc.alice)),
             Err(KeyRefusal::Uncommitted)
