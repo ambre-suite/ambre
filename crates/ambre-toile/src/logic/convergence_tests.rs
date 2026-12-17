@@ -6646,6 +6646,7 @@ fn interleave(
     // found case replays with the same reaction keys.
     a.set_user_id(Id::<User>::from_bytes([0xA1; 16]));
     b.set_user_id(Id::<User>::from_bytes([0xB2; 16]));
+    introduce(&mut a, &mut b);
     let rounds = ops_a.len().max(ops_b.len());
     for i in 0..rounds {
         let da = ops_a.get(i).and_then(|op| apply_local(&mut a, op));
