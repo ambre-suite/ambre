@@ -183,6 +183,11 @@ ambre_core::crdt_names! {
 
 /// The root name of one sheet's container of the family `root`, as
 /// `cells_{sheet}`. The one place the two halves are joined.
+///
+/// A sheet id is text a peer writes, and Loro refuses a root name that holds
+/// `/` or `\0`. So the name escapes both, and the `%` of the escape, as `%2F`,
+/// `%00` and `%25`. A minted id holds none of them, so its name is as before
+/// (`TRAME-343`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct SheetContainer(String);
 
@@ -190,7 +195,16 @@ impl SheetContainer {
     /// The container of the family `root` that belongs to `sheet`.
     #[must_use]
     pub(crate) fn of(root: SheetRoot, sheet: &Id<Sheet>) -> Self {
-        Self(format!("{}_{sheet}", root.as_str()))
+        let mut name = format!("{}_", root.as_str());
+        for c in sheet.as_str().chars() {
+            match c {
+                '%' => name.push_str("%25"),
+                '/' => name.push_str("%2F"),
+                '\0' => name.push_str("%00"),
+                c => name.push(c),
+            }
+        }
+        Self(name)
     }
 
     /// The name, for the Loro call that opens the container.
@@ -213,8 +227,29 @@ impl SheetContainer {
                 (!sheet.is_empty()).then_some((*root, sheet))
             })
             .max_by_key(|(root, _)| root.as_str().len())
-            .map(|(root, sheet)| (root, Id::<Sheet>::from_text(sheet.to_owned())))
+            .map(|(root, sheet)| (root, Id::<Sheet>::from_text(unescape(sheet))))
     }
+}
+
+/// The sheet id a root name escapes as [`SheetContainer::of`] does. A `%` that
+/// starts no escape stays as it is.
+fn unescape(sheet: &str) -> String {
+    let mut out = String::with_capacity(sheet.len());
+    let mut rest = sheet;
+    while let Some(at) = rest.find('%') {
+        let (before, from) = rest.split_at(at);
+        out.push_str(before);
+        let (c, skip) = match from.get(..3) {
+            Some("%25") => ('%', 3),
+            Some("%2F") => ('/', 3),
+            Some("%00") => ('\0', 3),
+            _ => ('%', 1),
+        };
+        out.push(c);
+        rest = from.get(skip..).unwrap_or("");
+    }
+    out.push_str(rest);
+    out
 }
 
 ambre_core::crdt_names! {
