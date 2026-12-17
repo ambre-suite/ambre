@@ -165,10 +165,11 @@ fn the_own_session_resolves_to_its_user() {
     assert_eq!(binder.author(&Fields::new(map), &KEYS), Some(user(1)));
 }
 
-/// An entry resolves through the registry only when the session of its
-/// PeerID wrote it, and a verified signer outranks the registry.
+/// A registry entry resolves nobody until a signer answers for it
+/// (`AUTHOR-043`, audit `W700`). [`Signers::unvouched`] lists the entries the
+/// Sync worker checks: those the session of their own PeerID wrote.
 #[test]
-fn a_registry_entry_resolves_only_when_its_own_session_wrote_it() {
+fn a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it() {
     let alice = doc(ALICE);
     register(&alice, ALICE, user(1));
     let mallory = doc(MALLORY);
@@ -181,14 +182,29 @@ fn a_registry_entry_resolves_only_when_its_own_session_wrote_it() {
     sync(&mallory, &reader);
     let none = Signers::default();
     let binder = Binder::new(&reader, None, &none);
-    assert_eq!(binder.user_of(ALICE), Some(user(1)));
+    assert_eq!(binder.user_of(ALICE), None);
     assert_eq!(binder.user_of(BOB), None);
-    // With no signer known, her own entry reads as written.
-    assert_eq!(binder.user_of(MALLORY), Some(user(1)));
-    // The signer the Sync worker verified wins.
+    assert_eq!(binder.user_of(MALLORY), None);
+    // The entries to check are Alice's and Mallory's own; Bob's was planted.
+    let mut listed: Vec<PeerId> = none
+        .unvouched(&reader)
+        .into_iter()
+        .map(|(peer, _)| peer)
+        .collect();
+    listed.sort_by_key(|peer| peer.get());
+    let mut expected = vec![ALICE, MALLORY];
+    expected.sort_by_key(|peer| peer.get());
+    assert_eq!(listed, expected);
+    // The signer the Sync worker verified answers, and leaves the list.
     let signers = signers();
     let binder = Binder::new(&reader, None, &signers);
     assert_eq!(binder.user_of(MALLORY), Some(user(3)));
+    assert!(
+        signers
+            .unvouched(&reader)
+            .iter()
+            .all(|(peer, _)| *peer != MALLORY)
+    );
 }
 
 /// The first accepted session keeps a PeerID, whatever comes after

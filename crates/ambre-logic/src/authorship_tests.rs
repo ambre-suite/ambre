@@ -1035,3 +1035,43 @@ fn an_earlier_session_the_relay_holds_whole_is_forgotten() {
         "a held session was not forgotten"
     );
 }
+
+/// `AUTHOR-043`: an entry a snapshot folded resolves nobody until the Sync
+/// worker vouches for it. Once ready, the document sends the entries no
+/// signer answers for, and an answer admits them (audit `W700`).
+#[test]
+fn a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it() {
+    let mut rig = rig();
+    rig.state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: rig.document_id,
+        payload: snapshot_of(&[written_by(MALLORY, "folded")]).into(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+    });
+    let user_of = |rig: &Rig| {
+        let state = &rig.state.docs[&rig.document_id].state;
+        ambre_crdt::authored::Binder::new(state.crdt(), None, state.signers()).user_of(MALLORY)
+    };
+    assert_eq!(user_of(&rig), None, "an unchecked entry resolved");
+    ready(&mut rig);
+    let entries = rig
+        .sync
+        .try_iter()
+        .find_map(|cmd| match cmd {
+            SyncCommand::CheckPeers { entries, .. } => Some(entries),
+            _ => None,
+        })
+        .expect("the folded entries go to the Sync worker");
+    assert_eq!(entries, vec![(MALLORY, crate::test_entry(MALLORY))]);
+    rig.state.handle_logic_event(LogicEvent::PeersVouched {
+        document_id: rig.document_id,
+        entries,
+    });
+    assert_eq!(user_of(&rig), Some(crate::test_entry(MALLORY).user));
+    assert!(
+        rig.state.docs[&rig.document_id]
+            .state
+            .unvouched()
+            .is_empty(),
+        "a vouched entry is checked again"
+    );
+}

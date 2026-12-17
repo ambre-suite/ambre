@@ -210,6 +210,15 @@ impl core::fmt::Debug for SyncCommand {
                 .field("thread", thread)
                 .field("receipts", receipts)
                 .finish(),
+            // The entries name sessions and their signatures: a count alone.
+            Self::CheckPeers {
+                document_id,
+                entries,
+            } => f
+                .debug_struct("CheckPeers")
+                .field("document_id", document_id)
+                .field("entries", &entries.len())
+                .finish(),
             Self::CheckThread {
                 channel_id,
                 root,

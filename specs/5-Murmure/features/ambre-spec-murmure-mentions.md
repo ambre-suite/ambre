@@ -19,6 +19,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-098` | `OBS` | A mention MUST show the current display name of the user it names. | this spec section 3 | `ambre_murmure::logic::mention_tests::a_mention_shows_the_current_name_of_its_member` -- a rename shows in the message, an unknown name keeps the typed text | none | verified |
 | `MURMURE-099` | `INV` | A mention of a user who is not a member of the channel MUST NOT notify that user. | this spec section 3 | `ambre_murmure::logic::mention_tests::a_mention_of_a_non_member_is_no_mark`; `ambre_logic::channels::tests::the_members_of_a_channel_reach_the_view_and_screen_its_mentions` -- the summary lists the member alone and the text stays | none | verified |
 | `MURMURE-233` | `INV` | A mention of the channel MUST count as a mention for every member of the channel. | this spec section 3 | `ambre_murmure::logic::mention_tests::a_mention_counts_for_its_member_and_an_at_channel_for_all` -- an `@channel` counts for two members, never for its author | none | verified |
+| `MURMURE-900` | `OBS` | A mention MUST paint as a chip that no typed text paints, and the `@` list MUST show `@channel` as a keyword entry with an icon of its own, apart from the members; a member whose name reads as the keyword MUST show the handle beside it. | this spec section 3; `MURMURE-743`, `MURMURE-551`, `MURMURE-896` | `ambre_murmure::ui::paint::painter::look_tests::a_typed_name_paints_no_mention_chip` -- a typed name, plain or under each style, paints no mention ink and no chip ground, and a mention of the channel paints its chip; `ambre_murmure::ui::mention_list::tests::the_keyword_leads_apart_and_a_member_of_its_name_shows_the_handle` -- the keyword leads, marked for its icon, and a member named `Channel` follows with the handle; `ambre_murmure::message::space::tests::a_member_named_as_the_keyword_shows_the_handle` -- a member named `CHANNEL` shows the handle everywhere it is named; `ambre_murmure::chrome_relay::the_mention_list_shows_its_entries_and_a_press_picks_one` -- browser tier, the keyword option carries its icon and a member option none | none | verified |
 
 ### 1.2 Mention a member
 
@@ -68,7 +69,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: a mention is a mark inside a message.
 * **Boundary.** the mentioned users ride in the sealed summary (`SYNC-113`), never in a field the
   relay reads. Push notifications, later, put that list in front of the relay, which they rule.
-* **Verification.** 23 `verified`. The mention tests of `crates/ambre-murmure` hold the mark, the
+* **Verification.** 24 `verified`. The mention tests of `crates/ambre-murmure` hold the mark, the
   count, the summary and the screen. The Logic tests hold the members that feed it. The view tests
   hold the `@` list and the draft given back, and browser tests hold the panel and the question.
 
@@ -108,6 +109,12 @@ leaves none (`MURMURE-560`).
 query (`MURMURE-551`), and a pick writes the name with its mark (`MURMURE-552`). The pipe keeps the
 focus, so the composer takes the list's keys (`MURMURE-554`). A press on an entry picks it and
 moves no focus (`MURMURE-555`). The panel is a listbox in the page, so a screen reader reads it.
+
+**A mention reads as no text** (`MURMURE-900`, audit `W477`). A mention paints as a chip in the
+mention ink, on a ground no style of a body takes. So a typed `@Ada` never passes for one. In the
+list, `@channel` leads as a keyword, with an icon and a hint of its own and a rule under it. No
+name is reserved. A member may take the name `channel`, and then shows the handle beside it, as a
+name two members share does (`MURMURE-896`).
 
 **The marks of a draft** count chars of the text they were laid on. Each edit maps them onto the
 new text, and drops each one whose name it cut (`MURMURE-553`).

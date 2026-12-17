@@ -86,9 +86,11 @@ async fn lock_account(
     Ok(())
 }
 
-/// Refuses a new channel row for `user` once the channels that hold one
-/// reach [`CHANNELS_PER_ACCOUNT`] (`SRV-442`). A pending row counts: the
-/// listing of the member holds it once they accept.
+/// Refuses a new accepted channel row for `user` once the channels that hold
+/// one reach [`CHANNELS_PER_ACCOUNT`] (`SRV-442`). A pending row counts
+/// against the requests alone. Others write it unasked, so it never fills
+/// the cap a member needs for the channels they chose (`SRV-446`). An accept
+/// checks this cap again.
 pub(super) async fn ensure_channel_room(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: Id<User>,
@@ -97,7 +99,7 @@ pub(super) async fn ensure_channel_room(
     let reached: bool = sqlx::query_scalar(
         "SELECT COUNT(*) >= $2 FROM document_members m \
          JOIN channel_documents d ON d.document_id = m.document_id AND d.kind = 'meta' \
-         WHERE m.user_id = $1",
+         WHERE m.user_id = $1 AND NOT m.pending",
     )
     .bind(id_to_uuid(user))
     .bind(i64::from(CHANNELS_PER_ACCOUNT.get()))
@@ -338,6 +340,9 @@ pub async fn accept_direct_request(
     let Some(meta) = pending_meta(&mut tx, *channel, *user).await? else {
         return Ok(None);
     };
+    // The accept turns the row into a channel of the member's, which the
+    // channel cap counts (`SRV-446`).
+    ensure_channel_room(&mut tx, *user).await?;
     sqlx::query(
         "UPDATE document_members SET pending = false \
          WHERE document_id = $1 AND user_id = $2 AND pending",

@@ -13,7 +13,7 @@ use ambre_core::{Byte, Point, Px, View};
 use crate::Region;
 
 /// The word an `@channel` writes, after its `@`.
-pub const AT_CHANNEL: &str = "channel";
+pub const AT_CHANNEL: &str = crate::message::CHANNEL_KEYWORD;
 
 /// The place of an entry in the `@` list, `@channel` first.
 #[derive(PartialEq, Eq)]
@@ -49,6 +49,46 @@ impl Offer {
     pub fn written(&self) -> String {
         format!("@{}", self.name.as_str())
     }
+
+    /// The entry as the page draws it.
+    pub fn shown(&self) -> ShownEntry {
+        ShownEntry {
+            written: self.written(),
+            kind: match self.target {
+                MentionTarget::Channel => EntryKind::Keyword,
+                MentionTarget::User(_) => EntryKind::Member,
+            },
+        }
+    }
+}
+
+/// One entry of an open list as the page draws it. It holds the text a pick
+/// writes, and whether it is the keyword of the whole channel. The keyword takes an
+/// icon of its own, apart from the members, so no member passes for it
+/// (`MURMURE-900`, audit `W477`).
+///
+/// `Debug` prints the length of the text alone: it names a member.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShownEntry {
+    pub written: String,
+    pub kind: EntryKind,
+}
+
+/// What an entry of the `@` list names: the keyword of the whole channel, or
+/// a member (`MURMURE-900`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryKind {
+    Keyword,
+    Member,
+}
+
+impl std::fmt::Debug for ShownEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ShownEntry")
+            .field("written", &Len::<Byte>::of(self.written.len()))
+            .field("kind", &self.kind)
+            .finish()
+    }
 }
 
 /// What the page draws of an open list: the names, the one Enter picks, and
@@ -58,7 +98,7 @@ impl Offer {
 #[derive(Clone, PartialEq)]
 pub struct MentionList {
     /// Each entry as the list shows it, `@channel` first.
-    pub entries: IdxVec<MentionEntry, String>,
+    pub entries: IdxVec<MentionEntry, ShownEntry>,
     /// The entry Enter or Tab picks.
     pub chosen: Pos<MentionEntry>,
     /// The top-left of the caret, in pixels of the region's canvas.
@@ -105,7 +145,8 @@ fn matches(name: &ambre_core::Validated<ambre_core::DisplayName>, query: &str) -
 
 /// The entries `query` keeps: `@channel` first, then each member in name
 /// order. `me` is never offered. A name another listed member holds, letter
-/// case aside, shows the handle beside it (`MURMURE-897`, audit `W473`).
+/// case aside, shows the handle beside it (`MURMURE-897`, audit `W473`). So
+/// does the name of the keyword, `channel` (`MURMURE-900`).
 pub fn offers(
     query: &str,
     members: &[(Id<User>, ambre_core::Validated<ambre_core::DisplayName>)],
@@ -129,9 +170,10 @@ pub fn offers(
     channel
         .into_iter()
         .chain(kept.into_iter().map(|(user, name)| {
-            let shared = members
-                .iter()
-                .any(|(other, held)| other != user && crate::message::same_name(held, name));
+            let shared = crate::message::is_keyword(name)
+                || members
+                    .iter()
+                    .any(|(other, held)| other != user && crate::message::same_name(held, name));
             Offer {
                 target: MentionTarget::User(*user),
                 name: if shared {

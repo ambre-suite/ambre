@@ -66,3 +66,18 @@ fn a_name_another_member_holds_shows_the_handle_beside_it() {
     assert_eq!(shown(bob), "Bob");
     assert_eq!(shown_name_in(&spaces, None, Id::<User>::mint()), None);
 }
+
+/// `MURMURE-900`: a member may take the name of the keyword, in any letter
+/// case. The name then shows the handle beside it, as a shared name does.
+#[test]
+fn a_member_named_as_the_keyword_shows_the_handle() {
+    let posing = Id::<User>::mint();
+    let space = Id::<Space>::mint();
+    let spaces = HashMap::from([(space, vec![member(posing, "CHANNEL")])]);
+    let shown = shown_name_in(&spaces, Some(space), posing).expect("a member");
+    let label = ambre_core::attributed_label(
+        &posing,
+        Some(&ambre_core::Validated::<ambre_core::DisplayName>::parse("CHANNEL").expect("a name")),
+    );
+    assert_eq!(shown, label);
+}

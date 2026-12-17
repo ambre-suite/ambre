@@ -1638,7 +1638,7 @@ ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | matches(query
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | offers(query) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | query_at() | ret | Option<(Pos<Byte>,&str)>	free-text	text, label or user content
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | query_at(text) | param | &str	free-text	the draft text an @ query is read from; the caret and the @ are ByteOffset
-ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | MentionList.entries | field | IdxVec<MentionEntry,String>	free-text	text, label or user content
+ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | ShownEntry.written | field | String	free-text	the text a pick of the @ list writes: @ and a name a member chose
 ambre-murmure | src/ui/notices.rs | crate::ui::notices | warning_of() | ret | Option<&'static str>	free-text	the fixed UI text of a warning toast
 ambre-murmure | src/logic/opening.rs | crate::logic::opening | OpeningChannel::expects() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | PLACEHOLDER_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width-to-height aspect of a picture not decoded yet
@@ -3555,6 +3555,8 @@ ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whet
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
 ambre-core | src/lang.rs | crate::lang | primary_subtag() | ret | String	generic	the primary subtag of a tag, lowercased, which a caller matches against language codes
 ambre-murmure | src/message/space.rs | crate::message::space | <CatalogPosition as RankKind>::Repr | assoc | u32	newtype-inner	the number a rank of the catalogue holds, the inside of Rank
+ambre-murmure | src/message/space.rs | crate::message::space | CHANNEL_KEYWORD | const | &str	free-text	the keyword a mention of the whole channel writes after @, compared with a display name
+ambre-murmure | src/message/space.rs | crate::message::space | is_keyword() | ret | bool	generic	predicate result: whether a display name reads as the keyword of the whole channel
 ambre-murmure | src/message/space.rs | crate::message::space | same_name() | ret | bool	generic	predicate result: whether two display names read as one
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
 ambre-core | src/rank.rs | crate::rank | <Rank<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
