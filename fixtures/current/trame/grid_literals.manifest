@@ -4,8 +4,8 @@
   "seed": 6840257678313259009,
   "doc_type": "Trame",
   "ambre_version": 1,
-  "schema_version": 11,
-  "digest": "9c255c1bd09d18b8ed9694a60b83836dc3b53bd91e4e1e42f63115bcfda25399",
+  "schema_version": 12,
+  "digest": "3e5af32f3d96875ed4eb6045c56acc0687c562806f3a85ea29f63200aa77afb2",
   "shape": {
     "peers": 1,
     "body": {
