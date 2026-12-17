@@ -63,8 +63,12 @@ pub(crate) enum Refusal {
     /// The join arrives after this participant's own, but is older than it past the clock
     /// skew. A relay replays a join of an earlier session (`CALL-124`).
     Stale,
-    /// The wrap comes from no participant this client admitted, or does not open.
+    /// The frame comes from no participant this client admitted, or from one whose pair
+    /// key has not formed yet. It may open later, so the client holds it.
     UnknownSender,
+    /// The frame does not parse, or the wrap does not open under the pair key. It never
+    /// opens, so the client drops it at once (audit `W725`).
+    Unopened,
     /// The sender index or the generation is past the width of a key identifier.
     Exhausted,
     /// The wrap carries a key its sender drew before a removal, and the switch delay of that
@@ -348,6 +352,9 @@ impl CallKeys {
         if arrival == Arrival::New && self.joined.since(claim.at) > JOIN_CLOCK_SKEW {
             return Err(Refusal::Stale);
         }
+        // The encapsulation fails on a key the join carries, so it runs before any state
+        // moves. A refused key marks nothing and ratchets nothing (`CALL-182`, audit `W730`).
+        let (encapsulation, sent) = encapsulate(&claim.kem).map_err(|_| Refusal::Signature)?;
         // Only an admitted join marks its key and its index (`CALL-133`).
         self.seen_keys.insert(seen);
         self.seen_senders.insert(claim.sender);
@@ -369,7 +376,6 @@ impl CallKeys {
                 key: self.current.key.clone(),
             });
         }
-        let (encapsulation, sent) = encapsulate(&claim.kem).map_err(|_| Refusal::Signature)?;
         self.peers.insert(
             claim.sender,
             Peer {
@@ -409,7 +415,7 @@ impl CallKeys {
         if let Some(encapsulation) = Encapsulation::from_bytes(bytes) {
             return self.paired(from, &encapsulation);
         }
-        let wrapped = WrappedSenderKey::from_bytes(bytes).map_err(|_| Refusal::UnknownSender)?;
+        let wrapped = WrappedSenderKey::from_bytes(bytes).map_err(|_| Refusal::Unopened)?;
         let handoffs = self.open(from, &wrapped, now)?;
         Ok(Moves {
             wraps: Vec::new(),
@@ -469,6 +475,7 @@ impl CallKeys {
         wrapped: &WrappedSenderKey,
         now: Instant<UnixMs>,
     ) -> Result<Vec<KeyHandoff>, Refusal> {
+        self.clamp_deadlines(now);
         let peer = self.peers.get_mut(&from).ok_or(Refusal::UnknownSender)?;
         let pair = peer.pair.as_ref().ok_or(Refusal::UnknownSender)?;
         let binding = WrapBinding {
@@ -476,8 +483,7 @@ impl CallKeys {
             sender: from,
             recipient: self.own,
         };
-        let opened =
-            unwrap_sender_key(pair, binding, wrapped).map_err(|_| Refusal::UnknownSender)?;
+        let opened = unwrap_sender_key(pair, binding, wrapped).map_err(|_| Refusal::Unopened)?;
         let epoch = opened.generation.epoch_start();
         let drawn = Drawn {
             departures: opened.departures,
@@ -535,6 +541,7 @@ impl CallKeys {
         senders: &[Seq<SenderIndex>],
         now: Instant<UnixMs>,
     ) -> Result<Moves, Refusal> {
+        self.clamp_deadlines(now);
         let mut moves = Moves::default();
         for &sender in senders {
             if self.peers.remove(&sender).is_some() {
@@ -586,6 +593,7 @@ impl CallKeys {
     ///
     /// Each error of [`Self::depart`].
     pub(crate) fn heed(&mut self, log: &Log, now: Instant<UnixMs>) -> Result<Moves, Refusal> {
+        self.clamp_deadlines(now);
         // A key drawn from here on names this log, the fresh key of this removal included.
         let place = log.walked_head().position;
         self.heeded = self.heeded.max(place);
@@ -627,6 +635,22 @@ impl CallKeys {
         Ok(moves)
     }
 
+    /// Pulls every deadline back within one switch delay of `now`.
+    ///
+    /// The deadlines read the wall clock, the one the signed joins carry. A clock stepped back
+    /// by a span would delay each deadline by that span, while a departed member still reads
+    /// media. Clamped, a step back delays a deadline by one switch delay at most
+    /// (`CALL-183`, audit `W731`).
+    fn clamp_deadlines(&mut self, now: Instant<UnixMs>) {
+        let latest = now.plus(SWITCH_DELAY);
+        if let Some(pending) = &mut self.pending {
+            pending.at = pending.at.min(latest);
+        }
+        for mark in &mut self.removals {
+            mark.at = mark.at.min(latest);
+        }
+    }
+
     /// Whether a fresh key waits for its switch.
     pub(crate) fn switch_pending(&self) -> bool {
         self.pending.is_some()
@@ -634,6 +658,7 @@ impl CallKeys {
 
     /// Switches to the fresh key once its delay has passed at `now`.
     pub(crate) fn tick(&mut self, now: Instant<UnixMs>) -> Option<KeyHandoff> {
+        self.clamp_deadlines(now);
         let due = self.pending.as_ref().is_some_and(|p| p.at <= now);
         let pending = self.pending.take_if(|_| due)?;
         self.current = pending.held;

@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-003` | `POST` | A route that needs a caller MUST verify the access token, its signature and its expiry. | this spec section 3 | `ambre_server::jwt::tests::expired_token_is_rejected` -- the refusal on the expiry; `::wrong_key_is_rejected` -- the refusal on the signature; `::mint_then_verify_roundtrips` -- the accepted case carries the identity through; `routes::tests::handler_tests::unauth_endpoints_return_401` -- one route's refusal end to end, one route and not the surface | none | verified |
 | `SRV-090` | `FRAME` | The token check MUST NOT read a store: it is a local signature check and nothing else. | this spec section 3; `ambre-spec-budgets.md section 3` | `ambre_server::auth::tests::the_token_check_reads_no_store` -- both stores are closed before the extractor runs, and the session still resolves. The check is a function that cannot wait on a store | none | verified |
 | `SRV-303` | `FAIL` | A socket MUST end when the access token that opened it expires. | audit `N45`; this spec section 3; `SRV-090` | `ambre_server::routes::tests::handler_tests::a_socket_ends_when_its_token_expires` -- database tier: a socket opened by a token of two seconds stays open before its expiry and is dropped after it | none | verified |
+| `SRV-449` | `FAIL` | A call seat MUST end when the latest access token its member handed it expires. | this spec section 3; `SRV-303`; `audits/security-preaudit-call-path-2026-12-17.md`, finding `W720` | `ambre_server::ws::handler::call::tests::a_call_seat_ends_with_its_token_unless_the_member_refreshes_it` -- database tier: a seat opened under a token of three seconds closes after it, its admission expiring no later, a token of another member moves nothing, and a fresh token of the member keeps the seat; `ambre_sync::call_link::tests::a_renewed_token_reaches_the_seat_once_admitted` -- a renewal hands the admitted seat its token, and nothing before the admission | none | verified |
 
 ### 1.3 A person signs in, and sets up their account
 
@@ -112,7 +113,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 63 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 64 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---
@@ -236,6 +237,16 @@ not verified, is refused after the exchange (`SRV-408`, audit `W615`).
 |---|---|---|---|
 | the access token | signed by the relay, carrying the identity and its signing key, verified locally (`SRV-003`) | fifteen minutes (`SRV-025`) | nothing: it dies at its expiry |
 | the refresh token | an opaque value, resolved in the ephemeral store | thirty days | a sign-out, or its own single use (`SRV-009`, `SRV-026`) |
+
+**A socket lives as long as its token.** A document socket ends when the access token that
+opened it expires (`SRV-303`). A call seat would then end within fifteen minutes. So the client
+hands its seat each fresh token of a renewal, and the seat ends when the latest one expires
+(`SRV-449`). A relay that predates the refresh drops it as a frame that does not decode, and
+keeps the seat. So the frame took no wire version.
+
+**A sign-out ends a socket at its token.** A sign-out revokes the refresh token alone. The access
+token dies at its expiry, and no renewal follows. So a seat of a session that signed out, like its
+document socket, ends at most fifteen minutes later, never at the sign-out itself.
 
 **Why the access token carries the signing key.** The live write path verifies a signature per
 delta. Reading the key from the token turns that into a local comparison. A lookup per delta would
