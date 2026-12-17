@@ -1,7 +1,7 @@
 //! The context of the walk and the blocks it writes: bands, notes, comments,
 //! paragraphs, lists and tables.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Payload;
 
@@ -13,7 +13,7 @@ use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::rel;
 use crate::write::inlines::date_attrs;
 use crate::write::package::{namespaces, part};
-use crate::write::styles::fallback_style;
+use crate::write::styles::{fallback_style, role_id};
 use crate::write::values::{hex, initials, paragraph_id, twips};
 use crate::xml::XmlWriter;
 
@@ -27,6 +27,8 @@ pub(super) struct Context {
     pub(super) paragraphs: u32,
     /// The kind of each level of each list, as its paragraphs first gave it.
     pub(super) lists: BTreeMap<WordId<ListInstance>, [Option<ListKind>; 9]>,
+    /// The ids the styles of the document hold, which a role style yields.
+    pub(super) taken: BTreeSet<String>,
 }
 
 impl Context {
@@ -245,7 +247,9 @@ impl Context {
             ParagraphRole::Heading(level) if named.is_some() => Some(level.get() - 1),
             _ => None,
         };
-        let style = named.or_else(|| fallback_style(paragraph.role, default_style));
+        let style = named.or_else(|| {
+            fallback_style(paragraph.role, default_style).map(|id| role_id(&id, &self.taken))
+        });
         if style.is_some()
             || paragraph.list.is_some()
             || paragraph.align.is_some()

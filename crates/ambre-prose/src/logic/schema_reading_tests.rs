@@ -687,6 +687,15 @@ fn mark_reading(
                 pages
             )
         )
+    } else if mark == crate::logic::document::mark::MarkRoot::CharStyle.as_str() {
+        // The run takes the marks of the character style its value names.
+        let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);
+        let id = crate::message::StyleId::new(stored.string()?.to_owned());
+        format!(
+            "styled by {:?}, which gives {} marks",
+            id.as_str(),
+            sheet.marks_of(&id).len()
+        )
     } else if mark == crate::logic::document::mark::MarkRoot::Footnote.as_str() {
         let id = ambre_core::Id::<ambre_core::id::Footnote>::parse_str(stored.string()?).ok();
         match reader
@@ -768,6 +777,10 @@ fn mark_reading(
 fn reopened(state: &ProseState) -> ProseState {
     let mut reader =
         ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
+    // The reader knows the writer's peer as its user, as the Logic thread
+    // does for each signed delta it accepts (`AUTHOR-039`).
+    let nonce = ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]);
+    reader.admit_signer(state.peer, state.my_user_id, nonce);
     reader
         .import_snapshot(&state.export_snapshot())
         .expect("a document this build wrote reopens");

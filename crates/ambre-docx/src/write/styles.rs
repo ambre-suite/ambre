@@ -60,13 +60,12 @@ pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
         run_properties(&mut xml, &style.run, None);
         xml.close("w:style");
     }
-    // A paragraph that names no style names the style of its role. The file
-    // defines each such style that it lacks.
-    let defined: BTreeSet<&str> = document.styles.iter().map(|s| s.id.as_str()).collect();
+    // A paragraph that names no style names the style of its role. A style
+    // of the file may hold the id of a role. The role's style then takes an
+    // id of its own, so the paragraph does not read back under the file's.
+    let taken = taken_ids(document);
     for id in fallback_ids(document) {
-        if !defined.contains(id.as_str()) {
-            role_style(&mut xml, &id);
-        }
+        role_style(&mut xml, &id, &role_id(&id, &taken));
     }
     structure_styles(&mut xml);
     xml.close("w:styles");
@@ -165,7 +164,7 @@ pub(crate) fn role_styles() -> Payload<PartBytes> {
         .map(str::to_owned),
     );
     for id in ids {
-        role_style(&mut xml, &id);
+        role_style(&mut xml, &id, &id);
     }
     structure_styles(&mut xml);
     xml.close("w:styles");
@@ -181,6 +180,29 @@ pub(super) fn fallback_style(role: ParagraphRole, default_style: Option<&str>) -
         ParagraphRole::Title => Some("Title".to_owned()),
         ParagraphRole::Quote => Some("Quote".to_owned()),
         ParagraphRole::Code => Some("SourceCode".to_owned()),
+    }
+}
+
+/// The prefix of the id a role style takes when a style of the document
+/// holds the id of the role.
+pub(crate) const RENAMED_ROLE: &str = "Ambre";
+
+/// The ids the styles of `document` hold.
+pub(super) fn taken_ids(document: &WordDocument) -> BTreeSet<String> {
+    document
+        .styles
+        .iter()
+        .map(|style| style.id.clone())
+        .collect()
+}
+
+/// The id the writer gives the style of the role `id`: `id` itself, or `id`
+/// under [`RENAMED_ROLE`] when a style of the document holds it.
+pub(super) fn role_id(id: &str, taken: &BTreeSet<String>) -> String {
+    if taken.contains(id) {
+        format!("{RENAMED_ROLE}{id}")
+    } else {
+        id.to_owned()
     }
 }
 
@@ -221,11 +243,11 @@ fn fallback_ids(document: &WordDocument) -> BTreeSet<String> {
     ids
 }
 
-/// The style of the role that `id` names, under the id the writer gives it.
+/// The style of the role that `id` names, under the id `written`.
 /// Nothing for an id that names no role.
-fn role_style(xml: &mut XmlWriter, id: &str) {
+fn role_style(xml: &mut XmlWriter, id: &str, written: &str) {
     let open = |xml: &mut XmlWriter, name: &str| {
-        let mut attrs = vec![("w:type", "paragraph"), ("w:styleId", id)];
+        let mut attrs = vec![("w:type", "paragraph"), ("w:styleId", written)];
         if id == "Normal" {
             attrs.push(("w:default", "1"));
         }

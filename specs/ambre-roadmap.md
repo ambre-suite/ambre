@@ -153,7 +153,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` The wasm tests of the app hold no order between them | MVP | the async wasm tests of `ambre-app` share one page, and a test that rewrites the address can run while another mounts its router: `ambre_app::shell::app_root` saw the way home keep `/prose/<id>` on three CI runs, then passed with no change. Done when the cause is proved, each test that moves the address restores it before it yields, the tests that read it no longer depend on their order, and a CI run of the wasm tier repeated ten times stays green |
-| `[ ]` The styles of a document reach its style list and OpenDocument | MVP | a Word import fills the `styles` store, and nothing else reads or writes it beyond the cascade (`PROSE-IO-136`). Each named style of an OpenDocument file lands in the store as a Word style does, and an OpenDocument export writes each stored style with its parent. The paragraph style list offers the styles of the document. A change of style lays the document out again within a budget row. Done when a row states each point and reads `verified`, and a Word fixture of custom, derived and redefined styles goes through import and export with no loss the report does not name |
+| `[ ]` A change of style lays out within its budget and a Word fixture of styles crosses whole | MVP | a change of a style the store holds lays the document out again, and no budget row bounds it. No Word fixture holds custom, derived and redefined styles at once. Done when a budget row bounds the layout after a change of style, a test holds it, and such a fixture goes through import and export with no loss the report does not name |
 
 ### Murmure
 

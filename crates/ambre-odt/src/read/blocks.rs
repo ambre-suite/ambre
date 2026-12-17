@@ -214,6 +214,7 @@ impl Reader {
         pictures: &mut dyn Pictures,
     ) -> Result<Paragraph, OdtError> {
         let style = element.attr(Ns::Text, "style-name");
+        let named = self.named(Family::Paragraph, style);
         let chain = self.chain(Family::Paragraph, style);
         let role = if element.name() == "h" {
             let level = element
@@ -243,7 +244,12 @@ impl Reader {
                 })
                 .unwrap_or_default()
         };
-        let align = chain.iter().find_map(|def| def.align);
+        // A named style the list keeps carries its own alignment: only the
+        // automatic styles above it are the paragraph's own.
+        let own = chain
+            .iter()
+            .take_while(|def| named.is_none() || def.automatic);
+        let align = own.clone().find_map(|def| def.align);
         // A style that declares its stops replaces its parent's.
         let tabs = chain
             .iter()
@@ -268,6 +274,7 @@ impl Reader {
             format: base,
             link: None,
             space: true,
+            style: None,
         };
         self.inlines(element, &mut state, pictures, &mut inlines)?;
         if let Some(kind) = after {
@@ -275,7 +282,7 @@ impl Reader {
         }
         Ok(Paragraph {
             role,
-            style: None,
+            style: named.map(ambre_core::Redacted::new),
             list,
             align,
             tabs,
