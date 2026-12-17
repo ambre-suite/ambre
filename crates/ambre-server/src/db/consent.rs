@@ -11,7 +11,10 @@ use ambre_core::Count;
 use ambre_core::{Instant, UnixSec};
 
 /// Whether a member of a direct message reads it, or waits to be asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The member list names it by its lowercase word, so the creator can show
+/// whom the channel still waits for (`SRV-445`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Consent {
     /// The member reads the channel: they accepted, or they share a space
     /// with whoever added them (`SRV-437`).
@@ -140,17 +143,24 @@ pub(super) async fn record_direct_creation(
 ) -> Result<(), AppError> {
     lock_account(tx, creator).await?;
     let user = id_to_uuid(creator);
-    let reached: bool = sqlx::query_scalar(
-        "SELECT COUNT(*) >= $2 FROM direct_message_creations \
-         WHERE user_id = $1 AND created_at > now() - interval '1 day'",
+    // Past the cap, the wait runs until the oldest creation of the day
+    // leaves the window: the record at the cap, counted from the newest.
+    let (reached, wait): (bool, Option<i64>) = sqlx::query_as(
+        "SELECT COUNT(*) >= $2, \
+                CEIL(EXTRACT(EPOCH FROM (MIN(created_at) + interval '1 day' - now())))::BIGINT \
+         FROM (SELECT created_at FROM direct_message_creations \
+               WHERE user_id = $1 AND created_at > now() - interval '1 day' \
+               ORDER BY created_at DESC LIMIT $2) AS recent",
     )
     .bind(user)
     .bind(i64::from(DIRECT_MESSAGES_PER_DAY.get()))
     .fetch_one(&mut **tx)
     .await?;
     if reached {
-        return Err(AppError::Conflict {
+        let seconds = wait.and_then(|w| u64::try_from(w).ok()).unwrap_or(1);
+        return Err(AppError::TooManyRequests {
             detail: "the caller created the most direct messages of a day".into(),
+            retry_after: ambre_core::TimeSpan::<ambre_core::Sec>::new(seconds),
         });
     }
     sqlx::query(
@@ -276,6 +286,26 @@ pub async fn list_direct_requests(
 }
 
 /// The `meta` of `channel`, locked, when it holds a pending row of `user`.
+/// The `meta` of `channel` while it holds a pending row of `user`. A decline
+/// reads it before its transaction, and checks it again under the lock. The
+/// route checks the decliner's entry against it.
+pub async fn pending_direct_meta(
+    pool: &PgPool,
+    channel: &Id<Channel>,
+    user: &Id<User>,
+) -> Result<Option<Id<Document>>, AppError> {
+    let meta: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT d.document_id FROM channel_documents d \
+         JOIN document_members m ON m.document_id = d.document_id \
+         WHERE d.channel_id = $1 AND d.kind = 'meta' AND m.user_id = $2 AND m.pending",
+    )
+    .bind(id_to_uuid(*channel))
+    .bind(id_to_uuid(*user))
+    .fetch_optional(pool)
+    .await?;
+    Ok(meta.map(uuid_row_to_id))
+}
+
 async fn pending_meta(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     channel: Id<Channel>,
@@ -338,12 +368,21 @@ pub async fn decline_direct_request(
     pool: &PgPool,
     channel: &Id<Channel>,
     user: &Id<User>,
+    entries: &super::RemovalEntries,
     sweep_due: Instant<UnixSec>,
 ) -> Result<Option<Declined>, AppError> {
+    // A row deleted with no entry leaves the log naming a member the table
+    // holds no more. A later rotation would wrap for them (`SRV-439`).
+    if entries.entry.is_none() {
+        return Err(AppError::BadRequest(
+            "a decline carries the decliner's signed removal".into(),
+        ));
+    }
     let mut tx = pool.begin().await?;
     let Some(meta) = pending_meta(&mut tx, *channel, *user).await? else {
         return Ok(None);
     };
+    super::members::record_removal(&mut tx, meta, entries).await?;
     sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
         .bind(id_to_uuid(meta))
         .bind(id_to_uuid(*user))

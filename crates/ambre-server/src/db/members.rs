@@ -52,6 +52,9 @@ pub struct SpaceLeave {
 #[derive(Debug)]
 pub struct MemberWithUserRow {
     pub user_id: Id<User>,
+    /// Whether the member read the channel or still waits to be asked
+    /// (`SRV-445`).
+    pub consent: super::Consent,
     pub email: ambre_core::Email,
     /// Whether the member's email was provider-verified vs self-asserted at
     /// the retired account setup (#3). Lets the member list flag an unverified peer for the
@@ -466,7 +469,7 @@ pub async fn list_document_members(
 ) -> Result<Vec<MemberWithUserRow>, AppError> {
     let did = id_to_uuid(*document_id);
     let rows = sqlx::query(concat!(
-        "SELECT dm.user_id, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
+        "SELECT dm.user_id, dm.pending, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE u.signing_pubkey IS NOT NULL AND dm.document_id = ",
         access_document!()
     ))
@@ -478,6 +481,11 @@ pub async fn list_document_members(
         .map(|r| {
             Ok(MemberWithUserRow {
                 user_id: r.try_get::<PgId, _>("user_id")?.into(),
+                consent: if r.try_get("pending")? {
+                    super::Consent::Pending
+                } else {
+                    super::Consent::Accepted
+                },
                 email: ambre_core::Email::new(r.try_get("email")?),
                 email_verified: ambre_core::Flag::from_bool(r.try_get("email_verified")?),
                 display_name: decode_display_name(r.try_get("display_name")?)?,

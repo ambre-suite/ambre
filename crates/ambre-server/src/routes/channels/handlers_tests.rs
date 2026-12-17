@@ -2553,13 +2553,48 @@ async fn accept(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) 
     )
 }
 
-/// `who` declines the direct message `channel`.
+/// `who` declines the direct message `channel`, under the removal they
+/// sign at the next place of its log (`SRV-439`).
 async fn decline(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    let entry = match db::pending_direct_meta(&state.db, &channel, &who)
+        .await
+        .expect("query")
+    {
+        Some(meta) => {
+            let place = db::membership_log(&state.db, &meta)
+                .await
+                .expect("log")
+                .len();
+            let place = u64::try_from(place).expect("a place");
+            Some(signed_entry(
+                meta,
+                place,
+                who,
+                MembershipAct::Revoke,
+                Role::Editor,
+            ))
+        }
+        None => None,
+    };
+    unsigned_decline(state, who, channel, entry).await
+}
+
+/// `who` declines `channel` with `entry`, or with none.
+async fn unsigned_decline(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    channel: Id<id::Channel>,
+    entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+) -> StatusCode {
     status(
         decline_direct_request(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel),
+            Json::new(crate::routes::share::RemovalRequest {
+                entry,
+                continued: Vec::new(),
+            }),
         )
         .await,
     )
@@ -2773,9 +2808,11 @@ async fn an_accept_makes_the_pending_member_a_member(pool: sqlx::PgPool) {
     assert_eq!(accept(&state, bob, channel).await, StatusCode::FORBIDDEN);
 }
 
-/// `SRV-439`: a decline deletes the row of the member asked, and the
-/// channel stays for the others, owing no rotation. A decline that takes
-/// the last row deletes the channel. A member asked declines nothing else.
+/// `SRV-439`: a decline appends the removal the member asked signs, and
+/// deletes their row in the same transaction. One with no entry is refused.
+/// The channel stays for the others, owing no rotation. A decline that
+/// takes the last row deletes the channel. A member asked declines nothing
+/// else.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_decline_removes_the_pending_member(pool: sqlx::PgPool) {
@@ -2789,7 +2826,24 @@ async fn a_decline_removes_the_pending_member(pool: sqlx::PgPool) {
     assert_eq!(accept(&state, carol, channel).await, StatusCode::NO_CONTENT);
 
     assert_eq!(decline(&state, carol, channel).await, StatusCode::FORBIDDEN);
+    // A row deleted with no entry would leave the log naming Bob: refused.
+    assert_eq!(
+        unsigned_decline(&state, bob, channel, None).await,
+        StatusCode::BAD_REQUEST
+    );
+    let before = db::membership_log(&state.db, &meta)
+        .await
+        .expect("log")
+        .len();
     assert_eq!(decline(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert_eq!(
+        db::membership_log(&state.db, &meta)
+            .await
+            .expect("log")
+            .len(),
+        before + 1,
+        "the log holds Bob's removal"
+    );
     let mut stay = vec![alice, carol];
     stay.sort_by_key(|id| *id.as_bytes());
     assert_eq!(member_ids(&state, meta).await, stay);
@@ -2849,8 +2903,9 @@ async fn a_member_lists_the_direct_messages_that_ask_them(pool: sqlx::PgPool) {
 }
 
 /// `SRV-441`: an account creates at most its budget of direct messages in
-/// a rolling day. One past it is refused and writes nothing. A creation
-/// older than a day counts no more, and a reuse counts none.
+/// a rolling day. One past it answers a 429 that names the wait until a
+/// place frees, and writes nothing. A creation older than a day counts no
+/// more, and a reuse counts none.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgPool) {
@@ -2880,10 +2935,22 @@ async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgP
     assert_eq!(reuse.created, Creation::Existing);
     let past = direct_request(alice, &[carol]);
     let past_meta = past.meta_id.document_id();
-    assert!(matches!(
-        open_direct(&state, alice, past).await,
-        Err(AppError::Conflict { .. })
-    ));
+    let Err(refusal) = open_direct(&state, alice, past).await else {
+        panic!("a creation past the day's budget lands");
+    };
+    // The oldest creation of the day left an hour ago, so a place frees in
+    // about 23 hours, which the 429 names.
+    let AppError::TooManyRequests { retry_after, .. } = &refusal else {
+        panic!("expected a 429, got {refusal:?}");
+    };
+    assert!(
+        (82_000..=82_800).contains(&retry_after.get()),
+        "{}",
+        retry_after.get()
+    );
+    let response = axum::response::IntoResponse::into_response(refusal);
+    assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+    assert!(response.headers().contains_key("retry-after"));
     assert!(!exists(&state, past_meta).await);
     assert_eq!(direct_messages(&state).await, 1);
 }
@@ -5309,4 +5376,29 @@ async fn a_document_of_a_channel_is_not_deleted_alone(pool: sqlx::PgPool) {
             "a refused delete removed the document"
         );
     }
+}
+
+/// `SRV-445`: Bob shares no space with Alice. The member list of her direct
+/// message names him pending beside her, then accepted once he accepts.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_member_list_names_whom_a_direct_message_waits_for(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    let consent_of = async |who: Id<User>| {
+        db::list_document_members(&state.db, &meta)
+            .await
+            .expect("rows")
+            .into_iter()
+            .find(|row| row.user_id == who)
+            .map(|row| row.consent)
+    };
+    assert_eq!(consent_of(alice).await, Some(db::Consent::Accepted));
+    assert_eq!(consent_of(bob).await, Some(db::Consent::Pending));
+    assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert_eq!(consent_of(bob).await, Some(db::Consent::Accepted));
 }
