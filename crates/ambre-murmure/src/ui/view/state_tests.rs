@@ -127,6 +127,10 @@ struct Page {
     cap_band: Rc<Cell<Px<View>>>,
     /// Each address the view opened, oldest first.
     opened: Rc<RefCell<Vec<ambre_core::LinkUrl>>>,
+    /// Each link the view asked about before it opens, oldest first.
+    checked: Rc<RefCell<Vec<crate::ui::links::LinkCheck>>>,
+    /// Each target the view showed or hid, oldest first.
+    targets: Rc<RefCell<Vec<Option<ambre_core::LinkUrl>>>>,
     /// Each format bar the view handed the page, oldest first.
     bars: Rc<RefCell<Vec<Barred>>>,
     /// The style a press on the bar asked for, for the region it names.
@@ -213,6 +217,10 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let ends = Rc::clone(&cap_band);
     let opened = Rc::new(RefCell::new(Vec::new()));
     let opens = Rc::clone(&opened);
+    let checked = Rc::new(RefCell::new(Vec::new()));
+    let checks = Rc::clone(&checked);
+    let targets = Rc::new(RefCell::new(Vec::new()));
+    let shown_targets = Rc::clone(&targets);
     let bars = Rc::new(RefCell::new(Vec::new()));
     let shown_bars = Rc::clone(&bars);
     let press = Rc::new(RefCell::new(None::<(Region, TextStyle)>));
@@ -309,6 +317,10 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         open_link: Rc::new(move |address: &ambre_core::LinkUrl| {
             opens.borrow_mut().push(address.clone())
         }),
+        check_link: Rc::new(move |check| checks.borrow_mut().push(check)),
+        show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
+            shown_targets.borrow_mut().push(target.cloned())
+        }),
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(move |in_thread| asks.borrow_mut().push(in_thread)),
         take_emoji: Rc::new(move |in_thread| {
@@ -373,6 +385,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         held,
         cap_band,
         opened,
+        checked,
+        targets,
         bars,
         press,
         asked_emoji,
@@ -712,6 +726,93 @@ fn a_click_on_a_link_opens_its_address_and_sends_nothing() {
         ]
     );
     assert!(page.commands.try_recv().is_err(), "the opens sent nothing");
+}
+
+/// `MURMURE-898`, `MURMURE-899`: a link that reads `https://bank.example`
+/// opens another host. The pointer over it shows its target, and off it hides
+/// it. A click asks the page first and names that host, and opens nothing.
+/// A long press on an ordinary link shows its target and opens nothing; a tap
+/// on it opens it at once.
+#[test]
+fn a_link_shows_its_target_and_asks_before_another_host_opens() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let link = |text: &str, address: &str| {
+        let mut sent = message(Id::<User>::mint(), Instant::<Authored>::new(0), text);
+        sent.styles = vec![StyleMark {
+            style: TextStyle::Link(address.into()),
+            range: Span::<Char>::from_usize_range(0..text.chars().count()),
+        }];
+        sent
+    };
+    let messages = vec![
+        link("https://bank.example", "https://attacker.example/login"),
+        link("our site", "https://ambre.dev"),
+    ];
+    let segment = Id::<Segment>::mint();
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    page.pane.set(MurmurePane::Channel { channel, at: None });
+    frame_with_fonts(&mut page.view);
+    let rows = spans(&page.view.last_painted().expect("painted").rows);
+    let [(_, _, first), (_, _, second)] = rows.as_slice() else {
+        panic!("two rows: {rows:?}");
+    };
+    let pad = crate::ui::paint::ROW_PAD.get();
+    let x = f64::from(crate::ui::paint::TEXT_LEFT.get() + 6.0);
+    let on_bank = (x, f64::from(first - pad - 6.0));
+    let on_site = (x, f64::from(second - pad - 6.0));
+    let away = (
+        f64::from(crate::ui::paint::TEXT_LEFT.get() - 20.0),
+        on_bank.1,
+    );
+    let attacker = ambre_core::LinkUrl::from("https://attacker.example/login");
+
+    for at in [on_bank, on_bank, away] {
+        let moved = page.view.handle_input(&InputEvent::PointerMove {
+            at: pointer(at.0, at.1),
+        });
+        assert!(!moved.is_yes(), "a move is the page's too");
+    }
+    assert_eq!(*page.targets.borrow(), [Some(attacker.clone()), None]);
+
+    mouse(&mut page.view, on_bank, on_bank);
+    frame_with_fonts(&mut page.view);
+    assert!(page.opened.borrow().is_empty(), "nothing opened");
+    let checked = page.checked.borrow().clone();
+    let [check] = checked.as_slice() else {
+        panic!("one question: {checked:?}");
+    };
+    assert_eq!(check.address, attacker);
+    assert_eq!(check.opens.as_str(), "attacker.example");
+    assert_eq!(check.reads.as_str(), "bank.example");
+
+    let site = ambre_core::LinkUrl::from("https://ambre.dev");
+    let at = pointer(on_site.0, on_site.1);
+    page.view.touch_down(at, Instant::<PageLoad>::new(1_000.0));
+    assert!(
+        page.view
+            .touch_up(Instant::<PageLoad>::new(1_600.0))
+            .is_none()
+    );
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.targets.borrow().last(), Some(&Some(site.clone())));
+    assert!(
+        page.opened.borrow().is_empty(),
+        "a long press opens nothing"
+    );
+    page.view.touch_down(at, Instant::<PageLoad>::new(2_000.0));
+    assert!(
+        page.view
+            .touch_up(Instant::<PageLoad>::new(2_050.0))
+            .is_some()
+    );
+    frame_with_fonts(&mut page.view);
+    assert_eq!(*page.opened.borrow(), [site]);
+    assert_eq!(
+        page.checked.borrow().len(),
+        1,
+        "an ordinary link asks nothing"
+    );
 }
 
 /// `MURMURE-746`: a click on `Join` of a call card hands the page its

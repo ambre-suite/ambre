@@ -7,11 +7,29 @@ use ambre_core::{Px, View};
 use ambre_draw::kinetic::Release;
 use ambre_draw::wheel::WheelDeltaMode;
 
+/// How long a finger holds still before a press counts as long, as the
+/// tooltips of the shell count it.
+const LONG_PRESS: ambre_core::TimeSpan<ambre_core::FracMs> =
+    ambre_core::TimeSpan::<ambre_core::FracMs>::new(500.0);
+
 impl MurmureView {
     /// A finger went down: it stops any motion left.
     pub fn touch_down(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) {
         let at = self.lifted(at);
         self.kinetic.press(at, now);
+        self.touched_at = Some(now);
+        self.point_at(None);
+    }
+
+    /// Show the target of the link under `at`, or hide it with `None` or off
+    /// every link (`MURMURE-899`). The page hears of a change alone, and no
+    /// paint runs: the last one holds where each link lies.
+    pub(super) fn point_at(&mut self, at: Option<ambre_core::Point<Px<View>>>) {
+        let target = at.and_then(|at| self.last.as_ref()?.link_under(at).cloned());
+        if target != self.link_target {
+            (self.reads.show_target)(target.as_ref());
+            self.link_target = target;
+        }
     }
 
     /// A finger moved: past the tap slop the list follows it. Answers
@@ -35,7 +53,23 @@ impl MurmureView {
             Release::Tap { at } => Some(at),
             Release::Fling | Release::Rest => None,
         };
+        let held = self
+            .touched_at
+            .take()
+            .is_some_and(|down| now - down >= LONG_PRESS);
         match tap {
+            // A long press on a link shows its target, and opens nothing
+            // (`MURMURE-899`).
+            Some(at)
+                if held
+                    && self
+                        .last
+                        .as_ref()
+                        .is_some_and(|painted| painted.link_under(at).is_some()) =>
+            {
+                self.point_at(Some(at));
+                None
+            }
             Some(at) if self.on_jump(on_screen(at)) => {
                 self.rest_at_latest();
                 None

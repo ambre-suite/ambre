@@ -43,7 +43,7 @@ and every copy in one request, so the revoke lands whole or not at all.
 | `SYNC-046` | `POST` | Whoever rotates MUST become the wrapper of record, so a later unwrap resolves against their key. | this spec section 3; `ambre-spec-membership.md`, `SYNC-034` | `ambre_server::routes::tests::revoke_then_rotate_replaces_owner_key` -- it reads the wrapper recorded after the rotation and fails when the inviter is still named | none | verified |
 | `SYNC-047` | `POST` | The rotation notice MUST reach the other clients only after the new keys are stored. | this spec section 3; `ambre-spec-server.md` | `ambre_server::routes::tests::handler_tests::the_rotation_notice_follows_the_stored_copies` -- a revoke the store refuses publishes no notice, and a member hearing the notice of one that lands already reads the new copy, database tier | none | verified |
 | `SYNC-048` | `POST` | A rotation MUST seal a fresh snapshot under the new key, so the state after it stands on its own. | this spec section 3 | `ambre_sync::updates::tests::a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key` -- a revoke and an owed rotation paid each ask Logic for one snapshot, which seals under the new key, and a refused rotation asks for none; `ambre_logic::dispatch::tests::snapshot_required_triggers_send_snapshot` -- Logic answers the ask with the state | none | verified |
-| `SYNC-198` | `POST` | A rotation MUST wrap the new key for a member only under the exchange key a valid entry of the membership log signs for that member, or under this client's own key. | this spec section 3; `ambre-spec-membership.md`, `SYNC-197`, `SYNC-103` | `ambre_sync::sharing::tests::a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign` -- a signed row gets a copy and the own row needs no entry; `ambre_sync::sharing::tests::a_copy_goes_to_a_signed_key_alone` -- a property over any mix of signed, injected, swapped and own rows; `ambre_sync::sharing::tests::a_revoke_posts_the_removal_and_the_copies_in_one_request`; `::an_owed_rotation_is_paid_for_every_member`; `::a_public_channel_is_rekeyed_under_the_current_space_key` -- the revoke, the payment of a debt and a channel's rotation each read the log first | none | verified |
+| `SYNC-198` | `POST` | A rotation MUST wrap the new key for a member only under the keys a valid entry of the membership log signs for a member it keeps, this client's own row included. | this spec section 3; `ambre-spec-membership.md`, `SYNC-197`, `SYNC-103` | `ambre_sync::sharing::tests::a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign` -- a signed row gets a copy, and the own row needs its entry too; `ambre_sync::sharing::tests::a_copy_goes_to_a_signed_key_alone` -- a property over any mix of signed, injected, swapped and own rows; `ambre_sync::sharing::tests::a_revoke_posts_the_removal_and_the_copies_in_one_request`; `::an_owed_rotation_is_paid_for_every_member`; `::a_public_channel_is_rekeyed_under_the_current_space_key` -- the revoke, the payment of a debt and a channel's rotation each read the log first | none | verified |
 | `SYNC-199` | `FAIL` | Given a member row whose served exchange key no valid entry of the log signs, a rotation MUST give that row no copy and MUST report its member. | this spec section 3; `SYNC-198`, `SYNC-043` | `ambre_sync::sharing::tests::a_row_the_relay_injects_receives_no_key_at_a_revoke` -- a row the relay adds gets no copy, no posted copy opens under the relay's key, and the revoke reports the row by name; `ambre_sync::sharing::tests::a_rotation_wraps_for_no_exchange_key_the_log_does_not_sign` -- a row whose key the relay swapped gets no copy, and neither the relay's key nor the signed one opens any copy | none | verified |
 | `SYNC-286` | `FAIL` | Given a member a rotation left out because no entry signs their row, a fresh invite the log allows MUST give that member a copy of the key in force, and the next rotation MUST wrap for them. | this spec section 3; `SYNC-199`, `SYNC-043`; `ambre-spec-membership.md`, `SYNC-217` | `ambre_sync::sharing::tests::a_member_left_out_of_a_rotation_gets_the_key_back_through_a_fresh_invite` -- a row no entry signs is reported, a signed invite hands a copy of the key in force that opens under the confirmed key, and the next rotation wraps for that member | none | verified |
 | `SYNC-079` | `FRAME` | A revoke MUST NOT change the document's content. | this spec section 3, the opening of the model | `ambre_sync::updates::tests::a_revoke_changes_no_content` -- across a completed revoke no frame leaves, no remote change reaches the engine, and a frame sealed before it still opens | none | verified |
@@ -133,8 +133,8 @@ which is the relay's table and this worker's memory.
 **Why a rotation reads the log.** The relay alone marks a rotation owed, and a writer pays it with
 no prompt. Suppose a rotation wrapped for every row the relay serves. A relay that serves a row of
 its own would then receive the next key, and every older key through the chain. So each recipient is bound
-to an exchange key an entry of the log signs (`SYNC-198`). The rotator's own key is the local
-secret's, and needs no entry.
+to the keys an entry of the log signs for a member it keeps (`SYNC-198`). The rotator's own row
+needs its entry too.
 
 **Two triggers, one act.**
 
@@ -148,8 +148,8 @@ key never leaves the Sync worker.
 
 1. fetch the members and their exchange keys;
 2. generate a new document key from the system generator;
-3. walk the membership log. Wrap the new key once per member but the one removed, under the
-   exchange key the log signs for that member (`SYNC-035`, `SYNC-043`, `SYNC-198`). A row whose
+3. walk the membership log. Wrap the new key once per member but the one removed, under the keys
+   the log signs for that member (`SYNC-043`, `SYNC-198`). A row whose
    key no entry signs gets no copy, and the user is told its name (`SYNC-199`);
 4. post the removal and every wrapped copy in one request (`SYNC-126`). The relay applies them in
    one transaction, records the rotator as the wrapper (`SYNC-046`) and broadcasts the notice after
@@ -208,7 +208,7 @@ clocks and in order. A late refusal names the key the delta no longer carries, a
 1. fetch the members answer, which now carries the new wrapped copy and the rotator as wrapper;
 2. run the exchange against the rotator's key, never against its own (`SYNC-034`);
 3. check the new key against the log as an open does, and keep the current key when it fails
-   (`ambre-spec-membership.md`, `SYNC-200`, `SYNC-201`, `SYNC-202`);
+   (`ambre-spec-membership.md`, `SYNC-200`, `SYNC-202`, `SYNC-348`);
 4. move the previous key into the cache and install the new one (`SYNC-080`).
 
 **Why the previous key is kept.** A rotation is not instantaneous: a peer's edit can already be in
@@ -341,8 +341,8 @@ is for the members who stay, and it reports no departure (`SYNC-081`).
   post end the revoke with an error after three tries (`SYNC-143`). The user revokes again.
 * **A member with an unparsable exchange key is reported, and loses the document until invited
   again.** The rotation proceeds without them so the rest converge, and the user is told who was
-  left out. Nothing re-wraps for that member on its own (`SYNC-043`). A member whose served
-  exchange key no entry of the log signs is left out the same way (`SYNC-199`).
+  left out. Nothing re-wraps for that member on its own (`SYNC-043`). A member whose served keys
+  no entry of the log signs is left out the same way (`SYNC-199`).
 * **A fresh invite is the way back.** Signed under the confirmed key, it hands a copy of the key
   in force, and the next rotation wraps for that member (`SYNC-286`). A document older than the log
   has no footing for that invite, so every member but the rotator loses it at the first rotation.

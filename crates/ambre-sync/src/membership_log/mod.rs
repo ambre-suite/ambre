@@ -11,9 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use ambre_bus::MemberStanding;
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{
-    DocumentRank, ExchangePublicKey, FixedBytes, KeyId, MemberKeysDigest, PublicKey, Role, Seq,
-};
+use ambre_core::{DocumentRank, FixedBytes, KeyId, MemberKeysDigest, PublicKey, Role, Seq};
 /// The place and the previous digest the next entry of a log takes. An
 /// update carries it too (`SYNC-206`), so the type lives on the wire.
 pub(crate) use ambre_protocol::LogHead;

@@ -75,12 +75,19 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-567` | `POST` | A click on a link in a message MUST open its address in a fresh tab, with no opener. | this spec section 3; `MURMURE-561` | `ambre_murmure::ui::view::state::tests::a_click_on_a_link_opens_its_address_and_sends_nothing` -- a click and a tap on it, after a click beside it, a drag over it and a click on a refused address; `ambre_app::host::murmure::tests::a_clicked_link_opens_in_a_fresh_tab_with_no_opener` -- the page's `open` reads `noopener,noreferrer` | none | verified |
 | `MURMURE-568` | `FRAME` | Opening a link MUST NOT send the Logic thread anything. | this spec section 3; `MURMURE-427` | `ambre_murmure::ui::view::state::tests::a_click_on_a_link_opens_its_address_and_sends_nothing` -- no command follows the opens | none | verified |
+| `MURMURE-898` | `FAIL` | Given a link whose text reads as an address on another host than its target, a click MUST ask before it opens, naming the host the target opens; a click on any other link MUST open it at once. | this spec section 3; `MURMURE-567` | `ambre_murmure::ui::links::tests::a_text_that_names_another_host_asks_first` -- a scheme, a bare name, a `www.` name and a user before `@` each ask, with both hosts; `ambre_murmure::ui::links::tests::an_ordinary_link_opens_at_once` -- a text that reads as no address, or as the host of the target, asks nothing; `ambre_murmure::ui::view::state::tests::a_link_shows_its_target_and_asks_before_another_host_opens` -- a click on the link that reads `bank.example` hands the page the question and opens nothing, and a tap on an ordinary link opens it | none | verified |
+
+### 1.7 The target of a link
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-899` | `OBS` | The target of a link MUST show while the pointer is over it, and after a long press on it, which opens nothing. | this spec section 3; `MURMURE-567` | `ambre_murmure::ui::view::state::tests::a_link_shows_its_target_and_asks_before_another_host_opens` -- the pointer over the link shows its target and off it hides it, and a long press shows the target and opens nothing | none | verified |
 
 * **Budget.** the authorship check reads each received delta with no document, a row of
   `ambre-spec-budgets.md section 1`. A delta weighs about 1.4 times its binary form on the wire.
 * **Boundary.** a message is sealed like any delta (`ZK-001`), and its kind rides in the sealed
   summary (`SYNC-113`). The relay never learns whether a delta is a message, an edit or a delete.
-* **Verification.** 35 `verified`. The send, the authorship check, the edit and the delete are
+* **Verification.** 37 `verified`. The send, the authorship check, the edit and the delete are
   built, live and as amendments. So is the `thread` field another member sets once. The list draws
   the styles of a body, and a click on a link opens it.
 
@@ -170,6 +177,18 @@ indent its lines start past (`MURMURE-570`).
 **A click opens a link** (`MURMURE-567`). The next paint looks for a link under a click or a tap
 that moved nothing. It checks the address again, and the page opens it as a Toile link opens. The
 open runs one frame after the gesture, inside the browser's window for a popup.
+
+**A link that names another host asks first** (`MURMURE-898`, audit `W475`). A member writes the
+text of a link and its target, so a text that reads `https://bank.example` may open another site.
+A text reads as an address when it holds a web address, or a name of dotted labels whose last label
+is alphabetic. When its host differs from the host of the target, the click asks first, and the
+question names the host the target opens. A user before `@` and a port do not count: the host is
+what the browser opens. A text that reads as no address, such as `here`, opens at once.
+
+**The target shows under the pointer** (`MURMURE-899`). Each paint keeps the boxes of the links on
+screen, so the view finds the link under the pointer with no paint. The page shows its target at its
+foot, as a browser does, and hides it off every link. On a touch screen a long press shows it, and
+opens nothing; a tap opens the link.
 
 **Code.** the send is `ChannelState::send`, in `crates/ambre-murmure/src/logic/channel/writing.rs`, beside
 `ChannelState::edit` and `ChannelState::delete`. The check is `delta::check`, in
