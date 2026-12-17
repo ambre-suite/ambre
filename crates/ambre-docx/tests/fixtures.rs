@@ -30,7 +30,7 @@ fn fixture(name: &str) -> Vec<u8> {
 }
 
 /// Every file a test reads, from the three sources.
-const FIXTURES: [&str; 17] = [
+const FIXTURES: [&str; 18] = [
     "pandoc/block_quotes.docx",
     "pandoc/codeblock.docx",
     "pandoc/comments.docx",
@@ -48,6 +48,7 @@ const FIXTURES: [&str; 17] = [
     "open-xml-sdk/Comment004.docx",
     "open-xml-sdk/strict-numbering.docx",
     "libreoffice/features.docx",
+    "styles/styles.docx",
 ];
 
 fn paragraphs(blocks: &[Block]) -> Vec<&Paragraph> {
@@ -110,6 +111,19 @@ fn dump(document: &WordDocument) -> String {
             page.margins.right.get(),
             page.margins.bottom.get(),
             page.margins.left.get()
+        );
+    }
+    for style in &document.styles {
+        let _ = writeln!(
+            out,
+            "style {:?} {:?} {:?} based on {:?} linked {:?} {:?} {:?}",
+            style.id,
+            style.name,
+            style.kind,
+            style.based_on,
+            style.linked,
+            style.paragraph,
+            style.run
         );
     }
     dump_blocks(&mut out, &document.body, 0);
@@ -182,6 +196,9 @@ fn dump_paragraph(out: &mut String, paragraph: &Paragraph, depth: usize) {
             .map(|l| (l.list.get(), l.level.get(), l.kind)),
         paragraph.align
     );
+    if let Some(style) = &paragraph.style {
+        let _ = write!(out, " style {:?} |", style.as_str());
+    }
     for inline in &paragraph.inlines {
         match inline {
             Inline::Run(run) => dump_run(out, run),
@@ -231,6 +248,9 @@ fn dump_run(out: &mut String, run: &Run) {
         }
     }
     let _ = write!(out, " [{:?}", run.text);
+    if let Some(style) = &run.style {
+        let _ = write!(out, " style {:?}", style.as_str());
+    }
     if !marks.is_empty() {
         let _ = write!(out, " {marks}");
     }

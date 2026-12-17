@@ -96,7 +96,8 @@ impl MurmureRelay {
     ///
     /// The space of the shown channel names them first. Past it, the open
     /// spaces are read in the order of their identifiers, so one name holds
-    /// whatever order the map keeps (`MURMURE-888`, audit `W478`).
+    /// whatever order the map keeps (`MURMURE-888`, audit `W478`). A name
+    /// another member holds shows the handle beside it (`MURMURE-896`).
     pub fn member_name(
         &self,
         user: Id<User>,
@@ -112,7 +113,7 @@ impl MurmureRelay {
                 },
             );
         self.members
-            .with_untracked(|spaces| crate::message::name_in(spaces, shown, user))
+            .with_untracked(|spaces| crate::message::shown_name_in(spaces, shown, user))
     }
 
     /// The shown channel, when the user may invite into it: a private

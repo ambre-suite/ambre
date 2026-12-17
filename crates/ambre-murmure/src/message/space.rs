@@ -215,6 +215,38 @@ pub fn name_in(
     })
 }
 
+/// Whether `a` and `b` read as one name: equal once letter case is folded.
+pub fn same_name(
+    a: &ambre_core::Validated<ambre_core::DisplayName>,
+    b: &ambre_core::Validated<ambre_core::DisplayName>,
+) -> bool {
+    a.as_str()
+        .chars()
+        .flat_map(char::to_lowercase)
+        .eq(b.as_str().chars().flat_map(char::to_lowercase))
+}
+
+/// The name `user` shows in `spaces`: the one [`name_in`] reads. Another
+/// member of an open space may hold the same name, letter case aside. The
+/// handle then shows beside it, so a member who takes the name of another
+/// shows a handle of their own (`MURMURE-896`, audit `W473`).
+pub fn shown_name_in(
+    spaces: &std::collections::HashMap<Id<ambre_core::id::Space>, Vec<MemberView>>,
+    first: Option<Id<ambre_core::id::Space>>,
+    user: Id<User>,
+) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
+    let name = name_in(spaces, first, user)?;
+    let shared = spaces
+        .values()
+        .flatten()
+        .any(|member| member.user_id != user && same_name(&member.display_name, &name));
+    Some(if shared {
+        ambre_core::attributed_label(&user, Some(&name))
+    } else {
+        name
+    })
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "space_tests.rs"]

@@ -19,6 +19,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-440` | `INV` | The member list of a space MUST hold the members of the space document, and no one else. | this spec section 3; `MURMURE-031`; `SRV-168` | `ambre_murmure::logic::members::tests::the_list_holds_the_member_rows_and_no_one_else` -- a sample from a user outside the rows adds no one; `ambre_logic::spaces::tests::the_member_list_holds_the_rows_of_the_space_document_and_opens_nothing_else` -- the relay's rows become the list; `ambre_logic::spaces::tests::a_change_of_members_while_the_space_is_open_reads_the_rows_again` -- a join and a leave while the space is open; `::a_change_of_members_hands_the_rows_and_costs_the_space_no_request` -- the new rows replace the old, and nothing is asked; `ambre_sync::updates::tests::a_change_of_members_costs_one_listing_whose_rows_reach_logic` -- the rows the relay's word reads reach Logic | none | verified |
 | `MURMURE-441` | `OBS` | The member list MUST show each member by display name and avatar. | this spec section 3; `PROFILE-001` | `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- browser tier, the list opened from a channel header shows two members by name, each with their initials on their identity colour | none | verified |
 | `MURMURE-888` | `INV` | The display name of a member that two open spaces list MUST be the one the space of the shown channel gives, else the one of a fixed order of the spaces. | this spec section 3; `MURMURE-441` | `ambre_murmure::message::space::tests::a_name_is_read_in_the_space_of_the_channel_first` -- the space of the channel names the member, and with none the space of the lowest identifier does | none | verified |
+| `MURMURE-896` | `INV` | A display name that another member of an open space holds, letter case aside, MUST show with the handle of its member beside it. | this spec section 3; `MURMURE-441`, `MURMURE-888` | `ambre_murmure::message::space::tests::a_name_another_member_holds_shows_the_handle_beside_it` -- a name taken in another space and another letter case shows each handle, and a name no other member holds stays bare | none | verified |
+| `MURMURE-897` | `INV` | The `@` list MUST show the handle beside a name that another member of the channel holds, letter case aside. | this spec section 3; `MURMURE-551`, `MURMURE-896` | `ambre_murmure::ui::mention_list::tests::the_list_shows_the_handle_beside_a_name_two_members_hold` -- two members of one name each show a handle, and a third name stays bare | none | verified |
 | `MURMURE-442` | `OBS` | The member list MUST mark each member as online or offline. | this spec section 3 | `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- browser tier, an online and an offline member each carry their mark and its word | none | verified |
 | `MURMURE-443` | `OBS` | Each presence state MUST differ from the others in shape as well as in colour. | this spec section 3; `ambre-spec-accessibility.md` | `ambre_app::shell::murmure_regions::the_presence_marks_differ_in_shape_as_well_as_in_colour` -- browser tier, the computed style reads a filled dot online and a hollow ring offline, in two colours | none | verified |
 | `MURMURE-519` | `OBS` | The member list opened from a channel MUST mark the members who watch that channel, and only while they watch it. | this spec section 3; `MURMURE-126`; `MURMURE-127` | `ambre_app::shell::murmure_regions::the_member_list_marks_who_watches_the_channel` -- browser tier, a member watching and this user carry the mark, the list of another channel marks this user alone, and the mark leaves with the watcher | none | verified |
@@ -72,7 +74,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   (`ambre-spec-budgets.md section 8`). Each picture costs the avatar row of its section 6.
 * **Boundary.** the presence sample is sealed under the key of the space document (`ZK-005`). The
   relay learns the member list and the display names it already holds (`ZK-018`).
-* **Verification.** 19 `verified`, 5 `unimplemented`. The engine and the Logic thread hold the list,
+* **Verification.** 21 `verified`, 5 `unimplemented`. The engine and the Logic thread hold the list,
   the presence and the filter. The browser tier draws the list beside a channel, with its watchers
   marked. A member chosen there or in the palette opens a direct message.
 
@@ -95,6 +97,11 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 **CRDT containers.** none. The member rows of the space document are the relay's table
 (`MURMURE-031`, `ambre-spec-membership.md`). The display name comes with each row, and the avatar
 follows `ambre-spec-profile.md`.
+
+A display name proves nothing: a member may take the name of another. Another member of an open
+space may hold the same name, letter case aside. The handle of each member then shows beside it, on
+every surface that names a member and in the `@` list (`MURMURE-896`, `MURMURE-897`). Two names that
+differ in a letter of another script still look alike, and no row compares them.
 
 The relay says when the rows change (`SRV-177`). Sync reads them
 once and hands them to an open space, which asks for nothing more (`SYNC-151`). Of two readings

@@ -1,16 +1,23 @@
 title None
 page 612x792 Portrait margins 72 90 72 90
-p Heading(HeadingDepth(1)) None None | ["A Test of Headers"]
-p Heading(HeadingDepth(2)) None None | ["Second Level"]
+style "DefaultParagraphFont" "Default Paragraph Font" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Heading1" "Heading 1" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(24.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(16.0)), color: Some(Rgb(3431050)), fill: None, font: None }
+style "Heading2" "Heading 2" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(16.0)), color: Some(Rgb(5210557)), fill: None, font: None }
+style "Heading3" "Heading 3" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(14.0)), color: Some(Rgb(5210557)), fill: None, font: None }
+style "Heading4" "Heading 4" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: Some(Rgb(5210557)), fill: None, font: None }
+style "Heading5" "Heading 5" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Regular, italic: Italic, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: Some(Rgb(5210557)), fill: None, font: None }
+style "Heading6" "Heading 6" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(0.0)), keep_next: Some(WithNext), keep_lines: Some(Together) } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: Some(Rgb(5210557)), fill: None, font: None }
+p Heading(HeadingDepth(1)) None None | style "Heading1" | ["A Test of Headers"]
+p Heading(HeadingDepth(2)) None None | style "Heading2" | ["Second Level"]
 p Body None None | ["Some plain text."]
-p Heading(HeadingDepth(3)) None None | ["Third level"]
+p Heading(HeadingDepth(3)) None None | style "Heading3" | ["Third level"]
 p Body None None | ["Some more plain text."]
-p Heading(HeadingDepth(4)) None None | ["Fourth level"]
+p Heading(HeadingDepth(4)) None None | style "Heading4" | ["Fourth level"]
 p Body None None | ["Some more plain text."]
-p Heading(HeadingDepth(5)) None None | ["Fifth level"]
+p Heading(HeadingDepth(5)) None None | style "Heading5" | ["Fifth level"]
 p Body None None | ["Some more plain text."]
-p Heading(HeadingDepth(6)) None None | ["Sixth level"]
+p Heading(HeadingDepth(6)) None None | style "Heading6" | ["Sixth level"]
 p Body None None | ["Some more plain text."]
-p Heading(HeadingDepth(7)) None None | ["Seventh level"]
+p Heading(HeadingDepth(7)) None None | style "Heading7" | ["Seventh level"]
 p Body None None | ["Since no Heading 7 style exists in styles.xml, this gets converted to Span."]
 report None
