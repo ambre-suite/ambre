@@ -777,6 +777,10 @@ fn mark_reading(
 fn reopened(state: &ProseState) -> ProseState {
     let mut reader =
         ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
+    // The reader knows the writer's peer as its user, as the Logic thread
+    // does for each signed delta it accepts (`AUTHOR-039`).
+    let nonce = ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]);
+    reader.admit_signer(state.peer, state.my_user_id, nonce);
     reader
         .import_snapshot(&state.export_snapshot())
         .expect("a document this build wrote reopens");
