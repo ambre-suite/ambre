@@ -90,8 +90,11 @@ impl<D> Runtime<D> {
     pub fn call_roster(&mut self, call: Id<Call>, channel: Id<Channel>, members: CallMembers) {
         if members == CallMembers::Gone {
             self.call_asks.entry(channel).or_default().gone.insert(call);
-            if self.unheld_calls.get(&channel) == Some(&call) {
-                self.unheld_calls.remove(&channel);
+            if let Some(calls) = self.unheld_calls.get_mut(&channel) {
+                calls.retain(|held| *held != call);
+                if calls.is_empty() {
+                    self.unheld_calls.remove(&channel);
+                }
             }
         }
         self.emit(UiEvent::Channel {
@@ -110,30 +113,40 @@ impl<D> Runtime<D> {
                 .get(channel)
                 .is_some_and(|asks| asks.gone.contains(call));
             if self.closed_channels.contains_key(channel) && !gone {
-                self.unheld_calls.insert(*channel, *call);
+                self.unheld_calls.insert(*channel, vec![*call]);
             }
         }
     }
 
-    /// The sealed cue of a call in `channel`, a channel this thread does not hold. A ring
-    /// names its live call, and an end takes that call away (`MURMURE-691`). A decline ends
-    /// no call.
+    /// The sealed cue of a call in `channel`, a channel this thread does not hold
+    /// (`MURMURE-691`). Any member of the channel seals a cue, so none removes or replaces a
+    /// call the sidebar tracks (`MURMURE-910`, audit `W726`). A ring adds its call beside the
+    /// first one tracked, in place of an earlier ring. An end asks the relay at the next tick,
+    /// and its answer of no state takes the call away. A decline ends no call.
     pub(super) fn note_unheld_cue(&mut self, channel: Id<Channel>, cue: ambre_bus::CallCue) {
+        let gone = self
+            .call_asks
+            .get(&channel)
+            .is_some_and(|asks| asks.gone.contains(&cue.call));
         match cue.kind {
-            ambre_bus::CueKind::Ring => {
-                self.unheld_calls.insert(channel, cue.call);
+            ambre_bus::CueKind::Ring if !gone => {
+                let calls = self.unheld_calls.entry(channel).or_default();
+                if !calls.contains(&cue.call) {
+                    calls.truncate(1);
+                    calls.push(cue.call);
+                }
             }
-            ambre_bus::CueKind::End if self.unheld_calls.get(&channel) == Some(&cue.call) => {
-                self.unheld_calls.remove(&channel);
-                self.emit(UiEvent::Channel {
-                    channel_id: channel,
-                    event: MurmureEvent::CallMembers {
-                        call: cue.call,
-                        members: CallMembers::Gone,
-                    },
-                });
+            ambre_bus::CueKind::End
+                if self
+                    .unheld_calls
+                    .get(&channel)
+                    .is_some_and(|calls| calls.contains(&cue.call)) =>
+            {
+                if let Some(asks) = self.call_asks.get_mut(&channel) {
+                    asks.last = None;
+                }
             }
-            ambre_bus::CueKind::End | ambre_bus::CueKind::Decline => {}
+            ambre_bus::CueKind::Ring | ambre_bus::CueKind::End | ambre_bus::CueKind::Decline => {}
         }
     }
 
@@ -152,9 +165,9 @@ impl<D> Runtime<D> {
         if let Some(state) = self.channels.get(&channel) {
             return Some((state.live_calls(), state.meta_id().document_id()));
         }
-        let call = self.unheld_calls.get(&channel)?;
+        let calls = self.unheld_calls.get(&channel)?;
         let meta = self.closed_channels.get(&channel)?.meta().document_id();
-        Some((vec![*call], meta))
+        Some((calls.clone(), meta))
     }
 
     /// The view ticked at `now` while it shows a channel. Once per interval of the budget row,

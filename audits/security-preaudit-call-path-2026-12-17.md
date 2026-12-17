@@ -37,22 +37,22 @@ speaks moves.
 | Id | Severity | Area | Finding | Lane | Status |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | fixed under `CALL-178` |
-| `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | open |
+| `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | fixed under `MURMURE-911` |
 | `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | fixed, `CALL-171` |
 | `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | fixed, `CALL-172` |
 | `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | fixed, `SRV-449` |
 | `W721` | medium | SFU | Unauthenticated signalling sockets are unbounded in number | D | fixed, `CALL-173` |
 | `W722` | medium | SFU | An admitted participant's signalling has no rate limit, on the one loop of every room | D | fixed, `CALL-174`, `CALL-175` |
 | `W723` | medium | worker | The Sync worker hands every call key to whichever port the Main instance gives it | C | answered -- a limit the browser model sets, now stated in `ambre-spec-call-media.md`, and narrowed by `CALL-182` |
-| `W724` | medium | keys | One forged chunk costs every receiver up to 64 key ratchets, with nothing cached | A | open |
-| `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | open |
-| `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | open |
+| `W724` | medium | keys | One forged chunk costs every receiver up to 64 key ratchets, with nothing cached | A | fixed, `CALL-179` |
+| `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | fixed, `CALL-181` |
+| `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | fixed under `MURMURE-910` |
 | `W727` | low | worker | Both workers take ports and key handoffs from any message, at any time | C | fixed, `CALL-182`, `CALL-147` |
 | `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | fixed, `CALL-147` |
 | `W729` | low | worker | The call worker takes a key that arrives after `End` | C | fixed, `CALL-029` |
 | `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | open |
 | `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | open |
-| `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | open |
+| `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | fixed, `CALL-180` |
 | `W733` | low | video | A ring cue dated in the future rings until the user acts | B | open |
 | `W734` | low | video | Tile and screen labels name the display name alone | B | open |
 | `W735` | low | SFU | A `share` with no screen track ends another member's presentation | D | fixed, `CALL-176` |
@@ -253,7 +253,11 @@ speaks moves.
   `crates/ambre-sync/src/call.rs`, `CallKeys::open`.
 - **Facts:** a paired member wraps steps 0, 1, 2 and on of one epoch; each adds an entry never
   removed, at up to 60 frames a second.
-- **Fix:** a few keys per sender, and a wrap refused unless its generation is newer.
+- **Fix:** a few keys per sender, and a wrap refused unless its generation is newer. Done in the
+  call worker: four keys per sender, and a step back inside an epoch dropped. A key of an older
+  epoch still lands, since the wraps of a join arrive in either order (`CALL-135`). The map of
+  `CallKeys::open` holds one entry per epoch, not per step. An epoch spans 2^32 generations and
+  a key identifier 2^48, so a sender opens at most 65 536 of them.
 
 ### W733 -- low -- A ring cue dated in the future rings on
 

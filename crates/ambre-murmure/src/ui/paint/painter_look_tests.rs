@@ -457,6 +457,8 @@ fn a_call_message_paints_as_a_card_with_its_faces_and_join() {
     let mut ended = sent;
     if let Some(view) = ended.call.as_mut() {
         view.end = CallEnd::Written;
+        // A roster with a seat outweighs the key (`MURMURE-910`), so the relay names none.
+        view.members = None;
     }
     let list = list_of(vec![ended]);
     let (surface, _) = paint_shown(plain(&list, Some(me)), 600.0);

@@ -4782,6 +4782,7 @@ ambre-core | src/call.rs | crate::call | PictureKind::from_word(word) | param | 
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HANDOFF_LEN | const | usize	generic	module-private length of a handoff on the port, a fixed layout this module writes and reads itself
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HandoffKind::from_byte(byte) | param | u8	newtype-inner	the kind byte of a handoff, the spelling of a fieldless enum this module writes and reads back
 ambre-crypto | src/call/receive.rs | crate::call::receive | ReceiveKeys::is_empty() | ret | bool	generic	predicate
+ambre-crypto | src/call/receive.rs | crate::call::receive | KEYS_PER_SENDER | const | usize	local	the most wrapped keys a receiver holds per sender, compared with BTreeMap::len alone
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::names_any() | ret | bool	generic	predicate result
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::read(bytes) | param | &[u8]	newtype-inner	the opened plaintext of a wrap the departures are parsed from
@@ -5679,3 +5680,5 @@ ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | 
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone
+ambre-app | src/call_stage.rs | crate::call_stage | EAR_WINDOW | const | u32	foreign-api	the fftSize of the analyser of each received audio slot, a power of two that set_fft_size alone reads
+ambre-app | src/call_stage.rs | crate::call_stage | Ear.track | field | String	foreign-api	the identifier the browser draws per MediaStreamTrack, compared with MediaStreamTrack::id alone
