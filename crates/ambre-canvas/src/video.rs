@@ -79,12 +79,12 @@ pub fn cover(frame: Size<Px<Image>>, dest: Rect) -> Option<UvBox> {
 }
 
 /// The most pixels one received picture may hold. A screen of 1 920 by 1 080 is the largest an
-/// honest sender sends (`CALL-171`, `ambre-spec-budgets.md section 6`, received video textures).
+/// honest sender sends (`CALL-178`, `ambre-spec-budgets.md section 6`, received video textures).
 pub const VIDEO_MAX_PIXELS: u64 = 1_920 * 1_080;
 
 /// Whether a picture of `frame` may take a texture on a device whose textures hold at most
 /// `device_side` on a side. A peer sets the size of what it sends. So a picture of no size,
-/// past the side of the device, or past [`VIDEO_MAX_PIXELS`] takes none (`CALL-171`, audit
+/// past the side of the device, or past [`VIDEO_MAX_PIXELS`] takes none (`CALL-178`, audit
 /// `W716`).
 #[must_use]
 pub fn fits(frame: Size<Px<Image>>, device_side: u32) -> bool {

@@ -121,7 +121,7 @@ impl<T> ImageCache<T> {
 pub(super) type ImageTextures = ImageCache<wgpu::BindGroup>;
 
 /// The texture of one received video, as large as the largest picture of its tile within the
-/// budget (`CALL-015`, `CALL-171`).
+/// budget (`CALL-015`, `CALL-178`).
 pub(super) struct VideoTexture {
     /// The texture a paint copies the picture into. Only the copy reads it.
     #[cfg_attr(
@@ -198,7 +198,7 @@ impl QuadRenderer {
     ///
     /// A peer sets the size of what it sends. A picture past the side of the device or past the
     /// budget draws nothing. The texture of a tile only grows, within the budget. So a size that
-    /// changes each frame makes no texture each frame (`CALL-171`, audit `W716`).
+    /// changes each frame makes no texture each frame (`CALL-178`, audit `W716`).
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn push_video(
         &mut self,

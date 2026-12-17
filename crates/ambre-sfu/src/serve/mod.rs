@@ -39,11 +39,13 @@ use ambre_protocol::signaling::{
 
 use axum::Router;
 
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
+
+use axum::http::{HeaderMap, StatusCode};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 
 use axum::routing::get;
 
@@ -65,8 +67,11 @@ use ambre_core::NarrowCount;
 
 use ambre_metrics::{ScrapeAccess, Whole};
 
+/// The bounds of the signalling: the waiting sockets and the messages of each seat.
+mod limits;
 /// The process: its sockets, its admission and its sessions.
 mod process;
+use limits::{SIGNAL_QUEUE, SignalBudget, Spent, Waiting, WaitingPlace, client_address};
 #[cfg(test)]
 use process::{ADMISSION_DEADLINE, unix_now};
 pub use process::{Addresses, Admitting, SIGNAL_MESSAGE_MAX, run};
