@@ -310,8 +310,15 @@ pub(crate) fn FileRows(
     booted: DocType,
 ) -> impl IntoView {
     // Each opening of the menu draws these rows again, so each submenu
-    // starts closed.
-    let sub = RwSignal::new(Submenu::None);
+    // starts closed, but for the Export submenu the palette asked for
+    // (`CHROME-629`).
+    let sub = RwSignal::new(
+        if ambre_chrome::take_export_request() == ambre_chrome::MenuRequest::Export {
+            Submenu::Export
+        } else {
+            Submenu::None
+        },
+    );
     let toggle = move |ev: web_sys::MouseEvent, which: Submenu| {
         // The submenu opens inside the menu, so the press must not reach the
         // menu, which closes on any click.
@@ -408,13 +415,13 @@ pub(crate) fn FileRows(
             .into_any(),
             None => unavailable(icondata::LuPrinter, words!("Print", "Imprimer"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD)).into_any(),
         }}
+        {view_rows(menu, booted, on_command)}
         {unavailable(icondata::LuHistory, words!("Version history", "Historique des versions"), StaticKey::new("ambre-menu-history"), None)}
         <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
             <Icon icon=icondata::LuPencilLine />
             <span>{said(&words!("Rename", "Renommer"))}</span>
             <ambre_chrome::Kbd binding=RENAME_CHORD />
         </button>
-        {view_rows(menu, booted, on_command)}
         <hr class="ambre-menu-sep" />
         {palette.map(|command| {
             let id = command.id;
@@ -452,8 +459,8 @@ pub(crate) fn FileRows(
     }
 }
 
-/// The commands on the view that the Ambre menu of `booted` lists after
-/// Rename, under a rule. The board lists the start of its presentation
+/// The commands on the view that the Ambre menu of `booted` lists right
+/// after Print. The board lists the start of its presentation
 /// (`CHROME-307`). Each row takes its words and its chord from
 /// the table of the application.
 fn view_rows(
@@ -490,10 +497,7 @@ fn view_rows(
                 }
             })
             .collect_view();
-        view! {
-            <hr class="ambre-menu-sep" />
-            {buttons}
-        }
+        view! { {buttons} }
     })
 }
 

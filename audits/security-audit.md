@@ -300,7 +300,7 @@ verification, both client-side (`envelope::open`) and server-side
 ### M14 -- ECDH KEK derivation omits identity binding
 
 **Crate:** `ambre-crypto`
-**File:** `crates/ambre-crypto/src/ecdh.rs:33-43`
+**File:** `ecdh.rs` of `ambre-crypto`, lines 33 to 43, removed with the wrap of version 1
 
 ```rust
 hasher.update(KEK_DOMAIN);

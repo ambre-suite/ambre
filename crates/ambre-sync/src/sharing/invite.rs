@@ -337,7 +337,7 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
     };
     let exchange_pub_key = invitee.exchange_pubkey;
     // The string the user compares covers every public key the relay serves
-    // for the account (`CHROME-626`, audits `P44`, `R-05`). Those are the
+    // for the account (`CHROME-632`, audits `P44`, `R-05`). Those are the
     // signing key the invite binds, the exchange key and the two
     // post-quantum keys. An account with no post-quantum key shows none.
     let (Some(xwing), Some(mldsa)) = (invitee.xwing_pubkey, invitee.mldsa_pubkey) else {
@@ -398,7 +398,7 @@ pub(crate) async fn fetch_member_key_task<H: ShareHttp>(
         }
     };
     let exchange_pub_key = served.exchange_pubkey;
-    // The fingerprint of version 3, as for an invitee (`CHROME-626`).
+    // The fingerprint of version 3, as for an invitee (`CHROME-632`).
     let (Some(xwing), Some(mldsa)) = (served.xwing_pubkey, served.mldsa_pubkey) else {
         return failed(
             logic_tx,

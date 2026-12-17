@@ -359,7 +359,7 @@ pub enum TextValue {
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
     /// The named style of the document every paragraph of the selection
-    /// takes (`PROSE-UI-394`).
+    /// takes (`PROSE-UI-398`).
     Named(crate::message::StyleId),
     /// One step in or out for every block of the selection: a list item
     /// changes level, another block moves its left indent.

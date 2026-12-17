@@ -1384,6 +1384,10 @@ pub(crate) struct DocumentMemberEntry {
     pub xwing_pub_key: ServedKey<ambre_core::XWingPublicKey>,
     #[serde(default)]
     pub mldsa_pub_key: ServedKey<ambre_core::MlDsaPublicKey>,
+    /// Whether the member still has to answer the request of a direct
+    /// message (`SRV-445`). An older relay writes none: accepted.
+    #[serde(default)]
+    pub consent: ambre_bus::Consent,
 }
 
 /// Asks for a link to put one sealed blob. It names the keyed address and the

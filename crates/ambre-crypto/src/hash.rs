@@ -52,7 +52,7 @@ pub fn fingerprint(keys: &IdentityKeys) -> ambre_core::Opaque<ambre_core::KeyFin
 }
 
 /// Domain-separation tag for the fingerprint of version 3, which covers the
-/// two post-quantum keys beside the classical pair (`CHROME-625`). Version 2
+/// two post-quantum keys beside the classical pair (`CHROME-631`). Version 2
 /// already names the fingerprint of the classical pair (audit `R-05`).
 const FINGERPRINT_V3_DOMAIN: &[u8] = b"ambre-fingerprint-v3";
 
@@ -67,7 +67,7 @@ pub struct PostQuantumKeys {
 }
 
 /// The fingerprint of version 3: `BLAKE2b-512(domain || exchange || signing
-/// || xwing || mldsa)`, read as [`fingerprint`] reads its digest (`CHROME-625`).
+/// || xwing || mldsa)`, read as [`fingerprint`] reads its digest (`CHROME-631`).
 /// A relay that serves another key of any of the four changes the string the
 /// user compares. Each key has a fixed width, so no two sets share an input.
 pub fn fingerprint_v3(

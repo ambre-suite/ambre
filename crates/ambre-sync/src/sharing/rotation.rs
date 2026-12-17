@@ -276,7 +276,7 @@ pub(crate) struct RotateChannelParams {
     pub anchor: FixedBytes<EntryDigest>,
     /// The current space key, which seals the new catalogue entry.
     pub space_key: DocumentKey,
-    /// The wrapper every channel of the space rotation shares (`SYNC-264`).
+    /// The wrapper every channel of the space rotation shares (`SYNC-346`).
     pub wrapper: Rc<RefCell<ambre_crypto::kem_wrap::KemWrapper>>,
     /// The word of the space, as the latest walk of its log said it. The
     /// walk of meta admits each self-join under it (audit `N30`).
@@ -348,7 +348,7 @@ async fn rotate_channel<H: ShareHttp>(
             },
         )?;
         // Every channel of one leave wraps through one wrapper, so each
-        // member costs one exchange for the whole leave (`SYNC-264`). The
+        // member costs one encapsulation for the whole leave (`SYNC-346`). The
         // borrow ends before the next await, so a refusal never happens.
         let entries = |wrapper: &mut ambre_crypto::kem_wrap::KemWrapper| {
             rotate_entries_for(

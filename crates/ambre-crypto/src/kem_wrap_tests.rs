@@ -3,7 +3,7 @@ use ambre_core::{EntryDigest, FixedBytes, PublicKey};
 
 use super::{KemWrapper, WrapEnds, open_kem_wrap, wrap_digest};
 use crate::error::CryptoError;
-use crate::{DocumentKey, MasterSeed, ecdh};
+use crate::{DocumentKey, MasterSeed, WrapVersion};
 
 fn signing(byte: u8) -> FixedBytes<PublicKey> {
     FixedBytes::from_array([byte; 32])
@@ -26,7 +26,7 @@ fn a_kem_wrap_opens_for_its_recipient_and_document_alone() {
     let wrapped = KemWrapper::new(alice_sign)
         .wrap(&bob_sign, &bob_xwing, doc(1), &key, Some(&anchor))
         .unwrap();
-    assert_eq!(wrapped.as_bytes()[0], ecdh::WrapVersion::V2.byte());
+    assert_eq!(wrapped.as_bytes()[0], WrapVersion::V2.byte());
     let ends = WrapEnds {
         wrapper: &alice_sign,
         recipient: &bob_sign,
@@ -54,38 +54,39 @@ fn a_kem_wrap_opens_for_its_recipient_and_document_alone() {
     assert!(open_kem_wrap(&bob, moved, doc(1), &wrapped).is_err());
 }
 
-/// The opener of version 2 refuses a wrap of version 1, and the opener of
-/// version 1 refuses a wrap of version 2.
+/// The opener of version 2 refuses a wrap of version 1 and a byte no version
+/// names. It refuses bytes with no version byte too (`SYNC-289`, `SYNC-347`).
 #[test]
 fn a_wrap_of_the_other_version_is_refused() {
-    let bob_seed = MasterSeed::from_array([0x0b; 32]);
-    let bob = bob_seed.derive_xwing_key();
+    let bob = MasterSeed::from_array([0x0b; 32]).derive_xwing_key();
     let bob_xwing = bob.public_key();
-    let alice_exchange = MasterSeed::from_array([0x0a; 32]).derive_exchange_key();
-    let bob_exchange = bob_seed.derive_exchange_key();
-    let bob_exchange_pub =
-        FixedBytes::from_array(x25519_dalek::PublicKey::from(&bob_exchange).to_bytes());
     let key = DocumentKey::from_array([0x5a; 32]);
-    let v1 = ecdh::wrap_document_key(&alice_exchange, &bob_exchange_pub, doc(1), &key).unwrap();
     let (alice_sign, bob_sign) = (signing(1), signing(2));
-    let ends = WrapEnds {
+    let ends = || WrapEnds {
         wrapper: &alice_sign,
         recipient: &bob_sign,
         recipient_xwing: &bob_xwing,
     };
-    assert!(matches!(
-        open_kem_wrap(&bob, ends, doc(1), &v1),
-        Err(CryptoError::UnversionedWrap)
-    ));
     let v2 = KemWrapper::new(alice_sign)
         .wrap(&bob_sign, &bob_xwing, doc(1), &key, None)
         .unwrap();
-    let alice_exchange_pub =
-        FixedBytes::from_array(x25519_dalek::PublicKey::from(&alice_exchange).to_bytes());
-    assert!(matches!(
-        ecdh::unwrap_document_key(&bob_exchange, &alice_exchange_pub, doc(1), &v2),
-        Err(CryptoError::UnversionedWrap)
-    ));
+    assert!(open_kem_wrap(&bob, ends(), doc(1), &v2).is_ok());
+    let with_byte = |byte: u8| {
+        let mut bytes = v2.as_bytes().to_vec();
+        bytes[0] = byte;
+        ambre_core::Encoded::new(bytes)
+    };
+    for byte in [WrapVersion::V1.byte(), 0, 3, 0xff] {
+        assert!(
+            matches!(
+                open_kem_wrap(&bob, ends(), doc(1), &with_byte(byte)),
+                Err(CryptoError::UnversionedWrap)
+            ),
+            "byte {byte}"
+        );
+    }
+    let stripped = ambre_core::Encoded::new(v2.as_bytes()[1..].to_vec());
+    assert!(open_kem_wrap(&bob, ends(), doc(1), &stripped).is_err());
 }
 
 /// `SYNC-346`: a batch encapsulates once per recipient. Two documents for one

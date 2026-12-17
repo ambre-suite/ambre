@@ -101,6 +101,12 @@ impl CommandHandler for ProseHandler {
         // Page setup... shows the page in the panel, opened first, and moves
         // no caret, writes nothing and opens no dialog (`PROSE-UI-323`,
         // `PROSE-UI-326`).
+        // Export... opens the Ambre menu on its Export submenu, which lists
+        // each format (`CHROME-629`).
+        if id == crate::ui::commands::EXPORT_MENU {
+            ambre_chrome::show_export();
+            return Vec::new();
+        }
         if id == crate::ui::commands::PAGE_SETUP {
             self.page_setup.set(crate::ui::panel::PageSetup::Shown);
             ambre_chrome::show_panel();

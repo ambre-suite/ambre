@@ -212,7 +212,9 @@ impl<'de, K: EncodedKind> Deserialize<'de> for Encoded<K> {
 
 /// The role of a document key wrapped to one member:
 /// `version || nonce || ciphertext`, the key sealed alone or beside the
-/// anchor of its log. `ambre_crypto::ecdh` writes and reads the layout.
+/// anchor of its log. `ambre_crypto::kem_wrap` writes and reads the layout of
+/// version 2; the wire still reads the lengths of version 1, which no client
+/// opens.
 /// `Encoded<WrappedDocKey>`.
 pub enum WrappedDocKey {}
 

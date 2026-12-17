@@ -10,6 +10,7 @@ pub use folds::{
     DrawnSection, Folding, Folds, HiddenMark, Kept, Narrowing, UnreadChannels, fold,
     unread_channels,
 };
+pub use requests::{DirectRequests, RequestRow, awaiting_title, request_title};
 
 /// The calls live in the channels of the sidebar.
 mod calls;
@@ -17,6 +18,8 @@ mod calls;
 mod entries;
 /// The folds of the sections, and the narrowing to unread channels.
 mod folds;
+/// The direct messages that wait for this user's answer.
+mod requests;
 
 pub use entries::{
     Activity, PhoneTab, ShownMark, Sidebar, SidebarEntry, SidebarGroup, SidebarSection,

@@ -139,7 +139,7 @@ pub fn api_router(
         )
         .route(
             "/channels/{id}/decline",
-            axum::routing::post(decline_direct_request),
+            axum::routing::get(decline_direct_head).post(decline_direct_request),
         )
         .route("/channels/{id}", axum::routing::delete(delete_channel))
         .route(

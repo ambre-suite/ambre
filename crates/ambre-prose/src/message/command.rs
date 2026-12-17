@@ -433,7 +433,7 @@ pub enum ProseCommand {
         kind: ParagraphKind,
     },
     /// Give every block a selection covers the named style `style` of the
-    /// document, in one commit (`PROSE-UI-394`).
+    /// document, in one commit (`PROSE-UI-398`).
     SetSelectionStyle {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),

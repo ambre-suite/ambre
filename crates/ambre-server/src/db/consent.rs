@@ -308,6 +308,26 @@ pub async fn pending_direct_meta(
     Ok(meta.map(uuid_row_to_id))
 }
 
+/// The `meta` of `channel` and the role of the pending row `user` holds on
+/// it, which a decline's entry names. `None` without such a row.
+pub async fn pending_direct_head(
+    pool: &PgPool,
+    channel: &Id<Channel>,
+    user: &Id<User>,
+) -> Result<Option<(Id<Document>, ambre_core::Role)>, AppError> {
+    let row: Option<(uuid::Uuid, String)> = sqlx::query_as(
+        "SELECT d.document_id, m.role FROM channel_documents d \
+         JOIN document_members m ON m.document_id = d.document_id \
+         WHERE d.channel_id = $1 AND d.kind = 'meta' AND m.user_id = $2 AND m.pending",
+    )
+    .bind(id_to_uuid(*channel))
+    .bind(id_to_uuid(*user))
+    .fetch_optional(pool)
+    .await?;
+    row.map(|(meta, role)| Ok((uuid_row_to_id(meta), super::decode::decode_role(&role)?)))
+        .transpose()
+}
+
 async fn pending_meta(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     channel: Id<Channel>,

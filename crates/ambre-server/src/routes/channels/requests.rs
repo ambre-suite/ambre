@@ -70,6 +70,29 @@ pub async fn accept_direct_request(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `GET /api/channels/{id}/decline`: the end of the log of `meta`, to a
+/// member it asks, with the role of their row (`SRV-447`). A pending member
+/// reads no log through the member routes (`SRV-435`), so this is what the
+/// removal they sign extends. It names no key. A channel that holds no
+/// pending row of the caller answers a 403.
+pub async fn decline_direct_head(
+    State(state): State<Arc<AppState>>,
+    auth: auth::AuthSession,
+    ids: OpaquePathId<Id<id::Channel>>,
+) -> Result<axum::Json<super::handlers::JoinHeadJson>, AppError> {
+    let channel_id = ids.into_inner();
+    let (meta, role) = db::pending_direct_head(&state.db, &channel_id, &auth.user_id)
+        .await?
+        .ok_or(AppError::Forbidden)?;
+    let log = db::membership_log(&state.db, &meta).await?;
+    Ok(axum::Json(super::handlers::JoinHeadJson {
+        meta_id: Id::<Meta>::from_document(meta),
+        role,
+        length: ambre_protocol::place_after(log.len()),
+        last: log.last().cloned(),
+    }))
+}
+
 /// `POST /api/channels/{id}/decline`: the caller leaves a direct message
 /// that asked them, and its row goes (`SRV-439`).
 ///

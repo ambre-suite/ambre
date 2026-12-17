@@ -249,6 +249,10 @@ RETIRED = {
     "PROSE-UI-268": "PROSE-UI-188",
     "PROSE-UI-269": "PROSE-UI-258",
     "PROSE-UI-270": "PROSE-UI-258, PROSE-UI-265",
+    # Withdrawn with the wrap of version 1: its batch held a pair key per
+    # member. The named row states the batch of version 2, one encapsulation
+    # per recipient.
+    "SYNC-264": "SYNC-346",
     # Withdrawn when the wrap of version 2 made a wrapper a row names prove
     # nothing: a KEM authenticates no wrapper. The named row carries the
     # guarantee, the commitment of a signed entry or link to each copy.

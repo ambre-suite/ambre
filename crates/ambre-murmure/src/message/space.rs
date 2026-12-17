@@ -103,6 +103,13 @@ pub enum DirectMessageEvent {
     /// The request failed. Nothing changed on the relay. The Logic thread
     /// logs the cause; the view tells a fixed notice (`MURMURE-581`).
     Failed,
+    /// The relay refused the request with a 409: a member holds as many
+    /// channels or requests as an account may (`MURMURE-905`).
+    Capped,
+    /// The relay refused the request with a 429. This user created as many
+    /// direct messages as a day allows, and the cap frees on its own
+    /// (`MURMURE-905`).
+    Throttled,
 }
 
 /// A command for an open space, UI thread -> Logic thread.

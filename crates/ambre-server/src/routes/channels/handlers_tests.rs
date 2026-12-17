@@ -5496,3 +5496,30 @@ async fn requests_fill_none_of_the_channels_of_an_account(pool: sqlx::PgPool) {
         "the request still waits"
     );
 }
+
+/// `SRV-447`: Bob, asked by Alice, reads the end of the log of the direct
+/// message, which his removal extends, with the role of his row. Alice,
+/// who holds no pending row there, is refused.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_asked_reads_the_head_a_decline_extends(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    let head = |who| {
+        crate::routes::channels::decline_direct_head(
+            State(state.clone()),
+            session(who),
+            OpaquePathId::new(channel),
+        )
+    };
+    let axum::Json(read) = head(bob).await.expect("the head");
+    let log = db::membership_log(&state.db, &meta).await.expect("log");
+    assert_eq!(read.meta_id.document_id(), meta);
+    assert_eq!(read.length, ambre_protocol::place_after(log.len()));
+    assert_eq!(read.last, log.last().cloned());
+    assert_eq!(status(head(alice).await), StatusCode::FORBIDDEN);
+}

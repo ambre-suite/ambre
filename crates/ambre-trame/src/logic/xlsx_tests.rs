@@ -841,6 +841,20 @@ fn document(state: &TrameState) -> Vec<String> {
     out
 }
 
+/// The text of a cell line of [`document`] that holds a kept formula the
+/// export wrote as text, as it reaches past the workbook (`TRAME-IO-106`).
+fn reached_out(line: &str) -> Option<String> {
+    let (_, content) = line.split_once(" Literal(\"=")?;
+    let excel = content.rsplit_once("\")")?.0;
+    super::xlsx_export::reaches_out(excel).then(|| format!("={excel}"))
+}
+
+/// Whether two cell lines of [`document`] name one cell: its sheet and its
+/// reference.
+fn same_cell(a: &str, b: &str) -> bool {
+    a.splitn(3, ' ').take(2).eq(b.splitn(3, ' ').take(2))
+}
+
 /// The entries of a report, sorted: two readers meet the constructs of one
 /// workbook in their own order.
 fn entries(report: &TrameReport) -> Vec<String> {
@@ -1104,8 +1118,13 @@ fn losses(report: &TrameReport) -> Vec<String> {
 /// exported in its own format and imported again, lands as the same
 /// document. The comparison reads data: each value, each formula text, the
 /// bytes of each style, the merges, the row heights and the hidden sheets.
+///
+/// A kept formula that reaches past the workbook leaves as its text, and
+/// Trame reads a text that opens with `=` as a formula. So such a cell is set apart: it comes back as a formula of the
+/// same text, and every other cell lands as it was.
 #[test]
 fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
+    let mut set_apart = 0;
     for (format, name) in SHEET_FIXTURES {
         let (mut first, _) = import_in(&format, sheet_fixture(name));
         let (_, out) = export_as(&mut first, format.clone());
@@ -1113,13 +1132,30 @@ fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
         let (second, _) = import_in(&format, file);
         let before = document(&first);
         assert!(before.len() > 1, "{name}: the fixture lands a cell");
+        let (left_as_text, before): (Vec<String>, Vec<String>) = before
+            .into_iter()
+            .partition(|line| reached_out(line).is_some());
+        let (came_back, after): (Vec<String>, Vec<String>) = document(&second)
+            .into_iter()
+            .partition(|line| left_as_text.iter().any(|left| same_cell(left, line)));
+        set_apart += left_as_text.len();
+        for left in &left_as_text {
+            let text = reached_out(left).unwrap_or_default();
+            assert!(
+                came_back.iter().any(|line| same_cell(left, line)
+                    && line.contains(&format!("trame: Some({} chars)", text.chars().count()))),
+                "{name}: {left} comes back as a formula of its text"
+            );
+        }
         assert_eq!(
-            document(&second),
+            after,
             before,
             "{name}: the export named {:?}",
             losses(&exported)
         );
     }
+    // The external reference of `calamine/errors.xlsx` is the one such cell.
+    assert_eq!(set_apart, 1, "the cells set apart");
 }
 
 /// `TRAME-IO-081`: the export of a document that came from a fixture names

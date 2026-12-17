@@ -2228,6 +2228,7 @@ fn listed(user_id: Id<User>) -> MemberInfo {
         email: "carol@example.org".into(),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 
@@ -7289,6 +7290,7 @@ fn a_role_a_walk_names_during_the_session_reaches_the_document() {
         email: ambre_core::Email::new("me@example.org".to_owned()),
         role,
         standing,
+        consent: ambre_bus::Consent::Accepted,
     };
     let list = |state: &mut SyncState, members: Vec<MemberInfo>| {
         let asked = state

@@ -29,9 +29,9 @@ use ambre_core::{
 use blake2::{Blake2b512, Digest};
 use hkdf::SimpleHkdf;
 
-use crate::ecdh::{WrapVersion, wrap_aad};
 use crate::error::CryptoError;
 use crate::keys::{DocumentKey, XWingKey};
+use crate::wrap::{WrapVersion, wrap_aad};
 use crate::{aead, random};
 
 /// The domain of the HKDF info that derives a wrapping key of version 2.

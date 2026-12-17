@@ -28,7 +28,6 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-115` | `INV` | Every document key MUST be named by an identifier derived from the key itself. | this spec section 3 | `ambre_crypto::tests::a_key_id_is_derived_from_the_key` -- one key gives one identifier, another key another, and the key's bytes are not in it | none | verified |
 | `SYNC-116` | `INV` | Every rotation MUST leave a link that seals the previous key under the new one, except a rotation that records a history boundary. | this spec section 3 | `ambre_sync::sharing::tests::a_revoke_posts_the_removal_and_the_copies_in_one_request` -- the revoke's link opens under the new key to the key it replaced; `ambre_sync::sharing::tests::an_owed_rotation_is_paid_for_every_member` -- so does the link of a paid debt; `ambre_crypto::tests::a_previous_key_opens_under_the_next_one_and_no_other` -- the seal opens under the next key alone | none | verified |
 | `SYNC-117` | `INV` | The relay MUST keep every link of a document for as long as the document exists. | this spec section 3; `ZK-007` | `ambre_server::routes::tests::handler_tests::the_relay_keeps_every_link_in_rotation_order` -- three rotations leave three links, served back to a member in the order they landed | none | verified |
-| `SYNC-264` | `INV` | A wrap made from a pair key the wrapper holds MUST open to the same key and anchor as a wrap made from the two exchange keys. | this spec section 3; `SYNC-104` | `ambre_crypto::tests::a_held_pair_key_wraps_as_a_fresh_exchange_does` -- three keys for three members, one exchange per member; `ambre_crypto::tests::prop_a_held_pair_key_opens_under_the_plain_unwrap` -- for any two keys and any anchor; `ambre_crypto::tests::a_wrapper_holds_no_key_for_a_refused_recipient` -- a low-order key is refused on each wrap | none | verified |
 | `SYNC-265` | `INV` | A pair key MUST be wiped once no rotation that shares it runs. | this spec section 3; `ZK-019` | type-level -- each pair key is a `DocumentKey` over an `ambre_core::Secret`, which wipes it on drop; `ambre_sync::space_rotation::tests::the_shared_wrapper_drops_once_no_channel_rotates` -- the wrapper drops at the last answer, success or failure | none | verified |
 
 ### 1.2 Remove a member
@@ -96,13 +95,13 @@ A member who leaves cannot choose the key the others keep. The rotation is owed 
 
 * **Budget.** one elliptic-curve operation per remaining member, charged to the crypto rows of
   `ambre-spec-budgets.md section 1`, which a full snapshot seal joins (`SYNC-048`). A space
-  leave pays it once per member (`SYNC-264`). The cache of previous keys and the unconfirmed updates
+  leave pays it once per member (`SYNC-346`). The cache of previous keys and the unconfirmed updates
   are rows of `ambre-spec-budgets.md section 6`. A step back along the chain costs one open and
   one signature check.
 * **Boundary.** every wrapped copy crosses the relay and the relay can open none of them
   (`SYNC-010`). What it learns is that a document was re-keyed and by whom: the membership metadata
   `ambre-spec-zero-knowledge.md` accepts. It holds each link and opens none.
-* **Verification.** 42 `verified`. The relay half holds, as do the key wipe, the open by name, the
+* **Verification.** 41 `verified`. The relay half holds, as do the key wipe, the open by name, the
   one-request revoke, the departure's debt and the chain. The notice follows the stored copies. Each
   rotation this client makes reaches Logic, and a snapshot under the new key follows it.
 
@@ -162,10 +161,10 @@ key never leaves the Sync worker.
    to install asks for nothing.
 
 **A pair key serves many wraps.** A wrap seals the key under a pair key, which HKDF derives from
-the exchange between the wrapper and the recipient. The pair key depends on the two exchange keys
-alone, so the same wrapper derives the same pair key for every document. A space leave re-keys every
-public channel for the same members. The Sync worker therefore shares one wrapper across the channel
-rotations of one leave, and derives each pair key once (`SYNC-264`).
+the encapsulation to the recipient. One batch encapsulates once per recipient and derives the key of
+each wrap from that one secret (`SYNC-346`). A space leave re-keys every public channel for the same
+members. The Sync worker therefore shares one batch across the channel rotations of one leave, and
+encapsulates to each member once.
 
 Each wrap still draws its own nonce, so the copies on the wire keep their form. The wrapper drops
 when the last channel rotation answers, and every pair key it holds is wiped with it (`SYNC-265`).

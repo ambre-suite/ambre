@@ -62,7 +62,9 @@ pub use handlers::{
 mod requests;
 #[cfg(test)]
 pub use requests::DirectRequestJson;
-pub use requests::{accept_direct_request, decline_direct_request, list_direct_requests};
+pub use requests::{
+    accept_direct_request, decline_direct_head, decline_direct_request, list_direct_requests,
+};
 /// The routes of a closed segment: its finalize and its fold.
 mod segments;
 /// The unit tests of the channel routes.
