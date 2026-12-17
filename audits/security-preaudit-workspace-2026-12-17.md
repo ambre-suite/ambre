@@ -49,7 +49,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
-| `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
+| `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | answered -- the relay needs the kind for its checks, and the boundary table lists it, `ZK-068` |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
 | `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | open |
 | `W715` | low | server | Two creation routes tell whether a document identifier exists | open |
@@ -209,7 +209,9 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 
 - **Where:** `crates/ambre-sync/src/http/rows.rs`, `CreateDocumentRequest`; the `documents` table.
 - **Rule:** `ZK-007` and the table of `ambre-spec-zero-knowledge.md` section 2 name no kind.
-- **Fix:** see the status.
+- **Fix:** see the status. The kind stays in the clear, and the boundary table now lists it. The
+  relay reads it for retention, for the one settings document of an account, and for the spaces
+  and channels of Murmure. Sealed, each of those checks would trust the client that sets it.
 
 ### W713 -- low -- Toile and Trame imports take no byte cap
 
