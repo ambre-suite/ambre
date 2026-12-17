@@ -79,13 +79,23 @@ pub fn label(who: Who, name: Option<&Validated<DisplayName>>) -> String {
 }
 
 /// The first word of `name`, as the mockup names a member on a shared screen and on the follow
-/// banner: `Ines` for `Ines Roux`. A name of one word stays whole.
+/// banner: `Ines` for `Ines Roux`. A name of one word stays whole. A name two members share
+/// comes with the handle in parentheses, which the first word keeps: `Ines (1a2b3c4d)`. So the
+/// screen and the banner tell apart the members the tiles do (`MURMURE-913`, audit `W734`).
 pub fn first_name(name: &Validated<DisplayName>) -> Validated<DisplayName> {
-    name.as_str()
-        .split_whitespace()
-        .next()
-        .and_then(|first| Validated::<DisplayName>::parse(first).ok())
-        .unwrap_or_else(|| name.clone())
+    let whole = name.as_str();
+    let (base, handle) = match whole.rsplit_once(" (") {
+        Some((base, handle)) if handle.ends_with(')') => (base, Some(handle)),
+        _ => (whole, None),
+    };
+    let Some(first) = base.split_whitespace().next() else {
+        return name.clone();
+    };
+    let shown = match handle {
+        Some(handle) => format!("{first} ({handle}"),
+        None => first.to_owned(),
+    };
+    Validated::<DisplayName>::parse(&shown).unwrap_or_else(|_| name.clone())
 }
 
 /// Reads of `name_of` for each member of the region: the page's directory of the spaces.

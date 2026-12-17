@@ -53,8 +53,8 @@ speaks moves.
 | `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | open |
 | `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | open |
 | `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | open |
-| `W733` | low | video | A ring cue dated in the future rings until the user acts | B | open |
-| `W734` | low | video | Tile and screen labels name the display name alone | B | open |
+| `W733` | low | video | A ring cue dated in the future rings until the user acts | B | fixed under `MURMURE-912` |
+| `W734` | low | video | Tile and screen labels name the display name alone | B | fixed under `MURMURE-913` |
 | `W735` | low | SFU | A `share` with no screen track ends another member's presentation | D | fixed, `CALL-176` |
 | `W736` | low | SFU | A panic in the media loop leaves the process up and dead | D | fixed, `CALL-177` |
 

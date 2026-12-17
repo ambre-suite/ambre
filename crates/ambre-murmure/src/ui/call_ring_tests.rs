@@ -69,6 +69,52 @@ fn a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout() {
     assert_eq!(ring.tick(at(RING_TIMEOUT.get())), (Ring::Quiet, None));
 }
 
+/// `MURMURE-912`: the author dates a ring cue, so the clock of the reader bounds it (audit
+/// `W733`). A cue a little ahead rings for one timeout from now, no longer. A cue dated past one
+/// timeout ahead rings nothing, so a replay of it rings nothing either.
+#[test]
+fn a_ring_cue_dated_ahead_rings_one_timeout_at_most() {
+    let (call, channel) = (Id::<Call>::mint(), Id::<Channel>::mint());
+    let ahead = |by: u64, now| {
+        Ring::Quiet
+            .heard(
+                channel,
+                CallCue {
+                    call,
+                    kind: CueKind::Ring,
+                    at: now_plus(now, by),
+                },
+                Conversation::Direct,
+                Line::Free,
+                None,
+                now,
+            )
+            .0
+    };
+    let now = at(10);
+    let ring = ahead(1_000, now);
+    assert_eq!(
+        ring,
+        Ring::Incoming(Incoming {
+            call,
+            channel,
+            caller: None,
+            until: now.plus(RING_TIMEOUT),
+        }),
+        "a cue a little ahead rings one timeout from now"
+    );
+    assert_eq!(ring.tick(now.plus(RING_TIMEOUT)), (Ring::Quiet, None));
+    assert_eq!(
+        ahead(RING_TIMEOUT.get() + 1, now),
+        Ring::Quiet,
+        "a cue dated past one timeout ahead rings nothing"
+    );
+}
+
+fn now_plus(now: Instant<Authored>, ms: u64) -> Instant<Authored> {
+    now.plus(TimeSpan::new(ms))
+}
+
 /// `MURMURE-642`: accept joins the call, and decline writes the decline. Each ends the
 /// ring.
 #[test]

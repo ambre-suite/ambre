@@ -290,6 +290,27 @@ fn a_shared_screen_and_the_banner_name_the_member_by_the_first_word() {
     assert_eq!(first_name(&parse("Jean Paul Sartre")).as_str(), "Jean");
 }
 
+/// `MURMURE-913`: a name two members share comes with the handle, and the first word keeps it.
+/// So the screen and the banner tell the two apart as the tiles do (audit `W734`).
+#[test]
+fn the_first_word_of_a_shared_name_keeps_its_handle() {
+    let ines = Id::<User>::mint();
+    let shared = ambre_core::attributed_label(
+        &ines,
+        Some(&Validated::<DisplayName>::parse("In\u{e8}s Roux").expect("a name")),
+    );
+    let handle = ambre_core::display_handle(&ines);
+    assert_eq!(
+        first_name(&shared).as_str(),
+        format!("In\u{e8}s ({})", handle.as_str())
+    );
+    assert_eq!(
+        label(Who::Member(ines), Some(&shared)),
+        shared.as_str(),
+        "the tile names the member as the member list does"
+    );
+}
+
 /// `MURMURE-687`: widened, a received screen or a pin lays out the scene. The screen, else
 /// the pinned tile, takes the region. The other tiles take a strip beside it, down its right
 /// on a desktop and across its foot on a phone. On a desktop the own tile comes last, at the

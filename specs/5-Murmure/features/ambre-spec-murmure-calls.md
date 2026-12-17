@@ -165,6 +165,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-644` | `POST` | On the page of the caller, a decline or the ring timeout with no answer MUST end the ring and hang up the call, and another member admitted into the call MUST end the ring with no hang-up. | this spec section 3, the ring; `MURMURE-604` | `ambre_murmure::ui::call_ring::tests::a_decline_or_the_timeout_ends_the_ring_of_the_caller`; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- the end of a decline leaves under a decline cue | none | verified |
 | `MURMURE-647` | `FRAME` | A ring MUST NOT show the relay anything beyond the call message, and, on a decline, the open of its channel and the end of the member who declines. | this spec section 3, the ring; `1-Foundations/ambre-spec-zero-knowledge.md section 2` (`ZK-001`); `1-Foundations/ambre-spec-residency.md section 3` | type-level -- the cue rides the activity summary, which the Sync worker seals inside its update, and no command of the Sync worker names a ring; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- the decline asks for the channel, then leaves as one update of its segment | none | verified |
 | `MURMURE-648` | `FAIL` | Given a ring cue older than the ring timeout, or a page in a call, the page MUST NOT ring. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- a cue replayed past the timeout and a page on the line ring nothing | none | verified |
+| `MURMURE-912` | `FAIL` | Given a ring cue dated past the clock of the page, the page MUST ring no longer than the ring timeout of `ambre-spec-budgets.md section 1` from its own clock, and a cue dated past one timeout ahead MUST ring nothing. | this spec section 3, the ring; `MURMURE-643` | `ambre_murmure::ui::call_ring::tests::a_ring_cue_dated_ahead_rings_one_timeout_at_most` | none | verified |
 | `MURMURE-649` | `FRAME` | A call of a channel that is no direct message MUST ring no page. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- the cue of a channel rings nothing; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: the cue of a public channel shows no alert | none | verified |
 | `MURMURE-650` | `POST` | A decline or an end written into the call message MUST stop its ring on each page that hears it. | this spec section 3, the ring; `MURMURE-591` | `ambre_murmure::ui::call_ring::tests::a_decline_or_an_end_of_the_call_stops_its_ring`; `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- the last leave writes its end under an end cue | none | verified |
 
@@ -248,11 +249,12 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-836` | `OBS` | Under the phone width, the call pill MUST open on a phone before the channel, and hang up MUST take a dark tint of the ground of the pill. | this spec section 3, the call on a phone; `MURMURE-697`; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier at 390 and 1025 pixels: the phone shows on the pill alone, and hang up keeps the error ink on the bubble alone | none | verified |
 | `MURMURE-837` | `OBS` | The chip of a tile MUST keep its name on one line, and clip it to the tile when the tile is too narrow. | this spec section 3, the call on a phone; `MURMURE-809` | `ambre_murmure::ui::call_videos::layout::tests::a_name_keeps_one_line_in_a_narrow_tile` | none | verified |
 
-### 1.20 Outline who speaks
+### 1.20 Tell who speaks and who is who
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-911` | `FAIL` | Given an audio level that the SFU writes into the header extension of a packet, the page MUST NOT outline a tile from it: the level comes from the decrypted audio alone. | this spec section 3, the video region; `MURMURE-653` | `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: the level of a slot is that of its decoded track, read by an analyser of its own | none | verified |
+| `MURMURE-913` | `FAIL` | Given two participants of a call who share a display name, each tile, the chip of a shared screen and the follow banner MUST tell them apart by the handle, as the member list does. | this spec section 3, the video region; `MURMURE-816`; `MURMURE-797` | `ambre_murmure::ui::call_videos::layout::tests::the_first_word_of_a_shared_name_keeps_its_handle` | none | verified |
 
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
@@ -261,7 +263,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 133 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 135 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -447,7 +449,9 @@ message (`MURMURE-649`).
 
 The timeout reads the instant of the cue on the clock of the reader. So a drift between the two
 clocks moves the end of the ring on the page of the member. The ring timeout is the call ring row of
-`ambre-spec-budgets.md section 1`.
+`ambre-spec-budgets.md section 1`. The caller dates the cue, so the clock of the reader bounds it.
+A cue ahead of that clock rings one timeout from now at most. A cue dated past one timeout ahead
+rings nothing, replayed or not (`MURMURE-912`).
 
 The title of the alert reads as an alert, so a screen reader reads it when it shows. Accept and
 decline are buttons with an accessible name, each in the order of the keyboard (`MURMURE-646`).
