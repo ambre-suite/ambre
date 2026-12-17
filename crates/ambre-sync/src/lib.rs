@@ -111,6 +111,8 @@ mod membership_log;
 pub mod mock;
 /// A blind relay in memory, for tests that run without a server.
 pub mod mock_relay;
+/// The check of the peer registry entries a document folded (`AUTHOR-043`).
+mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
 /// What this client sent, and what it owes, around a rotation.

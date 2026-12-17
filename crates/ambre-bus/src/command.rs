@@ -278,6 +278,15 @@ pub enum SyncCommand {
         thread: Id<Document>,
         receipts: Vec<crate::LinkReceipt>,
     },
+    /// Check the registry entries of `document_id` no accepted delta answers
+    /// for. An entry passes under a key the walked log binds to its user.
+    /// Its PeerID derives from that key, which signed it (`AUTHOR-043`,
+    /// audit `W700`). Answered by
+    /// [`crate::LogicEvent::PeersVouched`] with the entries that pass.
+    CheckPeers {
+        document_id: Id<Document>,
+        entries: Vec<(ambre_core::PeerId, ambre_core::PeerEntry)>,
+    },
     /// Ask the relay for the finalize lease of the closing segment `segment`
     /// (the Murmure segments spec). Answered by
     /// [`crate::LogicEvent::FinalizeLeaseAnswered`] or by

@@ -901,6 +901,10 @@ impl LogicState {
                 thread,
                 receipt,
             } => self.route(|m| m.thread_linked(channel_id, segment, root, thread, receipt)),
+            LogicEvent::PeersVouched {
+                document_id,
+                entries,
+            } => self.peers_vouched(document_id, &entries),
             LogicEvent::ThreadVouched {
                 channel_id,
                 root,
