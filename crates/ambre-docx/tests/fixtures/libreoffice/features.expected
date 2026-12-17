@@ -1,26 +1,39 @@
 title Some("Ambre fixture")
 page 595.3x841.9 Portrait margins 56.7 56.7 56.7 56.7
-p Heading(HeadingDepth(1)) None Some(Start) | ["First heading"]
-p Body None Some(Start) | ["Plain "] ["bold" b] [" and "] ["italic" i] [" text with a link to "] <link https://example.org/page> ["the site"] </link> ["."]
-p Body None Some(Center) | ["A centred paragraph with a note"] NoteCall(Footnote, WordId(2)) ["."]
-p Body None Some(Start) | ["Some "] CommentStart(WordId(0)) ["commented words"] CommentEnd(WordId(0)) [" here."]
-p Body None Some(Start) | ["Tracked: "] ["inserted words" Insertion 0 by "Alice Martin" at Some(Floating(Timestamp(1709634000000)))] [" and "] ["removed words" Deletion 1 by "Bob Durand" at Some(Floating(Timestamp(1709722800000)))] ["gone."]
-p Heading(HeadingDepth(2)) None Some(Start) | ["Second heading"]
-p Body Some((2, 0, Bullet)) Some(Start) | ["Bullet one"]
-p Body Some((2, 0, Bullet)) Some(Start) | ["Bullet two"]
-p Body Some((2, 1, Bullet)) Some(Start) | ["Nested bullet"]
+style "BodyText" "Body Text" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(0.0)), space_after: Some(PrintLength<Pt>(7.0)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Caption" "Caption" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(6.0)), space_after: Some(PrintLength<Pt>(6.0)), keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Italic, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: None, fill: None, font: None }
+style "EndnoteCharacters" "Endnote Characters" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "FootnoteCharacters" "Footnote Characters" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "FootnoteText" "Footnote Text" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: Some(PrintLength<Pt>(17.0)), indent_right: None, indent_first: Some(PrintLength<Pt>(-17.0)), space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(10.0)), color: None, fill: None, font: None }
+style "Heading" "Heading" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(12.0)), space_after: Some(PrintLength<Pt>(6.0)), keep_next: Some(WithNext), keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(14.0)), color: None, fill: None, font: Some(15 chars) }
+style "Heading1" "Heading 1" Paragraph based on Some("Heading") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(12.0)), space_after: Some(PrintLength<Pt>(6.0)), keep_next: None, keep_lines: None } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(18.0)), color: None, fill: None, font: None }
+style "Heading2" "Heading 2" Paragraph based on Some("Heading") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: Some(PrintLength<Pt>(10.0)), space_after: Some(PrintLength<Pt>(6.0)), keep_next: None, keep_lines: None } RunFormat { bold: Bold, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(16.0)), color: None, fill: None, font: None }
+style "Index" "Index" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "List" "List" Paragraph based on Some("BodyText") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "Normal" "Normal" Paragraph based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: Some(FontSize(12.0)), color: None, fill: None, font: Some(16 chars) }
+style "NumberingSymbols" "Numbering Symbols" Character based on None linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+style "TableContents" "Table Contents" Paragraph based on Some("Normal") linked None ParagraphFormat { align: None, indent_left: None, indent_right: None, indent_first: None, space_before: None, space_after: None, keep_next: None, keep_lines: None } RunFormat { bold: Regular, italic: Upright, underline: Plain, strike: Plain, position: Baseline, size: None, color: None, fill: None, font: None }
+p Heading(HeadingDepth(1)) None Some(Start) | style "Heading1" | ["First heading"]
+p Body None Some(Start) | style "Normal" | ["Plain "] ["bold" b] [" and "] ["italic" i] [" text with a link to "] <link https://example.org/page> ["the site"] </link> ["."]
+p Body None Some(Center) | style "Normal" | ["A centred paragraph with a note"] NoteCall(Footnote, WordId(2)) ["."]
+p Body None Some(Start) | style "Normal" | ["Some "] CommentStart(WordId(0)) ["commented words"] CommentEnd(WordId(0)) [" here."]
+p Body None Some(Start) | style "Normal" | ["Tracked: "] ["inserted words" Insertion 0 by "Alice Martin" at Some(Floating(Timestamp(1709634000000)))] [" and "] ["removed words" Deletion 1 by "Bob Durand" at Some(Floating(Timestamp(1709722800000)))] ["gone."]
+p Heading(HeadingDepth(2)) None Some(Start) | style "Heading2" | ["Second heading"]
+p Body Some((2, 0, Bullet)) Some(Start) | style "Normal" | ["Bullet one"]
+p Body Some((2, 0, Bullet)) Some(Start) | style "Normal" | ["Bullet two"]
+p Body Some((2, 1, Bullet)) Some(Start) | style "Normal" | ["Nested bullet"]
 table [240.9, 241.0]
   row Body
     cell span 1 None None
-      p Body None Some(Start) | ["A1"]
+      p Body None Some(Start) | style "Normal" | ["A1"]
     cell span 1 None None
-      p Body None Some(Start) | ["B1"]
+      p Body None Some(Start) | style "Normal" | ["B1"]
   row Body
     cell span 2 None None
-      p Body None Some(Start) | ["Merged"]
-p Body None Some(Start) | ["The end."]
+      p Body None Some(Start) | style "Normal" | ["Merged"]
+p Body None Some(Start) | style "Normal" | ["The end."]
 footnote 2
-  p Body None Some(Start) | Tab ["The footnote body."]
+  p Body None Some(Start) | style "FootnoteText" | Tab ["The footnote body."]
 comment 0 by "Carol Petit" at Some(Floating(Timestamp(1709803800000))) parent None Open
   p Body None None | ["Is this right?"]
 report Some("Imported 2 tracked changes, 1 table, 1 footnote and 1 comment")
