@@ -262,3 +262,40 @@ fn a_character_holds_one_character_style_and_typing_at_its_edge_continues_it() {
         ]
     );
 }
+
+/// `PROSE-162`: a sheet reads the first [`MAX_STYLES`] ids alone, and a style
+/// keeps only the formatting keys whose value its grammar accepts within
+/// [`MAX_STYLE_MARK_BYTES`]. What a peer writes past either reads as absent.
+#[test]
+fn a_sheet_reads_a_bounded_set_of_styles_and_marks() {
+    let doc = LoroDoc::new();
+    for n in 0..MAX_STYLES + 5 {
+        write_named_style(&doc, &id(&format!("s{n:05}")), &NamedStyle::default())
+            .expect("a style is written");
+    }
+    let long_family = "f".repeat(MAX_STYLE_MARK_BYTES.to_usize() + 1);
+    let loaded = NamedStyle {
+        marks: marks(&[
+            ("b", ""),
+            ("zz", "x"),
+            ("cm", "x"),
+            ("fg", "nope"),
+            ("ff", &long_family),
+        ]),
+        ..NamedStyle::default()
+    };
+    write_named_style(&doc, &id("a-loaded"), &loaded).expect("the loaded style is written");
+    doc.commit();
+    let sheet = read_sheet(&doc, &crate::logic::Roots::watch(&doc));
+    assert_eq!(sheet.iter().count(), MAX_STYLES);
+    assert!(sheet.get(&id("s00000")).is_some(), "the first ids are read");
+    assert!(sheet.get(&id(&format!("s{:05}", MAX_STYLES + 4))).is_none());
+    let kept: Vec<&str> = sheet
+        .get(&id("a-loaded"))
+        .expect("the first id")
+        .marks
+        .keys()
+        .map(MarkKey::as_str)
+        .collect();
+    assert_eq!(kept, ["b"]);
+}

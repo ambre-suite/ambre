@@ -3887,6 +3887,7 @@ ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Regio
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLE_DEPTH | const | usize	math	the bound of a walk up the parents of a style, a count of styles (PROSE-FEAT-365)
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLES | const | usize	math	a count of styles a sheet reads, the budgets row of PROSE-162
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
