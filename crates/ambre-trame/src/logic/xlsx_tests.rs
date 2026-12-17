@@ -1333,7 +1333,7 @@ fn a_verbatim_formula_that_reaches_out_leaves_as_text() {
         ("A2", excel("FOOBAR(A1)+1", xl::Value::Number(9.0))),
     ];
     import(&mut state, file(&workbook(vec![sheet("Data", cells)])));
-    let (back, _) = export(&mut state);
+    let (back, report) = export(&mut state);
     assert!(
         matches!(
             content_at(&back, "Data", "A1"),
@@ -1342,4 +1342,15 @@ fn a_verbatim_formula_that_reaches_out_leaves_as_text() {
         "the call leaves as text"
     );
     assert_eq!(excel_text(content_at(&back, "Data", "A2")), "FOOBAR(A1)+1");
+    // `TRAME-IO-109`: the report names the one formula left as text, and
+    // the one kept whole as carried.
+    let report = report_of(&report).expect("an export answers its report");
+    let mut named: Vec<_> = report
+        .entries()
+        .iter()
+        .filter(|e| e.construct == TrameConstruct::Excel(XlsxConstruct::ForeignFormula))
+        .map(|e| (e.outcome, e.count.get()))
+        .collect();
+    named.sort();
+    assert_eq!(named, [(Outcome::Carried, 1), (Outcome::Approximated, 1)]);
 }
