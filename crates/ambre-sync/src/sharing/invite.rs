@@ -71,6 +71,15 @@ pub(crate) async fn invite_task<H: ShareHttp>(
     // The invitation's entry names the invitee by identity and signing key.
     let invitee_id = p.invitee;
     let invitee_key = invitee.signing_pubkey;
+    // An account with no post-quantum key gets no entry: the relay refuses
+    // one that names no digest of its keys (`SYNC-369`).
+    let (Some(member_keys), Some(xwing)) = (invitee.member_keys, invitee.xwing_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::InviteToDocument,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/members", p.document_id));
     let invite_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
@@ -108,15 +117,6 @@ pub(crate) async fn invite_task<H: ShareHttp>(
                 ApiFailure::Local(LocalFailure::PinMismatch(p.invitee)),
             );
         }
-        // An account with no post-quantum key gets no entry: the relay
-        // refuses one that names no digest of its keys (`SYNC-369`).
-        let (Some(member_keys), Some(xwing)) = (invitee.member_keys, invitee.xwing_pubkey) else {
-            return failed(
-                logic_tx,
-                ApiRequest::InviteToDocument,
-                SyncError::NoPostQuantumKeys,
-            );
-        };
         // The copy goes to the X-Wing key whose digest the entry signs, under
         // the signing key the entry binds (`SYNC-345`, `SYNC-369`).
         let recipient = Recipient {
@@ -192,8 +192,8 @@ pub(crate) async fn invite_task<H: ShareHttp>(
                 display_name: resp.display_name,
                 // The invitee's link pins the key that signed the entry
                 // (`SYNC-208`).
-                inviter: ambre_crypto::inviter_pin(&p.author.public()),
-                invitee: ambre_crypto::inviter_pin(&invitee_key),
+                inviter: ambre_crypto::inviter_pin(&p.author.public(), &p.author.member_keys),
+                invitee: ambre_crypto::inviter_pin(&invitee_key, &member_keys),
             });
             advanced(event_tx, p.document_id, footing);
         }

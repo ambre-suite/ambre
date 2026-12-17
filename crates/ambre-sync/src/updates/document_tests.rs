@@ -315,7 +315,7 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         my_user_id: Some(bob.id),
         rule: membership_log::LogRule::document(),
         roots: crate::key_vouch::Roots {
-            pin: Some(ambre_crypto::inviter_pin(&alice.public())),
+            pin: Some(link_pin(&alice)),
             signer: Some(bob.public()),
             ..Default::default()
         },
@@ -575,7 +575,7 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         }
     };
     // Bob opens from the link Alice sent him (`SYNC-205`).
-    let alice_pin = ambre_crypto::inviter_pin(&alice.public());
+    let alice_pin = link_pin(&alice);
     let opens = |resp: &http::MembersResponse| {
         let opened = SyncState::opened_from_members(
             resp,
@@ -729,7 +729,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             )),
         }
     };
-    let alice_pin = ambre_crypto::inviter_pin(&alice.public());
+    let alice_pin = link_pin(alice);
     let opens = |key: &DocumentKey, links: &[ambre_protocol::KeyLink]| {
         let resp = http::MembersResponse {
             members: vec![row(alice, alice_xk, key), row(bob, bob_xk, key)],
@@ -888,7 +888,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
             .unwrap();
     // Bob opened the Murmure link Alice sent him (`SYNC-235`).
     state.handle_command(ambre_bus::SyncCommand::PinMurmureInviter {
-        inviter: ambre_crypto::inviter_pin(&alice.public()),
+        inviter: link_pin(&alice),
     });
     let roots = state.roots(segment, DocType::Murmure);
     let opens = |resp: &http::MembersResponse, log_document: Id<Document>| {
@@ -1153,7 +1153,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 .map(|e| membership_log::encode(e).unwrap())
                 .collect(),
         };
-        (resp, ambre_crypto::inviter_pin(&creator.public()))
+        (resp, link_pin(&creator))
     };
     let opens = |resp: &http::MembersResponse, pin: Option<&FixedBytes<ambre_core::InviterPin>>| {
         let opened = SyncState::opened_from_members(
@@ -5028,7 +5028,10 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
 #[test]
 fn a_pinned_inviter_outlives_a_close() {
     let (mut state, _rx, doc, ..) = setup();
-    let pin = ambre_crypto::inviter_pin(&FixedBytes::from_array([4; 32]));
+    let pin = ambre_crypto::inviter_pin(
+        &FixedBytes::from_array([4; 32]),
+        &FixedBytes::from_array([4; 32]),
+    );
     state.handle_command(ambre_bus::SyncCommand::PinInviter {
         document_id: doc,
         inviter: pin,
@@ -7481,4 +7484,16 @@ fn an_open_is_alone_only_while_the_log_binds_its_user_alone() {
         alone(&[]),
         Ok(crate::updates::members_answer::BoundAlone::Shared)
     );
+}
+
+/// The pin of the link `person` sends (`SYNC-359`). Its member keys are those
+/// of the exchange key the Master Seed of its seed byte derives, as the
+/// entries of these tests name them.
+fn link_pin(person: &crate::membership_log::tests::Person) -> FixedBytes<ambre_core::InviterPin> {
+    let xk =
+        ambre_crypto::MasterSeed::from_array([person.id.as_bytes()[0]; 32]).derive_exchange_key();
+    ambre_crypto::inviter_pin(
+        &person.public(),
+        &crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(&xk)),
+    )
 }

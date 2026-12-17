@@ -45,7 +45,7 @@ use crate::message::ToileConstruct;
 use ambre_bus::interop::Outcome;
 use ambre_convert::images::{
     SvgDepth, SvgImage, SvgKind, SvgNode, SvgPaint, SvgPath, SvgPicture, SvgPoint, SvgRect,
-    SvgSegment, SvgSource, SvgText, SvgTransform, SvgTree,
+    SvgSegment, SvgText, SvgTransform, SvgTree,
 };
 use ambre_core::{Board, Px, StoredBoard, index::Pos};
 use ambre_core::{Count, Elements, Rgba};
@@ -70,12 +70,6 @@ use crate::logic::document::values::{ElementKind, ElementStyle, ShapeKind};
 /// an error: the batch is atomic.
 pub fn import_svg(tree: &SvgTree, limits: &Limits) -> Result<ImportBatch, ImportError> {
     let mut batch = ImportBatch::new(ambre_bus::interop::FileFormat::Svg);
-    // A body that is not UTF-8, or not well-formed XML, costs the drawing its
-    // text. The report says so, rather than letting the shapes land as though
-    // the file had carried none (`TOILE-IO-081`).
-    if tree.source == SvgSource::Unreadable {
-        batch.report.record(ToileConstruct::Text, Outcome::Dropped);
-    }
     // The module stops past its own bound, far below which the limits refuse.
     if tree.depth == SvgDepth::Exceeded {
         return Err(ImportError::TooDeep {

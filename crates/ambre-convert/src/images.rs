@@ -31,8 +31,6 @@ impl Axis for SvgNode {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SvgTree {
     nodes: IdxVec<SvgNode, SvgItem>,
-    /// Whether the text pass could read the source.
-    pub source: SvgSource,
     /// Whether a group sat deeper than the module's depth bound.
     pub depth: SvgDepth,
 }
@@ -43,12 +41,8 @@ impl SvgTree {
 
     /// The drawing `nodes` hold, the root group at position 0.
     #[must_use]
-    pub const fn new(nodes: IdxVec<SvgNode, SvgItem>, source: SvgSource, depth: SvgDepth) -> Self {
-        Self {
-            nodes,
-            source,
-            depth,
-        }
+    pub const fn new(nodes: IdxVec<SvgNode, SvgItem>, depth: SvgDepth) -> Self {
+        Self { nodes, depth }
     }
 
     /// The node at `pos`, or `None` past the end of the arena.
@@ -56,14 +50,6 @@ impl SvgTree {
     pub fn get(&self, pos: Pos<SvgNode>) -> Option<&SvgItem> {
         self.nodes.get(pos)
     }
-}
-
-/// Whether the text pass read the source. A source that is not UTF-8 or not
-/// well-formed XML costs the drawing its text, and Toile reports it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SvgSource {
-    Read,
-    Unreadable,
 }
 
 /// Whether every group of the file sat within the module's depth bound.
