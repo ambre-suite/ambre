@@ -213,7 +213,13 @@ async fn space(state: &AppState, owner: Id<User>, members: &[(Id<User>, Role)]) 
     for &(member, role) in members {
         grant(state, space, member, role).await;
     }
-    Id::<Space>::from_document(space)
+    // A space created through the routes is held as one, which the consent
+    // of a direct message reads (`SRV-437`).
+    let space = Id::<Space>::from_document(space);
+    db::register_space(&state.db, &space)
+        .await
+        .expect("a space");
+    space
 }
 
 struct Channel {
@@ -1095,6 +1101,20 @@ async fn invite(
     invitee: &str,
     key: [u8; 16],
 ) -> StatusCode {
+    // A document that keeps a membership log takes the invite with its
+    // entry, signed by whoever invites, at the next place (`SRV-104`).
+    let log = db::membership_log(&state.db, &document).await.expect("log");
+    let invitee_id = db::get_user_by_email(&state.db, &ambre_core::Email::new(invitee.to_owned()))
+        .await
+        .expect("query")
+        .map(|found| found.id);
+    let entry = match invitee_id {
+        Some(invitee_id) if !log.is_empty() => {
+            let place = u64::try_from(log.len()).expect("a place");
+            Some(invite_entry(document, place, who, invitee_id, key))
+        }
+        _ => None,
+    };
     status(
         crate::routes::share::invite_to_document(
             State(state.clone()),
@@ -1106,11 +1126,53 @@ async fn invite(
                 role: Role::Editor,
                 doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
                 key_id: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key),
-                entry: None,
+                entry,
             }),
         )
         .await,
     )
+}
+
+/// The entry `author` signs to invite `member` at `position` of
+/// `document`'s log, as an editor, under the key `key`.
+fn invite_entry(
+    document: Id<Document>,
+    position: u64,
+    author: Id<User>,
+    member: Id<User>,
+    key: [u8; 16],
+) -> ambre_core::Encoded<ambre_core::EncodedLogEntry> {
+    use ed25519_dalek::Signer;
+    let signer = signing_key_of(author);
+    let mut entry = ambre_protocol::MembershipEntry {
+        document,
+        position: ambre_core::Seq::<ambre_protocol::LogPlaces>::new(position),
+        member,
+        member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+            signing_key_of(member).verifying_key().to_bytes(),
+        ),
+        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
+            [4; 32],
+        ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        wrap: None,
+        act: MembershipAct::Invite,
+        role: Role::Editor,
+        key: Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key)),
+        previous: (position > 0)
+            .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
+        author,
+        cap: None,
+        document_caps: Vec::new(),
+        elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
+    };
+    entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
+        signer
+            .sign(entry.signed_bytes().expect("signed bytes").as_bytes())
+            .to_bytes(),
+    );
+    entry.encode().expect("encode")
 }
 
 /// An invite on a private channel's `meta` opens every document of the
