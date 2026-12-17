@@ -38,7 +38,8 @@ pub enum DraftWrite {
     /// Delete every row whose key falls in `lower..=upper`: a channel's
     /// draft and its threads' (`MURMURE-215`).
     DeleteRange { lower: DraftKey, upper: DraftKey },
-    /// Delete every row of every user (`MURMURE-216`).
+    /// Delete every row of the user's store (`MURMURE-216`). Each user
+    /// keeps a store of its own (`RESID-037`).
     DeleteAll,
 }
 

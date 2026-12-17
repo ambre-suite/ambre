@@ -30,6 +30,9 @@ prefix is `RESID`, and it belongs to this document alone.
 | `RESID-026` | `INV` | The key that seals the local store MUST NOT reach the UI thread. | this spec section 3; `ambre-spec-launcher.md`, `CHROME-044` | cargo-deny -- `deny.toml` lets only `ambre-sync` and `ambre-logic` declare `ambre-crypto`, so the page's crate cannot derive the key, and `ambre_app::vault::tests::a_seal_asks_the_worker_and_takes_its_answer` -- the page asks the worker for each seal and receives only sealed bytes | none | verified |
 | `RESID-033` | `INV` | The seal of a document row MUST bind whether the row is the snapshot or a delta of that document, so a row served as the other kind does not open. | this spec section 3; `RESID-025`, `RESID-027` | `ambre_sync::local_store::tests::a_row_opens_as_the_kind_it_was_sealed_as` -- a snapshot row served as a delta and a delta row served as the snapshot do not open, and each opens as its own kind; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- the store seals a snapshot as a snapshot and a delta as a delta | none | verified |
 | `RESID-035` | `INV` | A tag of the local store MUST be derived from the session's seed under a key apart from the seal key, the same for one label on every device, and apart for two labels or two seeds. | this spec section 3; `RESID-025`, `RESID-026` | `ambre_sync::local_store::tests::a_label_tags_alike_under_one_seed_and_apart_under_two` -- a user, a document and a contact of one identifier under two seeds; `ambre_sync::local_store::tests::without_a_session_the_store_is_locked` -- no seed, no tag | none | verified |
+| `RESID-036` | `INV` | A row key of the local store MUST NOT name a user, a document, a channel or a contact. | this spec section 3; `RESID-035`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W416` | type-level -- every method of `PersistenceStore` takes a tag, never an identifier; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- browser tier: a copy, a delta, a session, an inviter, a log, the settings, a pin and a draft land, and no key names an identifier; `ambre_logic::store_rows::tests::a_record_names_its_document_in_its_plaintext` -- each record reads its document back from its plaintext; `::a_write_waits_behind_one_whose_tag_is_on_its_way` -- a write keeps its turn while its tag is asked | none | verified |
+| `RESID-037` | `INV` | The rows of a user MUST sit in a database of that user alone, named by the tag of the user. | this spec section 3; `RESID-035`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W417` | `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- browser tier: two user tags open two databases, and a copy, an inviter and a ledger row of the first are missing from the second | none | verified |
+| `RESID-038` | `INV` | A pin MUST be sealed, keyed by the tag of its contact, with a seal bound to its kind and its tag. | this spec section 3; `ambre-spec-key-verification.md`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W415` | `ambre_sync::local_store::tests::a_record_opens_at_its_kind_and_its_tag_alone` -- a pin served under another tag or as another record does not open; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- browser tier: the pin lands under `pin:` and the tag of its contact, and its value holds no key in the clear | none | verified |
 
 ### 1.2 Evict a document
 
@@ -83,14 +86,25 @@ A row sealed under one session may meet another.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `RESID-027` | `FAIL` | Given a row that fails to open under the session's key, the client MUST drop it and treat its document as having no local copy. | this spec section 3; `RESID-012` | `ambre_sync::local_store::tests::a_row_that_does_not_open_answers_none_in_its_slot` -- a foreign, a moved and a clear row each answer `None` beside a row that opens, `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- a copy with a row that fails is deleted and restores as empty | none | verified |
-| `RESID-034` | `FAIL` | Given a document row sealed before its seal bound the kind, the client MUST still open it, as either kind. | this spec section 3; `RESID-033` | `ambre_sync::local_store::tests::a_row_opens_as_the_kind_it_was_sealed_as` -- a row sealed under the earlier binding opens as a snapshot and as a delta | none | verified |
+| `RESID-034` | `FAIL` | Given a document row sealed before its seal bound the kind, the client MUST NOT open it. | this spec section 3; `RESID-033`; `RESID-039` | `ambre_sync::local_store::tests::a_row_opens_as_the_kind_it_was_sealed_as` -- a row sealed under the earlier binding opens as neither a snapshot nor a delta | none | verified |
+
+### 1.7 Sign in, and sign out
+
+A browser profile may serve several accounts in turn.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `RESID-039` | `POST` | The open of a user's database MUST delete, unread, the database all users shared before. | this spec section 3; `RESID-037` | `ambre_logic::persistence::store::wasm_tests::the_shared_database_of_the_earlier_build_is_dropped_at_the_open` -- browser tier: a shared database with a row is gone once a user's database opened | none | verified |
+| `RESID-040` | `FRAME` | A sign-in of a second account MUST NOT read or delete a row of the first account. | this spec section 3; `RESID-019`; `audits/security-preaudit-workspace-2026-11-30-apps.md`, finding `W417` | `ambre_app::local_store::tests::a_second_account_that_opens_a_shared_document_leaves_the_firsts_copy` -- browser tier: the second account reads back no copy of a document the first holds, and every row of the first stays as it was; `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- a delete in the second database leaves the first | none | verified |
+| `RESID-041` | `POST` | A sign-in MUST resume the copies its user left on the device at an earlier sign-out. | this spec section 3; `CHROME-529` | `ambre_app::local_store::tests::the_home_counts_only_the_copies_of_the_account_signed_in` -- browser tier: two accounts in turn, and each later page of an account counts that account's copy alone | none | verified |
+| `RESID-042` | `FRAME` | A page whose session names no user MUST NOT open the local store. | this spec section 3; `RESID-037` | structural -- `PersistLink::open` holds no store, and only `PersistLink::signed_in` starts the open of a user's database | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 35 `verified`, by host tests on the Logic, Sync and ledger states. The browser
-  tier holds the quota refusal and the persistent storage request.
+* **Verification.** 42 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+  tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
 
@@ -204,16 +218,45 @@ request over the service plane, so the Main thread moves sealed bytes it cannot 
 (`RESID-026`). A row that fails to open deletes its copy, which then counts as missing
 (`RESID-027`).
 
-The bookkeeping rows stay in the clear: sessions, ledger entries and trust pins. The
-inviter pins an open proved are trust pins too (`SYNC-238`). They carry no
-content, and their keys are document and user ids the relay already sees. Before sign-in no key
-exists, so a cold boot offline opens no local copy. That is the accepted cost of a key never
-stored.
+**One database per user.** Each user keeps a database of its own on the device. Its name is
+`ambre-store-` and the hex digits of the tag of the user (`RESID-037`). The Sync worker derives
+each tag from the session's seed, under a key apart from the seal key (`RESID-035`). So the Main
+thread opens the store only once a session names its user (`RESID-042`).
+
+A signed-out page reads no store, and a cold boot offline opens no local copy. That is the
+accepted cost of a key never stored.
+
+**Row keys name no identifier.** Inside a user's database, a row key holds the tag of its
+document or its contact, never the identifier (`RESID-036`). A draft is keyed by the tag of the
+composer's key, which names a channel and a thread. A record a boot reads back seals its document
+into its plaintext. Such are the ledger row, the inviter (`SYNC-238`), the log (`SYNC-290`) and
+the settings document. The Main thread keeps each tag for the page, and a write waits for its tag
+behind every write before it.
+
+A session row keeps a PeerID and a nonce in the clear, and names no user, document or contact.
+
+**Pins.** The keys pinned for a contact sit under the tag of that contact, sealed (`RESID-038`).
+The seal binds the kind of the record and its tag. A pin served under another contact, or as an
+inviter, does not open. A row planted in the profile opens as nothing (audit `W415`).
+
+**Sign-out, and a second account.** A sign-out closes the user's database and keeps it, so the
+next sign-in of that user resumes its copies, pins and records (`RESID-041`). Only the drafts
+leave, as the composer rules (`ambre-spec-murmure-composer.md`, `MURMURE-216`). A second account
+opens its own database, so it reads, replaces and deletes none of the first's rows (`RESID-040`,
+audit `W417`). The next person on the profile reads no account, document or contact in a name or
+a key (audit `W416`). That person still reads how many databases the profile holds, their sizes
+and the time of each write.
+
+**The store before this one.** Every user once shared one database, `ambre-persistence`, keyed by
+identifiers. The open of a user's database deletes it, unread (`RESID-039`). An unsent edit it
+held is lost, and a reopen fetches each document from the relay. A document row sealed before
+its seal bound the kind opens nowhere (`RESID-034`).
 
 **Code.** `ambre_core::activity` holds the summary and the counters. `ambre_sync::light` holds the
 light subscription, and `ambre_logic::residency` the close and the reopen. `ambre_core::residency`
-holds the eviction order, and `ambre_logic::store_ledger` the budget and the quota decision. The
-launcher's `local_store` performs them on the browser database it opens.
+holds the eviction order, and `ambre_logic::store_ledger` the budget and the quota decision.
+`ambre_logic::store_rows` holds the plaintext of each record and the queue that waits for a tag.
+The launcher's `local_store` performs them on the browser database it opens.
 
 ---
 
@@ -228,6 +271,8 @@ Residency has no control of its own.
 | the local store past its budget | the least recently viewed copy that no view shows leaves the store |
 | an update arrives for a document not held | its badge moves, and nothing loads |
 | the browser refuses a write for its quota | older copies leave the local store; past that, editing pauses with a warning until the unsent changes reach the relay |
+| the user signs out | the user's database stays on the device, and the next sign-in of that user reads it back |
+| another account signs in on the same browser | it opens a database of its own, and reads nothing of the first |
 
 ---
 

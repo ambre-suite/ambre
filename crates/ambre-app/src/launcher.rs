@@ -740,7 +740,7 @@ pub fn main() {
                 Instant::<Authored>::new(js_sys::Date::now() as u64),
                 |user, keys| {
                     if let Some(local) = persist_store_frame.borrow().as_ref() {
-                        local.store().save_trusted_key(user, keys);
+                        local.save_pin(user, keys);
                     }
                 },
                 |cmd| {
@@ -779,18 +779,16 @@ pub fn main() {
         // TOFU: classify a fetched key against the pinned one. Trusted (same
         // key) -> its request leaves straight away; new (no pin) or changed
         // (divergence) -> the modal prompt decides. The pin is read off-thread
-        // (async IndexedDB), and the store borrow is never held across it.
+        // (async IndexedDB) and opened by the Sync worker, under the tag of
+        // the contact (`RESID-038`). The store borrow is never held across it.
         let classify_against_pin = |prompt: TofuPrompt| {
-            let pin_rx = persist_store_frame
-                .borrow()
-                .as_ref()
-                .map(|s| s.store().load_trusted_key(prompt.user_id));
+            let local = persist_store_frame.borrow().clone();
             let relay = relay_tx.clone();
             let role_sig = invite_role;
             let prompt_sig = tofu_prompt;
             wasm_bindgen_futures::spawn_local(async move {
-                let pinned = match pin_rx {
-                    Some(rx) => rx.await.ok().flatten(),
+                let pinned = match local {
+                    Some(local) => local.load_pin(prompt.user_id).await,
                     None => None,
                 };
                 let now = Instant::<Authored>::new(js_sys::Date::now() as u64);

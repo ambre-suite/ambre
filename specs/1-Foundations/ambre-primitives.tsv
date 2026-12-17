@@ -1424,8 +1424,8 @@ ambre-logic | src/persistence/store.rs | crate::persistence::store | Persistence
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
 ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
 ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
-ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::prefix() | ret | &'static str	generic	the text codec of a record key: the word it starts with, read only inside the IdbKey it builds and parses
 ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/residency.rs | crate::residency | LogicState::edits_paused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -5192,7 +5192,6 @@ ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
 ambre-prose | src/ui/commands/ids.rs | crate::ui::commands::ids | formats_selection() | ret | bool	generic	predicate result
 ambre-sync | src/census.rs | crate::census | Census::awaits() | ret | bool	generic	predicate result
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(none_label) | param | &'static str	free-text	text, label or user content

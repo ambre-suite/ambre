@@ -6,138 +6,91 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{IdbDatabase, IdbOpenDbRequest, IdbTransactionMode};
 
-use ambre_bus::DraftKey;
-use ambre_core::id::{Document, Id, User};
-use ambre_core::{FixedBytes, Payload, SealedRowBytes, SessionNonce, Version};
+use ambre_bus::{DraftKey, RecordRow};
+use ambre_core::{FixedBytes, Payload, RowTag, SealedRowBytes, SessionNonce, Version};
 use futures_channel::oneshot;
-
-use crate::store_ledger::Meta;
 
 use super::*;
 
 // layout-exception: the browser-storage rule admits this one file of the crate
 // (`UI-THREAD-004`). Each method left here reaches IndexedDB, so none can move.
 
-/// The name of a database the store opens: the production one, or the one a
-/// test opens apart. It lives beside the one call that opens it, so its
-/// field stays private to this module and to the schema below it.
+/// The name of a database the store opens: a user's, or one a test opens
+/// apart. It lives beside the one call that opens it, so its field stays
+/// private to this module and to the schema below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct DbName<'a>(&'a str);
 
-/// The database every session opens.
-const DB_NAME: DbName<'static> = DbName("ambre-persistence");
+/// The one database every user shared before each user had one. Its rows
+/// keyed by identifier are dropped, never read (`RESID-039`).
+pub(super) const SHARED_DB: DbName<'static> = DbName("ambre-persistence");
 
 /// The key of one row, as IndexedDB holds it: text. Each constructor names
-/// what the row belongs to, so a user's key never stands for a document's.
+/// what the row belongs to by its tag, never by its identifier
+/// (`RESID-036`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) struct IdbKey(String);
 
 impl IdbKey {
-    /// A document's row: its id as 32 lowercase hex digits.
-    pub(super) fn document(id: Id<Document>) -> Self {
-        Self(id.to_simple())
+    /// The row of the document or the record tagged `tag`: its 32 lowercase
+    /// hex digits.
+    pub(super) fn tagged(tag: &FixedBytes<RowTag>) -> Self {
+        Self(tag.to_hex())
     }
 
-    /// A user's row: its id as 32 lowercase hex digits.
-    fn user(id: Id<User>) -> Self {
-        Self(id.to_simple())
+    /// The prefix of a record's key in its store. A ledger row sits alone
+    /// in its store, keyed by its tag. Each other record starts with a word
+    /// and a colon, which no 32 hex digits start with.
+    const fn prefix(row: RecordRow) -> &'static str {
+        match row {
+            RecordRow::Ledger => "",
+            RecordRow::Inviter => "inviter:",
+            RecordRow::KeptLog => "log:",
+            RecordRow::Pin => "pin:",
+            RecordRow::Settings => "settings:",
+        }
     }
 
-    /// The row of the inviter `user` kept for `document` (`SYNC-238`,
-    /// `SYNC-244`). It starts with the prefix `inviter:`, which no user's 32
-    /// hex digits start with. The user's key, a colon and the document's key
-    /// follow.
-    /// [`IdbKey::inviters`] and [`IdbKey::inviter_of`] read the same prefix.
-    fn inviter(user: Id<User>, document: Id<Document>) -> Self {
-        Self(format!(
-            "inviter:{}:{}",
-            Self::user(user),
-            Self::document(document)
-        ))
+    /// The key of the record `row` under `tag`.
+    pub(super) fn record(row: RecordRow, tag: &FixedBytes<RowTag>) -> Self {
+        Self(format!("{}{}", Self::prefix(row), tag.to_hex()))
     }
 
-    /// Every key [`IdbKey::inviter`] writes for `user`, and no other: from
-    /// the prefix up to the character after its last colon. A row an older
-    /// build keyed by the document alone falls outside every user's range.
-    fn inviters(user: Id<User>) -> Result<web_sys::IdbKeyRange, JsValue> {
-        let user = Self::user(user);
+    /// Every key [`IdbKey::record`] writes for `row`, and no other: from the
+    /// prefix up to the character after its colon. A ledger row takes its
+    /// whole store.
+    fn records(row: RecordRow) -> Option<web_sys::IdbKeyRange> {
+        let prefix = Self::prefix(row).strip_suffix(':')?;
         web_sys::IdbKeyRange::bound(
-            &JsValue::from_str(&format!("inviter:{user}:")),
-            &JsValue::from_str(&format!("inviter:{user};")),
+            &JsValue::from_str(&format!("{prefix}:")),
+            &JsValue::from_str(&format!("{prefix};")),
         )
+        .ok()
     }
 
-    /// The document whose kept inviter IndexedDB keyed `key` for `user`, as
-    /// [`IdbKey::inviter`] wrote it. `None` for any other key, another
-    /// user's included.
-    fn inviter_of(user: Id<User>, key: &JsValue) -> Option<Id<Document>> {
+    /// The tag a record key of `row` holds, as [`IdbKey::record`] wrote it.
+    /// `None` for any other key.
+    fn tag_of(row: RecordRow, key: &JsValue) -> Option<FixedBytes<RowTag>> {
         let text = key.as_string()?;
-        let rest = text.strip_prefix("inviter:")?;
-        let rest = rest.strip_prefix(Self::user(user).0.as_str())?;
-        Self::document_of(rest.strip_prefix(':')?)
+        FixedBytes::from_hex(text.strip_prefix(Self::prefix(row))?).ok()
     }
 
-    /// The row of the settings document `user` opened on this device
-    /// (`SETTINGS-031`). Its prefix `settings:` starts no user's 32 hex
-    /// digits, as [`IdbKey::inviter`] states.
-    fn settings(user: Id<User>) -> Self {
-        Self(format!("settings:{}", Self::user(user)))
-    }
-
-    /// The row of the log `user` kept for `document` (`SYNC-290`). It
-    /// starts with the prefix `log:`, which no user's 32 hex digits start
-    /// with, as [`IdbKey::inviter`] does.
-    fn kept_log(user: Id<User>, document: Id<Document>) -> Self {
-        Self(format!(
-            "log:{}:{}",
-            Self::user(user),
-            Self::document(document)
-        ))
-    }
-
-    /// Every key [`IdbKey::kept_log`] writes for `user`, and no other.
-    fn kept_logs(user: Id<User>) -> Result<web_sys::IdbKeyRange, JsValue> {
-        let user = Self::user(user);
-        web_sys::IdbKeyRange::bound(
-            &JsValue::from_str(&format!("log:{user}:")),
-            &JsValue::from_str(&format!("log:{user};")),
-        )
-    }
-
-    /// The document whose kept log IndexedDB keyed `key` for `user`, as
-    /// [`IdbKey::kept_log`] wrote it. `None` for any other key.
-    fn kept_log_of(user: Id<User>, key: &JsValue) -> Option<Id<Document>> {
-        let text = key.as_string()?;
-        let rest = text.strip_prefix("log:")?;
-        let rest = rest.strip_prefix(Self::user(user).0.as_str())?;
-        Self::document_of(rest.strip_prefix(':')?)
-    }
-
-    /// A key no other delta of `document` holds. It is the document's key,
-    /// then the time and a counter for this page. A random draw last parts
-    /// another tab writing in the same millisecond.
-    fn fresh_delta(document: Id<Document>) -> Self {
+    /// A key no other delta of the document holds. It is the document's
+    /// tag, then the time and a counter for this page. A random draw last
+    /// parts another tab writing in the same millisecond.
+    fn fresh_delta(document: &FixedBytes<RowTag>) -> Self {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let count = NEXT.fetch_add(1, Ordering::Relaxed);
         let now = js_sys::Date::now() as u64;
         let draw = (js_sys::Math::random() * f64::from(u32::MAX)) as u32;
-        let document = Self::document(document);
+        let document = Self::tagged(document);
         Self(format!("{document}:{now:015}:{count:010}:{draw:08x}"))
     }
 
-    /// The row of one session of `peer` on `document`.
-    fn session(document: Id<Document>, peer: ambre_core::PeerId) -> Self {
-        Self(format!("{}:{peer}", Self::document(document)))
-    }
-
-    /// The document whose row IndexedDB keyed `text`, as
-    /// [`IdbKey::document`] wrote it. `None` for any other text.
-    pub(super) fn document_of(text: &str) -> Option<Id<Document>> {
-        if text.len() != 32 {
-            return None;
-        }
-        Id::<Document>::parse_str(text).ok()
+    /// The row of one session of `peer` on the document tagged `document`.
+    fn session(document: &FixedBytes<RowTag>, peer: ambre_core::PeerId) -> Self {
+        Self(format!("{}:{peer}", Self::tagged(document)))
     }
 
     /// The key, for the call into IndexedDB.
@@ -150,6 +103,15 @@ impl std::fmt::Display for IdbKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
     }
+}
+
+/// Which record a second write of one key keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Keep {
+    /// The first: a later write fails on the row there (`SYNC-239`).
+    First,
+    /// The latest: a later write replaces the row.
+    Latest,
 }
 
 /// How one write ended.
@@ -176,26 +138,34 @@ pub enum Commit {
     Landed,
 }
 
-/// An open IndexedDB handle for persisting document CRDT snapshots.
+/// An open IndexedDB handle on the database of one user.
 ///
-/// Created once per session via [`open`](PersistenceStore::open). The database
-/// and its object store are created on first visit. All operations are async.
+/// Created once per session via [`open`](PersistenceStore::open), once the
+/// session names its user. The database and its object stores are created
+/// on first visit. All operations are async.
 #[derive(Clone)]
 pub struct PersistenceStore {
     pub(super) db: IdbDatabase,
 }
 
 impl PersistenceStore {
-    /// Open the database, creating the object store on first visit.
+    /// Open the database of the user tagged `user`, creating its object
+    /// stores on first visit (`RESID-037`). The database every user shared
+    /// before is deleted, unread (`RESID-039`).
     ///
     /// Returns a one-shot receiver resolving once to the store (or an error
     /// string). The caller awaits it on the Main thread.
-    pub fn open() -> oneshot::Receiver<Result<Self, String>> {
-        Self::open_named(DB_NAME)
+    pub fn open(user: &FixedBytes<RowTag>) -> oneshot::Receiver<Result<Self, String>> {
+        // The tag of the user follows the prefix, so the name names no
+        // account (`RESID-037`).
+        let name = format!("ambre-store-{}", user.to_hex());
+        let opened = Self::open_named(DbName(&name));
+        drop_database(SHARED_DB);
+        opened
     }
 
     /// Open a named database at [`DB_VERSION`], running the shared upgrade path.
-    /// [`open`](Self::open) uses the production [`DB_NAME`]; tests pass a unique
+    /// [`open`](Self::open) names the user's database; tests pass a unique
     /// name so each runs against an isolated database.
     pub(super) fn open_named(db_name: DbName<'_>) -> oneshot::Receiver<Result<Self, String>> {
         Self::open_at(db_name, DB_VERSION)
@@ -209,12 +179,9 @@ impl PersistenceStore {
     ) -> oneshot::Receiver<Result<Self, String>> {
         let (tx, rx) = answer();
 
-        let factory = match web_sys::window().and_then(|w| w.indexed_db().ok().flatten()) {
-            Some(f) => f,
-            None => {
-                tx.send(Err("IndexedDB unavailable".into()));
-                return rx;
-            }
+        let Some(factory) = factory() else {
+            tx.send(Err("IndexedDB unavailable".into()));
+            return rx;
         };
 
         let open_request: IdbOpenDbRequest = match factory.open_with_u32(db_name.0, version.get()) {
@@ -268,19 +235,19 @@ impl PersistenceStore {
         rx
     }
 
-    /// Save a document's CRDT snapshot.
+    /// Save a document's CRDT snapshot under the document's tag.
     ///
-    /// Stores `snapshot` under `document_id` in the "snapshots" store. The
-    /// same transaction drops the document's deltas: the snapshot was exported
-    /// after every one of them, so it holds them all. The transaction
-    /// auto-commits when the Main thread returns to its event loop. The
-    /// receiver says how it ended, so a quota refusal can be met (`RESID-017`).
+    /// The same transaction drops the document's deltas: the snapshot was
+    /// exported after every one of them, so it holds them all. The
+    /// transaction auto-commits when the Main thread returns to its event
+    /// loop. The receiver says how it ended, so a quota refusal can be met
+    /// (`RESID-017`).
     pub fn save_snapshot(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
         snapshot: &Payload<SealedRowBytes>,
     ) -> oneshot::Receiver<Stored> {
-        outcome(self.write_snapshot(document_id, snapshot))
+        outcome(self.write_snapshot(document, snapshot))
     }
 
     /// Append one delta to a document's log.
@@ -289,10 +256,10 @@ impl PersistenceStore {
     /// receiver says how the write ended.
     pub fn save_delta(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
         delta: &Payload<SealedRowBytes>,
     ) -> oneshot::Receiver<Stored> {
-        let key = IdbKey::fresh_delta(document_id);
+        let key = IdbKey::fresh_delta(document);
         let txn = match self
             .db
             .transaction_with_str_and_mode(IdbStore::Deltas.name(), IdbTransactionMode::Readwrite)
@@ -315,260 +282,85 @@ impl PersistenceStore {
         outcome(Some(txn))
     }
 
-    /// Write the ledger's row for a document (fire-and-forget). A row lost
-    /// here only counts the document less precisely after a reload.
-    pub fn save_meta(&self, document_id: Id<Document>, meta: &Meta) {
-        let key = IdbKey::document(document_id);
-        if let Err(e) = self
-            .db
-            .transaction_with_str_and_mode(IdbStore::Meta.name(), IdbTransactionMode::Readwrite)
-            .and_then(|txn| txn.object_store(IdbStore::Meta.name()))
-            .and_then(|store| {
-                store.put_with_key(
-                    Uint8Array::from(meta.encode().as_slice()).as_ref(),
-                    &key.to_js(),
-                )
-            })
-        {
-            tracing::warn!("Persistence: meta put failed for {key}: {e:?}");
-        }
-    }
-
-    /// Load every ledger row, keyed by its document. Resolves to an empty
-    /// list when the read failed; a row that does not decode is skipped.
-    pub fn load_meta(&self) -> oneshot::Receiver<Vec<(Id<Document>, Meta)>> {
-        let (tx, rx) = answer();
-        let Ok(txn) = self.db.transaction_with_str(IdbStore::Meta.name()) else {
-            tx.send(Vec::new());
-            return rx;
-        };
-        let requests = txn
-            .object_store(IdbStore::Meta.name())
-            .and_then(|store| Ok((store.get_all_keys()?, store.get_all()?)));
-        let Ok((keys, rows)) = requests else {
-            tx.send(Vec::new());
-            return rx;
-        };
-        // Both requests list the rows in key order, so the transaction's
-        // `complete` pairs them.
-        let tx_ok = tx.clone();
-        let on_complete =
-            Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let as_array = |r: &web_sys::IdbRequest| {
-                    r.result()
-                        .ok()
-                        .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
-                };
-                let (Some(keys), Some(rows)) = (as_array(&keys), as_array(&rows)) else {
-                    tx_ok.send(Vec::new());
-                    return;
-                };
-                let metas = keys
-                    .iter()
-                    .zip(rows.iter())
-                    .filter_map(|(key, row)| {
-                        let id = IdbKey::document_of(&key.as_string()?)?;
-                        let row = row.dyn_into::<Uint8Array>().ok()?.to_vec();
-                        Some((id, Meta::decode(&row)?))
-                    })
-                    .collect();
-                tx_ok.send(metas);
-            });
-        txn.set_oncomplete(Some(on_complete.as_ref().unchecked_ref()));
-        on_complete.forget();
-        let on_abort = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-            tx.send(Vec::new());
-        });
-        txn.set_onabort(Some(on_abort.as_ref().unchecked_ref()));
-        on_abort.forget();
-        rx
-    }
-
-    /// Keep `inviter` as the inviter an open of `user` proved for
-    /// `document_id` (`SYNC-238`, `SYNC-244`, fire-and-forget). A row already
-    /// there stays: the add fails on it, and no later pin replaces the kept
-    /// one (`SYNC-239`).
-    pub fn save_inviter(
+    /// Write the sealed record `row` under `tag` (fire-and-forget). With
+    /// [`Keep::First`] a row already there stays, and the add fails on it.
+    /// A ledger row lost here only counts its document less precisely after
+    /// a reload.
+    pub fn put_record(
         &self,
-        user: Id<User>,
-        document_id: Id<Document>,
-        inviter: &FixedBytes<ambre_core::InviterPin>,
+        row: RecordRow,
+        tag: &FixedBytes<RowTag>,
+        sealed: &Payload<SealedRowBytes>,
+        keep: Keep,
     ) {
-        let key = IdbKey::inviter(user, document_id);
+        let key = IdbKey::record(row, tag);
+        let name = record_store(row).name();
+        let bytes = Uint8Array::from(sealed.as_bytes());
         if let Err(e) = self
             .db
-            .transaction_with_str_and_mode(
-                IdbStore::TrustedKeys.name(),
-                IdbTransactionMode::Readwrite,
-            )
-            .and_then(|txn| txn.object_store(IdbStore::TrustedKeys.name()))
-            .and_then(|store| {
-                store.add_with_key(Uint8Array::from(inviter.as_slice()).as_ref(), &key.to_js())
+            .transaction_with_str_and_mode(name, IdbTransactionMode::Readwrite)
+            .and_then(|txn| txn.object_store(name))
+            .and_then(|store| match keep {
+                Keep::First => store.add_with_key(bytes.as_ref(), &key.to_js()),
+                Keep::Latest => store.put_with_key(bytes.as_ref(), &key.to_js()),
             })
         {
-            tracing::warn!("Persistence: inviter add failed for {key}: {e:?}");
+            tracing::warn!("Persistence: {row:?} write failed: {e:?}");
         }
     }
 
-    /// Keep `document_id` as the settings document of `user` on this device
-    /// (`SETTINGS-031`, fire-and-forget). A row there stays: the add fails
-    /// on it, so no later answer replaces the kept one.
-    pub fn save_settings_document(&self, user: Id<User>, document_id: Id<Document>) {
-        let key = IdbKey::settings(user);
-        let row = JsValue::from_str(&IdbKey::document(document_id).0);
+    /// Delete the record `row` under `tag` (fire-and-forget).
+    pub fn delete_record(&self, row: RecordRow, tag: &FixedBytes<RowTag>) {
+        let key = IdbKey::record(row, tag);
+        let name = record_store(row).name();
         if let Err(e) = self
             .db
-            .transaction_with_str_and_mode(
-                IdbStore::TrustedKeys.name(),
-                IdbTransactionMode::Readwrite,
-            )
-            .and_then(|txn| txn.object_store(IdbStore::TrustedKeys.name()))
-            .and_then(|store| store.add_with_key(&row, &key.to_js()))
+            .transaction_with_str_and_mode(name, IdbTransactionMode::Readwrite)
+            .and_then(|txn| txn.object_store(name))
+            .and_then(|store| store.delete(&key.to_js()))
         {
-            tracing::warn!("Persistence: settings add failed for {key}: {e:?}");
+            tracing::warn!("Persistence: {row:?} delete failed: {e:?}");
         }
     }
 
-    /// The settings document `user` kept on this device, or `None` when the
-    /// store holds none or the read failed (`SETTINGS-031`).
-    pub fn load_settings_document(
+    /// The sealed record `row` under `tag`, or `None` when the store holds
+    /// none or the read failed.
+    pub fn load_record(
         &self,
-        user: Id<User>,
-    ) -> oneshot::Receiver<Option<Id<Document>>> {
-        let (tx, rx) = answer();
-        let key = IdbKey::settings(user);
+        row: RecordRow,
+        tag: &FixedBytes<RowTag>,
+    ) -> oneshot::Receiver<Option<Payload<SealedRowBytes>>> {
+        let key = IdbKey::record(row, tag);
+        let name = record_store(row).name();
         let request = self
             .db
-            .transaction_with_str(IdbStore::TrustedKeys.name())
-            .and_then(|txn| txn.object_store(IdbStore::TrustedKeys.name()))
+            .transaction_with_str(name)
+            .and_then(|txn| txn.object_store(name))
             .and_then(|store| store.get(&key.to_js()));
-        let Ok(request) = request else {
-            tx.send(None);
-            return rx;
-        };
-        let tx_ok = tx.clone();
-        let req = request.clone();
-        let on_success = Closure::<dyn FnMut(web_sys::Event)>::new(move |_: web_sys::Event| {
-            let kept = req
-                .result()
-                .ok()
-                .and_then(|value| value.as_string())
-                .and_then(|text| IdbKey::document_of(&text));
-            tx_ok.send(kept);
-        });
-        request.set_onsuccess(Some(on_success.as_ref().unchecked_ref()));
-        on_success.forget();
-        let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_: web_sys::Event| {
-            tx.send(None);
-        });
-        request.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        on_error.forget();
-        rx
+        get_one(request.ok())
     }
 
-    /// Keep `kept`, where the log of `document_id` stood for `user`
-    /// (`SYNC-290`, fire-and-forget). A later head replaces the row.
-    pub fn save_kept_log(
+    /// Every sealed record of the kind `row`, each with the tag its key
+    /// holds. Resolves to an empty list when the read failed; a key of
+    /// another shape is skipped.
+    pub fn load_records(
         &self,
-        user: Id<User>,
-        document_id: Id<Document>,
-        kept: &ambre_bus::KeptLog,
-    ) {
-        let key = IdbKey::kept_log(user, document_id);
-        let Ok(row) = kept.to_row() else {
-            tracing::warn!("Persistence: kept log of {key} does not encode");
-            return;
+        row: RecordRow,
+    ) -> oneshot::Receiver<Vec<(FixedBytes<RowTag>, Payload<SealedRowBytes>)>> {
+        let (tx, rx) = answer();
+        let name = record_store(row).name();
+        let Ok(txn) = self.db.transaction_with_str(name) else {
+            tx.send(Vec::new());
+            return rx;
         };
-        if let Err(e) = self
-            .db
-            .transaction_with_str_and_mode(
-                IdbStore::TrustedKeys.name(),
-                IdbTransactionMode::Readwrite,
-            )
-            .and_then(|txn| txn.object_store(IdbStore::TrustedKeys.name()))
-            .and_then(|store| {
-                store.put_with_key(Uint8Array::from(row.as_bytes()).as_ref(), &key.to_js())
+        let requests = txn.object_store(name).and_then(|store| {
+            Ok(match IdbKey::records(row) {
+                Some(range) => (
+                    store.get_all_keys_with_key(&range)?,
+                    store.get_all_with_key(&range)?,
+                ),
+                None => (store.get_all_keys()?, store.get_all()?),
             })
-        {
-            tracing::warn!("Persistence: kept log put failed for {key}: {e:?}");
-        }
-    }
-
-    /// Load every log `user` kept, keyed by its document (`SYNC-290`).
-    /// Another user's row is never read. Resolves to an empty list when the
-    /// read failed; a row that is no kept log is skipped.
-    pub fn load_kept_logs(
-        &self,
-        user: Id<User>,
-    ) -> oneshot::Receiver<Vec<(Id<Document>, ambre_bus::KeptLog)>> {
-        let (tx, rx) = answer();
-        let Ok(txn) = self.db.transaction_with_str(IdbStore::TrustedKeys.name()) else {
-            tx.send(Vec::new());
-            return rx;
-        };
-        let requests = IdbKey::kept_logs(user).and_then(|range| {
-            let store = txn.object_store(IdbStore::TrustedKeys.name())?;
-            Ok((
-                store.get_all_keys_with_key(&range)?,
-                store.get_all_with_key(&range)?,
-            ))
-        });
-        let Ok((keys, rows)) = requests else {
-            tx.send(Vec::new());
-            return rx;
-        };
-        let tx_ok = tx.clone();
-        let on_complete =
-            Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let as_array = |r: &web_sys::IdbRequest| {
-                    r.result()
-                        .ok()
-                        .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
-                };
-                let (Some(keys), Some(rows)) = (as_array(&keys), as_array(&rows)) else {
-                    tx_ok.send(Vec::new());
-                    return;
-                };
-                let kept = keys
-                    .iter()
-                    .zip(rows.iter())
-                    .filter_map(|(key, row)| {
-                        let id = IdbKey::kept_log_of(user, &key)?;
-                        let row = row.dyn_into::<Uint8Array>().ok()?.to_vec();
-                        let row = ambre_core::Payload::<ambre_bus::KeptLogRow>::new(row);
-                        Some((id, ambre_bus::KeptLog::from_row(&row)?))
-                    })
-                    .collect();
-                tx_ok.send(kept);
-            });
-        txn.set_oncomplete(Some(on_complete.as_ref().unchecked_ref()));
-        on_complete.forget();
-        let on_abort = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-            tx.send(Vec::new());
-        });
-        txn.set_onabort(Some(on_abort.as_ref().unchecked_ref()));
-        on_abort.forget();
-        rx
-    }
-
-    /// Load every inviter `user` kept, keyed by its document (`SYNC-238`).
-    /// Another user's row is never read (`SYNC-244`). Resolves to an empty
-    /// list when the read failed; a row that is not a pin is skipped.
-    pub fn load_inviters(
-        &self,
-        user: Id<User>,
-    ) -> oneshot::Receiver<Vec<(Id<Document>, FixedBytes<ambre_core::InviterPin>)>> {
-        let (tx, rx) = answer();
-        let Ok(txn) = self.db.transaction_with_str(IdbStore::TrustedKeys.name()) else {
-            tx.send(Vec::new());
-            return rx;
-        };
-        let requests = IdbKey::inviters(user).and_then(|range| {
-            let store = txn.object_store(IdbStore::TrustedKeys.name())?;
-            Ok((
-                store.get_all_keys_with_key(&range)?,
-                store.get_all_with_key(&range)?,
-            ))
         });
         let Ok((keys, rows)) = requests else {
             tx.send(Vec::new());
@@ -579,25 +371,20 @@ impl PersistenceStore {
         let tx_ok = tx.clone();
         let on_complete =
             Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let as_array = |r: &web_sys::IdbRequest| {
-                    r.result()
-                        .ok()
-                        .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
-                };
                 let (Some(keys), Some(rows)) = (as_array(&keys), as_array(&rows)) else {
                     tx_ok.send(Vec::new());
                     return;
                 };
-                let inviters = keys
+                let records = keys
                     .iter()
                     .zip(rows.iter())
-                    .filter_map(|(key, row)| {
-                        let id = IdbKey::inviter_of(user, &key)?;
-                        let row = row.dyn_into::<Uint8Array>().ok()?.to_vec();
-                        Some((id, FixedBytes::from_slice(&row).ok()?))
+                    .filter_map(|(key, value)| {
+                        let tag = IdbKey::tag_of(row, &key)?;
+                        let value = value.dyn_into::<Uint8Array>().ok()?.to_vec();
+                        Some((tag, Payload::<SealedRowBytes>::new(value)))
                     })
                     .collect();
-                tx_ok.send(inviters);
+                tx_ok.send(records);
             });
         txn.set_oncomplete(Some(on_complete.as_ref().unchecked_ref()));
         on_complete.forget();
@@ -633,10 +420,10 @@ impl PersistenceStore {
     /// `None` when the transaction could not be opened or written to.
     fn write_snapshot(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
         snapshot: &Payload<SealedRowBytes>,
     ) -> Option<web_sys::IdbTransaction> {
-        let key = IdbKey::document(document_id);
+        let key = IdbKey::tagged(document);
         let stores = js_sys::Array::of2(
             &JsValue::from_str(IdbStore::Snapshots.name()),
             &JsValue::from_str(IdbStore::Deltas.name()),
@@ -664,7 +451,7 @@ impl PersistenceStore {
             tracing::warn!("Persistence: save put failed for {key}: {e:?}");
             return None;
         }
-        match rows_of(document_id) {
+        match rows_of(document) {
             Some(range) => {
                 if let Err(e) = deltas.delete(&range) {
                     tracing::warn!("Persistence: delta sweep failed for {key}: {e:?}");
@@ -691,11 +478,11 @@ impl PersistenceStore {
     /// document.
     pub fn save_snapshot_committed(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
         snapshot: Payload<SealedRowBytes>,
     ) -> oneshot::Receiver<Commit> {
         let (tx, rx) = answer();
-        let Some(txn) = self.write_snapshot(document_id, &snapshot) else {
+        let Some(txn) = self.write_snapshot(document, &snapshot) else {
             tx.send(Commit::Lost);
             return rx;
         };
@@ -730,56 +517,15 @@ impl PersistenceStore {
     /// exists, or `None` (no snapshot / read error). Awaited on the Main thread.
     pub fn load_snapshot(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
     ) -> oneshot::Receiver<Option<Payload<SealedRowBytes>>> {
-        let (tx, rx) = answer();
-        let key = IdbKey::document(document_id);
-
-        let txn = match self.db.transaction_with_str(IdbStore::Snapshots.name()) {
-            Ok(t) => t,
-            Err(_) => {
-                tx.send(None);
-                return rx;
-            }
-        };
-        let store = match txn.object_store(IdbStore::Snapshots.name()) {
-            Ok(s) => s,
-            Err(_) => {
-                tx.send(None);
-                return rx;
-            }
-        };
-        let request = match store.get(&key.to_js()) {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!("Persistence: load get failed for {key}: {e:?}");
-                tx.send(None);
-                return rx;
-            }
-        };
-
-        let tx_ok = tx.clone();
-        let req = request.clone();
-        let on_success =
-            Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let data = req
-                    .result()
-                    .ok()
-                    .filter(|v| !v.is_undefined() && !v.is_null())
-                    .and_then(|v| v.dyn_into::<Uint8Array>().ok())
-                    .map(|a| Payload::<SealedRowBytes>::new(a.to_vec()));
-                tx_ok.send(data);
-            });
-        request.set_onsuccess(Some(on_success.as_ref().unchecked_ref()));
-        on_success.forget();
-
-        let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-            tx.send(None);
-        });
-        request.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        on_error.forget();
-
-        rx
+        let key = IdbKey::tagged(document);
+        let request = self
+            .db
+            .transaction_with_str(IdbStore::Snapshots.name())
+            .and_then(|txn| txn.object_store(IdbStore::Snapshots.name()))
+            .and_then(|store| store.get(&key.to_js()));
+        get_one(request.ok())
     }
 
     /// Load every delta written since a document's snapshot, in no set order.
@@ -787,7 +533,7 @@ impl PersistenceStore {
     /// Resolves to an empty list when there is none or the read failed.
     pub fn load_deltas(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
     ) -> oneshot::Receiver<Vec<Payload<SealedRowBytes>>> {
         let (tx, rx) = answer();
         let request = self
@@ -795,7 +541,7 @@ impl PersistenceStore {
             .transaction_with_str(IdbStore::Deltas.name())
             .and_then(|txn| txn.object_store(IdbStore::Deltas.name()))
             .ok()
-            .zip(rows_of(document_id))
+            .zip(rows_of(document))
             .and_then(|(store, range)| store.get_all_with_key(&range).ok());
         let Some(request) = request else {
             tx.send(Vec::new());
@@ -806,10 +552,7 @@ impl PersistenceStore {
         let req = request.clone();
         let on_success =
             Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let deltas = req
-                    .result()
-                    .ok()
-                    .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
+                let deltas = as_array(&req)
                     .map(|rows| {
                         rows.iter()
                             .filter_map(|row| row.dyn_into::<Uint8Array>().ok())
@@ -837,11 +580,11 @@ impl PersistenceStore {
     /// (`AUTHOR-028`). A lost row only loses that session's unsent tail.
     pub fn save_session(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
         peer: ambre_core::PeerId,
         nonce: FixedBytes<SessionNonce>,
     ) {
-        let key = IdbKey::session(document_id, peer);
+        let key = IdbKey::session(document, peer);
         let Some(store) = self.sessions_store(&key) else {
             return;
         };
@@ -857,8 +600,8 @@ impl PersistenceStore {
     }
 
     /// Drop one session the relay already holds whole (fire-and-forget).
-    pub fn forget_session(&self, document_id: Id<Document>, peer: ambre_core::PeerId) {
-        let key = IdbKey::session(document_id, peer);
+    pub fn forget_session(&self, document: &FixedBytes<RowTag>, peer: ambre_core::PeerId) {
+        let key = IdbKey::session(document, peer);
         let Some(store) = self.sessions_store(&key) else {
             return;
         };
@@ -889,7 +632,7 @@ impl PersistenceStore {
     /// of the wrong length is skipped.
     pub fn load_sessions(
         &self,
-        document_id: Id<Document>,
+        document: &FixedBytes<RowTag>,
     ) -> oneshot::Receiver<Vec<(ambre_core::PeerId, FixedBytes<SessionNonce>)>> {
         let (tx, rx) = answer();
         let request = self
@@ -897,7 +640,7 @@ impl PersistenceStore {
             .transaction_with_str(IdbStore::Sessions.name())
             .and_then(|txn| txn.object_store(IdbStore::Sessions.name()))
             .ok()
-            .zip(rows_of(document_id))
+            .zip(rows_of(document))
             .and_then(|(store, range)| store.get_all_with_key(&range).ok());
         let Some(request) = request else {
             tx.send(Vec::new());
@@ -908,10 +651,7 @@ impl PersistenceStore {
         let req = request.clone();
         let on_success =
             Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let sessions = req
-                    .result()
-                    .ok()
-                    .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
+                let sessions = as_array(&req)
                     .map(|rows| {
                         rows.iter()
                             .filter_map(|row| row.dyn_into::<Uint8Array>().ok())
@@ -933,110 +673,10 @@ impl PersistenceStore {
         rx
     }
 
-    /// Load the pinned TOFU keys for `user_id`, if any.
-    ///
-    /// Returns a one-shot receiver resolving to `Some(keys)` when this user's
-    /// keys have been confirmed before, or `None` (first invitation / read
-    /// error). The Main thread awaits it and compares against the freshly
-    /// fetched keys to classify the trust state
-    /// (`ambre-spec-key-verification.md`).
-    pub fn load_trusted_key(
-        &self,
-        user_id: Id<User>,
-    ) -> oneshot::Receiver<Option<ambre_bus::RecipientKeys>> {
-        let (tx, rx) = answer();
-        let key = IdbKey::user(user_id);
-
-        let txn = match self.db.transaction_with_str(IdbStore::TrustedKeys.name()) {
-            Ok(t) => t,
-            Err(_) => {
-                tx.send(None);
-                return rx;
-            }
-        };
-        let store = match txn.object_store(IdbStore::TrustedKeys.name()) {
-            Ok(s) => s,
-            Err(_) => {
-                tx.send(None);
-                return rx;
-            }
-        };
-        let request = match store.get(&key.to_js()) {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!("Persistence: trusted_key get failed for {key}: {e:?}");
-                tx.send(None);
-                return rx;
-            }
-        };
-
-        let tx_ok = tx.clone();
-        let req = request.clone();
-        let on_success =
-            Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                // Only the two keys, 64 bytes, are a valid pin. Anything else
-                // is treated as absent, so the caller re-confirms rather than
-                // trusting a truncated row. A pin of the exchange key alone,
-                // 32 bytes, asks again too: its signing key was never shown
-                // (`CHROME-141`).
-                let data = req
-                    .result()
-                    .ok()
-                    .filter(|v| !v.is_undefined() && !v.is_null())
-                    .and_then(|v| v.dyn_into::<Uint8Array>().ok())
-                    .map(|a| a.to_vec())
-                    .and_then(|v| pinned_keys(&v));
-                tx_ok.send(data);
-            });
-        request.set_onsuccess(Some(on_success.as_ref().unchecked_ref()));
-        on_success.forget();
-
-        let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-            tx.send(None);
-        });
-        request.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        on_error.forget();
-
-        rx
-    }
-
-    /// Pin `keys` as the trusted TOFU keys for `user_id` (fire-and-forget):
-    /// the exchange key, then the signing key, 64 bytes in one row.
-    ///
-    /// Called on the user's confirmation in the share dialog, and again when they
-    /// deliberately re-pin after a "key changed" alert. The transaction
-    /// auto-commits when the Main thread returns to its event loop.
-    pub fn save_trusted_key(&self, user_id: Id<User>, keys: &ambre_bus::RecipientKeys) {
-        let row = IdbKey::user(user_id);
-        let txn = match self.db.transaction_with_str_and_mode(
-            IdbStore::TrustedKeys.name(),
-            IdbTransactionMode::Readwrite,
-        ) {
-            Ok(t) => t,
-            Err(e) => {
-                tracing::warn!("Persistence: trusted_key save txn failed for {row}: {e:?}");
-                return;
-            }
-        };
-        let store = match txn.object_store(IdbStore::TrustedKeys.name()) {
-            Ok(s) => s,
-            Err(e) => {
-                tracing::warn!("Persistence: trusted_key object_store failed for {row}: {e:?}");
-                return;
-            }
-        };
-
-        let pin = [keys.exchange.as_slice(), keys.signing.as_slice()].concat();
-        let array = Uint8Array::from(pin.as_slice());
-        if let Err(e) = store.put_with_key(array.as_ref(), &row.to_js()) {
-            tracing::warn!("Persistence: trusted_key put failed for {row}: {e:?}");
-        }
-    }
-
     /// Remove a document's snapshot, its deltas, its sessions and its ledger
     /// row: the copy leaves the store, and a reopen fetches it (`RESID-012`).
-    pub fn delete_snapshot(&self, document_id: Id<Document>) {
-        let key = IdbKey::document(document_id);
+    pub fn delete_snapshot(&self, document: &FixedBytes<RowTag>) {
+        let key = IdbKey::tagged(document);
         let stores = js_sys::Array::of4(
             &JsValue::from_str(IdbStore::Snapshots.name()),
             &JsValue::from_str(IdbStore::Deltas.name()),
@@ -1049,6 +689,7 @@ impl PersistenceStore {
         else {
             return;
         };
+        // A ledger row is keyed by the document's tag alone, as a snapshot is.
         for name in [IdbStore::Snapshots, IdbStore::Meta].map(IdbStore::name) {
             if let Ok(store) = txn.object_store(name)
                 && let Err(e) = store.delete(&key.to_js())
@@ -1057,7 +698,7 @@ impl PersistenceStore {
             }
         }
         for name in [IdbStore::Deltas, IdbStore::Sessions].map(IdbStore::name) {
-            if let (Ok(store), Some(range)) = (txn.object_store(name), rows_of(document_id))
+            if let (Ok(store), Some(range)) = (txn.object_store(name), rows_of(document))
                 && let Err(e) = store.delete(&range)
             {
                 tracing::warn!("Persistence: {name} delete failed for {key}: {e:?}");
@@ -1160,11 +801,6 @@ impl PersistenceStore {
         let tx_ok = tx.clone();
         let on_complete =
             Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                let as_array = |r: &web_sys::IdbRequest| {
-                    r.result()
-                        .ok()
-                        .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
-                };
                 let (Some(keys), Some(rows)) = (as_array(&keys), as_array(&rows)) else {
                     tx_ok.send(Vec::new());
                     return;
@@ -1227,16 +863,82 @@ fn outcome(txn: Option<web_sys::IdbTransaction>) -> oneshot::Receiver<Stored> {
     rx
 }
 
-/// The key range holding every row of `document`, in a store whose keys open
-/// with [`IdbKey::document`] and a colon. It runs from `"{key}:"` up to
-/// `"{key};"`, the character after the colon.
-fn rows_of(document: Id<Document>) -> Option<web_sys::IdbKeyRange> {
-    let key = IdbKey::document(document);
+/// The key range holding every row of the document tagged `document`, in a
+/// store whose keys open with its tag and a colon. It runs from `"{tag}:"`
+/// up to `"{tag};"`, the character after the colon.
+fn rows_of(document: &FixedBytes<RowTag>) -> Option<web_sys::IdbKeyRange> {
+    let key = IdbKey::tagged(document);
     web_sys::IdbKeyRange::bound(
         &JsValue::from_str(&format!("{key}:")),
         &JsValue::from_str(&format!("{key};")),
     )
     .ok()
+}
+
+/// The store a record of `row` sits in: the ledger rows in their own, every
+/// other record beside the pins.
+const fn record_store(row: RecordRow) -> IdbStore {
+    match row {
+        RecordRow::Ledger => IdbStore::Meta,
+        RecordRow::Inviter | RecordRow::KeptLog | RecordRow::Pin | RecordRow::Settings => {
+            IdbStore::TrustedKeys
+        }
+    }
+}
+
+/// The `IdbFactory` of this origin, `None` where the browser has none.
+fn factory() -> Option<web_sys::IdbFactory> {
+    web_sys::window().and_then(|w| w.indexed_db().ok().flatten())
+}
+
+/// Delete the database `name` (fire-and-forget). The browser runs the
+/// delete before any later open of the same name, and once every tab that
+/// holds it open closed it.
+pub(super) fn drop_database(name: DbName<'_>) {
+    match factory().map(|factory| factory.delete_database(name.0)) {
+        Some(Ok(_)) => {}
+        Some(Err(e)) => tracing::warn!("Persistence: delete of {} failed: {e:?}", name.0),
+        None => tracing::warn!("Persistence: no IndexedDB deletes {}", name.0),
+    }
+}
+
+/// The list a finished request holds, `None` for any other result.
+fn as_array(request: &web_sys::IdbRequest) -> Option<js_sys::Array> {
+    request
+        .result()
+        .ok()
+        .and_then(|v| v.dyn_into::<js_sys::Array>().ok())
+}
+
+/// The bytes one `get` finds, or `None` for no row, a failed read or no
+/// request at all.
+fn get_one(
+    request: Option<web_sys::IdbRequest>,
+) -> oneshot::Receiver<Option<Payload<SealedRowBytes>>> {
+    let (tx, rx) = answer();
+    let Some(request) = request else {
+        tx.send(None);
+        return rx;
+    };
+    let tx_ok = tx.clone();
+    let req = request.clone();
+    let on_success = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
+        let data = req
+            .result()
+            .ok()
+            .filter(|v| !v.is_undefined() && !v.is_null())
+            .and_then(|v| v.dyn_into::<Uint8Array>().ok())
+            .map(|a| Payload::<SealedRowBytes>::new(a.to_vec()));
+        tx_ok.send(data);
+    });
+    request.set_onsuccess(Some(on_success.as_ref().unchecked_ref()));
+    on_success.forget();
+    let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_event: web_sys::Event| {
+        tx.send(None);
+    });
+    request.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+    on_error.forget();
+    rx
 }
 
 /// Extract the `IdbDatabase` from an IndexedDB open-request event target.
