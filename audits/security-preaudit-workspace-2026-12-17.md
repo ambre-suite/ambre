@@ -38,7 +38,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | Id | Severity | Area | Finding | Status |
 | :-- | :-- | :-- | :-- | :-- |
 | `W700` | high | logs, applications | The binder trusts a registry entry nobody checked, so a writer's comment reads as another member's after a reopen | fixed, `AUTHOR-043` |
-| `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | open |
+| `W701` | high | logs | Any member freezes every peer's edits with a signed log entry they never post | fixed, `SYNC-378` |
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
@@ -91,8 +91,11 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   again.
 - **Impact:** one member stops every other client from sending edits on a document, and the relay
   is blamed.
-- **Fix:** hold edits only for a proved revoke whose author is not its member, the entry a hold
-  protects against. Any other proved entry warns and holds nothing.
+- **Fix:** edits wait only for a proved revoke whose author is not its member, the entry a hold
+  protects against. Any other proved entry asks for the log and warns, and holds nothing. A head
+  that guards nothing never replaces a check that guards a revoke, so it lifts no hold, and a
+  revoke asks past a check that guards nothing (`SYNC-378`, `SYNC-220` restated). The walk of
+  the log is unchanged.
 
 ### W702 -- high -- The sheet of named styles has no bound
 
