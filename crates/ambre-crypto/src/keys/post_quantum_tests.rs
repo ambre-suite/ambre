@@ -1,4 +1,5 @@
 use sha2::{Digest, Sha256};
+use x_wing::KeyExport as _;
 
 use super::{MLDSA_DOMAIN, XWING_DOMAIN};
 use crate::MasterSeed;
@@ -129,4 +130,88 @@ fn the_post_quantum_schemes_hold_their_known_answers() {
         Ok(())
     );
     assert_eq!(signer.sign(&message).expect("a signature"), signature);
+}
+
+/// The lines of an official vector, each one value in hexadecimal, or the
+/// word `True` or `False` (`tests/fixtures/post_quantum/README.md`).
+fn vector(text: &str) -> Vec<&str> {
+    text.lines().map(str::trim).collect()
+}
+
+/// `ZK-070`: X-Wing conforms to the first vector of the draft. The seed
+/// expands to its public key, its randomness encapsulates to its ciphertext
+/// and secret, and the ciphertext opens to that secret.
+#[test]
+fn x_wing_answers_the_vector_of_its_draft() {
+    let case = vector(include_str!(
+        "../../tests/fixtures/post_quantum/xwing_draft_case_0.txt"
+    ));
+    let [sk, pk, eseed, ct, ss] = case.as_slice() else {
+        panic!("five lines");
+    };
+    let sk: [u8; 32] = unhex(sk).as_slice().try_into().expect("a seed");
+    let key = <x_wing::DecapsulationKey as x_wing::KeyInit>::new(&sk.into());
+    let public = x_wing::Decapsulator::encapsulation_key(&key).to_bytes();
+    assert_eq!(public.0.as_slice(), unhex(pk).as_slice());
+    let encapsulation =
+        x_wing::EncapsulationKey::try_from(unhex(pk).as_slice()).expect("an encapsulation key");
+    let randomness =
+        x_wing::kem::common::array::ArrayN::<u8, 64>::try_from(unhex(eseed).as_slice())
+            .expect("64 bytes");
+    let (made, shared) = encapsulation.encapsulate_deterministic(&randomness);
+    let made: [u8; x_wing::CIPHERTEXT_SIZE] = made.into();
+    assert_eq!(made.as_slice(), unhex(ct).as_slice());
+    assert_eq!(shared.as_slice(), unhex(ss).as_slice());
+    let opened = x_wing::Decapsulate::decapsulate(&key, &made.into());
+    assert_eq!(opened.as_slice(), unhex(ss).as_slice());
+}
+
+/// `ZK-070`: ML-DSA-65 conforms to the ACVP vectors of NIST. A seed
+/// generates its public key. Two signatures verify in their context, and a
+/// signature with a modified hint is refused, through the empty context
+/// [`super::verify_ml_dsa`] checks.
+#[test]
+fn ml_dsa_answers_the_vectors_of_nist() {
+    use ml_dsa::{Keypair as _, MlDsa65};
+    let keygen = vector(include_str!(
+        "../../tests/fixtures/post_quantum/mldsa65_acvp_keygen_tc_2.txt"
+    ));
+    let [seed, pk] = keygen.as_slice() else {
+        panic!("two lines");
+    };
+    let seed: [u8; 32] = unhex(seed).as_slice().try_into().expect("a seed");
+    let signer = ml_dsa::SigningKey::<MlDsa65>::from_seed(&seed.into());
+    assert_eq!(
+        signer.verifying_key().encode().0.as_slice(),
+        unhex(pk).as_slice()
+    );
+
+    for text in [
+        include_str!("../../tests/fixtures/post_quantum/mldsa65_acvp_sigver_tc_32.txt"),
+        include_str!("../../tests/fixtures/post_quantum/mldsa65_acvp_sigver_tc_44.txt"),
+        include_str!("../../tests/fixtures/post_quantum/mldsa65_acvp_sigver_tc_40.txt"),
+    ] {
+        let case = vector(text);
+        let [pk, message, context, signature, passed] = case.as_slice() else {
+            panic!("five lines");
+        };
+        let encoded =
+            ml_dsa::EncodedVerifyingKey::<MlDsa65>::try_from(unhex(pk).as_slice()).expect("a key");
+        let key = ml_dsa::VerifyingKey::<MlDsa65>::decode(&encoded);
+        let encoded = ml_dsa::EncodedSignature::<MlDsa65>::try_from(unhex(signature).as_slice())
+            .expect("a signature");
+        let verified = ml_dsa::Signature::<MlDsa65>::decode(&encoded).is_some_and(|signature| {
+            key.verify_with_context(&unhex(message), &unhex(context), &signature)
+        });
+        assert_eq!(verified, *passed == "True");
+        if context.is_empty() {
+            let key = ambre_core::FixedBytes::from_slice(&unhex(pk)).expect("a key");
+            let signature = ambre_core::FixedBytes::from_slice(&unhex(signature)).expect("bytes");
+            let message = KnownMessage(Box::leak(unhex(message).into_boxed_slice()));
+            assert_eq!(
+                super::verify_ml_dsa(&key, &message, &signature).is_ok(),
+                *passed == "True"
+            );
+        }
+    }
 }

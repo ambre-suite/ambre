@@ -283,6 +283,11 @@ came of it; the version risk stands in writing here.
   both crates are pinned to the exact version, and a known-answer test opens a stored X-Wing
   ciphertext and verifies a stored ML-DSA-65 signature (`ZK-069`). The `ml-kem` that `x-wing`
   pulls stays a range; the known answers catch a release of it that moves the scheme.
+- **Conformance.** Official vectors sit beside the known answers (`ZK-070`). `x-wing` 0.1.1 answers
+  the first vector of the draft repository, branch `main` as read on 2026-12-17, draft dated
+  2026-09-23. `ml-dsa` 0.1.3 answers an ML-DSA-65 key generation vector and three signature
+  verification vectors of the NIST ACVP server, one of them refused in the empty context Ambre
+  signs under. Their sources and licences are in `crates/ambre-crypto/tests/fixtures/post_quantum/`.
 
 ## Notes with no identifier
 
