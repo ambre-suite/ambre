@@ -5,10 +5,10 @@ use super::MurmureRelay;
 use super::prompts::{NEW_CHANNEL, PromptForm, SECTION_NEW_CHANNEL};
 use crate::message::LogicCommand;
 use crate::{
-    Activity, DrawnSection, Folding, HiddenMark, Kept, PhoneTab, SidebarEntry, SidebarGroup,
-    SidebarSection,
+    Activity, DrawnSection, Folding, HiddenMark, Kept, PhoneTab, RequestRow, SidebarEntry,
+    SidebarGroup, SidebarSection,
 };
-use ambre_bus::{Authored, Instant};
+use ambre_bus::{Authored, DirectAnswer, Instant};
 use ambre_core::StaticKey;
 use ambre_core::Validated;
 use ambre_core::id::{Channel, Id, Space};
@@ -51,6 +51,7 @@ pub fn ChannelList(
     });
     view! {
         <nav class="murmure-channel-list" aria-label="Channels">
+            <RequestList relay=relay send=send />
             {move || {
                 sections
                     .get()
@@ -76,6 +77,80 @@ pub fn ChannelList(
                     .collect_view()
             }}
         </nav>
+    }
+}
+
+/// The direct messages that wait for this user's answer, above the channels
+/// (`MURMURE-900`). Each row names who asks, and offers Accept and Decline. An
+/// answer on its way disables both, so a row sends one answer.
+#[component]
+fn RequestList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
+    let shown = move || relay.sidebar.with(|s| !s.requests().rows().is_empty());
+    view! {
+        <Show when=shown>
+            <section class="murmure-section murmure-requests" data-group="requests">
+                <h3 class="murmure-section-head">
+                    <span class="murmure-section-title">
+                        <span class="murmure-section-name">{ambre_commands::tr!("Requests", "Demandes")}</span>
+                    </span>
+                </h3>
+                <ul>
+                    {move || {
+                        relay
+                            .sidebar
+                            .with(|s| s.requests().rows().to_vec())
+                            .into_iter()
+                            .map(|row| request_view(relay, send, row))
+                            .collect_view()
+                    }}
+                </ul>
+            </section>
+        </Show>
+    }
+}
+
+/// One request row: the avatar and the words of who asks, then the two answers.
+fn request_view(
+    relay: MurmureRelay,
+    send: Callback<LogicCommand>,
+    row: RequestRow,
+) -> impl IntoView {
+    let channel = row.request.channel_id;
+    let colour = ambre_draw::peer_rgb(&row.request.from);
+    let name = row.request.from_name.as_str().to_owned();
+    let title = crate::request_title(&row.request.from_name);
+    let hint = title.clone();
+    let busy = row.answering.is_some();
+    let answer = move |answer: DirectAnswer| {
+        if let Some(command) = relay.answer_request(channel, answer) {
+            send.run(command);
+        }
+    };
+    view! {
+        <li class="murmure-request">
+            <span class="murmure-entry murmure-request-who">
+                {avatar_view(&name, move || Some(colour), StaticKey::new("murmure-entry-avatar"))}
+                <span class="murmure-entry-name" title=hint>{title}</span>
+            </span>
+            <span class="murmure-request-answers">
+                <button
+                    r#type="button"
+                    class="ambre-btn-primary murmure-request-accept"
+                    disabled=busy
+                    on:click=move |_| answer(DirectAnswer::Accept)
+                >
+                    {ambre_commands::tr!("Accept", "Accepter")}
+                </button>
+                <button
+                    r#type="button"
+                    class="ambre-btn-secondary murmure-request-decline"
+                    disabled=busy
+                    on:click=move |_| answer(DirectAnswer::Decline)
+                >
+                    {ambre_commands::tr!("Decline", "Refuser")}
+                </button>
+            </span>
+        </li>
     }
 }
 

@@ -488,6 +488,12 @@ impl SyncState {
             RestCommand::OpenLocalRows { rows } => self.handle_open_local_rows(id, rows),
             RestCommand::TagLocalRows { labels } => self.handle_tag_local_rows(id, &labels),
 
+            // -- Direct message requests ---------------------------------------
+            RestCommand::ListDirectRequests => self.handle_list_direct_requests(Some(id)),
+            RestCommand::AnswerDirectRequest { channel_id, answer } => {
+                self.handle_answer_direct_request(id, channel_id, answer);
+            }
+
             // -- Meetings ------------------------------------------------------
             RestCommand::CreateMeeting { name } => {
                 crate::log::info!("Sync: CreateMeeting {name:?}")

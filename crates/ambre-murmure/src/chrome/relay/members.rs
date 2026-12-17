@@ -163,6 +163,33 @@ impl MurmureRelay {
         })
     }
 
+    /// The line a shown direct message reads under its name while it waits
+    /// for members to answer its request, `None` otherwise (`MURMURE-906`).
+    pub fn shown_awaiting(&self) -> Signal<Option<String>> {
+        let (pane, sidebar) = (self.pane, self.sidebar);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| crate::awaiting_title(s.awaiting_of(channel)))
+        })
+    }
+
+    /// The command that sends `answer` to the request of `channel`, once
+    /// (`MURMURE-901`, `MURMURE-902`).
+    pub fn answer_request(
+        &self,
+        channel: Id<Channel>,
+        answer: ambre_bus::DirectAnswer,
+    ) -> Option<LogicCommand> {
+        let cmd = self
+            .sidebar
+            .try_update(|s| s.requests_mut().answer(channel, answer))
+            .flatten()?;
+        Some(LogicCommand::Rest {
+            id: ambre_bus::next_request(),
+            cmd,
+        })
+    }
+
     /// Whether the Logic thread lists `user` among the members of `channel`.
     fn in_channel(&self, channel: Id<Channel>, user: Id<User>) -> bool {
         self.channel_members.with_untracked(|m| {

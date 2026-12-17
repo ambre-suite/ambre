@@ -37,6 +37,8 @@ mod open;
 use open::ActivityFetch;
 /// The read cursors of the channels, and the activity the relay counts for them.
 mod read;
+/// The direct messages that wait for this user's answer, and the answers.
+mod requests;
 /// The unit tests of the listings and the open of a channel.
 #[cfg(test)]
 #[path = "open_tests.rs"]

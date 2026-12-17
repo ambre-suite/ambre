@@ -778,6 +778,7 @@ pub(crate) fn map_members(entries: Vec<http::DocumentMemberEntry>, log: &Log) ->
                 email: m.email,
                 role: logged.unwrap_or(m.role),
                 standing,
+                consent: m.consent,
             }
         })
         .collect()

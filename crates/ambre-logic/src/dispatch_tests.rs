@@ -2298,6 +2298,8 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::DownloadMedia { .. }
             | RestCommand::EraseMedia { .. }
             | RestCommand::SealDocFile { .. }
+            | RestCommand::ListDirectRequests
+            | RestCommand::AnswerDirectRequest { .. }
             | RestCommand::OpenDocFile { .. }
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }

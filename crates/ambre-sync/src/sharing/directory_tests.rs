@@ -29,6 +29,7 @@ fn member(
         wrapper_signing_pub_key: http::ServedKey::default(),
         xwing_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).1),
         mldsa_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).2),
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 

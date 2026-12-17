@@ -142,6 +142,55 @@ pub struct DirectPeers {
     pub names: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
 }
 
+/// A direct message that waits for this user's answer, as the relay lists
+/// it (`MURMURE-900`). The relay serves no key of it before an accept, so it
+/// names the people alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectRequest {
+    pub channel_id: Id<Channel>,
+    /// The member who added this user.
+    pub from: Id<User>,
+    /// The name the row shows: "X wants to message you".
+    pub from_name: ambre_core::Validated<ambre_core::DisplayName>,
+    /// The other members, this user and `from` left out.
+    pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
+}
+
+/// What this user answers to a direct message that asked them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum DirectAnswer {
+    /// Join the direct message: the relay then shares its `meta`.
+    Accept,
+    /// Leave it before joining: the relay deletes the row.
+    Decline,
+}
+
+/// How the relay took an answer to a direct message request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AnswerOutcome {
+    /// The relay took the answer.
+    Done,
+    /// The relay holds no request of this user there any more: another
+    /// device answered it, or the channel is gone. The relay answers a 403.
+    Gone,
+    /// The answer did not reach the relay, or it failed there. The request
+    /// stays, and the user may answer again.
+    Failed,
+}
+
+/// Whether a member of a direct message answered its request (`SRV-445`).
+/// The relay writes `accepted` or `pending`, and an older relay writes
+/// none, which reads as accepted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Consent {
+    /// The member is a member: they accepted, or were never asked.
+    #[default]
+    Accepted,
+    /// The member was asked and has not answered yet.
+    Pending,
+}
+
 /// How many messages of a channel are past the reader's cursor. A marker of
 /// its own, so a count of mentions never takes its place.
 pub enum Unread {}

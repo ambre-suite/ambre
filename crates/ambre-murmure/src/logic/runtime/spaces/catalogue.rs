@@ -461,7 +461,7 @@ impl<D> Runtime<D> {
     /// as it was.
     pub fn channel_request_failed(&mut self, channel_id: Id<Channel>, failure: ApiFailure) {
         if self.direct.remove(&channel_id).is_some() {
-            return self.direct_failed(channel_id, &failure);
+            return self.direct_refused(channel_id, &failure);
         }
         let space_id = match (
             self.creating.remove(&channel_id),

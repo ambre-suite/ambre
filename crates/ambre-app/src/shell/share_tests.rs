@@ -13,6 +13,7 @@ fn member(byte: u8, role: Role) -> MemberInfo {
         email: ambre_bus::Email::new(format!("m{byte}@example.com")),
         role,
         standing: MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 

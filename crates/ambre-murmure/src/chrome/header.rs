@@ -42,6 +42,8 @@ pub fn ChannelHeader(
         }
     };
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
+    // A direct message names in the place of a topic the members it waits for (`MURMURE-906`).
+    let awaiting = relay.shown_awaiting();
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel
     // (`MURMURE-824`).
@@ -95,7 +97,7 @@ pub fn ChannelHeader(
                 let topic = if ready.with(Option::is_some) {
                     Some(ambre_commands::tr!("Only you, for now", "Vous seul, pour l'instant").to_owned())
                 } else {
-                    topic.get().map(Validated::into_string)
+                    topic.get().map(Validated::into_string).or_else(|| awaiting.get())
                 };
                 topic.map(|topic| view! { <span class="murmure-channel-topic">{topic}</span> })
             }}

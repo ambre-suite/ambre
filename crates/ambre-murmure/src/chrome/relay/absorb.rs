@@ -122,6 +122,31 @@ impl MurmureRelay {
             } => {
                 self.me.set(None);
                 self.drafts().sign_out();
+                self.sidebar.update(|s| s.requests_mut().clear());
+                Vec::new()
+            }
+            // The requests that wait for this user, listed with the channels
+            // or on a reopened socket (`MURMURE-900`, `MURMURE-905`).
+            UiEvent::Rest {
+                evt: RestEvent::DirectRequests { requests },
+                ..
+            } => {
+                self.sidebar.update(|s| s.requests_mut().listed(requests));
+                Vec::new()
+            }
+            // An accept brings the channel through the share of its `meta`,
+            // which lists the channels again (`MURMURE-901`).
+            UiEvent::Rest {
+                evt:
+                    RestEvent::DirectRequestAnswered {
+                        channel_id,
+                        outcome,
+                        ..
+                    },
+                ..
+            } => {
+                self.sidebar
+                    .update(|s| s.requests_mut().answered(*channel_id, *outcome));
                 Vec::new()
             }
             // The direct message a member was chosen for, created or found.
@@ -156,7 +181,14 @@ impl MurmureRelay {
                     .collect();
                 let listed = self.sidebar.with_untracked(|s| s.spaces().to_vec());
                 self.settle_join(|join| join.listed(&listed));
-                opens
+                // No push tells of a request: each listing of the channels
+                // reads them again (`MURMURE-900`).
+                let mut commands = opens;
+                commands.push(LogicCommand::Rest {
+                    id: ambre_bus::next_request(),
+                    cmd: ambre_bus::RestCommand::ListDirectRequests,
+                });
+                commands
             }
             UiEvent::ChannelActivity { channels } => {
                 self.sidebar.update(|s| s.set_activity(channels));
@@ -181,6 +213,13 @@ impl MurmureRelay {
                 self.channel_members.update(|m| {
                     m.insert(*channel_id, listed);
                 });
+                let waiting: Vec<_> = members
+                    .iter()
+                    .filter(|member| member.consent == ambre_bus::Consent::Pending)
+                    .map(|member| member.display_name.clone())
+                    .collect();
+                self.sidebar
+                    .update(|s| s.set_awaiting(*channel_id, waiting));
                 Vec::new()
             }
             UiEvent::Channel {

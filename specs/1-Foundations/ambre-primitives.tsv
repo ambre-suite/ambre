@@ -1500,6 +1500,7 @@ ambre-murmure | src/chrome/handler.rs | crate::chrome::handler | MurmureHandler:
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::has_members() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown is a public channel of a space
 ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | MurmureRelay::shows_space_channel() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown lies in a space, which the header names after a #
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::in_channel() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::shown_awaiting() | ret | Signal<Option<String>>	free-text	the words the header shows for the members a direct message waits for, which a person reads
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | MurmureRelay::search_for(query) | param | String	free-text	the text of the search box as the DOM hands it, blank included; a SearchQuery parses from it inside
 ambre-murmure | src/chrome/relay/absorb.rs | crate::chrome::relay::absorb | Notice.title | field | String	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | PageVisibility::visible_if(visible) | param | bool	newtype-inner	the bool the one constructor of PageVisibility reads into its variant
@@ -1697,6 +1698,8 @@ ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | RowTable.0 | fi
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_direct() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_member() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_admin() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | awaiting_title() | ret | Option<String>	free-text	the words a direct message shows for the members it waits for, which a person reads
+ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | request_title() | ret | String	free-text	the words of a request row, made of a display name, which a person reads
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_owner() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::identified() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::peer_unclaimed() | ret | bool	generic	predicate result

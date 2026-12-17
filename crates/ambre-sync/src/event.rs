@@ -373,6 +373,22 @@ pub(super) enum SyncEvent {
         requested: Id<Channel>,
         result: Result<Id<Channel>, http::HttpError>,
     },
+    /// The answer to a listing of the direct messages that wait for this
+    /// user (`RestCommand::ListDirectRequests`).
+    DirectRequestsListed {
+        id: Option<Seq<Request>>,
+        /// The listing this answers, as `direct_requests_asked` counted it.
+        asked: ambre_core::Seq<generation::Listing>,
+        result: Result<Vec<ambre_bus::DirectRequest>, http::HttpError>,
+    },
+    /// The relay's verdict on an answer to a direct message request
+    /// (`RestCommand::AnswerDirectRequest`).
+    DirectRequestAnswered {
+        id: Seq<Request>,
+        channel_id: Id<Channel>,
+        answer: ambre_bus::DirectAnswer,
+        outcome: ambre_bus::AnswerOutcome,
+    },
     /// The answer to a listing of a space's public channels
     /// (`SyncCommand::ListSpaceChannels`).
     SpaceChannelsListed {

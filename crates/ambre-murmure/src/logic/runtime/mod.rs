@@ -36,5 +36,6 @@ mod unopened;
 mod vouching;
 
 pub use channels::{HeldCommand, ReadCursor};
+pub use direct::refusal_event;
 pub use effect::{Effect, StoreWrite, UiEvent};
 pub use state::Runtime;

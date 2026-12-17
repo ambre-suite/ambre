@@ -72,6 +72,17 @@ impl<D> Runtime<D> {
         });
     }
 
+    /// The relay or this device refused a request, and the relay changed
+    /// nothing. A cap of the relay is told apart from any other failure
+    /// (`MURMURE-904`).
+    pub(crate) fn direct_refused(&self, requested: Id<Channel>, failure: &ambre_bus::ApiFailure) {
+        tracing::warn!("Logic: direct message {requested}: {failure:?}");
+        self.emit(UiEvent::DirectMessage {
+            requested,
+            event: refusal_event(failure),
+        });
+    }
+
     /// A request failed, and the relay changed nothing.
     pub(crate) fn direct_failed(&self, requested: Id<Channel>, cause: &dyn std::fmt::Debug) {
         tracing::warn!("Logic: direct message {requested}: {cause:?}");
@@ -184,5 +195,21 @@ impl<D> Runtime<D> {
             request: ambre_bus::ApiRequest::InviteToDocument,
             failure: ambre_bus::ApiFailure::Local(cause),
         });
+    }
+}
+
+/// The event a refused direct message request tells the view. A 409 is a
+/// cap that frees once a row goes, and a 429 the cap of a day, which frees
+/// on its own (`MURMURE-904`).
+#[must_use]
+pub fn refusal_event(failure: &ambre_bus::ApiFailure) -> DirectMessageEvent {
+    match failure {
+        ambre_bus::ApiFailure::Relay { status, .. } if status.get() == 409 => {
+            DirectMessageEvent::Capped
+        }
+        ambre_bus::ApiFailure::Relay { status, .. } if status.get() == 429 => {
+            DirectMessageEvent::Throttled
+        }
+        _ => DirectMessageEvent::Failed,
     }
 }

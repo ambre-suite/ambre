@@ -222,6 +222,9 @@ pub struct SyncState {
     /// whole, so only the latest one is handed on: an older one that
     /// crossed it would drop a channel just added.
     pub(super) member_channels_asked: ambre_core::Issuer<generation::Listing>,
+    /// The listings of the direct message requests asked, so only the
+    /// answer to the latest counts.
+    pub(super) direct_requests_asked: ambre_core::Issuer<generation::Listing>,
     /// The key of each channel's `meta` the latest listing wrapped for this
     /// user. A channel never opened is watched under it (the Murmure
     /// notifications spec).
@@ -390,6 +393,7 @@ impl SyncState {
             #[cfg(not(target_arch = "wasm32"))]
             socket_opens: Count::ZERO,
             member_channels_asked: ambre_core::Issuer::default(),
+            direct_requests_asked: ambre_core::Issuer::default(),
             listed_keys: HashMap::new(),
             walked_writers: HashMap::new(),
             catalogue_pins: HashMap::new(),
