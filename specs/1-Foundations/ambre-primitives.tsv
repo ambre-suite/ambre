@@ -1439,11 +1439,10 @@ ambre-logic | src/doc_state.rs | crate::doc_state | peer_unclaimed() | ret | boo
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
 ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
 ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
-ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::prefix() | ret | &'static str	generic	the text codec of a record key: the word it starts with, read only inside the IdbKey it builds and parses
 ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/residency.rs | crate::residency | LogicState::edits_paused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -3892,6 +3891,8 @@ ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | Styl
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.structural | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	generic	a flag the document's subscription sets from its own thread of calls
+ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	predicate result: whether a change may move a root in or out of the flow
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZone as TryFrom<String>>::try_from(name) | param | String	newtype-inner	the decoded IANA name of a time zone, checked by TimeZone::named
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw | assoc | String	newtype-inner	the refused zone name, whose length alone the refusal prints
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone.0 | field | std::borrow::Cow<'static,str>	newtype-inner	the IANA name the newtype holds, borrowed for the const UTC
@@ -5213,7 +5214,6 @@ ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
 ambre-prose | src/ui/commands/ids.rs | crate::ui::commands::ids | formats_selection() | ret | bool	generic	predicate result
 ambre-sync | src/census.rs | crate::census | Census::awaits() | ret | bool	generic	predicate result
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(none_label) | param | &'static str	free-text	text, label or user content
@@ -5577,6 +5577,7 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexS
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
+ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | MAX_THREAD_NAMES_PER_DELTA | const | usize	math	a count of thread names, the bound of a budget row
@@ -5597,6 +5598,4 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | cons
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
-ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	whether the annots of a document hold a footnote
-ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
-ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	whether one container change moves the tree or writes a key that reshapes a node
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice

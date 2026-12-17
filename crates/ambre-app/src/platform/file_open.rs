@@ -134,6 +134,7 @@ pub(crate) fn open_plaintext_container(
         return;
     };
     // The payload lands as every copy does, sealed under the session's key.
+    let vault_for_tags = vault.clone();
     vault.seal(
         ambre_bus::RowPlace::Document(document_id, ambre_bus::DocumentRow::Snapshot),
         payload.into_secret(),
@@ -144,6 +145,7 @@ pub(crate) fn open_plaintext_container(
                     doc_type,
                     sealed,
                     toasts,
+                    vault_for_tags,
                 ));
             }
             None => toasts.error(ambre_chrome::commands::tr!(
@@ -211,15 +213,29 @@ fn read_container(
 }
 
 /// Store a container's sealed payload as the document's copy, and navigate
-/// to it.
+/// to it. The copy lands in the database of the session's user, under the
+/// tag of its document (`RESID-036`, `RESID-037`).
 async fn store_container(
     document_id: Id<Document>,
     doc_type: ambre_bus::DocType,
     sealed: ambre_core::Payload<ambre_core::SealedRowBytes>,
     toasts: Toasts,
+    vault: crate::vault::Vault,
 ) {
-    let store = match ambre_logic::persistence::PersistenceStore::open().await {
-        Ok(Ok(store)) => store,
+    let labels = vec![
+        ambre_bus::RowLabel::User,
+        ambre_bus::RowLabel::Document(document_id),
+    ];
+    let tags = vault.tagged(labels).await;
+    let opened = match tags.as_deref() {
+        Some([user, document]) => Some((
+            *document,
+            ambre_logic::persistence::PersistenceStore::open(user).await,
+        )),
+        _ => None,
+    };
+    let (document, store) = match opened {
+        Some((document, Ok(Ok(store)))) => (document, store),
         _ => {
             toasts.error(ambre_chrome::commands::tr!(
                 "Ambre could not open its local store for that file",
@@ -230,7 +246,7 @@ async fn store_container(
     };
     // Durable, not fire-and-forget: the navigation below unloads the page,
     // and an open transaction goes with it.
-    let committed = store.save_snapshot_committed(document_id, sealed).await;
+    let committed = store.save_snapshot_committed(&document, sealed).await;
     if committed != Ok(ambre_logic::persistence::Commit::Landed) {
         toasts.error(ambre_chrome::commands::tr!(
             "Ambre could not store that file locally",

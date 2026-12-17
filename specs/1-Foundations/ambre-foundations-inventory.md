@@ -29,9 +29,9 @@
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 41 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 42 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
-| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 35 |  |
+| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 45 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 102 |  |
@@ -50,7 +50,7 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 26 | 2 |
 | `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | partial | 23 |  |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 156 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 153 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 154 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 48 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 27 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 25 implemented, 23 partial, 2 design-only. 2549 contract rows, 18 loose.**
+**50 features: 25 implemented, 23 partial, 2 design-only. 2561 contract rows, 18 loose.**

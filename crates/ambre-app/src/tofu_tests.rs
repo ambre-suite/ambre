@@ -83,7 +83,7 @@ fn a_new_or_changed_key_asks_and_only_the_pinned_key_invites() {
 /// carries the recipient alone and the key the user saw (the Murmure
 /// members spec). The pin lands first, as for an invitation.
 #[wasm_bindgen_test]
-fn a_trusted_member_key_opens_the_direct_message_of_the_two() {
+async fn a_trusted_member_key_opens_the_direct_message_of_the_two() {
     let prompt = fetched_for_direct(6);
     let Purpose::Direct { channel_id } = prompt.purpose else {
         panic!("a direct message prompt")
@@ -105,7 +105,7 @@ fn a_trusted_member_key_opens_the_direct_message_of_the_two() {
         &prompt,
         Role::Viewer,
         NOW,
-        |_, keys| {
+        async |_, keys| {
             log.borrow_mut()
                 .push(format!("pin {}", keys.exchange.as_array()[0]))
         },
@@ -116,7 +116,8 @@ fn a_trusted_member_key_opens_the_direct_message_of_the_two() {
             assert_eq!(draft.members, expected);
             log.borrow_mut().push("dispatch".to_owned());
         },
-    );
+    )
+    .await;
     assert_eq!(log.into_inner(), ["pin 6", "dispatch"]);
 }
 
@@ -153,16 +154,19 @@ fn a_trusted_key_invites_the_member_into_the_channel() {
 }
 
 /// The pin lands before the invitation leaves, under the recipient's
-/// identity, and the invitation carries the pinned key (`CHROME-052`).
+/// identity, and the invitation carries the pinned key (`CHROME-052`). A
+/// pin that waits on a later turn still lands first.
 #[wasm_bindgen_test]
-fn a_confirmation_pins_before_it_dispatches() {
+async fn a_confirmation_pins_before_it_dispatches() {
     let prompt = fetched(4);
     let log = RefCell::new(Vec::new());
     confirm(
         &prompt,
         Role::Viewer,
         NOW,
-        |user, keys| {
+        async |user, keys| {
+            // The seal and the write each answer on a later turn.
+            leptos::task::tick().await;
             log.borrow_mut().push(format!(
                 "pin {:?} {}",
                 user.as_bytes(),
@@ -188,7 +192,8 @@ fn a_confirmation_pins_before_it_dispatches() {
                 expect_exchange_pub_key.as_array()[0]
             ));
         },
-    );
+    )
+    .await;
     let pin = format!("pin {:?} 4", prompt.user_id.as_bytes());
     assert_eq!(log.into_inner(), vec![pin, "dispatch 4".to_owned()]);
 }

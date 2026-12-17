@@ -772,6 +772,14 @@ impl LogicState {
             // Initial hydration complete: any snapshot was applied by the
             // preceding RemoteSnapshot arm (queue order is preserved), so the
             // UI can dismiss its loading overlay.
+            // A walk of the log during the session gave this client another
+            // role: the gate reads it from the next command (`SYNC-377`).
+            LogicEvent::DocumentRole { document_id, role } => {
+                if let Some(doc) = self.docs.get_mut(&document_id) {
+                    doc.role = role;
+                }
+            }
+
             LogicEvent::DocumentReady { document_id, role } => {
                 // No view shows the settings document (`SETTINGS-035`).
                 if self.is_settings(document_id) {
