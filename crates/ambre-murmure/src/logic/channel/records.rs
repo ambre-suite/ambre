@@ -1,6 +1,5 @@
 //! How a message, a reaction and a segment entry sit in their Loro
 //! containers: the reads and the writes the channel states share.
-use super::threading;
 use crate::logic::document::schema::{
     self, Fields, MessageKey, NoticeKind, Root, SegmentKey, SegmentState,
 };
@@ -213,11 +212,29 @@ fn document_of(map: &Fields<MessageKey>, key: MessageKey) -> Option<Id<Document>
     Id::<Document>::parse_str(&schema::string(map, key)?).ok()
 }
 
-/// Append one message of `author` to the `messages` list of `doc`: the
-/// active segment, or a thread (`MURMURE-080`).
+/// Push a new message map at the end of `doc`, the document `document`,
+/// with the identifier its creating operation derives (`MURMURE-002`).
 ///
-/// The identifier is minted here, by the sending peer (`MURMURE-002`). A
-/// copy of a reply in `thread` takes the one its reply derives instead
+/// # Errors
+/// [`MurmureError::Crdt`] when Loro refuses a write, or names the new map by
+/// no operation.
+pub(super) fn new_message(
+    doc: &LoroDoc,
+    document: Id<Document>,
+) -> Result<(Id<Message>, Fields<MessageKey>), MurmureError> {
+    let map = schema::root_list(doc, Root::Messages).push_container(LoroMap::new())?;
+    let id = schema::message_id(document, &loro::ContainerTrait::id(&map))
+        .ok_or_else(|| MurmureError::Crdt("a new message map names no operation".to_owned()))?;
+    let message = Fields::new(map);
+    message.insert(MessageKey::Id, id.to_string())?;
+    Ok((id, message))
+}
+
+/// Append one message of `author` to the `messages` list of `doc`, the
+/// document `document`: the active segment, or a thread (`MURMURE-080`).
+///
+/// The identifier derives from the operation that creates the map, in
+/// `document` (`MURMURE-002`). A copy of a reply in `thread` names its reply
 /// (`MURMURE-538`). The send writes one new message map and nothing else
 /// (`MURMURE-083`). Returns the identifier and the marks as written.
 ///
@@ -228,7 +245,7 @@ fn document_of(map: &Fields<MessageKey>, key: MessageKey) -> Option<Id<Document>
     reason = "each `Id<_>` names its kind, and no alias may hide it"
 )]
 pub(super) fn write_message(
-    doc: &LoroDoc,
+    (doc, document): (&LoroDoc, Id<Document>),
     draft: &MessageDraft,
     attachments: &[Attachment],
     author: Id<User>,
@@ -236,16 +253,12 @@ pub(super) fn write_message(
     channel: Id<Channel>,
     copy: Option<(Id<Document>, Id<Message>)>,
 ) -> Result<(Id<Message>, Vec<Mention>, Vec<StyleMark>), MurmureError> {
-    let id = copy.map_or_else(Id::<Message>::mint, |(_, reply)| threading::copy_id(reply));
-    let message = crate::logic::document::schema::Fields::new(
-        crate::logic::document::schema::root_list(doc, Root::Messages)
-            .push_container(LoroMap::new())?,
-    );
-    message.insert(MessageKey::Id, id.to_string())?;
+    let (id, message) = new_message(doc, document)?;
     message.insert(MessageKey::Author, author.to_string())?;
     message.insert(MessageKey::Ts, schema::ts_value(now))?;
-    if let Some((thread, _)) = copy {
+    if let Some((thread, reply)) = copy {
         message.insert(MessageKey::AlsoInThread, thread.to_string())?;
+        message.insert(MessageKey::CopyOf, reply.to_string())?;
     }
     // The body is a char CRDT, so two peers typing in it keep both texts
     // (`MURMURE-004`, `MURMURE-005`).

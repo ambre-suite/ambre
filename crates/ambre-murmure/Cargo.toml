@@ -23,6 +23,9 @@ ambre-canvas = { path = "../ambre-canvas" }
 # table does. A leaf with an empty dependency table (`UI-THREAD-027`).
 ambre-commands = { path = "../ambre-commands" }
 serde = { workspace = true }
+# The identifier of a message, derived from the operation that creates its map
+# (`MURMURE-002`).
+sha2 = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

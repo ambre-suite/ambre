@@ -2,18 +2,18 @@
 //! arrival, and the order they land in.
 
 use super::{
-    Founding, Held, ThreadField, author_in, check, check_amendments, held_identifiers,
-    names_thread, peer_unclaimed, registered, thread_field, thread_in,
+    Founding, Held, ThreadField, author_in, check, check_amendments, names_thread, peer_unclaimed,
+    registered, thread_field, thread_in,
 };
 use crate::logic::document::schema::{self, Root};
 use crate::logic::error::MurmureError;
 use crate::logic::reaction;
 use crate::{Refusal, Signer};
 use ambre_core::crdt::CrdtName;
-use ambre_core::id::{Document, Id, Message};
+use ambre_core::id::{Document, Id};
 use ambre_core::{DeltaBytes, LoroPayload, Payload};
 use loro::json::JsonSchema;
-use loro::{ContainerID, LoroDoc, LoroValue, ValueOrContainer};
+use loro::{LoroDoc, LoroValue, ValueOrContainer};
 
 /// One payload of a segment, kept until the segment opens.
 #[derive(Debug, Clone)]
@@ -91,6 +91,7 @@ pub(crate) enum Rules<'a> {
 /// The first [`Refusal`] an operation earns.
 pub(crate) fn verdict(
     doc: &LoroDoc,
+    document_id: Id<Document>,
     rules: Rules<'_>,
     update: &JsonSchema,
     signer: Signer,
@@ -99,13 +100,6 @@ pub(crate) fn verdict(
         return Err(Refusal::PeerClaimed);
     }
     let version = doc.oplog_vv();
-    let index = std::cell::OnceCell::new();
-    let elsewhere = |key: Id<Message>, container: &ContainerID| {
-        index
-            .get_or_init(|| held_identifiers(doc))
-            .get(&key)
-            .is_some_and(|maps: &Vec<ContainerID>| maps.iter().any(|map| map != container))
-    };
     let named = |thread: Id<Document>| match rules {
         Rules::Segment => names_thread(doc, thread),
         Rules::Thread => false,
@@ -135,7 +129,7 @@ pub(crate) fn verdict(
     let held = Held {
         founding: Founding::of(doc),
         version: &version,
-        elsewhere: &elsewhere,
+        document: document_id,
         named: &named,
         at: &at,
         placed: &placed,
@@ -198,7 +192,7 @@ pub(crate) fn import_arrivals(
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?
             }
             Arrival::Signed { update, signer } => {
-                let verdict = verdict(doc, rules, &update, signer);
+                let verdict = verdict(doc, document_id, rules, &update, signer);
                 if let Err(refusal) = verdict {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
                     continue;

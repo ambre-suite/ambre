@@ -373,7 +373,7 @@ impl ChannelState {
         let rules = Rules::Amendments {
             segment: segment_doc,
         };
-        delta::verdict(doc, rules, &update, signer)?;
+        delta::verdict(doc, document_id, rules, &update, signer)?;
         doc.import_json_updates(update)?;
         self.sequences
             .entry(document_id)

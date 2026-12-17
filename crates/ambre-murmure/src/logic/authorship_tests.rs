@@ -322,16 +322,16 @@ fn a_message_carries_the_author_who_signed_it_and_no_other() {
 
     // A message with no author names nobody, so it is no signer's either.
     let anonymous = alice.forge(&bob, |doc| {
-        let bare = crate::logic::document::schema::Fields::<MessageKey>::new(
-            doc.get_list(Root::Messages.as_str())
-                .push_container(LoroMap::new())
-                .expect("push"),
-        );
-        bare.insert(
-            MessageKey::Id,
-            ambre_core::id::Id::<ambre_core::id::Message>::mint().to_string(),
-        )
-        .expect("insert");
+        let map = doc
+            .get_list(Root::Messages.as_str())
+            .push_container(LoroMap::new())
+            .expect("push");
+        let id =
+            crate::logic::document::schema::message_id(segment, &loro::ContainerTrait::id(&map))
+                .expect("a map");
+        crate::logic::document::schema::Fields::<MessageKey>::new(map)
+            .insert(MessageKey::Id, id.to_string())
+            .expect("insert");
     });
     assert_eq!(
         refusal(
@@ -1325,4 +1325,76 @@ fn a_change_planted_past_the_end_to_wait_on_another_member_is_refused() {
     let released = bare.import_json_updates(crate::logic::delta::read(&sent.delta).expect("JSON"));
     assert!(released.is_err(), "the release fails the state");
     assert_eq!(messages(&bare), 0, "and Alice's message is rolled back");
+}
+
+// --- MURMURE-002, MURMURE-678 ---
+
+/// Mallory learns the identifier of Alice's next message and claims it first,
+/// on her own new message. The relay hands that claim to Carol alone (audit
+/// `W408`). The identifier derives from the operation that creates
+/// Alice's map, so no peer takes Mallory's claim. Alice's message then lands
+/// at Bob and at Carol alike, under its identifier. Mallory's own message,
+/// under the identifier her map derives, lands as well.
+#[test]
+fn a_message_identifier_claimed_first_by_another_member_reaches_every_peer() {
+    let mut alice = founder(ChannelType::Public);
+    let mallory = join(&alice);
+    let mut bob = join(&alice);
+    let mut carol = join(&alice);
+    let segment = alice.segment();
+    let sent = alice
+        .state
+        .send(&draft("alice wrote this"), alice.user, NOW)
+        .expect("send");
+    let MurmureEvent::Messages { messages, .. } = &sent.event else {
+        panic!("the sent message");
+    };
+    let claimed = messages[0].id;
+    let mut mallory = mallory;
+    let own = mallory
+        .state
+        .send(&draft("mallory"), mallory.user, NOW)
+        .expect("send");
+    let mut update = crate::logic::delta::read(&own.delta).expect("read");
+    with_id(&mut update, &claimed.to_string());
+    let claim = crate::logic::delta::encode(&update).expect("encode");
+    let was = carol.everything();
+    assert_eq!(
+        refusal(
+            carol
+                .state
+                .apply_signed(segment, Seq::<Relay>::new(1), &claim, mallory.signer())
+        ),
+        Some(Refusal::MessageId)
+    );
+    assert_eq!(carol.everything(), was);
+    for (peer, seq) in [(&mut carol, 2), (&mut bob, 1)] {
+        peer.state
+            .apply_signed(segment, Seq::<Relay>::new(seq), &sent.delta, alice.signer())
+            .expect("Alice's message lands");
+        peer.state
+            .apply_signed(
+                segment,
+                Seq::<Relay>::new(seq + 1),
+                &own.delta,
+                mallory.signer(),
+            )
+            .expect("Mallory's own message lands");
+    }
+    let read = |member: &Member| {
+        member
+            .state
+            .messages(member.state.active_id())
+            .expect("read")
+            .into_iter()
+            .map(|m| (m.id, m.author, m.text))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(read(&bob), read(&carol));
+    assert!(
+        read(&carol).iter().any(|(id, author, text)| *id == claimed
+            && *author == alice.user
+            && text == "alice wrote this"),
+        "Alice's message holds its identifier at every peer"
+    );
 }

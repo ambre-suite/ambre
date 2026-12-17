@@ -82,8 +82,6 @@ pub(crate) fn check(
     if thread_names(update) > MAX_THREAD_NAMES_PER_DELTA {
         return Err(Refusal::ThreadNames);
     }
-    // The identifiers this delta gives its new messages, each once.
-    let mut identities: HashSet<Id<Message>> = HashSet::default();
     // A container this session created is the signer's own.
     let owner = |peer: ambre_core::PeerId| {
         if peer == signer.peer {
@@ -133,9 +131,11 @@ pub(crate) fn check(
                         }
                         authored.insert(id);
                     }
-                    // A message takes its identifier once, with its map. An
-                    // amendment and a fold name a message by it, so no other
-                    // map may hold it (`MURMURE-678`).
+                    // A message takes its identifier once, with its map: the one
+                    // the operation that creates the map derives. No other map
+                    // derives it, so the check reads the delta alone, and every
+                    // peer reaches one verdict whatever it holds (`MURMURE-678`,
+                    // audit `W408`).
                     JsonOpContent::Map(MapOp::Insert { key, value })
                         if MessageKey::parse(key) == Some(MessageKey::Id) =>
                     {
@@ -143,16 +143,30 @@ pub(crate) fn check(
                             LoroValue::String(text) => message_key(text),
                             _ => None,
                         };
-                        let Some(message) = message.filter(|_| created.contains(id)) else {
-                            return Err(Refusal::MessageId);
-                        };
-                        if identities.contains(&message) || (held.elsewhere)(message, id) {
+                        if !created.contains(id)
+                            || message.is_none()
+                            || message != schema::message_id(held.document, id)
+                        {
                             return Err(Refusal::MessageId);
                         }
-                        identities.insert(message);
+                    }
+                    // A copy names its reply once, with its map (`MURMURE-538`).
+                    JsonOpContent::Map(MapOp::Insert { key, value })
+                        if MessageKey::parse(key) == Some(MessageKey::CopyOf) =>
+                    {
+                        let named = match value {
+                            LoroValue::String(text) => message_key(text),
+                            _ => None,
+                        };
+                        if !created.contains(id) || named.is_none() {
+                            return Err(Refusal::MessageId);
+                        }
                     }
                     JsonOpContent::Map(MapOp::Delete { key })
-                        if MessageKey::parse(key) == Some(MessageKey::Id) =>
+                        if matches!(
+                            MessageKey::parse(key),
+                            Some(MessageKey::Id | MessageKey::CopyOf)
+                        ) =>
                     {
                         return Err(Refusal::MessageId);
                     }
@@ -400,9 +414,9 @@ pub(crate) struct Held<'a> {
     /// The operations the document holds already. An operation it holds is
     /// an echo or a replay, which Loro drops on import.
     pub(super) version: &'a VersionVector,
-    /// Whether a message map other than the given container holds the
-    /// identifier.
-    pub(super) elsewhere: &'a dyn Fn(Id<Message>, &ContainerID) -> bool,
+    /// The document the delta writes. A new message derives its identifier
+    /// in it (`MURMURE-002`).
+    pub(super) document: Id<Document>,
     /// Whether a root the document holds names the thread, or records it.
     /// A fresh link receipt of any other thread is refused (`MURMURE-739`).
     pub(super) named: &'a dyn Fn(Id<Document>) -> bool,
@@ -490,32 +504,6 @@ fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey
         .filter(|map| schema::string(map, MessageKey::Id).as_deref() == Some(key));
     let first = found.next()?;
     found.next().is_none().then_some(first)
-}
-
-/// The message maps of `doc`, by the identifier each holds. A check reads it
-/// once per delta, so a delta of many messages walks the list once
-/// (`MURMURE-226`, audit `W425`).
-pub(super) fn held_identifiers(
-    doc: &LoroDoc,
-) -> ambre_core::hash::HashMap<Id<Message>, Vec<ContainerID>> {
-    let mut held: ambre_core::hash::HashMap<Id<Message>, Vec<ContainerID>> =
-        ambre_core::hash::HashMap::default();
-    let Some(list) = schema::held_root_list(doc, Root::Messages) else {
-        return held;
-    };
-    for index in 0..list.len() {
-        let Some(ValueOrContainer::Container(Container::Map(map))) = list.get(index) else {
-            continue;
-        };
-        let id = loro::ContainerTrait::id(&map);
-        let key = schema::string(&Fields::<MessageKey>::new(map), MessageKey::Id)
-            .as_deref()
-            .and_then(message_key);
-        if let Some(key) = key {
-            held.entry(key).or_default().push(id);
-        }
-    }
-    held
 }
 
 /// The author `segment` holds for the message `key` names, `None` when it

@@ -13,7 +13,7 @@ use loro::{LoroDoc, LoroList, LoroMap, LoroValue, ValueOrContainer};
 ///
 /// Raise it in the commit that changes a key or a value type, and append the
 /// new section to `schema/shapes.txt`.
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(4);
 
 ambre_core::crdt_names! {
     /// The root containers of the Murmure documents. A document of each kind
@@ -182,6 +182,10 @@ ambre_core::crdt_names! {
         /// The thread document a reply also sent to the channel came from
         /// (`MURMURE-109`).
         AlsoInThread = "also_in_thread",
+        /// The reply a copy in the channel copies, by its identifier
+        /// (`MURMURE-538`). A copy derives an identifier of its own, as
+        /// every message does (`MURMURE-002`).
+        CopyOf = "copy_of",
         /// The call a call message names (`MURMURE-408`).
         Call = "call",
         /// The ends of the call of a call message, one entry per member

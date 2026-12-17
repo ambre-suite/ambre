@@ -565,6 +565,9 @@ fn move_refused_message(reversed: bool) {
         .relocate_locked(old.document_id(), &refused)
         .expect("relocate");
     assert!(relocated.replay.is_empty(), "no older message changed");
+    // `MURMURE-002`: the moved message leaves under the identifier it held,
+    // and its new map derives another.
+    assert_eq!(relocated.withdrawn, [moved]);
     let sent = relocated.sent.expect("a message moves");
     assert_eq!(sent.segment, successor);
     let MurmureEvent::Messages { segment, messages } = &sent.event else {
@@ -572,12 +575,11 @@ fn move_refused_message(reversed: bool) {
     };
     assert_eq!(*segment, successor);
     assert_eq!(
-        messages
-            .iter()
-            .map(|m| (m.id, m.text.as_str()))
-            .collect::<Vec<_>>(),
-        [(moved, "meanwhile")]
+        messages.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
+        ["meanwhile"]
     );
+    assert_ne!(messages[0].id, moved);
+    let moved = messages[0].id;
     assert_eq!(messages[0].reactions[0].users, [bob_user]);
     assert_eq!(messages[0].styles, std::slice::from_ref(&code));
     assert_eq!(

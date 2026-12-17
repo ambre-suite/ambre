@@ -540,15 +540,6 @@ impl ChannelState {
     }
 }
 
-/// The identifier of the copy of `reply` in the channel: the reply's own,
-/// its last bit turned (`MURMURE-538`). The turn is its own inverse, and it
-/// keeps the version, the variant and the instant of the identifier.
-pub(super) fn copy_id(reply: Id<Message>) -> Id<Message> {
-    let mut bytes = *reply.as_bytes();
-    bytes[15] ^= 1;
-    Id::<Message>::from_bytes(bytes)
-}
-
 /// What a root shows of `thread`: its replies, deleted ones aside, the
 /// author and the time of the latest one, and its latest repliers.
 fn thread_head(document: Id<Document>, thread: &LoroDoc, channel: Id<Channel>) -> ThreadHead {
@@ -638,8 +629,3 @@ pub(super) fn named_threads(doc: &LoroDoc) -> Vec<(Id<Message>, Id<Document>)> {
     });
     named
 }
-
-/// The property tests of the copy identifier.
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "threading_copy_id_tests.rs"]
-mod copy_id_tests;

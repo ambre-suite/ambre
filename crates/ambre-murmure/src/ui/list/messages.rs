@@ -380,6 +380,12 @@ impl Conversations {
                 }
                 true
             }
+            MurmureEvent::Withdrawn { messages } => {
+                if let Some(list) = self.channels.get_mut(&channel_id) {
+                    list.retract(&messages);
+                }
+                true
+            }
             MurmureEvent::ThreadMessages {
                 root,
                 thread,
