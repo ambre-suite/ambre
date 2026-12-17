@@ -149,18 +149,7 @@ pub(crate) fn rooted_call_log(
     resp: &http::DocumentMembersResponse,
 ) -> Option<Log> {
     let (log, _) = served_log_under(p.document_id, &p.own, resp, &p.rule);
-    let rows = resp
-        .members
-        .iter()
-        .map(|m| (m.exchange_pub_key.key(), m.wrapper_exchange_pub_key.key()));
-    let vouch = crate::key_vouch::KeyVouch::of_rows(
-        &log,
-        &p.rule,
-        &own_exchange_key(p.own.exchange()),
-        rows,
-        &p.roots,
-        resp.rotation_owed,
-    );
+    let vouch = crate::key_vouch::KeyVouch::of_log(&log, &p.rule, &p.roots, resp.rotation_owed);
     match vouch.rooted() {
         Ok(()) => Some(log),
         Err(refusal) => {
