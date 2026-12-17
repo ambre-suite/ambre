@@ -3,6 +3,16 @@ use super::super::file_menu;
 use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
+/// One turn of the event loop, past the timers a mount schedules.
+async fn settle() {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        let _ = web_sys::window()
+            .expect("a window")
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 10);
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
 /// `CHROME-486`, `CHROME-487`, then `CHROME-479`, `CHROME-480` and
 /// `CHROME-485`.
 /// Under a retention, a failed open of a listed document past its expiry
@@ -775,13 +785,21 @@ async fn the_chords_of_the_ambre_menu_run_their_entries() {
     assert_eq!(name.selection_end().ok().flatten(), Some(4));
     let _ = name.blur();
 
-    // Ctrl+/ opens the list of the shortcuts.
+    // Ctrl+/ opens the list of the shortcuts. The dialog mounts, then opens,
+    // each on a turn of its own: a slow runner takes more than one tick.
     assert!(press(&body, "/", "Slash", true));
-    leptos::task::tick().await;
-    let dialog: web_sys::HtmlDialogElement = query("dialog.ambre-shortcuts")
-        .expect("the list")
-        .dyn_into()
-        .expect("a dialog");
+    let mut shown = None;
+    for _ in 0..100 {
+        leptos::task::tick().await;
+        shown = query("dialog.ambre-shortcuts")
+            .and_then(|e| e.dyn_into::<web_sys::HtmlDialogElement>().ok())
+            .filter(web_sys::HtmlDialogElement::open);
+        if shown.is_some() {
+            break;
+        }
+        settle().await;
+    }
+    let dialog = shown.expect("the list opens");
     assert!(dialog.open(), "the list opens");
     dialog.close();
     leptos::task::tick().await;
