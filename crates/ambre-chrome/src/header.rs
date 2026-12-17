@@ -64,6 +64,45 @@ pub fn CommandSearch(
     }
 }
 
+/// The event that asks the Ambre menu to open on its Export submenu.
+const EXPORT_EVENT: &str = "ambre-show-export";
+
+thread_local! {
+    /// Whether a request for the Export submenu waits for the menu to draw
+    /// its rows.
+    static EXPORT_ASKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Open the Ambre menu on its Export submenu. The Export... row of the
+/// palette of Prose calls it (`CHROME-629`).
+pub fn show_export() {
+    EXPORT_ASKED.with(|asked| asked.set(true));
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    if let Ok(event) = web_sys::Event::new(EXPORT_EVENT) {
+        let _ = window.dispatch_event(&event);
+    }
+}
+
+/// Whether a request for the Export submenu waits, which this read consumes.
+/// The rows of the Ambre menu read it as they draw.
+#[must_use]
+pub fn take_export_request() -> bool {
+    EXPORT_ASKED.with(|asked| asked.replace(false))
+}
+
+/// The request a header menu answers besides a press on its button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MenuRequest {
+    /// A press on the button alone opens the menu.
+    #[default]
+    None,
+    /// A request for the Export submenu opens the menu too: the Ambre menu
+    /// of a document.
+    Export,
+}
+
 /// The button of a header menu, and the menu it opens under it
 /// (`ambre-spec-shell.md` section 2). The Ambre menu opens on the mark, the
 /// avatar menu on the avatar. `trigger` draws the button, and `children` the
@@ -82,8 +121,17 @@ pub fn HeaderMenu(
     trigger: ViewFn,
     /// The items of the menu.
     children: ChildrenFn,
+    /// The request that opens the menu besides its button.
+    #[prop(optional)]
+    request: MenuRequest,
 ) -> impl IntoView {
     let open = RwSignal::new(crate::Openness::Closed);
+    if request == MenuRequest::Export {
+        let asked = window_event_listener_untyped(EXPORT_EVENT, move |_| {
+            open.set(crate::Openness::Open);
+        });
+        on_cleanup(move || asked.remove());
+    }
     let menu_ref = NodeRef::<leptos::html::Div>::new();
     // An opened menu takes the focus, so the keys reach it (`CHROME-026`).
     Effect::new(move |_| {

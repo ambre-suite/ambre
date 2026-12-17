@@ -6,8 +6,19 @@ use ambre_core::{Commands, StaticKey};
 /// table opens on the rows of the mockup's palette.
 #[test]
 fn the_palette_opens_on_the_rows_of_the_mockup() {
-    let first: Vec<_> = COMMANDS.iter().take(6).map(|c| c.id).collect();
-    assert_eq!(first, [BOLD, ITALIC, UNDERLINE, LINK, IMPORT, PAGE_SETUP]);
+    let first: Vec<_> = COMMANDS.iter().take(7).map(|c| c.id).collect();
+    assert_eq!(
+        first,
+        [
+            BOLD,
+            ITALIC,
+            UNDERLINE,
+            LINK,
+            IMPORT,
+            EXPORT_MENU,
+            PAGE_SETUP
+        ]
+    );
 }
 
 /// `PROSE-UI-350`: `Ctrl+Space` and `Ctrl+\` each clear the formatting,

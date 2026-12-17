@@ -374,3 +374,35 @@ fn an_undone_deletion_brings_the_block_back_whole() {
     assert_eq!(state.text_of(&second).as_deref(), Some("Kept"));
     assert_eq!(state.block_type_of(&second), Some(BlockType::Heading));
 }
+
+/// `PROSE-UI-394`: in a new document, a body paragraph made a heading takes
+/// 10.5 points after it, and the space of the body comes back when it turns
+/// into a paragraph again. A block that holds no default space gets none.
+#[test]
+fn a_heading_of_a_new_document_takes_its_own_space_after() {
+    use ambre_core::{PrintLength, Pt};
+    let mut state = ProseState::new().expect("a document is built");
+    state.handle_command(ProseCommand::SeedNewDocument);
+    let block = state.root_blocks()[0];
+    let after = |state: &ProseState| state.paragraph_style_of(&block).space_after;
+    assert_eq!(after(&state), Some(PrintLength::<Pt>::new(9.0)));
+    state.handle_command(ProseCommand::SetHeadingLevel {
+        block_id: block,
+        level: Some(HeadingLevel::H1),
+    });
+    assert_eq!(after(&state), Some(PrintLength::<Pt>::new(10.5)));
+    state.handle_command(ProseCommand::SetHeadingLevel {
+        block_id: block,
+        level: None,
+    });
+    assert_eq!(after(&state), Some(PrintLength::<Pt>::new(9.0)));
+
+    // A space the user chose is no default: both turns keep it.
+    let mut own = ProseState::new().expect("a document is built");
+    let block = own.root_blocks()[0];
+    own.handle_command(ProseCommand::SetHeadingLevel {
+        block_id: block,
+        level: Some(HeadingLevel::H2),
+    });
+    assert_eq!(own.paragraph_style_of(&block).space_after, None);
+}
