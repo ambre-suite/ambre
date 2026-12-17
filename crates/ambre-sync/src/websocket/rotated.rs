@@ -91,7 +91,7 @@ impl SyncState {
             };
             let links = crate::chain::signed_by_writers(links, &log.link_signers());
             // The new key passes the checks of an open before it becomes
-            // current (`SYNC-200`, `SYNC-201`, `SYNC-202`).
+            // current (`SYNC-200`, `SYNC-202`, `SYNC-348`).
             let own = crate::sharing::own_exchange_key(own_keys.exchange());
             // A document not open at the ask checks nothing. Its key may
             // rekey a light subscription alone, never an open, which the

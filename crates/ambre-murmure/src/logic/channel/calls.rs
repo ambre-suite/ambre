@@ -2,12 +2,12 @@
 //! decline, and the calls still live.
 use super::read_messages;
 use super::records::{call_message, summary_of};
-use crate::logic::document::schema::{self, MessageKey, Root};
+use crate::logic::document::schema::{self, MessageKey};
 use crate::logic::error::MurmureError;
 use crate::message::{MessageAt, MessageView, MurmureEvent};
 use crate::{ChannelState, Sent};
 use ambre_bus::{ActivitySummary, Authored, Instant};
-use ambre_core::id::{Id, Message, Segment, User};
+use ambre_core::id::{Id, Segment, User};
 use loro::{LoroMap, LoroText};
 
 impl ChannelState {
@@ -31,12 +31,7 @@ impl ChannelState {
     ) -> Result<Sent, MurmureError> {
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
-        let id = Id::<Message>::mint();
-        let message = crate::logic::document::schema::Fields::new(
-            crate::logic::document::schema::root_list(doc, Root::Messages)
-                .push_container(LoroMap::new())?,
-        );
-        message.insert(MessageKey::Id, id.to_string())?;
+        let (id, message) = super::records::new_message(doc, segment.document_id())?;
         message.insert(MessageKey::Author, author.to_string())?;
         message.insert(MessageKey::Ts, schema::ts_value(now))?;
         message.insert_container(MessageKey::Content, LoroText::new())?;

@@ -10826,3 +10826,33 @@ body {
     color: var(--text-dim);
     font-size: var(--font-small);
 }
+
+/* The target of the link under the pointer or a long press, at the foot of the
+   page as a browser shows it (`MURMURE-899`). It takes no pointer. */
+.murmure-link-target {
+    position: fixed;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 1000;
+    max-width: min(560px, calc(100vw - 2 * var(--space-3)));
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--font-small);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: var(--shadow-mid);
+    pointer-events: none;
+}
+
+/* The host a checked link opens stands out from the text it reads as
+   (`MURMURE-898`). */
+.murmure-link-check-opens {
+    overflow-wrap: anywhere;
+}
+.murmure-link-check-reads {
+    overflow-wrap: anywhere;
+    color: var(--text-dim);
+}

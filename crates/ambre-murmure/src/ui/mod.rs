@@ -27,6 +27,8 @@ pub mod drafts;
 pub mod emoji;
 /// The pane the user is in and the region each view takes.
 pub(crate) mod layout;
+/// The host a link opens, and the check of a text that names another.
+pub mod links;
 /// The messages a region lists and the words of each row.
 pub mod list;
 /// The ink and weight each body style takes.

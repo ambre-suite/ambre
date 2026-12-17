@@ -30,6 +30,23 @@ pub const PREVIEW_TALL: Px<View> = Px::<View>::new(160.0);
 /// The aspect of the box a picture not decoded yet holds.
 pub(super) const PLACEHOLDER_ASPECT: f32 = 4.0 / 3.0;
 
+/// The link a click landed on: its target, and the text it covers
+/// (`MURMURE-898`). `Debug` prints neither: a member wrote both.
+#[derive(Clone, PartialEq, Eq)]
+pub struct LinkHit {
+    pub address: ambre_core::LinkUrl,
+    pub shown: String,
+}
+
+impl std::fmt::Debug for LinkHit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LinkHit")
+            .field("address", &self.address)
+            .field("shown", &self.shown.len())
+            .finish()
+    }
+}
+
 /// The pictures a paint previews, and the clock that plays them.
 #[derive(Clone, Copy)]
 pub struct Pictured<'a> {
@@ -178,8 +195,11 @@ pub struct Painted {
     /// The selection, with the points the paint resolved into it
     /// (`MURMURE-425`).
     pub selection: Option<TextSelection>,
-    /// The address of the link a click landed on (`MURMURE-567`).
-    pub link: Option<ambre_core::LinkUrl>,
+    /// The link a click landed on (`MURMURE-567`).
+    pub link: Option<LinkHit>,
+    /// Each link on screen that opens, with a box its text covers on the
+    /// surface (`MURMURE-899`).
+    pub links: Vec<(Rect, ambre_core::LinkUrl)>,
     /// The reaction chip a click landed on: the index of its row, and its
     /// emoji.
     pub chip: Option<(Pos<ListRow>, Emoji)>,
@@ -197,6 +217,16 @@ pub struct Painted {
 }
 
 impl Painted {
+    /// The target of the link under `at`, `None` off every link
+    /// (`MURMURE-899`).
+    pub fn link_under(&self, at: ambre_core::Point<Px<View>>) -> Option<&ambre_core::LinkUrl> {
+        let (x, y) = (surface_px(at.x).get(), surface_px(at.y).get());
+        self.links
+            .iter()
+            .find(|(b, _)| b.x0 <= x && x < b.x1 && b.y0 <= y && y < b.y1)
+            .map(|(_, address)| address)
+    }
+
     /// The index of the row under the height `y`, `None` between rows or
     /// past them.
     pub fn row_at(&self, y: Px<View>) -> Option<Pos<ListRow>> {
@@ -473,6 +503,7 @@ pub fn paint_list<S: DrawSurface>(
         selection.focus = spot;
     }
     let link = selecting.click.and_then(|at| hit.link(font_cx, cache, at));
+    let links = hit.links(font_cx, cache);
     let chip = selecting.click.and_then(|at| hit.chip(font_cx, cache, at));
     let file = selecting.click.and_then(|at| hit.file(font_cx, cache, at));
     let join = selecting
@@ -583,6 +614,7 @@ pub fn paint_list<S: DrawSurface>(
             .collect(),
         selection,
         link,
+        links,
         chip,
         file,
         join,

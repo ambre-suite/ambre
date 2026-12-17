@@ -28,7 +28,9 @@ pub use crate::ui::notices::{
     CHANNEL_NOT_CHANGED, CHANNEL_NOT_OPENED, DIRECT_MESSAGE_NOT_OPENED, ROOT_LOST, SPACE_NOT_OPENED,
 };
 pub use channel_list::{ChannelList, PhoneTabs};
-pub use dialogs::{ChannelMentionConfirm, DeleteConfirm, UnprovenThreadsConfirm};
+pub use dialogs::{
+    ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,
+};
 pub use handler::MurmureHandler;
 pub use header::{ChannelHeader, InviteControl, MemberList, ThreadHeader};
 pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};

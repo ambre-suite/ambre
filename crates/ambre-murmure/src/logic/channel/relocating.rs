@@ -5,7 +5,11 @@
 //! It refuses every later delta of that segment (`SRV-115`). The deltas it
 //! refused reached no other member. So the segment goes back to the state the
 //! relay holds, and each new message they carried goes to the active segment.
-//! It keeps its identifier, so the view moves it and never shows it twice.
+//!
+//! A moved message derives a new identifier there, as every new map does
+//! (`MURMURE-002`). The locked segment reads without it, so the view never
+//! shows it twice.
+//!
 //! An edit or a delete they carried of an older message is replayed as an
 //! amendment, so nothing the author wrote is lost.
 
@@ -17,7 +21,7 @@ use loro::{LoroDoc, LoroMap, LoroText, VersionVector};
 
 use super::{ChannelState, Sent, read_messages, summary_of};
 use crate::logic::delta;
-use crate::logic::document::schema::{self, MessageKey, NoticeKind, Root};
+use crate::logic::document::schema::{self, MessageKey, NoticeKind};
 use crate::logic::error::MurmureError;
 use crate::logic::{mention, reaction, style};
 
@@ -28,6 +32,9 @@ pub struct Relocated {
     /// The moved messages, written in the active segment. `None` when the
     /// refused deltas created no message.
     pub sent: Option<Sent>,
+    /// The identifiers the moved messages held in the locked segment, which
+    /// they leave (`MURMURE-002`).
+    pub withdrawn: Vec<Id<Message>>,
     /// One per older message the refused deltas edited or deleted, in segment
     /// order (`MURMURE-073`).
     pub replay: Vec<Replay>,
@@ -64,7 +71,8 @@ impl ChannelState {
     ///
     /// The segment drops every operation of this client from the first one
     /// refused. Each message they created is written again in the active
-    /// segment, with its identifier, its stamp, its body and its reactions.
+    /// segment, with its stamp, its body and its reactions. Its new map
+    /// derives a new identifier (`MURMURE-002`).
     /// Each edit or delete of an older message comes back as a [`Replay`].
     /// The segment counts as locked from now on, so every later change of it
     /// goes to its amendments.
@@ -91,6 +99,7 @@ impl ChannelState {
         if self.is_amendments(document_id) {
             return Ok(Relocated {
                 sent: None,
+                withdrawn: Vec::new(),
                 replay: Vec::new(),
             });
         }
@@ -118,12 +127,18 @@ impl ChannelState {
         self.rewind(document_id, rewound, &kept)?;
         self.locked.insert(locked);
         if moved.is_empty() {
-            return Ok(Relocated { sent: None, replay });
+            return Ok(Relocated {
+                sent: None,
+                withdrawn: Vec::new(),
+                replay,
+            });
         }
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
-        for view in &moved {
-            rewrite(doc, channel, view)?;
+        let withdrawn = moved.iter().map(|view| view.id).collect();
+        let mut moved = moved;
+        for view in &mut moved {
+            view.id = rewrite(doc, segment.document_id(), channel, view)?;
         }
         let delta = session.export_json(doc)?;
         let marked: Vec<Mention> = moved.iter().flat_map(|m| m.mentions.clone()).collect();
@@ -139,6 +154,7 @@ impl ChannelState {
         };
         Ok(Relocated {
             sent: Some(sent),
+            withdrawn,
             replay,
         })
     }
@@ -280,15 +296,17 @@ pub(super) fn replay_of(
     })
 }
 
-/// Write `view` as a new message at the end of `doc`, as its author sent it.
-/// Only the author's own reactions were refused with it, so only theirs are
-/// written.
-fn rewrite(doc: &LoroDoc, channel: Id<Channel>, view: &MessageView) -> Result<(), MurmureError> {
-    let message = crate::logic::document::schema::Fields::new(
-        crate::logic::document::schema::root_list(doc, Root::Messages)
-            .push_container(LoroMap::new())?,
-    );
-    message.insert(MessageKey::Id, view.id.to_string())?;
+/// Write `view` as a new message at the end of `doc`, the document
+/// `document`, as its author sent it. Only the author's own reactions were
+/// refused with it, so only theirs are written. Returns the identifier the
+/// new map derives.
+fn rewrite(
+    doc: &LoroDoc,
+    document: Id<Document>,
+    channel: Id<Channel>,
+    view: &MessageView,
+) -> Result<Id<Message>, MurmureError> {
+    let (id, message) = super::records::new_message(doc, document)?;
     message.insert(MessageKey::Author, view.author.to_string())?;
     message.insert(MessageKey::Ts, schema::ts_value(view.ts))?;
     let content = message.insert_container(MessageKey::Content, LoroText::new())?;
@@ -310,5 +328,5 @@ fn rewrite(doc: &LoroDoc, channel: Id<Channel>, view: &MessageView) -> Result<()
         message.insert(MessageKey::Notice, NoticeKind::MemberAdded.as_str())?;
         message.insert(MessageKey::Member, member.to_string())?;
     }
-    Ok(())
+    Ok(id)
 }

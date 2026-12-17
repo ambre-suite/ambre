@@ -1572,7 +1572,6 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.elsewhere | field | &'a dyn Fn(Id<Message>,&ContainerID)->bool	generic	a predicate the caller passes: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | SEPARATOR | const | char	generic	the char that parts the user, the channel and the thread root in the spelling of a DraftKey
@@ -2110,6 +2109,7 @@ ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::Raw | asso
 ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::part(raw) | param | String	newtype-inner	the identifier's own UUID text, read back from a route path
 ambre-server | src/error.rs | crate::error | AppError::BadRequest.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Conflict.detail | field | String	free-text	user text or error message
+ambre-server | src/error.rs | crate::error | AppError::TooManyRequests.detail | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Internal.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Oidc.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::PayloadTooLarge.0 | field | String	free-text	user text or error message
@@ -3887,6 +3887,7 @@ ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Regio
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLE_DEPTH | const | usize	math	the bound of a walk up the parents of a style, a count of styles (PROSE-FEAT-365)
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLES | const | usize	math	a count of styles a sheet reads, the budgets row of PROSE-162
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
@@ -4910,7 +4911,6 @@ ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	t
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -5109,7 +5109,6 @@ ambre-sync | src/log.rs | crate::log::console | style() | ret | &'static str	for
 ambre-sync | src/log.rs | crate::log::console | word() | ret | &'static str	free-text	the level word that opens a log line, for a person
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | key_held_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_delta() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_snapshot() | ret | bool	generic	predicate result
@@ -5359,6 +5358,8 @@ ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | MurmureRelay::sho
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | colour_label() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | head_name() | ret | String	free-text	the name of a space a person reads in the switcher, or the words of a space with none
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | derived_ids_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/identity.rs | crate::logic::document::schema::identity | MESSAGE_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec: the domain of the digest a message identifier derives from
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | HELD_FIELD | const | &str	generic	the field name of the fragment of a join that lists the spaces held, which join_fragment writes and held_in reads back
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.initials | field | Option<String>	free-text	the initials a person types, which parse into Validated<SpaceInitials> only at the create
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.link | field | String	free-text	the invite link a person pastes, read into a PinField by read_link
@@ -5379,6 +5380,18 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | face(name) | param |
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name() | ret | &str	free-text	the first word of a display name, a display label
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name(name) | param | &str	free-text	a display name
 ambre-murmure | src/ui/look.rs | crate::ui::look | chip() | ret | bool	generic	predicate result: whether a style draws its run on a chip
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.opens | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.reads | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | check(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in(rest) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme() | ret | Option<&str>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | LinkHit.shown | field | String	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Above.day | field | Option<String>	free-text	the label of a day divider: today, yesterday or a date the page wrote
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Day.written | field | String	free-text	a date as the reader's language writes it, from the page
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | Days<'a>::divider() | ret | Option<String>	free-text	the label of a day divider, a display label

@@ -39,6 +39,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(3),
         apply: space_mark_v3,
     },
+    SchemaMigration {
+        from: Version::new(3),
+        to: Version::new(4),
+        apply: derived_ids_v4,
+    },
 ];
 
 /// Version 1 to 2: a segment and an amendments document may hold the
@@ -56,6 +61,17 @@ fn fresh_receipts_v2(_doc: &LoroDoc) -> Result<(), String> {
 /// The step writes nothing (`MURMURE-566`). An older space holds no mark. An
 /// absent mark draws the initials of the name, as version 2 drew no mark.
 fn space_mark_v3(_doc: &LoroDoc) -> Result<(), String> {
+    Ok(())
+}
+
+/// Version 3 to 4: a message identifier derives from the operation that
+/// creates its map, and a copy names its reply under `copy_of`
+/// (`MURMURE-002`, `MURMURE-538`).
+///
+/// The step writes nothing (`MURMURE-566`). No channel of an earlier version
+/// is held before the MVP, so no identifier is derived again. A copy of an
+/// earlier version names no reply, and an edit of its reply leaves it as is.
+fn derived_ids_v4(_doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 

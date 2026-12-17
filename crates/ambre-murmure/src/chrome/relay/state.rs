@@ -104,6 +104,12 @@ pub struct MurmureRelay {
     /// The `@channel` the dialog asks the author about (`MURMURE-557`).
     /// `None` once sent or cancelled.
     pub asking_all: RwSignal<Option<AskedAll>>,
+    /// The link the dialog asks about before it opens, its text naming
+    /// another host (`MURMURE-898`). `None` once opened or cancelled.
+    pub checking_link: RwSignal<Option<crate::ui::links::LinkCheck>>,
+    /// The target of the link under the pointer or a long press, which the
+    /// status line shows (`MURMURE-899`).
+    pub link_target: RwSignal<Option<ambre_core::LinkUrl>>,
     /// The send the author cancelled, until its region takes the draft back
     /// (`MURMURE-558`).
     pub(super) returned: RwSignal<Option<AskedAll>>,
@@ -181,6 +187,8 @@ impl MurmureRelay {
             deleting: RwSignal::new(None),
             editing: RwSignal::new(None),
             asking_all: RwSignal::new(None),
+            checking_link: RwSignal::new(None),
+            link_target: RwSignal::new(None),
             returned: RwSignal::new(None),
             capped: RwSignal::new(None),
             capped_draft: RwSignal::new(None),

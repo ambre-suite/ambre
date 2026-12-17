@@ -978,23 +978,54 @@ async fn fetch_invitee_key_emits_key_and_matching_fingerprint() {
             assert_eq!(exchange_pub_key, invitee_pub);
             assert_eq!(email, ambre_core::Email::from("invitee@test.local"));
             // The fingerprint is the one the chrome will display: it matches
-            // an independent recomputation over the same keys. It covers
-            // the signing key the relay served beside the exchange key, so
-            // another signing key reads another string (audit `P44`).
+            // an independent recomputation of version 3 over the four keys
+            // the relay served (`CHROME-626`). Another signing key reads
+            // another string (audit `P44`).
             let keys = |signing: FixedBytes<ambre_core::PublicKey>| ambre_crypto::IdentityKeys {
                 exchange: invitee_pub,
                 signing,
             };
+            let (_, xwing, mldsa) = crate::sharing::test_post_quantum(&invitee_pub);
+            let pq = ambre_crypto::PostQuantumKeys { xwing, mldsa };
             let served = crate::sharing::test_signing(&invitee_pub);
-            assert_eq!(fingerprint, ambre_crypto::fingerprint(&keys(served)));
+            assert_eq!(
+                fingerprint,
+                ambre_crypto::fingerprint_v3(&keys(served), &pq)
+            );
             let other = FixedBytes::from_array([1; 32]);
-            assert_ne!(fingerprint, ambre_crypto::fingerprint(&keys(other)));
+            assert_ne!(fingerprint, ambre_crypto::fingerprint_v3(&keys(other), &pq));
         }
         _ => panic!("unexpected event (want InviteeKeyReady)"),
     }
     assert!(lrx.try_recv().is_err(), "no ApiError on success");
     // Phase 1 only searches: no wrapping, no share POST.
     assert_eq!(http.calls().len(), 1);
+}
+
+/// `CHROME-626`: an account the relay serves with no post-quantum key
+/// shows no fingerprint, for an invitee and for a member alike.
+#[tokio::test]
+async fn an_account_with_no_post_quantum_key_shows_no_fingerprint() {
+    let (_invitee_xk, invitee_pub_hex) = keypair(2);
+    let mut answer = user_search_json("invitee@test.local", &invitee_pub_hex);
+    if let Some(row) = answer["users"][0].as_object_mut() {
+        row.remove("xwing_pubkey");
+        row.remove("mldsa_pubkey");
+    }
+    let http = FakeHttp::new(vec![Ok(answer)]);
+    let (etx, erx, sink, lrx) = channels();
+    fetch_invitee_key_task(&http, fetch_key_params(), &etx, &sink).await;
+    assert!(erx.try_recv().is_err(), "no fingerprint for an invitee");
+    assert!(matches!(lrx.try_recv(), Ok(LogicEvent::ApiError { .. })));
+
+    let http = FakeHttp::new(vec![Ok(serde_json::json!({
+        "signing_pubkey": "00".repeat(32),
+        "exchange_pubkey": invitee_pub_hex,
+    }))]);
+    let (etx, erx, sink, lrx) = channels();
+    fetch_member_key_task(&http, member_key_params(Id::<User>::mint()), &etx, &sink).await;
+    assert!(erx.try_recv().is_err(), "no fingerprint for a member");
+    assert!(matches!(lrx.try_recv(), Ok(LogicEvent::ApiError { .. })));
 }
 
 /// `CHROME-138`: phase 1 carries whether a provider proved the address.
@@ -1054,12 +1085,16 @@ async fn a_member_key_is_fetched_by_user_id_and_wraps_nothing() {
         } => {
             assert_eq!(answered, user_id);
             assert_eq!(exchange_pub_key, member_pub);
+            let (_, xwing, mldsa) = crate::sharing::test_post_quantum(&member_pub);
             assert_eq!(
                 fingerprint,
-                ambre_crypto::fingerprint(&ambre_crypto::IdentityKeys {
-                    exchange: member_pub,
-                    signing: FixedBytes::from_array([0; 32]),
-                })
+                ambre_crypto::fingerprint_v3(
+                    &ambre_crypto::IdentityKeys {
+                        exchange: member_pub,
+                        signing: FixedBytes::from_array([0; 32]),
+                    },
+                    &ambre_crypto::PostQuantumKeys { xwing, mldsa },
+                )
             );
         }
         _ => panic!("unexpected event (want MemberKeyReady)"),
@@ -4207,7 +4242,12 @@ async fn the_log_of_a_call_is_read_from_its_meta() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         own: crate::sharing::OwnKeys::test(&owner.xk),
         rule: LogRule::document(),
-        roots: crate::key_vouch::Roots::default(),
+        // The session knows its own signing key, which signed the creation
+        // (`SYNC-210`).
+        roots: crate::key_vouch::Roots {
+            signer: Some(owner.author.public()),
+            ..crate::key_vouch::Roots::default()
+        },
     };
     let http = FakeHttp::new(vec![Ok(logged.answer())]);
     let (etx, erx, _sink, _lrx) = channels();
