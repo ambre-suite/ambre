@@ -29,12 +29,77 @@ fn the_choice_names_the_count_of_videos_of_its_width() {
     assert_eq!(videos_of(Width::Wider), ambre_core::Count::new(9));
 }
 
-/// A receiver whose `getSynchronizationSources` answers `sources`, a script.
-fn receiver(sources: &str) -> web_sys::RtcRtpReceiver {
-    let read = js_sys::Function::new_no_args(&format!("return {sources};"));
-    let receiver = js_sys::Object::new();
-    js_sys::Reflect::set(&receiver, &"getSynchronizationSources".into(), &read).unwrap();
-    receiver.unchecked_into()
+/// Waits `ms` on the event loop.
+async fn sleep(ms: i32) {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        web_sys::window()
+            .unwrap()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
+            .unwrap();
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
+/// An audio track of `context` that carries a tone at `gain`, standing in for the decoded
+/// audio of a receiver.
+fn tone(context: &web_sys::AudioContext, gain: f32) -> web_sys::MediaStreamTrack {
+    let oscillator = context.create_oscillator().unwrap();
+    let level = context.create_gain().unwrap();
+    level.gain().set_value(gain);
+    let out = context.create_media_stream_destination().unwrap();
+    oscillator.connect_with_audio_node(&level).unwrap();
+    level.connect_with_audio_node(&out).unwrap();
+    oscillator.start().unwrap();
+    out.stream().get_audio_tracks().get(0).unchecked_into()
+}
+
+/// The page reads the level of a slot from the decoded audio of its receiver (the Murmure calls
+/// spec, section 3, audit `W717`). It never reads the header extension the SFU can rewrite. A tone
+/// reads past the level of speech and a silent track under it. A new track of the slot takes a
+/// new analyser, and a slot no receiver carries loses its own.
+#[wasm_bindgen_test]
+async fn the_level_of_a_slot_is_read_from_its_decoded_audio() {
+    let context = web_sys::AudioContext::new().unwrap();
+    let _ = context.resume();
+    let (loud, silent) = (tone(&context, 0.5), tone(&context, 0.0));
+    let mut ears = Ears::new().expect("a graph");
+    let slot = Pos::<ambre_core::AudioSlots>::new(0);
+    let mut read = (None, None);
+    // The context starts on its own clock: poll until the tone reaches the analyser.
+    for _ in 0..40 {
+        sleep(50).await;
+        read = (ears.level(slot, &loud), None);
+        if read
+            .0
+            .is_some_and(|level| level >= Bounded::<MeterLevel>::SPEECH)
+        {
+            break;
+        }
+    }
+    let loud_level = read.0.expect("a level");
+    assert!(
+        loud_level >= Bounded::<MeterLevel>::SPEECH,
+        "a tone speaks: {loud_level:?}"
+    );
+    assert_eq!(ears.slots.len(), 1);
+    let first = ears.slots[0].track.clone();
+    sleep(150).await;
+    read.1 = ears.level(slot, &silent);
+    for _ in 0..10 {
+        sleep(50).await;
+        read.1 = ears.level(slot, &silent);
+    }
+    let quiet = read.1.expect("a level");
+    assert!(quiet < Bounded::<MeterLevel>::SPEECH, "silence: {quiet:?}");
+    assert_eq!(ears.slots.len(), 1, "one analyser per slot");
+    assert_ne!(ears.slots[0].track, first, "the new track took the slot");
+    ears.keep(&[]);
+    assert!(
+        ears.slots.is_empty(),
+        "a slot no receiver carries is dropped"
+    );
+    ears.close();
+    let _ = context.close();
 }
 
 /// The camera the member sends goes to the render runtime under `OWN_SLOT`,
@@ -72,19 +137,4 @@ fn the_own_camera_reaches_the_render_runtime_while_it_is_on() {
         "a stopped camera is drawn no more"
     );
     first.stop();
-}
-
-/// The page reads the level of a receiver from the source it heard last (the Murmure calls
-/// spec, section 3). So a slot that moved to a new sender reads the new one. A receiver that heard no source, or
-/// a browser without the read, gives no level.
-#[wasm_bindgen_test]
-fn the_level_of_a_slot_is_that_of_its_latest_source() {
-    let heard = receiver(
-        "[{timestamp: 2, audioLevel: 0.5}, {timestamp: 9, audioLevel: 0.04}, \
-         {timestamp: 5, audioLevel: 0.9}]",
-    );
-    assert_eq!(level_of(&heard), Bounded::<MeterLevel>::new(0.04));
-    assert_eq!(level_of(&receiver("[]")), None);
-    let without: web_sys::RtcRtpReceiver = js_sys::Object::new().unchecked_into();
-    assert_eq!(level_of(&without), None);
 }

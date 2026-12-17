@@ -5679,3 +5679,5 @@ ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | 
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone
+ambre-app | src/call_stage.rs | crate::call_stage | EAR_WINDOW | const | u32	foreign-api	the fftSize of the analyser of each received audio slot, a power of two that set_fft_size alone reads
+ambre-app | src/call_stage.rs | crate::call_stage | Ear.track | field | String	foreign-api	the identifier the browser draws per MediaStreamTrack, compared with MediaStreamTrack::id alone
