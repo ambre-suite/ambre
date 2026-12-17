@@ -1990,7 +1990,7 @@ ambre-prose | src/logic/text.rs | crate::logic::text | MarkedRun.text | field | 
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::insert_text(text) | param | &str	free-text	one committed run of text the user typed, inserted at one position
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::text_of() | ret | Option<String>	free-text	the text a live block carries, for a test and the view's own reads
 ambre-prose | src/logic/text.rs | crate::logic::text | whole_graphemes(text) | param | &str	free-text	one block's text, read for the grapheme clusters a range cuts
-ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::only_typed() | ret | bool	generic	whether every change since the last layout only typed body text
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_reshaped() | ret | bool	generic	whether a change since the last call moved the tree or a root in or out of the flow
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_structural() | ret | bool	generic	whether anything but plain body text changed since the last call
 ambre-prose | src/logic/touched.rs | crate::logic::touched | plain_text() | ret | bool	generic	whether one container change only typed or erased text in a body
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_owned_anchor() | ret | bool	generic	whether a mark key belongs to an anchor its own command writes, so the style path refuses it

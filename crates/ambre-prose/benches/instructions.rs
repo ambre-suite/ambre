@@ -953,11 +953,108 @@ fn picture_arrive_gif() {
     assert_eq!(state.take_decode_requests().len(), 1, "the decode leaves");
 }
 
+/// A Word file of `PAGE_BLOCKS` paragraphs under its own paragraph style
+/// `Fancy`, which also defines `Plain`: about a hundred pages.
+fn styled_word_file() -> Vec<u8> {
+    use ambre_docx::model::{
+        Block, Inline, Paragraph, ParagraphFormat, Run, WordDocument, WordStyle, WordStyleKind,
+    };
+    let style = |id: &str, after: f32| WordStyle {
+        id: id.to_owned(),
+        name: id.to_owned(),
+        kind: WordStyleKind::Paragraph,
+        paragraph: ParagraphFormat {
+            space_after: Some(ambre_core::PrintLength::<ambre_core::Pt>::new(after)),
+            ..ParagraphFormat::default()
+        },
+        ..WordStyle::default()
+    };
+    let body = (0..PAGE_BLOCKS)
+        .map(|i| {
+            Block::Paragraph(Paragraph {
+                style: Some(ambre_core::Redacted::new("Fancy".to_owned())),
+                inlines: vec![Inline::Run(Run::plain(paragraph(
+                    WORDS.get(i % WORDS.len()).copied().unwrap_or("flowing"),
+                )))],
+                ..Paragraph::default()
+            })
+        })
+        .collect();
+    let document = WordDocument {
+        styles: vec![style("Fancy", 6.0), style("Plain", 18.0)],
+        body,
+        ..WordDocument::default()
+    };
+    match ambre_docx::write(&document) {
+        Ok(bytes) => bytes.into_bytes(),
+        Err(e) => panic!("the model writes: {e}"),
+    }
+}
+
+/// A document of the styled Word file, imported whole and laid out.
+fn styled_document() -> ambre_prose::logic::ProseState {
+    use ambre_prose::message::{ImportFormat, ProseCommand, ProseImport, TimeZone};
+    let converter = match ambre_convert::Converter::load(
+        ambre_core::ConverterFamily::Office,
+        &ambre_core::Payload::new(Vec::new()),
+    ) {
+        Ok(converter) => converter,
+        Err(e) => panic!("the host links the office engine: {e}"),
+    };
+    let Some(mut state) = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
+    else {
+        panic!("a fresh document builds");
+    };
+    let command = ProseCommand::Interop(ambre_bus::interop::InteropRequest::Import(ProseImport {
+        format: ImportFormat::Word,
+        data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(styled_word_file()),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1_800_000_000_000),
+        zone: TimeZone::UTC,
+    }));
+    let mut out = converted(&mut state, command, &converter);
+    while progress_of(&out).is_some() {
+        out = state.resume_conversion();
+    }
+    let _ = state.paginate(&[]);
+    state
+}
+
+/// One pick of a stored paragraph style on one paragraph, from the command
+/// to the layout after it. Counted alone by `callgrind`.
+#[inline(never)]
+fn ambre_budget_prose_style_pick(
+    state: &mut ambre_prose::logic::ProseState,
+    block: ambre_prose::message::BlockId,
+) {
+    use ambre_core::index::Pos;
+    use ambre_prose::message::{DocChar, ProseCommand, StyleId};
+    let at = (block, Pos::<DocChar>::ZERO);
+    let out = state.handle_command(black_box(ProseCommand::SetSelectionStyle {
+        anchor: at,
+        focus: at,
+        style: StyleId::new("Plain".to_owned()),
+    }));
+    assert!(out.update.is_some(), "the pick writes the style");
+    black_box(state.paginate(&[]).page_count);
+}
+
+/// The pick of a stored style on the middle paragraph of about a hundred
+/// pages. Every paragraph names another stored style. This is the "Prose
+/// paragraph style picked" row of `ambre-spec-budgets.md section 1`.
+fn style_pick() {
+    let mut state = styled_document();
+    let Some(middle) = state.root_blocks().get(PAGE_BLOCKS / 2).copied() else {
+        panic!("the document holds its paragraphs");
+    };
+    ambre_budget_prose_style_pick(&mut state, middle);
+}
+
 /// Each operation, by the name `scripts/instructions.py` passes.
-const OPERATIONS: [(&str, fn()); 13] = [
+const OPERATIONS: [(&str, fn()); 14] = [
     ("paragraph_shape", paragraph_shape),
     ("key_undo", key_undo),
     ("key_redo", key_redo),
+    ("style_pick", style_pick),
     ("import_slice", import_slice),
     ("export_slice", export_slice),
     ("print_slice", print_slice),

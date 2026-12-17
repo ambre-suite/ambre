@@ -57,15 +57,19 @@ impl ProseState {
 
     // -- the root block the tree is never without --------------------------
 
-    /// Whether the writes since the last layout may need the tree repaired.
-    /// Typed text cannot. Erased text can only empty a block, and the repair
-    /// drops nothing but an empty grown paragraph (`PROSE-094`). So a change
-    /// that erased text from no grown paragraph skips the walk over the roots,
-    /// which reads every root block.
+    /// Whether the writes since the last check may need the tree repaired.
+    ///
+    /// The repair reads which roots the flow holds and which a peer grew,
+    /// empty and childless (`PROSE-094`). A tree move or a write of a key that
+    /// decides either may change them. Erased text can only empty a block,
+    /// and the repair drops nothing but an empty grown paragraph. Any other
+    /// write, such as a style or a mark, skips the walk over the roots, which
+    /// reads every root block.
     pub(super) fn may_need_repair(&self) -> bool {
-        let Some(erased) = self.touched.erased() else {
+        if self.touched.take_reshaped() {
             return true;
-        };
+        }
+        let erased = self.touched.shrunk();
         let tree = document::blocks(&self.doc);
         erased.iter().any(|block| {
             document::node_of(&tree, block).is_some_and(|node| {
@@ -136,9 +140,9 @@ impl ProseState {
                 .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
             self.doc.commit();
         }
-        // Typed text grows a block and never empties one, so the tree cannot
-        // need a repair: the walk over the roots is skipped.
-        if !self.touched.only_typed() {
+        // Typed text grows a block and never empties one. A write of a style
+        // or a mark moves no root. Either skips the walk over the roots.
+        if self.may_need_repair() {
             display.extend(self.regrow_root());
             self.doc.commit();
         }

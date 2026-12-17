@@ -942,3 +942,54 @@ fn a_style_of_the_document_lands_on_every_block_of_the_selection() {
         assert_eq!(state.style_of(&block), None, "one undo takes the pick back");
     }
 }
+
+/// `PROSE-FEAT-367`: a change of a stored style lays out again the paragraphs
+/// that name it. A peer that adds space after the style moves the paragraph
+/// below down by what it added.
+#[test]
+fn a_change_of_a_stored_style_lays_its_paragraphs_out_again() {
+    use crate::logic::document::sheet::{NamedStyle, StyleKind, write_named_style};
+    use crate::message::StyleId;
+    let (mut state, first, second, _, _) = fresh();
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let fancy = StyleId::new("Fancy".to_owned());
+    let write = |state: &ProseState, after: f32| {
+        write_named_style(
+            &state.doc,
+            &fancy,
+            &NamedStyle {
+                kind: StyleKind::Paragraph,
+                paragraph: ParagraphStyle {
+                    space_after: Some(PrintLength::<Pt>::new(after)),
+                    ..ParagraphStyle::default()
+                },
+                ..NamedStyle::default()
+            },
+        )
+        .expect("the style is written");
+        state.doc.commit();
+    };
+    write(&state, 6.0);
+    let at = (first, Pos::<DocChar>::ZERO);
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor: at,
+        focus: at,
+        style: fancy.clone(),
+    });
+    let below = |state: &mut ProseState| {
+        let second = crate::logic::outcome::tree_id(second);
+        state
+            .paginate(&[])
+            .blocks
+            .iter()
+            .find(|block| block.block_id == second)
+            .map(|block| block.y_in_page)
+            .expect("the second paragraph is laid out")
+    };
+    let before = below(&mut state);
+    write(&state, 30.0);
+    let after = below(&mut state);
+    let moved = (after - before).get();
+    let added = PrintLength::<Pt>::new(24.0).to_doc_px().get();
+    assert!((moved - added).abs() < 0.01, "moved {moved}, added {added}");
+}
