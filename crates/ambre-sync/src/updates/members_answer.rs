@@ -90,6 +90,7 @@ impl SyncState {
             word: membership_log::SpaceWord::of(&log),
             heads: log.heads(),
             members: log.member_pins(),
+            alone: my_user_id.is_some_and(|me| log.binds_only(me)),
         })
     }
 
@@ -286,6 +287,9 @@ pub(crate) struct OpenedMembers {
     pub heads: membership_log::ServedHeads,
     /// The pins of the members the log keeps (`SYNC-237`).
     pub members: Vec<FixedBytes<ambre_core::InviterPin>>,
+    /// Whether the log bound this client's user and no one else, which a
+    /// settings document must (`SETTINGS-067`).
+    pub alone: bool,
 }
 
 /// What the members request says about a document being opened (`SYNC-040`).

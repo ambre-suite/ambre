@@ -48,7 +48,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
-| `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
+| `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
 | `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | open |
 | `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | open |
@@ -201,7 +201,9 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   with another member passes the key check, and its sealed kind can read as empty.
 - **Impact:** with a writer of such a document, the relay reads and sets the user's preferences:
   theme, language, locale, panel state.
-- **Fix:** see the status.
+- **Fix:** see the status. The open of a settings document now requires a log that binds its user
+  and no one else. A relay that cuts the log down to the creation and its seal also drops the other
+  writer, whose deltas then fail their signature check.
 
 ### W712 -- low -- The kind of a document is outside the boundary table
 
