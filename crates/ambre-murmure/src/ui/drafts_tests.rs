@@ -184,17 +184,19 @@ fn a_lost_channel_takes_its_drafts_and_no_other() {
     assert_eq!(shelf.get(DraftOf::Channel(kept)), Some(draft("x")));
 }
 
-/// A sign-out deletes every row on the device, and the shelf holds no
-/// draft after it (`MURMURE-216`).
+/// A sign-out sends the store no write. Every draft stays for the next
+/// sign-in of the user, and the shelf shows none (`MURMURE-216`,
+/// `CHROME-108`).
 #[test]
-fn a_sign_out_deletes_every_draft() {
+fn a_sign_out_keeps_every_draft_in_the_store() {
     let of = DraftOf::Channel(Id::<Channel>::mint());
     let (shelf, log) = recorded();
     shelf.load(Id::<User>::mint(), Vec::new());
     shelf.put(of, Some(draft("x")));
+    let written = log.borrow().len();
     shelf.sign_out();
-    assert_eq!(log.borrow().last(), Some(&DraftWrite::DeleteAll));
-    assert_eq!(shelf.get(of), None);
+    assert_eq!(log.borrow().len(), written, "the store deletes nothing");
+    assert_eq!(shelf.get(of), None, "the page shows no draft");
 }
 
 /// Every key of a user falls in that user's range, and no other user's

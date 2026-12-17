@@ -324,8 +324,8 @@ pub(crate) struct InvitedKeys {
 }
 
 /// Meta's log makes every member an editor, and leaves no owner. The signer
-/// creates it, invites each member as an editor, then lowers its own role to
-/// editor. Each member comes with the signing key their invite names. Every
+/// creates it and seals its own copy (`SYNC-376`). It invites each member as
+/// an editor, then lowers its own role to editor. Each member comes with the signing key their invite names. Every
 /// wrap carries the log's root, so each member replays it. The segment opens
 /// no log of its own: the relay resolves its access to meta's members.
 pub(crate) fn direct_message_request(
@@ -361,15 +361,29 @@ pub(crate) fn direct_message_request(
     let mut root = None;
     let mut entries = Vec::with_capacity(others.len().saturating_add(2));
     let mut copies = HashMap::with_capacity(others.len());
+    let mut own_copy = None;
     for (member, act, role) in ambre_protocol::ownerless_log(author.user_id, &others) {
         let (named, member_exchange_key) = member_keys
             .get(&member)
             .copied()
             .ok_or(SyncError::MemberUnsigned)?;
         // An invite carries the member's copy, which seals the root, and
-        // commits to it (`SYNC-371`). The creation comes first, so the root is
-        // known by then.
+        // commits to it (`SYNC-371`). The seal commits to the creator's own
+        // copy (`SYNC-376`). The creation comes first, so the root is known
+        // by then.
         let wrap = match (act, root) {
+            (ambre_protocol::MembershipAct::Seal, Some(root)) => {
+                let copy = crate::sharing::wrap_for(
+                    &mut wrapper,
+                    &own_recipient,
+                    document,
+                    &key,
+                    Some(root),
+                )?;
+                let digest = ambre_crypto::kem_wrap::wrap_digest(&copy);
+                own_copy = Some(copy);
+                Some(digest)
+            }
             (ambre_protocol::MembershipAct::Invite, Some(root)) => {
                 let recipient = crate::sharing::Recipient {
                     signing: named.signing,
@@ -400,11 +414,7 @@ pub(crate) fn direct_message_request(
         next = next.after(digest);
         entries.push(membership_log::encode(&entry)?);
     }
-    // The creation goes first, so the first digest is the log's root.
-    let root = root.ok_or(SyncError::NoDigest)?;
-    // The creator's own copy, committed by the creation's key (`SYNC-348`).
-    let own_copy =
-        crate::sharing::wrap_for(&mut wrapper, &own_recipient, document, &key, Some(root))?;
+    let own_copy = own_copy.ok_or(SyncError::NoDigest)?;
     let members = members
         .iter()
         .map(|(m, _)| {

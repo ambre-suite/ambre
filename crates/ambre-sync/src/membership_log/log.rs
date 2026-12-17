@@ -190,15 +190,15 @@ pub(crate) enum LinkStanding {
     Closed,
 }
 
-/// A copy of a document key a valid entry carries for its member
-/// (`SYNC-348`). An invite and a self-join commit to the digest of the copy.
-/// The creator's own copy seals the digest of the creation, so the creation
-/// names the key alone: `wrap` is `None` there.
+/// A copy of a document key a valid entry commits to for its member
+/// (`SYNC-348`). An invite and a self-join commit to the digest of the copy
+/// they carry. The creator's own copy seals the digest of the creation, so
+/// the seal after it commits to that copy (`SYNC-376`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CommittedCopy {
     pub(crate) member: Id<User>,
     pub(crate) key: FixedBytes<KeyId>,
-    pub(crate) wrap: Option<FixedBytes<ambre_core::WrapDigest>>,
+    pub(crate) wrap: FixedBytes<ambre_core::WrapDigest>,
 }
 
 /// A document key a writer named in a valid entry, at the place of that

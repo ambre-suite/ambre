@@ -8,7 +8,7 @@
 //! The key is derived from the session's seed for each request and dropped at
 //! its end. It is never stored and never leaves this worker (`RESID-025`,
 //! `RESID-026`). Without a seed both answer [`RestEvent::LocalStoreLocked`].
-use ambre_bus::{DocumentRow, RowLabel, RowPlace, SealedRow};
+use ambre_bus::{DocumentRow, RecordRow, RowLabel, RowPlace, SealedRow};
 
 use super::*;
 
@@ -25,6 +25,19 @@ fn place_bytes(place: &RowPlace) -> ambre_core::Aad {
             [kind, id.as_bytes()].concat()
         }
         RowPlace::Draft(key) => [b"draft:".as_slice(), key.as_str().as_bytes()].concat(),
+        // A record binds its kind and its row key, the tag it sits under
+        // (`RESID-038`). Its prefix starts no document or draft binding.
+        RowPlace::Record(row, tag) => {
+            let kind: &[u8] = match row {
+                RecordRow::Ledger => b"record-v1:ledger:",
+                RecordRow::Inviter => b"record-v1:inviter:",
+                RecordRow::KeptLog => b"record-v1:log:",
+                RecordRow::Pin => b"record-v1:pin:",
+                RecordRow::Settings => b"record-v1:settings:",
+                RecordRow::Session => b"record-v1:session:",
+            };
+            [kind, tag.as_slice()].concat()
+        }
     })
 }
 
@@ -35,18 +48,13 @@ fn label_bytes(label: &RowLabel) -> Vec<u8> {
         RowLabel::User => b"user".to_vec(),
         RowLabel::Document(id) => [b"doc:".as_slice(), id.as_bytes()].concat(),
         RowLabel::Contact(id) => [b"contact:".as_slice(), id.as_bytes()].concat(),
-    }
-}
-
-/// The associated data a document row took before its seal bound the kind.
-/// A row a session sealed before the bump still opens, so an offline edit
-/// it holds survives the upgrade (`RESID-034`).
-fn legacy_place_bytes(place: &RowPlace) -> Option<ambre_core::Aad> {
-    match place {
-        RowPlace::Document(id, _) => Some(ambre_core::Aad::new(
-            [b"doc:".as_slice(), id.as_bytes()].concat(),
-        )),
-        RowPlace::Draft(_) => None,
+        RowLabel::Draft(key) => [b"draft:".as_slice(), key.as_str().as_bytes()].concat(),
+        RowLabel::Session(id, peer) => [
+            b"session:".as_slice(),
+            id.as_bytes(),
+            &peer.get().to_le_bytes(),
+        ]
+        .concat(),
     }
 }
 
@@ -75,7 +83,8 @@ impl SyncState {
     }
 
     /// Opens rows under the store key, each at its own place. A row that does
-    /// not open answers `None` in its slot (`RESID-027`).
+    /// not open answers `None` in its slot (`RESID-027`). A row sealed under
+    /// an earlier binding opens nowhere (`RESID-034`).
     pub(crate) fn handle_open_local_rows(&self, id: Seq<Request>, rows: Vec<SealedRow>) {
         let Some(seed) = self.master_seed.as_ref() else {
             self.reply(id, RestEvent::LocalStoreLocked);
@@ -85,12 +94,7 @@ impl SyncState {
         let rows = rows
             .iter()
             .map(|row| {
-                ambre_crypto::aead::open_row(&row.sealed, &place_bytes(&row.place), &key)
-                    .ok()
-                    .or_else(|| {
-                        let legacy = legacy_place_bytes(&row.place)?;
-                        ambre_crypto::aead::open_row(&row.sealed, &legacy, &key).ok()
-                    })
+                ambre_crypto::aead::open_row(&row.sealed, &place_bytes(&row.place), &key).ok()
             })
             .collect();
         self.reply(id, RestEvent::LocalRowsOpened { rows });
@@ -252,7 +256,7 @@ mod tests {
 
     /// A snapshot row served as a delta of its document does not open, nor
     /// a delta row served as the snapshot (`RESID-033`). A row sealed before
-    /// the seal bound the kind still opens in either place (`RESID-034`).
+    /// the seal bound the kind opens in neither place (`RESID-034`).
     #[test]
     fn a_row_opens_as_the_kind_it_was_sealed_as() {
         let doc = Id::<Document>::mint();
@@ -303,8 +307,58 @@ mod tests {
                 None,
                 Some(b"snapshot".to_vec()),
                 Some(b"delta".to_vec()),
-                Some(b"legacy".to_vec()),
-                Some(b"legacy".to_vec()),
+                None,
+                None,
+            ]
+        );
+    }
+
+    /// `RESID-038`, `RESID-044`: a record opens at the kind and the tag it
+    /// was sealed at alone. A pin served under another contact's tag, as an
+    /// inviter or as a session, does not open.
+    #[test]
+    fn a_record_opens_at_its_kind_and_its_tag_alone() {
+        let (mine, theirs) = (
+            ambre_core::FixedBytes::<ambre_core::RowTag>::from_array([1; 16]),
+            ambre_core::FixedBytes::<ambre_core::RowTag>::from_array([2; 16]),
+        );
+        let (mut state, rx) = worker(Some([9; 32]));
+        let pin = seal(
+            &mut state,
+            &rx,
+            RowPlace::Record(RecordRow::Pin, mine),
+            b"the keys of a contact",
+        );
+        assert!(
+            !pin.as_bytes().windows(4).any(|w| w == b"keys"),
+            "plaintext reached the store"
+        );
+        let at = |row, tag| SealedRow {
+            place: RowPlace::Record(row, tag),
+            sealed: pin.clone(),
+        };
+        let rows = vec![
+            at(RecordRow::Pin, theirs),
+            at(RecordRow::Inviter, mine),
+            at(RecordRow::Ledger, mine),
+            at(RecordRow::Session, mine),
+            at(RecordRow::Pin, mine),
+        ];
+        let RestEvent::LocalRowsOpened { rows } = open(&mut state, &rx, rows) else {
+            panic!("expected opened rows");
+        };
+        let opened: Vec<Option<Vec<u8>>> = rows
+            .into_iter()
+            .map(|r| r.map(Confidential::<Plaintext>::into_plaintext))
+            .collect();
+        assert_eq!(
+            opened,
+            [
+                None,
+                None,
+                None,
+                None,
+                Some(b"the keys of a contact".to_vec())
             ]
         );
     }
@@ -358,12 +412,13 @@ mod tests {
             RowLabel::User,
             RowLabel::Document(id),
             RowLabel::Contact(contact),
+            RowLabel::Draft(ambre_bus::DraftKey::new(id.to_simple())),
         ];
         let first = tags([7; 32], labels.clone());
         assert_eq!(first, tags([7; 32], labels.clone()));
-        assert_eq!(first.len(), 3);
+        assert_eq!(first.len(), 4);
         let distinct: std::collections::BTreeSet<_> = first.iter().map(|t| t.to_hex()).collect();
-        assert_eq!(distinct.len(), 3, "each label tags apart");
+        assert_eq!(distinct.len(), 4, "each label tags apart");
         let other = tags([8; 32], labels);
         assert!(
             first.iter().zip(&other).all(|(a, b)| a != b),

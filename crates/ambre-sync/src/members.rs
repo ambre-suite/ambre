@@ -979,20 +979,20 @@ mod tests {
         let by_stranger = SyncState::seal_document_name(DOC, &key, &stranger.key, &name).unwrap();
         let own = x25519_dalek::StaticSecret::from([1; 32]);
         let own_pub = crate::sharing::own_exchange_key(&own);
-        let doc_key_enc = ambre_crypto::ecdh::wrap_document_key(&own, &own_pub, DOC, &key).unwrap();
+        let doc_key_enc =
+            crate::sharing::wrap_anchored_b64(&own, &own_pub, DOC, &key, None).unwrap();
         let listed = |state: &SyncState, sealed| {
             let kept = state.kept_names();
             crate::documents::ListedName {
                 document_id: DOC,
                 doc_key_enc: &doc_key_enc,
-                wrapper_exchange_pub_key: None,
                 wrapper_signing_pub_key: None,
                 name_enc: sealed,
                 kept: kept.keys.get(&DOC).copied(),
                 chain: kept.chains.get(&DOC),
                 authors: &state.name_authors(),
             }
-            .open(&crate::sharing::OwnKeys::classical(own.clone()))
+            .open(&crate::sharing::OwnKeys::test(&own))
             .map(|name| name.as_str().to_owned())
         };
         let (mut next, _rx) = bare_state();

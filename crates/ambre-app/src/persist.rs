@@ -1,20 +1,24 @@
 //! The link from the Logic thread to the local store.
 //!
 //! The Main thread opens the IndexedDB store, where the event loop is live.
-//! On open, the store restores the BOOT document's snapshot (if any), so an
-//! edit survives a refresh without a network round-trip. The frame loop
-//! drains the writes Logic emits into it, and the TOFU pin reads and writes
-//! the same store.
+//! Each user keeps a database of its own, named by the tag of the user. So
+//! the store opens only once a session names its user (`RESID-037`). A
+//! signed-out page reads no store. On open, the store restores the BOOT
+//! document's snapshot (if any), so an edit survives a refresh without a
+//! network round-trip. The frame loop drains the writes Logic emits into
+//! it, and the TOFU pin reads and writes the same store.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use ambre_bus::DocType;
 use ambre_bus::conduit::Receiver;
+use ambre_bus::{DocType, RecordRow, RowLabel, RowPlace, SealedRow};
 use ambre_core::id::{Document, Id, User};
+use ambre_core::{FixedBytes, RowTag};
 use ambre_logic::PersistWrite;
 use ambre_logic::app::LogicCommand;
 use ambre_logic::persistence::PersistenceStore;
+use ambre_logic::store_rows;
 
 use crate::host::DraftKeeper;
 use crate::kept::{KeptInviters, Load, Proof};
@@ -22,36 +26,34 @@ use crate::local_store::LocalStore;
 use crate::outbox::ShellOutbox;
 use crate::vault::Vault;
 
-/// Whether the store may still open.
+/// Where the store stands.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Opening {
-    /// The store is open, or its open is still running.
-    Possible,
-    /// The store will never open.
+    /// No session named a user yet: the writes wait.
+    Closed,
+    /// The database of this user is open, or its open is still running.
+    Opened(Id<User>),
+    /// The store will never open on this page.
     Never,
 }
 
-/// Whether a session holds the key yet.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Session {
-    /// No session has held the key on this page.
-    Absent,
-    /// A session of this user holds the key.
-    Seen(Id<User>),
+/// What the store's open needs, held until a session names the user.
+struct Pending {
+    keeper: DraftKeeper,
+    vault: Vault,
+    boot_doc: Option<(DocType, Id<Document>)>,
+    copies: leptos::prelude::RwSignal<std::collections::HashSet<Id<Document>>>,
 }
 
 /// The local store once open, and the writes that wait for it.
 pub(crate) struct PersistLink {
     /// The store, `None` until it opens.
     store: Rc<RefCell<Option<LocalStore>>>,
-    /// Set when the store will never open, so the writes waiting for it go.
-    gone: Rc<Cell<Opening>>,
-    /// Set once a session holds the key: the page's document comes back from
-    /// its copy only then.
-    session_seen: Rc<Cell<Session>>,
-    /// The store as soon as it opens, ahead of [`LocalStore`], for the read
-    /// of the kept pins.
-    opened: Rc<RefCell<Option<PersistenceStore>>>,
+    /// Where the store stands. Set to `Never` when it will never open, so
+    /// the writes waiting for it go.
+    state: Rc<Cell<Opening>>,
+    /// What the open needs, taken by the first sign-in.
+    pending: Option<Pending>,
     /// Logic -> Main, carrying document snapshots and deltas.
     writes: Receiver<(Id<Document>, PersistWrite)>,
     /// The writes the store has not taken yet.
@@ -63,7 +65,8 @@ pub(crate) struct PersistLink {
 }
 
 impl PersistLink {
-    /// Start opening the store, and answer the link the frame loop drains.
+    /// The link the frame loop drains. The store opens at the first
+    /// sign-in, never before (`RESID-037`).
     pub(crate) fn open(
         keeper: DraftKeeper,
         to_logic: ShellOutbox,
@@ -73,63 +76,20 @@ impl PersistLink {
         writes: Receiver<(Id<Document>, PersistWrite)>,
         copies: leptos::prelude::RwSignal<std::collections::HashSet<Id<Document>>>,
     ) -> Self {
-        let link = Self {
+        Self {
             store: Rc::new(RefCell::new(None)),
-            gone: Rc::new(Cell::new(Opening::Possible)),
-            session_seen: Rc::new(Cell::new(Session::Absent)),
-            opened: Rc::new(RefCell::new(None)),
+            state: Rc::new(Cell::new(Opening::Closed)),
+            pending: Some(Pending {
+                keeper,
+                vault,
+                boot_doc,
+                copies,
+            }),
             writes,
             waiting: Vec::new(),
             to_logic,
-            kept: kept.clone(),
-        };
-        let kept_read = kept;
-        let store_slot = Rc::clone(&link.store);
-        let gone = Rc::clone(&link.gone);
-        let full_tx = link.to_logic.clone();
-        let logs_tx = link.to_logic.clone();
-        let session_seen = Rc::clone(&link.session_seen);
-        let opened = Rc::clone(&link.opened);
-        wasm_bindgen_futures::spawn_local(async move {
-            let store = match PersistenceStore::open().await {
-                Ok(Ok(store)) => store,
-                Ok(Err(e)) => {
-                    tracing::warn!("Persistence: store unavailable ({e})");
-                    gone.set(Opening::Never);
-                    if let Some(user) = kept_read.user() {
-                        kept_read.read(user, Vec::new());
-                        no_kept_settings(&logs_tx);
-                    }
-                    return;
-                }
-                Err(_) => {
-                    tracing::warn!("Persistence: open channel dropped");
-                    gone.set(Opening::Never);
-                    if let Some(user) = kept_read.user() {
-                        kept_read.read(user, Vec::new());
-                        no_kept_settings(&logs_tx);
-                    }
-                    return;
-                }
-            };
-            *opened.borrow_mut() = Some(store.clone());
-            // The opens wait for the pins earlier sessions of the user
-            // proved, so they are read before anything else (`SYNC-240`).
-            // Before a session names the user, the sign-in reads them
-            // (`SYNC-244`).
-            if let Some(user) = kept_read.user() {
-                read_kept(&store, user, &kept_read, &logs_tx).await;
-            }
-            keeper.store_opened(store.clone());
-            let local = LocalStore::open(store, full_tx, vault, boot_doc, copies).await;
-            // The page's document comes back from its copy once a session
-            // holds the key, whichever of the two came first.
-            if let Session::Seen(user) = session_seen.get() {
-                local.signed_in(user);
-            }
-            *store_slot.borrow_mut() = Some(local);
-        });
-        link
+            kept,
+        }
     }
 
     /// The store slot, `None` until the store opens.
@@ -156,7 +116,7 @@ impl PersistLink {
                     _ => true,
                 }),
         );
-        if self.gone.get() == Opening::Never {
+        if self.state.get() == Opening::Never {
             // A store that never opens holds no copy: each reopen waiting on
             // one is answered empty, and fetches from the relay (`RESID-012`).
             for (document_id, write) in self.waiting.drain(..) {
@@ -192,50 +152,185 @@ impl PersistLink {
         }
     }
 
-    /// A session of `user` holds the key: the page's document comes back
-    /// from its copy, now or once the store opens. The store reads that
-    /// user's kept pins, and no other user's (`SYNC-244`).
-    pub(crate) fn signed_in(&self, user: Id<User>) {
-        self.session_seen.set(Session::Seen(user));
-        if self.kept.signed_in(user) == Load::Needed {
-            if self.gone.get() == Opening::Never {
+    /// A session of `user` holds the key. The first sign-in of the page
+    /// opens that user's database, which no other account reads
+    /// (`RESID-040`). The store reads that user's kept pins, and no other
+    /// user's (`SYNC-244`). The page's document then comes back from its
+    /// copy.
+    pub(crate) fn signed_in(&mut self, user: Id<User>) {
+        match self.state.get() {
+            Opening::Closed => {
+                self.state.set(Opening::Opened(user));
+                // A new user drops what the page held of another.
+                let _ = self.kept.signed_in(user);
+                if let Some(pending) = self.pending.take() {
+                    self.open_for(user, pending);
+                }
+            }
+            Opening::Opened(opened) if opened == user => {
+                if self.kept.signed_in(user) == Load::Asked {
+                    // The same user signs in again on this page: the worker
+                    // forgot the session's logs, and memory holds them
+                    // (`SYNC-290`).
+                    send_kept_logs(&self.kept, &self.to_logic);
+                }
+                if let Some(local) = self.store.borrow().as_ref() {
+                    local.signed_in(user);
+                }
+            }
+            // Another account on this page writes into no database: its
+            // own opens at the next page, and the first one's stays whole.
+            Opening::Opened(_) => {
+                tracing::warn!("Persistence: another account signed in, the store closes");
+                self.state.set(Opening::Never);
+                *self.store.borrow_mut() = None;
+                self.read_nothing(user);
+            }
+            Opening::Never => self.read_nothing(user),
+        }
+    }
+
+    /// No store answers for `user`: a new user reads no kept record, and
+    /// the same user's logs go again from memory (`SYNC-290`).
+    fn read_nothing(&self, user: Id<User>) {
+        match self.kept.signed_in(user) {
+            Load::Needed => {
                 self.kept.read(user, Vec::new());
                 no_kept_settings(&self.to_logic);
-            } else if let Some(store) = self.opened.borrow().clone() {
-                let kept = self.kept.clone();
-                let to_logic = self.to_logic.clone();
-                wasm_bindgen_futures::spawn_local(async move {
-                    read_kept(&store, user, &kept, &to_logic).await;
-                });
             }
-        } else {
-            // The same user signs in again on this page: the worker forgot
-            // the session's logs, and memory holds them (`SYNC-290`).
-            send_kept_logs(&self.kept, &self.to_logic);
+            Load::Asked => send_kept_logs(&self.kept, &self.to_logic),
         }
-        if let Some(local) = self.store.borrow().as_ref() {
+    }
+
+    /// Open the database of `user`: tag the user, open its database, read
+    /// its kept records, then hand the drafts and the copies their store.
+    fn open_for(&self, user: Id<User>, pending: Pending) {
+        let Pending {
+            keeper,
+            vault,
+            boot_doc,
+            copies,
+        } = pending;
+        let slot = Rc::clone(&self.store);
+        let state = Rc::clone(&self.state);
+        let kept = self.kept.clone();
+        let to_logic = self.to_logic.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            let user_tag = vault
+                .tagged(vec![RowLabel::User])
+                .await
+                .and_then(|tags| tags.first().copied());
+            let opened = match user_tag {
+                Some(tag) => PersistenceStore::open(&tag)
+                    .await
+                    .map_err(|_| "open channel dropped".to_owned())
+                    .and_then(|opened| opened)
+                    .map(|store| (tag, store)),
+                None => Err("no session tags the user".to_owned()),
+            };
+            let (user_tag, store) = match opened {
+                Ok(opened) => opened,
+                Err(e) => {
+                    tracing::warn!("Persistence: store unavailable ({e})");
+                    state.set(Opening::Never);
+                    kept.read(user, Vec::new());
+                    no_kept_settings(&to_logic);
+                    return;
+                }
+            };
+            // The opens wait for the pins earlier sessions of the user
+            // proved, so they are read before anything else (`SYNC-240`).
+            read_kept(&store, user_tag, user, &kept, &to_logic, &vault).await;
+            if state.get() != Opening::Opened(user) {
+                return;
+            }
+            keeper.store_opened(store.clone());
+            let local = LocalStore::open(store, to_logic, vault, user_tag, boot_doc, copies).await;
             local.signed_in(user);
-        }
+            if state.get() == Opening::Opened(user) {
+                *slot.borrow_mut() = Some(local);
+            }
+        });
     }
 }
 
-/// Reads the kept logs, then the kept pins, of `user`. Each log goes to the
-/// Sync worker before the pins release any open. Every open of the session
-/// then walks from the head an earlier session kept (`SYNC-240`,
-/// `SYNC-290`).
+/// Reads the kept logs, the kept pins and the settings document of `user`,
+/// each sealed with the document it names (`RESID-036`). Each log goes to
+/// the Sync worker before the pins release any open. Every open of the
+/// session then walks from the head an earlier session kept (`SYNC-240`,
+/// `SYNC-290`). A record that does not open leaves the store.
 async fn read_kept(
     store: &PersistenceStore,
+    user_tag: FixedBytes<RowTag>,
     user: Id<User>,
     kept: &KeptInviters,
     to_logic: &ShellOutbox,
+    vault: &Vault,
 ) {
-    kept.read_logs(user, store.load_kept_logs(user).await.unwrap_or_default());
+    let mut records: Vec<(RecordRow, FixedBytes<RowTag>, _)> = Vec::new();
+    for row in [RecordRow::KeptLog, RecordRow::Inviter] {
+        let rows = store.load_records(row).await.unwrap_or_default();
+        records.extend(rows.into_iter().map(|(tag, sealed)| (row, tag, sealed)));
+    }
+    if let Some(sealed) = store
+        .load_record(RecordRow::Settings, &user_tag)
+        .await
+        .ok()
+        .flatten()
+    {
+        records.push((RecordRow::Settings, user_tag, sealed));
+    }
+    let places: Vec<(RecordRow, FixedBytes<RowTag>)> =
+        records.iter().map(|(row, tag, _)| (*row, *tag)).collect();
+    let rows = records
+        .into_iter()
+        .map(|(row, tag, sealed)| SealedRow {
+            place: RowPlace::Record(row, tag),
+            sealed,
+        })
+        .collect();
+    // No session opens them: they stay for the next, and this one reads none.
+    let opened = vault.opened(rows).await;
+    let mut logs = Vec::new();
+    let mut pins = Vec::new();
+    let mut settings = None;
+    for ((row, tag), plain) in places.into_iter().zip(opened.into_iter().flatten()) {
+        let plain = plain.as_ref();
+        let document_id = match row {
+            RecordRow::KeptLog => plain
+                .and_then(store_rows::read_kept_log_row)
+                .map(|(id, log)| {
+                    logs.push((id, log));
+                    id
+                }),
+            RecordRow::Inviter => plain
+                .and_then(store_rows::read_inviter_row)
+                .map(|(id, pin)| {
+                    pins.push((id, pin));
+                    id
+                }),
+            RecordRow::Settings => {
+                settings = plain.and_then(store_rows::read_settings_row);
+                settings
+            }
+            RecordRow::Ledger | RecordRow::Pin | RecordRow::Session => None,
+        };
+        match document_id {
+            Some(id) if row != RecordRow::Settings => {
+                vault.with_book(|book| book.learn(RowLabel::Document(id), tag));
+            }
+            Some(_) => {}
+            None => store.delete_record(row, &tag),
+        }
+    }
+    kept.read_logs(user, logs);
     send_kept_logs(kept, to_logic);
-    kept.read(user, store.load_inviters(user).await.unwrap_or_default());
+    kept.read(user, pins);
     // The settings document this device opened before waits on no other
     // read, and the relay's answer waits on it (`SETTINGS-031`).
-    let document_id = store.load_settings_document(user).await.ok().flatten();
-    to_logic.send(LogicCommand::KeptSettings { document_id });
+    to_logic.send(LogicCommand::KeptSettings {
+        document_id: settings,
+    });
 }
 
 /// Tells Logic that no store answers which settings document this device

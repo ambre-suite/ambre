@@ -96,10 +96,13 @@ fn shaped_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
-        wrap: None,
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
-        key: None,
+        key: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16])),
         previous: (position > 0)
             .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
         author: who,
@@ -139,7 +142,7 @@ async fn open_log(state: &AppState, meta: Id<Document>, creator: Id<User>) {
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &creator,
         },
-        Some(&entry),
+        std::slice::from_ref(&entry),
     )
     .await
     .expect("open the log");
@@ -198,7 +201,7 @@ async fn grant(state: &AppState, document: Id<Document>, member: Id<User>, role:
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &member,
         },
-        None,
+        &[],
     )
     .await
     .expect("grant");
@@ -378,6 +381,13 @@ async fn create_as(
                 0,
                 who,
                 MembershipAct::Create,
+                Role::Owner,
+            )),
+            seal: Some(signed_entry(
+                document,
+                1,
+                who,
+                MembershipAct::Seal,
                 Role::Owner,
             )),
             space,
@@ -1842,8 +1852,8 @@ async fn the_last_owner_hands_the_role_on_before_leaving(pool: sqlx::PgPool) {
 // --- Direct messages (`SRV-175`, `SRV-176`) ---
 
 /// The request of `creator` for a direct message with `others`, under
-/// fresh ids. Its log creates `meta`, invites each member as an editor,
-/// then sets the creator's own role to editor. Each member's key is
+/// fresh ids. Its log creates `meta`, seals the creator's copy, invites each
+/// member as an editor, then sets the creator's own role to editor. Each member's key is
 /// filled with a byte of its own, so a test tells the wraps apart.
 fn direct_request(creator: Id<User>, others: &[Id<User>]) -> CreateDirectMessageRequest {
     let meta = Id::<Meta>::from_document(Id::<Document>::mint());
@@ -1910,7 +1920,9 @@ fn authored_entry(
             [4; 32],
         ),
         member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
-        wrap: None,
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
         key,
@@ -1976,7 +1988,11 @@ async fn a_direct_message_has_no_space_and_no_owner(pool: sqlx::PgPool) {
         assert_eq!(role_on(&state, meta, who).await, Some(Role::Editor));
     }
     let log = db::membership_log(&state.db, &meta).await.expect("log");
-    assert_eq!(log.len(), 4, "create, two invites, the creator's role");
+    assert_eq!(
+        log.len(),
+        5,
+        "create, seal, two invites, the creator's role"
+    );
     assert_eq!(
         delete(&state, alice, channel_id).await,
         StatusCode::FORBIDDEN
@@ -2358,7 +2374,7 @@ async fn the_same_members_reach_the_same_direct_message(pool: sqlx::PgPool) {
             .await
             .expect("log")
             .len(),
-        3
+        4
     );
     assert_eq!(direct_messages(&state).await, 1);
 
@@ -2721,6 +2737,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
             document_id: Some(meta),
             entry: None,
+            seal: None,
             space: ambre_core::DocumentScope::default(),
         }),
     )

@@ -37,14 +37,18 @@ pub async fn get_settings_document(
     }))
 }
 
-/// The settings document a first unlock offers: its id, the self-wrap of
-/// its key and the first entry of its log, signed by the user.
+/// The settings document a first unlock offers. It holds the id, the
+/// self-wrap of the key and the first two entries of the log, signed by the
+/// user.
 #[derive(serde::Deserialize)]
 pub struct ClaimSettingsRequest {
     #[serde(with = "ambre_core::serde_id::text")]
     pub document_id: Id<Document>,
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub entry: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+    /// The seal after `entry`, by which the user commits to its own copy
+    /// (`SRV-434`, `SYNC-376`).
+    pub seal: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
 }
 
 /// `POST /settings`: creates the settings document of the caller and points
@@ -74,12 +78,13 @@ pub async fn claim_settings_document(
             .ok_or_else(|| {
                 AppError::BadRequest("a settings document needs its first entry".into())
             })?;
+    let seal = super::share::checked_seal(&state, &auth, req.document_id, Some(&req.seal)).await?;
     let claim = db::claim_settings_document(
         &state.db,
         &auth.user_id,
         &req.document_id,
         &req.doc_key_enc,
-        &entry,
+        &[entry, seal],
     )
     .await?;
     tracing::debug!(

@@ -16,7 +16,7 @@ use crate::state::AppState;
 use ambre_core::Flag as _;
 use ambre_core::{Instant, UnixSec};
 
-pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal};
+pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal, checked_seal};
 
 /// Request to add a user to a document. `doc_key_enc` is the DocumentKey
 /// encrypted with the invitee's X25519 exchange key.

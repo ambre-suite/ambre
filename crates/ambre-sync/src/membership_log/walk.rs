@@ -58,19 +58,18 @@ impl Log {
                 break;
             }
             last = Some(entry);
-            // The copy the entry carries, and what it commits to (`SYNC-348`).
-            // The creation names its key alone. An invite or a self-join with
-            // no digest commits to no copy.
-            let commits = match entry.act {
-                MembershipAct::Create => true,
-                MembershipAct::Invite | MembershipAct::SelfJoin => entry.wrap.is_some(),
-                MembershipAct::ChangeRole | MembershipAct::Revoke => false,
-            };
-            if let (true, Some(key)) = (commits, entry.key) {
+            // The copy the entry carries, and the digest it commits to
+            // (`SYNC-348`). The creation commits to no copy: the seal after
+            // it commits to the creator's own (`SYNC-376`).
+            let commits = matches!(
+                entry.act,
+                MembershipAct::Invite | MembershipAct::SelfJoin | MembershipAct::Seal
+            );
+            if let (true, Some(key), Some(wrap)) = (commits, entry.key, entry.wrap) {
                 log.copies.push(CommittedCopy {
                     member: entry.member,
                     key,
-                    wrap: entry.wrap.filter(|_| entry.act != MembershipAct::Create),
+                    wrap,
                 });
             }
             if let Some(key) = log.writer_names(entry) {
@@ -197,7 +196,8 @@ impl Log {
     fn writer_names(&self, entry: &MembershipEntry) -> Option<FixedBytes<KeyId>> {
         let rank = match entry.act {
             MembershipAct::Create => Some(DocumentRank::Owner),
-            MembershipAct::SelfJoin => None,
+            // A seal names the key the creation already named.
+            MembershipAct::SelfJoin | MembershipAct::Seal => None,
             MembershipAct::Revoke if entry.author == entry.member => None,
             MembershipAct::Invite | MembershipAct::ChangeRole | MembershipAct::Revoke => self
                 .held
@@ -215,9 +215,10 @@ impl Log {
     fn signer_of(&self, entry: &MembershipEntry) -> Option<FixedBytes<PublicKey>> {
         match entry.act {
             MembershipAct::Create | MembershipAct::SelfJoin => Some(entry.member_key),
-            MembershipAct::Invite | MembershipAct::ChangeRole | MembershipAct::Revoke => {
-                self.held.get(&entry.author).map(|held| held.key)
-            }
+            MembershipAct::Invite
+            | MembershipAct::ChangeRole
+            | MembershipAct::Revoke
+            | MembershipAct::Seal => self.held.get(&entry.author).map(|held| held.key),
         }
     }
 
@@ -327,6 +328,8 @@ impl Log {
                     held.present = false;
                 }
             }
+            // A seal changes no member: it commits to a copy alone.
+            MembershipAct::Seal => {}
         }
         if let Some(held) = self.held.get(&entry.member)
             && held.present
@@ -382,6 +385,19 @@ fn allowed(
     let granted = entry.role.document_rank();
     let permitted = match entry.act {
         MembershipAct::Create => false,
+        // The creator seals its own copy of the key the creation names,
+        // under the keys the creation bound (`SYNC-376`). The entry's shape
+        // puts it second in the log, so the creator is the only member.
+        MembershipAct::Seal => target.is_some_and(|held| {
+            entry.author == entry.member
+                && held.role == Role::Owner
+                && held.wraps == entry.key
+                && held.names(
+                    &entry.member_key,
+                    &entry.member_exchange_key,
+                    &entry.member_keys,
+                )
+        }),
         // An editor or an owner adds a member at or below their own rank.
         // Only an owner re-invites a present member, as the relay checks
         // (`SRV-266`).
