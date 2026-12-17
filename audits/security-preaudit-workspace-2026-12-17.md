@@ -279,9 +279,10 @@ came of it; the version risk stands in writing here.
   `x-wing` follows a CFRG draft whose combiner can still move. The frozen test of `ZK-065` holds
   the public keys a seed derives, so a change to key generation fails it. Nothing holds the
   encapsulation, the decapsulation or a signature to a known answer: a release that changed the
-  combiner would leave every wrap of version 2 unreadable, and no test would fail. Recommended,
-  not done here: pin both crates to the exact version, and add a known-answer test that opens a
-  stored X-Wing ciphertext and verifies a stored ML-DSA-65 signature.
+  combiner would leave every wrap of version 2 unreadable, and no test would fail. Done since:
+  both crates are pinned to the exact version, and a known-answer test opens a stored X-Wing
+  ciphertext and verifies a stored ML-DSA-65 signature (`ZK-069`). The `ml-kem` that `x-wing`
+  pulls stays a range; the known answers catch a release of it that moves the scheme.
 
 ## Notes with no identifier
 
