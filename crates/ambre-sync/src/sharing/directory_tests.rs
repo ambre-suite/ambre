@@ -4207,7 +4207,12 @@ async fn the_log_of_a_call_is_read_from_its_meta() {
         api_base: crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned()),
         own: crate::sharing::OwnKeys::test(&owner.xk),
         rule: LogRule::document(),
-        roots: crate::key_vouch::Roots::default(),
+        // The session knows its own signing key, which signed the creation
+        // (`SYNC-210`).
+        roots: crate::key_vouch::Roots {
+            signer: Some(owner.author.public()),
+            ..crate::key_vouch::Roots::default()
+        },
     };
     let http = FakeHttp::new(vec![Ok(logged.answer())]);
     let (etx, erx, _sink, _lrx) = channels();
