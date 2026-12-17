@@ -2109,6 +2109,7 @@ ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::Raw | asso
 ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::part(raw) | param | String	newtype-inner	the identifier's own UUID text, read back from a route path
 ambre-server | src/error.rs | crate::error | AppError::BadRequest.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Conflict.detail | field | String	free-text	user text or error message
+ambre-server | src/error.rs | crate::error | AppError::TooManyRequests.detail | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Internal.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Oidc.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::PayloadTooLarge.0 | field | String	free-text	user text or error message
