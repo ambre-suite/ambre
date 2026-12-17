@@ -12,11 +12,21 @@ pub struct ReceiveKeys {
     senders: HashMap<Seq<SenderIndex>, Received>,
 }
 
+/// The most wrapped keys a receiver holds per sender (audit `W732`). That covers an older
+/// epoch in its grace, the current one, and a switch on the way.
+const KEYS_PER_SENDER: usize = 4;
+
 /// What a receiver holds of one sender.
 #[derive(Default)]
 struct Received {
-    /// The keys wrapped to the receiver, by generation.
+    /// The keys wrapped to the receiver, by generation, at most [`KEYS_PER_SENDER`].
     keys: BTreeMap<Seq<KeyGeneration>, SenderKey>,
+    /// The keys ratcheted from a held key, each derived once. So the ratchets from one held
+    /// key number at most [`MAX_RATCHETS`], whatever the chunks name (audit `W724`).
+    chain: BTreeMap<Seq<KeyGeneration>, SenderKey>,
+    /// The ratchets this receiver ran, which a test reads.
+    #[cfg(test)]
+    ratchets: usize,
     /// The openers of the key identifiers that opened a chunk, the newest ones.
     openers: BTreeMap<(Seq<KeyGeneration>, Track), ChunkOpener>,
     /// No chunk below this generation opens: its opener was dropped with its window, or a
@@ -43,6 +53,9 @@ impl ReceiveKeys {
     /// Holds `key` as the key of `sender` at `generation`, at `now` on the monotonic clock of
     /// the receiver.
     ///
+    /// A key no newer than a held key of its own epoch is dropped, and the oldest held key
+    /// drops past [`KEYS_PER_SENDER`] (audit `W732`).
+    ///
     /// A key of an epoch above another held key of `sender` sets a deadline. Once
     /// [`SWITCH_DELAY`] passed after `now`, every older epoch of `sender` closes, whether a
     /// chunk of the fresh epoch opened or not (`CALL-135`). A second fresh key inside the delay
@@ -56,7 +69,24 @@ impl ReceiveKeys {
     ) {
         let received = self.senders.entry(sender).or_default();
         received.retire_due(now);
+        // An older epoch may still arrive after a fresh one (`CALL-135`), so only a step
+        // back inside one epoch is dropped.
+        let epoch = generation.epoch_start();
+        if received
+            .keys
+            .range(epoch..)
+            .take_while(|(held, _)| held.epoch_start() == epoch)
+            .any(|(&held, _)| generation <= held)
+        {
+            return;
+        }
         received.keys.insert(generation, key);
+        while received.keys.len() > KEYS_PER_SENDER {
+            received.keys.pop_first();
+        }
+        if let Some((&oldest, _)) = received.keys.first_key_value() {
+            received.chain.retain(|&derived, _| derived > oldest);
+        }
         received.schedule(now);
     }
 
@@ -95,6 +125,14 @@ impl ReceiveKeys {
     /// Drops every key of `sender`.
     pub fn forget(&mut self, sender: Seq<SenderIndex>) {
         self.senders.remove(&sender);
+    }
+
+    /// The generations held for `sender` and the ratchets run for it, which a test reads.
+    #[cfg(test)]
+    pub(super) fn held(&self, sender: Seq<SenderIndex>) -> (Vec<u64>, usize) {
+        self.senders.get(&sender).map_or((Vec::new(), 0), |r| {
+            (r.keys.keys().map(|g| g.get()).collect(), r.ratchets)
+        })
     }
 
     /// Whether the receiver holds no key of any sender.
@@ -192,7 +230,6 @@ impl ReceiveKeys {
             window: ReplayWindow::default(),
         };
         let clear = opener.open(header, chunk, layout)?;
-        received.keys.insert(kid.generation, key);
         received.openers.insert(slot, opener);
         let epoch = kid.generation.epoch_start();
         if epoch > received.floor {
@@ -222,6 +259,7 @@ impl Received {
     fn retire_below(&mut self, epoch: Seq<KeyGeneration>) {
         self.floor = self.floor.max(epoch);
         self.keys.retain(|&generation, _| generation >= epoch);
+        self.chain.retain(|&generation, _| generation >= epoch);
         self.openers
             .retain(|&(generation, _), _| generation >= epoch);
         if self.deadline.is_some_and(|d| d.epoch <= epoch) {
@@ -261,14 +299,28 @@ impl Received {
 
     /// The key at `generation`: held, or ratcheted up from the closest held key below it
     /// in the same epoch, at most [`MAX_RATCHETS`] times.
-    fn key_at(&self, generation: Seq<KeyGeneration>) -> Option<SenderKey> {
-        let (&base, key) = self.keys.range(..=generation).next_back()?;
-        let steps = usize::try_from(generation.ratchets_since(base)?.get()).ok()?;
-        let reach = usize::try_from(MAX_RATCHETS.get()).ok()?;
-        // The walk holds the bound itself: a forged generation far ahead in the epoch costs
-        // at most `MAX_RATCHETS` ratchets, whatever a comparison says.
-        std::iter::successors(Some(key.clone()), |key| Some(key.ratcheted()))
-            .take(reach.saturating_add(1))
-            .nth(steps)
+    ///
+    /// A generation past the reach is refused before any ratchet. The walk starts from the
+    /// closest key derived before, and keeps each key it derives, so no ratchet runs twice
+    /// (audit `W724`).
+    fn key_at(&mut self, generation: Seq<KeyGeneration>) -> Option<SenderKey> {
+        let (&held, held_key) = self.keys.range(..=generation).next_back()?;
+        if generation.ratchets_since(held)? > MAX_RATCHETS {
+            return None;
+        }
+        let (mut at, mut key) = match self.chain.range(held..=generation).next_back() {
+            Some((&derived, derived_key)) if derived > held => (derived, derived_key.clone()),
+            _ => (held, held_key.clone()),
+        };
+        while at < generation {
+            key = key.ratcheted();
+            at = at.next();
+            #[cfg(test)]
+            {
+                self.ratchets += 1;
+            }
+            self.chain.insert(at, key.clone());
+        }
+        Some(key)
     }
 }
