@@ -10,6 +10,11 @@ One file is a cut of its upstream file, never an edit of it: the Wycheproof vect
 vectors of the upstream group, unchanged, under the cap of a fixture. The rustdoc of
 `WYCHEPROOF` in `crates/ambre-crypto/src/call/chunk_tests.rs` states which.
 
+Three more are cuts of their upstream JSON, the values unchanged: the first X-Wing vector of its
+draft, an ML-DSA-65 key generation test of the NIST ACVP server (`tcId` 26), and three ML-DSA-65
+signature verification tests of the same server (`tcId` 32, 40 and 44, external interface,
+pure). The tests that read them are in `crates/ambre-crypto/src/keys/post_quantum_tests.rs`.
+
 | Path in Ambre | Upstream repository | Upstream commit | Upstream path | Licence | Copyright |
 |---|---|---|---|---|---|
 | `crates/ambre-xlsx/tests/fixtures/calamine/absolute_shared_formula.xlsx` | https://github.com/tafia/calamine | `57011cf6b1430785d0c47e5ad6eb76081d7c0e22` | `tests/absolute_shared_formula.xlsx` | MIT | Copyright (c) 2016 Johann Tuffe |
@@ -48,3 +53,6 @@ vectors of the upstream group, unchanged, under the cap of a fixture. The rustdo
 | `crates/ambre-docx/tests/fixtures/open-xml-sdk/Comment004.docx` | https://github.com/dotnet/Open-XML-SDK | `431ab05cf160248cc3885a4a766026d4f8243792` | `test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O15Conformance/WD/CommentExTest/Comments-Sample-15-12-01/Comment004.docx` | MIT | Copyright (c) .NET Foundation and Contributors |
 | `crates/ambre-docx/tests/fixtures/open-xml-sdk/strict-numbering.docx` | https://github.com/dotnet/Open-XML-SDK | `431ab05cf160248cc3885a4a766026d4f8243792` | `test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/Word/numFmt-Numbering Format-val-decimalEnclosedFullstop.docx` | MIT | Copyright (c) .NET Foundation and Contributors |
 | `crates/ambre-crypto/tests/fixtures/wycheproof/chacha20_poly1305_test.json` | https://github.com/C2SP/wycheproof | `65ca494727a52944c204441c860b039e6786b99b` | `testvectors_v1/chacha20_poly1305_test.json` | Apache-2.0 | Copyright 2016 Google Inc. |
+| `crates/ambre-crypto/tests/fixtures/post_quantum/xwing_test_vectors.json` | https://github.com/dconnolly/draft-connolly-cfrg-xwing-kem | `984c2f7a93b8f8d8f8073ebb53f9f4ce50b5babd` | `spec/test-vectors.json` | BSD-2-Clause | Copyright (c) IETF Trust and the persons identified as the document authors |
+| `crates/ambre-crypto/tests/fixtures/post_quantum/ml_dsa_65_keygen.json` | https://github.com/usnistgov/ACVP-Server | `c719d09ba78c58c8a2083f0967c23fafb2e088bc` | `gen-val/json-files/ML-DSA-keyGen-FIPS204/internalProjection.json` | NIST-Software | National Institute of Standards and Technology, a work of the US government |
+| `crates/ambre-crypto/tests/fixtures/post_quantum/ml_dsa_65_sigver.json` | https://github.com/usnistgov/ACVP-Server | `c719d09ba78c58c8a2083f0967c23fafb2e088bc` | `gen-val/json-files/ML-DSA-sigVer-FIPS204/internalProjection.json` | NIST-Software | National Institute of Standards and Technology, a work of the US government |
