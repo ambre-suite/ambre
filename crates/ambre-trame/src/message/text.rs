@@ -124,6 +124,21 @@ impl TextForm for StoredForm {
         ambre_core::StaticKey::new("StoredFormula");
 }
 
+impl CellText<StoredForm> {
+    /// The text a plain stored text shows, past one quote prefix. The prefix
+    /// keeps a text a text, even one that opens with `=` (`TRAME-IO-110`). A
+    /// formula shows its evaluation, never this.
+    pub fn literal(&self) -> &str {
+        literal_of(self.as_str())
+    }
+}
+
+/// [`CellText::literal`] of a raw text the CRDT handed back.
+pub fn literal_of(raw: &str) -> &str {
+    raw.strip_prefix(ambre_xlsx::book::QUOTE_PREFIX)
+        .unwrap_or(raw)
+}
+
 /// A cell's text as the formula bar shows it: each reference at its
 /// position, each qualifier through the sheet's current name.
 pub enum DisplayForm {}

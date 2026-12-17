@@ -3286,6 +3286,9 @@ ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::into_str
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_empty() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_formula() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::new(text) | param | String	newtype-inner	CellText newtype, its text
+ambre-trame | src/message/text.rs | crate::message::text | CellText<StoredForm>::literal() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of(raw) | param | &str	foreign-api	the raw text a Loro map hands back for a cell
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::key() | ret | &'static str	newtype-inner	the mark key LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
@@ -5504,7 +5507,9 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | currency_
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at() | ret | Option<&'static str>	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
+ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table

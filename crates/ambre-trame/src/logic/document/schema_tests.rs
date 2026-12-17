@@ -792,3 +792,38 @@ fn bytes_the_engine_will_not_read_are_told_apart_from_a_version_refusal() {
         SchemaError::PayloadRejected
     );
 }
+
+/// `TRAME-IO-110`: a text of a version-11 workbook that opens with an
+/// apostrophe shows it under version 12 too. The step writes the quote prefix
+/// before it.
+#[test]
+fn a_version_11_text_keeps_its_apostrophe() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let _ = doc
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 11_i64);
+    let _ = doc
+        .get_map(Root::Sheets.as_str())
+        .insert(default_sheet().as_str(), "Sheet1");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "'quoted")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 12 migrates a version-11 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "'quoted");
+}

@@ -250,7 +250,9 @@ impl TrameState {
                     TrameConstruct::Excel(XlsxConstruct::ForeignFormula),
                     Outcome::Approximated,
                 );
-                return BookContent::Literal(format!("={excel}"));
+                // Behind the quote prefix, the text is never read again as a
+                // formula, here or after an import (`TRAME-IO-110`).
+                return BookContent::Literal(format!("{}={excel}", ambre_xlsx::book::QUOTE_PREFIX));
             }
             // Restored as it came, byte for byte (`TRAME-IO-011`).
             return BookContent::Formula {
