@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6308 rows: 5877 shipped, of which 18 loose. 431 unbuilt.**
+**6309 rows: 5878 shipped, of which 18 loose. 431 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2418 | 622 | 1051 | 1028 | 740 | 5859 |
+| `verified` | 2419 | 622 | 1051 | 1028 | 740 | 5860 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 145 | 61 | 34 | 22 | 169 | 431 |
@@ -53,7 +53,7 @@
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-frame.md` | 25 | 24 | 22 | 2 | 1 |
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
-| `ambre-spec-interop.md` | 26 | 25 | 23 | 2 | 1 |
+| `ambre-spec-interop.md` | 27 | 26 | 24 | 2 | 1 |
 | `ambre-spec-key-rotation.md` | 41 | 41 | 41 |  |  |
 | `ambre-spec-key-verification.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
@@ -221,7 +221,7 @@
 | `ambre-spec-fixtures.md` | FIXTURE-001..037 |
 | `ambre-spec-frame.md` | CANVAS-001,003..005,008..016,057..060,070,072,075..076,093..096 |
 | `ambre-spec-high-density.md` | CANVAS-031..035,043..046,071,098..099 |
-| `ambre-spec-interop.md` | INTEROP-001..026 |
+| `ambre-spec-interop.md` | INTEROP-001..027 |
 | `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,265,280,286,352..353,356 |
 | `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141,631..632 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
