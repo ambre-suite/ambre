@@ -728,6 +728,10 @@ pub(crate) struct CreateDocumentRequest {
     /// writes it (`SYNC-132`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The seal, the second entry, which commits to the digest of
+    /// `doc_key_enc` (`SYNC-376`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seal: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     /// Whether the document is a Murmure space, which its members list. The
     /// JSON flag `space` is written for a space alone.
     #[serde(

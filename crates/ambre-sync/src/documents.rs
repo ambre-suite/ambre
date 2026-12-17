@@ -199,7 +199,14 @@ impl SyncState {
                         .map(|created| (name_enc, created))
                         .map_err(|e| e.at("CreateDocument"))
                 });
-                let (name_enc, (doc_key_enc, entry)) = match sealed {
+                let (
+                    name_enc,
+                    sharing::Creation {
+                        doc_key_enc,
+                        entry,
+                        seal,
+                    },
+                ) = match sealed {
                     Ok(pair) => pair,
                     Err(failed) => {
                         let _ = tx.send(SyncEvent::http_error(id, failed));
@@ -215,6 +222,7 @@ impl SyncState {
                     doc_key_enc,
                     document_id: Some(document_id),
                     entry: Some(entry),
+                    seal: Some(seal),
                     space: ambre_core::DocumentScope::Personal,
                 };
                 match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth)

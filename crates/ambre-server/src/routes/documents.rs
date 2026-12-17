@@ -178,6 +178,11 @@ pub struct CreateDocumentRequest {
     /// (`SYNC-132`).
     #[serde(default)]
     pub entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The seal, the second entry, by which the creator commits to its own
+    /// copy (`SYNC-376`). A creation that carries an entry carries its seal
+    /// (`SRV-434`).
+    #[serde(default)]
+    pub seal: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     /// The document is a Murmure space, which its members list
     /// (`SRV-216`).
     #[serde(default, with = "ambre_core::serde_enums::space_flag")]
@@ -272,6 +277,13 @@ pub async fn create_document(
             key: None,
         };
         let entry = super::share::checked_entry(&state, &s, doc_id, text, expected).await?;
+        let entries = match entry {
+            Some(entry) => vec![
+                entry,
+                super::share::checked_seal(&state, &s, doc_id, req.seal.as_ref()).await?,
+            ],
+            None => Vec::new(),
+        };
         db::add_document_member(
             &state.db,
             &doc_id,
@@ -281,7 +293,7 @@ pub async fn create_document(
                 doc_key_enc: &doc_key_enc,
                 invited_by: &s.user_id,
             },
-            entry.as_ref(),
+            &entries,
         )
         .await?;
         // An owner's retry registers the space it may have missed.

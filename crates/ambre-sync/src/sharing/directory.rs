@@ -528,39 +528,67 @@ pub(super) fn entry_at_channel_capped(
     })
 }
 
-/// The creator's copy of a new document's key, and the first entry of its
-/// log in request form (`SYNC-132`). The creator signs the entry, and the
-/// copy seals its digest as the anchor (`SYNC-104`).
+/// What a creation posts: the creator's copy of a new document's key, and
+/// the first two entries of its log in request form.
+pub(crate) struct Creation {
+    /// The creator's own copy, which seals the digest of `entry` as the
+    /// anchor (`SYNC-104`).
+    pub(crate) doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
+    /// The creation, the first entry (`SYNC-132`).
+    pub(crate) entry: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+    /// The seal, the second entry: it commits to the digest of the copy
+    /// (`SYNC-376`).
+    pub(crate) seal: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+}
+
+/// The creation of `document_id` under `doc_key` by `author`. The creator
+/// signs the first entry, and its own copy seals that entry's digest as the
+/// anchor (`SYNC-104`). The copy cannot then appear in the entry it seals, so
+/// a second entry, the seal, commits to its digest (`SYNC-376`).
 pub(crate) fn creation(
     document_id: Id<Document>,
     doc_key: &DocumentKey,
     own: &OwnKeys,
     author: &Author,
-) -> Result<
-    (
-        ambre_core::Encoded<ambre_core::WrappedDocKey>,
-        ambre_core::Encoded<ambre_core::EncodedLogEntry>,
-    ),
-    SyncError,
-> {
+) -> Result<Creation, SyncError> {
     let recipient = own.recipient().ok_or(SyncError::NoPostQuantumKeys)?;
-    let draft = Draft {
+    let draft = |act, wrap| Draft {
         document: document_id,
         member: author.user_id,
-        member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
+        member_key: author.public(),
         member_exchange_key: own_exchange_key(own.exchange()),
         member_keys: author.member_keys,
-        wrap: None,
-        act: MembershipAct::Create,
+        wrap,
+        act,
         role: Role::Owner,
         key: Some(doc_key.id()),
     };
-    let entry = membership_log::sign(draft, LogHead::EMPTY, author.user_id, &author.signing_key)?;
+    let entry = membership_log::sign(
+        draft(MembershipAct::Create, None),
+        LogHead::EMPTY,
+        author.user_id,
+        &author.signing_key,
+    )?;
     let anchor = membership_log::digest(&entry).ok_or(SyncError::NoDigest)?;
     // The creator's own copy, at version 2 (`SYNC-345`).
     let mut wrapper = ambre_crypto::kem_wrap::KemWrapper::new(author.public());
     let doc_key_enc = wrap_for(&mut wrapper, &recipient, document_id, doc_key, Some(anchor))?;
-    Ok((doc_key_enc, membership_log::encode(&entry)?))
+    let wrap = ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc);
+    let after = LogHead {
+        position: ambre_protocol::place_after(1),
+        previous: Some(anchor),
+    };
+    let seal = membership_log::sign(
+        draft(MembershipAct::Seal, Some(wrap)),
+        after,
+        author.user_id,
+        &author.signing_key,
+    )?;
+    Ok(Creation {
+        doc_key_enc,
+        entry: membership_log::encode(&entry)?,
+        seal: membership_log::encode(&seal)?,
+    })
 }
 
 /// Builds the `POST /documents/{id}/share` body: wraps `doc_key` of

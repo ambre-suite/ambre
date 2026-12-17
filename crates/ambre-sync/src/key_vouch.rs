@@ -353,9 +353,9 @@ impl KeyVouch {
     }
 
     /// Whether a valid entry, or a link a writer signed that opens under
-    /// `key`, commits to this client's copy of `key` (`SYNC-348`). The
-    /// creation names the creator's copy by its key alone: that copy seals
-    /// the digest of the creation.
+    /// `key`, commits to the digest of this client's copy of `key`
+    /// (`SYNC-348`). The creator's own copy counts under the seal after the
+    /// creation (`SYNC-376`).
     fn committed(&self, log_document: Id<Document>, key: &DocumentKey, links: &[KeyLink]) -> bool {
         let (Some(member), Some(copy)) = (self.member, self.copy) else {
             return false;
@@ -364,7 +364,7 @@ impl KeyVouch {
         let commit = ambre_protocol::WrapCommit { member, wrap: copy };
         self.copies
             .iter()
-            .any(|c| c.member == member && c.key == id && c.wrap.is_none_or(|w| w == copy))
+            .any(|c| c.member == member && c.key == id && c.wrap == copy)
             || links.iter().any(|link| {
                 link.key == id
                     && link.wraps.contains(&commit)
@@ -893,7 +893,8 @@ mod tests {
         }
     }
 
-    /// A document Alice created under `k0` and shared with Bob as an editor.
+    /// A document Alice created under `k0`, sealed her own copy of, and shared
+    /// with Bob as an editor.
     struct Shared {
         document_id: Id<Document>,
         alice: Member,
@@ -925,6 +926,8 @@ mod tests {
             };
             let create = shared.entry(&shared.alice, MembershipAct::Create, Role::Owner);
             shared.entries.push(create);
+            let seal = shared.entry(&shared.alice, MembershipAct::Seal, Role::Owner);
+            shared.entries.push(seal);
             let invite = shared.entry(&shared.bob, MembershipAct::Invite, Role::Editor);
             shared.entries.push(invite);
             shared
@@ -983,14 +986,23 @@ mod tests {
                 member_keys: crate::sharing::test_member_keys(&member.exchange()),
                 // An invite or a self-join commits to the copy its author
                 // wraps of its key (`SYNC-371`). In a document of
-                // [`Shared::own_copies`], the member wraps that copy itself.
-                wrap: matches!(act, MembershipAct::Invite | MembershipAct::SelfJoin)
-                    .then(|| key.and_then(key_of))
-                    .flatten()
-                    .map(|key| {
-                        let wrapper = if self.own_copies { member } else { author };
-                        committed(member, &key, &wrapper.xk)
-                    }),
+                // [`Shared::own_copies`], the member wraps that copy itself,
+                // as the creator does for the copy its seal commits to
+                // (`SYNC-376`).
+                wrap: matches!(
+                    act,
+                    MembershipAct::Invite | MembershipAct::SelfJoin | MembershipAct::Seal
+                )
+                .then(|| key.and_then(key_of))
+                .flatten()
+                .map(|key| {
+                    let wrapper = if self.own_copies || act == MembershipAct::Seal {
+                        member
+                    } else {
+                        author
+                    };
+                    committed(member, &key, &wrapper.xk)
+                }),
                 act,
                 role,
                 key,
@@ -2207,8 +2219,11 @@ mod tests {
     /// Holds `SYNC-210`. An open with no link fails closed. Bob, invited by
     /// Alice, is refused without her link, on her log and on a log the relay
     /// rooted alike. A copy he wrapped himself still opens. Alice signed the
-    /// creation, so she opens unpinned a copy Bob wrapped for her. She is
+    /// creation, so she opens unpinned the copy her seal commits to. She is
     /// refused when the open knows no signing key of hers.
+    ///
+    /// Holds `SYNC-376` too: a copy Bob wrapped for her is no copy her seal
+    /// commits to.
     #[test]
     fn an_open_with_no_link_is_refused_unless_this_client_vouches_for_the_log() {
         let doc = Shared::own_copies();
@@ -2252,13 +2267,26 @@ mod tests {
         assert_eq!(unpinned(&doc.bob, &own, Some(&doc.bob)), Ok(()));
 
         let for_alice = vec![
-            row(&doc.alice, &doc.k0, &doc.bob.xk),
+            row(&doc.alice, &doc.k0, &doc.alice.xk),
             row(&doc.bob, &doc.k0, &doc.bob.xk),
         ];
         assert_eq!(unpinned(&doc.alice, &for_alice, Some(&doc.alice)), Ok(()));
+        // With no key of hers, the open names no holder for the seal either.
         assert_eq!(
             unpinned(&doc.alice, &for_alice, None),
+            Err(KeyRefusal::Uncommitted)
+        );
+        let wrapped_by_bob = vec![
+            row(&doc.alice, &doc.k0, &doc.bob.xk),
+            row(&doc.bob, &doc.k0, &doc.bob.xk),
+        ];
+        assert_eq!(
+            unpinned(&doc.alice, &wrapped_by_bob, None),
             Err(KeyRefusal::Unpinned)
+        );
+        assert_eq!(
+            unpinned(&doc.alice, &wrapped_by_bob, Some(&doc.alice)),
+            Err(KeyRefusal::Uncommitted)
         );
     }
 

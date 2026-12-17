@@ -124,16 +124,19 @@ pub(super) use access_document;
 /// same last-owner invariant as `update_document_member_role`. It refuses to demote the
 /// document's only remaining owner. The check and the write run in one transaction with the
 /// target row locked (`FOR UPDATE`) so concurrent demotions cannot both pass the count.
-/// A creation's first `entry` lands in the same transaction (`SRV-104`).
+/// A creation's first two `entries`, the creation and its seal, land in the
+/// same transaction (`SRV-104`, `SRV-434`).
 pub async fn add_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
     member: &NewMember<'_>,
-    entry: Option<&LogEntry>,
+    entries: &[LogEntry],
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
-    if let Some(entry) = entry {
+    if !entries.is_empty() {
         lock_document(&mut tx, *document_id).await?;
+    }
+    for entry in entries {
         append_entry(&mut tx, *document_id, entry).await?;
     }
     upsert_member(&mut tx, document_id, member).await?;

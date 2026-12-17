@@ -49,6 +49,10 @@ pub enum MembershipAct {
     /// A member adds themselves, valid only under a rule of the owning
     /// application (`SYNC-106`).
     SelfJoin,
+    /// The creator commits to the digest of its own copy of the key the
+    /// creation names. The copy seals the digest of the creation, so the
+    /// creation cannot commit to it; this second entry does (`SYNC-376`).
+    Seal,
 }
 
 /// The digest of one entry, which the next entry names. `ambre-crypto` seals
@@ -56,8 +60,9 @@ pub enum MembershipAct {
 pub use ambre_core::envelope::EntryDigest;
 
 /// The acts of a log that leaves every member an editor and no owner, in
-/// order. `creator` creates the document as its owner, invites each of
-/// `members` as an editor, then lowers its own role to editor.
+/// order. `creator` creates the document as its owner and seals its own
+/// copy. It invites each of `members` as an editor, then lowers its own role
+/// to editor.
 ///
 /// The writer signs these acts and the relay expects them, so both read the
 /// one sequence. Each act is `(member, act, role after it)`, and `creator`
@@ -66,17 +71,21 @@ pub fn ownerless_log(
     creator: Id<User>,
     members: &[Id<User>],
 ) -> impl Iterator<Item = (Id<User>, MembershipAct, Role)> + '_ {
-    std::iter::once((creator, MembershipAct::Create, Role::Owner))
-        .chain(
-            members
-                .iter()
-                .map(|&member| (member, MembershipAct::Invite, Role::Editor)),
-        )
-        .chain(std::iter::once((
-            creator,
-            MembershipAct::ChangeRole,
-            Role::Editor,
-        )))
+    [
+        (creator, MembershipAct::Create, Role::Owner),
+        (creator, MembershipAct::Seal, Role::Owner),
+    ]
+    .into_iter()
+    .chain(
+        members
+            .iter()
+            .map(|&member| (member, MembershipAct::Invite, Role::Editor)),
+    )
+    .chain(std::iter::once((
+        creator,
+        MembershipAct::ChangeRole,
+        Role::Editor,
+    )))
 }
 
 /// The places of the entries of a document's membership log. A call key
@@ -428,6 +437,7 @@ impl MembershipEntry {
     #[must_use]
     pub fn well_formed(&self) -> bool {
         (self.position == Seq::ZERO) == self.previous.is_none()
+            && (self.act != MembershipAct::Seal || self.seals())
             && (self.act == MembershipAct::Revoke
                 || (self.cap.is_none()
                     && self.document_caps.is_empty()
@@ -436,6 +446,17 @@ impl MembershipEntry {
                 .document_caps
                 .iter()
                 .all(|c| c.document != self.document)
+    }
+
+    /// Whether this entry has the shape of a seal (`SYNC-376`). A seal is the
+    /// second entry of a log, by its member for themselves as owner. It names
+    /// a key and the digest of a copy.
+    fn seals(&self) -> bool {
+        self.position == Seq::new(1)
+            && self.author == self.member
+            && self.role == Role::Owner
+            && self.key.is_some()
+            && self.wrap.is_some()
     }
 
     /// The bytes a request carries and the relay stores.
@@ -732,6 +753,38 @@ mod tests {
         assert!(!invite.well_formed(), "a floor on an invite");
     }
 
+    /// Holds `SYNC-376` at the shape. A seal is the second entry, by its
+    /// member as owner, and names a key and the digest of a copy. Any other
+    /// seal is malformed.
+    #[test]
+    fn a_seal_is_the_second_entry_by_its_owner_for_a_named_copy() {
+        let seal = || {
+            let mut seal = entry();
+            seal.act = MembershipAct::Seal;
+            seal.author = seal.member;
+            seal.role = Role::Owner;
+            seal
+        };
+        assert!(seal().well_formed());
+        type Break = fn(&mut MembershipEntry);
+        let broken: [(&str, Break); 5] = [
+            ("at another place", |e| {
+                e.position = Seq::<LogPlaces>::new(2)
+            }),
+            ("by another author", |e| {
+                e.author = Id::<User>::from_bytes([7; 16]);
+            }),
+            ("as an editor", |e| e.role = Role::Editor),
+            ("with no key", |e| e.key = None),
+            ("with no copy", |e| e.wrap = None),
+        ];
+        for (name, break_it) in broken {
+            let mut entry = seal();
+            break_it(&mut entry);
+            assert!(!entry.well_formed(), "a seal {name}");
+        }
+    }
+
     /// Holds `SYNC-328` at the shape. A cap stands on a revoke alone. On any
     /// other act, the entry is malformed. Without a cap, each act is well
     /// formed.
@@ -755,18 +808,24 @@ mod tests {
         }
     }
 
-    /// An ownerless log opens with its creation, and leaves the creator and
-    /// every member an editor, with no owner.
+    /// An ownerless log opens with its creation and the seal of the
+    /// creator's copy (`SYNC-376`). It leaves the creator and every member an
+    /// editor, with no owner.
     #[test]
     fn an_ownerless_log_leaves_every_member_an_editor() {
         let creator = Id::<User>::mint();
         let members = [Id::<User>::mint(), Id::<User>::mint()];
         let acts: Vec<_> = ownerless_log(creator, &members).collect();
         assert_eq!(
-            acts.first(),
-            Some(&(creator, MembershipAct::Create, Role::Owner))
+            acts.get(..2),
+            Some(
+                &[
+                    (creator, MembershipAct::Create, Role::Owner),
+                    (creator, MembershipAct::Seal, Role::Owner),
+                ][..]
+            )
         );
-        assert_eq!(acts.len(), members.len() + 2);
+        assert_eq!(acts.len(), members.len() + 3);
         let mut roles = std::collections::HashMap::new();
         for (member, _, role) in acts {
             roles.insert(member, role);

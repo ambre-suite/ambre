@@ -790,7 +790,7 @@ mod tests {
                 doc_key_enc: &ambre_core::Encoded::new([6u8; 32].to_vec()),
                 invited_by: &owner,
             },
-            None,
+            &[],
         )
         .await
         .expect("add member");

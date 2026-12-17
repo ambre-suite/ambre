@@ -258,8 +258,11 @@ impl SyncState {
         crate::spawn(async move {
             // The copy carries the anchor of the log its creator starts
             // (`SYNC-104`, `SYNC-132`).
-            let (doc_key_enc, entry) = match sharing::creation(document_id, &doc_key, &own, &author)
-            {
+            let sharing::Creation {
+                doc_key_enc,
+                entry,
+                seal,
+            } = match sharing::creation(document_id, &doc_key, &own, &author) {
                 Ok(created) => created,
                 Err(error) => {
                     let _ = tx.send(SyncEvent::DocumentCreateFailed {
@@ -281,6 +284,7 @@ impl SyncState {
                 doc_key_enc,
                 document_id: Some(document_id),
                 entry: Some(entry),
+                seal: Some(seal),
                 space,
             };
             match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth).await {

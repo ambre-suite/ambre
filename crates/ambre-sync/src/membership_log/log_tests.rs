@@ -500,6 +500,74 @@ fn only_an_owner_creating_for_themselves_roots_the_log() {
     }
 }
 
+/// Holds `SYNC-376` at the walk. A creation commits to no copy. The seal
+/// after it commits to the creator's own copy of the key the creation names.
+/// A seal of another key, or under keys the creation did not bind, ends the
+/// chain and commits to nothing.
+#[test]
+fn a_seal_commits_to_the_creators_own_copy_and_nothing_else() {
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let wrap = FixedBytes::from_array([0x5e; 32]);
+    let seal = |draft: Draft| Draft {
+        wrap: Some(wrap),
+        ..draft
+    };
+    let mut log = Vec::new();
+    append_draft(
+        &mut log,
+        &alice,
+        draft(&alice, MembershipAct::Create, Role::Owner),
+    );
+    assert!(
+        walk(&log).copies().is_empty(),
+        "a creation commits to no copy"
+    );
+    append_draft(
+        &mut log,
+        &alice,
+        seal(draft(&alice, MembershipAct::Seal, Role::Owner)),
+    );
+    let view = walk(&log);
+    assert_eq!(
+        view.copies(),
+        [crate::membership_log::CommittedCopy {
+            member: alice.id,
+            key: FixedBytes::from_array([0; 16]),
+            wrap,
+        }]
+    );
+    assert_eq!(
+        view.standing(alice.id),
+        (MemberStanding::Verified, Some(Role::Owner))
+    );
+
+    let broken = [
+        // Of another key than the creation names.
+        Draft {
+            key: Some(FixedBytes::from_array([1; 16])),
+            ..seal(draft(&alice, MembershipAct::Seal, Role::Owner))
+        },
+        // Under keys the creation did not bind.
+        Draft {
+            member_keys: crate::sharing::test_member_keys(&bob.exchange()),
+            ..seal(draft(&alice, MembershipAct::Seal, Role::Owner))
+        },
+    ];
+    for broken in broken {
+        let mut log = Vec::new();
+        append_draft(
+            &mut log,
+            &alice,
+            draft(&alice, MembershipAct::Create, Role::Owner),
+        );
+        append_draft(&mut log, &alice, broken);
+        append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+        let view = walk(&log);
+        assert!(view.copies().is_empty());
+        assert_eq!(view.standing(bob.id).0, MemberStanding::Unverified);
+    }
+}
+
 /// Holds `SYNC-103` past the first entry: an entry signed for another
 /// document ends the chain, even at the right place and link.
 #[test]

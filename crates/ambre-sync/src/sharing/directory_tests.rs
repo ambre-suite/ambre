@@ -1164,7 +1164,11 @@ fn log_inviting(
     Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     serde_json::Value,
 ) {
-    let (enc, first) = creation(
+    let Creation {
+        doc_key_enc: enc,
+        entry: first,
+        seal,
+    } = creation(
         document_id,
         &DocumentKey::generate(),
         &OwnKeys::test(owner_xk),
@@ -1174,7 +1178,10 @@ fn log_inviting(
     let own_pub = own_exchange_key(owner_xk);
     let mut row = member_row(&owner.user_id.to_string(), "Me", &own_pub);
     row["doc_key_enc"] = serde_json::json!(enc);
-    (inviting_after(document_id, owner, &[first], invited), row)
+    (
+        inviting_after(document_id, owner, &[first, seal], invited),
+        row,
+    )
 }
 
 /// The entries of `texts`, then one invite by `owner` of each of
@@ -1469,10 +1476,10 @@ async fn a_revoke_refused_for_a_newcomer_is_built_again_under_a_new_key() {
     // wrapped opens nothing that the second try's key seals.
     assert_eq!(first.previous, second.previous, "one key replaced");
     assert_ne!(first.key, second.key, "a new key per try");
-    // Each try signs the head it read (`SYNC-204`): the creation and two
-    // invites, then the newcomer's invite too.
-    assert_eq!(first.head.position, ambre_core::Seq::new(3));
-    assert_eq!(second.head.position, ambre_core::Seq::new(4));
+    // Each try signs the head it read (`SYNC-204`): the creation, its seal
+    // and two invites, then the newcomer's invite too.
+    assert_eq!(first.head.position, ambre_core::Seq::new(4));
+    assert_eq!(second.head.position, ambre_core::Seq::new(5));
     assert_eq!(second, link);
 }
 
@@ -3062,7 +3069,11 @@ impl Logged {
     /// The log `owner` creates for `document_id`.
     fn of(document_id: Id<Document>, owner: &Peer) -> Self {
         let doc_key = DocumentKey::generate();
-        let (enc, entry) = creation(
+        let Creation {
+            doc_key_enc: enc,
+            entry,
+            seal,
+        } = creation(
             document_id,
             &doc_key,
             &OwnKeys::test(&owner.xk),
@@ -3080,7 +3091,7 @@ impl Logged {
             owner_exchange: owner.exchange_hex(),
             owner_signing: signing_hex(&owner.author.signing_key),
             rows: Vec::new(),
-            log: vec![entry],
+            log: vec![entry, seal],
         };
         logged.row(owner, enc, Role::Owner);
         logged
@@ -3189,7 +3200,8 @@ fn posted_entry(body: &serde_json::Value) -> ambre_protocol::MembershipEntry {
 }
 
 /// Holds `SYNC-132` and `SYNC-104` at the creation: the creator signs the
-/// first entry, and its own copy of the key seals that entry's digest.
+/// first entry, and its own copy of the key seals that entry's digest. Holds
+/// `SYNC-376` too: the second entry commits to the digest of that copy.
 #[test]
 fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
     let owner = Peer::new(1);
@@ -3206,8 +3218,18 @@ fn a_new_document_signs_its_first_entry_and_seals_its_digest() {
         (MemberStanding::Verified, Some(Role::Owner))
     );
     assert_eq!(log.wraps(owner.author.user_id), Some(logged.doc_key.id()));
-    // The creator's own copy is a wrap of version 2 (`SYNC-375`).
-    assert!(is_version_2(&resp.members[0].doc_key_enc));
+    // The creator's own copy is a wrap of version 2 (`SYNC-375`), and the
+    // seal after the creation commits to its digest (`SYNC-376`).
+    let copy = &resp.members[0].doc_key_enc;
+    assert!(is_version_2(copy));
+    assert_eq!(
+        log.copies(),
+        [crate::membership_log::CommittedCopy {
+            member: owner.author.user_id,
+            key: logged.doc_key.id(),
+            wrap: ambre_crypto::kem_wrap::wrap_digest(copy),
+        }]
+    );
 }
 
 /// Whether `copy` opens with the byte of the wrap of version 2.
@@ -3357,7 +3379,7 @@ async fn an_invite_overtaken_in_the_log_is_signed_again_after_it() {
         .collect();
     assert_eq!(
         positions,
-        vec![Seq::<LogPlaces>::new(1), Seq::<LogPlaces>::new(2)]
+        vec![Seq::<LogPlaces>::new(2), Seq::<LogPlaces>::new(3)]
     );
 }
 

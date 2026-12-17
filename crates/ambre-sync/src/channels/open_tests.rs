@@ -945,6 +945,7 @@ fn a_new_space_is_created_as_a_space() {
             doc_key_enc: ambre_core::Encoded::new(Vec::new()),
             document_id: Some(document_id),
             entry: Some(ambre_core::Encoded::new(Vec::new())),
+            seal: Some(ambre_core::Encoded::new(Vec::new())),
             space: if state.new_spaces.contains(&document_id) {
                 ambre_core::DocumentScope::Space
             } else {
@@ -1314,7 +1315,9 @@ fn a_direct_message_makes_every_member_an_editor_under_one_key() {
     )
     .expect("request");
 
-    assert_eq!(body.entries.len(), members.len() + 2);
+    // The creation, its seal, one invite per member and the creator's role
+    // (`SYNC-376`).
+    assert_eq!(body.entries.len(), members.len() + 3);
     let (own_key, root) =
         unwrap_from((&alice, author_key), &author_key, meta, &body.doc_key_enc).expect("own wrap");
     assert_eq!(body.key_id, own_key.id());
