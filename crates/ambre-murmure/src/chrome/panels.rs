@@ -90,17 +90,39 @@ pub fn MentionPanel(relay: MurmureRelay) -> impl IntoView {
             let entries = list
                 .entries
                 .iter_enumerated()
-                .map(|(index, name)| {
-                    let name = name.clone();
+                .map(|(index, entry)| {
+                    let written = entry.written.clone();
                     let chosen = (index == list.chosen).to_string();
                     let pick = move |ev: leptos::ev::MouseEvent| {
                         ev.prevent_default();
                         relay.pick_mention(index);
                     };
-                    view! {
-                        <li role="option" class="murmure-mention" aria-selected=chosen on:mousedown=pick>
-                            {name}
-                        </li>
+                    // The keyword of the whole channel takes an icon and a
+                    // hint of its own, set apart from the members. No member
+                    // named `channel` passes for it (`MURMURE-900`).
+                    if entry.kind == crate::ui::mention_list::EntryKind::Keyword {
+                        view! {
+                            <li
+                                role="option"
+                                class="murmure-mention murmure-mention-keyword"
+                                aria-selected=chosen
+                                on:mousedown=pick
+                            >
+                                <span class="murmure-i-megaphone" aria-hidden="true"></span>
+                                <span>{written}</span>
+                                <span class="murmure-mention-hint">
+                                    {ambre_commands::tr!("Notify everyone in the channel", "Notifier tout le canal")}
+                                </span>
+                            </li>
+                        }
+                        .into_any()
+                    } else {
+                        view! {
+                            <li role="option" class="murmure-mention" aria-selected=chosen on:mousedown=pick>
+                                {written}
+                            </li>
+                        }
+                        .into_any()
                     }
                 })
                 .collect_view();

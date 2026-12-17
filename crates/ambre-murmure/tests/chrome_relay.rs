@@ -1653,10 +1653,11 @@ fn the_channel_being_read_notifies_nothing_until_the_page_is_hidden() {
 
 /// The `@` list shows its entries as options, the chosen one selected. A
 /// press on an entry picks it for its own region alone, and only that
-/// region closes the list (`MURMURE-555`).
+/// region closes the list (`MURMURE-555`). The keyword entry takes its own
+/// icon, and a member entry none.
 #[wasm_bindgen_test]
 async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
-    use ambre_murmure::ui::mention_list::{MentionEntry, MentionList};
+    use ambre_murmure::ui::mention_list::{EntryKind, MentionEntry, MentionList, ShownEntry};
     use wasm_bindgen::JsCast;
 
     let (_owner, relay, _) = shown_direct();
@@ -1667,8 +1668,16 @@ async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
     assert!(root.query_selector("[role=listbox]").unwrap().is_none());
 
     let entries = ["@channel", "@Bob", "@Carol"]
-        .map(str::to_owned)
         .into_iter()
+        .enumerate()
+        .map(|(i, written)| ShownEntry {
+            written: written.to_owned(),
+            kind: if i == 0 {
+                EntryKind::Keyword
+            } else {
+                EntryKind::Member
+            },
+        })
         .collect();
     let list = MentionList {
         entries,
@@ -1690,6 +1699,23 @@ async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
     assert_eq!(selected, expected.to_vec());
     let bob = options.item(1).unwrap();
     assert_eq!(bob.text_content().as_deref(), Some("@Bob"));
+    // `MURMURE-900`: the keyword takes its own icon, and a member none.
+    let keyword: web_sys::Element = options.item(0).unwrap().dyn_into().unwrap();
+    assert!(keyword.class_list().contains("murmure-mention-keyword"));
+    assert!(
+        keyword
+            .query_selector(".murmure-i-megaphone")
+            .unwrap()
+            .is_some()
+    );
+    let bob_entry: web_sys::Element = bob.clone().dyn_into().unwrap();
+    assert!(!bob_entry.class_list().contains("murmure-mention-keyword"));
+    assert!(
+        bob_entry
+            .query_selector(".murmure-i-megaphone")
+            .unwrap()
+            .is_none()
+    );
 
     let press = web_sys::MouseEvent::new("mousedown").unwrap();
     bob.dispatch_event(&press).unwrap();

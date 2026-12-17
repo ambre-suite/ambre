@@ -330,6 +330,52 @@ fn a_mention_paints_as_a_chip_in_the_mention_ink() {
     );
 }
 
+/// `MURMURE-900`: a typed `@Ada Lovelace`, plain or under any style a body
+/// takes, paints neither the mention ink nor the ground of a chip. A true
+/// mention of the channel paints one chip, as a mention of a member does. So
+/// no text passes for a mention (audit `W477`).
+#[test]
+fn a_typed_name_paints_no_mention_chip() {
+    use crate::message::{StyleMark, TextStyle};
+    let author = Id::<User>::mint();
+    let text = "@Ada Lovelace are you joining us?";
+    let whole = Span::<Char>::from_usize_range(0..13);
+    let chip_of = |sent: MessageView| {
+        let list = list_of(vec![sent]);
+        let (surface, _) = paint_shown(plain(&list, None), 600.0);
+        let ink: usize = runs(&surface, inks().mention).iter().map(|r| r.1).sum();
+        let ground = filled(
+            &surface,
+            mix(inks().mention, LIGHT.content_bg, MENTION_GROUND),
+        );
+        (ink, ground)
+    };
+    for style in [
+        None,
+        Some(TextStyle::Bold),
+        Some(TextStyle::Italic),
+        Some(TextStyle::Code),
+        Some(TextStyle::Link("https://ambre.dev".into())),
+    ] {
+        let mut typed = message(author, Instant::<Authored>::new(0), text);
+        typed.styles = style
+            .clone()
+            .map(|style| StyleMark {
+                style,
+                range: whole,
+            })
+            .into_iter()
+            .collect();
+        assert_eq!(chip_of(typed), (0, 0), "{style:?}");
+    }
+    let mut all = message(author, Instant::<Authored>::new(0), "@channel join us");
+    all.mentions = vec![Mention {
+        target: MentionTarget::Channel,
+        range: Span::<Char>::from_usize_range(0..8),
+    }];
+    assert_eq!(chip_of(all), ("@channel".chars().count(), 1));
+}
+
 /// `MURMURE-889`: the marker of an edit paints in the muted ink. A body
 /// that ends with the same words paints them in the ink of a body.
 #[test]
