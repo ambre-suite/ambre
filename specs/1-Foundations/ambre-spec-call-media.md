@@ -858,9 +858,9 @@ identifier. So a browser that cannot route shows no control.
 
 | Part | Holds |
 |---|---|
-| claims | the room pseudonym, the participant pseudonym, the sender index of the seat, the expiry |
-| expiry | 60 s after the relay issues it, in Unix seconds |
-| audience | the SFU: the signature covers the domain `ambre-call-admission-v2` first |
+| claims | the room pseudonym, the participant pseudonym, the member pseudonym, the sender index of the seat, the expiry |
+| expiry | 60 s after the relay issues it, and never past the access token of the seat (`SRV-449`), in Unix seconds |
+| audience | the SFU: the signature covers the domain `ambre-call-admission-v3` first |
 | key | `CALL_ADMISSION_SEED` on the relay, its public key in `SFU_ADMISSION_KEY` on the SFU |
 
 The admission key serves one purpose. It is never the access-token key, so either one rotates

@@ -302,5 +302,6 @@ of 300 s relaying to the SFU alone.
 - The nonce generation of `crate::aead::seal`, the ProVerif model, the page's transform wiring,
   the cost of `W722` and `W724`, and whether a camera request that resolves after the call ended
   stops its track.
-- Drift between spec and code: the spec names the admission domain `-v2` and no member pseudonym,
-  the code uses `-v3` and carries one.
+- Drift between spec and code: the spec named the admission domain `-v2` and no member pseudonym,
+  the code uses `-v3` and carries one. The table of `ambre-spec-call-media.md` now reads as the
+  code does.
