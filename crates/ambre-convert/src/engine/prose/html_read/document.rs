@@ -40,6 +40,7 @@ pub struct DocumentRead {
 /// An outermost table reads as a table laid out on its grid
 /// (`PROSE-UI-225`). A table inside a cell, and one wider than
 /// [`COLUMNS_MAX`](super::state::COLUMNS_MAX), read as one block or more per cell.
+/// So does one whose grid holds more than the paste cell bound (`PROSE-163`).
 pub fn read(tree: &HtmlTree) -> Vec<ClipItem> {
     let mut reader = Reader::default();
     reader.walk(tree);

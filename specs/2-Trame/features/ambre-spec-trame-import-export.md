@@ -111,6 +111,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-047` | `FRAME` | An Excel export MUST NOT change the document it reads, exactly as the CSV export MUST NOT (`TRAME-IO-026`). | this spec section 3 | `ambre_trame::logic::xlsx_tests::an_export_leaves_the_document_as_it_was` -- no operation and no delta | none | verified |
 | `TRAME-IO-089` | `POST` | An Excel or OpenDocument export MUST write the frozen pane of each sheet that freezes one. | this spec section 3 | `ambre_trame::logic::xlsx_tests::a_frozen_pane_imports_frozen_and_leaves_frozen`; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` | none | verified |
 | `TRAME-IO-106` | `POST` | An XLSX export MUST write a kept formula that reaches past the workbook as the text the cell shows. | this spec section 3; `TRAME-IO-011` | `ambre_trame::logic::xlsx_export::tests::a_formula_that_reaches_past_the_workbook_is_named` -- a fetch, a server, a library call, a dynamic data exchange and a link to another workbook reach out, and a string, a table column and a plain call do not; `ambre_trame::logic::xlsx::tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- through an import and an export | none | verified |
+| `TRAME-IO-109` | `POST` | The report of an XLSX export MUST name each kept formula that `TRAME-IO-106` wrote as text, as a formula approximated. | this spec section 3; `TRAME-IO-106`, `TRAME-IO-012` | `ambre_trame::logic::xlsx_tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- the call left as text counts once as approximated, and the formula kept whole once as carried | none | verified |
 
 ### 1.8 Read a workbook with the xlsx codec
 
@@ -132,7 +133,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 | `TRAME-IO-095` | `POST` | The readers MUST find a style twin, a column run and a shared master without a scan per cell. | this spec section 3 | `ambre_xlsx::read::tests::many_styles_dedupe_to_their_first_twin`; `::a_shared_master_past_the_formula_cap_is_never_stored`; `ambre_xlsx::hostile::many_column_runs_read_their_styles_by_search`; `::many_distinct_cell_styles_dedupe_by_lookup` | none | verified |
 | `TRAME-IO-096` | `FAIL` | Given a date or a matrix span past the width of the reader, the readers MUST read no date and no range. | this spec section 3 | `ambre_xlsx::read::tests::an_iso_date_reads_as_its_1900_serial`; `ambre_xlsx::hostile::a_matrix_span_at_the_top_of_the_width_reads_as_no_range` | none | verified |
 | `TRAME-IO-097` | `FAIL` | Given a workbook that lists more sheets than the sheet bound, the readers and the import MUST refuse it whole. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::hostile::a_content_part_past_the_sheet_bound_is_refused`; `ambre_trame::logic::xlsx_tests::a_workbook_past_the_sheet_bound_is_refused_whole` | none | verified |
-| `TRAME-IO-098` | `FAIL` | Given cells whose text, each copy counted, passes the text bound, the readers MUST refuse the file. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::read::tests::a_shared_string_copied_past_the_text_room_is_refused`; `ambre_xlsx::hostile::a_repeated_row_of_long_text_past_the_text_bound_is_refused` | none | verified |
+| `TRAME-IO-098` | `FAIL` | Given cells whose text, each copy counted, passes the text bound, the readers MUST refuse the file. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::read::tests::a_shared_string_copied_past_the_text_room_is_refused`; `ambre_xlsx::hostile::a_repeated_row_of_long_text_past_the_text_bound_is_refused`; `ambre_xlsx::hostile::space_marks_past_the_text_bound_are_refused_as_they_are_written` -- the spaces of an ODS cell count as they are written, though the cell keeps its number alone | none | verified |
 
 ### 1.9 Write a workbook with the xlsx codec
 
@@ -147,7 +148,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 79 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 80 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the
