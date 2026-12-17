@@ -46,7 +46,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | open |
-| `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | open |
+| `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | open |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | open |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | open |
@@ -183,7 +183,10 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Facts:** one cell with a span of 64, then many empty rows. Each row makes 64 cells in the
   module, which are encoded, decoded on the Logic thread, and only then refused.
 - **Impact:** a copy from any page makes a paste exhaust the memory of the module and of Logic.
-- **Fix:** see the status.
+- **Fix:** the reader counts the slots of the grid as it lays them out, and refuses a grid past
+  the paste cell bound before it fills it. Such a table reads as its blocks, as one wider than 64
+  columns does (`PROSE-163`). The bound now lives in `ambre-prose-form`, shared by the reader and
+  the paste.
 
 ### W710 -- low -- The kept session record leaves freed copies of its secrets
 
