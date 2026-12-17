@@ -42,7 +42,7 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W702` | high | applications | The sheet of named styles has no bound, and each run copies its style chain | fixed, `PROSE-162` |
 | `W703` | medium | applications | A deletion inside an authored text is not read, so a member cuts another's comment under their name | fixed, `AUTHOR-039` |
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
-| `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | fixed, `SRV-448` |
+| `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | open |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | open |
 | `W707` | medium | parsers | An SVG import expands with no bound | open |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
