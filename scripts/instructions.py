@@ -349,6 +349,16 @@ CEILINGS = [
         row="Prose local text insert, the whole redo of a key on 100 pages (< 2 ms)",
         ceiling=2 * PER_MS,
     ),
+    # The pick of a stored paragraph style on one paragraph of about a
+    # hundred pages, from its command to the layout after it (`PROSE-FEAT-367`).
+    Ceiling(
+        crate="ambre-prose",
+        bench="instructions",
+        operation="style_pick",
+        symbol="ambre_budget_prose_style_pick",
+        row="Prose paragraph style picked, the layout after one pick on 100 pages (< 5 ms)",
+        ceiling=5 * PER_MS,
+    ),
     Ceiling(
         crate="ambre-prose",
         bench="instructions",

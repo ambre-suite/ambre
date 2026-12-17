@@ -27,6 +27,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-366` | `INV` | A block whose style the store does not hold MUST resolve as its block type. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_style_the_store_does_not_hold_resolves_as_the_block_type` | none | verified |
 | `PROSE-FEAT-361` | `INV` | A stored style that names a built-in MUST take its place: a property it carries MUST win over the built-in settings of that name. | this spec section 3; `ambre-spec-prose-schema.md`, `PROSE-093` | `ambre_prose::logic::document::sheet::tests::a_style_takes_the_place_of_the_built_in_it_names` -- the heading-1 name resolves to the style that names it, a built-in name is refused as a key and a stored one reads absent | none | verified |
 | `PROSE-FEAT-360` | `CONC` | Two peers setting two fields of one named style MUST both keep their field. | this spec section 3; `PROSE-FEAT-176` | `ambre_prose::logic::document::sheet::tests::two_peers_setting_two_fields_of_one_style_keep_both` -- a paragraph field and a mark each side, after both merges | none | verified |
+| `PROSE-FEAT-367` | `INV` | A change of a stored style MUST lay out again each paragraph that names it, whichever peer wrote the change. | this spec section 3; `ambre-spec-budgets.md section 1` | `ambre_prose::logic::selection::tests::a_change_of_a_stored_style_lays_its_paragraphs_out_again` -- space added after the style moves the next paragraph down by as much; ci-gate -- `just instructions`, the `style_pick` ceiling holds the layout after a pick | none | verified |
 | `PROSE-FEAT-177` | `INV` | The cascade MUST terminate: a property no level carries MUST resolve to a decided absence, and a reader of the resolved style MUST NOT look further up. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_property_no_level_carries_resolves_to_a_decided_absence`; type-level -- every field of `ambre_prose::logic::document::style::ResolvedStyle` is a decided value, and none of them is a "look further up" | none | verified |
 | `PROSE-FEAT-173` | `INV` | Superscript and subscript MUST both be storable on one range: writing either one MUST NOT clear the other. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_raising_and_lowering_one_word_resolve_one_style` | none | verified |
 | `PROSE-FEAT-174` | `INV` | Where both are stored on one range, the resolved style MUST be the raised one, by a priority fixed in the reader and not by which mark was written last. | this spec section 3 | `ambre_prose::logic::document::style::tests::raised_beats_lowered_by_a_fixed_priority` | none | verified |
@@ -81,7 +82,7 @@ status values are normative in `ambre-spec-template.md`.
   pagination path rather than beside it.
 * **Boundary.** none of its own: a mark is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 37 `verified`, 1 `unimplemented`. `PROSE-FEAT-311` holds the three levels of the
+* **Verification.** 38 `verified`, 1 `unimplemented`. `PROSE-FEAT-311` holds the three levels of the
   cascade it was written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels.
   `PROSE-FEAT-310` is the hanging indent. The layout carries the first-line indent as a box ahead of
   the text, and a box has no negative width.

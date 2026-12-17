@@ -22,7 +22,7 @@
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
 | `prose-headings` | Six levels of section title. | implemented | 8 |  |
 | `prose-images` | A picture in the document. | implemented | 70 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 119 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 120 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 17 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 29 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
@@ -35,7 +35,7 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-clipboard` | Copy, cut and paste. | partial | 31 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 38 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 39 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 50 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | partial | 63 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 18 implemented, 10 partial, 1 design-only. 1009 contract rows, 0 loose.**
+**29 features: 18 implemented, 10 partial, 1 design-only. 1011 contract rows, 0 loose.**

@@ -42,6 +42,11 @@ pub(crate) struct Touched {
     /// map write, a mark set or cleared and a footnote call inserted all set
     /// it. It starts set, since nothing is known of what came before.
     structural: Arc<AtomicBool>,
+    /// Set by a change that may leave the flow without its block, or with a
+    /// grown paragraph too many (`PROSE-094`). That is a tree move, or a
+    /// write of a key that puts a root in or out of the flow or marks it
+    /// grown. Erased text is read from the moves instead. It starts set.
+    reshaped: Arc<AtomicBool>,
     /// Held so the subscription lives as long as the document state.
     _subscription: Subscription,
 }
@@ -55,6 +60,8 @@ impl Touched {
         let moves = Arc::clone(&moved);
         let structural = Arc::new(AtomicBool::new(true));
         let flag = Arc::clone(&structural);
+        let reshaped = Arc::new(AtomicBool::new(true));
+        let shape = Arc::clone(&reshaped);
         let subscription = document.subscribe_root(Arc::new(move |event: DiffEvent<'_>| {
             let mut blocks = sink.lock().unwrap_or_else(PoisonError::into_inner);
             let mut text = moves.lock().unwrap_or_else(PoisonError::into_inner);
@@ -64,12 +71,16 @@ impl Touched {
                 if !plain_text(change) {
                     flag.store(true, Ordering::Relaxed);
                 }
+                if reshapes(change) {
+                    shape.store(true, Ordering::Relaxed);
+                }
             }
         }));
         Self {
             seen,
             moved,
             structural,
+            reshaped,
             _subscription: subscription,
         }
     }
@@ -115,40 +126,41 @@ impl Touched {
         self.structural.swap(false, Ordering::Relaxed)
     }
 
-    /// Whether every change since the last layout only typed body text:
-    /// nothing structural, and no character erased. Such a change cannot
-    /// leave a block empty, so the tree needs no repair. It reads the state
-    /// and leaves it for the next layout.
-    pub(crate) fn only_typed(&self) -> bool {
-        if self.structural.load(Ordering::Relaxed) {
-            return false;
-        }
+    /// Whether a change since the last call moved the tree. A write of a key
+    /// that puts a root in or out of the flow, or marks it grown, counts.
+    pub(crate) fn take_reshaped(&self) -> bool {
+        self.reshaped.swap(false, Ordering::Relaxed)
+    }
+
+    /// The blocks whose body lost characters since the moves were last
+    /// taken, whatever else changed.
+    pub(crate) fn shrunk(&self) -> Vec<TreeID> {
         let moved = self.moved.lock().unwrap_or_else(PoisonError::into_inner);
-        moved.removed.is_empty()
-            && moved
-                .edits
-                .iter()
-                .all(|&(_, _, delta)| delta > Delta::<DocChar>::ZERO)
+        moved
+            .edits
+            .iter()
+            .filter(|&&(_, _, delta)| delta < Delta::<DocChar>::ZERO)
+            .map(|&(block, _, _)| block)
+            .collect()
     }
 }
 
-impl Touched {
-    /// The blocks whose body lost characters since the last layout, when every
-    /// change since then typed or erased body text and nothing else. `None`
-    /// when anything structural changed, or a block was deleted.
-    pub(crate) fn erased(&self) -> Option<Vec<TreeID>> {
-        if self.structural.load(Ordering::Relaxed) {
-            return None;
-        }
-        let moved = self.moved.lock().unwrap_or_else(PoisonError::into_inner);
-        moved.removed.is_empty().then(|| {
-            moved
-                .edits
-                .iter()
-                .filter(|&&(_, _, delta)| delta < Delta::<DocChar>::ZERO)
-                .map(|&(block, _, _)| block)
-                .collect()
-        })
+/// Whether one container change may change which roots the flow holds, or
+/// which of them a peer grew. A tree move does, and so does a write of the
+/// band, note, hidden, grown or type key of a node.
+fn reshapes(change: &ContainerDiff<'_>) -> bool {
+    match &change.diff {
+        Diff::Tree(_) => true,
+        Diff::Map(map) => [
+            document::NodeKey::Band,
+            document::NodeKey::Note,
+            document::NodeKey::Hidden,
+            document::NodeKey::Regrown,
+            document::NodeKey::Type,
+        ]
+        .iter()
+        .any(|key| map.updated.contains_key(key.as_str())),
+        _ => false,
     }
 }
 
