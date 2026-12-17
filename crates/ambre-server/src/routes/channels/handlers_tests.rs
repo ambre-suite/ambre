@@ -2711,7 +2711,12 @@ async fn fill_channels(state: &AppState, user: Id<User>, count: u32, consent: db
     let space = document(state, user).await;
     let uid = crate::db::id_to_uuid(user);
     let count = i32::try_from(count).expect("a count of rows");
-    let salt = uid.to_string();
+    // A test fills one account twice, once per consent, so the salt names
+    // both: each call mints identifiers of its own.
+    let salt = match consent {
+        db::Consent::Accepted => format!("{uid}a"),
+        db::Consent::Pending => format!("{uid}p"),
+    };
     for statement in [
         "INSERT INTO documents (id, owner_id, doc_type) \
          SELECT md5('d' || $2 || i)::uuid, $1, 'murmure' FROM generate_series(1, $3) i",
