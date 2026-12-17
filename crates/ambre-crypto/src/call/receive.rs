@@ -53,8 +53,8 @@ impl ReceiveKeys {
     /// Holds `key` as the key of `sender` at `generation`, at `now` on the monotonic clock of
     /// the receiver.
     ///
-    /// A key no newer than a held key of its own epoch is dropped, and the oldest held key
-    /// drops past four held keys of one sender (audit `W732`).
+    /// A key no newer than a held key of its own epoch is dropped. Past four held keys of one
+    /// sender, the oldest drops (audit `W732`).
     ///
     /// A key of an epoch above another held key of `sender` sets a deadline. Once
     /// [`SWITCH_DELAY`] passed after `now`, every older epoch of `sender` closes, whether a
