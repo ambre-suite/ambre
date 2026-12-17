@@ -9,7 +9,6 @@ pub(crate) struct SettleParams {
     pub document_id: Id<Document>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// The key the rotation replaces, sealed under the new one (`SYNC-116`).
     pub previous: DocumentKey,
     /// Signs the link the rotation leaves.
@@ -217,7 +216,9 @@ pub(crate) async fn settle_task<H: ShareHttp>(
             Err(e) => return unsettled(e.to_string()),
         };
         let (keys, unwrapped) = rotate_entries_for(
-            &mut KeyWrapper::new(&p.exchange_key),
+            &mut ambre_crypto::kem_wrap::KemWrapper::new(FixedBytes::from_array(
+                p.signing_key.verifying_key().to_bytes(),
+            )),
             log.footing().document(),
             &new_doc_key,
             &log,
@@ -276,7 +277,6 @@ pub(crate) struct RotateChannelParams {
     pub channel_id: Id<Channel>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// Signs the link the rotation leaves.
     pub signing_key: SigningKey,
     /// The channel key the catalogue holds, which the rotation replaces.
@@ -286,7 +286,7 @@ pub(crate) struct RotateChannelParams {
     /// The current space key, which seals the new catalogue entry.
     pub space_key: DocumentKey,
     /// The wrapper every channel of the space rotation shares (`SYNC-264`).
-    pub wrapper: Rc<RefCell<KeyWrapper>>,
+    pub wrapper: Rc<RefCell<ambre_crypto::kem_wrap::KemWrapper>>,
     /// The word of the space, as the latest walk of its log said it. The
     /// walk of meta admits each self-join under it (audit `N30`).
     pub word: membership_log::SpaceWord,
@@ -359,7 +359,7 @@ async fn rotate_channel<H: ShareHttp>(
         // Every channel of one leave wraps through one wrapper, so each
         // member costs one exchange for the whole leave (`SYNC-264`). The
         // borrow ends before the next await, so a refusal never happens.
-        let entries = |wrapper: &mut KeyWrapper| {
+        let entries = |wrapper: &mut ambre_crypto::kem_wrap::KemWrapper| {
             rotate_entries_for(
                 wrapper,
                 log.footing().document(),
@@ -370,7 +370,9 @@ async fn rotate_channel<H: ShareHttp>(
         };
         let (keys, unwrapped) = match p.wrapper.try_borrow_mut() {
             Ok(mut held) => entries(&mut held),
-            Err(_) => entries(&mut KeyWrapper::new(&p.exchange_key)),
+            Err(_) => entries(&mut ambre_crypto::kem_wrap::KemWrapper::new(
+                FixedBytes::from_array(p.signing_key.verifying_key().to_bytes()),
+            )),
         };
         if !unwrapped.is_empty() {
             crate::log::warning!(

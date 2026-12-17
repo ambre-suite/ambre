@@ -105,13 +105,15 @@ pub(crate) fn append(
 }
 
 /// A walked log whose owner, seed 99, invites each of `members` as an
-/// editor, each under the exchange key given beside it. A rotation reads
-/// those keys as the ones the log signs (`SYNC-198`).
+/// editor. Each comes under the exchange key given beside it. The signing
+/// key and the post-quantum keys are the ones a test derives from it. A
+/// rotation reads those keys as the ones the log signs (`SYNC-198`,
+/// `SYNC-369`).
 pub(crate) fn signing(members: &[(Id<User>, FixedBytes<ExchangePublicKey>)]) -> Log {
     let owner = Person::new(99);
     let mut log = Vec::new();
     append(&mut log, &owner, &owner, MembershipAct::Create, Role::Owner);
-    for (seed, (member, exchange)) in (100u8..).zip(members) {
+    for (member, exchange) in members {
         let next = LogHead {
             position: place_after(log.len()),
             previous: log.last().and_then(digest),
@@ -120,7 +122,7 @@ pub(crate) fn signing(members: &[(Id<User>, FixedBytes<ExchangePublicKey>)]) -> 
         let draft = Draft {
             document: DOC,
             member: *member,
-            member_key: Person::new(seed).public(),
+            member_key: crate::sharing::test_signing(exchange),
             member_exchange_key: *exchange,
             member_keys: crate::sharing::test_member_keys(exchange),
             wrap: None,
@@ -156,14 +158,14 @@ fn the_signed_bytes_and_the_signature_of_an_entry_stay_pinned() {
         "616d6272652d6d656d626572736869702d656e7472792d763507070707070707\
          07070707070707070700010101010101010101010101010101018a88e3dd7409\
          f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5ca4e09292b651\
-         c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a209905f66500bc4\
-         1a92a9ca2ccabe1efe35313d2143972e4495b7cb25e97e6db0df000001000000\
+         c278b9772c569f5fa9bb13d906b46ab68c9df9dc2b4409f8a2093fbf78347036\
+         c0af03dfb47f12f578734b6b0eba9374bc60a3f0945e32c9445a000001000000\
          0000000000000000000000000000000101010101010101010101010101010100"
     );
     assert_eq!(
         hex::encode(first.signature.as_slice()),
-        "2b9ac2a1d1655e1efeb20a8b928ddb94d30b6a7fe94728330bfd369389aea9c2\
-         401f9349e4d4eec3cbc3e00a65c5700e4525d458dc75cb76ab8b21f22291760c"
+        "b3ecd55a6a113687bfc6b2c975b016f3a66f0121ae189a6e993d618e0c0c6170\
+         93fbc91fc7a77648888ba00593de0924d8b639634f0408cdc8add261dbe04506"
     );
     assert!(signed_by(first, &alice.public()));
 }

@@ -310,7 +310,7 @@ pub(crate) fn join_key(
     meta: Id<Document>,
     sealed: &SealedChannelKey,
     space_keys: &crate::chain::Keyring,
-    exchange_key: &StaticSecret,
+    own: &crate::sharing::OwnKeys,
 ) -> Result<
     (
         ambre_core::Encoded<ambre_core::WrappedDocKey>,
@@ -319,7 +319,9 @@ pub(crate) fn join_key(
     SyncError,
 > {
     let unsealed = unseal_channel_key(channel_id, sealed, space_keys)?;
-    let wrapped = wrap_join_key(meta, &unsealed, exchange_key)?;
+    // The joiner wraps its own copy.
+    let signing = own.recipient().ok_or(SyncError::NoPostQuantumKeys)?.signing;
+    let wrapped = wrap_join_key(meta, &unsealed, own, signing)?;
     Ok((wrapped, unsealed.0.id()))
 }
 

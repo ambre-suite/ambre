@@ -16,7 +16,6 @@ pub(crate) struct InviteParams {
     /// The user phase 1 answered, whom the user confirmed.
     pub invitee: Id<User>,
     pub role: Role,
-    pub exchange_key: StaticSecret,
     pub doc_key: DocumentKey,
     /// The exchange key the user pinned in TOFU phase 1
     /// (`ambre-spec-key-verification.md`). Sync re-fetched key must still equal it, or the
@@ -111,12 +110,18 @@ pub(crate) async fn invite_task<H: ShareHttp>(
         }
         // An account with no post-quantum key gets no entry: the relay
         // refuses one that names no digest of its keys (`SYNC-369`).
-        let Some(member_keys) = invitee.member_keys else {
+        let (Some(member_keys), Some(xwing)) = (invitee.member_keys, invitee.xwing_pubkey) else {
             return failed(
                 logic_tx,
                 ApiRequest::InviteToDocument,
                 SyncError::NoPostQuantumKeys,
             );
+        };
+        // The copy goes to the X-Wing key whose digest the entry signs, under
+        // the signing key the entry binds (`SYNC-345`, `SYNC-369`).
+        let recipient = Recipient {
+            signing: invitee_key,
+            xwing,
         };
         // A member keeps the keys the log signs for life, after a revoke too.
         // They derive from the Master Seed, and the relay writes them once.
@@ -150,8 +155,8 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             key: Some(p.doc_key.id()),
         };
         let body = match build_invite_request(
-            &p.exchange_key,
-            &invitee.exchange_pubkey,
+            p.author.public(),
+            &recipient,
             log.footing().document(),
             invitee_named(&p),
             &p.doc_key,
@@ -212,6 +217,9 @@ struct InviteeKeys {
     /// The digest of the served exchange key and post-quantum keys, `None`
     /// when the relay served no post-quantum key (`SYNC-369`).
     member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
+    /// The X-Wing key the invite wraps the copy to, whose digest the entry
+    /// signs (`SYNC-345`).
+    xwing_pubkey: Option<FixedBytes<ambre_core::XWingPublicKey>>,
 }
 
 /// The digest of `exchange` and of the post-quantum keys a lookup served.
@@ -237,6 +245,7 @@ async fn invitee_keys<H: ShareHttp>(http: &H, p: &InviteParams) -> Result<Invite
                     served.xwing_pubkey.as_ref(),
                     served.mldsa_pubkey.as_ref(),
                 ),
+                xwing_pubkey: served.xwing_pubkey,
                 exchange_pubkey: served.exchange_pubkey,
                 signing_pubkey: served.signing_pubkey,
             }),
@@ -270,6 +279,7 @@ async fn invitee_keys<H: ShareHttp>(http: &H, p: &InviteParams) -> Result<Invite
             invitee.xwing_pubkey.as_ref(),
             invitee.mldsa_pubkey.as_ref(),
         ),
+        xwing_pubkey: invitee.xwing_pubkey,
         exchange_pubkey: invitee.exchange_pubkey,
         signing_pubkey: invitee.signing_pubkey,
     })

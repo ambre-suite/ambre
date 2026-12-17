@@ -10,7 +10,6 @@ use ambre_core::id::{Channel, Document, Id, Message, Segment, Space, User};
 use ambre_core::{FixedBytes, RefusalCode, Signature};
 use ambre_core::{LocalFailure, Seq};
 use ambre_crypto::DocumentKey;
-use ambre_crypto::ecdh::KeyWrapper;
 use ambre_protocol::messages::DeltaAuthor;
 use ambre_protocol::{EntryDigest, MembershipAct};
 use ed25519_dalek::SigningKey;
@@ -51,15 +50,15 @@ mod directory;
 #[cfg(test)]
 use directory::entry_at;
 pub(super) use directory::{
-    Author, GlooHttp, OwnKeys, RemovalEntries, ShareHttp, build_invite_request, creation,
-    map_members, own_exchange_key, own_member_keys, own_role, presence_directory_under,
-    rotate_entries_for, served_log, served_log_under, unwrap_own, walk_from_footing,
-    wrap_anchored_b64,
+    Author, GlooHttp, OwnKeys, Recipient, RemovalEntries, ShareHttp, build_invite_request,
+    creation, map_members, own_exchange_key, own_member_keys, own_role, presence_directory_under,
+    rotate_entries_for, served_log, served_log_under, unwrap_own, walk_from_footing, wrap_for,
 };
 use directory::{advanced, api_error, entry_after, entry_at_channel_capped, failed};
 #[cfg(test)]
 pub(super) use directory::{
-    mldsa_hex, presence_directory, test_member_keys, walk_served_under, xwing_hex,
+    mldsa_hex, presence_directory, test_member_keys, test_post_quantum, test_signing,
+    walk_served_under, wrap_anchored_b64, xwing_hex,
 };
 /// The invite of a member, and the fetch of the keys an invite or a member needs.
 mod invite;
