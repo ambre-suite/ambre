@@ -2311,6 +2311,7 @@ ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | Sy
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks_for() | ret | bool	generic	predicate: does a signed head ask for the log again, by what its entry guards
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
@@ -4393,6 +4394,21 @@ ambre-xlsx | src/xml.rs | crate::xml | utf8() | ret | Result<&str,XmlError>	gene
 ambre-xlsx | src/xml.rs | crate::xml | utf8(bytes) | param | &[u8]	generic	the bytes of a part
 ambre-convert | src/bytes.rs | crate::bytes | is_webp() | ret | bool	generic	whether a file opens as a WebP picture
 ambre-opc | src/package/archive.rs | crate::package::archive | COMPOUND_FILE | const | [u8;8]	foreign-api	the eight bytes an OLE compound file opens on, which the format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | COMMENT_MAX | const | usize	foreign-api	the longest comment a ZIP end record carries, which its 16-bit length field fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_LOCATOR | const | [u8;4]	foreign-api	the signature of the ZIP64 end record locator, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP64 end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD_LEN | const | usize	foreign-api	the fixed length of a ZIP end record before its comment, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | declared_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts() | ret | usize	foreign-api	the entry total a ZIP end record declares, raw, before it is counted as parts
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(at) | param | usize	foreign-api	the byte offset of an end record within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at() | ret | Option<u16>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at() | ret | Option<u64>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
 ambre-opc | src/package/reader.rs | crate::package::reader | CONTENT_TYPES | const | &str	generic	the zip entry name of the content types part, which ECMA-376 Part 2 fixes
 ambre-opc | src/error.rs | crate::error | OpcError::Malformed.0 | field | &'static str	free-text	the name of the unreadable package part in words the user reads, never a name from the file
 ambre-opc | src/error.rs | crate::error | OpcError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
