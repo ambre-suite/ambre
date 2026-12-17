@@ -1,4 +1,4 @@
-use super::{Binder, Claim, Signers, written_by};
+use super::{Binder, Claim, ContainerWriters, Signers, written_by};
 use crate::Fields;
 use ambre_core::FixedBytes;
 use ambre_core::PeerId;
@@ -81,6 +81,11 @@ fn message_at(reader: &LoroDoc, at: usize) -> LoroMap {
 }
 
 /// Bob, who received the deltas of Alice and Mallory, each signed.
+/// An index of the writers of each container, for one binder.
+fn touched() -> &'static ContainerWriters {
+    Box::leak(Box::default())
+}
+
 fn signers() -> Signers {
     let mut signers = Signers::default();
     signers.admit(ALICE, Some(user(1)), nonce(1));
@@ -97,7 +102,7 @@ fn a_message_binds_to_its_creator_until_another_user_writes_inside() {
     let bob = doc(BOB);
     sync(&alice, &bob);
     let signers = signers();
-    let binder = Binder::new(&bob, Some(user(2)), &signers);
+    let binder = Binder::new(&bob, Some(user(2)), &signers, touched());
     assert_eq!(
         binder.author(&Fields::new(message_at(&bob, 0)), &KEYS),
         Some(user(1))
@@ -115,7 +120,7 @@ fn a_message_binds_to_its_creator_until_another_user_writes_inside() {
     typed.commit();
     let typed_reader = doc(BOB);
     sync(&typed, &typed_reader);
-    let binder = Binder::new(&typed_reader, Some(user(2)), &signers);
+    let binder = Binder::new(&typed_reader, Some(user(2)), &signers, touched());
     assert_eq!(
         binder.author(&Fields::new(message_at(&typed_reader, 0)), &KEYS),
         None
@@ -132,9 +137,48 @@ fn a_message_binds_to_its_creator_until_another_user_writes_inside() {
     rewrote.commit();
     let rewrote_reader = doc(BOB);
     sync(&rewrote, &rewrote_reader);
-    let binder = Binder::new(&rewrote_reader, Some(user(2)), &signers);
+    let binder = Binder::new(&rewrote_reader, Some(user(2)), &signers, touched());
     assert_eq!(
         binder.author(&Fields::new(message_at(&rewrote_reader, 0)), &KEYS),
+        None
+    );
+}
+
+/// A message whose body another user cut binds to nobody, though every
+/// character left is its author's (audit `W703`). The index reads only the
+/// operations written since its last read.
+#[test]
+fn a_message_another_user_cut_binds_to_nobody() {
+    let alice = doc(ALICE);
+    message(&alice, user(1), "Do not sign this");
+    let reader = doc(BOB);
+    sync(&alice, &reader);
+    let signers = signers();
+    let writers = touched();
+    let binder = Binder::new(&reader, Some(user(2)), &signers, writers);
+    assert_eq!(
+        binder.author(&Fields::new(message_at(&reader, 0)), &KEYS),
+        Some(user(1))
+    );
+    let cut = doc(MALLORY);
+    sync(&alice, &cut);
+    let Some(loro::ValueOrContainer::Container(Container::Text(body))) =
+        message_at(&cut, 0).get("body")
+    else {
+        panic!("a text body");
+    };
+    assert!(body.delete(3, 4).is_ok());
+    cut.commit();
+    sync(&cut, &reader);
+    let Some(loro::ValueOrContainer::Container(Container::Text(body))) =
+        message_at(&reader, 0).get("body")
+    else {
+        panic!("a text body");
+    };
+    assert_eq!(body.to_string(), "Do sign this");
+    let binder = Binder::new(&reader, Some(user(2)), &signers, writers);
+    assert_eq!(
+        binder.author(&Fields::new(message_at(&reader, 0)), &KEYS),
         None
     );
 }
@@ -148,7 +192,7 @@ fn a_message_under_another_name_binds_to_its_writer() {
     let bob = doc(BOB);
     sync(&mallory, &bob);
     let signers = signers();
-    let binder = Binder::new(&bob, Some(user(2)), &signers);
+    let binder = Binder::new(&bob, Some(user(2)), &signers, touched());
     assert_eq!(
         binder.author(&Fields::new(message_at(&bob, 0)), &KEYS),
         Some(user(3))
@@ -161,7 +205,7 @@ fn the_own_session_resolves_to_its_user() {
     let alice = doc(ALICE);
     let map = message(&alice, user(1), "mine");
     let signers = Signers::default();
-    let binder = Binder::new(&alice, Some(user(1)), &signers);
+    let binder = Binder::new(&alice, Some(user(1)), &signers, touched());
     assert_eq!(binder.author(&Fields::new(map), &KEYS), Some(user(1)));
 }
 
@@ -181,7 +225,7 @@ fn a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it() {
     let reader = doc(PeerId::new(4));
     sync(&mallory, &reader);
     let none = Signers::default();
-    let binder = Binder::new(&reader, None, &none);
+    let binder = Binder::new(&reader, None, &none, touched());
     assert_eq!(binder.user_of(ALICE), None);
     assert_eq!(binder.user_of(BOB), None);
     assert_eq!(binder.user_of(MALLORY), None);
@@ -197,7 +241,7 @@ fn a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it() {
     assert_eq!(listed, expected);
     // The signer the Sync worker verified answers, and leaves the list.
     let signers = signers();
-    let binder = Binder::new(&reader, None, &signers);
+    let binder = Binder::new(&reader, None, &signers, touched());
     assert_eq!(binder.user_of(MALLORY), Some(user(3)));
     assert!(
         signers
@@ -219,7 +263,7 @@ fn the_first_accepted_session_keeps_its_peer_id() {
     signers.admit(ALICE, Some(user(3)), nonce(2));
     assert_eq!(signers.claim(ALICE, &nonce(1)), Claim::Same);
     let doc = doc(BOB);
-    let binder = Binder::new(&doc, None, &signers);
+    let binder = Binder::new(&doc, None, &signers, touched());
     assert_eq!(binder.user_of(ALICE), Some(user(1)));
 }
 

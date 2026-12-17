@@ -161,6 +161,22 @@ impl SyncState {
                     &roots,
                     held,
                 ) {
+                    // The settings of a user live in a document only that
+                    // user ever held. Otherwise a writer the relay chose reads
+                    // and sets them (`SETTINGS-067`, audit `W711`).
+                    Ok(o)
+                        if doc_type == DocType::Settings
+                            && o.alone == crate::updates::members_answer::BoundAlone::Shared =>
+                    {
+                        crate::log::warning!(
+                            "Sync: open of {doc_id:?}: a settings document another member held"
+                        );
+                        let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                            document_id: doc_id,
+                            cause: OpenFailure::KeyUnsigned,
+                        });
+                        return;
+                    }
                     Ok(o) => {
                         writers = o.writers;
                         confirmers = o.confirmers;

@@ -5021,10 +5021,11 @@ ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | item_id() | ret
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | length(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers() | ret | Vec<f32>	generic	the codec of a list of numbers the file spells, in the units of a view box, which the caller maps onto the box of the item
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | String	free-text	the text of a paragraph, as the user typed it
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | OdpReader<'_,'_>::paragraphs_text() | ret | Result<String,PptxError>	free-text	the text of the paragraphs of a body, one line each, as the user typed it
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | Result<String,PptxError>	free-text	the text of a paragraph, as the user typed it
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | path_tokens(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/deck.rs | crate::read::odp::deck | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
-ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Vec<(Option<&'a str>,String)>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Result<Vec<(Option<&'a str>,String)>,PptxError>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(map) | param | impl Fn(f32,f32)->SlidePoint	generic	the map from the view box of a path onto the slide, built by the caller from the box of the item; a point of a view box has no unit
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-toile | src/ui/interop.rs | crate::ui::interop | ODP_TYPE | const | &str	foreign-api	the media type a browser gives an OpenDocument presentation, which the drop gate matches
@@ -5511,6 +5512,8 @@ ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | built_in_of(id) | param | &str	foreign-api	the style id Word gives a style, around its parse into a built-in
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
 ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::untouched() | ret | bool	generic	predicate: whether every PeerID that wrote inside a container, a deletion included, is one the caller takes
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::untouched(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
 ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
 ambre-crdt | src/authored.rs | crate::authored | key_written_by() | ret | bool	generic	predicate: whether every write to one key is of a PeerID the caller takes
 ambre-crdt | src/authored.rs | crate::authored | key_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
@@ -5620,3 +5623,4 @@ ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone

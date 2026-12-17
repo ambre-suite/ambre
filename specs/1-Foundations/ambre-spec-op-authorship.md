@@ -105,7 +105,7 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `AUTHOR-039` | `INV` | A reader MUST bind an authored field to a user only when every write to it resolves to that user. | this spec section 3, bind an authored field | `ambre_crdt::authored::tests::a_message_binds_to_its_creator_until_another_user_writes_inside` -- a key another user rewrote or a character another user typed binds the map to no one; `ambre_crdt::authored::tests::a_message_under_another_name_binds_to_its_writer`; `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and a verified signer answers; `ambre_crdt::authored::tests::the_own_session_resolves_to_its_user` | none | verified |
+| `AUTHOR-039` | `INV` | A reader MUST bind an authored field to a user only when every write to it resolves to that user. | this spec section 3, bind an authored field | `ambre_crdt::authored::tests::a_message_binds_to_its_creator_until_another_user_writes_inside` -- a key another user rewrote or a character another user typed binds the map to no one; `ambre_crdt::authored::tests::a_message_under_another_name_binds_to_its_writer`; `ambre_crdt::authored::tests::a_message_another_user_cut_binds_to_nobody` -- characters another user deleted from a body bind it to no one, though every character left is its author's; `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and a verified signer answers; `ambre_crdt::authored::tests::the_own_session_resolves_to_its_user` | none | verified |
 | `AUTHOR-043` | `INV` | A reader MUST resolve a PeerID through its registry entry only once the Sync worker verified the entry's signature under a key the membership directory binds to the user the entry names. | this spec section 3, bind an authored field; `AUTHOR-005`, `AUTHOR-020` | `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and only the entries their own session wrote go to the check; `ambre_sync::dispatch::tests::a_check_vouches_for_a_registry_entry_only_under_its_users_key` -- an entry another key signed naming Alice, an entry naming a stranger, and the entries of a closed document are not vouched for; `ambre_logic::authorship_tests::a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it` -- an entry a snapshot folded resolves to no one, goes to the check once the document is ready, and resolves once vouched for | none | verified |
 
 * **Budget.** one row of `ambre-spec-budgets.md section 1`, the check of one received delta. It
@@ -225,7 +225,8 @@ container never changes, and Loro names the last writer of each key and each cha
    and to nobody before (`AUTHOR-043`).
 2. A map binds to the user its creating PeerID resolves to.
 3. It binds to no user once a write to one of its authored keys, or inside the container a key
-   holds, resolves to another user.
+   holds, resolves to another user. A deletion inside that container is such a write: the reader
+   keeps, per container, the PeerIDs of every operation the log holds in it.
 4. The application shows the map only when the bound user equals the user its field names.
 
 A forged message then shows under no name, and a correction by another member hides the message
@@ -409,7 +410,11 @@ The binding has no control of its own.
   not see the first delta of each PeerID the snapshot folds. A rewrite of such a key still lifts
   its claim on that peer, at the cost of a second preimage (`W102`).
 * **A removal leaves no writer.** A member may still delete a reaction or a message of another, as
-  any edit of the document may delete what another wrote.
+  any edit of the document may delete what another wrote. A cut inside an authored text unbinds it
+  instead (audit `W703`).
+* **The writers of each container cost one read of the log.** The first read after an open reads
+  every operation the log holds. Each later read takes only the operations written since. The
+  index keeps one entry per container ever written.
 * **A migration step is frozen on one canonical document.** Each step runs on a document of the
   version it leaves (`AUTHOR-024`). A step whose output depends on content that document lacks can
   still drift unseen, and the document is then reported unreadable (`AUTHOR-025`).

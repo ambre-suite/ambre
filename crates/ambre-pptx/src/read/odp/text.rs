@@ -1,13 +1,15 @@
 //! The text of a shape: its paragraphs and runs, and the run style each
 //! resolves.
 
-use ambre_core::{PrintLength, Pt, Rgba, Slant, Strikethrough, Underline, Weight};
+use ambre_core::{Count, Octets, PrintLength, Pt, Rgba, Slant, Strikethrough, Underline, Weight};
 
 use super::Doc;
 use super::state::OdpReader;
 use super::styles::{Family, Layer, Prop, Props};
 use super::values::{colour, length};
+use crate::PptxError;
 use crate::model::{TextAlign, TextAnchor, TextBody};
+use crate::read::bounds::MAX_TEXT_BYTES;
 use crate::read::package::{DEFAULT_INSET, DEFAULT_TEXT_SIZE};
 use crate::read::style::RunStyle;
 use crate::read::values::same_look;
@@ -17,21 +19,22 @@ use crate::report::{DeckConstruct, DeckOutcome};
 impl OdpReader<'_, '_> {
     /// The text `holder` holds, in the style its chain gives its first run.
     /// `None` for a body with no character to show.
+    ///
+    /// # Errors
+    ///
+    /// [`PptxError::TooLarge`] once the text written passes the room the
+    /// deck has left, before it is written whole (audit `W708`).
     pub(super) fn text<'e>(
         &mut self,
         holder: &'e Element,
         shape: &'e Element,
         layers: &[Layer<'e>],
         doc: Doc,
-    ) -> Option<TextBody> {
+    ) -> Result<Option<TextBody>, PptxError> {
         let paragraphs = paragraphs(holder);
-        let text = paragraphs
-            .iter()
-            .map(|p| paragraph_text(p))
-            .collect::<Vec<_>>()
-            .join("\n");
+        let text = self.paragraphs_text(&paragraphs)?;
         if text.trim().is_empty() {
-            return None;
+            return Ok(None);
         }
         let shape_text = shape
             .attr_in(Ns::Draw, "text-style-name")
@@ -51,12 +54,18 @@ impl OdpReader<'_, '_> {
                 .chain(layers.iter().copied())
                 .collect()
         };
-        let runs: Vec<RunStyle> = paragraphs
-            .iter()
-            .flat_map(|p| {
+        // The text above fit the room, so the runs of the same paragraphs
+        // fit it too.
+        let mut room = self.text_room();
+        let mut read = Vec::with_capacity(paragraphs.len());
+        for p in &paragraphs {
+            read.push((*p, runs(p, &mut room)?));
+        }
+        let runs: Vec<RunStyle> = read
+            .into_iter()
+            .flat_map(|(p, runs)| {
                 let under = paragraph_layers(p);
-                runs(p)
-                    .into_iter()
+                runs.into_iter()
                     .filter(|(_, text)| !text.trim().is_empty())
                     .map(|(span, _)| {
                         let span = span.map(|name| Layer {
@@ -99,7 +108,7 @@ impl OdpReader<'_, '_> {
             .or_else(|| graphic(Ns::Fo, "padding"))
             .and_then(length)
             .unwrap_or(DEFAULT_INSET);
-        Some(TextBody {
+        Ok(Some(TextBody {
             text,
             typeface: first.typeface.unwrap_or_default(),
             size: first.size.unwrap_or(DEFAULT_TEXT_SIZE),
@@ -111,7 +120,27 @@ impl OdpReader<'_, '_> {
             anchor,
             align,
             inset,
-        })
+        }))
+    }
+
+    /// The bytes of text the deck may still hold.
+    pub(super) fn text_room(&self) -> Count<Octets> {
+        MAX_TEXT_BYTES.minus(self.text_bytes)
+    }
+
+    /// The text of `paragraphs`, one line each, written within the room the
+    /// deck has left.
+    ///
+    /// # Errors
+    ///
+    /// [`PptxError::TooLarge`] once the text passes that room.
+    pub(super) fn paragraphs_text(&self, paragraphs: &[&Element]) -> Result<String, PptxError> {
+        let mut room = self.text_room();
+        let mut lines = Vec::with_capacity(paragraphs.len());
+        for p in paragraphs {
+            lines.push(paragraph_text(p, &mut room)?);
+        }
+        Ok(lines.join("\n"))
     }
 
     /// The look of one run, each property from the first of `layers` that
@@ -177,7 +206,18 @@ pub(super) fn paragraphs(holder: &Element) -> Vec<&Element> {
 
 /// The runs of a paragraph: the style of the span each one sits in, and
 /// its text, white space collapsed as ODF section 6.1.2 states.
-fn runs<'a>(paragraph: &'a Element) -> Vec<(Option<&'a str>, String)> {
+///
+/// Each piece is charged to `room` before it is written. A space mark of a
+/// few bytes writes a thousand. So a paragraph of them meets the bound as a
+/// long text does (audit `W708`).
+///
+/// # Errors
+///
+/// [`PptxError::TooLarge`] once the text passes `room`.
+fn runs<'a>(
+    paragraph: &'a Element,
+    room: &mut Count<Octets>,
+) -> Result<Vec<(Option<&'a str>, String)>, PptxError> {
     let mut out: Vec<(Option<&'a str>, String)> = Vec::new();
     // The open spans, each with the style it names and the index of the
     // child to read next.
@@ -187,10 +227,19 @@ fn runs<'a>(paragraph: &'a Element) -> Vec<(Option<&'a str>, String)> {
             continue;
         };
         stack.push((element, style, index + 1));
-        let push = |text: &str, out: &mut Vec<(Option<&'a str>, String)>| match out.last_mut() {
-            Some((held, run)) if *held == style => run.push_str(text),
-            _ => out.push((style, text.to_owned())),
-        };
+        let push =
+            |text: &str, out: &mut Vec<(Option<&'a str>, String)>, room: &mut Count<Octets>| {
+                let bytes = Count::<Octets>::of(text.len());
+                if bytes > *room {
+                    return Err(PptxError::TooLarge);
+                }
+                *room = room.minus(bytes);
+                match out.last_mut() {
+                    Some((held, run)) if *held == style => run.push_str(text),
+                    _ => out.push((style, text.to_owned())),
+                }
+                Ok(())
+            };
         match node {
             super::xml::Node::Text(text) => {
                 let collapsed: String = text
@@ -203,7 +252,7 @@ fn runs<'a>(paragraph: &'a Element) -> Vec<(Option<&'a str>, String)> {
                         squeezed.push(c);
                     }
                 }
-                push(&squeezed, &mut out);
+                push(&squeezed, &mut out, room)?;
             }
             super::xml::Node::Element(child) if child.ns == Ns::Text => match child.name() {
                 "span" => {
@@ -217,24 +266,28 @@ fn runs<'a>(paragraph: &'a Element) -> Vec<(Option<&'a str>, String)> {
                         .and_then(|c| c.parse::<usize>().ok())
                         .unwrap_or(1)
                         .min(1_024);
-                    push(&" ".repeat(spaces), &mut out);
+                    push(&" ".repeat(spaces), &mut out, room)?;
                 }
-                "tab" => push("\t", &mut out),
-                "line-break" => push("\n", &mut out),
+                "tab" => push("\t", &mut out, room)?,
+                "line-break" => push("\n", &mut out, room)?,
                 // A field, a date or a page number, shows the text it holds.
                 "page-number" | "date" | "time" | "title" | "file-name" | "author-name"
-                | "sender-name" | "page-count" => push(&child.text(), &mut out),
+                | "sender-name" | "page-count" => push(&child.text(), &mut out, room)?,
                 _ => {}
             },
             super::xml::Node::Element(_) => {}
         }
     }
-    out
+    Ok(out)
 }
 
 /// The text of one paragraph, its runs joined, a space at either end
 /// dropped as ODF section 6.1.2 states. A space `text:s` spells stays.
-pub(super) fn paragraph_text(paragraph: &Element) -> String {
-    let joined: String = runs(paragraph).into_iter().map(|(_, t)| t).collect();
-    joined.trim_matches(' ').to_owned()
+///
+/// # Errors
+///
+/// [`PptxError::TooLarge`] once the text passes `room`.
+fn paragraph_text(paragraph: &Element, room: &mut Count<Octets>) -> Result<String, PptxError> {
+    let joined: String = runs(paragraph, room)?.into_iter().map(|(_, t)| t).collect();
+    Ok(joined.trim_matches(' ').to_owned())
 }

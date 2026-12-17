@@ -149,7 +149,12 @@ impl ToileState {
     /// The resolution of each PeerID of the board to its user
     /// (`AUTHOR-039`).
     pub(crate) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {
-        ambre_crdt::authored::Binder::new(&self.doc, self.my_user_id, &self.signers)
+        ambre_crdt::authored::Binder::new(
+            &self.doc,
+            self.my_user_id,
+            &self.signers,
+            &self.container_writers,
+        )
     }
 
     /// The version of the board's document: equal on two calls only when no

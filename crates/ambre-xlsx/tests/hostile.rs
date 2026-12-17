@@ -151,3 +151,22 @@ fn a_repeated_row_of_long_text_past_the_text_bound_is_refused() {
         Err(ambre_xlsx::XlsxError::TooMuchText(_))
     ));
 }
+
+/// `W708`: a number cell whose paragraph holds space marks past the text
+/// bound is refused as its spaces are written. The cell keeps its number
+/// alone, so a charge of what it keeps would never see them.
+#[test]
+fn space_marks_past_the_text_bound_are_refused_as_they_are_written() {
+    let tables = format!(
+        concat!(
+            r#"<table:table table:name="S"><table:table-row>"#,
+            r#"<table:table-cell office:value-type="float" office:value="1"><text:p>{}</text:p></table:table-cell>"#,
+            r#"</table:table-row></table:table>"#
+        ),
+        r#"<text:s text:c="1024"/>"#.repeat(70_000)
+    );
+    assert!(matches!(
+        ambre_xlsx::read_ods(&ods("", &tables)),
+        Err(ambre_xlsx::XlsxError::TooMuchText(_))
+    ));
+}

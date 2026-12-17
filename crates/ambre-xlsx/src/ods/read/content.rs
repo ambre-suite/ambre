@@ -250,6 +250,13 @@ pub(super) fn read_content(
                                 .and_then(|a| a.value.parse::<usize>().ok())
                                 .unwrap_or(1)
                                 .min(1024);
+                            // A mark of a few bytes writes a thousand. So the
+                            // cell's text is held to the room left before it
+                            // grows, whatever the cell keeps (audit `W708`).
+                            let text = Count::<Octets>::of(c.text.len().saturating_add(n));
+                            if text_read.plus(text) > crate::MAX_TEXT_BYTES {
+                                return Err(ContentError::TooMuchText);
+                            }
                             c.push_kept(&" ".repeat(n));
                         }
                     }
