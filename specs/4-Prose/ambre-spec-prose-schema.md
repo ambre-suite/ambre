@@ -73,6 +73,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-152` | `CONC` | Two peers placing a stop at one position MUST converge on one stop, the same on both. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_placing_at_one_position_converge_on_one_stop` | none | verified |
 | `PROSE-153` | `INV` | The step from version 2 to version 3 MUST NOT set a tab stop on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_tab_stop_on_any_block` | none | verified |
 | `PROSE-161` | `INV` | The step from version 3 to version 4 MUST NOT set a character style on any run. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_character_style_on_any_run` | none | verified |
+| `PROSE-162` | `INV` | A read of the `styles` root MUST take at most the named-styles row of `ambre-spec-budgets.md` section 6, the first ids alone, and only the formatting keys of a style whose value its grammar accepts within that row. | this spec section 3; `ambre-spec-budgets.md` section 6 | `ambre_prose::logic::document::sheet::tests::a_sheet_reads_a_bounded_set_of_styles_and_marks` -- past the count, an unknown key, an anchor, a bad colour and a long family all read as absent | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::a_version_1_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What opening, shaping and paginating a
@@ -80,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 35 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 36 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The four convergence rows each run a
   two-peer test.
