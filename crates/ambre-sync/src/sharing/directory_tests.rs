@@ -980,7 +980,7 @@ async fn fetch_invitee_key_emits_key_and_matching_fingerprint() {
             assert_eq!(email, ambre_core::Email::from("invitee@test.local"));
             // The fingerprint is the one the chrome will display: it matches
             // an independent recomputation of version 3 over the four keys
-            // the relay served (`CHROME-626`). Another signing key reads
+            // the relay served (`CHROME-632`). Another signing key reads
             // another string (audit `P44`).
             let keys = |signing: FixedBytes<ambre_core::PublicKey>| ambre_crypto::IdentityKeys {
                 exchange: invitee_pub,
@@ -1003,7 +1003,7 @@ async fn fetch_invitee_key_emits_key_and_matching_fingerprint() {
     assert_eq!(http.calls().len(), 1);
 }
 
-/// `CHROME-626`: an account the relay serves with no post-quantum key
+/// `CHROME-632`: an account the relay serves with no post-quantum key
 /// shows no fingerprint, for an invitee and for a member alike.
 #[tokio::test]
 async fn an_account_with_no_post_quantum_key_shows_no_fingerprint() {

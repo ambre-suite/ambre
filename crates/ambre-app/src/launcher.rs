@@ -935,7 +935,7 @@ pub fn main() {
                         // The embed choices of this account alone (`ZK-048`).
                         host::embed_account(Some(user_id));
                         // A sign-out in another tab ends this one's session
-                        // too (`CHROME-627`).
+                        // too (`CHROME-633`).
                         let keeper = draft_keeper.clone();
                         tab_signal::on_sign_out(move || leave_tab(keeper));
                     }

@@ -119,7 +119,7 @@ pub fn ProseFormatBar(
 
 /// The paragraph style list of the bar: body, three headings, quote
 /// (`PROSE-UI-262`), then the paragraph styles of the document
-/// (`PROSE-UI-393`). A pick reaches the view as one write. The trigger names
+/// (`PROSE-UI-397`). A pick reaches the view as one write. The trigger names
 /// the style of the selection after the heading glyph, and the list marks it
 /// (`PROSE-UI-290`).
 fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues) -> impl IntoView {

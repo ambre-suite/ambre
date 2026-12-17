@@ -1,5 +1,5 @@
 //! The word one tab of the origin sends the others when its session ends
-//! (`CHROME-627`, audit `W419`).
+//! (`CHROME-633`, audit `W419`).
 //!
 //! A sign-out ends the session of the tab that asked for it. Each other tab of
 //! the origin kept its seed, its document keys and its open documents. Now the

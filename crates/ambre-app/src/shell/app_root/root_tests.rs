@@ -332,10 +332,10 @@ fn the_palette_is_fed_the_whole_declared_table() {
 }
 
 /// `CHROME-307`: the Ambre menu of a board lists Start
-/// presentation after Rename, under a rule, with its icon and its chord
-/// `F5`. A press on it runs the start of the presentation.
+/// presentation right after Print, with its icon and its chord `F5`. A
+/// press on it runs the start of the presentation.
 #[wasm_bindgen_test]
-async fn the_board_menu_starts_the_presentation_after_rename() {
+async fn the_board_menu_starts_the_presentation_after_print() {
     use wasm_bindgen::JsCast as _;
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
     let page = web_sys::window()
@@ -383,16 +383,16 @@ async fn the_board_menu_starts_the_presentation_after_rename() {
         .filter_map(|i| parts.item(i))
         .map(|e| e.class_name())
         .collect();
-    let rename = classes
+    let print = classes
         .iter()
-        .position(|c| c.contains("ambre-menu-rename"))
-        .expect("Rename");
+        .position(|c| c.contains("ambre-menu-print"))
+        .expect("Print");
     assert!(
-        classes[rename + 1].contains("ambre-menu-sep"),
+        classes[print + 1].contains("ambre-menu-view"),
         "{classes:?}"
     );
     assert!(
-        classes[rename + 2].contains("ambre-menu-view"),
+        classes[print + 2].contains("ambre-menu-history"),
         "{classes:?}"
     );
     let start = list
@@ -2201,6 +2201,93 @@ async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
         assert_eq!(field.get_attribute("aria-label").as_deref(), Some(search));
         container.remove();
     }
+}
+
+/// `CHROME-629`: the Export... row of the palette of Prose opens the Ambre
+/// menu on its Export submenu, which lists each format.
+#[wasm_bindgen_test]
+async fn the_export_row_of_the_palette_opens_the_export_submenu() {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a document");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let _mounted = mount_owned(target, move || {
+        view! {
+            <leptos_router::components::Router>
+                <HeaderTitle
+                    docs=RwSignal::new(Vec::new())
+                    current_doc=RwSignal::new(None)
+                    palette=palette_command(DocType::Prose)
+                    table=ambre_prose::ui::commands::COMMANDS
+                    on_command=Callback::new(|_| {})
+                    about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                    file_menu=file_menu(DocType::Prose)
+                    booted=DocType::Prose
+                />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-brand .ambre-header-menu-list")
+            .expect("a selector")
+            .is_none(),
+        "the menu starts closed"
+    );
+    // The handler of the Prose page runs this for the palette row.
+    ambre_chrome::show_export();
+    leptos::task::tick().await;
+    let list = container
+        .query_selector(".ambre-brand .ambre-header-menu-list")
+        .expect("a selector")
+        .expect("the request opens the Ambre menu");
+    let export = list
+        .query_selector(".ambre-export-menu")
+        .expect("a selector")
+        .expect("the menu opens on its Export submenu");
+    let text = export.text_content().unwrap_or_default();
+    assert!(text.contains("PDF"), "{text}");
+    assert_eq!(
+        ambre_chrome::take_export_request(),
+        ambre_chrome::MenuRequest::None,
+        "the rows took the request"
+    );
+    // The request opened this menu alone: no other menu of the page is open.
+    let open = page
+        .query_selector_all(".ambre-header-menu-list")
+        .expect("a selector");
+    assert_eq!(open.length(), 1, "the request opened one menu alone");
+    // Close it, so no later test meets an open menu.
+    let backdrop: web_sys::HtmlElement = container
+        .query_selector(".ambre-header-menu-backdrop")
+        .expect("a selector")
+        .expect("the backdrop of the open menu")
+        .dyn_into()
+        .expect("an element");
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    backdrop
+        .dispatch_event(
+            &web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init)
+                .expect("a pointer event"),
+        )
+        .expect("dispatched");
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-header-menu-list")
+            .expect("a selector")
+            .is_none(),
+        "the menu closed"
+    );
+    container.remove();
 }
 
 /// The way the router of a test moves the address, taken out of it.

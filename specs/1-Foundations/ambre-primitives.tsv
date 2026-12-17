@@ -5245,6 +5245,7 @@ ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callbac
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads
+ambre-chrome | src/header.rs | crate::header | EXPORT_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the Ambre menu reads
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(lead) | param | Signal<Option<String>>	free-text	the line a person reads at the head of a phone sheet, none without one
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header

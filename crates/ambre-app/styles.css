@@ -5804,6 +5804,19 @@ body {
     white-space: nowrap;
 }
 
+/* The phone sheet of the document heads its title alone: its line under
+   the title says nothing the properties button did not (`CHROME-628`). A
+   wider window reads no sheet, so it keeps the line. */
+.ambre-ctx-panel[data-sheet="document"] .ambre-ctx-subtitle {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-ctx-panel[data-sheet="document"] .ambre-ctx-subtitle {
+        display: block;
+    }
+}
+
 /* The zoom chip and its menu (CHROME-270, CHROME-271): the readout and a
    chevron, then the ladder, the fit commands and a note, above the chip at
    the right edge. */
@@ -5839,7 +5852,10 @@ body {
     right: 0;
     bottom: calc(100% + 6px);
     min-width: 250px;
-    max-height: 430px;
+    /* The menu takes the room of the canvas over the chip, less the gap to
+       the chip and a clearance under the bar above, so a desktop shows its
+       ladder, its fits and its note whole (`CHROME-625`). */
+    max-height: calc(100dvh - var(--header-h) - var(--status-h) - var(--space-7));
     overflow: auto;
     padding: var(--space-3);
     /* A step of the ladder is 35 px tall (`CHROME-601`). */
@@ -5850,6 +5866,11 @@ body {
     border-radius: calc(var(--radius-lg) - 1px);
     box-shadow: var(--shadow-mid);
     z-index: 30;
+}
+
+/* Trame's formula bar takes its height from the room (`CHROME-625`). */
+.ambre-shell:has(> .ambre-formulabar) .statusbar-zoom-menu {
+    max-height: calc(100dvh - var(--header-h) - var(--control-lg) - var(--status-h) - var(--space-7));
 }
 
 .statusbar-zoom-item {
@@ -8571,6 +8592,12 @@ body {
     color: var(--text-dim);
 }
 
+/* The count of the step reads in the ink of a label (`CHROME-627`). */
+.ambre-step b {
+    color: var(--text);
+    font-weight: 600;
+}
+
 .ambre-step-dots {
     display: flex;
     gap: var(--space-2);
@@ -8587,9 +8614,12 @@ body {
     background: var(--accent);
 }
 
-/* A field: a visible label above it (`CHROME-550`). */
+/* A field: a visible label above it (`CHROME-550`). Its one column may
+   shrink below the width of its input, so two fields share a row
+   (`CHROME-626`). */
 .ambre-fld {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
 }
 
@@ -10743,7 +10773,7 @@ body {
 }
 
 .toile-plain .ambre-stepper-unit {
-    padding: 0;
+    padding: 0 0 0 var(--space-2);
     color: var(--text);
     font-size: var(--font-small);
 }

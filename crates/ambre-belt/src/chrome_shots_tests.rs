@@ -744,67 +744,118 @@ async fn seed_trame(page: &Page) {
     .await;
 }
 
-/// The outline of a shape the user drops as a drawing of its own.
-#[derive(Clone, Copy)]
-enum Outline {
-    Ellipse,
-    Rounded,
-}
-
-/// A shape of the mockup's board that lands from a drawing: its place,
-/// its outline, its fill and its stroke.
+/// A shape of the mockup's board that the user draws by hand. It names its
+/// place, the key of its tool and its kind as the board names it. It also
+/// names its fill swatch, its fill and its stroke.
 struct Drawn {
     item: &'static Item,
-    outline: Outline,
+    tool: &'static str,
+    kind: &'static str,
+    swatch: &'static str,
     fill: &'static str,
     stroke: &'static str,
 }
 
-/// The two shapes the user drops: `First trial` and `Retention`.
-/// `Discovery` is not among them: a rectangle of a drawing lands as a
-/// path, and the user draws a rectangle by hand.
+/// The two shapes the user draws after `Discovery`: `First trial` and
+/// `Retention`. A drawing dropped on the board lands as a path, which holds
+/// no label, so the user draws each with its tool.
 const DRAWN: [Drawn; 2] = [
     Drawn {
         item: &FIRST_TRIAL,
-        outline: Outline::Ellipse,
+        tool: "o",
+        kind: "Ellipse",
+        swatch: "Sky",
         fill: "#dbe9f7",
         stroke: "#5d8fc9",
     },
     Drawn {
         item: &RETENTION,
-        outline: Outline::Rounded,
+        tool: "r",
+        kind: "Rectangle",
+        swatch: "Mint",
         fill: "#dff0e3",
         stroke: "#4f9a62",
     },
 ];
 
-/// The margin of a drawing around its shape, so the stroke stays inside
-/// the drawing.
-const MARGIN: f64 = 2.0;
-
-/// One shape alone as an SVG drawing, on the scale of the board.
-fn drawing(shape: &Drawn) -> String {
+/// Draws `shape` with its tool, sizes and styles it in the panel, then
+/// checks the panel and the fill on the screen.
+async fn draw_shape(page: &Page, shape: &Drawn) {
+    let (x, y) = shape.item.corner;
     let (w, h) = shape.item.size;
-    let body = match shape.outline {
-        Outline::Ellipse => format!(
-            "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"",
-            MARGIN + w / 2.0,
-            MARGIN + h / 2.0,
-            w / 2.0,
-            h / 2.0
-        ),
-        Outline::Rounded => {
-            format!("<rect x=\"{MARGIN}\" y=\"{MARGIN}\" width=\"{w}\" height=\"{h}\" rx=\"10\"")
-        }
-    };
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{body} \
-         fill=\"{}\" stroke=\"{}\" stroke-width=\"2\"/></svg>",
-        w + 2.0 * MARGIN,
-        h + 2.0 * MARGIN,
-        shape.fill,
-        shape.stroke,
+    let a = on_screen(page, (x, y)).await;
+    let b = on_screen(page, (x + w, y + h)).await;
+    clear(page).await;
+    drag_tool(page, shape.tool, a, b).await;
+    // A new shape opens the editor of its label: `Escape` leaves it empty,
+    // then the select tool picks the shape.
+    press(page, &[ESCAPE]).await;
+    page.focus_canvas().await;
+    press(page, &["v"]).await;
+    click_canvas(page, on_screen(page, shape.item.inside()).await).await;
+    page.wait_announced(shape.kind).await;
+    set_field(page, "Width", &w.to_string()).await;
+    set_field(page, "Height", &h.to_string()).await;
+    swatch(page, "Fill", shape.swatch).await;
+    paint(page, "Stroke", shape.stroke).await;
+    set_field(page, "Stroke width", "2").await;
+    clear(page).await;
+    click_canvas(page, on_screen(page, shape.item.inside()).await).await;
+    page.wait_announced(shape.kind).await;
+    expect_panel(
+        page,
+        &Reading {
+            numbers: &[("Width", w), ("Height", h), ("Stroke width", 2.0)],
+            colours: &[("Stroke", shape.stroke)],
+            swatch: Some(shape.swatch),
+            choices: &[],
+        },
+        &format!("the style of the {}", shape.kind),
     )
+    .await;
+    clear(page).await;
+    let inside = on_screen(page, shape.item.inside()).await;
+    expect_colour(page, inside, shape.fill, "the fill of a drawn shape").await;
+}
+
+/// Types `words` into the shape under `item` as its label, in the ink
+/// `hex`.
+async fn label_shape(page: &Page, item: &Item, kind: &str, words: &str, hex: &str) {
+    clear(page).await;
+    click_canvas(page, on_screen(page, item.inside()).await).await;
+    page.wait_announced(kind).await;
+    page.focus_canvas().await;
+    // `Enter` opens the editor of the label. The editor
+    // takes its first key once it holds the empty text: a key before it is
+    // lost.
+    press(page, &[ENTER]).await;
+    page.browser
+        .wait_for(
+            "the editor of the label",
+            "return !!document.activeElement?.matches('textarea.ambre-input');",
+            STEP,
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    type_text(page, words).await;
+    press(page, &[ESCAPE]).await;
+    selected_with(page, kind, words).await;
+    paint(page, "Text colour", hex).await;
+    clear(page).await;
+    click_canvas(page, on_screen(page, item.inside()).await).await;
+    selected_with(page, kind, words).await;
+    expect_panel(
+        page,
+        &Reading {
+            numbers: &[],
+            colours: &[("Text colour", hex)],
+            swatch: None,
+            choices: &[],
+        },
+        &format!("the ink of {words}"),
+    )
+    .await;
+    clear(page).await;
 }
 
 /// The red, green and blue of a colour written `#rrggbb`.
@@ -1021,53 +1072,10 @@ async fn expect_panel(page: &Page, want: &Reading<'_>, step: &str) {
     assert_eq!(read, json!(true), "the Toile seed failed at {step}");
 }
 
-/// The width of a letter of a label on the screen at 75 %, to centre the
-/// label over its shape.
-const LETTER_WIDTH: f64 = 6.0;
-
 /// Types `text` at the caret, one key at a time.
 async fn type_text(page: &Page, text: &str) {
     let typed: Vec<String> = text.chars().map(String::from).collect();
     press(page, &typed.iter().map(String::as_str).collect::<Vec<_>>()).await;
-}
-
-/// Writes `words` with the text tool, from `at` in canvas pixels, in the
-/// ink `hex`. The editor opens once the Logic thread answers the new
-/// text. So the keys wait for its focus: a key before it would arm a tool.
-async fn place_text(page: &Page, at: (f64, f64), words: &str, hex: &str) {
-    page.focus_canvas().await;
-    page.browser.perform(json!([key("t")])).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    click_canvas(page, at).await;
-    page.browser
-        .wait_for(
-            "the editor of the new text",
-            "return !!document.activeElement?.matches('textarea.ambre-input');",
-            STEP,
-        )
-        .await;
-    // The editor takes its first key once it holds the empty text: a key
-    // before it is lost.
-    tokio::time::sleep(Duration::from_millis(600)).await;
-    type_text(page, words).await;
-    press(page, &[ESCAPE]).await;
-    selected_with(page, "Text", words).await;
-    paint(page, "Text colour", hex).await;
-    clear(page).await;
-    click_canvas(page, (at.0 + 8.0, at.1 + 6.0)).await;
-    selected_with(page, "Text", words).await;
-    expect_panel(
-        page,
-        &Reading {
-            numbers: &[],
-            colours: &[("Text colour", hex)],
-            swatch: None,
-            choices: &[],
-        },
-        &format!("the ink of {words}"),
-    )
-    .await;
-    clear(page).await;
 }
 
 /// Enters `value` in the input named `label` of the context panel, as a
@@ -1158,14 +1166,6 @@ async fn seed_toile(page: &Page) {
         zoom_board(page).await,
         "the Toile seed: the board at {BOARD_ZOOM}"
     );
-    for shape in &DRAWN {
-        let at = on_screen(page, shape.item.corner).await;
-        page.drop_file(at, "shape.svg", "image/svg+xml", drawing(shape).as_bytes())
-            .await;
-        let inside = on_screen(page, shape.item.inside()).await;
-        expect_colour(page, inside, shape.fill, "the drop of a shape").await;
-    }
-
     let (dx, dy) = DISCOVERY.corner;
     let (dw, dh) = DISCOVERY.size;
     let a = on_screen(page, (dx, dy)).await;
@@ -1195,6 +1195,12 @@ async fn seed_toile(page: &Page) {
     clear(page).await;
     let inside = on_screen(page, DISCOVERY.inside()).await;
     expect_colour(page, inside, "#fbe7d2", "the fill of Discovery").await;
+
+    // The user draws `First trial` with the ellipse tool and `Retention`
+    // with the rectangle tool, so each shape holds its label (`CHROME-630`).
+    for shape in &DRAWN {
+        draw_shape(page, shape).await;
+    }
 
     // A click drops a note of the default size: the panel sizes it.
     let (nx, ny) = NOTE.corner;
@@ -1234,22 +1240,19 @@ async fn seed_toile(page: &Page) {
     let inside = on_screen(page, NOTE.inside()).await;
     expect_colour(page, inside, "#fff3a8", "the note").await;
 
-    // A board shape holds no words of its own. So each label is a text
-    // over its shape, as the board import lands a shape with words.
-    for (item, words, ink) in [
-        (&DISCOVERY, "Discovery", "#5b3412"),
-        (&FIRST_TRIAL, "First trial", "#1d3c63"),
-        (&RETENTION, "Retention", "#1f4a2b"),
+    // The user types each label into its shape, so the board counts the
+    // items of the mockup (`CHROME-630`.
+    for (item, kind, words, ink) in [
+        (&DISCOVERY, "Rectangle", "Discovery", "#5b3412"),
+        (&FIRST_TRIAL, "Ellipse", "First trial", "#1d3c63"),
+        (&RETENTION, "Rectangle", "Retention", "#1f4a2b"),
     ] {
-        let (x, y) = on_screen(page, item.centre()).await;
-        let width = words.len() as f64 * LETTER_WIDTH;
-        place_text(page, (x - width / 2.0, y - 6.0), words, ink).await;
+        label_shape(page, item, kind, words, ink).await;
     }
 
     // The arrow leaves the right side of `Discovery` for the left side
     // of `First trial`, as the mockup draws it. The connector tool takes
-    // `A` (`CHROME-292`). Each end stays clear of the label over its
-    // shape, which would take the end.
+    // `A` (`CHROME-292`). Each end lies inside its shape.
     let from = on_screen(page, (dx + dw - 3.0, dy + dh / 4.0)).await;
     let (_, ey) = FIRST_TRIAL.centre();
     let to = on_screen(page, (FIRST_TRIAL.corner.0 + 6.0, ey)).await;
@@ -1889,14 +1892,23 @@ async fn the_seed_holds_the_content_of_the_chrome_mockup() {
                         STEP,
                     )
                     .await;
+                // The three shapes and the note, each frame and its notes:
+                // the band counts what the mockup reads (`CHROME-630`).
+                let items: usize = 4 + FRAMES.iter().map(|(_, count)| count + 1).sum::<usize>();
+                assert!(
+                    counted(page, &format!("{items} items")).await,
+                    "the band of the board counts the items of the mockup"
+                );
                 select(page, "toile", true, 0).await;
-                page.wait_announced("Rectangle").await;
+                page.wait_announced("Rectangle, Discovery").await;
                 page.focus_canvas().await;
                 chord(page, &[CONTROL], "a").await;
-                // The seven items of the mockup, then each frame and the
-                // notes it holds (`CHROME-620`).
+                // The three shapes and the note of the mockup, each label
+                // inside its shape, then each frame and the notes it holds
+                // (`CHROME-620`, `CHROME-630`). The arrow joins two items and
+                // counts as none.
                 let framed: usize = FRAMES.iter().map(|(_, count)| count + 1).sum();
-                page.wait_announced(&format!("{} elements selected", 7 + framed))
+                page.wait_announced(&format!("{} elements selected", 4 + framed))
                     .await;
             }
             other => panic!("no application {other}"),

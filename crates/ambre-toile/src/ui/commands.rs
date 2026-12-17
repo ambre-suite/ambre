@@ -108,9 +108,9 @@ describe! {
     DUPLICATE: menu::DUPLICATE, "Duplicate", "Dupliquer", Some(StaticKey::<Icons>::new("content-duplicate")), &[KeyBinding::primary(KeyChar::D)], CLIPBOARD, ContextPanel;
     GROUP: menu::GROUP, "Group", "Grouper", Some(StaticKey::<Icons>::new("group")), &[KeyBinding::primary(KeyChar::G)], OBJECT, ContextPanel;
     LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
-    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
-    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
-    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
+    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), shared::ZOOM_IN_CHORDS, VIEW, StatusBar;
+    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), shared::ZOOM_OUT_CHORDS, VIEW, StatusBar;
+    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, shared::ZOOM_RESET_CHORDS, VIEW, StatusBar;
     ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
     GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
     IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;

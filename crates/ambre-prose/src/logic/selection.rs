@@ -27,6 +27,11 @@ use super::lists::{parent_of, previous_sibling};
 /// at 96 DPI (`PROSE-UI-285`).
 pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
+/// The space after a heading made from a body paragraph of a new document:
+/// 10.5 points. It draws the 14 CSS pixels the mockup sets under its heading
+/// (`PROSE-UI-394`).
+pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
+
 /// The four margins of a new document: 2.5 cm, a metric value 0.4 mm short
 /// of the inch of Word and Google Docs (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
@@ -228,7 +233,7 @@ impl ProseState {
     }
 
     /// Give every paragraph, heading and list item a selection covers the
-    /// named style `style`, in one commit (`PROSE-UI-394`). A style the
+    /// named style `style`, in one commit (`PROSE-UI-398`). A style the
     /// document does not hold is refused: the list offers none.
     pub(super) fn set_selection_style(
         &mut self,

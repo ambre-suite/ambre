@@ -6,8 +6,19 @@ use ambre_core::{Commands, StaticKey};
 /// table opens on the rows of the mockup's palette.
 #[test]
 fn the_palette_opens_on_the_rows_of_the_mockup() {
-    let first: Vec<_> = COMMANDS.iter().take(6).map(|c| c.id).collect();
-    assert_eq!(first, [BOLD, ITALIC, UNDERLINE, LINK, IMPORT, PAGE_SETUP]);
+    let first: Vec<_> = COMMANDS.iter().take(7).map(|c| c.id).collect();
+    assert_eq!(
+        first,
+        [
+            BOLD,
+            ITALIC,
+            UNDERLINE,
+            LINK,
+            IMPORT,
+            EXPORT_MENU,
+            PAGE_SETUP
+        ]
+    );
 }
 
 /// `PROSE-UI-350`: `Ctrl+Space` and `Ctrl+\` each clear the formatting,
@@ -353,4 +364,14 @@ fn link_runs_on_ctrl_k_then_k() {
         link.chip().map(|c| c.to_string()).as_deref(),
         Some("Ctrl+K K")
     );
+}
+
+/// `PROSE-UI-393`: the text mode reads Write text. The bar, the phone Insert
+/// sheet and the palette each read the title of this one command.
+#[test]
+fn the_text_mode_reads_write_text() {
+    let mode = ambre_commands::find(COMMANDS, INSERT_TEXT).expect("the text mode");
+    assert_eq!(mode.title.en, "Write text");
+    assert_eq!(mode.title.fr, "\u{c9}crire du texte");
+    assert_eq!(mode.home, Home::CreationBar);
 }

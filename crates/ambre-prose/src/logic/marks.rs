@@ -387,7 +387,7 @@ impl ProseState {
 }
 
 /// The paragraph styles of `sheet`, as the paragraph style list offers
-/// them: each under its name, or its id when it has none (`PROSE-UI-393`).
+/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
 fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::StyleChoice> {
     sheet
         .iter()

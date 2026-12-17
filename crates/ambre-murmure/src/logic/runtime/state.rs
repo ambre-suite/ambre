@@ -292,7 +292,7 @@ impl<D> Runtime<D> {
         self.erase_owed.clear();
         self.call_asks.clear();
         // A join of a call this user asked waits on a `meta` no later
-        // session answers (`MURMURE-875`, audit `W451`).
+        // session answers (`MURMURE-909`, audit `W451`).
         self.meta_asks.clear();
         self.unheld_calls.clear();
         self.held_for_open.clear();
