@@ -168,8 +168,8 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
   fans out with no node bound. Each embedded picture is decoded alone, with no budget for the file.
 - **Impact:** a small file exhausts the memory of the images module, whose thread is never ended.
 - **Fix:** see the status. The reader parses once, with a node limit. Before that, it bounds what the
-  entities could expand to. It counts the nodes each `<use>` would copy, and charges every picture
-  to one budget per file. A marker still copies its content at each vertex of its path, unbounded.
+  entities could expand to. It counts the nodes each `<use>` and each marker would copy, and charges
+  every picture to one budget per file.
 
 ### W708 -- medium -- The space marks of ODS and ODP are charged late
 

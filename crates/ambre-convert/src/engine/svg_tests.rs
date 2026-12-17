@@ -154,3 +154,25 @@ fn an_svgz_body_reads_and_one_past_its_bound_is_refused() {
         Some(ambre_core::FileRefusal::PastBound)
     );
 }
+
+/// `INTEROP-027`: a path draws a marker of fifty shapes at each of its five
+/// thousand vertices, and is refused. The same path with no marker reads.
+#[test]
+fn a_marker_copied_past_the_node_bound_is_refused() {
+    let shapes = r#"<rect width="1" height="1"/>"#.repeat(50);
+    let points: String = (0..5_000).map(|i| format!(" L{i} {i}")).collect();
+    let file = |marker: &str| {
+        format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="m">{shapes}</marker></defs><path {marker} d="M0 0{points}" stroke="black"/></svg>"##
+        )
+    };
+    assert_eq!(
+        refusal_of(&file(r##"marker-mid="url(#m)""##)),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+    assert_eq!(
+        refusal_of(&file(r##"style="marker-mid: url(#m)""##)),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+    assert_eq!(refusal_of(&file("")), None);
+}
