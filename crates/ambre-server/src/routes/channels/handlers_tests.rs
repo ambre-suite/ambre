@@ -540,6 +540,57 @@ async fn a_viewer_or_a_stranger_registers_no_channel(pool: sqlx::PgPool) {
     }
 }
 
+/// `SRV-448`: a `meta` that holds a user outside the space registers no
+/// channel, and neither does a space the relay does not hold as one. The
+/// same channel lands once the outsider leaves the `meta`.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_channel_registers_only_members_of_a_space_it_holds(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let mallory = user(&state, "mallory@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    let channel = new_channel(&state, bob).await;
+    grant(&state, channel.meta.document_id(), mallory, Role::Viewer).await;
+    assert_eq!(
+        register(&state, bob, space, &channel).await,
+        StatusCode::CONFLICT
+    );
+    assert!(
+        db::get_channel(&state.db, &channel.id)
+            .await
+            .expect("query")
+            .is_none()
+    );
+
+    // A Murmure document Bob joined, which the relay holds as no space.
+    let not_a_space = document(&state, alice).await;
+    grant(&state, not_a_space, bob, Role::Editor).await;
+    let clean = new_channel(&state, bob).await;
+    assert_eq!(
+        register(&state, bob, Id::<Space>::from_document(not_a_space), &clean).await,
+        StatusCode::FORBIDDEN
+    );
+    assert!(
+        db::get_channel(&state.db, &clean.id)
+            .await
+            .expect("query")
+            .is_none()
+    );
+
+    sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
+        .bind(uuid_of_doc(channel.meta.document_id()))
+        .bind(uuid::Uuid::from_bytes(*mallory.uuid().as_bytes()))
+        .execute(&state.db)
+        .await
+        .expect("delete");
+    assert_eq!(
+        register(&state, bob, space, &channel).await,
+        StatusCode::NO_CONTENT
+    );
+}
+
 /// A caller registers only documents it owns, and a document of one
 /// channel never enters another.
 #[sqlx::test]

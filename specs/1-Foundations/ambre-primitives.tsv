@@ -4117,6 +4117,40 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | Walk::group(depth) | pa
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_drawn() | ret | bool	generic	whether a source element pairs with a node of the usvg tree
 ambre-convert | src/engine/svg.rs | crate::engine::svg | paint(opacity) | param | f32	foreign-api	the opacity usvg gives a fill or a stroke, from 0 to 1, copied into the drawing
 ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DEPTH | const | usize	local	the deepest group the private walk enters, compared with its own depth alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.copied | field | usize	local	the picture bytes one private read copied so far, compared with MAX_PICTURE_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.decoded | field | usize	local	the pixel bytes one private read decoded so far, compared with MAX_DECODED_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.past | field | bool	local	whether a private read passed its picture budget, read once to refuse the file
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy() | ret | bool	generic	predicate: whether the copy just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy(len) | param | usize	foreign-api	the length of the picture bytes usvg holds, from Vec::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode() | ret | bool	generic	predicate: whether the decode just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode(len) | param | usize	foreign-api	the length of the decoded pixel bytes, from slice::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | HashMap<Drawn,usize>	local	the node count of each state the private walk closed, summed and compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | HashMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges() | ret | (Vec<Drawn>,usize)	local	the states a private state expands into and the nodes it adds itself, summed alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of() | ret | Option<usize>	local	the node count of one state, compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(start) | param | Drawn	local	the private state the walk starts from
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Drawn | alias | (roxmltree::NodeId,bool)	local	the private state of the node walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DECODED_BYTES | const | usize	local	the pixel bytes one read may decode, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DRAWN_NODES | const | usize	local	the nodes one drawing may hold once copies expand, compared with a private count alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_EXPANSION | const | usize	local	the entity text one file may expand to, compared with a private bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_INFLATED | const | usize	foreign-api	the bytes an SVGZ body may inflate to, handed to Read::take
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_PICTURE_BYTES | const | usize	local	the picture bytes one read may copy, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_SOURCE_NODES | const | u32	foreign-api	the node limit roxmltree takes in ParsingOptions::nodes_limit
+ambre-convert | src/engine/svg.rs | crate::engine::svg | carries_marker() | ret | bool	generic	predicate: whether a node sets a marker property
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within() | ret | bool	generic	predicate: whether a drawing stays within its node bound
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound() | ret | usize	local	an upper bound on entity text, compared with MAX_EXPANSION alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound(src) | param | &str	foreign-api	the SVG text roxmltree parses
+ambre-convert | src/engine/svg.rs | crate::engine::svg | inflated() | ret | Result<std::borrow::Cow<'_,[u8]>,ambre_core::FileRefusal>	foreign-api	the SVG bytes str::from_utf8 reads, borrowed or inflated by flate2
+ambre-convert | src/engine/svg.rs | crate::engine::svg | inflated(bytes) | param | &[u8]	foreign-api	the bytes of the file, from Payload::as_bytes
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined() | ret | bool	generic	predicate: whether a reference names an entity XML predefines
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined(rest) | param | &str	foreign-api	the SVG text after an ampersand, from str::get
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_shape() | ret | bool	generic	predicate: whether a node is a shape a marker sits on
+ambre-convert | src/engine/svg.rs | crate::engine::svg | vertices() | ret | usize	local	an upper bound on the vertices of a shape, multiplied into a private sum alone
 ambre-convert | src/images.rs | crate::images | SvgPaint::Solid.opacity | field | f32	foreign-api	the opacity usvg gives a paint, from 0 to 1: the drawing mirrors the usvg schema, and Toile clamps it into a Bounded<Opacity>
 ambre-convert | src/images.rs | crate::images | SvgPoint.x | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
 ambre-convert | src/images.rs | crate::images | SvgPoint.y | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
