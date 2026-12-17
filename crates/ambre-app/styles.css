@@ -46,6 +46,9 @@
        the composer sit by them. */
     --composer-side: 10px;
     --composer-under: 18px;
+    /* The avatar of a Murmure sidebar entry. A row under an entry indents by
+       it, so its text starts under the entry's name. */
+    --murmure-entry-avatar: 18px;
 }
 
 /* Native form controls: tint the checked fill with the accent. Global (every
@@ -2619,8 +2622,8 @@ body {
 
 .murmure-entry-avatar {
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: var(--murmure-entry-avatar);
+    height: var(--murmure-entry-avatar);
     background: var(--text-faint);
     color: var(--on-accent);
     font-size: calc(var(--font-xs) * 0.73);
@@ -10915,7 +10918,7 @@ body {
 .murmure-request-answers {
     display: flex;
     gap: var(--space-4);
-    padding: 0 var(--space-4) var(--space-2) calc(18px + var(--space-8));
+    padding: 0 var(--space-4) var(--space-2) calc(var(--murmure-entry-avatar) + var(--space-8));
 }
 
 .murmure-request-answers button {
