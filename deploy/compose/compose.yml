@@ -180,10 +180,11 @@ services:
       - -c
       - umask 077 && printf 'static-auth-secret=%s\n' "$$TURN_SECRET" > /tmp/turnserver.conf && exec turnserver -c /tmp/turnserver.conf "$$@"
       - turnserver
+    # DTLS listens only under `--dtls` since coturn 4.19 (coturn #2026), which
+    # also dropped `--no-dtls`: an unknown option prints the usage and exits.
     command:
       - --no-udp
       - --no-tls
-      - --no-dtls
       - --no-cli
       - --listening-ip=127.0.0.1
       - --listening-port=3478
