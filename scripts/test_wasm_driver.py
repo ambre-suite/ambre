@@ -41,7 +41,7 @@ class TheDriver(unittest.TestCase):
         self.assertIsNotNone(decided.capabilities)
         self.assertEqual(
             json.loads(decided.capabilities or ""),
-            {"goog:chromeOptions": {"args": list(wasm_driver.GPU_ARGS), "binary": CHROME}},
+            {"goog:chromeOptions": {"args": list(wasm_driver.CHROME_ARGS), "binary": CHROME}},
         )
 
     def test_a_runner_chrome_takes_the_gpu_arguments(self) -> None:
@@ -52,7 +52,7 @@ class TheDriver(unittest.TestCase):
         )
         self.assertEqual(
             json.loads(decided.capabilities or ""),
-            {"goog:chromeOptions": {"args": ["enable-unsafe-webgpu", "enable-unsafe-swiftshader"]}},
+            {"goog:chromeOptions": {"args": list(wasm_driver.CHROME_ARGS)}},
         )
 
     def test_the_cloud_environment_drives_its_own_chrome(self) -> None:

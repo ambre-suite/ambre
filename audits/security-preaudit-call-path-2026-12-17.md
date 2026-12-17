@@ -37,7 +37,7 @@ speaks moves.
 | Id | Severity | Area | Finding | Lane | Status |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | `W716` | high | video | A peer's frame size sizes a GPU texture with no bound, so one modified client panics or freezes every viewer's canvas | B | fixed under `CALL-178` |
-| `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | open |
+| `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | fixed under `MURMURE-911` |
 | `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | fixed, `CALL-171` |
 | `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | fixed, `CALL-172` |
 | `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | open |

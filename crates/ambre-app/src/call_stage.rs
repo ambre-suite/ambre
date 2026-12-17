@@ -15,10 +15,11 @@
 //! each tile by the sender index of its member. The choice reaches the socket of the SFU alone,
 //! and nothing of it writes into the channel (the Murmure calls spec, the video region).
 //!
-//! The level of a slot is the audio level the browser reads from the header extension of each
-//! received packet (`getSynchronizationSources`). The SFU already reads it in the clear to rank
-//! speakers (`CALL-047`), and the page reads it on its own receivers. So outlining who speaks
-//! adds nothing to what the SFU learns, and nothing leaves the page (`ZK-025`).
+//! The level of a slot is read from the decoded audio of its receiver, after the end-to-end
+//! decryption, by an analyser per slot. The header extension of each packet carries a level too,
+//! in the clear. The SFU can rewrite it, so the outline never reads it (audit `W717`). The
+//! analysers feed a muted node alone and never touch the playout. Nothing leaves the page
+//! (`ZK-025`).
 
 use std::cell::{Cell, RefCell};
 
@@ -48,6 +49,8 @@ thread_local! {
     static OWN_CAMERA: RefCell<Option<web_sys::MediaStreamTrack>> = const { RefCell::new(None) };
     /// When the page last read the levels of the audio slots.
     static READ_AT: Cell<Option<Instant<PageLoad>>> = const { Cell::new(None) };
+    /// The analyser of each received audio slot, made at the first reading of a call.
+    static EARS: RefCell<Option<Ears>> = const { RefCell::new(None) };
     /// How much of the channel region the call takes, which the fill button sets.
     static FILL: ArcRwSignal<Fill> = ArcRwSignal::new(Fill::Band);
     /// Whether the header shows the list of the participants (the Murmure calls spec, section 3, the video region).
@@ -449,42 +452,145 @@ fn hear(now: Instant<PageLoad>) {
         return;
     }
     READ_AT.with(|at| at.set(Some(now)));
-    for (receiver, slot) in crate::call::audio_receivers() {
-        let (Some(member), Some(level)) = (call_volumes::member_in(slot), level_of(&receiver))
-        else {
-            continue;
+    let receivers = crate::call::audio_receivers();
+    EARS.with(|ears| {
+        let mut ears = ears.borrow_mut();
+        if ears.is_none() {
+            *ears = Ears::new();
+        }
+        let Some(ears) = ears.as_mut() else {
+            return;
         };
-        VOICES.with(|voices| voices.borrow_mut().hear(member, level, now));
+        ears.keep(&receivers);
+        for (receiver, slot) in &receivers {
+            let (Some(member), Some(level)) = (
+                call_volumes::member_in(*slot),
+                ears.level(*slot, &receiver.track()),
+            ) else {
+                continue;
+            };
+            VOICES.with(|voices| voices.borrow_mut().hear(member, level, now));
+        }
+    });
+}
+
+/// The samples of the window each analyser reads. At 48 kHz they last less than the interval of
+/// the call speaker row of `ambre-spec-budgets.md section 1`, so two readings share no sample.
+/// The analyser takes a power of two.
+const EAR_WINDOW: u32 = 4_096;
+
+/// The analyser of each received audio slot, on the decoded track of its receiver (audit
+/// `W717`). The level is the root mean square of the last window, the scale of the level of
+/// speech of the call speaker row.
+struct Ears {
+    context: web_sys::AudioContext,
+    /// A muted node that every analyser feeds and the context pulls. Firefox reads nothing from
+    /// an analyser that no node pulls.
+    sink: web_sys::GainNode,
+    slots: Vec<Ear>,
+}
+
+/// The analyser of one slot, and the track that feeds it.
+struct Ear {
+    slot: Pos<ambre_core::AudioSlots>,
+    /// The identifier of the track, which the browser draws per track.
+    track: String,
+    source: web_sys::MediaStreamAudioSourceNode,
+    analyser: web_sys::AnalyserNode,
+}
+
+impl Ear {
+    /// Takes the nodes of the slot out of the graph.
+    fn unplug(&self) {
+        let _ = self.source.disconnect();
+        let _ = self.analyser.disconnect();
     }
 }
 
-/// The audio level the receiver heard last: of the source it heard most recently, from
-/// `getSynchronizationSources`. A browser without it reads none.
-fn level_of(receiver: &web_sys::RtcRtpReceiver) -> Option<Bounded<MeterLevel>> {
-    let read = js_sys::Reflect::get(receiver, &"getSynchronizationSources".into()).ok()?;
-    let read: js_sys::Function = wasm_bindgen::JsCast::dyn_into(read).ok()?;
-    let sources: js_sys::Array = wasm_bindgen::JsCast::dyn_into(read.call0(receiver).ok()?).ok()?;
-    let field = |source: &wasm_bindgen::JsValue, name: &str| {
-        js_sys::Reflect::get(source, &name.into())
-            .ok()
-            .and_then(|v| v.as_f64())
-    };
-    let latest = sources.iter().max_by(|a, b| {
-        let (a, b) = (field(a, "timestamp"), field(b, "timestamp"));
-        a.unwrap_or_default().total_cmp(&b.unwrap_or_default())
-    })?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "an audio level lies in 0..=1, which an f32 holds"
-    )]
-    let level = field(&latest, "audioLevel")? as f32;
-    Bounded::<MeterLevel>::new(level)
+impl Ears {
+    /// A graph with no slot yet. The member joined the call by a gesture, so the browser lets
+    /// the context run.
+    fn new() -> Option<Self> {
+        let context = web_sys::AudioContext::new().ok()?;
+        let sink = context.create_gain().ok()?;
+        sink.gain().set_value(0.0);
+        sink.connect_with_audio_node(&context.destination()).ok()?;
+        Some(Self {
+            context,
+            sink,
+            slots: Vec::new(),
+        })
+    }
+
+    /// Drops the analyser of each slot that no receiver carries any more.
+    fn keep(&mut self, receivers: &[(web_sys::RtcRtpReceiver, Pos<ambre_core::AudioSlots>)]) {
+        self.slots.retain(|ear| {
+            let kept = receivers.iter().any(|(_, slot)| *slot == ear.slot);
+            if !kept {
+                ear.unplug();
+            }
+            kept
+        });
+    }
+
+    /// The level of the last window of `track`, the decoded audio of `slot`. A new track of the
+    /// slot takes a new analyser. `None` while the graph refuses the track.
+    fn level(
+        &mut self,
+        slot: Pos<ambre_core::AudioSlots>,
+        track: &web_sys::MediaStreamTrack,
+    ) -> Option<Bounded<MeterLevel>> {
+        if self.context.state() != web_sys::AudioContextState::Running {
+            let _ = self.context.resume();
+        }
+        let id = track.id();
+        if let Some(at) = self
+            .slots
+            .iter()
+            .position(|ear| ear.slot == slot && ear.track != id)
+        {
+            self.slots.swap_remove(at).unplug();
+        }
+        if !self.slots.iter().any(|ear| ear.slot == slot) {
+            let stream = web_sys::MediaStream::new().ok()?;
+            stream.add_track(track);
+            let source = self.context.create_media_stream_source(&stream).ok()?;
+            let analyser = self.context.create_analyser().ok()?;
+            analyser.set_fft_size(EAR_WINDOW);
+            source.connect_with_audio_node(&analyser).ok()?;
+            analyser.connect_with_audio_node(&self.sink).ok()?;
+            self.slots.push(Ear {
+                slot,
+                track: id,
+                source,
+                analyser,
+            });
+        }
+        let ear = self.slots.iter().find(|ear| ear.slot == slot)?;
+        // The samples cross through an array of the JavaScript heap: the analyser refuses a
+        // view of the shared memory of the Main instance.
+        let window = js_sys::Float32Array::new_with_length(ear.analyser.fft_size());
+        ear.analyser
+            .get_float_time_domain_data_with_f32_array(&window);
+        Some(ambre_murmure::ui::call_volumes::level(&window.to_vec()))
+    }
+
+    /// Ends the graph with its call.
+    fn close(&self) {
+        for ear in &self.slots {
+            ear.unplug();
+        }
+        let _ = self.context.close();
+    }
 }
 
 /// Forgets who spoke: the call ended.
 pub(crate) fn forget() {
     VOICES.with(|voices| voices.borrow_mut().clear());
     READ_AT.with(|at| at.set(None));
+    if let Some(ears) = EARS.with(|ears| ears.borrow_mut().take()) {
+        ears.close();
+    }
     OWN_CAMERA.with(|own| *own.borrow_mut() = None);
     FOLLOWING.with(|following| following.set(Following::Free));
     FILL.with(|fill| fill.set(Fill::Band));

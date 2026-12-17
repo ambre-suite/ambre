@@ -137,7 +137,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-687` | `OBS` | While the call is widened and receives a screen or holds a pin, the video region MUST lay out the scene: the screen, else the pinned tile, across the region, with the other tiles in a strip beside it. | this spec section 3, the video region; `MURMURE-629` | `ambre_murmure::ui::call_videos::layout::tests::a_screen_or_a_pin_widened_lays_out_the_scene` | none | verified |
 | `MURMURE-688` | `OBS` | While a participant on another page speaks, the arrow toward that page MUST be marked. | this spec section 3, the video region; `MURMURE-653` | `ambre_murmure::ui::call_videos::layout::tests::a_speaker_on_another_page_marks_the_arrow_toward_it` | none | verified |
 | `MURMURE-656` | `OBS` | While the camera of the member goes into the call, its own tile MUST draw its picture, mirrored. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`, `CALL-100`) | `ambre_murmure::ui::call_videos::layout::tests::the_own_tile_draws_the_camera_mirrored_while_it_is_on`; `ambre_canvas::video::tests::a_mirrored_picture_swaps_its_left_and_right`; `ambre_app::call_stage::tests::the_own_camera_reaches_the_render_runtime_while_it_is_on` -- wasm tier: the track of the camera reaches the render runtime and leaves it once the camera stops | none | verified |
-| `MURMURE-653` | `OBS` | The tile of a participant whose received audio carries speech MUST be outlined, until the hold of `ambre-spec-budgets.md section 1` after its last speech. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::call_videos::layout::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the level of speech, the hold and the outline of that tile alone; `ambre_app::call_stage::tests::the_level_of_a_slot_is_that_of_its_latest_source` -- wasm tier: the page reads the level of a receiver from the source it heard last | none | verified |
+| `MURMURE-653` | `OBS` | The tile of a participant whose received audio carries speech MUST be outlined, until the hold of `ambre-spec-budgets.md section 1` after its last speech. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::call_videos::layout::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the level of speech, the hold and the outline of that tile alone; `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: a tone reads past the level of speech, a silent track under it | none | verified |
 
 ### 1.10 Turn the camera on or off
 
@@ -248,6 +248,12 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-836` | `OBS` | Under the phone width, the call pill MUST open on a phone before the channel, and hang up MUST take a dark tint of the ground of the pill. | this spec section 3, the call on a phone; `MURMURE-697`; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier at 390 and 1025 pixels: the phone shows on the pill alone, and hang up keeps the error ink on the bubble alone | none | verified |
 | `MURMURE-837` | `OBS` | The chip of a tile MUST keep its name on one line, and clip it to the tile when the tile is too narrow. | this spec section 3, the call on a phone; `MURMURE-809` | `ambre_murmure::ui::call_videos::layout::tests::a_name_keeps_one_line_in_a_narrow_tile` | none | verified |
 
+### 1.20 Outline who speaks
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-911` | `FAIL` | Given an audio level that the SFU writes into the header extension of a packet, the page MUST NOT outline a tile from it: the level comes from the decrypted audio alone. | this spec section 3, the video region; `MURMURE-653` | `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: the level of a slot is that of its decoded track, read by an analyser of its own | none | verified |
+
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
   that section hold the participant cap, the videos per receiver and the time to live. The paint of
@@ -255,7 +261,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 132 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 133 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -640,10 +646,12 @@ member. No other tile marks a mute: a mute sends silence, and nothing tells a re
 The tile of a participant who speaks is outlined (`MURMURE-653`). The page reads the audio level of
 each received audio slot, once per interval of the call speaker row of `ambre-spec-budgets.md
 section 1`. A level past the level of speech of that row outlines the member of the slot. The
-outline stays until the hold of that row after its last speech. The browser reads that level from
-the clear header extension of each packet, which the SFU already reads to rank speakers
-(`CALL-047`). So the outline adds nothing to what the SFU learns, and the page writes nothing of it
-(`ZK-025`).
+outline stays until the hold of that row after its last speech.
+
+The page reads that level from the decrypted audio of the slot, by an analyser of its own. Each
+packet also carries a level in a clear header extension, which the SFU reads to rank speakers
+(`CALL-047`). The SFU can rewrite that one, so the outline never reads it (`MURMURE-911`). The
+analysers touch no playout, and the page writes nothing of the level (`ZK-025`).
 
 A received screen takes a tile taller than each tile of a camera (`MURMURE-629`). The first
 picture of a screen widens the call into the scene (`MURMURE-692`). The screen spans the region and
