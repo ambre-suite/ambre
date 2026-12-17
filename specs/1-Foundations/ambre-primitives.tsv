@@ -5380,6 +5380,18 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | face(name) | param |
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name() | ret | &str	free-text	the first word of a display name, a display label
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name(name) | param | &str	free-text	a display name
 ambre-murmure | src/ui/look.rs | crate::ui::look | chip() | ret | bool	generic	predicate result: whether a style draws its run on a chip
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.opens | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.reads | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | check(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in(rest) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme() | ret | Option<&str>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | LinkHit.shown | field | String	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Above.day | field | Option<String>	free-text	the label of a day divider: today, yesterday or a date the page wrote
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Day.written | field | String	free-text	a date as the reader's language writes it, from the page
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | Days<'a>::divider() | ret | Option<String>	free-text	the label of a day divider, a display label

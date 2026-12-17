@@ -112,6 +112,16 @@ pub struct PageReads {
     /// Open the address of a link a click landed on, in a fresh tab with no
     /// opener (`MURMURE-567`).
     pub open_link: Rc<dyn Fn(&ambre_core::LinkUrl)>,
+    /// Ask before a link opens whose text names another host than its
+    /// target. The page opens it on the user's yes alone (`MURMURE-898`).
+    pub check_link: Rc<dyn Fn(crate::ui::links::LinkCheck)>,
+    /// Show the target of the link under the pointer, or under a long
+    /// press; `None` hides it (`MURMURE-899`).
+    #[expect(
+        clippy::type_complexity,
+        reason = "a borrowed target spares a clone on each move of the pointer"
+    )]
+    pub show_target: Rc<dyn Fn(Option<&ambre_core::LinkUrl>)>,
     /// The drafts the device keeps, which every region reads before a paint
     /// and writes after it (`MURMURE-210`).
     pub drafts: DraftShelf,
@@ -311,6 +321,11 @@ pub struct MurmureView {
     /// Where the pointer last was over the video region, in the region's own pixels. The tile
     /// under it shows its pin button (`MURMURE-668`).
     pub(super) call_hover: Option<Point>,
+    /// The target of a link the page shows, under the pointer or a long
+    /// press (`MURMURE-899`).
+    pub(super) link_target: Option<ambre_core::LinkUrl>,
+    /// When the finger that is down went down, for a long press.
+    pub(super) touched_at: Option<Instant<PageLoad>>,
     /// Where the list rests.
     pub(super) rest: Rest,
     /// Whether the row [`Rest::Row`] names is in the list yet.
@@ -463,6 +478,8 @@ impl MurmureView {
             size: view_size(size),
             hover: None,
             call_hover: None,
+            link_target: None,
+            touched_at: None,
             rest: Rest::Latest,
             pending: RestRow::Listed,
             top_row: None,

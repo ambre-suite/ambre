@@ -291,8 +291,13 @@ impl MurmureView {
         drop(shelf);
         self.show_pictures(pane, &painted);
         self.last = Some(painted.clone());
-        if let Some(address) = &painted.link {
-            (self.reads.open_link)(address);
+        // A link whose text names another host asks first; any other
+        // opens at once (`MURMURE-898`).
+        if let Some(link) = &painted.link {
+            match crate::ui::links::check(&link.shown, &link.address) {
+                Some(check) => (self.reads.check_link)(check),
+                None => (self.reads.open_link)(&link.address),
+            }
         }
         if let Some((i, emoji)) = painted.chip.clone() {
             self.press_chip(i, emoji);
