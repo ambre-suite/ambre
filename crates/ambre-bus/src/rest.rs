@@ -215,6 +215,12 @@ impl DraftKey {
         Self(text)
     }
 
+    /// The key of the store row a tag names: its hex digits. A draft row is
+    /// keyed by the tag of the composer's key (`RESID-036`).
+    pub fn of_tag(tag: &ambre_core::FixedBytes<ambre_core::RowTag>) -> Self {
+        Self(tag.to_hex())
+    }
+
     /// The two bounds that hold every key of the store.
     pub fn every() -> (Self, Self) {
         (Self(String::new()), Self("\u{10FFFF}".to_owned()))
@@ -239,13 +245,34 @@ pub enum RowPlace {
     /// A snapshot or a delta of this document. The seal binds which one, so
     /// a snapshot row served as a delta stops opening (`RESID-033`).
     Document(Id<Document>, DocumentRow),
-    /// The draft the store keeps under this key.
+    /// The draft the store keeps under this key: the tag of the draft's
+    /// own key, so the row key names no channel (`RESID-036`).
     Draft(DraftKey),
+    /// A record of the store under its row key: the tag of the document,
+    /// the contact or the user it belongs to. The plaintext names that
+    /// identifier, so no row key has to (`RESID-036`).
+    Record(RecordRow, ambre_core::FixedBytes<ambre_core::RowTag>),
+}
+
+/// Which record of the local store a sealed row is. The seal binds the
+/// kind, so a pin served as an inviter does not open (`RESID-038`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RecordRow {
+    /// What the store's ledger knows of one document (`RESID-008`).
+    Ledger,
+    /// The inviter an open of one document proved (`SYNC-238`).
+    Inviter,
+    /// Where the log of one document stood (`SYNC-290`).
+    KeptLog,
+    /// The keys pinned for one contact (`ambre-spec-key-verification.md`).
+    Pin,
+    /// The settings document of the user (`SETTINGS-031`).
+    Settings,
 }
 
 /// What a tag of the local store names (`RESID-035`). The store keys each
 /// row by these tags, so a row key names no user, document or contact.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RowLabel {
     /// The database of the user of the session.
     User,
@@ -253,6 +280,9 @@ pub enum RowLabel {
     Document(Id<Document>),
     /// The pin of this contact.
     Contact(Id<User>),
+    /// The draft the composer keeps under this key, which names a channel
+    /// and a thread.
+    Draft(DraftKey),
 }
 
 /// Which row of a document's copy a sealed row is.
