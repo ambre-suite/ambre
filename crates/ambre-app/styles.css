@@ -10875,3 +10875,25 @@ body {
     overflow-wrap: anywhere;
     color: var(--text-dim);
 }
+
+/* A direct message request: who asks, then Accept and Decline under the
+   name, at the size of a sidebar entry (`MURMURE-901`). */
+.murmure-request-who {
+    cursor: default;
+}
+
+.murmure-request-answers {
+    display: flex;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-2) calc(18px + var(--space-8));
+}
+
+.murmure-request-answers button {
+    padding: var(--space-2) var(--space-6);
+    font-size: var(--font-xs);
+}
+
+.murmure-request-answers button[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}

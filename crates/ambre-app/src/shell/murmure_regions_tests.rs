@@ -123,8 +123,20 @@ impl Frame {
 
     /// Hand the relay one event, as the per-frame loop does, and return the
     /// commands it answers.
+    /// Every listing of the channels also asks for the direct message
+    /// requests (`MURMURE-901`), which these tests never answer: the commands
+    /// returned leave that ask out.
     async fn absorb(&self, ev: UiEvent) -> Vec<LogicCommand> {
-        let commands = self.relay.absorb(&ev);
+        let mut commands = self.relay.absorb(&ev);
+        commands.retain(|c| {
+            !matches!(
+                c,
+                LogicCommand::Rest {
+                    cmd: ambre_bus::RestCommand::ListDirectRequests,
+                    ..
+                }
+            )
+        });
         leptos::task::tick().await;
         commands
     }

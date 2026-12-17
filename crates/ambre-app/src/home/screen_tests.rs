@@ -98,6 +98,7 @@ fn owner_list(owner: Id<User>, name: &str) -> Vec<MemberInfo> {
         email: ambre_core::Email::from("owner@example.org"),
         role: Role::Owner,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }]
 }
 

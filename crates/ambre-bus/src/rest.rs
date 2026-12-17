@@ -38,7 +38,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Document, Id, Meeting, User};
+use ambre_core::id::{Channel, Document, Id, Meeting, User};
 
 // -----------------------------------------------------------------------------
 // Secret-carrying IPC fields (H5)
@@ -179,6 +179,9 @@ pub struct MemberInfo {
     /// What the signed membership log says of this row
     /// (`ambre-spec-membership.md`, `SYNC-103`).
     pub standing: MemberStanding,
+    /// Whether the member still has to answer the request of a direct
+    /// message (`SRV-445`).
+    pub consent: crate::Consent,
 }
 
 /// What the signed membership log says of one member row.
@@ -535,6 +538,17 @@ pub enum RestCommand {
     /// (`SRV-323`). The page sends it at boot, when no provider return and no
     /// development name signs it in. -> `SessionReady`, or `NoKeptSession`.
     ResumeSession,
+
+    // -- Direct message requests (the Murmure channels spec) --------------------
+    /// List the direct messages that wait for this user's answer. ->
+    /// `DirectRequests`. A failure is logged and answers nothing.
+    ListDirectRequests,
+    /// Answer the request of a direct message. -> `DirectRequestAnswered`,
+    /// whatever the relay answers.
+    AnswerDirectRequest {
+        channel_id: Id<Channel>,
+        answer: crate::DirectAnswer,
+    },
 }
 
 // -----------------------------------------------------------------------------
@@ -766,4 +780,16 @@ pub enum RestEvent {
     /// the record stays (`SRV-331`). The page says that it cannot reach the
     /// relay, and asks again later (`CHROME-562`).
     KeptSessionUnreachable,
+
+    // -- Direct message requests -------------------------------------------------
+    /// The direct messages that wait for this user's answer, oldest first.
+    DirectRequests {
+        requests: Vec<crate::DirectRequest>,
+    },
+    /// The relay's verdict on an answer to the request of `channel_id`.
+    DirectRequestAnswered {
+        channel_id: Id<Channel>,
+        answer: crate::DirectAnswer,
+        outcome: crate::AnswerOutcome,
+    },
 }

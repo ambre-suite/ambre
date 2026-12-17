@@ -677,6 +677,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 email: "ada@example.org".into(),
                 role: Role::Editor,
                 standing: MemberStanding::Verified,
+                consent: ambre_bus::Consent::Accepted,
             }],
         },
         LogicEvent::InviterProven {

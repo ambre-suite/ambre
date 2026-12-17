@@ -766,6 +766,7 @@ fn the_invite_control_offers_no_member_of_the_channel() {
         email: ambre_bus::Email::new(String::new()),
         role: Role::Editor,
         standing: MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     };
     relay.absorb(&Event::Channel {
         channel_id: board,
@@ -2255,4 +2256,87 @@ async fn the_owner_of_a_space_invites_another_user_into_it() {
             .is_none(),
         "an editor invites nobody"
     );
+}
+
+/// Each listing of the channels asks for the requests, and each listed
+/// request is a row whose accept leaves once. The relay's verdict removes
+/// the row. The listing opens no channel (`MURMURE-901`, `MURMURE-902`,
+/// `MURMURE-908`).
+#[wasm_bindgen_test]
+fn a_listing_asks_for_the_requests_and_an_accept_settles_its_row() {
+    let owner = Owner::new();
+    owner.set();
+    let relay = MurmureRelay::new();
+    let asked = relay.absorb(&Event::MemberChannels {
+        channels: Vec::new(),
+        spaces: Vec::new(),
+        names: Vec::new(),
+        peers: Vec::new(),
+    });
+    assert!(
+        matches!(
+            asked[..],
+            [LogicCommand::Rest {
+                cmd: RestCommand::ListDirectRequests,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    let channel = Id::<Channel>::mint();
+    relay.absorb(&Event::Rest {
+        id: None,
+        evt: RestEvent::DirectRequests {
+            requests: vec![ambre_bus::DirectRequest {
+                channel_id: channel,
+                from: Id::<User>::mint(),
+                from_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Alice")
+                    .unwrap(),
+                peers: Vec::new(),
+            }],
+        },
+    });
+    assert_eq!(
+        relay.sidebar.with_untracked(|s| s.requests().rows().len()),
+        1
+    );
+    assert!(
+        relay
+            .answer_request(channel, ambre_bus::DirectAnswer::Accept)
+            .is_some()
+    );
+    assert!(
+        relay
+            .answer_request(channel, ambre_bus::DirectAnswer::Accept)
+            .is_none(),
+        "one answer"
+    );
+    relay.absorb(&Event::Rest {
+        id: None,
+        evt: RestEvent::DirectRequestAnswered {
+            channel_id: channel,
+            answer: ambre_bus::DirectAnswer::Accept,
+            outcome: ambre_bus::AnswerOutcome::Done,
+        },
+    });
+    assert!(
+        relay
+            .sidebar
+            .with_untracked(|s| s.requests().rows().is_empty())
+    );
+}
+
+/// A 409 and a 429 on a direct message each tell their own limit
+/// (`MURMURE-905`).
+#[wasm_bindgen_test]
+fn a_direct_message_past_a_limit_tells_which() {
+    let event = |event| Event::DirectMessage {
+        requested: Id::<Channel>::mint(),
+        event,
+    };
+    let texts = toasts_for(&[
+        event(DirectMessageEvent::Capped),
+        event(DirectMessageEvent::Throttled),
+    ]);
+    assert_eq!(texts.len(), 2, "{texts:?}");
 }

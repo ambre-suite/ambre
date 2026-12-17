@@ -24,6 +24,9 @@ impl SyncState {
                 self.authenticate_socket();
                 self.resubscribe_all();
                 self.flush_held_outbox();
+                // No push tells of a request that arrived while the socket
+                // was down, so each open reads them again (`SRV-440`).
+                self.handle_list_direct_requests(None);
             }
             SyncEvent::WireOutdated => {
                 if self.update_owed == ClientUpdate::Owed {
@@ -712,6 +715,22 @@ impl SyncState {
                 document_id,
                 amendments,
             }),
+            SyncEvent::DirectRequestsListed { id, asked, result } => {
+                self.direct_requests_listed((id, asked), result);
+            }
+            SyncEvent::DirectRequestAnswered {
+                id,
+                channel_id,
+                answer,
+                outcome,
+            } => self.reply(
+                id,
+                RestEvent::DirectRequestAnswered {
+                    channel_id,
+                    answer,
+                    outcome,
+                },
+            ),
             SyncEvent::DirectMessageOpened { requested, result } => {
                 self.channel_answered(
                     requested,
