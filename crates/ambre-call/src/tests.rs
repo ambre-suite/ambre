@@ -137,6 +137,10 @@ fn the_end_of_a_call_erases_every_key_of_it() {
     );
     assert_eq!(worker.hand(KeyHandoff::End, T0), Handled::Erased);
     assert!(worker.holds_no_key());
+    // A key that crossed the end is refused, and leaves nothing behind (audit `W729`).
+    assert_eq!(worker.hand(seal_handoff(1, 1, &own), T0), Handled::Refused);
+    assert_eq!(worker.hand(open_handoff(2, 1, &bob), T0), Handled::Refused);
+    assert!(worker.holds_no_key());
     assert_eq!(worker.seal(&clear(b"after the end")), Err(Unsealed::NoKey));
     assert_eq!(
         worker.seal_video(
@@ -444,11 +448,22 @@ fn a_seal_at_or_below_the_held_generation_restarts_no_counter() {
         Seq::new(2),
         "a counter started again"
     );
-    // A generation past the width of the header seals nothing, and a later `Seal` of the
-    // generation sealed under before is still refused.
+    // A generation past the width of the header is refused, and the worker keeps sealing
+    // under its key: one handoff mutes nothing (audit `W727`).
     let wide = 1u64 << 48;
-    alice.hand(seal_handoff(4, wide, &key), T0);
-    assert_eq!(alice.seal(&clear(b"none")), Err(Unsealed::NoKey));
+    assert_eq!(
+        alice.hand(seal_handoff(4, wide, &key), T0),
+        Handled::Refused
+    );
+    let third = alice
+        .seal(&clear(b"still"))
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(header(&third).kid, header(&first).kid);
+    assert_eq!(header(&third).counter, Seq::new(3));
+    // A `Seal` of another sender index comes, then the first key again. The generation of
+    // each sender holds for the whole call, so no counter starts again (audit `W728`).
+    let other = SenderKey::generate();
+    assert_eq!(alice.hand(seal_handoff(5, 0, &other), T0), Handled::Kept);
     assert_eq!(alice.hand(seal_handoff(4, 3, &key), T0), Handled::Refused);
     // The next generation seals from counter 1 under its own key identifier.
     let mut fresh = CallWorker::default();

@@ -93,6 +93,16 @@ impl Program<'_> {
         NAMES[at % NAMES.len()]
     }
 
+    /// A name for a root container. The program writes through the API of
+    /// Loro, which panics on an empty root name in the writer's own process:
+    /// the empty name stays a key of a map alone.
+    fn root_name(&mut self) -> &'static str {
+        match self.name() {
+            "" => "zz",
+            name => name,
+        }
+    }
+
     fn value(&mut self) -> LoroValue {
         match self.next().unwrap_or(0) % 5 {
             0 => LoroValue::Double(NUMBERS[usize::from(self.next().unwrap_or(0)) % NUMBERS.len()]),
@@ -158,7 +168,7 @@ fn peer_updates(data: &[u8]) -> Vec<u8> {
     let mut program = Program { bytes: data };
     let roots = program.next().unwrap_or(1) % 4 + 1;
     for _ in 0..roots {
-        let root = doc.get_map(program.name());
+        let root = doc.get_map(program.root_name());
         write_map(&mut program, &root, 6);
     }
     let tree = doc.get_tree("blocks");

@@ -150,7 +150,10 @@ impl ChannelState {
     }
 
     /// The calls a reader asks the relay about (`MURMURE-595`). Each is named by a call
-    /// message of the held segments with no end written, once, in list order.
+    /// message of the held segments, once, in list order. A call with an end written is asked
+    /// about too. Any member writes an end key, so only the relay says the call ended
+    /// (`MURMURE-910`, audit `W726`). The runtime asks no more about a call the relay answered
+    /// gone, so each ended call costs one ask.
     pub fn live_calls(&self) -> Vec<Id<ambre_core::id::Call>> {
         let mut calls = Vec::new();
         for segment in self.held_segments() {
@@ -159,7 +162,6 @@ impl ChannelState {
             };
             for message in read_messages(doc, self.channel_id) {
                 if let Some(view) = message.call
-                    && view.end == crate::message::CallEnd::Open
                     && !calls.contains(&view.call)
                 {
                     calls.push(view.call);

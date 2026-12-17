@@ -248,6 +248,9 @@ fn the_relay_reads_only_the_listed_fields_of_a_call_frame() {
             channel: Id::<Channel>::from_bytes([3; 16]),
         },
         CallClientMsg::Leave,
+        CallClientMsg::Refresh {
+            token: ambre_core::Credential::new("eyJ.secret".to_owned()),
+        },
     ];
     for frame in frames {
         let bytes = postcard::to_allocvec(&frame).expect("a frame encodes");
@@ -258,7 +261,7 @@ fn the_relay_reads_only_the_listed_fields_of_a_call_frame() {
             | CallClientMsg::Start { token: _, channel } => {
                 assert_eq!(channel, Id::<Channel>::from_bytes([3; 16]));
             }
-            CallClientMsg::Leave => {}
+            CallClientMsg::Leave | CallClientMsg::Refresh { token: _ } => {}
             CallClientMsg::Announce(join) => {
                 assert_eq!(join.len(), ambre_core::Count::new(192));
             }

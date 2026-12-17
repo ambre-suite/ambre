@@ -172,6 +172,10 @@ pub enum CallClientMsg {
     /// The session leaves the call. The relay answers [`CallServerMsg::Departed`], then closes
     /// the socket (`CALL-069`).
     Leave,
+    /// A fresh access token of the session, after a renewal. The seat ends when the token it
+    /// holds expires, so a call outlives one token only through this frame (`SRV-449`). A relay
+    /// that predates it drops it as a frame that does not decode, and closes nothing.
+    Refresh { token: Credential<AccessToken> },
 }
 
 /// Whether a leave emptied its call, as the relay answers it (`CALL-069`).
