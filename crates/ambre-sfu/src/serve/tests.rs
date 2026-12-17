@@ -728,3 +728,114 @@ async fn a_renewal_near_the_expiry_of_the_credential_answers_a_fresh_one() {
         "a renewal right after a fresh credential answered another one"
     );
 }
+
+/// `CALL-177`: the process ends with an error when its media loop ends, a panic included, so
+/// its supervisor starts it again. A loop that panics ends the serve at once.
+#[tokio::test]
+async fn a_panic_in_the_media_loop_ends_the_process() {
+    let media = tokio::spawn(async { panic!("the loop fails") });
+    let served = tokio::time::timeout(
+        Duration::from_secs(5),
+        super::process::first_end(std::future::pending(), media),
+    )
+    .await
+    .expect("the serve ends with its loop");
+    assert!(served.is_err(), "a dead loop left the process serving");
+    let media = tokio::spawn(async {});
+    let served = super::process::first_end(std::future::pending(), media).await;
+    assert!(served.is_err(), "an ended loop left the process serving");
+}
+
+/// `CALL-173`: the sockets that wait for their admission hold a bounded place, by address and
+/// in all. A place freed takes one more.
+#[test]
+fn the_sockets_that_wait_for_their_admission_are_bounded() {
+    use super::limits::{WAITING_MAX, WAITING_PER_ADDRESS, WaitingPlace};
+    let count = |c: ambre_core::Count<_>| usize::try_from(c.get()).expect("a count");
+    let waiting = std::sync::Arc::default();
+    let one: std::net::IpAddr = "203.0.113.7".parse().expect("an address");
+    let mut held: Vec<WaitingPlace> = (0..count(WAITING_PER_ADDRESS))
+        .map(|_| WaitingPlace::take(&waiting, Some(one)).expect("a place under the bound"))
+        .collect();
+    assert!(
+        WaitingPlace::take(&waiting, Some(one)).is_none(),
+        "an address passed its bound"
+    );
+    held.pop();
+    assert!(
+        WaitingPlace::take(&waiting, Some(one)).is_some(),
+        "a freed place was lost"
+    );
+    let rest = count(WAITING_MAX) - count(WAITING_PER_ADDRESS);
+    for n in 0..rest {
+        let other = std::net::IpAddr::from([198, 51, 100, u8::try_from(n % 250).expect("a byte")]);
+        let unknown = (n % 2 == 0).then_some(other);
+        held.push(WaitingPlace::take(&waiting, unknown).expect("a place under the bound"));
+    }
+    assert!(
+        WaitingPlace::take(&waiting, None).is_none(),
+        "the SFU passed its bound"
+    );
+}
+
+/// `CALL-173`: behind the proxy on the host, the last `X-Forwarded-For` entry names the
+/// client. A proxy on a private network names no one, and a public peer names itself.
+#[test]
+fn a_waiting_socket_counts_against_its_client_address() {
+    use super::limits::client_address;
+    let mut headers = axum::http::HeaderMap::new();
+    headers.append(
+        "x-forwarded-for",
+        "10.0.0.1, 203.0.113.9".parse().expect("a value"),
+    );
+    let at = |ip: [u8; 4]| std::net::SocketAddr::from((ip, 4000));
+    assert_eq!(
+        client_address(at([127, 0, 0, 1]), &headers),
+        Some("203.0.113.9".parse().expect("an address"))
+    );
+    assert_eq!(client_address(at([10, 1, 2, 3]), &headers), None);
+    assert_eq!(
+        client_address(at([203, 0, 113, 5]), &headers),
+        Some("203.0.113.5".parse().expect("an address"))
+    );
+    assert_eq!(
+        client_address(at([127, 0, 0, 1]), &axum::http::HeaderMap::new()),
+        None
+    );
+}
+
+/// `CALL-174`: a seat spends one message of its budget per message. Past its burst it is
+/// over, and it earns one back per refill.
+#[test]
+fn a_seat_sends_no_more_than_its_budget_of_messages() {
+    use super::limits::{SIGNAL_BURST, SIGNAL_REFILL, SignalBudget, Spent};
+    let start = Instant::now();
+    let mut budget = SignalBudget::new(start);
+    for _ in 0..SIGNAL_BURST.get() {
+        assert_eq!(budget.spend(start), Spent::Within);
+    }
+    assert_eq!(budget.spend(start), Spent::Over);
+    assert_eq!(budget.spend(start + SIGNAL_REFILL), Spent::Within);
+    assert_eq!(budget.spend(start + SIGNAL_REFILL), Spent::Over);
+    let later = start + SIGNAL_REFILL * 1000;
+    for _ in 0..SIGNAL_BURST.get() {
+        assert_eq!(budget.spend(later), Spent::Within);
+    }
+    assert_eq!(budget.spend(later), Spent::Over);
+}
+
+/// `CALL-175`: the media loop never waits on a seat. A queue the socket never drains takes
+/// its bound, then answers that the seat fell behind, and a closed socket answers that it is
+/// gone.
+#[test]
+fn a_seat_whose_queue_is_full_falls_behind_and_never_holds_the_loop() {
+    use super::limits::SIGNAL_QUEUE;
+    use super::process::{Queued, queue};
+    let (signals, outbox) = tokio::sync::mpsc::channel(SIGNAL_QUEUE);
+    for _ in 0..SIGNAL_QUEUE {
+        assert_eq!(queue(&signals, Wire::Unshared), Queued::Sent);
+    }
+    assert_eq!(queue(&signals, Wire::Unshared), Queued::Behind);
+    drop(outbox);
+    assert_eq!(queue(&signals, Wire::Unshared), Queued::Gone);
+}
