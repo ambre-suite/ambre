@@ -207,7 +207,7 @@ impl ToileState {
             ToileCommand::RequestSelectionData { ids } => self.selection_data(&ids),
             ToileCommand::RequestBoardIds => self.board_ids(),
             // A file past the bound of a file is refused before any work
-            // (`INTEROP-029`).
+            // (`INTEROP-028`).
             ToileCommand::Interop(InteropRequest::Import(ToileImport { ref data, .. }))
                 if data.len() > ambre_convert::FILE_MAX_SIZE =>
             {
