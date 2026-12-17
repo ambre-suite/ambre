@@ -48,8 +48,8 @@ speaks moves.
 | `W725` | medium | keys | A seated session fills the shared buffer of held frames and cuts later joiners out of the key exchange | A | open |
 | `W726` | medium | video | One member's end key, or one End cue, makes a live call read as ended for every reader | B | open |
 | `W727` | low | worker | Both workers take ports and key handoffs from any message, at any time | C | open |
-| `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | open |
-| `W729` | low | worker | The call worker takes a key that arrives after `End` | C | open |
+| `W728` | low | worker | The guard against a restarted seal counter compares with the last sender alone | C | fixed, `CALL-147` |
+| `W729` | low | worker | The call worker takes a key that arrives after `End` | C | fixed, `CALL-029` |
 | `W730` | low | keys | A malformed join key ratchets the sender key before its fallible step, so sealing and wrapping drift apart | A | open |
 | `W731` | low | keys | The switch and removal deadlines run on the wall clock | A | open |
 | `W732` | low | keys | The call worker keeps every key a paired sender wraps within one epoch, with no bound | A | open |
@@ -195,7 +195,9 @@ speaks moves.
 - **Facts:** Main-instance code can inject handoffs. One `Seal` at a generation of 2^48 or more
   mutes this session's media for the rest of the call. A port that came with an unrelated command
   takes the keys of the next call.
-- **Fix:** one port per call, from the first message alone.
+- **Fix:** one port per call, from the first message alone. Done in part: the call worker refuses a
+  `Seal` whose key identifier does not fit the header, and keeps sealing under its key, so a
+  handoff mutes nothing. The ports stay open with `W723`.
 
 ### W728 -- low -- The seal counter guard compares with the last sender alone
 
@@ -203,7 +205,8 @@ speaks moves.
 - **Rule:** `CALL-147`.
 - **Facts:** `Seal(A, g, K)`, then `Seal(B, ...)`, then `Seal(A, g, K)` restarts the counter under
   the same key, and `End` resets the guard. The Sync worker never sends that sequence.
-- **Fix:** keep the highest generation sealed per key identifier for the whole call.
+- **Fix:** keep the highest generation sealed per sender index for the whole call. Done: a `Seal`
+  at or below the generation of its sender is refused, whatever came between (`CALL-147`).
 
 ### W729 -- low -- The call worker takes a key after `End`
 
@@ -212,7 +215,9 @@ speaks moves.
 - **Rule:** `CALL-029`.
 - **Facts:** a key switch pending at a leave can still post a `Seal`, and the call worker, which
   keeps no ended state, takes it after it reported `Erased`.
-- **Fix:** an ended flag in the call worker, and the pending switch dropped at the leave.
+- **Fix:** an ended flag in the call worker, and the pending switch dropped at the leave. Done in
+  the call worker: once `End` is taken, every key handed is refused (`CALL-029`). The switch the
+  Sync worker keeps pending is left as it is, since the worker now refuses what it posts.
 
 ### W730 -- low -- A malformed join key drifts sealing from wrapping
 
