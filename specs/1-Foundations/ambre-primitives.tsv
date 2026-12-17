@@ -2215,6 +2215,7 @@ ambre-server | src/redis_keys.rs | crate::redis_keys | ChannelCallKey::as_str() 
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey.0 | field | String	newtype-inner	the key text of one sliding window of the rate limiter
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey::of(tier) | param | &str	newtype-inner	the word of the rate tier, RateLimitCategory::prefix, which the constructor writes into the key
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-sync | src/call_port.rs | crate::call_port | brings_port() | ret | bool	generic	predicate: may this command bring the port of the call worker
 ambre-sync | src/call.rs | crate::call | CallKeys::switch_pending() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/call.rs | crate::call | RemovalMark::clears() | ret | bool	generic	predicate result
 ambre-sync | src/fuzz.rs | crate::fuzz | open_authenticated() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec

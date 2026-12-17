@@ -1469,6 +1469,17 @@ mod tests {
         assert_eq!(refreshes(&state), 1);
     }
 
+    /// `CALL-184`, audit `W727`: the port of the call worker rides a join or a start of a
+    /// call alone. Any other command drops the port it came with.
+    #[test]
+    fn a_port_rides_a_join_or_a_start_alone() {
+        use crate::call_port::brings_port;
+        let (call, channel) = (TARGET.call, TARGET.channel);
+        assert!(brings_port(&SyncCommand::JoinCall { call, channel }));
+        assert!(brings_port(&SyncCommand::StartCall { call, channel }));
+        assert!(!brings_port(&SyncCommand::LeaveCall));
+    }
+
     /// Seats `state` in its call, admitted under the sender index 0.
     fn admit(state: &mut SyncState) {
         state.call_relay(CallServerMsg::Admitted {
