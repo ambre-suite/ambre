@@ -190,9 +190,11 @@ pub(super) const INSERT_PICTURE_TITLE: ambre_commands::TitleWords = ambre_comman
     fr: "Ins\u{e9}rer une image",
 };
 
+/// The text mode of the creation bar, the default mode, in which the keyboard
+/// writes into the page (`PROSE-UI-397`).
 pub(super) const INSERT_TEXT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Insert text",
-    fr: "Ins\u{e9}rer du texte",
+    en: "Write text",
+    fr: "\u{c9}crire du texte",
 };
 
 pub(super) const INSERT_TABLE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {

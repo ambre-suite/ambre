@@ -818,6 +818,109 @@ async fn a_step_of_the_zoom_menu_is_35_px_tall() {
     sheet.remove();
 }
 
+/// `CHROME-628`: the zoom menu takes the room of the canvas over its chip:
+/// the height of the window less the header, the status bar and the
+/// clearance of the mockup, so a desktop frame shows the ladder whole.
+#[wasm_bindgen_test]
+async fn the_zoom_menu_takes_the_room_over_its_chip() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-statusbar" style="width: 1100px">
+                <StatusBar
+                    stats=RwSignal::new(None)
+                    perf=RwSignal::new(PerfSnapshot::default())
+                    zoom=RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0))
+                    board=RwSignal::new(Default::default())
+                    on_command=Callback::new(|_| {})
+                />
+            </div>
+        }
+    });
+    settle().await;
+    let chip: web_sys::HtmlElement = root
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    chip.click();
+    settle().await;
+    let menu = root
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .expect("the zoom menu opens");
+    let window = web_sys::window().unwrap();
+    let style = window.get_computed_style(&menu).unwrap().unwrap();
+    let room: f64 = style
+        .get_property_value("max-height")
+        .unwrap()
+        .trim_end_matches("px")
+        .parse()
+        .expect("the room of the menu in pixels");
+    let tall = window.inner_height().unwrap().as_f64().unwrap();
+    // The header is 48 px, the status bar 32 px and the clearance 14 px.
+    assert!(
+        (room - (tall - 48.0 - 32.0 - 14.0)).abs() <= 1.0,
+        "the menu takes {room} px of a window {tall} px tall"
+    );
+    root.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
+/// `TOILE-UI-461`: a plain field of the panel sets its unit apart from its
+/// number by a space, as the mockup writes `2 px` and `100 %`.
+#[wasm_bindgen_test]
+async fn a_plain_field_sets_its_unit_apart_from_its_number() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
+    let root = mount_toile_panel(Some(styled_lone()));
+    settle().await;
+    let fields = root
+        .query_selector_all(".toile-plain .ambre-stepper")
+        .unwrap();
+    assert!(fields.length() >= 2, "the plain fields of a shape");
+    for i in 0..fields.length() {
+        let field: web_sys::Element = fields.item(i).unwrap().dyn_into().unwrap();
+        let number = field.query_selector("input").unwrap().expect("a number");
+        let unit = field
+            .query_selector(".ambre-stepper-unit")
+            .unwrap()
+            .expect("a unit");
+        // The text of the unit starts past its own padding.
+        let pad: f64 = web_sys::window()
+            .unwrap()
+            .get_computed_style(&unit)
+            .unwrap()
+            .unwrap()
+            .get_property_value("padding-left")
+            .unwrap()
+            .trim_end_matches("px")
+            .parse()
+            .unwrap_or(0.0);
+        let gap = unit.get_bounding_client_rect().left() + pad
+            - number.get_bounding_client_rect().right();
+        assert!(
+            gap >= 3.0,
+            "the unit {:?} sits {gap} px after its number",
+            unit.text_content()
+        );
+    }
+    root.remove();
+    tokens.remove();
+    sheet.remove();
+}
+
 // -- Context menu -----------------------------------------------------
 // The pure `CtxScope -> entries` mapping and the `StaticKey<Commands> -> ToileCommand`
 // resolver are host-tested in `ui::menu`; here we mount the real

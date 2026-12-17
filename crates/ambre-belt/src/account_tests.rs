@@ -521,3 +521,46 @@ async fn the_phone_check_of_the_words_stacks_inside_the_screen() {
         "actions side by side: {laid}"
     );
 }
+
+/// `CHROME-629`: on a desktop, the check of the recovery words sets its two
+/// fields side by side, each inside its half of the face, with the gap of the
+/// mockup between them.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "sets the size of the screen through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn the_desktop_check_of_the_words_sets_its_fields_apart() {
+    let page = Page::home(Arc::new(Relay::start().await)).await;
+    page.browser
+        .cdp(
+            "Emulation.setDeviceMetricsOverride",
+            json!({ "width": 1280, "height": 660, "deviceScaleFactor": 1, "mobile": false }),
+        )
+        .await;
+    set_up(&page, &unique("Ada")).await;
+    follow(&page, ".ambre-words-continue").await;
+    let laid = page
+        .browser
+        .script(
+            "const box = (selector) => document.querySelector(selector).getBoundingClientRect(); \
+             const face = box('.ambre-words-check'); \
+             const a = document.getElementById('ambre-check-first').closest('.ambre-inp').getBoundingClientRect(); \
+             const b = document.getElementById('ambre-check-second').closest('.ambre-inp').getBoundingClientRect(); \
+             return { \
+               row: Math.abs(a.top - b.top) < 1, \
+               gap: b.left - a.right, \
+               inside: a.left >= face.left - 1 && b.right <= face.right + 1, \
+               boxes: [[a.left, a.right], [b.left, b.right], [face.left, face.right]] };",
+            json!([]),
+        )
+        .await;
+    assert_eq!(laid["row"], Value::Bool(true), "fields stacked: {laid}");
+    assert_eq!(laid["inside"], Value::Bool(true), "out of the face: {laid}");
+    let gap = laid["gap"].as_f64().expect("a gap in pixels");
+    assert!(gap >= 11.0, "the fields touch: {laid}");
+}

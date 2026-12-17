@@ -337,6 +337,29 @@ async fn the_setup_names_its_step_and_the_next() {
     assert!(container.query_selector(".ambre-step").unwrap().is_none());
 }
 
+/// `CHROME-630`: the step line sets its count in bold, then the words that
+/// follow in the dim ink of the line.
+#[wasm_bindgen_test]
+async fn the_step_line_sets_its_count_in_bold() {
+    let (container, gate, _keys, _rx) = mounted();
+    gate.face.set(Some(KeysFace::SetUp));
+    tick().await;
+    let line = container
+        .query_selector(".ambre-step-text")
+        .unwrap()
+        .expect("the setup names no step");
+    let count = line
+        .query_selector("b")
+        .unwrap()
+        .expect("the count is not in bold")
+        .text_content()
+        .unwrap_or_default();
+    assert_eq!(count, "Step 1 of 2.");
+    let whole = line.text_content().unwrap_or_default();
+    assert_eq!(whole, "Step 1 of 2. Next: your recovery words.");
+    container.remove();
+}
+
 /// `CHROME-558`: while an unlock or a setup waits on the Sync worker,
 /// its action names the wait and takes no press. The unlock says why
 /// it is slow.

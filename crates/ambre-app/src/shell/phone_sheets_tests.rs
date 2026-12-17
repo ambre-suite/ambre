@@ -239,6 +239,28 @@ async fn the_document_sheet_of_a_phone_opens_on_the_expiry() {
     frame.remove();
 }
 
+/// `CHROME-631`: on a phone, the sheet of the document heads its title
+/// alone, and the sheet of the selection keeps its line under the title.
+#[wasm_bindgen_test]
+async fn the_document_sheet_heads_its_title_alone() {
+    let p = page(DocType::Trame, 370, None).await;
+    ambre_chrome::show_panel();
+    leptos::task::tick().await;
+    assert_eq!(p.sheet.get_untracked(), PhoneSheet::Document);
+    assert!(p.shown(".ambre-ctx-title"), "the title heads the sheet");
+    assert!(
+        !p.shown(".ambre-ctx-subtitle"),
+        "the document sheet shows no line under its title"
+    );
+    p.sheet.set(PhoneSheet::Selection);
+    leptos::task::tick().await;
+    assert!(
+        p.shown(".ambre-ctx-subtitle"),
+        "the selection sheet keeps its line"
+    );
+    drop(p);
+}
+
 /// `CHROME-470`, `CHROME-471`, `CHROME-472`, `CHROME-476`: on a phone, a page
 /// with nothing selected shows no panel and no creation bar. It shows the
 /// insert button, 52 px square and 16 px from the right edge, and the pinch

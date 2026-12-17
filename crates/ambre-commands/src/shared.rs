@@ -105,6 +105,17 @@ pub const FIT_SHIFT_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('
 /// that offers it (`CHROME-387`).
 pub const FIT_CHORDS: &[KeyBinding] = &[FIT_CHORD, FIT_SHIFT_CHORD];
 
+/// The chord a row of Zoom in shows: the first [`zoom_step`] reads as a
+/// step in (`ZOOM-004`, `TOILE-UI-462`). The step itself runs through
+/// [`zoom_step`], never through a keymap.
+pub const ZOOM_IN_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('='))];
+
+/// The chord a row of Zoom out shows (`ZOOM-004`, `TOILE-UI-462`).
+pub const ZOOM_OUT_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('-'))];
+
+/// The chord a row of the zoom to one shows (`ZOOM-005`, `TOILE-UI-462`).
+pub const ZOOM_RESET_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('0'))];
+
 /// The zoom step a chord asks for, in every application (`ZOOM-004`,
 /// `ZOOM-005`). `Ctrl` with `=` or `+` zooms in, and with `-` zooms out.
 /// `Ctrl` with `0` returns to one. Shift is free for a step, as `+` is a shifted

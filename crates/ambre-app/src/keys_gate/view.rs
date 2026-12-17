@@ -147,28 +147,28 @@ fn who(gate: KeysGate, to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
     }
 }
 
-/// The step of the setup, and the step that follows (`CHROME-549`).
+/// The step of the setup, and the step that follows (`CHROME-549`). The
+/// count reads in bold, ahead of the words that follow it (`CHROME-630`).
 pub(crate) fn step(n: SetupStep) -> impl IntoView {
-    let (second, words) = match n {
+    let (second, count, words) = match n {
         SetupStep::Passphrase => (
             "",
+            ambre_chrome::commands::tr!("Step 1 of 2.", "\u{c9}tape 1 sur 2."),
             ambre_chrome::commands::tr!(
-                "Step 1 of 2. Next: your recovery words.",
-                "\u{c9}tape 1 sur 2. Ensuite\u{a0}: vos mots de r\u{e9}cup\u{e9}ration."
+                "Next: your recovery words.",
+                "Ensuite\u{a0}: vos mots de r\u{e9}cup\u{e9}ration."
             ),
         ),
         SetupStep::Words => (
             "on",
-            ambre_chrome::commands::tr!(
-                "Step 2 of 2. Last step.",
-                "\u{c9}tape 2 sur 2. Derni\u{e8}re \u{e9}tape."
-            ),
+            ambre_chrome::commands::tr!("Step 2 of 2.", "\u{c9}tape 2 sur 2."),
+            ambre_chrome::commands::tr!("Last step.", "Derni\u{e8}re \u{e9}tape."),
         ),
     };
     view! {
         <div class="ambre-step">
             <span class="ambre-step-dots" aria-hidden="true"><i class="on"></i><i class=second></i></span>
-            <span class="ambre-step-text">{words}</span>
+            <span class="ambre-step-text"><b>{count}</b>" "{words}</span>
         </div>
     }
 }
