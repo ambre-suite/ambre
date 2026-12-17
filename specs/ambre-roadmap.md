@@ -113,8 +113,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A sign-out leaves nothing that a later user of the device resumes or reads | MVP | the verification pins, the profile rows, the document rows keyed by document alone and a second tab outlive the session of the person who signed out, so the next account on the profile reads their identifiers, inherits a pin, or deletes the unsent edits of the first (audit `W415`, `W416`, `W417`, `W419`). Done when each finding is fixed under a row that reads `verified`, or answered in writing |
-| `[ ]` A space and a direct message keep an owner and a consent | MVP | a departure from a space leaves a private channel with no owner, and a direct message asks no consent and lets a third party choose the channel two members land in (audit `W640`, `W641`). Done when each finding is fixed under a row that reads `verified`, or answered in writing |
 | `[ ]` A security pre-audit of the call path | MVP | once every other MVP story is ticked but the release and provenance of the relay images, which follow the MVP by the owner's ruling of 2026-12-17, AI reviewers working apart audit the code and the specs the row above left out: the call chunks and sender keys, the call worker of `ambre-call`, the video path of `ambre-murmure` and `ambre-canvas`, and `ambre-sfu`. It comes before the external `Call crypto review`, and never replaces it: a reviewer of the same kind as the one that wrote the code shares its blind spots. Done when each finding is fixed or answered in writing, and each high finding is a contract row that reads `verified` |
 
 ### Foundations: platform and architecture
@@ -145,7 +143,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The wasm tests of the app hold no order between them | MVP | the async wasm tests of `ambre-app` share one page, and a test that rewrites the address can run while another mounts its router: `ambre_app::shell::app_root` saw the way home keep `/prose/<id>` on three CI runs, then passed with no change. Done when the cause is proved, each test that moves the address restores it before it yields, the tests that read it no longer depend on their order, and a CI run of the wasm tier repeated ten times stays green |
 
 ### Murmure
 
