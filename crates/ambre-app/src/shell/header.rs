@@ -312,11 +312,13 @@ pub(crate) fn FileRows(
     // Each opening of the menu draws these rows again, so each submenu
     // starts closed, but for the Export submenu the palette asked for
     // (`CHROME-629`).
-    let sub = RwSignal::new(if ambre_chrome::take_export_request() {
-        Submenu::Export
-    } else {
-        Submenu::None
-    });
+    let sub = RwSignal::new(
+        if ambre_chrome::take_export_request() == ambre_chrome::MenuRequest::Export {
+            Submenu::Export
+        } else {
+            Submenu::None
+        },
+    );
     let toggle = move |ev: web_sys::MouseEvent, which: Submenu| {
         // The submenu opens inside the menu, so the press must not reach the
         // menu, which closes on any click.

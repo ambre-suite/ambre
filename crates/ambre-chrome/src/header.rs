@@ -70,13 +70,13 @@ const EXPORT_EVENT: &str = "ambre-show-export";
 thread_local! {
     /// Whether a request for the Export submenu waits for the menu to draw
     /// its rows.
-    static EXPORT_ASKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXPORT_ASKED: std::cell::Cell<MenuRequest> = const { std::cell::Cell::new(MenuRequest::None) };
 }
 
 /// Open the Ambre menu on its Export submenu. The Export... row of the
 /// palette of Prose calls it (`CHROME-629`).
 pub fn show_export() {
-    EXPORT_ASKED.with(|asked| asked.set(true));
+    EXPORT_ASKED.with(|asked| asked.set(MenuRequest::Export));
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -85,11 +85,12 @@ pub fn show_export() {
     }
 }
 
-/// Whether a request for the Export submenu waits, which this read consumes.
-/// The rows of the Ambre menu read it as they draw.
+/// The request that waits for the rows of the Ambre menu, which this read
+/// consumes: `Export` once the palette asked for the Export submenu. The
+/// rows read it as they draw.
 #[must_use]
-pub fn take_export_request() -> bool {
-    EXPORT_ASKED.with(|asked| asked.replace(false))
+pub fn take_export_request() -> MenuRequest {
+    EXPORT_ASKED.with(|asked| asked.replace(MenuRequest::None))
 }
 
 /// The request a header menu answers besides a press on its button.

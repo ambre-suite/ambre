@@ -2244,8 +2244,9 @@ async fn the_export_row_of_the_palette_opens_the_export_submenu() {
         .expect("the menu opens on its Export submenu");
     let text = export.text_content().unwrap_or_default();
     assert!(text.contains("PDF"), "{text}");
-    assert!(
-        !ambre_chrome::take_export_request(),
+    assert_eq!(
+        ambre_chrome::take_export_request(),
+        ambre_chrome::MenuRequest::None,
         "the rows took the request"
     );
     container.remove();
