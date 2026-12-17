@@ -7,8 +7,6 @@
 //! read first, and the call socket opens once it holds. A change of the members of the
 //! channel reads it again, and the client heeds it within the call (`CALL-060`).
 
-use std::rc::Rc;
-
 use ambre_core::Validated;
 use ambre_core::id::{Call, Document, Id};
 use ambre_crypto::call::KeyHandoff;
@@ -17,69 +15,10 @@ use ambre_protocol::signaling::{CallClientMsg, CallServerMsg, SfuMsg, SfuSocket,
 use wasm_bindgen::JsCast;
 
 use crate::call_client::{CallClient, CallEnd, CallTarget, Opening, Steps};
+pub(crate) use crate::call_port::{CallPort, CallPorts};
 use crate::membership_log::Log;
 use crate::{SyncEvent, SyncState};
 use ambre_bus::{CallSignal, LogicEvent, PageDescription};
-
-/// Where the handoffs of the sender keys leave the Sync worker for the call worker. It is
-/// the port of a message channel the UI thread created, so no key crosses the Main instance
-/// (`CALL-064`). A host test collects the handoffs.
-#[derive(Clone)]
-pub(crate) struct CallPort(Rc<dyn Fn(KeyHandoff)>);
-
-impl CallPort {
-    /// A port that hands each handoff to `hand`.
-    #[cfg_attr(
-        all(not(test), not(target_arch = "wasm32")),
-        expect(dead_code, reason = "only the wasm transport and the tests read it")
-    )]
-    pub(crate) fn new(hand: impl Fn(KeyHandoff) + 'static) -> Self {
-        Self(Rc::new(hand))
-    }
-
-    /// The port `port` the UI thread transferred with a join. Each handoff crosses as the
-    /// bytes of [`KeyHandoff::to_port`], in a buffer the post moves rather than copies.
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) fn over(port: web_sys::MessagePort) -> Self {
-        Self::new(move |handoff| {
-            handoff.to_port().with_plaintext(|bytes| {
-                let array = js_sys::Uint8Array::new_with_length(
-                    u32::try_from(bytes.len()).unwrap_or_default(),
-                );
-                array.copy_from(bytes);
-                let buffer = array.buffer();
-                if port
-                    .post_message_with_transferable(&buffer, &js_sys::Array::of1(&buffer))
-                    .is_err()
-                {
-                    crate::log::warning!("Sync: a key did not reach the call worker");
-                }
-            });
-        })
-    }
-}
-
-/// The ports the join commands brought, in arrival order, until each command takes one. The
-/// worker entry reads the port of a message before it queues the command of that message. It
-/// shares this queue with the state of the worker.
-#[derive(Clone, Default)]
-pub(crate) struct CallPorts(Rc<std::cell::RefCell<std::collections::VecDeque<CallPort>>>);
-
-impl CallPorts {
-    /// Holds the port that came with a join command, for [`SyncState::handle_join_call`].
-    #[cfg_attr(
-        all(not(test), not(target_arch = "wasm32")),
-        expect(dead_code, reason = "only the wasm transport and the tests read it")
-    )]
-    pub(crate) fn offer(&self, port: CallPort) {
-        self.0.borrow_mut().push_back(port);
-    }
-
-    /// The oldest port a join brought, which its command takes.
-    fn take(&self) -> Option<CallPort> {
-        self.0.borrow_mut().pop_front()
-    }
-}
 
 /// A join that waits for the `meta` document of its channel.
 pub(crate) struct Joining {
@@ -133,6 +72,9 @@ pub(crate) struct CallLink {
     meta: Id<Document>,
     /// The membership log of the channel, `None` until its first read.
     log: Option<Log>,
+    /// The ML-DSA-65 key of the account and the account keys a join names (`CALL-169`). They
+    /// derive from the Master Seed at the first frame of the relay, and drop with the link.
+    pq: Option<(Box<ambre_crypto::MlDsaKey>, ambre_crypto::call::AccountKeys)>,
     port: CallPort,
     /// The frames for the SFU, held until its socket opens.
     sfu_queue: Vec<SfuMsg>,
@@ -284,6 +226,7 @@ impl SyncState {
             client: CallClient::opening(target, member, opening),
             meta,
             log: None,
+            pq: None,
             port,
             sfu_queue: Vec::new(),
             choosing: Choosing::BeforeOffer(None),
@@ -318,7 +261,7 @@ impl SyncState {
         link.leaving = Leaving::Sent;
         // The call worker drops every key of the call (`CALL-029`), and the peer connection
         // of the UI thread closes.
-        (link.port.0)(KeyHandoff::End);
+        link.port.hand(KeyHandoff::End);
         #[cfg(target_arch = "wasm32")]
         if let Some(socket) = link.sfu.take() {
             socket.ws.set_onmessage(None);
@@ -368,7 +311,7 @@ impl SyncState {
     /// (`ARCH-015`).
     pub(crate) fn end_call(&mut self) {
         if let Some(joining) = self.call_joining.take() {
-            (joining.port.0)(KeyHandoff::End);
+            joining.port.hand(KeyHandoff::End);
         }
         let Some(link) = self.call.take() else {
             return;
@@ -377,7 +320,7 @@ impl SyncState {
         if link.leaving == Leaving::No {
             // The call worker drops every key of the call (`CALL-029`), and the peer
             // connection of the UI thread closes.
-            (link.port.0)(KeyHandoff::End);
+            link.port.hand(KeyHandoff::End);
             self.send_to_logic(LogicEvent::Call(CallSignal::Ended));
         }
         #[cfg(target_arch = "wasm32")]
@@ -411,7 +354,7 @@ impl SyncState {
                 document_id: meta,
                 url_scheme: self.url_scheme,
                 api_base: self.api_base.clone(),
-                exchange_key,
+                own: self.own_keys_with(exchange_key),
                 rule: self.log_rule(meta),
                 roots: self.roots(meta, ambre_core::DocType::Murmure),
             };
@@ -509,13 +452,27 @@ impl SyncState {
             return;
         }
         let now = (self.clock)();
-        let (Some(identity), Some(link)) = (self.signing_key.as_ref(), self.call.as_mut()) else {
+        let (Some(signing), Some(seed), Some(link)) = (
+            self.signing_key.as_ref(),
+            self.master_seed.as_ref(),
+            self.call.as_mut(),
+        ) else {
             return;
         };
         let Some(log) = link.log.as_ref() else {
             return;
         };
-        let steps = link.client.on_relay(msg, identity, log, now);
+        let (pq, keys) = link.pq.get_or_insert_with(|| {
+            let pq = seed.derive_mldsa_key();
+            let keys = crate::call::account_keys(seed, &pq);
+            (Box::new(pq), keys)
+        });
+        let identity = crate::call::Identity {
+            signing,
+            pq,
+            keys: keys.clone(),
+        };
+        let steps = link.client.on_relay(msg, &identity, log, now);
         self.carry_call(steps);
     }
 
@@ -579,7 +536,7 @@ impl SyncState {
         if let Some(link) = self.call.as_mut() {
             link.sfu_queue.extend(steps.sfu);
             for handoff in steps.handoffs {
-                (link.port.0)(handoff);
+                link.port.hand(handoff);
             }
         }
         self.call_sfu_flush();
@@ -804,14 +761,15 @@ mod tests {
         ambre_protocol::ws::WsServerMsg,
     };
 
-    use super::{CallPort, Rc};
+    use super::CallPort;
     use crate::call_client::{CallTarget, Opening};
-    use crate::membership_log::tests::{DOC, Person, append};
+    use crate::membership_log::tests::{DOC, Person, append_account as append};
     use crate::membership_log::{Log, digest, no_self_join};
     use crate::{LogicSink, SyncState};
     use ambre_bus::{LogicEvent, SyncCommand};
     use ambre_crypto::call::KeyHandoff;
     use ambre_protocol::signaling::Departure;
+    use std::rc::Rc;
 
     const TARGET: CallTarget = CallTarget {
         call: Id::<Call>::from_bytes([31; 16]),
@@ -841,6 +799,8 @@ mod tests {
         );
         state.user_id = Some(person.id);
         state.signing_key = Some(person.key.clone());
+        // The ML-DSA-65 and account keys of a join derive from the seed (`CALL-169`).
+        state.master_seed = Some(person.seed());
         *state.tokens.borrow_mut() = Some(crate::http::TokenPair::new(
             ambre_core::Credential::new("access".to_owned()),
             ambre_core::Credential::new("refresh".to_owned()),

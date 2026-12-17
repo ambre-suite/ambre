@@ -8,7 +8,7 @@
 //! The key is derived from the session's seed for each request and dropped at
 //! its end. It is never stored and never leaves this worker (`RESID-025`,
 //! `RESID-026`). Without a seed both answer [`RestEvent::LocalStoreLocked`].
-use ambre_bus::{DocumentRow, RowPlace, SealedRow};
+use ambre_bus::{DocumentRow, RowLabel, RowPlace, SealedRow};
 
 use super::*;
 
@@ -26,6 +26,16 @@ fn place_bytes(place: &RowPlace) -> ambre_core::Aad {
         }
         RowPlace::Draft(key) => [b"draft:".as_slice(), key.as_str().as_bytes()].concat(),
     })
+}
+
+/// The bytes a label is tagged over. Each kind takes its own prefix, so a
+/// document and a contact of one identifier tag apart (`RESID-035`).
+fn label_bytes(label: &RowLabel) -> Vec<u8> {
+    match label {
+        RowLabel::User => b"user".to_vec(),
+        RowLabel::Document(id) => [b"doc:".as_slice(), id.as_bytes()].concat(),
+        RowLabel::Contact(id) => [b"contact:".as_slice(), id.as_bytes()].concat(),
+    }
 }
 
 /// The associated data a document row took before its seal bound the kind.
@@ -84,6 +94,22 @@ impl SyncState {
             })
             .collect();
         self.reply(id, RestEvent::LocalRowsOpened { rows });
+    }
+
+    /// Tags each label under the tag key, for the row keys of the store
+    /// (`RESID-035`). The key is derived here and dropped at the end, as the
+    /// seal key is.
+    pub(crate) fn handle_tag_local_rows(&self, id: Seq<Request>, labels: &[RowLabel]) {
+        let Some(seed) = self.master_seed.as_ref() else {
+            self.reply(id, RestEvent::LocalStoreLocked);
+            return;
+        };
+        let key = seed.derive_store_tag_key();
+        let tags = labels
+            .iter()
+            .map(|label| key.tag(&label_bytes(label)))
+            .collect();
+        self.reply(id, RestEvent::LocalRowsTagged { tags });
     }
 }
 
@@ -299,5 +325,49 @@ mod tests {
             open(&mut state, &rx, Vec::new()),
             RestEvent::LocalStoreLocked
         ));
+        state.handle_rest(
+            Seq::nth(2),
+            RestCommand::TagLocalRows {
+                labels: vec![RowLabel::User],
+            },
+        );
+        assert!(matches!(answer(&rx), RestEvent::LocalStoreLocked));
+    }
+
+    /// The tags each label takes under the session of `seed`.
+    fn tags(
+        seed: [u8; 32],
+        labels: Vec<RowLabel>,
+    ) -> Vec<ambre_core::FixedBytes<ambre_core::RowTag>> {
+        let (mut state, rx) = worker(Some(seed));
+        state.handle_rest(Seq::nth(1), RestCommand::TagLocalRows { labels });
+        match answer(&rx) {
+            RestEvent::LocalRowsTagged { tags } => tags,
+            other => panic!("expected tags, got {other:?}"),
+        }
+    }
+
+    /// `RESID-035`: a seed tags one label alike at each session. Two seeds
+    /// tag it apart, and so do two labels, a document and a contact of one
+    /// identifier included.
+    #[test]
+    fn a_label_tags_alike_under_one_seed_and_apart_under_two() {
+        let id = Id::<Document>::mint();
+        let contact = Id::<ambre_core::id::User>::parse_str(&id.to_simple()).expect("an id");
+        let labels = vec![
+            RowLabel::User,
+            RowLabel::Document(id),
+            RowLabel::Contact(contact),
+        ];
+        let first = tags([7; 32], labels.clone());
+        assert_eq!(first, tags([7; 32], labels.clone()));
+        assert_eq!(first.len(), 3);
+        let distinct: std::collections::BTreeSet<_> = first.iter().map(|t| t.to_hex()).collect();
+        assert_eq!(distinct.len(), 3, "each label tags apart");
+        let other = tags([8; 32], labels);
+        assert!(
+            first.iter().zip(&other).all(|(a, b)| a != b),
+            "each seed tags apart"
+        );
     }
 }

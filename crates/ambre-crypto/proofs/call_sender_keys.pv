@@ -31,12 +31,19 @@
    Domain labels. The test `crates/ambre-crypto/tests/call_model_labels.rs` reads
    each LABEL line below, and checks that the code derives with the same bytes.
    LABEL label_ratchet "ambre-call-ratchet-v1"
-   LABEL label_join "ambre-call-join-v1"
-   LABEL label_wrap "ambre-call-wrap-v1"
+   LABEL label_join "ambre-call-join-v2"
+   LABEL label_wrap "ambre-call-wrap-v2"
+   LABEL label_pair "ambre-call-pair-v1"
    LABEL label_sframe_key "SFrame 1.0 Secret key "
    LABEL label_sframe_salt "SFrame 1.0 Secret salt "
 
    What the model leaves out, and why:
+   - The pair key of `CALL-169`. The code derives the key of a wrap from one
+     X-Wing encapsulation each way between two joins. This model keeps one
+     exchange between the two join keys, under the pair label, which holds the
+     same secrecy against a classical attacker. The model of the two
+     encapsulations is `proofs/drafts/call_sender_keys_kem.pv`, which CI does
+     not run yet: its proof is owed.
    - The time of a join and its clock skew (`CALL-124`), and the refusal of a
      join already seen (`CALL-020`). Without them the model admits more joins
      than the code, which only helps the attacker.
@@ -99,6 +106,7 @@ reduc forall k: key, n: bitstring, a: bitstring, p: bitstring;
 const label_ratchet: bitstring.
 const label_join: bitstring.
 const label_wrap: bitstring.
+const label_pair: bitstring.
 const label_sframe_key: bitstring.
 const label_sframe_salt: bitstring.
 (* The private suite 0xF001 of RFC 9605. *)
@@ -201,11 +209,11 @@ letfun open_chunk(k: key, kid: bitstring, prefix: bitstring, ctr: bitstring, ct:
 (* `wrap_key`, on the side of the sender: the binding, then the key of the
    sender, then the key of the recipient. *)
 letfun wrap_key(x: exponent, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
-  kdf_wrap(exp(peer, x), (label_wrap, call, own_idx, peer_idx, own, peer)).
+  kdf_wrap(exp(peer, x), (label_pair, label_wrap, call, own_idx, peer_idx, own, peer)).
 
 (* `wrap_key`, on the side of the recipient. *)
 letfun unwrap_key(x: exponent, own: G, peer: G, own_idx: bitstring, peer_idx: bitstring) =
-  kdf_wrap(exp(peer, x), (label_wrap, call, peer_idx, own_idx, peer, own)).
+  kdf_wrap(exp(peer, x), (label_pair, label_wrap, call, peer_idx, own_idx, peer, own)).
 
 (* ------------------------------------------------------------- processes *)
 

@@ -160,7 +160,7 @@ pub mod zoom;
 
 // Re-export the main types for convenient use.
 pub use authorship::{
-    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, SessionNonce,
+    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, RowTag, SessionNonce,
 };
 pub use bounded::{
     Bounded, BoundedRepr, Bounds, Defaulted, OutOfRange, Refusal, Saturates, UnitFraction,
@@ -239,7 +239,8 @@ pub use payload::{
 };
 pub use provider::OidcProvider;
 pub use public_key::{
-    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, PublicKey, XWingPublicKey,
+    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, MlDsaSignature, PublicKey,
+    XWingCiphertext, XWingPublicKey,
 };
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;

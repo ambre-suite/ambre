@@ -42,7 +42,16 @@ pub(crate) fn members_in(
         if claim.call != call || claim.channel != channel || claim.sender != seat.sender {
             continue;
         }
-        if log.present_key(claim.member) == Some(claim.identity) {
+        // The log holds the member under the identity and the account keys the join names,
+        // as a participant checks it (`CALL-169`).
+        let named = ambre_protocol::member_keys_digest(
+            &claim.keys.exchange,
+            &claim.keys.xwing,
+            &claim.keys.mldsa,
+        );
+        if log.present_key(claim.member) == Some(claim.identity)
+            && log.present_keys_digest(claim.member) == Some(named)
+        {
             if !members.contains(&claim.member) {
                 members.push(claim.member);
             }
@@ -91,7 +100,7 @@ impl SyncState {
                     document_id: meta,
                     url_scheme: self.url_scheme,
                     api_base: self.api_base.clone(),
-                    exchange_key,
+                    own: self.own_keys_with(exchange_key),
                     rule: self.log_rule(meta),
                     roots: self.roots(meta, ambre_core::DocType::Murmure),
                 }),
@@ -156,12 +165,12 @@ impl SyncState {
 mod tests {
     use ambre_core::id::{Call, Channel, Id};
     use ambre_core::{Authored, Instant, Role, Seq};
-    use ambre_crypto::call::{CallExchangeKey, JoinClaim, SignedJoin};
+    use ambre_crypto::call::{CallKemKey, JoinClaim, SignedJoin};
     use ambre_protocol::MembershipAct;
     use ambre_protocol::signaling::{CallRoster, Seated};
 
     use super::{Unknown, members_in};
-    use crate::membership_log::tests::{DOC, Person, append};
+    use crate::membership_log::tests::{DOC, Person, append_account as append};
     use crate::membership_log::{Log, digest, no_self_join};
     use ambre_bus::CallMembers;
 
@@ -202,18 +211,20 @@ mod tests {
 
     /// The seat of `person` under `sender`, its join signed for `call` in `channel`.
     fn seat_in(person: &Person, call: Id<Call>, channel: Id<Channel>, sender: u64) -> Seated {
+        let (pq, keys) = person.account();
         let claim = JoinClaim {
             call,
             channel,
             member: person.id,
             identity: person.public(),
+            keys,
             at: Instant::<Authored>::new(1),
             sender: Seq::new(sender),
-            exchange: CallExchangeKey::generate().public(),
+            kem: Box::new(CallKemKey::generate().public()),
         };
         Seated {
             sender: Seq::new(sender),
-            join: SignedJoin::sign(&person.key, claim)
+            join: SignedJoin::sign(&person.key, &pq, claim)
                 .expect("a join")
                 .to_bytes(),
         }

@@ -11,20 +11,18 @@
 //! under that index, and announces it. The relay carries each signed join to the other
 //! sessions, and each wrap to the seat of its index alone.
 
+use crate::call::{Arrival, CallKeys, Identity, Joining, Moves, Refusal, SWITCH_DELAY};
+use crate::membership_log::Log;
 use ambre_core::id::{Call, Channel, Id, User};
 use ambre_core::{
-    AccessToken, Authored, Count, CountKind, Credential, Instant, Ms, SenderIndex, Seq, TimeSpan,
-    UnixMs, Validated,
+    AccessToken, Authored, Count, CountKind, Credential, Instant, Ms, Payload, SenderIndex,
+    SenderKeyWraps, Seq, TimeSpan, UnixMs, Validated,
 };
-use ambre_crypto::call::{SignedJoin, WrappedSenderKey};
+use ambre_crypto::call::KeyHandoff;
+use ambre_crypto::call::SignedJoin;
 use ambre_protocol::signaling::{
     CallClientMsg, CallRefusal, CallServerMsg, Seated, SfuMsg, SfuSocket,
 };
-use ed25519_dalek::SigningKey;
-
-use crate::call::{Arrival, CallKeys, Joining, Moves, Refusal, SWITCH_DELAY};
-use crate::membership_log::Log;
-use ambre_crypto::call::KeyHandoff;
 
 /// The call a session joins, and the channel it belongs to. A command of the bus that joins
 /// a call names both, and the Sync worker joins through [`CallClient::opening`].
@@ -108,8 +106,9 @@ enum Phase {
     /// The session holds its seat and its keys, boxed: the keys outweigh the other phases.
     Seated {
         keys: Box<CallKeys>,
-        /// The wraps from a sender whose join has not arrived yet, oldest first.
-        held: Vec<(Seq<SenderIndex>, WrappedSenderKey)>,
+        /// The frames from a sender whose join has not arrived yet, oldest first: its
+        /// encapsulation, then its wraps.
+        held: Vec<(Seq<SenderIndex>, Payload<SenderKeyWraps>)>,
     },
     /// The call ended for this session: it reads no more frames.
     Ended,
@@ -175,7 +174,7 @@ impl CallClient {
     pub(crate) fn on_relay(
         &mut self,
         msg: CallServerMsg,
-        identity: &SigningKey,
+        identity: &Identity<'_>,
         log: &Log,
         now: Instant<UnixMs>,
     ) -> Steps {
@@ -229,17 +228,29 @@ impl CallClient {
                 if to != keys.own() {
                     return steps;
                 }
-                let Ok(wrapped) = WrappedSenderKey::from_bytes(&wrap) else {
-                    return steps;
-                };
-                match keys.receive(from, &wrapped, now) {
-                    Ok(handoffs) => steps.handoffs.extend(handoffs),
-                    // The join of `from` comes on the same topic before its wraps. A relay
-                    // of several processes may still reorder them, so the wrap waits.
+                match keys.receive(from, &wrap, now) {
+                    Ok(moves) => {
+                        Self::carry(&mut steps, moves);
+                        // A frame of `from` that waited on its pair key opens now: the relay
+                        // may carry a wrap ahead of the encapsulation it needs.
+                        let (theirs, rest): (Vec<_>, Vec<_>) = std::mem::take(held)
+                            .into_iter()
+                            .partition(|(sender, _)| *sender == from);
+                        *held = rest;
+                        for (sender, frame) in theirs {
+                            match keys.receive(sender, &frame, now) {
+                                Ok(moves) => Self::carry(&mut steps, moves),
+                                Err(Refusal::UnknownSender) => held.push((sender, frame)),
+                                Err(_) => {}
+                            }
+                        }
+                    }
+                    // The join of `from` comes on the same topic before its frames. A relay
+                    // of several processes may still reorder them, so the frame waits.
                     Err(Refusal::UnknownSender)
                         if Count::<HeldWraps>::of(held.len()) < HELD_WRAPS =>
                     {
-                        held.push((from, wrapped));
+                        held.push((from, wrap));
                     }
                     Err(_) => {}
                 }
@@ -256,7 +267,7 @@ impl CallClient {
     )]
     fn seat(
         &mut self,
-        identity: &SigningKey,
+        identity: &Identity<'_>,
         sender: Seq<SenderIndex>,
         now: Instant<UnixMs>,
         log: &Log,
@@ -342,17 +353,17 @@ impl CallClient {
                 member: claim.member,
             });
         }
-        // The wraps the joiner sent before its join arrived open now.
+        // The frames the joiner sent before its join arrived count now, in their order:
+        // its encapsulation first, which its wraps need.
         let (theirs, rest): (Vec<_>, Vec<_>) = std::mem::take(held)
             .into_iter()
             .partition(|(from, _)| *from == seated.sender);
         *held = rest;
-        steps.handoffs.extend(
-            theirs
-                .iter()
-                .filter_map(|(from, wrapped)| keys.receive(*from, wrapped, now).ok())
-                .flatten(),
-        );
+        for (from, frame) in &theirs {
+            if let Ok(moves) = keys.receive(*from, frame, now) {
+                Self::carry(&mut steps, moves);
+            }
+        }
         steps
     }
 
@@ -435,7 +446,7 @@ impl CallClient {
             .relay
             .extend(moves.wraps.into_iter().map(|wrap| CallClientMsg::Wrap {
                 to: wrap.to,
-                wrap: wrap.wrapped.to_bytes(),
+                wrap: wrap.bytes,
             }));
         steps.handoffs.extend(moves.handoffs);
     }

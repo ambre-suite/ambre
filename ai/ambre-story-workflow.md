@@ -7,6 +7,7 @@
 
 Read this section at session start. Each line points to the section below that details it.
 
+* Before launching sessions, list the active ones and tell the other coordinators which stories you take ([Running stories in parallel](#running-stories-in-parallel)).
 * Start a story with `just story "<NAME>"`, then `just spec-context-story "<NAME>"`, and read what they print alone ([Before the first line](#before-the-first-line)).
 * On an empty output, write the rows first, `unimplemented`, bound to the story ([A story that lands no row](#a-story-that-lands-no-row)).
 * Take each new id from `just next-id PREFIX [COUNT]`, never from a grep ([A story that lands no row](#a-story-that-lands-no-row)).
@@ -90,3 +91,14 @@ Read this section at session start. Each line points to the section below that d
   report.
   Tests and `verified` rows say that the interface works, never that it looks like its mockup.
 * **Ticking the box is the whole of it**, as `specs/ambre-roadmap.md` section 1 states.
+
+## Running stories in parallel
+
+* **A coordinator announces before it launches.** Before it starts a session on a story, it lists
+  the sessions still active and tells each other coordinator which stories it takes. A story
+  another coordinator announced is not taken.
+* **Nothing is committed on `main` to reserve a story.** The announcement is the reservation; a
+  roadmap row stays as it is until its story ships.
+* **The second batch to land on `main` renumbers.** When two batches took the same new id, the
+  first to land keeps it, and the second takes fresh ids from `just next-id PREFIX` before it
+  lands.

@@ -150,9 +150,13 @@ mod tests {
             registered,
             "a recovery derives the exchange key the relay registered"
         );
-        let row = [(&registered, &doc_key_enc, None)];
-        let (opened, anchor) =
-            sharing::unwrap_own(&derived, document, row).expect("the self-wrap opens");
+        let row = [(&registered, &doc_key_enc, None, None)];
+        let (opened, anchor) = sharing::unwrap_own(
+            &crate::sharing::OwnKeys::classical(derived.clone()),
+            document,
+            row,
+        )
+        .expect("the self-wrap opens");
         assert_eq!(opened.id(), doc_key.id(), "the same document key");
         assert!(
             anchor.is_some(),
@@ -161,9 +165,14 @@ mod tests {
 
         let stranger = MasterSeed::generate().derive_exchange_key();
         let stranger_pub = sharing::own_exchange_key(&stranger);
-        let row = [(&stranger_pub, &doc_key_enc, Some(&registered))];
+        let row = [(&stranger_pub, &doc_key_enc, Some(&registered), None)];
         assert!(
-            sharing::unwrap_own(&stranger, document, row).is_err(),
+            sharing::unwrap_own(
+                &crate::sharing::OwnKeys::classical(stranger.clone()),
+                document,
+                row
+            )
+            .is_err(),
             "another seed opens nothing"
         );
     }

@@ -15,15 +15,14 @@ use ambre_core::{
     SealedChunk, Seq, Track,
 };
 use ambre_crypto::call::{
-    CallExchangeKey, ChunkSealer, JoinClaim, KeyHandoff, SenderKey, SignedJoin, WrapBinding,
-    WrappedSenderKey, unwrap_sender_key,
+    AccountKeys, CallKemKey, ChunkSealer, Encapsulation, JoinClaim, KeyHandoff, PairKey, PairSide,
+    SenderKey, SignedJoin, WrapBinding, WrappedSenderKey, encapsulate, unwrap_sender_key,
 };
 use chacha20poly1305::aead::{Aead, AeadInPlace, Payload as AeadPayload};
 use chacha20poly1305::{ChaCha20Poly1305, Key, KeyInit, Nonce, XChaCha20Poly1305, XNonce};
 use ed25519_dalek::SigningKey;
 use hkdf::Hkdf;
 use sha2::Sha256;
-use x25519_dalek::{PublicKey as ExchangePoint, StaticSecret};
 
 /// The model, as CI proves it.
 const MODEL: &str = include_str!(concat!(
@@ -32,10 +31,11 @@ const MODEL: &str = include_str!(concat!(
 ));
 
 /// The labels the model must name, one for each domain of the code.
-const LABELS: [&str; 5] = [
+const LABELS: [&str; 6] = [
     "label_ratchet",
     "label_join",
     "label_wrap",
+    "label_pair",
     "label_sframe_key",
     "label_sframe_salt",
 ];
@@ -141,7 +141,7 @@ fn sealed_by_the_code(key: &SenderKey, kid: KeyIdentifier, clear: &[u8]) -> Opti
     Some((bytes, counter))
 }
 
-/// The model names the five labels, declares each as a constant and uses each in a
+/// The model names the six labels, declares each as a constant and uses each in a
 /// derivation. A label dropped from the model, or never used there, fails.
 #[test]
 fn the_model_declares_and_uses_each_label_of_the_code() {
@@ -192,31 +192,82 @@ fn a_ratchet_derives_under_the_ratchet_label_of_the_model() {
     assert_eq!(sealed, expected);
 }
 
-/// A wrap built under the wrap label of the model, as the key of the KDF and as the
-/// additional data, opens through the code.
+/// `CALL-169`: a wrap built under the pair and wrap labels of the model opens through the
+/// code. The pair key is HKDF over the two shared secrets, the lower sender index first.
+/// Its info is the pair label, the call, both indexes, both join keys and both
+/// ciphertexts. The wrap key expands it under the wrap label, the call and the two indexes.
+/// The wrap label is the additional data.
 #[test]
 fn a_wrap_opens_under_the_wrap_label_of_the_model() {
     let wrap_label = label("label_wrap").expect("the model names the wrap label");
-    let recipient = CallExchangeKey::generate();
+    let pair_label = label("label_pair").expect("the model names the pair label");
+    let call = Id::<Call>::from_bytes([1; 16]);
+    // The code holds the recipient, of index 3. The test plays the sender, of index 2.
+    let recipient = CallKemKey::generate();
     let recipient_public = recipient.public();
-    let sender = StaticSecret::from([7u8; 32]);
-    let sender_public = ExchangePoint::from(&sender);
-    let shared = sender.diffie_hellman(&ExchangePoint::from(*recipient_public.as_array()));
+    let sender = <x_wing::DecapsulationKey as x_wing::KeyInit>::new(&[7u8; 32].into());
+    let sender_public: [u8; 1216] = {
+        use x_wing::KeyExport as _;
+        x_wing::Decapsulator::encapsulation_key(&sender)
+            .to_bytes()
+            .0
+    };
+    // The sender's encapsulation to the recipient, by hand.
+    let to_recipient =
+        x_wing::EncapsulationKey::try_from(recipient_public.as_slice()).expect("an X-Wing key");
+    let (ct_sent, ss_sent) = to_recipient.encapsulate_deterministic(&[9u8; 64].into());
+    let ct_sent: [u8; 1120] = ct_sent.into();
+    // The recipient's encapsulation to the sender, by the code; the sender opens it by hand.
+    let (to_sender, recipient_half) =
+        encapsulate(&FixedBytes::from_array(sender_public)).expect("the code encapsulates");
+    let ct_back: [u8; 1120] = to_sender.to_bytes().as_bytes()[1..]
+        .try_into()
+        .expect("a ciphertext after the format byte");
+    let ss_back = x_wing::Decapsulate::decapsulate(&sender, &ct_back.into());
+    let got = recipient.decapsulate(
+        &Encapsulation::from_bytes(&Payload::new([&[3u8][..], &ct_sent].concat()))
+            .expect("an encapsulation"),
+    );
+    let sender_kem = FixedBytes::from_array(sender_public);
+    let pair = PairKey::derive(
+        call,
+        PairSide {
+            sender: Seq::new(3),
+            kem: &recipient_public,
+            sent: &recipient_half,
+        },
+        PairSide {
+            sender: Seq::new(2),
+            kem: &sender_kem,
+            sent: &got,
+        },
+    );
+    let pair_info = [
+        pair_label.as_slice(),
+        call.as_bytes(),
+        &2u64.to_be_bytes(),
+        &3u64.to_be_bytes(),
+        &sender_public,
+        recipient_public.as_slice(),
+        &ct_sent,
+        &ct_back,
+    ]
+    .concat();
+    let by_hand: [u8; 32] =
+        expand(&[&ss_sent[..], &ss_back[..]].concat(), &pair_info).expect("HKDF expands 32 bytes");
     let binding = WrapBinding {
-        call: Id::<Call>::from_bytes([1; 16]),
+        call,
         sender: Seq::new(2),
         recipient: Seq::new(3),
     };
     let info = [
         wrap_label.as_slice(),
-        binding.call.as_bytes(),
+        call.as_bytes(),
         &2u64.to_be_bytes(),
         &3u64.to_be_bytes(),
-        sender_public.as_bytes(),
-        recipient_public.as_slice(),
     ]
     .concat();
-    let kek: [u8; 32] = expand(shared.as_bytes(), &info).expect("HKDF expands 32 bytes");
+    let kek: [u8; 32] = expand(&by_hand, &info).expect("HKDF expands 32 bytes");
     // The generation, the key, no departure in sixteen zero slots (`CALL-157`), then the
     // place of the log the sender heeded (`CALL-159`).
     let plaintext = [
@@ -237,16 +288,11 @@ fn a_wrap_opens_under_the_wrap_label_of_the_model() {
         )
         .expect("the wrap seals");
     let wrapped = WrappedSenderKey::from_bytes(&Payload::new(
-        [&[1u8][..], &nonce[..], ciphertext.as_slice()].concat(),
+        [&[2u8][..], &nonce[..], ciphertext.as_slice()].concat(),
     ))
     .expect("a wrap is its version byte and 217 bytes");
-    let opened = unwrap_sender_key(
-        &recipient,
-        &FixedBytes::from_array(sender_public.to_bytes()),
-        binding,
-        &wrapped,
-    )
-    .expect("the code opens the wrap of the model");
+    let opened =
+        unwrap_sender_key(&pair, binding, &wrapped).expect("the code opens the wrap of the model");
     let key = opened.key;
     assert_eq!(opened.generation.get(), 9);
     assert_eq!(opened.heeded.get(), 4);
@@ -258,34 +304,53 @@ fn a_wrap_opens_under_the_wrap_label_of_the_model() {
     assert_eq!(sealed, expected);
 }
 
-/// The signature of a join the code signs covers the join label of the model, then the
+/// Both signatures of a join the code signs cover the join label of the model, then the
 /// fields of the claim.
 #[test]
 fn a_signed_join_covers_the_join_label_of_the_model() {
     let join_label = label("label_join").expect("the model names the join label");
-    let identity = SigningKey::from_bytes(&[4u8; 32]);
+    let master = ambre_crypto::MasterSeed::from_array([4u8; 32]);
+    let identity: SigningKey = master.derive_signing_key();
+    let pq = master.derive_mldsa_key();
     let claim = JoinClaim {
         call: Id::<Call>::from_bytes([1; 16]),
         channel: Id::<Channel>::from_bytes([2; 16]),
         member: Id::<User>::from_bytes([3; 16]),
         identity: FixedBytes::from_array(identity.verifying_key().to_bytes()),
+        keys: AccountKeys {
+            exchange: FixedBytes::from_array([6; 32]),
+            xwing: Box::new(master.derive_xwing_key().public_key()),
+            mldsa: Box::new(pq.public_key()),
+        },
         at: Instant::<Authored>::new(1_700_000_000_000),
         sender: Seq::new(4),
-        exchange: CallExchangeKey::generate().public(),
+        kem: Box::new(CallKemKey::generate().public()),
     };
-    let signed = SignedJoin::sign(&identity, claim).expect("the identity signs its claim");
+    let signed = SignedJoin::sign(&identity, &pq, claim).expect("the identity signs its claim");
     let bytes = signed.to_bytes();
     let bytes = bytes.as_bytes();
-    let (fields, signature) = bytes
-        .split_at_checked(bytes.len() - 64)
-        .expect("a signed join ends on its signature");
-    // The version byte opens the bytes on the wire, and the signature covers
-    // the fields after it (`CALL-168`).
+    let (fields, signatures) = bytes
+        .split_at_checked(bytes.len() - 64 - 3309)
+        .expect("a signed join ends on its two signatures");
+    let (signature, pq_signature) = signatures.split_at(64);
+    // The version byte opens the bytes on the wire, and the signatures cover the fields
+    // after it (`CALL-168`).
     let (version, fields) = fields.split_first().expect("a version byte");
-    assert_eq!(*version, 1);
+    assert_eq!(*version, 2);
+    let covered = [join_label.as_slice(), fields].concat();
     let signature = ed25519_dalek::Signature::from_slice(signature).expect("64 bytes");
     identity
         .verifying_key()
-        .verify_strict(&[join_label.as_slice(), fields].concat(), &signature)
-        .expect("the signature covers the join label of the model");
+        .verify_strict(&covered, &signature)
+        .expect("the Ed25519 signature covers the join label of the model");
+    let encoded =
+        ml_dsa::EncodedVerifyingKey::<ml_dsa::MlDsa65>::try_from(pq.public_key().as_slice())
+            .expect("a verifying key");
+    let verifying = ml_dsa::VerifyingKey::<ml_dsa::MlDsa65>::decode(&encoded);
+    let pq_signature = ml_dsa::Signature::<ml_dsa::MlDsa65>::try_from(pq_signature)
+        .expect("an ML-DSA-65 signature");
+    assert!(
+        verifying.verify_with_context(&covered, &[], &pq_signature),
+        "the ML-DSA-65 signature covers the join label of the model"
+    );
 }
