@@ -40,7 +40,7 @@ speaks moves.
 | `W717` | medium | video | Who speaks is read from the clear audio level, which the SFU can rewrite | B | open |
 | `W718` | medium | SFU | One member takes every audio slot of every receiver by offering several audio sections | D | open |
 | `W719` | medium | SFU | A receiver's keyframe requests reach the sender with no throttle | D | open |
-| `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | open |
+| `W720` | medium | relay | The call socket renews the SFU admission and TURN credentials past the expiry or revocation of its token | C | fixed, `SRV-449` |
 | `W721` | medium | SFU | Unauthenticated signalling sockets are unbounded in number | D | open |
 | `W722` | medium | SFU | An admitted participant's signalling has no rate limit, on the one loop of every room | D | open |
 | `W723` | medium | worker | The Sync worker hands every call key to whichever port the Main instance gives it | C | open |
@@ -119,7 +119,13 @@ speaks moves.
   token, a sign-out or a revocation.
 - **Impact:** a signed-out session, or one whose token expired, keeps its seat and its media path.
 - **Fix:** renew only under a token still valid, and close the seat at its expiry, as the document
-  socket does.
+  socket does. Done (`SRV-449`): the seat holds the expiry of its token, no admission outlives it,
+  and the seat closes there. A call outlives one token through a `Refresh` frame that carries the
+  member's fresh token after each renewal. A relay that predates the frame drops it as one that
+  does not decode and keeps the seat, so no wire version moved. A sign-out ends the seat at the
+  expiry of its last token, within fifteen minutes, as it ends a document socket: the relay
+  revokes no access token, so nothing tells it of the sign-out sooner. Ending the seat at the
+  sign-out itself would need a revocation of access tokens the relay does not hold.
 
 ### W721 -- medium -- Unauthenticated signalling sockets are unbounded
 

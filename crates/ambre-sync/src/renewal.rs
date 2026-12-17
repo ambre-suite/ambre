@@ -110,6 +110,7 @@ impl SyncState {
         if held {
             return;
         }
+        self.refresh_call_token();
         let due = self.renewal.stored((self.clock)(), lifetime);
         self.follow_renewal(due);
     }
@@ -120,6 +121,7 @@ impl SyncState {
     /// (`SRV-327`, `SRV-330`): a write here would land outside that lock.
     pub(crate) fn tokens_renewed(&mut self) {
         let lifetime = self.tokens.borrow().as_ref().map(TokenPair::lifetime);
+        self.refresh_call_token();
         let due = match lifetime {
             Some(lifetime) => self.renewal.stored((self.clock)(), lifetime),
             None => {
