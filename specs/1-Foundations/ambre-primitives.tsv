@@ -4966,6 +4966,7 @@ ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	t
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_by() | ret | bool	generic	predicate: did this key sign a valid entry of the anchored log
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -5607,7 +5608,6 @@ ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::s
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its layout with, the first byte of a signed join and of a call wrap
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::from_byte(byte) | param | u8	newtype-inner	the first byte of a signed join or a call wrap a fieldless enum reads its layout from
 ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_V3_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
-ambre-crypto | src/hash.rs | crate::hash | INVITER_PIN_V2_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-crypto | src/hash.rs | crate::hash | spell_fingerprint(digest) | param | &[u8;FINGERPRINT_LEN]	generic	the truncated digest the base32 encoder spells: bytes of a codec, typed by the Opaque<KeyFingerprints> it returns
 ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.host | field | &'a str	generic	a host sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
 ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.scheme | field | &'a str	generic	a scheme sliced from a presigned link while it is checked: text of the URL codec, never kept past the check

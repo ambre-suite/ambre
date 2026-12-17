@@ -649,6 +649,7 @@ dependencies = [
  "ambre-core",
  "ambre-crypto",
  "ambre-protocol",
+ "blake2",
  "console_error_panic_hook",
  "ed25519-dalek",
  "futures-channel",

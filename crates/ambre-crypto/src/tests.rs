@@ -882,31 +882,30 @@ fn the_fingerprint_of_version_3_covers_the_four_keys() {
     }
 }
 
-/// `SYNC-358`: the inviter pin of version 2 of the all-zero keys is the digest
-/// Python's `hashlib.blake2b` computes, and each of the four keys changes it.
+/// `SYNC-358`: the inviter pin of the all-zero keys is the digest Python's
+/// `hashlib.blake2b` computes over the tag of version 2. The signing key and
+/// the digest of the member keys each change it.
 #[test]
 fn the_inviter_pin_of_version_2_covers_the_four_keys() {
     const PIN: [u8; 32] = [
-        0xed, 0x70, 0xdc, 0x2e, 0x5e, 0x93, 0xdd, 0x9e, 0xe1, 0xda, 0xc5, 0xb9, 0x0a, 0x73, 0xb9,
-        0x1f, 0xb3, 0xf9, 0x00, 0x3e, 0xfd, 0x97, 0x3b, 0xc9, 0x0d, 0x9e, 0x0a, 0xcc, 0x03, 0xd6,
-        0x80, 0x3d,
+        0x3f, 0xee, 0xf9, 0x3c, 0x74, 0x55, 0x52, 0xa4, 0xa9, 0xdb, 0xb2, 0xf6, 0xc8, 0xbd, 0xcd,
+        0x5d, 0xa7, 0x9e, 0xfb, 0xea, 0xf8, 0xe5, 0x71, 0x34, 0x5d, 0x5a, 0x3e, 0x93, 0x2c, 0xb2,
+        0x8d, 0x50,
     ];
-    let zero = identity([0u8; 32], [0u8; 32]);
-    let base = hash::inviter_pin_v2(&zero, &post_quantum(0, 0));
+    let zero = FixedBytes::from_array([0u8; 32]);
+    let base = hash::inviter_pin(&zero, &FixedBytes::from_array([0u8; 32]));
     assert_eq!(base.as_array(), &PIN);
     assert_ne!(
         base,
-        hash::inviter_pin(&zero.signing),
-        "version 1 is another pin"
+        hash::inviter_pin(
+            &FixedBytes::from_array([1u8; 32]),
+            &FixedBytes::from_array([0u8; 32])
+        )
     );
-    for (keys, pq) in [
-        (identity([1u8; 32], [0u8; 32]), post_quantum(0, 0)),
-        (identity([0u8; 32], [1u8; 32]), post_quantum(0, 0)),
-        (zero, post_quantum(1, 0)),
-        (zero, post_quantum(0, 1)),
-    ] {
-        assert_ne!(base, hash::inviter_pin_v2(&keys, &pq));
-    }
+    assert_ne!(
+        base,
+        hash::inviter_pin(&zero, &FixedBytes::from_array([1u8; 32]))
+    );
 }
 
 // -- Passphrase-sealed file --------------------------------------------------
@@ -1240,10 +1239,11 @@ fn an_inviter_pin_is_stable_and_differs_per_key() {
         bytes[0] = first;
         FixedBytes::<ambre_core::PublicKey>::from_array(bytes)
     };
-    let pin = hash::inviter_pin(&key(0));
+    let keys = FixedBytes::<ambre_core::MemberKeysDigest>::from_array([5u8; 32]);
+    let pin = hash::inviter_pin(&key(0), &keys);
     // A link sent yesterday must still check today: the value is frozen.
-    assert_eq!(pin, hash::inviter_pin(&key(0)));
-    assert_ne!(pin, hash::inviter_pin(&key(1)));
+    assert_eq!(pin, hash::inviter_pin(&key(0), &keys));
+    assert_ne!(pin, hash::inviter_pin(&key(1), &keys));
     // The domain tag keeps a pin apart from a bare digest of the same key.
     let bare = <blake2::Blake2b<blake2::digest::consts::U32> as blake2::Digest>::digest([0u8; 32]);
     assert_ne!(pin.as_slice(), bare.as_slice());

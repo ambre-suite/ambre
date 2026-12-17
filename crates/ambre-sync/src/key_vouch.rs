@@ -243,13 +243,7 @@ impl KeyVouch {
         let inviter = match &roots.pin {
             Some(pin) if log.signed_under(pin) => Inviter::Signed(*pin),
             Some(_) => Inviter::Absent,
-            None if roots
-                .signer
-                .as_ref()
-                .is_some_and(|key| log.signed_under(&ambre_crypto::inviter_pin(key))) =>
-            {
-                Inviter::Own
-            }
+            None if roots.signer.as_ref().is_some_and(|key| log.signed_by(key)) => Inviter::Own,
             None => roots
                 .session
                 .iter()
@@ -825,6 +819,16 @@ mod tests {
             self.person.id
         }
 
+        /// The pin an invite link of this member carries: the signing key and
+        /// the digest of the member keys an entry about them names
+        /// (`SYNC-359`).
+        fn pin(&self) -> FixedBytes<InviterPin> {
+            ambre_crypto::inviter_pin(
+                &self.person.public(),
+                &crate::sharing::test_member_keys(&self.exchange()),
+            )
+        }
+
         fn exchange(&self) -> FixedBytes<ExchangePublicKey> {
             crate::sharing::own_exchange_key(&self.xk)
         }
@@ -981,7 +985,7 @@ mod tests {
 
         /// The pin of Alice's signing key, which her invite link carries.
         fn alice_pin(&self) -> FixedBytes<InviterPin> {
-            ambre_crypto::inviter_pin(&self.alice.person.public())
+            self.alice.pin()
         }
 
         /// What Bob's client decides of `key`, served with `links`, opened
@@ -1952,7 +1956,7 @@ mod tests {
             Err(KeyRefusal::Unpinned)
         );
         // A root of Bob himself, who signed no entry, admits nothing.
-        let bob_root = vec![ambre_crypto::inviter_pin(&doc.bob.person.public())];
+        let bob_root = vec![doc.bob.pin()];
         assert_eq!(
             rooted(&doc, &honest, &doc.k0, bob_root),
             Err(KeyRefusal::Unpinned)
@@ -2054,7 +2058,7 @@ mod tests {
         };
         assert_eq!(opens(&space, vec![space.alice_pin()]), Ok(()));
         let members = space.log().member_pins();
-        let carol_pin = ambre_crypto::inviter_pin(&carol.person.public());
+        let carol_pin = carol.pin();
         assert!(members.contains(&carol_pin), "{members:?}");
 
         let direct = Shared::created_by(Id::<Document>::mint(), Member::new(0x23));
@@ -2088,10 +2092,7 @@ mod tests {
     fn a_channel_log_no_space_writer_created_is_refused() {
         let doc = Shared::own_copies();
         let viewer = Member::new(0x6a);
-        let roots = vec![
-            ambre_crypto::inviter_pin(&doc.alice.person.public()),
-            ambre_crypto::inviter_pin(&viewer.person.public()),
-        ];
+        let roots = vec![doc.alice.pin(), viewer.pin()];
         let forged = Shared::created_by(doc.document_id, viewer).with_own_copies();
         let mut rule = LogRule::document();
         let mut word = crate::membership_log::SpaceWord::default();
@@ -2156,7 +2157,7 @@ mod tests {
     #[test]
     fn a_log_the_pinned_inviter_did_not_sign_is_refused() {
         let doc = Shared::new();
-        let alice_pin = ambre_crypto::inviter_pin(&doc.alice.person.public());
+        let alice_pin = doc.alice.pin();
         let honest = doc.rows(&doc.k0, &doc.alice.xk);
         assert_eq!(
             doc.bob_checks_pinned(&doc.log(), &honest, &doc.k0, &alice_pin),
@@ -2180,11 +2181,41 @@ mod tests {
         let unanchored = Log::walk(doc.document_id, None, &doc.entries, no_self_join);
         assert!(!unanchored.signed_under(&alice_pin));
         // The pin of Bob, who signed no entry, admits nothing either.
-        let bob_pin = ambre_crypto::inviter_pin(&doc.bob.person.public());
+        let bob_pin = doc.bob.pin();
         assert_eq!(
             doc.bob_checks_pinned(&doc.log(), &honest, &doc.k0, &bob_pin),
             Err(KeyRefusal::NotFromInviter)
         );
+    }
+
+    /// Holds `SYNC-359`. Alice's link reads as a pin of version 2, over her
+    /// signing key and the digest of her member keys. Her pin of version 1,
+    /// over her signing key alone, admits her own log no more. Neither does a
+    /// pin over her signing key with member keys the relay swapped.
+    #[test]
+    fn a_pin_of_version_1_or_of_other_member_keys_is_refused() {
+        use blake2::Digest as _;
+        let doc = Shared::new();
+        let honest = doc.rows(&doc.k0, &doc.alice.xk);
+        let check =
+            |pin: &FixedBytes<InviterPin>| doc.bob_checks_pinned(&doc.log(), &honest, &doc.k0, pin);
+        assert_eq!(check(&doc.alice.pin()), Ok(()));
+        let mut v1 = blake2::Blake2b512::new();
+        v1.update(b"ambre-inviter-pin-v1");
+        v1.update(doc.alice.person.public().as_array());
+        let digest = v1.finalize();
+        let v1 = FixedBytes::<InviterPin>::from_array(
+            digest
+                .get(..32)
+                .and_then(|d| d.try_into().ok())
+                .expect("32 bytes"),
+        );
+        assert_eq!(check(&v1), Err(KeyRefusal::NotFromInviter));
+        let swapped = ambre_crypto::inviter_pin(
+            &doc.alice.person.public(),
+            &crate::sharing::test_member_keys(&doc.bob.exchange()),
+        );
+        assert_eq!(check(&swapped), Err(KeyRefusal::NotFromInviter));
     }
 
     /// Holds `SYNC-210`. An open with no link fails closed. Bob, invited by
