@@ -170,40 +170,26 @@ pub fn object_checksum(object: &[u8]) -> FixedBytes<ambre_core::ObjectChecksum> 
     FixedBytes::from_array(sha2::Sha256::digest(object).into())
 }
 
-/// Domain-separation tag for the pin of an inviter's signing key.
-const INVITER_PIN_DOMAIN: &[u8] = b"ambre-inviter-pin-v1";
+/// Domain-separation tag for the pin of an inviter, version 2. Version 1
+/// covered the signing key alone, under its own tag, and no link carries it
+/// any more (`SYNC-359`).
+const INVITER_PIN_DOMAIN: &[u8] = b"ambre-inviter-pin-v2";
 
-/// The pin of the signing key `signing_key` that an invite link carries
-/// (`SYNC-205`): `BLAKE2b(domain || key)`, truncated to 32 bytes. The tag keeps
-/// it apart from the readable fingerprint of an exchange key, so a pin never
-/// passes for a fingerprint or the reverse.
+/// The pin of an inviter that an invite link carries (`SYNC-205`,
+/// `SYNC-358`): `BLAKE2b(domain || signing || member_keys)`, truncated to 32
+/// bytes. `member_keys` digests the exchange, X-Wing and ML-DSA-65 keys a
+/// log entry signs beside the signing key. So the log recomputes the pin
+/// from what it holds. A pin over the signing key alone stands for an
+/// account a quantum computer can forge. The tag keeps the pin apart from a
+/// readable fingerprint, so a pin never passes for one or the reverse.
 pub fn inviter_pin(
     signing_key: &FixedBytes<ambre_core::PublicKey>,
+    member_keys: &FixedBytes<ambre_core::MemberKeysDigest>,
 ) -> FixedBytes<ambre_core::InviterPin> {
     let mut hasher = Blake2b512::new();
     hasher.update(INVITER_PIN_DOMAIN);
     hasher.update(signing_key.as_array());
-    FixedBytes::from_array(prefix(&hasher.finalize()))
-}
-
-/// Domain-separation tag for the pin of version 2, which covers every public
-/// key of the inviter (`SYNC-358`, audit `R-05`).
-const INVITER_PIN_V2_DOMAIN: &[u8] = b"ambre-inviter-pin-v2";
-
-/// The pin of version 2 of an inviter: `BLAKE2b(domain || exchange ||
-/// signing || xwing || mldsa)`, truncated to 32 bytes (`SYNC-358`). It covers
-/// the keys of the fingerprint of version 3. A pin over the signing key alone
-/// stands for an account a quantum computer can forge.
-pub fn inviter_pin_v2(
-    keys: &IdentityKeys,
-    post_quantum: &PostQuantumKeys,
-) -> FixedBytes<ambre_core::InviterPin> {
-    let mut hasher = Blake2b512::new();
-    hasher.update(INVITER_PIN_V2_DOMAIN);
-    hasher.update(keys.exchange.as_array());
-    hasher.update(keys.signing.as_array());
-    hasher.update(post_quantum.xwing.as_slice());
-    hasher.update(post_quantum.mldsa.as_slice());
+    hasher.update(member_keys.as_array());
     FixedBytes::from_array(prefix(&hasher.finalize()))
 }
 

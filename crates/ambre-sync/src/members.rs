@@ -141,8 +141,9 @@ impl SyncState {
                     // signing key is there; the zero pin names no key.
                     inviter: self
                         .author_pub_key()
-                        .map_or(FixedBytes::from_array([0; 32]), |key| {
-                            ambre_crypto::inviter_pin(&key)
+                        .zip(self.member_keys)
+                        .map_or(FixedBytes::from_array([0; 32]), |(key, keys)| {
+                            ambre_crypto::inviter_pin(&key, &keys)
                         }),
                 },
             );
