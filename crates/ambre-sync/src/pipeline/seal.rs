@@ -1,3 +1,4 @@
+use super::pad::Padding;
 use super::*;
 
 /// Payloads at or below this size skip compression: zstd framing would add more
@@ -31,6 +32,10 @@ const ABSOLUTE_DECOMPRESS_CAP: Count<Octets> = Count::<Octets>::new(64 << 20); /
 pub(super) enum CompressionVersion {
     Raw = 0x00,
     Zstd = 0x01,
+    /// [`Self::Raw`], its body padded to a bucket (`ZK-067`).
+    RawPadded = 0x02,
+    /// [`Self::Zstd`], its body padded to a bucket (`ZK-067`).
+    ZstdPadded = 0x03,
 }
 
 impl CompressionVersion {
@@ -44,8 +49,31 @@ impl CompressionVersion {
         match byte {
             0x00 => Ok(Self::Raw),
             0x01 => Ok(Self::Zstd),
+            0x02 => Ok(Self::RawPadded),
+            0x03 => Ok(Self::ZstdPadded),
             other => Err(PipelineError::UnknownVersion(other)),
         }
+    }
+
+    /// The same scheme, its body padded to a bucket.
+    pub(super) const fn padded(self) -> Self {
+        match self {
+            Self::Raw | Self::RawPadded => Self::RawPadded,
+            Self::Zstd | Self::ZstdPadded => Self::ZstdPadded,
+        }
+    }
+
+    /// The same scheme, its body as it stands.
+    pub(super) const fn unpadded(self) -> Self {
+        match self {
+            Self::Raw | Self::RawPadded => Self::Raw,
+            Self::Zstd | Self::ZstdPadded => Self::Zstd,
+        }
+    }
+
+    /// Whether a length and a padding follow the version byte.
+    pub(super) const fn is_padded(self) -> bool {
+        matches!(self, Self::RawPadded | Self::ZstdPadded)
     }
 }
 
@@ -59,6 +87,9 @@ pub enum PipelineError {
     UnknownVersion(u8),
     #[error("decompression failed")]
     Decompress,
+    /// A body too long for the length a padded plaintext carries.
+    #[error("a body too long to pad")]
+    TooLong,
     #[error("decompressed size exceeds the per-message ceiling")]
     DecompressTooLarge,
     #[error("public data serialization failed")]
@@ -351,9 +382,9 @@ pub(super) fn decompress(
     version: CompressionVersion,
     body: &[u8],
 ) -> Result<Vec<u8>, PipelineError> {
-    match version {
-        CompressionVersion::Raw => Ok(body.to_vec()),
+    match version.unpadded() {
         CompressionVersion::Zstd => decompress_zstd_bounded(body),
+        _ => Ok(body.to_vec()),
     }
 }
 
@@ -374,6 +405,11 @@ fn decompress_zstd_bounded(body: &[u8]) -> Result<Vec<u8>, PipelineError> {
     // and this function drops the error anyway.
     let mut source = body;
     let mut decoder = ruzstd::decoding::FrameDecoder::new();
+    // The frame names its own window, and the decoder holds that window
+    // before `collect` hands a byte out. A window past the ceiling is refused
+    // at the header, so a frame never sizes the decoder past it (audit
+    // `W704`).
+    decoder.set_max_window_size(ceiling.get());
     decoder
         .init(&mut source)
         .map_err(|_| PipelineError::Decompress)?;
@@ -420,16 +456,26 @@ fn seal_payload(
     doc_key: &DocumentKey,
     signing_key: &SigningKey,
 ) -> Result<Sealed, PipelineError> {
+    seal_padded(payload, aad, doc_key, signing_key, Padding::Exact)
+}
+
+/// [`seal_payload`], its plaintext grown to a bucket under
+/// [`Padding::Buckets`] (`ZK-067`).
+fn seal_padded(
+    payload: &[u8],
+    aad: &Aad,
+    doc_key: &DocumentKey,
+    signing_key: &SigningKey,
+    padding: Padding,
+) -> Result<Sealed, PipelineError> {
     // The body is a plaintext too, compressed or not. It is wiped once it is
     // copied into the sealed plaintext, before the seal can fail. The sealed
     // plaintext drops under its wrapper on every path. The zstd encoder's own
     // buffers drop unwiped, out of reach of both.
     let (version, body) = compress(payload);
-    let mut plaintext = Vec::with_capacity(body.len().saturating_add(1));
-    plaintext.push(version.byte());
-    plaintext.extend_from_slice(&body);
+    let plaintext = super::pad::plaintext(version, &body, padding);
     ambre_core::Secret::wipe(body);
-    let plaintext = ambre_core::Confidential::<ambre_core::Plaintext>::new(plaintext);
+    let plaintext = ambre_core::Confidential::<ambre_core::Plaintext>::new(plaintext?);
     Ok(envelope::seal(&plaintext, aad, doc_key, signing_key)?)
 }
 
@@ -446,8 +492,8 @@ fn open_payload(
     // output outgrows. Those copies are out of the wrapper's reach.
     let opened = envelope::open(sealed, aad, doc_key, author_pub)?;
     opened.with_plaintext(|plaintext| {
-        let (version, body) = plaintext.split_first().ok_or(PipelineError::Decompress)?;
-        decompress(CompressionVersion::from_byte(*version)?, body).map(OpenedPayload)
+        let (version, body) = super::pad::body_of(plaintext)?;
+        decompress(version, body).map(OpenedPayload)
     })
 }
 
@@ -513,16 +559,29 @@ fn message_parts(
 
 // -- Update --------------------------------------------------------------------
 
-/// Compresses, encrypts and signs `payload` into an [`Update`].
+/// Compresses, encrypts and signs `payload` into an [`Update`] of its exact
+/// size, as the tests build one.
+#[cfg(test)]
 pub fn seal_update(
     payload: &UpdateFrame,
     public_data: UpdatePublicData,
     doc_key: &DocumentKey,
     signing_key: &SigningKey,
 ) -> Result<Update, PipelineError> {
+    seal_update_as(payload, public_data, doc_key, signing_key, Padding::Exact)
+}
+
+/// [`seal_update`], its plaintext padded as `padding` says (`ZK-067`).
+pub fn seal_update_as(
+    payload: &UpdateFrame,
+    public_data: UpdatePublicData,
+    doc_key: &DocumentKey,
+    signing_key: &SigningKey,
+    padding: Padding,
+) -> Result<Update, PipelineError> {
     check_key(public_data.key_id, doc_key)?;
     let aad = aad_of(&public_data)?;
-    let sealed = seal_payload(payload.as_bytes(), &aad, doc_key, signing_key)?;
+    let sealed = seal_padded(payload.as_bytes(), &aad, doc_key, signing_key, padding)?;
     let (ciphertext, nonce, commitment_tag, signature) = message_parts(sealed);
     crate::log::debug!(
         "[Pipeline] seal_update: {} bytes plaintext -> {} bytes ciphertext",

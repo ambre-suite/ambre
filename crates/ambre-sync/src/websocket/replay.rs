@@ -80,6 +80,12 @@ impl SyncState {
     /// again (`SYNC-158`). Past the budget, report it once and wait for the
     /// next reconnect (`SYNC-154`).
     pub(super) fn replay_stopped(&mut self, document_id: Id<Document>, after_seq: Seq<Relay>) {
+        // A stop for a document neither open nor watched starts no state and
+        // no timer: the relay names any identifier it likes (`SYNC-362`,
+        // audit `W630`).
+        if !self.documents.contains_key(&document_id) && !self.light.contains_key(&document_id) {
+            return;
+        }
         let stop = match self.replay_stops.get(&document_id) {
             Some(last) if after_seq <= last.after => last.count.incremented(),
             _ => Count::new(1),

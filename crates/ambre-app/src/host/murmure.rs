@@ -7,13 +7,14 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use ambre_bus::{Authored, DraftKey, Instant, RowPlace, SealedRow};
+use ambre_bus::{Authored, DraftKey, Instant, RowLabel, RowPlace, SealedRow};
 use ambre_canvas::TextInput;
 use ambre_core::id::{Id, User};
 use ambre_logic::persistence::PersistenceStore;
+use ambre_logic::store_rows;
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::message::Attachment;
-use ambre_murmure::ui::drafts::{DraftRows, DraftShelf, DraftWrite, user_range};
+use ambre_murmure::ui::drafts::{DraftRows, DraftShelf, DraftWrite};
 use ambre_murmure::ui::uploads::{download_name, opens_as};
 use ambre_murmure::ui::view::PageReads;
 use leptos::prelude::{GetUntracked, Set, Update};
@@ -75,6 +76,10 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         }),
         cap_sent: Rc::new(move |channel| relay.cap_sent(channel)),
         open_link: Rc::new(super::open_address),
+        check_link: Rc::new(move |check| relay.checking_link.set(Some(check))),
+        show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
+            relay.link_target.set(target.cloned())
+        }),
         drafts: relay.drafts(),
         ask_emoji: Rc::new(move |region| relay.ask_emoji(region)),
         take_emoji: Rc::new(move |region| relay.take_emoji(region)),
@@ -187,12 +192,15 @@ fn save_file(file: &Attachment, data: ambre_core::Payload<ambre_core::MediaBytes
     let _ = web_sys::Url::revoke_object_url(&url);
 }
 
-/// The page's drafts in the local store (`MURMURE-210`). The store opens and
-/// the session names the user in either order. The user's rows load once both
-/// did, and every write of the shelf lands in the store from then on.
+/// The page's drafts in the local store (`MURMURE-210`). The store opens
+/// once the session names its user, in that user's database. The user's
+/// rows load once both are known, and every write of the shelf lands in the
+/// store from then on.
 ///
 /// Each row lands sealed by the Sync worker, and opens through it when read
 /// (`RESID-025`). A row that does not open leaves the store (`RESID-027`).
+/// The shelf's key names a channel and a thread. So the row key is its tag,
+/// and the key itself travels sealed in the row (`RESID-036`).
 #[derive(Clone)]
 pub struct DraftKeeper(Rc<RefCell<Keeper>>);
 
@@ -203,6 +211,8 @@ struct Keeper {
     /// The user whose rows were read, so a second sign-in reads its own.
     loaded: Option<Id<User>>,
     vault: Vault,
+    /// The row key of each shelf key this page read or wrote.
+    slots: Rc<RefCell<HashMap<DraftKey, DraftKey>>>,
 }
 
 /// The rows on their way to their seal, by key: the number of the latest
@@ -224,6 +234,11 @@ impl SeqKind for DraftSeals {
         ambre_core::StaticKey::new("DraftSeal");
 }
 
+/// The row key the worker's answer names: the tag of the shelf's key.
+fn slot_of(tags: Option<Vec<ambre_core::FixedBytes<ambre_core::RowTag>>>) -> Option<DraftKey> {
+    tags?.first().map(DraftKey::of_tag)
+}
+
 impl DraftKeeper {
     pub fn new(shelf: DraftShelf, vault: Vault) -> Self {
         Self(Rc::new(RefCell::new(Keeper {
@@ -232,13 +247,17 @@ impl DraftKeeper {
             user: None,
             loaded: None,
             vault,
+            slots: Rc::new(RefCell::new(HashMap::new())),
         })))
     }
 
     /// The store opened: the shelf writes into it.
     pub fn store_opened(&self, store: PersistenceStore) {
         let sink = store.clone();
-        let vault = self.0.borrow().vault.clone();
+        let (vault, slots) = {
+            let keeper = self.0.borrow();
+            (keeper.vault.clone(), Rc::clone(&keeper.slots))
+        };
         let sealing = Rc::new(RefCell::new(Sealing::default()));
         self.0
             .borrow()
@@ -253,34 +272,51 @@ impl DraftKeeper {
                         number
                     };
                     let (sink, sealing) = (sink.clone(), Rc::clone(&sealing));
-                    let place = RowPlace::Draft(key.clone());
-                    let plaintext = row.into_plaintext();
-                    vault.seal(place, plaintext, move |sealed| {
-                        let mut sealing = sealing.borrow_mut();
-                        if sealing.latest.get(&key) != Some(&number) {
+                    let (sealer, slots) = (vault.clone(), Rc::clone(&slots));
+                    let plaintext = store_rows::draft_row(&key, &row.into_plaintext());
+                    vault.tags_of(vec![RowLabel::Draft(key.clone())], move |tags| {
+                        let Some(slot) = slot_of(tags) else {
+                            tracing::warn!("Drafts: no session tags the draft");
+                            return;
+                        };
+                        if sealing.borrow().latest.get(&key) != Some(&number) {
                             return;
                         }
-                        sealing.latest.remove(&key);
-                        match sealed {
-                            Some(sealed) => sink.save_draft(&key, &sealed),
-                            None => tracing::warn!("Drafts: no session seals the draft"),
-                        }
+                        slots.borrow_mut().insert(key.clone(), slot.clone());
+                        let place = RowPlace::Draft(slot.clone());
+                        sealer.seal(place, plaintext, move |sealed| {
+                            let mut sealing = sealing.borrow_mut();
+                            if sealing.latest.get(&key) != Some(&number) {
+                                return;
+                            }
+                            sealing.latest.remove(&key);
+                            match sealed {
+                                Some(sealed) => sink.save_draft(&slot, &sealed),
+                                None => tracing::warn!("Drafts: no session seals the draft"),
+                            }
+                        });
                     });
                 }
                 DraftWrite::Delete { key } => {
                     sealing.borrow_mut().latest.remove(&key);
-                    sink.delete_draft(&key);
+                    let sink = sink.clone();
+                    vault.tags_of(vec![RowLabel::Draft(key)], move |tags| {
+                        if let Some(slot) = slot_of(tags) {
+                            sink.delete_draft(&slot);
+                        }
+                    });
                 }
                 DraftWrite::DeleteRange { lower, upper } => {
-                    sealing
-                        .borrow_mut()
-                        .latest
-                        .retain(|key, _| !(&lower..=&upper).contains(&key));
-                    sink.delete_drafts(&lower, &upper);
-                }
-                DraftWrite::DeleteAll => {
-                    sealing.borrow_mut().latest.clear();
-                    sink.clear_drafts();
+                    let within = |key: &DraftKey| (&lower..=&upper).contains(&key);
+                    sealing.borrow_mut().latest.retain(|key, _| !within(key));
+                    // The row keys are tags, so no range of them holds a
+                    // channel: each key this page knows in the range goes.
+                    slots.borrow_mut().retain(|key, slot| {
+                        if within(key) {
+                            sink.delete_draft(slot);
+                        }
+                        !within(key)
+                    });
                 }
             }));
         self.0.borrow_mut().store = Some(store);
@@ -305,7 +341,7 @@ impl DraftKeeper {
     }
 
     /// Read the user's rows into the shelf, once the store and the user are
-    /// both known.
+    /// both known. The database is the user's own, so every row is.
     fn load(&self) {
         let mut keeper = self.0.borrow_mut();
         let (Some(store), Some(user)) = (keeper.store.clone(), keeper.user) else {
@@ -317,14 +353,15 @@ impl DraftKeeper {
         keeper.loaded = Some(user);
         let shelf = keeper.shelf.clone();
         let vault = keeper.vault.clone();
+        let slots = Rc::clone(&keeper.slots);
         wasm_bindgen_futures::spawn_local(async move {
-            let (lower, upper) = user_range(user);
+            let (lower, upper) = DraftKey::every();
             let rows = store.load_drafts(&lower, &upper).await.unwrap_or_default();
-            let keys: Vec<DraftKey> = rows.iter().map(|(key, _)| key.clone()).collect();
+            let keys: Vec<DraftKey> = rows.iter().map(|(slot, _)| slot.clone()).collect();
             let sealed = rows
                 .into_iter()
-                .map(|(key, sealed)| SealedRow {
-                    place: RowPlace::Draft(key),
+                .map(|(slot, sealed)| SealedRow {
+                    place: RowPlace::Draft(slot),
                     sealed,
                 })
                 .collect();
@@ -332,11 +369,19 @@ impl DraftKeeper {
                 // No session holds the key: the rows stay for the next.
                 let opened = opened.unwrap_or_default();
                 let mut drafts = Vec::new();
-                for (key, row) in keys.into_iter().zip(opened) {
-                    match row.and_then(|row| Opaque::<DraftRows>::from_bytes(row.into_plaintext()))
-                    {
-                        Some(row) => drafts.push((key, row)),
-                        None => store.delete_draft(&key),
+                for (slot, row) in keys.into_iter().zip(opened) {
+                    let draft =
+                        row.as_ref()
+                            .and_then(store_rows::read_draft_row)
+                            .and_then(|(key, row)| {
+                                Some((key, Opaque::<DraftRows>::from_bytes(row.into_plaintext())?))
+                            });
+                    match draft {
+                        Some((key, row)) => {
+                            slots.borrow_mut().insert(key.clone(), slot);
+                            drafts.push((key, row));
+                        }
+                        None => store.delete_draft(&slot),
                     }
                 }
                 shelf.load(user, drafts);

@@ -18,6 +18,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-013` | `INV` | A paste MUST be routed through the Logic thread as a command: the view MUST NOT insert clipboard content into a model of its own. | this spec section 3 | `ambre_prose::ui::input_tests::a_paste_leaves_as_a_command` | none | verified |
+| `PROSE-157` | `INV` | A pasted table past the paste cell bound MUST mint no block. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::clipboard::table_paste::tests::a_pasted_table_past_the_cell_bound_mints_nothing` -- two hundred rows of sixty-four cells mint nothing, and a table of three rows lands | none | verified |
+| `PROSE-163` | `INV` | The paste reader MUST lay out no table grid past the paste cell bound: such a table MUST land as its blocks. | this spec section 3; `PROSE-157`, `PROSE-UI-240`; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::prose::html_read::table::tests::a_grid_past_the_paste_cell_bound_is_never_laid_out` -- one cell sixty-four columns wide over two hundred rows of no cell reads as its blocks, and over three rows as a table | none | verified |
 | `PROSE-UI-105` | `INV` | The view MUST NOT serialize document content: the payload MUST be built where the document lives. | this spec section 5 | structural -- the payload type is private to `crates/ambre-prose/src/logic/clipboard/`, and the view sends the selection's two ends; `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 | `PROSE-UI-041` | `INV` | The view MUST NOT touch the system clipboard: reading and writing it MUST be the host's, inside the window the user's gesture opens. | this spec section 3; `ambre-spec-clipboard.md` | structural -- `web-sys` is a wasm-only dependency of `crates/ambre-prose` given to the reply field, and no Prose source names the clipboard API, which the host in `crates/ambre-app/src/host/mod.rs` alone reads and writes | none | verified |
 | `PROSE-UI-106` | `INV` | No format other than the plain-text mirror, the HTML half and this application's own bytes MUST be read from or written to the system clipboard. | this spec section 5 | structural -- `ambre_bus::ClipboardBlob` holds the plain text, the HTML and this application's bytes and nothing else, and the host adds only the token that names its copy | none | verified |
@@ -75,7 +77,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 29 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
+* **Verification.** 31 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 

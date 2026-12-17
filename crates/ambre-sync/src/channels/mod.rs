@@ -12,7 +12,7 @@ pub(crate) use gate::{Deferral, Hold, LogGate};
 #[cfg(test)]
 use join::wrap_join_key;
 #[cfg(test)]
-pub(crate) use join::{check_pinned, direct_message_request, self_join_entry};
+pub(crate) use join::{InvitedKeys, check_pinned, direct_message_request, self_join_entry};
 use listing::digest_of;
 #[cfg(test)]
 pub(crate) use listing::join_key;
@@ -37,6 +37,8 @@ mod open;
 use open::ActivityFetch;
 /// The read cursors of the channels, and the activity the relay counts for them.
 mod read;
+/// The direct messages that wait for this user's answer, and the answers.
+mod requests;
 /// The unit tests of the listings and the open of a channel.
 #[cfg(test)]
 #[path = "open_tests.rs"]

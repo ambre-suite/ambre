@@ -43,6 +43,14 @@ pub(in crate::shell) fn CallBar(
     let camera = crate::call::camera();
     let share = crate::call::share();
     let (ring, unanswered) = (crate::call_ring::ring(), crate::call_ring::unanswered());
+    // The pill names the layout the stage draws. The browser belt reads there
+    // the scene a received screen widens the call into, and its end (`CALL-167`).
+    let shape = crate::call_stage::shape();
+    let layout = Signal::derive(move || match shape.get().0 {
+        Layout::Band => "band",
+        Layout::Grid => "grid",
+        Layout::Scene => "scene",
+    });
     view! {
         <span class="murmure-call">
             {move || match controls() {
@@ -53,6 +61,7 @@ pub(in crate::shell) fn CallBar(
                     <PageButtons relay=relay />
                     <span
                         class="murmure-call-pill"
+                        data-layout=layout
                         role="group"
                         aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")
                     >

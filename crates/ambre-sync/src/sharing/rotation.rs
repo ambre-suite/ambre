@@ -9,7 +9,6 @@ pub(crate) struct SettleParams {
     pub document_id: Id<Document>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// The key the rotation replaces, sealed under the new one (`SYNC-116`).
     pub previous: DocumentKey,
     /// Signs the link the rotation leaves.
@@ -83,19 +82,21 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
             .copied()
             .ok_or(SyncError::Malformed(Part::SigningKey))
             .and_then(|member_key| {
-                target
-                    .exchange_pub_key
-                    .key()
-                    .copied()
-                    .ok_or(SyncError::Malformed(Part::ExchangeKey))
-                    .map(|exchange| (member_key, exchange))
+                http::served_member_keys(
+                    &target.exchange_pub_key,
+                    &target.xwing_pub_key,
+                    &target.mldsa_pub_key,
+                )
+                .ok_or(SyncError::NoPostQuantumKeys)
+                .map(|digest| (member_key, digest))
             });
-        let entry = keys.and_then(|(member_key, member_exchange_key)| {
+        let entry = keys.and_then(|(member_key, member_keys)| {
             let draft = Draft {
                 document: p.document_id,
                 member: p.user_id,
                 member_key,
-                member_exchange_key,
+                member_keys,
+                wrap: None,
                 act: MembershipAct::ChangeRole,
                 role: p.role,
                 key: None,
@@ -130,9 +131,9 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
 /// `head` is the head of the log the rotator just read (`SYNC-204`).
 pub(super) fn link_to(
     document_id: Id<Document>,
-    previous: &DocumentKey,
-    next: &DocumentKey,
+    (previous, next): (&DocumentKey, &DocumentKey),
     head: LogHead,
+    keys: &[http::RotateKeyEntry],
     signing_key: &SigningKey,
 ) -> Result<
     (
@@ -141,7 +142,21 @@ pub(super) fn link_to(
     ),
     SyncError,
 > {
-    let link = crate::pipeline::seal_link(document_id, previous, next, head, signing_key)?;
+    // The link commits to each copy of `next` the rotation posts (`SYNC-371`).
+    let wraps = keys
+        .iter()
+        .map(|entry| ambre_protocol::WrapCommit {
+            member: entry.user_id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&entry.doc_key_enc),
+        })
+        .collect();
+    let link = crate::pipeline::seal_link_committing(
+        document_id,
+        (previous, next),
+        head,
+        wraps,
+        signing_key,
+    )?;
     let text = http::encode_link(&link)?;
     Ok((link, text))
 }
@@ -167,11 +182,12 @@ pub(crate) async fn settle_task<H: ShareHttp>(
         .route(format!("/documents/{}/members", document_id));
     let rotate_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/rotate-key", document_id));
-    let new_doc_key = DocumentKey::generate();
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
     loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
+        // Each try draws its own key (`SYNC-352`).
+        let new_doc_key = crate::vouched::Vouched::generate();
         let resp = match http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
@@ -190,24 +206,27 @@ pub(crate) async fn settle_task<H: ShareHttp>(
             Ok(log) => log,
             Err(e) => return unsettled(e.to_string()),
         };
-        // The link signs the head this try read (`SYNC-204`).
-        let (link, text) = match link_to(
-            document_id,
-            &p.previous,
-            &new_doc_key,
-            log.log().next(),
-            &p.signing_key,
-        ) {
-            Ok(link) => link,
-            Err(e) => return unsettled(e.to_string()),
-        };
         let (keys, unwrapped) = rotate_entries_for(
-            &mut KeyWrapper::new(&p.exchange_key),
+            &mut ambre_crypto::kem_wrap::KemWrapper::new(FixedBytes::from_array(
+                p.signing_key.verifying_key().to_bytes(),
+            )),
             log.footing().document(),
             &new_doc_key,
             &log,
             &resp.members,
         );
+        // The link signs the head this try read (`SYNC-204`), and the copies
+        // it posts (`SYNC-371`).
+        let (link, text) = match link_to(
+            document_id,
+            (&p.previous, &new_doc_key),
+            log.log().next(),
+            &keys,
+            &p.signing_key,
+        ) {
+            Ok(link) => link,
+            Err(e) => return unsettled(e.to_string()),
+        };
         if !unwrapped.is_empty() {
             crate::log::warning!(
                 "Sync: the owed rotation skips {} member(s) with an unreadable key",
@@ -249,7 +268,6 @@ pub(crate) struct RotateChannelParams {
     pub channel_id: Id<Channel>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// Signs the link the rotation leaves.
     pub signing_key: SigningKey,
     /// The channel key the catalogue holds, which the rotation replaces.
@@ -258,8 +276,8 @@ pub(crate) struct RotateChannelParams {
     pub anchor: FixedBytes<EntryDigest>,
     /// The current space key, which seals the new catalogue entry.
     pub space_key: DocumentKey,
-    /// The wrapper every channel of the space rotation shares (`SYNC-264`).
-    pub wrapper: Rc<RefCell<KeyWrapper>>,
+    /// The wrapper every channel of the space rotation shares (`SYNC-346`).
+    pub wrapper: Rc<RefCell<ambre_crypto::kem_wrap::KemWrapper>>,
     /// The word of the space, as the latest walk of its log said it. The
     /// walk of meta admits each self-join under it (audit `N30`).
     pub word: membership_log::SpaceWord,
@@ -300,11 +318,12 @@ async fn rotate_channel<H: ShareHttp>(
     let meta = head.meta_id.document_id();
     let members_url = base.route(format!("/documents/{meta}/members"));
     let rotate_url = base.route(format!("/documents/{meta}/rotate-key"));
-    let new_key = DocumentKey::generate();
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
-    let footing = loop {
+    let (new_key, footing) = loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
+        // Each try draws its own key (`SYNC-352`).
+        let new_key = DocumentKey::generate();
         let resp = http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
@@ -328,18 +347,10 @@ async fn rotate_channel<H: ShareHttp>(
                 space: Some(p.word.clone()),
             },
         )?;
-        // The link signs the head of meta's log this try read (`SYNC-204`).
-        let (_, text) = link_to(
-            meta,
-            &p.previous,
-            &new_key,
-            log.log().next(),
-            &p.signing_key,
-        )?;
         // Every channel of one leave wraps through one wrapper, so each
-        // member costs one exchange for the whole leave (`SYNC-264`). The
+        // member costs one encapsulation for the whole leave (`SYNC-346`). The
         // borrow ends before the next await, so a refusal never happens.
-        let entries = |wrapper: &mut KeyWrapper| {
+        let entries = |wrapper: &mut ambre_crypto::kem_wrap::KemWrapper| {
             rotate_entries_for(
                 wrapper,
                 log.footing().document(),
@@ -350,7 +361,9 @@ async fn rotate_channel<H: ShareHttp>(
         };
         let (keys, unwrapped) = match p.wrapper.try_borrow_mut() {
             Ok(mut held) => entries(&mut held),
-            Err(_) => entries(&mut KeyWrapper::new(&p.exchange_key)),
+            Err(_) => entries(&mut ambre_crypto::kem_wrap::KemWrapper::new(
+                FixedBytes::from_array(p.signing_key.verifying_key().to_bytes()),
+            )),
         };
         if !unwrapped.is_empty() {
             crate::log::warning!(
@@ -358,6 +371,15 @@ async fn rotate_channel<H: ShareHttp>(
                 unwrapped.len()
             );
         }
+        // The link signs the head of meta's log this try read (`SYNC-204`),
+        // and the copies it posts (`SYNC-371`).
+        let (_, text) = link_to(
+            meta,
+            (&p.previous, &new_key),
+            log.log().next(),
+            &keys,
+            &p.signing_key,
+        )?;
         let body = http::RotateKeyRequest {
             keys,
             members: resp.members.into_iter().map(|m| m.user_id).collect(),
@@ -370,7 +392,7 @@ async fn rotate_channel<H: ShareHttp>(
             // A re-key appends no entry, so the head it walked stays.
             Ok(http::RotateKeyResponse {
                 status: ambre_core::RotationStatus::Rotated,
-            }) => break log.footing(),
+            }) => break (new_key, log.footing()),
             // A member joined since the read (`SYNC-143`): read them again.
             Err(e) if e.is(RefusalCode::MembersChanged) && tries < ROTATION_TRIES => {}
             Err(e) => {

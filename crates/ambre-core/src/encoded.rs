@@ -50,12 +50,17 @@ const UTF8_MAX_LEN: usize = 4;
 /// The version byte a wrapped document key and a wrapped master key open
 /// with (audit `P59`, `ZK-047`).
 const VERSION_LEN: usize = 1;
+/// The bytes of the X-Wing ciphertext a wrap of version 2 carries.
+const KEM_CT_LEN: usize = 1120;
 /// The lengths of a wrapped document key: its version byte, then the key
-/// sealed alone, or beside the anchor of its log. No layout without the
+/// sealed alone, or beside the anchor of its log. Version 2 carries its
+/// X-Wing ciphertext between the byte and the nonce. No layout without the
 /// version byte is read (audit `P59`).
 const WRAPPED_DOC_KEY_LENGTHS: &[usize] = &[
     VERSION_LEN + NONCE_LEN + KEY_LEN + TAG_LEN,
     VERSION_LEN + NONCE_LEN + KEY_LEN + ANCHOR_LEN + TAG_LEN,
+    VERSION_LEN + KEM_CT_LEN + NONCE_LEN + KEY_LEN + TAG_LEN,
+    VERSION_LEN + KEM_CT_LEN + NONCE_LEN + KEY_LEN + ANCHOR_LEN + TAG_LEN,
 ];
 /// The length of a wrapped master key: the versioned layout every seal
 /// writes (`ZK-047`). MVP has not shipped, so no account holds the layout
@@ -207,7 +212,9 @@ impl<'de, K: EncodedKind> Deserialize<'de> for Encoded<K> {
 
 /// The role of a document key wrapped to one member:
 /// `version || nonce || ciphertext`, the key sealed alone or beside the
-/// anchor of its log. `ambre_crypto::ecdh` writes and reads the layout.
+/// anchor of its log. `ambre_crypto::kem_wrap` writes and reads the layout of
+/// version 2; the wire still reads the lengths of version 1, which no client
+/// opens.
 /// `Encoded<WrappedDocKey>`.
 pub enum WrappedDocKey {}
 

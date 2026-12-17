@@ -93,17 +93,27 @@ impl MurmureRelay {
     }
 
     /// The display name of `user` in an open space, if they are a member.
+    ///
+    /// The space of the shown channel names them first. Past it, the open
+    /// spaces are read in the order of their identifiers, so one name holds
+    /// whatever order the map keeps (`MURMURE-888`, audit `W478`). A name
+    /// another member holds shows the handle beside it (`MURMURE-896`).
     pub fn member_name(
         &self,
         user: Id<User>,
     ) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
-        self.members.with_untracked(|spaces| {
-            spaces
-                .values()
-                .flatten()
-                .find(|member| member.user_id == user)
-                .map(|member| member.display_name.clone())
-        })
+        let shown = self
+            .pane
+            .get_untracked()
+            .shown_channel()
+            .and_then(
+                |channel| match self.sidebar.with_untracked(|s| s.place_of(channel))? {
+                    ChannelPlace::Public(space) | ChannelPlace::Private(space) => Some(space),
+                    ChannelPlace::Direct => None,
+                },
+            );
+        self.members
+            .with_untracked(|spaces| crate::message::shown_name_in(spaces, shown, user))
     }
 
     /// The shown channel, when the user may invite into it: a private
@@ -150,6 +160,33 @@ impl MurmureRelay {
                     .cloned()
                     .collect()
             })
+        })
+    }
+
+    /// The line a shown direct message reads under its name while it waits
+    /// for members to answer its request, `None` otherwise (`MURMURE-907`).
+    pub fn shown_awaiting(&self) -> Signal<Option<String>> {
+        let (pane, sidebar) = (self.pane, self.sidebar);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| crate::awaiting_title(s.awaiting_of(channel)))
+        })
+    }
+
+    /// The command that sends `answer` to the request of `channel`, once
+    /// (`MURMURE-902`, `MURMURE-903`).
+    pub fn answer_request(
+        &self,
+        channel: Id<Channel>,
+        answer: ambre_bus::DirectAnswer,
+    ) -> Option<LogicCommand> {
+        let cmd = self
+            .sidebar
+            .try_update(|s| s.requests_mut().answer(channel, answer))
+            .flatten()?;
+        Some(LogicCommand::Rest {
+            id: ambre_bus::next_request(),
+            cmd,
         })
     }
 

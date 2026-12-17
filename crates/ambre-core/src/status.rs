@@ -427,6 +427,10 @@ pub enum LocalFailure {
     /// link receipt proves, and the owner has not confirmed its erasure. The
     /// removal posts nothing until the owner does (`SYNC-333`).
     ThreadsUnproven,
+    /// The account named has not registered its post-quantum keys yet, so no
+    /// log entry can name them (`SYNC-369`). Its owner's next unlock
+    /// registers them (`SYNC-370`).
+    NoPostQuantumKeys,
 }
 
 /// The derived output, written once: a derive is inlined into each
@@ -470,6 +474,7 @@ impl core::fmt::Debug for LocalFailure {
             Self::ChannelDocumentHidden => f.write_str("ChannelDocumentHidden"),
             Self::KeyReplaced(id) => f.debug_tuple("KeyReplaced").field(id).finish(),
             Self::ThreadsUnproven => f.write_str("ThreadsUnproven"),
+            Self::NoPostQuantumKeys => f.write_str("NoPostQuantumKeys"),
         }
     }
 }

@@ -184,7 +184,7 @@ impl ToileState {
         let Some(map) = self.message_map(thread, message) else {
             return self.err_no_thread(thread);
         };
-        if author_of(&map) != Some(me) {
+        if self.bound_author(&map) != Some(me) {
             return ToileOutcome::display_only(Vec::new());
         }
         let Some(text) = body_text(&map) else {
@@ -262,10 +262,11 @@ impl ToileState {
         };
         let anchor: CommentAnchor = postcard::from_bytes(bytes).ok()?;
         let resolved = matches!(fields.get(ThreadKey::Resolved), Some(LoroValue::Bool(true)));
-        let messages = match fields.get(ThreadKey::Messages) {
-            Some(LoroValue::List(items)) => items.iter().filter_map(read_message).collect(),
-            _ => Vec::new(),
-        };
+        let messages = self
+            .bound_messages(id)
+            .iter()
+            .filter_map(|map| read_message(&map.map().get_deep_value()))
+            .collect();
         Some(CommentThread {
             id: id.clone(),
             anchor,
@@ -314,10 +315,37 @@ impl ToileState {
         vp: &Viewport,
     ) -> Vec<CommentPin> {
         let camera = vp.to_world_rect();
-        self.comment_thread_ids()
-            .into_iter()
-            .filter_map(|id| {
-                let thread = self.comment_thread(&id)?;
+        // One read of the root per derivation. A read of the root, then one
+        // more of each thread, cost each pan twice the threads a member
+        // wrote (`TOILE-320`, audit `W446`).
+        let LoroValue::Map(threads) = self.doc.get_map(Root::Comments.as_str()).get_deep_value()
+        else {
+            return Vec::new();
+        };
+        let mut ids: Vec<&String> = threads.keys().collect();
+        ids.sort_unstable();
+        ids.into_iter()
+            .filter_map(|key| {
+                let LoroValue::Map(fields) = threads.get(key)? else {
+                    return None;
+                };
+                let fields = FieldValues::<ThreadKey>::new(fields);
+                let Some(LoroValue::Binary(bytes)) = fields.get(ThreadKey::Anchor) else {
+                    return None;
+                };
+                let anchor: CommentAnchor = postcard::from_bytes(bytes).ok()?;
+                let resolved =
+                    matches!(fields.get(ThreadKey::Resolved), Some(LoroValue::Bool(true)));
+                let messages = match fields.get(ThreadKey::Messages) {
+                    Some(LoroValue::List(items)) => items.iter().filter_map(read_message).count(),
+                    _ => 0,
+                };
+                let thread = CommentThread {
+                    id: Id::<Thread>::from_text(key.clone()),
+                    anchor,
+                    resolved: ambre_core::ThreadState::resolved_if(resolved),
+                    messages: Vec::new(),
+                };
                 let at = match &thread.anchor {
                     CommentAnchor::Element(element) => {
                         // Culled, or deleted: a culled element is off-camera and a
@@ -339,7 +367,7 @@ impl ToileState {
                 Some(CommentPin {
                     thread: thread.id,
                     at,
-                    messages: Len::<ThreadMessage>::of(thread.messages.len()),
+                    messages: Len::<ThreadMessage>::of(messages),
                     resolved: thread.resolved,
                 })
             })
@@ -383,20 +411,40 @@ impl ToileState {
             .ok()
     }
 
-    /// The map of one message, addressed by its position in the list. An
-    /// out-of-range index yields `None`.
+    /// The map of one message, addressed by its position among the messages
+    /// a reader sees. An out-of-range index yields `None`.
     fn message_map(
         &self,
         thread: &Id<Thread>,
         index: Pos<ThreadMessage>,
     ) -> Option<Fields<MessageKey>> {
-        self.message_list(thread)?
-            .get(index.to_usize())?
-            .into_container()
-            .ok()?
-            .into_map()
-            .ok()
+        self.bound_messages(thread)
+            .into_iter()
+            .nth(index.to_usize())
+    }
+
+    /// The messages of `thread` that bind to the author they name, in the
+    /// list's order (`TOILE-FEAT-115`). A message another user wrote inside is
+    /// no message of anyone, nor is one naming someone else. No reader sees
+    /// it, and no position counts it.
+    fn bound_messages(&self, thread: &Id<Thread>) -> Vec<Fields<MessageKey>> {
+        let Some(list) = self.message_list(thread) else {
+            return Vec::new();
+        };
+        (0..list.len())
+            .filter_map(|at| list.get(at)?.into_container().ok()?.into_map().ok())
             .map(Fields::new)
+            .filter(|map| self.bound_author(map).is_some())
+            .collect()
+    }
+
+    /// The author a message map binds to (`TOILE-FEAT-115`, `AUTHOR-039`).
+    /// Every write to it must resolve to the user its `author` field names.
+    fn bound_author(&self, map: &Fields<MessageKey>) -> Option<Id<User>> {
+        let keys = [MessageKey::Author, MessageKey::Ts, MessageKey::Body];
+        self.binder()
+            .author(map, &keys)
+            .filter(|user| author_of(map) == Some(*user))
     }
 }
 
@@ -459,3 +507,8 @@ fn read_message(value: &LoroValue) -> Option<CommentMessage> {
     };
     Some(CommentMessage { author, ts, body })
 }
+
+/// The unit tests of the author binding of a message and a reaction.
+#[cfg(test)]
+#[path = "comments_tests.rs"]
+mod tests;

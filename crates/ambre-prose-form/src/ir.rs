@@ -111,9 +111,68 @@ pub struct ProseIr {
     /// The suggestions, out of band from the blocks: a run names the one it
     /// proposes by its place here.
     pub suggestions: Vec<IrSuggestion>,
+    /// The named styles the file defines, and its defaults.
+    pub styles: IrStyles,
+}
+
+/// The named styles a file defines and the defaults of its text, as the
+/// Word model holds them (`features/ambre-spec-prose-inline-styles.md
+/// section 3`). A format with no styles leaves it empty.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct IrStyles {
+    /// Each paragraph and character style, sorted by its id.
+    pub named: Vec<ambre_docx::model::WordStyle>,
+    /// The character format of the text that sets none.
+    pub default_run: ambre_docx::model::RunFormat,
+    /// The paragraph format of a paragraph that sets none.
+    pub default_paragraph: ambre_docx::model::ParagraphFormat,
+}
+
+impl IrStyles {
+    /// Whether the file defines no style and no default.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 impl ProseIr {
+    /// The same form without the named styles a file brought: no style, and
+    /// no block or run that names one. A format with no named styles reads
+    /// as this form of the same source.
+    #[must_use]
+    pub fn without_styles(mut self) -> Self {
+        self.styles = IrStyles::default();
+        let unstyle = |runs: &mut Vec<IrRun>| runs.iter_mut().for_each(|run| run.style = None);
+        let mut stack: Vec<&mut IrBlock> = self.blocks.iter_mut().collect();
+        while let Some(block) = stack.pop() {
+            match block {
+                IrBlock::Paragraph { style, runs, .. } | IrBlock::Heading { style, runs, .. } => {
+                    *style = None;
+                    unstyle(runs);
+                }
+                IrBlock::ListItem { runs, children, .. } => {
+                    unstyle(runs);
+                    stack.extend(children.iter_mut());
+                }
+                IrBlock::Table { rows, .. } => stack.extend(
+                    rows.iter_mut()
+                        .flat_map(|row| row.cells.iter_mut())
+                        .flat_map(|cell| cell.blocks.iter_mut()),
+                ),
+                IrBlock::CodeBlock { .. }
+                | IrBlock::Image(_)
+                | IrBlock::PageBreak
+                | IrBlock::HRule
+                | IrBlock::Toc => {}
+            }
+        }
+        for note in &mut self.footnotes {
+            unstyle(&mut note.runs);
+        }
+        self
+    }
+
     /// The same form without its review: no thread and no suggestion. Each
     /// run keeps the text as it stood before the review. A suggested
     /// insertion is left out, and a suggested deletion stays as plain text
@@ -254,6 +313,9 @@ pub enum IrBlock {
         /// The paragraph carries a named style, or alignment, indents or
         /// spacing of its own.
         styled: OwnStyle,
+        /// The id of the named style the paragraph carries, as the file
+        /// spells it: a key of [`IrStyles::named`].
+        style: Option<ambre_core::Redacted<String>>,
         runs: Vec<IrRun>,
         /// The tab stops of the paragraph, by position
         /// (`features/ambre-spec-prose-tabs.md section 3`).
@@ -262,6 +324,9 @@ pub enum IrBlock {
     /// The level is the stored one, unclamped (`PROSE-FEAT-091`).
     Heading {
         level: StoredLevel,
+        /// The id of the named style the heading carries, as the file spells
+        /// it: a key of [`IrStyles::named`].
+        style: Option<ambre_core::Redacted<String>>,
         runs: Vec<IrRun>,
     },
     ListItem {
@@ -290,15 +355,22 @@ impl std::fmt::Debug for IrBlock {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use ambre_core::Redacted;
         match self {
-            Self::Paragraph { styled, runs, tabs } => f
+            Self::Paragraph {
+                styled,
+                style,
+                runs,
+                tabs,
+            } => f
                 .debug_struct("Paragraph")
                 .field("styled", styled)
+                .field("style", style)
                 .field("runs", runs)
                 .field("tabs", tabs)
                 .finish(),
-            Self::Heading { level, runs } => f
+            Self::Heading { level, style, runs } => f
                 .debug_struct("Heading")
                 .field("level", level)
+                .field("style", style)
                 .field("runs", runs)
                 .finish(),
             Self::ListItem {

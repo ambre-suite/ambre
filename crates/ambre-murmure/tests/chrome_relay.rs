@@ -98,7 +98,8 @@ fn a_channel_lost_while_open_leaves_the_sidebar_and_the_pane() {
 }
 
 /// The drafts of a channel lost go with it. Those of a channel that only
-/// failed to open stay, and a sign-out takes every one (`MURMURE-215`,
+/// failed to open stay. A sign-out empties the shelf of the page, and the
+/// store keeps every draft for the next sign-in (`MURMURE-215`,
 /// `MURMURE-216`).
 #[wasm_bindgen_test]
 fn a_lost_channel_and_a_sign_out_take_their_drafts() {
@@ -765,6 +766,7 @@ fn the_invite_control_offers_no_member_of_the_channel() {
         email: ambre_bus::Email::new(String::new()),
         role: Role::Editor,
         standing: MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     };
     relay.absorb(&Event::Channel {
         channel_id: board,
@@ -1652,10 +1654,11 @@ fn the_channel_being_read_notifies_nothing_until_the_page_is_hidden() {
 
 /// The `@` list shows its entries as options, the chosen one selected. A
 /// press on an entry picks it for its own region alone, and only that
-/// region closes the list (`MURMURE-555`).
+/// region closes the list (`MURMURE-555`). The keyword entry takes its own
+/// icon, and a member entry none.
 #[wasm_bindgen_test]
 async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
-    use ambre_murmure::ui::mention_list::{MentionEntry, MentionList};
+    use ambre_murmure::ui::mention_list::{EntryKind, MentionEntry, MentionList, ShownEntry};
     use wasm_bindgen::JsCast;
 
     let (_owner, relay, _) = shown_direct();
@@ -1666,8 +1669,16 @@ async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
     assert!(root.query_selector("[role=listbox]").unwrap().is_none());
 
     let entries = ["@channel", "@Bob", "@Carol"]
-        .map(str::to_owned)
         .into_iter()
+        .enumerate()
+        .map(|(i, written)| ShownEntry {
+            written: written.to_owned(),
+            kind: if i == 0 {
+                EntryKind::Keyword
+            } else {
+                EntryKind::Member
+            },
+        })
         .collect();
     let list = MentionList {
         entries,
@@ -1689,6 +1700,23 @@ async fn the_mention_list_shows_its_entries_and_a_press_picks_one() {
     assert_eq!(selected, expected.to_vec());
     let bob = options.item(1).unwrap();
     assert_eq!(bob.text_content().as_deref(), Some("@Bob"));
+    // `MURMURE-900`: the keyword takes its own icon, and a member none.
+    let keyword: web_sys::Element = options.item(0).unwrap().dyn_into().unwrap();
+    assert!(keyword.class_list().contains("murmure-mention-keyword"));
+    assert!(
+        keyword
+            .query_selector(".murmure-i-megaphone")
+            .unwrap()
+            .is_some()
+    );
+    let bob_entry: web_sys::Element = bob.clone().dyn_into().unwrap();
+    assert!(!bob_entry.class_list().contains("murmure-mention-keyword"));
+    assert!(
+        bob_entry
+            .query_selector(".murmure-i-megaphone")
+            .unwrap()
+            .is_none()
+    );
 
     let press = web_sys::MouseEvent::new("mousedown").unwrap();
     bob.dispatch_event(&press).unwrap();
@@ -2228,4 +2256,87 @@ async fn the_owner_of_a_space_invites_another_user_into_it() {
             .is_none(),
         "an editor invites nobody"
     );
+}
+
+/// Each listing of the channels asks for the requests, and each listed
+/// request is a row whose accept leaves once. The relay's verdict removes
+/// the row. The listing opens no channel (`MURMURE-901`, `MURMURE-902`,
+/// `MURMURE-908`).
+#[wasm_bindgen_test]
+fn a_listing_asks_for_the_requests_and_an_accept_settles_its_row() {
+    let owner = Owner::new();
+    owner.set();
+    let relay = MurmureRelay::new();
+    let asked = relay.absorb(&Event::MemberChannels {
+        channels: Vec::new(),
+        spaces: Vec::new(),
+        names: Vec::new(),
+        peers: Vec::new(),
+    });
+    assert!(
+        matches!(
+            asked[..],
+            [LogicCommand::Rest {
+                cmd: RestCommand::ListDirectRequests,
+                ..
+            }]
+        ),
+        "{asked:?}"
+    );
+    let channel = Id::<Channel>::mint();
+    relay.absorb(&Event::Rest {
+        id: None,
+        evt: RestEvent::DirectRequests {
+            requests: vec![ambre_bus::DirectRequest {
+                channel_id: channel,
+                from: Id::<User>::mint(),
+                from_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Alice")
+                    .unwrap(),
+                peers: Vec::new(),
+            }],
+        },
+    });
+    assert_eq!(
+        relay.sidebar.with_untracked(|s| s.requests().rows().len()),
+        1
+    );
+    assert!(
+        relay
+            .answer_request(channel, ambre_bus::DirectAnswer::Accept)
+            .is_some()
+    );
+    assert!(
+        relay
+            .answer_request(channel, ambre_bus::DirectAnswer::Accept)
+            .is_none(),
+        "one answer"
+    );
+    relay.absorb(&Event::Rest {
+        id: None,
+        evt: RestEvent::DirectRequestAnswered {
+            channel_id: channel,
+            answer: ambre_bus::DirectAnswer::Accept,
+            outcome: ambre_bus::AnswerOutcome::Done,
+        },
+    });
+    assert!(
+        relay
+            .sidebar
+            .with_untracked(|s| s.requests().rows().is_empty())
+    );
+}
+
+/// A 409 and a 429 on a direct message each tell their own limit
+/// (`MURMURE-905`).
+#[wasm_bindgen_test]
+fn a_direct_message_past_a_limit_tells_which() {
+    let event = |event| Event::DirectMessage {
+        requested: Id::<Channel>::mint(),
+        event,
+    };
+    let texts = toasts_for(&[
+        event(DirectMessageEvent::Capped),
+        event(DirectMessageEvent::Throttled),
+    ]);
+    assert_eq!(texts.len(), 2, "{texts:?}");
 }

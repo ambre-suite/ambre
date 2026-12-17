@@ -4,6 +4,12 @@
 
 # The public name of the suite, which its certificate and its links carry.
 domain: ""
+# The origin the object store answers under, with its own certificate, never
+# `domain` (`SRV-392`). Empty reads as `store.` before `domain`, which needs
+# its DNS record, as `domain` does. A `host:port`, such as
+# `192.168.1.10:8444`, serves a LAN with no DNS: the web pod listens on that
+# port and its Service publishes it. Unused when `garage.enabled` is false.
+storeDomain: ""
 # The ACME account of Caddy, or "internal" for a certificate of its own
 # authority, which no browser trusts unless told to.
 tls: ""
@@ -65,6 +71,13 @@ sfu:
 # The web server: the client, and the routes to the relay, the object store
 # and the signalling of the SFU. It holds the certificate of `domain`.
 web:
+  # The load balancers whose PROXY header carries the address of the caller,
+  # as address blocks (`SRV-399`). The relay limits each caller by that
+  # address, so a balancer that hides it puts every user in one rate window.
+  # Empty reads the address of the connection. A block wider than /8 for IPv4
+  # or /32 for IPv6 renders nothing: any caller could then forge an address.
+  proxyProtocol:
+    allow: []
   service:
     type: LoadBalancer
     # Empty lets the cluster choose. A NodePort service takes them as given.

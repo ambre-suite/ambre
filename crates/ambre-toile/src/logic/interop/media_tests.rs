@@ -68,17 +68,26 @@ fn lru_evicts_least_recently_used_ready_entry() {
 
 #[test]
 fn loading_entries_are_never_evicted() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(1)));
+    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(2)));
     cache.request(&h("a")); // in-flight
-    cache.request(&h("b")); // in-flight, over capacity but a is Loading
-    // Neither in-flight download may be dropped -> capacity exceeded transiently.
-    assert_eq!(cache.len(), Count::<CachedBlobs>::new(2));
+    cache.resolve(&h("b"), vec![0]);
+    cache.resolve(&h("c"), vec![0]); // over capacity: "b" goes, never "a"
     assert_eq!(cache.state(&h("a")), Some(MediaState::Loading));
-    assert_eq!(cache.state(&h("b")), Some(MediaState::Loading));
-    // Once one resolves, the next insert can evict it back to capacity.
-    cache.resolve(&h("a"), vec![0]);
-    cache.resolve(&h("c"), vec![0]);
+    assert_eq!(cache.state(&h("b")), None);
     assert!(cache.len() <= Count::<CachedBlobs>::new(2));
+}
+
+/// `TOILE-324`, audit `W471`: the loads in flight stop at the capacity. A
+/// request past it fetches nothing, and the next one after a load resolved
+/// fetches.
+#[test]
+fn the_loads_in_flight_stop_at_the_capacity() {
+    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(1)));
+    assert_eq!(cache.request(&h("a")), RequestOutcome::Fetch);
+    assert_eq!(cache.request(&h("b")), RequestOutcome::Busy);
+    assert_eq!(cache.len(), Count::<CachedBlobs>::new(1));
+    cache.resolve(&h("a"), vec![0]);
+    assert_eq!(cache.request(&h("b")), RequestOutcome::Fetch);
 }
 
 #[test]

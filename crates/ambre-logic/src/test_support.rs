@@ -113,7 +113,9 @@ pub(super) fn test_link<T>() -> (WorkerSender<T>, Receiver<T>) {
 }
 
 /// A delta the relay delivers at `seq`, signed under the one PeerID its
-/// operations carry, as Sync would hand it over.
+/// operations carry, as Sync would hand it over. Its signer is the user
+/// [`test_entry`] names for that PeerID. A Murmure engine refuses a delta
+/// whose signer the directory does not name.
 #[cfg(test)]
 pub(super) fn remote_delta(
     seq: u64,
@@ -128,7 +130,7 @@ pub(super) fn remote_delta(
         payload,
         nonce: FixedBytes::from_array([0; 16]),
         peer: ambre_core::PeerId::new(peer),
-        user: None,
+        user: Some(test_entry(ambre_core::PeerId::new(peer)).user),
         summary: None,
     }
 }

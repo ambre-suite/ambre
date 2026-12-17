@@ -76,6 +76,9 @@ this document alone.
 | `CALL-141` | `INV` | The chart of the repository MUST give each SFU node a public address that no load balancer fronts. | this spec section 3; `SRV-309` | `ambre_belt::murmure::tests::a_call_on_the_self_hosted_stack_reaches_the_sfu_over_udp` -- browser tier, on the stack that `just chart-test` deploys on a kind cluster, in the CI `selfhost` job: the one peer of each page is the media port at the address of the node; ci-gate -- `scripts/chart.py`, run by `just chart-check` in the CI `lint` job, refuses an SFU that is not one pod on the network of its node, and a Service that selects it with its media port or exposes it outside the cluster | none | verified |
 | `CALL-142` | `INV` | A chunk a participant seals once the switch delay of a removal passed MUST stay secret from the removed member. | this spec section 3, the leave steps; `CALL-028`; `CALL-030` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the query on `chunk_after` and the witness that reaches its seal; `ambre_crypto::call_model_labels::a_chunk_seals_under_the_sframe_labels_of_the_model`; `::a_ratchet_derives_under_the_ratchet_label_of_the_model`; `::a_wrap_opens_under_the_wrap_label_of_the_model`; `::a_signed_join_covers_the_join_label_of_the_model`; `::the_model_declares_and_uses_each_label_of_the_code` | none | verified |
 | `CALL-143` | `INV` | A chunk that opens under a sender key drawn after a removal MUST name the participant who sealed it. | this spec section 3, the key identifier; `CALL-025`; audit `N11` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the two correspondences on `Accepted` and the witness that reaches each; `ambre_crypto::call_model_labels::a_chunk_seals_under_the_sframe_labels_of_the_model`; `::a_ratchet_derives_under_the_ratchet_label_of_the_model`; `::a_wrap_opens_under_the_wrap_label_of_the_model`; `::a_signed_join_covers_the_join_label_of_the_model`; `::the_model_declares_and_uses_each_label_of_the_code` | none | verified |
+| `CALL-168` | `INV` | A signed join and a wrap of a sender key MUST open with a version byte, and a reader MUST refuse a byte no layout names. | this spec section 3, the join and the wrap; `audits/security-post-quantum-post-ai-2026-12-10.md` section 4 | `ambre_crypto::call::tests::a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it` -- a join opens with byte 2, and bytes 1 and 3 read as no join; `ambre_crypto::call::tests::a_wrap_reads_back_from_its_bytes` -- a wrap does the same | none | verified |
+| `CALL-169` | `INV` | A join MUST carry an X-Wing key under a composite signature of ML-DSA-65 and Ed25519, and each pair key MUST derive from two encapsulations, one each way between the two signed joins. | this spec section 3, the join and the wrap; `audits/security-post-quantum-post-ai-2026-12-10.md` section 4; `CALL-168` | `ambre_crypto::call::tests::a_signed_join_verifies_under_its_identity_alone` -- a join verifies under both keys it names, and an ML-DSA-65 signature of another key refuses it; `ambre_crypto::call::tests::a_pair_key_needs_the_encapsulation_each_way` -- an encapsulation in place of the one sent derives another key, which opens no wrap; `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` -- both sides derive one pair key, and a third opens nothing; `call_model_labels::a_wrap_opens_under_the_wrap_label_of_the_model` -- a wrap built by hand from both encapsulations opens through the code; `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- property, joins, leaves and removals through the pair keys | none | verified |
+| `CALL-170` | `INV` | The formal model of the call keys MUST hold the secrecy of `CALL-142` under the pair key of two encapsulations. | this spec section 3, the join and the wrap; `CALL-142`, `CALL-169` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`: each join carries a KEM key, each pair encapsulates once each way, and each wrap seals under a key of both secrets. The query on `chunk_after` holds, and the witness reaches its seal; `ambre_crypto::call_model_labels::a_wrap_opens_under_the_wrap_label_of_the_model` -- the pair label of the model derives the pair key of the code | none | verified |
 
 ### 1.2 Join a call
 
@@ -83,7 +86,7 @@ this document alone.
 |---|---|---|---|---|---|---|
 | `CALL-016` | `POST` | A join MUST hand the joiner the current sender key of each participant, wrapped to the joiner alone. | this spec section 3, the join steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- the key model: each participant opens every chunk of the others; `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` | none | verified |
 | `CALL-017` | `POST` | A join MUST move each participant to the next generation of its sender key before the wrap. | this spec section 3, the join steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- a joiner opens nothing sealed before its join, under any key it holds or a ratchet of one | none | verified |
-| `CALL-018` | `FRAME` | A join MUST NOT show a sender key to the relay or to the SFU. | `ZK-002`; this spec section 3 | type-level -- a join hands the relay a `SignedJoin`, which holds no key, and wraps that open under the X25519 key of their recipient alone. No wire type names a `SenderKey` (`ZK-002`); `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` | none | verified |
+| `CALL-018` | `FRAME` | A join MUST NOT show a sender key to the relay or to the SFU. | `ZK-002`; this spec section 3 | type-level -- a join hands the relay a `SignedJoin`, which holds no key, and wraps that open under the pair key of their recipient alone. No wire type names a `SenderKey` (`ZK-002`); `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` | none | verified |
 | `CALL-019` | `FAIL` | Given a joiner absent from the membership log of the channel, a client MUST wrap no key for it. | this spec section 3, the join steps; `ambre-spec-membership.md` | `ambre_sync::call::tests::a_joiner_outside_the_channel_gets_no_wrap`; `::each_member_opens_exactly_what_it_should` -- an outsider and a removed member are refused, and open nothing; `ambre_sync::call_client::tests::a_joiner_outside_the_channel_gets_no_key_through_the_client` -- through the client and a model of the call socket | none | verified |
 | `CALL-020` | `FAIL` | Given a signed ephemeral key the client has seen already, the client MUST refuse it. | this spec section 3, the join steps | `ambre_sync::call::tests::a_join_seen_already_is_refused`; `::each_member_opens_exactly_what_it_should` -- a join delivered again is refused | none | verified |
 | `CALL-124` | `FAIL` | Given a signed join that arrives after the client's own and is older than its own by more than the join clock skew of `ambre-spec-budgets.md section 8`, the client MUST wrap no key for it. | this spec section 3, the join steps; `CALL-020` | `ambre_sync::call::tests::a_join_older_than_its_own_is_refused` -- a join of an earlier session, replayed after the skew, is refused, and a join that lags by the skew alone gets its wrap | none | verified |
@@ -269,19 +272,20 @@ A participant sends a screen or a window into the call, and stops it.
 | `CALL-113` | `FRAME` | The offer of a first share MUST NOT stop the camera of its sharer. | this spec section 3, the screen; `CALL-096` | `ambre_sfu::forward::tests::a_first_share_adds_the_screen_section_by_one_offer_and_the_camera_flows_across` -- each receiver reads every camera packet across the offer; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's three camera encodings send on across her first share, and Bob decodes her camera at the top size while her screen goes too | none | verified |
 | `CALL-114` | `FAIL` | Given an offer of a participant that crosses an offer of the SFU still unanswered, the SFU MUST answer none of it. | this spec section 3, the screen | `ambre_sfu::forward::tests::an_offer_that_crosses_an_offer_of_the_sfu_gets_no_answer_until_it_is_answered` -- the next offer, once the participant answered, gets its answer | none | verified |
 | `CALL-165` | `POST` | Given the share that holds the screen of the room, its stop MUST make the SFU tell each other participant of the room, and its sharer not, that the screen ended. | this spec section 3, the screen; `CALL-106` | `ambre_sfu::forward::tests::a_stopped_share_tells_each_other_participant_that_the_screen_ended` -- Ada shares and Bob takes over: Ada's stop tells no one, Bob's tells Ada and Carol once, and no picture of either reaches anyone after it | none | verified |
-| `CALL-166` | `POST` | A client that stops its share MUST mark the stop to the SFU once its screen sender gave its track up. | this spec section 3, the screen; `CALL-165` | none | unheld -- a browser test reads the mark on the socket of the SFU after a stop; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
-| `CALL-167` | `POST` | Given a screen that ended, a receiver MUST count the last picture of its screen slot as no picture until a later picture arrives. | this spec section 3, the screen; `CALL-165` | none | unheld -- a browser test reads the call of a receiver leave the scene after a stop, and take it again at the next share; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
+| `CALL-166` | `POST` | A client that stops its share MUST mark the stop to the SFU once its screen sender gave its track up. | this spec section 3, the screen; `CALL-165` | `ambre_belt::murmure_shots::tests::a_stopped_share_leaves_the_scene_and_the_next_takes_it_again` -- Ines stops her share, and the call of the user leaves the scene: only the end of the screen the SFU relays on the mark empties the slot, so the test reads the mark through the receiver and not on the socket of the SFU | none | verified |
+| `CALL-167` | `POST` | Given a screen that ended, a receiver MUST count the last picture of its screen slot as no picture until a later picture arrives. | this spec section 3, the screen; `CALL-165` | `ambre_belt::murmure_shots::tests::a_stopped_share_leaves_the_scene_and_the_next_takes_it_again` -- the call of the user takes the scene at the share, leaves it at the stop, and takes it again at the next share | none | verified |
 
 * **Budget.** the call rows of `ambre-spec-budgets.md section 1` and section 3. They cover the
   chunk transform, the worker load, the key switch, the cap, the latency and the SFU load.
 * **Boundary.** every chunk leaves sealed under a sender key that neither the relay nor the SFU
   holds (`CALL-001`, `CALL-018`). What each of them learns of a call is bounded by `ZK-021` and
   `ZK-022`.
-* **Verification.** 165 `verified`, 2 `failing`. The relay admits under the cap, and the SFU mints
-  the TURN credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography, forwards RTP and
-  reaches a browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050` to `CALL-052`).
-  Each receiver holds fixed slots, and a seed gives one path (`CALL-045` to `CALL-053`). The seal
-  and the keys hold on the host (`CALL-016` to `CALL-030`, `CALL-054`, `CALL-055`).
+* **Verification.** 170 `verified`. The relay admits under the cap, and the SFU
+  mints the TURN credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography, forwards RTP
+  and reaches a browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050` to
+  `CALL-052`). Each receiver holds fixed slots, and a seed gives one path (`CALL-045` to
+  `CALL-053`). The seal and the keys hold on the host (`CALL-016` to `CALL-030`, `CALL-054`,
+  `CALL-055`).
 
 ---
 
@@ -430,21 +434,26 @@ is empty. The Call crypto review Story (`ambre-roadmap.md` E5) reads it, with
 
 | Item | Bytes |
 |---|---|
-| the signed transcript of a join | `ambre-call-join-v1`, the call, the channel, the member, the Ed25519 identity, the time in ms and the sender index as big-endian `u64`, the X25519 key of the join |
-| the key that wraps | HKDF-SHA256 over the X25519 secret of the two join keys, under `ambre-call-wrap-v1`, the call, the two sender indexes and the two join keys |
-| a wrap | a 24-byte nonce, then the generation as a big-endian `u64`, the 32-byte key, the count of departures in one byte and 16 slots of a big-endian `u64` sender index, then the place of the membership log its sender walked as a big-endian `u64`, under XChaCha20-Poly1305 with `ambre-call-wrap-v1` as additional data: 217 bytes. The slots hold the 16 newest departures, then zeros |
+| a signed join | the version byte `2`, then the fields of the transcript after its domain, then the 64-byte Ed25519 signature and the 3 309-byte ML-DSA-65 signature: 7 886 bytes (`CALL-168`, `CALL-169`) |
+| the signed transcript of a join | `ambre-call-join-v2`, the call, the channel, the member, the Ed25519 identity, the X25519, X-Wing and ML-DSA-65 keys of the account, the time in ms and the sender index as big-endian `u64`, the X-Wing key of the join |
+| an encapsulation | the format byte `3`, then the 1 120-byte X-Wing ciphertext to the key of a join: 1 121 bytes |
+| the pair key | HKDF-SHA256 over the two shared secrets, the one the lower sender index encapsulated first, under `ambre-call-pair-v1`, the call, both sender indexes, both join keys and both ciphertexts |
+| the key that wraps | HKDF-SHA256 over the pair key, under `ambre-call-wrap-v2`, the call and the two sender indexes |
+| a wrap | the version byte `2`, a 24-byte nonce, then the generation as a big-endian `u64`, the 32-byte key, the count of departures in one byte and 16 slots of a big-endian `u64` sender index, then the place of the membership log its sender walked as a big-endian `u64`, under XChaCha20-Poly1305 with `ambre-call-wrap-v2` as additional data: 218 bytes. The slots hold the 16 newest departures, then zeros |
 
 **A join, in steps.** The Sync worker holds the identity; the call worker receives symmetric keys
 alone (`CALL-004`).
 
-1. The joiner draws an X25519 key for this call, and signs the call, the channel, the time and the
-   key with its Ed25519 identity.
-2. Each participant checks the joiner against the membership log of the channel (`CALL-019`) and
-   refuses a signed key it has seen (`CALL-020`). Only an admitted join marks its key, under the
-   identity that signed it (`CALL-133`).
+1. The joiner draws an X-Wing key for this call. It signs the call, the channel, the time, the
+   keys of its account and that key with its Ed25519 identity and its ML-DSA-65 key (`CALL-169`).
+2. Each participant checks the joiner against the membership log of the channel, the digest of
+   the account keys included (`CALL-019`). It refuses a signed key it has seen (`CALL-020`).
+   Only an admitted join marks its key, under the identity that signed it (`CALL-133`).
 3. Each participant moves its sender key one generation up by HKDF (`CALL-017`).
-4. Each participant wraps that key to the joiner alone (`CALL-016`). The wrap binds the call, the
-   sender, the recipient and the generation.
+4. Each side encapsulates once to the X-Wing key of the other's join. Once both encapsulations
+   arrived, the two hold one pair key.
+5. Each participant wraps its key to the joiner alone, under that pair key (`CALL-016`). The wrap
+   binds the call, the sender, the recipient and the generation.
 
 **A leave, in steps.** A leave or a signed removal starts the same switch (`CALL-028`).
 
@@ -1087,7 +1096,8 @@ starve a probe of padding that the SFU sends.
 | `crates/ambre-crypto/src/call/chunk.rs` | the chunk format and the sender key; its sibling modules under `call/` hold the receiver, the handoff, the signed join and the wrap |
 | `crates/ambre-sync/src/call.rs` | the keys of one participant: the admission, the wraps and the switch |
 | `crates/ambre-sync/src/call_client.rs` | the client of a call: each frame of the two sockets, and the steps it answers |
-| `crates/ambre-sync/src/call_link.rs` | the transport of a call in the Sync worker: the two sockets, the log, the switch timer and the port |
+| `crates/ambre-sync/src/call_link.rs` | the transport of a call in the Sync worker: the two sockets, the log and the switch timer |
+| `crates/ambre-sync/src/call_port.rs` | the port the handoffs leave on, and the ports the join commands bring |
 | `crates/ambre-call/src/state.rs` | the call worker: the sealer of the session, the keys of the others, the seal, the open and the erase |
 | `crates/ambre-call/src/slot.rs` | the watch of the sender of each receive slot |
 | `crates/ambre-call/src/worker.rs` | its entry in the browser: the port of the Sync worker and the frames of each transform |

@@ -271,6 +271,10 @@ fn sealed_under_current(seed: &MasterSeed) -> serde_json::Value {
         serde_json::to_value(seal_seed(seed, &chosen).expect("sealed")).expect("json");
     material["signing_pubkey"] = serde_json::to_value(signing_pubkey(seed)).expect("json");
     material["exchange_pubkey"] = serde_json::Value::Null;
+    material["xwing_pubkey"] =
+        serde_json::to_value(seed.derive_xwing_key().public_key()).expect("json");
+    material["mldsa_pubkey"] =
+        serde_json::to_value(seed.derive_mldsa_key().public_key()).expect("json");
     material
 }
 
@@ -378,6 +382,80 @@ async fn an_unlock_opens_stored_keys_and_creates_none() {
     let outcome = open_keys(&transport, &auth, &root(), &current_passphrase()).await;
     assert!(matches!(outcome, Err(UnlockFailure::SetupOwed)));
     assert_eq!(transport.calls(), reads[..1]);
+}
+
+/// `SYNC-370`: an account the relay holds with no post-quantum key registers
+/// the two its seed derives at the unlock. A proof of its signing key over
+/// the account and the four keys rides along. A store the relay refuses
+/// still unlocks.
+#[tokio::test]
+async fn an_unlock_registers_the_post_quantum_keys_of_an_older_account() {
+    let seed = MasterSeed::generate();
+    let user = "66666666-6666-6666-6666-666666666666";
+    let mut legacy = sealed_under_current(&seed);
+    legacy["xwing_pubkey"] = serde_json::Value::Null;
+    legacy["mldsa_pubkey"] = serde_json::Value::Null;
+    let me = serde_json::json!({
+        "user_id": user,
+        "display_name": "Ada",
+        "email": "ada@example.org",
+    });
+    for (answer, status) in [
+        (serde_json::json!({ "status": "stored" }), 200),
+        (serde_json::json!({ "error": "CONFLICT" }), 409),
+    ] {
+        let transport = Scripted::new([
+            Ok((200, legacy.clone())),
+            Ok((200, me.clone())),
+            Ok((status, answer)),
+        ]);
+        let auth = session("access-1", "refresh-1");
+        let Ok(OpenedKeys { master_seed, .. }) =
+            open_keys(&transport, &auth, &root(), &current_passphrase()).await
+        else {
+            panic!("the unlock did not open the stored keys");
+        };
+        assert_eq!(signing_pubkey(&master_seed), signing_pubkey(&seed));
+        let calls = transport.calls();
+        assert_eq!(
+            calls[2],
+            (
+                http::Method::Put,
+                "https://relay.test/api/keys/post-quantum".to_owned()
+            )
+        );
+        let sent = transport.sent.borrow();
+        let body: serde_json::Value =
+            serde_json::from_slice(sent[2].body.as_ref().expect("a body").1.as_bytes())
+                .expect("json");
+        assert_eq!(
+            fields_of(&body),
+            ["mldsa_pubkey", "signature", "xwing_pubkey"]
+        );
+        let xwing = seed.derive_xwing_key().public_key();
+        let mldsa = seed.derive_mldsa_key().public_key();
+        assert_eq!(body["xwing_pubkey"], serde_json::to_value(xwing).unwrap());
+        assert_eq!(body["mldsa_pubkey"], serde_json::to_value(mldsa).unwrap());
+        let account = Id::<User>::parse_str(user).unwrap();
+        let transcript = ambre_protocol::key_registration::registration_transcript(
+            &account,
+            ambre_protocol::key_registration::RegisteredKeys {
+                signing: &signing_pubkey(&seed),
+                exchange: &crate::sharing::own_exchange_key(&seed.derive_exchange_key()),
+                xwing: &xwing,
+                mldsa: &mldsa,
+            },
+        );
+        let signature: ambre_core::FixedBytes<ambre_core::Signature> =
+            serde_json::from_value(body["signature"].clone()).expect("a signature");
+        let key = ed25519_dalek::VerifyingKey::from_bytes(signing_pubkey(&seed).as_array())
+            .expect("a key");
+        key.verify_strict(
+            transcript.as_bytes(),
+            &ed25519_dalek::Signature::from_bytes(signature.as_array()),
+        )
+        .expect("the proof verifies");
+    }
 }
 
 /// `SYNC-252`: a current passphrase that does not open the stored seed,
@@ -508,22 +586,35 @@ async fn a_key_setup_stores_a_seed_that_a_later_unlock_opens() {
             "exchange_pubkey",
             "master_key_enc",
             "master_key_salt",
+            "mldsa_pubkey",
             "signature",
-            "signing_pubkey"
+            "signing_pubkey",
+            "xwing_pubkey"
         ]
     );
     let stored: http::MasterKeyResponse = serde_json::from_value(body.clone()).expect("material");
     assert_eq!(stored.signing_pubkey, Some(signing_pubkey(&seed)));
     // `SRV-294`: the signing key of the seed signs the account and the
-    // two keys, as the relay verifies it.
+    // four keys, as the relay verifies it.
     let exchange_key: ambre_core::FixedBytes<ambre_core::ExchangePublicKey> =
         serde_json::from_value(body["exchange_pubkey"].clone()).expect("a key");
+    // `SYNC-344`: the two post-quantum keys are the ones the seed derives.
+    let xwing: ambre_core::FixedBytes<ambre_core::XWingPublicKey> =
+        serde_json::from_value(body["xwing_pubkey"].clone()).expect("an X-Wing key");
+    let mldsa: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey> =
+        serde_json::from_value(body["mldsa_pubkey"].clone()).expect("an ML-DSA key");
+    assert_eq!(xwing, seed.derive_xwing_key().public_key());
+    assert_eq!(mldsa, seed.derive_mldsa_key().public_key());
     let proof: ambre_core::FixedBytes<ambre_core::Signature> =
         serde_json::from_value(body["signature"].clone()).expect("a signature");
     let transcript = ambre_protocol::key_registration::registration_transcript(
         &account,
-        &signing_pubkey(&seed),
-        &exchange_key,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing_pubkey(&seed),
+            exchange: &exchange_key,
+            xwing: &xwing,
+            mldsa: &mldsa,
+        },
     );
     let key =
         ed25519_dalek::VerifyingKey::from_bytes(signing_pubkey(&seed).as_array()).expect("a key");

@@ -73,7 +73,7 @@ pub use error::{ConvertError, JobFailure};
 pub use jobs::{FileJob, FileJobs, FileWork, UnreadableRecords};
 pub use loader::Converter;
 pub use records::{CsvCut, CsvRecords, CsvRoom, FirstRecord};
-pub use request::{Conversion, RASTER_EDGE};
+pub use request::{Conversion, FILE_MAX_SIZE, RASTER_EDGE};
 pub use wire::{EncodedAnswer, EncodedRequest, decode_answer, encode_request};
 
 /// The tests of the request types and their encoding.

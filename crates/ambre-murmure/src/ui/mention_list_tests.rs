@@ -13,7 +13,7 @@ fn an_offer_debugs_its_name_length_alone() {
     assert!(!shown.contains("Secretary"), "{shown}");
     assert!(shown.contains("name: ByteCount(9)"), "{shown}");
     let list = MentionList {
-        entries: found.iter().map(Offer::written).collect(),
+        entries: found.iter().map(Offer::shown).collect(),
         chosen: Pos::<MentionEntry>::ZERO,
         at: Point::default(),
         region: Region::Channel,
@@ -114,4 +114,54 @@ fn the_choice_goes_round_the_list_and_stays_on_it() {
         Pos::<MentionEntry>::new(1).within(three),
         Pos::<MentionEntry>::new(1)
     );
+}
+
+/// `MURMURE-897`: two members of the channel hold one name, letter case
+/// aside. The `@` list shows each with the handle beside it, and a third
+/// name stays bare.
+#[test]
+fn the_list_shows_the_handle_beside_a_name_two_members_hold() {
+    let name =
+        |text| ambre_core::Validated::<ambre_core::DisplayName>::parse(text).expect("a name");
+    let (alice, mallory, bob) = (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let members = [
+        (alice, name("Alice")),
+        (mallory, name("alice")),
+        (bob, name("Alicia")),
+    ];
+    let found = offers("ali", &members, None);
+    let shown_for = |user| {
+        found
+            .iter()
+            .find(|offer| offer.target == MentionTarget::User(user))
+            .map(|offer| offer.name.as_str().to_owned())
+            .expect("offered")
+    };
+    let label = |user, text| {
+        ambre_core::attributed_label(&user, Some(&name(text)))
+            .as_str()
+            .to_owned()
+    };
+    assert_eq!(shown_for(alice), label(alice, "Alice"));
+    assert_eq!(shown_for(mallory), label(mallory, "alice"));
+    assert_eq!(shown_for(bob), "Alicia");
+}
+
+/// `MURMURE-900`: `@channel` leads the list as the keyword, marked so its
+/// entry takes its own icon. A member named `Channel` is listed after it as a
+/// member, with the handle beside the name, so the two never read alike.
+#[test]
+fn the_keyword_leads_apart_and_a_member_of_its_name_shows_the_handle() {
+    let name =
+        |text| ambre_core::Validated::<ambre_core::DisplayName>::parse(text).expect("a name");
+    let posing = Id::<User>::mint();
+    let members = [(posing, name("Channel"))];
+    let found = offers("chan", &members, None);
+    let shown: Vec<ShownEntry> = found.iter().map(Offer::shown).collect();
+    assert_eq!(shown.len(), 2);
+    assert_eq!(shown[0].kind, EntryKind::Keyword, "the keyword leads");
+    assert_eq!(shown[0].written, "@channel");
+    assert_eq!(shown[1].kind, EntryKind::Member, "a member is no keyword");
+    let label = ambre_core::attributed_label(&posing, Some(&name("Channel")));
+    assert_eq!(shown[1].written, format!("@{}", label.as_str()));
 }

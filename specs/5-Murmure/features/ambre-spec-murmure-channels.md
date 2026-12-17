@@ -84,7 +84,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-243` | `POST` | Deleting a channel MUST delete every document it groups, with their objects. | this spec section 3; `SRV-142`, `SRV-057` | `ambre_server::routes::channels::tests::deleting_a_channel_deletes_its_documents_and_their_objects` -- no document and no object of the channel is left after the purge | none | verified |
-| `MURMURE-244` | `FAIL` | Given a delete from a member who owns neither the channel nor, for a public channel, its space, the relay MUST refuse it. | this spec section 3; `SRV-015`, `SRV-174` | `ambre_server::routes::channels::tests::a_delete_from_anyone_but_an_owner_is_refused` -- an editor of the space, a stranger and an unknown channel get a 403, and nothing goes; `ambre_server::routes::channels::tests::an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left` -- an owner of the space is refused a private channel, database tier | none | verified |
+| `MURMURE-244` | `FAIL` | Given a delete of a public channel from a member who is no owner or admin of its space, or of another channel from a member who owns neither the channel nor, for a private one with no owner, its space, the relay MUST refuse it. | this spec section 3; `SRV-015`, `SRV-174` | `ambre_server::routes::channels::tests::a_delete_from_anyone_but_an_owner_is_refused` -- an editor of the space, a stranger and an unknown channel get a 403, and nothing goes; `ambre_server::routes::channels::tests::an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left` -- an owner of the space is refused a private channel, database tier | none | verified |
 | `MURMURE-245` | `POST` | A private channel or a direct message whose last member leaves MUST be deleted. | this spec section 3 | `ambre_server::routes::channels::tests::the_last_member_leaving_a_private_channel_deletes_it` -- the channel and its documents go with the last leave | none | verified |
 | `MURMURE-462` | `POST` | Deleting a channel MUST drop it from the client of its owner, with its documents and its keys. | this spec section 3; `MURMURE-243` | `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- once the relay answers, the channel goes and the session of each of its documents ends; `ambre_sync::updates::tests::closing_a_document_forgets_its_keys` -- an ended session takes its keys with it | none | verified |
 | `MURMURE-463` | `FAIL` | Given a delete the relay refuses, the client MUST keep the channel as it was. | this spec section 3; `MURMURE-244` | `ambre_logic::spaces::tests::a_refused_delete_keeps_the_channel_whole` -- the view is told, and the channel, its sessions and its catalogue entry stay; `ambre_sync::channels::tests::a_delete_answers_logic_and_leaves_the_sessions_to_it` -- the worker closes no session of its own | none | verified |
@@ -126,12 +126,25 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-474` | `POST` | A channel its user is added to, by an invite or a new direct message, MUST reach every open client of that user with no reload. | this spec section 3; `ambre-spec-server.md`, `SRV-192` | `ambre_sync::channels::tests::the_share_of_a_murmure_document_lists_the_users_channels` -- the relay's share of a `meta` lists the channels again, and no other share does | none | verified |
 | `MURMURE-475` | `FRAME` | Learning of a channel MUST NOT open it, nor fetch any of its documents. | this spec section 3; `MURMURE-473` | `ambre_logic::channels::tests::the_users_channels_reach_the_view_and_open_nothing` -- the answer sends nothing to Sync and holds no channel state | none | verified |
 
+### 1.12 Answer a direct message request
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-901` | `POST` | Asked for its user's channels, the client MUST also list each direct message that waits for the user's answer, as a row that names who asks and offers Accept and Decline. | this spec section 3, a direct message request; `ambre-spec-server.md`, `SRV-440` | `ambre_sync::channels::requests::tests::a_request_listing_reads_each_request_in_order` -- the relay's listing reads as one request per row, in order; `ambre_murmure::ui::sidebar::requests::tests::a_listed_request_is_a_row_that_names_who_asks` -- each request is a row with both answers; `ambre_murmure::tests::chrome_relay::a_listing_asks_for_the_requests_and_an_accept_settles_its_row` -- each listing of the channels asks for the requests | none | verified |
+| `MURMURE-902` | `POST` | An accept the relay takes MUST remove its request row, and the channel MUST then reach the sidebar through the share of its `meta`. | this spec section 3, a direct message request; `SRV-438`, `MURMURE-474` | `ambre_sync::channels::requests::tests::an_accept_reads_the_verdict_of_the_relay` -- one post to the accept route, and its 204 reads as done; `ambre_murmure::ui::sidebar::requests::tests::an_accept_leaves_once_and_its_row_goes` -- one answer leaves, and the row goes once the relay took it; `ambre_sync::channels::tests::the_share_of_a_murmure_document_lists_the_users_channels` -- the share lists the channels; `ambre_murmure::tests::chrome_relay::a_listing_asks_for_the_requests_and_an_accept_settles_its_row` -- the verdict removes the row; `ambre_murmure::ui::notices::tests::an_answer_that_failed_is_told` -- a failed answer is told, and keeps its row | none | verified |
+| `MURMURE-903` | `POST` | A decline MUST carry the removal the decliner signs of themself on the log of `meta`, and the row MUST go once the relay takes it. | this spec section 3, a direct message request; `SRV-439` | `ambre_sync::channels::requests::tests::a_decline_signs_its_own_removal_after_the_served_head` -- a revoke of the decliner, with no key, after the head the relay served; `ambre_murmure::ui::sidebar::requests::tests::a_decline_removes_its_row` -- the row goes, and the others stay | none | verified |
+| `MURMURE-904` | `FAIL` | Given an accept or a decline the relay refuses with a 403, the client MUST remove the request row. | this spec section 3, a direct message request; `SRV-438`, `SRV-439` | `ambre_sync::channels::requests::tests::an_accept_reads_the_verdict_of_the_relay` -- a 403 reads as gone, any other refusal as a failure; `ambre_sync::channels::requests::tests::a_decline_of_a_request_gone_posts_nothing`; `ambre_murmure::ui::sidebar::requests::tests::a_request_gone_leaves_and_a_failed_answer_stays` -- a request gone leaves, and a failed answer may be sent again | none | verified |
+| `MURMURE-905` | `FAIL` | Given a direct message request the relay refuses with a 409 or a 429, the client MUST tell the user which limit stopped it. | this spec section 3, a direct message request; `SRV-441`, `SRV-442`, `SRV-443`; `MURMURE-581` | `ambre_logic::direct::tests::a_request_past_a_cap_tells_which_cap` -- a 409 and a 429 each reach the view as their own event; `ambre_murmure::ui::notices::tests::a_cap_of_the_relay_is_told_apart_from_a_failure` -- each raises its own fixed notice; `ambre_murmure::tests::chrome_relay::a_direct_message_past_a_limit_tells_which` -- each is a toast | none | verified |
+| `MURMURE-908` | `FRAME` | Listing the requests MUST NOT open a channel, nor fetch any of its documents or keys. | this spec section 3, a direct message request; `SRV-435` | `ambre_sync::channels::requests::tests::a_request_listing_reads_each_request_in_order` -- one read of the requests route, and no other request; `ambre_murmure::tests::chrome_relay::a_listing_asks_for_the_requests_and_an_accept_settles_its_row` -- the listing asks for the requests alone, and opens no channel | none | verified |
+| `MURMURE-906` | `POST` | Each open of the socket MUST read the user's direct message requests again. | this spec section 3, a direct message request; `SRV-440` | `ambre_sync::channels::requests::tests::a_socket_open_reads_the_requests_again` -- one listing per open, and an overtaken answer hands nothing on | none | verified |
+| `MURMURE-907` | `POST` | An open direct message MUST name each member who has not answered its request yet. | this spec section 3, a direct message request; `ambre-spec-server.md`, `SRV-445` | `ambre_murmure::ui::sidebar::requests::tests::a_direct_message_names_whom_it_waits_for` -- the names of the members it waits for, and nothing once every member answered | none | verified |
+
 * **Budget.** an invite wraps one key. The invitee then walks the key chain back to the boundary,
   one small open per rotation, charged to the crypto rows of `ambre-spec-budgets.md section 1`. A
   rotation costs one close and one wrap per remaining member.
 * **Boundary.** the relay learns the members of each channel, which `ambre-spec-zero-knowledge.md`
   accepts as the membership graph. The name of a direct message is sealed in `meta`.
-* **Verification.** 43 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
+* **Verification.** 51 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
   its delete and its key links. A client creates, deletes and leaves one, and learns its user's
   channels. A direct message opens, is reused and takes a name; an invite opens a channel, and
   announces a third member. A rotation closes the active segment and locks the ones it leaves;
@@ -146,6 +159,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | opens a direct message with Bob | opens a direct message with Alice | one direct message | the same conversation on both screens (`MURMURE-051`) | `ambre_server::routes::channels::tests::the_same_members_reach_the_same_direct_message` |
 | names the direct message "Budget" | -- | the name in `meta` | "Budget" on both screens (`MURMURE-054`) | `ambre_murmure::logic::channel_tests::a_name_one_member_sets_reaches_every_member` |
 | invites Carol into the direct message | -- | a notice, then Carol as a member | both told before Carol joins (`MURMURE-057`) | `ambre_logic::direct::tests::an_invite_into_a_direct_message_of_two_leaves_behind_its_notice` |
+| opens a direct message with Bob, a stranger | sees "Alice wants to message you" | a pending row of Bob | Bob's row with Accept and Decline, Alice's line "Waiting for Bob" (`MURMURE-901`, `MURMURE-907`) | `ambre_murmure::ui::sidebar::requests::tests::a_listed_request_is_a_row_that_names_who_asks` |
+| -- | accepts | Bob as a member | the direct message in Bob's sidebar (`MURMURE-902`) | `ambre_murmure::ui::sidebar::requests::tests::an_accept_leaves_once_and_its_row_goes` |
+| -- | declines | Bob's removal, and no row of his | the request gone from Bob's sidebar (`MURMURE-903`) | `ambre_sync::channels::requests::tests::a_decline_signs_its_own_removal_after_the_served_head` |
+| opens a 51st direct message in a day | -- | nothing | a notice to try again later (`MURMURE-905`) | `ambre_logic::direct::tests::a_request_past_a_cap_tells_which_cap` |
 | leaves a private channel | writes a message | a new key, and a new active segment | Bob's message unreadable to Alice (`MURMURE-059`) | `ambre_server::routes::channels::tests::a_leave_owes_a_rotation_on_a_private_channel_only`, the rotation owed; `ambre_logic::channels::tests::a_rotation_of_meta_closes_the_active_segment_at_the_next_tick`, the new segment |
 
 ---
@@ -211,6 +228,22 @@ choice fetches the key by member id, so the invite needs no email. The key passe
 lists each channel of a user when the client asks (`MURMURE-473`). An invite or a new direct message
 reaches every connection of the member it adds as the share of its `meta`. The client then lists
 its channels again (`MURMURE-474`).
+
+**A direct message request.** A member who shares no space with whoever adds them is asked first
+(`SRV-437`). The relay lists nothing of the channel to them and serves no key until they accept.
+The client reads the requests with each listing of the channels and at each open of the socket
+(`MURMURE-901`, `MURMURE-906`). The sidebar lists them above the channels, one row each.
+
+1. An accept posts to its route. The relay shares the `meta`, and the listing brings the channel
+   (`MURMURE-902`).
+2. A decline reads the head of the log of `meta`, then posts the revoke the decliner signs of
+   themself after it. The relay appends it and deletes the row in one transaction (`MURMURE-903`).
+3. A 403 means the relay holds no request there any more, so the row goes (`MURMURE-904`). Any
+   other failure keeps the row, and tells the user.
+
+An open direct message names in its header each member who has not answered yet (`MURMURE-907`). A
+request past a cap of the relay tells which cap stopped it. A 409 names the channels or requests of
+an account, and a 429 the creations of a day, which free on their own (`MURMURE-905`).
 
 **A leave, in steps.** The leaving member adds a signed entry, and the relay removes the row and
 marks the rotation owed (`SYNC-127`). The first member client to send rotates the key and closes
@@ -286,6 +319,10 @@ who writes its key into the catalogue.
 * `ambre-sync/src/channels/create.rs` -- registering a channel, with a sealed key for a public one
   only.
 * `ambre-sync/src/channels/join.rs` -- the log, the wraps and the key check of a direct message.
+* `ambre-sync/src/channels/requests.rs` -- the listing of the requests, the accept, and the
+  decline with the removal it signs.
+* `ambre-murmure/src/ui/sidebar/requests.rs` -- the request rows of the sidebar and the answers they
+  send.
 
 ---
 
@@ -298,6 +335,8 @@ who writes its key into the catalogue.
 | rename on a direct message | a name for every member, or none |
 | invite into a channel | the invitee joins, with the history since the latest boundary |
 | leave a channel | the channel leaves the sidebar, and a private one rotates its key |
+| Accept on a request row | the row goes, and the direct message joins the sidebar |
+| Decline on a request row | the row goes, and the direct message never lists |
 
 ---
 

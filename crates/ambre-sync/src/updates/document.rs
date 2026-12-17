@@ -106,12 +106,12 @@ impl SyncState {
     pub(crate) fn install_key(
         &mut self,
         document_id: Id<Document>,
-        new_key: DocumentKey,
+        new_key: crate::vouched::Vouched,
         links: impl IntoIterator<Item = ambre_protocol::KeyLink>,
         departed: Option<Seq<ambre_protocol::LogPlaces>>,
     ) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
-            self.rekey_light(document_id, new_key);
+            self.rekey_light(document_id, new_key.into_key());
             return;
         };
         if new_key.id() != doc_state.doc_key.id() && doc_state.key_named(new_key.id()).is_some() {
@@ -185,10 +185,11 @@ impl SyncState {
         let previous = self
             .documents
             .get(&document_id)
-            .and_then(|doc_state| doc_state.sealing_key().ok().cloned());
+            .and_then(|doc_state| doc_state.sealing_key().ok())
+            .map(|key| key.clone().into_key());
         // The payment walks from the log the open accepted (audits `P26`,
         // `P27`).
-        let (Some(tx), Some(exchange_key), Some(signing_key), Some(previous), Some(footing)) = (
+        let (Some(tx), Some(_), Some(signing_key), Some(previous), Some(footing)) = (
             self.event_tx.clone(),
             self.exchange_key.clone(),
             self.signing_key.clone(),
@@ -204,7 +205,6 @@ impl SyncState {
             document_id,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
             previous,
             signing_key,
             footing,
@@ -235,7 +235,10 @@ impl SyncState {
         let Some(tx) = self.event_tx.clone() else {
             return;
         };
-        let (Some(exchange_key), Some(author)) = (self.exchange_key.clone(), self.author()) else {
+        let (Some(own), Some(author)) = (
+            self.exchange_key.clone().map(|ek| self.own_keys_with(ek)),
+            self.author(),
+        ) else {
             crate::log::warning!("[Sync] lazy create for {document_id:?} without session keys");
             return;
         };
@@ -256,17 +259,20 @@ impl SyncState {
         crate::spawn(async move {
             // The copy carries the anchor of the log its creator starts
             // (`SYNC-104`, `SYNC-132`).
-            let (doc_key_enc, entry) =
-                match sharing::creation(document_id, &doc_key, &exchange_key, &author) {
-                    Ok(created) => created,
-                    Err(error) => {
-                        let _ = tx.send(SyncEvent::DocumentCreateFailed {
-                            document_id,
-                            failure: http::Reported::at(&error, "creation"),
-                        });
-                        return;
-                    }
-                };
+            let sharing::Creation {
+                doc_key_enc,
+                entry,
+                seal,
+            } = match sharing::creation(document_id, &doc_key, &own, &author) {
+                Ok(created) => created,
+                Err(error) => {
+                    let _ = tx.send(SyncEvent::DocumentCreateFailed {
+                        document_id,
+                        failure: http::Reported::at(&error, "creation"),
+                    });
+                    return;
+                }
+            };
 
             // This client signed the creation, so its log stands on it
             // (audit `P26`).
@@ -279,6 +285,7 @@ impl SyncState {
                 doc_key_enc,
                 document_id: Some(document_id),
                 entry: Some(entry),
+                seal: Some(seal),
                 space,
             };
             match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth).await {
@@ -321,7 +328,7 @@ impl SyncState {
         };
         // A presence sample is not worth a hold: one sealed while the log
         // walks again is dropped (`SYNC-232`).
-        let Ok(doc_key) = doc_state.sealing_key().cloned() else {
+        let Ok(doc_key) = doc_state.sealing_key().map(|key| key.clone().into_key()) else {
             return;
         };
         // An edit waits while a rotation is owed or a head is under check.

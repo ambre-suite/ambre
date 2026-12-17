@@ -36,6 +36,10 @@ pub(super) mod handler_tests {
                 axum::routing::put(routes::store_master_keys).get(routes::get_master_keys),
             )
             .route(
+                "/keys/post-quantum",
+                axum::routing::put(routes::store_post_quantum_keys),
+            )
+            .route(
                 "/keys/master/rotate",
                 axum::routing::put(routes::rotate_master_keys),
             )
@@ -1203,14 +1207,17 @@ pub(super) mod handler_tests {
             member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
                 member.1.verifying_key().to_bytes(),
             ),
-            member_exchange_key:
-                ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-                    [member.1.to_bytes()[0]; 32],
-                ),
+            member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
+            // A seal commits to a copy of the key it names (`SYNC-376`).
+            wrap: (act == ambre_protocol::MembershipAct::Seal)
+                .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
             act,
             role,
-            key: (act == ambre_protocol::MembershipAct::Invite)
-                .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16])),
+            key: matches!(
+                act,
+                ambre_protocol::MembershipAct::Invite | ambre_protocol::MembershipAct::Seal
+            )
+            .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16])),
             previous: (position > 0).then_some(
                 ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array(
                     [position as u8; 32],
@@ -1254,8 +1261,8 @@ pub(super) mod handler_tests {
         json["log"].as_array().unwrap().clone()
     }
 
-    /// The body of a settings claim for `doc`, its first entry signed by
-    /// `key`.
+    /// The body of a settings claim for `doc`, its first two entries signed
+    /// by `key`.
     fn settings_claim(
         doc: Id<Document>,
         user: Id<User>,
@@ -1274,9 +1281,13 @@ pub(super) mod handler_tests {
             ),
             key,
         );
+        let seal = sealed(
+            entry_at(doc, 1, user, (user, key), MembershipAct::Seal, Role::Owner),
+            key,
+        );
         serde_json::json!({
             "document_id": doc.to_string(),
-            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         })
     }
 
@@ -1453,6 +1464,8 @@ pub(super) mod handler_tests {
     /// earlier entries as they were. The relay refuses an entry for a place
     /// another took, one the caller did not sign, and one naming another
     /// change. It refuses a change of a logged document that carries none.
+    /// Holds `SRV-434`: a creation stores its seal after its first entry, and
+    /// one with no seal stores nothing.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn the_register_keeps_each_signed_entry_beside_the_rows(pool: sqlx::PgPool) {
@@ -1471,16 +1484,31 @@ pub(super) mod handler_tests {
             entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner),
             &owner_key,
         );
-        let body = serde_json::json!({
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
+        // A creation with no seal stores nothing (`SRV-434`).
+        let unsealed = serde_json::json!({
             "doc_type": "prose", "document_id": doc_id,
             "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+        });
+        let (status, _) = status_and_code(
+            &app,
+            json_request("POST", "/api/documents", &owner, &unsealed),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let body = serde_json::json!({
+            "doc_type": "prose", "document_id": doc_id,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         });
         let (status, _) =
             status_and_code(&app, json_request("POST", "/api/documents", &owner, &body)).await;
         assert_eq!(status, StatusCode::OK);
 
         let invite = sealed(
-            entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor),
+            entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor),
             &owner_key,
         );
         let body = serde_json::json!({
@@ -1492,7 +1520,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()]
+            [create.as_str(), seal.as_str(), invite.as_str()]
         );
 
         let role = format!("/api/documents/{doc_id}/members/{bob_id}");
@@ -1510,7 +1538,7 @@ pub(super) mod handler_tests {
         // Signed by a key the caller does not hold.
         let (status, code) = status_and_code(
             &app,
-            json_request("PATCH", &role, &owner, &change(2, &bob_key)),
+            json_request("PATCH", &role, &owner, &change(3, &bob_key)),
         )
         .await;
         assert_eq!(
@@ -1520,7 +1548,7 @@ pub(super) mod handler_tests {
         // Signed for a place another entry took.
         let (status, code) = status_and_code(
             &app,
-            json_request("PATCH", &role, &owner, &change(1, &owner_key)),
+            json_request("PATCH", &role, &owner, &change(2, &owner_key)),
         )
         .await;
         assert_eq!((status, code.as_str()), (StatusCode::CONFLICT, "LOG_MOVED"));
@@ -1530,7 +1558,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         // A valid entry with a byte past its end (`SRV-227`): the bytes the
         // relay stores must be the entry's own encoding.
-        let mut padded = base64_decode(change(2, &owner_key)["entry"].as_str().unwrap());
+        let mut padded = base64_decode(change(3, &owner_key)["entry"].as_str().unwrap());
         padded.push(0);
         let body = serde_json::json!({ "role": "viewer", "entry": base64_encode(&padded) });
         let (status, _) = status_and_code(&app, json_request("PATCH", &role, &owner, &body)).await;
@@ -1539,9 +1567,9 @@ pub(super) mod handler_tests {
         let body = serde_json::json!({ "role": "viewer" });
         let (status, _) = status_and_code(&app, json_request("PATCH", &role, &owner, &body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(served_log(&app, &owner, &doc_id).await.len(), 2);
+        assert_eq!(served_log(&app, &owner, &doc_id).await.len(), 3);
 
-        let changed = change(2, &owner_key);
+        let changed = change(3, &owner_key);
         let (status, _) =
             status_and_code(&app, json_request("PATCH", &role, &owner, &changed)).await;
         assert_eq!(status, StatusCode::OK);
@@ -1549,16 +1577,78 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 changed["entry"].as_str().unwrap()
             ]
         );
     }
 
-    /// Holds `SRV-311`. The relay refuses an entry whose exchange key is not
-    /// the one its member registered. That holds at the creation, the invite,
-    /// the role change and the revoke, and the log keeps nothing of it. The
-    /// same entries under the registered key land.
+    /// Holds `SRV-428`. An account set up before it held post-quantum keys
+    /// registers them once, under a proof of its registered signing key. A
+    /// proof of another key writes nothing, and a second store is refused
+    /// and leaves the first keys.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_account_without_post_quantum_keys_registers_them_once(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let (auth, key, id) = setup_signed(&app, &state, "legacy@pq.test", 61).await;
+        sqlx::query("UPDATE users SET xwing_pubkey = NULL, mldsa_pubkey = NULL WHERE id = $1")
+            .bind(uuid::Uuid::from_bytes(*id.as_bytes()))
+            .execute(&state.db)
+            .await
+            .unwrap();
+        let body = |fill: u8, signer: &ed25519_dalek::SigningKey| {
+            use ed25519_dalek::Signer;
+            let xwing =
+                ambre_core::FixedBytes::<ambre_core::XWingPublicKey>::from_array([fill; 1216]);
+            let mldsa =
+                ambre_core::FixedBytes::<ambre_core::MlDsaPublicKey>::from_array([fill; 1952]);
+            let transcript = ambre_protocol::key_registration::registration_transcript(
+                &id,
+                ambre_protocol::key_registration::RegisteredKeys {
+                    signing: &ambre_core::FixedBytes::from_array(key.verifying_key().to_bytes()),
+                    exchange: &ambre_core::FixedBytes::from_array([61; 32]),
+                    xwing: &xwing,
+                    mldsa: &mldsa,
+                },
+            );
+            serde_json::json!({
+                "xwing_pubkey": hex::encode(xwing.as_slice()),
+                "mldsa_pubkey": hex::encode(mldsa.as_slice()),
+                "signature": hex::encode(signer.sign(transcript.as_bytes()).to_bytes()),
+            })
+        };
+        let stored = || async { crate::db::post_quantum_keys(&state.db, &id).await.unwrap() };
+        let path = "/api/keys/post-quantum";
+        let stranger = ed25519_dalek::SigningKey::from_bytes(&[62; 32]);
+        let (status, code) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(7, &stranger))).await;
+        assert_eq!(
+            (status, code.as_str()),
+            (StatusCode::UNPROCESSABLE_ENTITY, "INVALID_SIGNATURE"),
+            "a proof of another key"
+        );
+        assert!(stored().await.xwing.is_none(), "nothing is written");
+        let (status, _) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(7, &key))).await;
+        assert_eq!(status, StatusCode::OK);
+        let held = stored().await;
+        assert_eq!(held.xwing.map(|k| k.as_slice()[0]), Some(7));
+        assert_eq!(held.mldsa.map(|k| k.as_slice()[0]), Some(7));
+        let (status, _) =
+            status_and_code(&app, json_request("PUT", path, &auth, &body(8, &key))).await;
+        assert_eq!(status, StatusCode::CONFLICT, "a second store");
+        assert_eq!(stored().await.xwing.map(|k| k.as_slice()[0]), Some(7));
+    }
+
+    /// Holds `SRV-311` and `SRV-427`. The relay refuses an entry whose
+    /// digest of keys covers another exchange key than the one its member
+    /// registered. That holds at the creation, the invite, the role change and
+    /// the revoke, and the log keeps nothing of it. An invite under the digest
+    /// of other post-quantum keys is refused too. The same entries under the
+    /// registered keys land.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn an_entry_naming_another_exchange_key_than_the_registered_one_is_refused(
@@ -1574,18 +1664,22 @@ pub(super) mod handler_tests {
         let doc_id = doc.to_string();
         let me = (owner_id, &owner_key);
         let bob = (bob_id, &bob_key);
-        // The relay's own key, or any key but the registered one.
+        // The digest of the relay's own exchange key, or of any key but the
+        // registered one.
         let swapped = |mut entry: ambre_protocol::MembershipEntry| {
-            entry.member_exchange_key =
-                ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array([99; 32]);
+            entry.member_keys = crate::test_helpers::fixture_member_keys([99; 32]);
             entry
         };
 
         let create = entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner);
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
         let creation = |entry| {
             serde_json::json!({
                 "doc_type": "prose", "document_id": doc_id,
-                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry,
+                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry, "seal": seal,
             })
         };
         let (status, _) = status_and_code(
@@ -1608,7 +1702,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
 
         let share = format!("/api/documents/{doc_id}/share");
-        let invite = entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor);
+        let invite = entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor);
         let invitation = |entry| {
             serde_json::json!({
                 "invitee_email": "bob@xk.test", "role": "editor",
@@ -1627,7 +1721,25 @@ pub(super) mod handler_tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the invite");
-        assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
+        // The registered exchange key under the digest of other post-quantum
+        // keys: a wrap would go to an X-Wing key of the relay's (`SYNC-369`).
+        let mut other_keys = invite.clone();
+        other_keys.member_keys = crate::test_helpers::fixture_member_keys([98; 32]);
+        let (status, _) = status_and_code(
+            &app,
+            json_request(
+                "POST",
+                &share,
+                &owner,
+                &invitation(sealed(other_keys, &owner_key)),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "the digest");
+        assert_eq!(
+            served_log(&app, &owner, &doc_id).await,
+            [create.as_str(), seal.as_str()]
+        );
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(
             &app,
@@ -1639,7 +1751,7 @@ pub(super) mod handler_tests {
         let member = format!("/api/documents/{doc_id}/members/{bob_id}");
         let change = entry_at(
             doc,
-            2,
+            3,
             owner_id,
             bob,
             MembershipAct::ChangeRole,
@@ -1651,7 +1763,7 @@ pub(super) mod handler_tests {
         let (status, _) =
             status_and_code(&app, json_request("PATCH", &member, &owner, &body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "the role change");
-        let revoke = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let revoke = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         let body = serde_json::json!({ "entry": sealed(swapped(revoke), &owner_key) });
         let removal = format!("/api/documents/{doc_id}/share/{bob_id}");
         let (status, _) =
@@ -1659,7 +1771,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "the revoke");
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()],
+            [create.as_str(), seal.as_str(), invite.as_str()],
             "no refused entry joins the log"
         );
 
@@ -1713,10 +1825,14 @@ pub(super) mod handler_tests {
         };
 
         let create = entry_at(doc, 0, owner_id, me, MembershipAct::Create, Role::Owner);
+        let seal = sealed(
+            entry_at(doc, 1, owner_id, me, MembershipAct::Seal, Role::Owner),
+            &owner_key,
+        );
         let creation = |entry| {
             serde_json::json!({
                 "doc_type": "prose", "document_id": doc_id,
-                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry,
+                "doc_key_enc": base64_encode(&[5u8; 73]), "entry": entry, "seal": seal,
             })
         };
         for (name, part) in CAP_SLOT {
@@ -1734,7 +1850,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::OK);
 
         let share = format!("/api/documents/{doc_id}/share");
-        let invite = entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor);
+        let invite = entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor);
         let invitation = |entry| {
             serde_json::json!({
                 "invitee_email": "bob@cap.test", "role": "editor",
@@ -1748,7 +1864,10 @@ pub(super) mod handler_tests {
                 status_and_code(&app, json_request("POST", &share, &owner, &body)).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "an invite with {name}");
         }
-        assert_eq!(served_log(&app, &owner, &doc_id).await, [create.as_str()]);
+        assert_eq!(
+            served_log(&app, &owner, &doc_id).await,
+            [create.as_str(), seal.as_str()]
+        );
         let invite = sealed(invite, &owner_key);
         let (status, _) = status_and_code(
             &app,
@@ -1760,7 +1879,7 @@ pub(super) mod handler_tests {
         let member = format!("/api/documents/{doc_id}/members/{bob_id}");
         let change = entry_at(
             doc,
-            2,
+            3,
             owner_id,
             bob,
             MembershipAct::ChangeRole,
@@ -1775,7 +1894,7 @@ pub(super) mod handler_tests {
         }
         assert_eq!(
             served_log(&app, &owner, &doc_id).await,
-            [create.as_str(), invite.as_str()],
+            [create.as_str(), seal.as_str(), invite.as_str()],
             "no refused entry joins the log"
         );
         let changed = serde_json::json!({ "role": "viewer", "entry": sealed(change, &owner_key) });
@@ -1809,14 +1928,15 @@ pub(super) mod handler_tests {
     }
 
     /// A document `owner` created and shared with `bob` as an editor, so its
-    /// log holds the creation and the invite. Answers the two entries.
+    /// log holds the creation, its seal and the invite. Answers the three
+    /// entries.
     async fn logged_share(
         app: &Router,
         owner: (&str, Id<User>, &ed25519_dalek::SigningKey),
         bob: (Id<User>, &ed25519_dalek::SigningKey),
         bob_email: &str,
         doc: Id<Document>,
-    ) -> [String; 2] {
+    ) -> [String; 3] {
         use ambre_core::Role;
         use ambre_protocol::MembershipAct;
         let (auth, owner_id, owner_key) = owner;
@@ -1831,15 +1951,26 @@ pub(super) mod handler_tests {
             ),
             owner_key,
         );
+        let seal = sealed(
+            entry_at(
+                doc,
+                1,
+                owner_id,
+                (owner_id, owner_key),
+                MembershipAct::Seal,
+                Role::Owner,
+            ),
+            owner_key,
+        );
         let body = serde_json::json!({
             "doc_type": "prose", "document_id": doc.to_string(),
-            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create,
+            "doc_key_enc": base64_encode(&[5u8; 73]), "entry": create, "seal": seal,
         });
         let (status, _) =
             status_and_code(app, json_request("POST", "/api/documents", auth, &body)).await;
         assert_eq!(status, StatusCode::OK);
         let invite = sealed(
-            entry_at(doc, 1, owner_id, bob, MembershipAct::Invite, Role::Editor),
+            entry_at(doc, 2, owner_id, bob, MembershipAct::Invite, Role::Editor),
             owner_key,
         );
         let body = serde_json::json!({
@@ -1849,7 +1980,7 @@ pub(super) mod handler_tests {
         let share = format!("/api/documents/{doc}/share");
         let (status, _) = status_and_code(app, json_request("POST", &share, auth, &body)).await;
         assert_eq!(status, StatusCode::OK);
-        [create, invite]
+        [create, seal, invite]
     }
 
     /// Holds `SRV-339`. A removal with no rotation appends its entry, then
@@ -1866,7 +1997,7 @@ pub(super) mod handler_tests {
         let doc = Id::<Document>::mint();
         let doc_id = doc.to_string();
         let bob = (bob_id, &bob_key);
-        let [create, invite] = logged_share(
+        let [create, seal, invite] = logged_share(
             &app,
             (&owner, owner_id, &owner_key),
             bob,
@@ -1876,15 +2007,15 @@ pub(super) mod handler_tests {
         .await;
 
         let revoke = sealed(
-            entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor),
+            entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor),
             &owner_key,
         );
         let first = sealed(
-            continuation_at(doc, 3, owner_id, bob, Role::Editor),
+            continuation_at(doc, 4, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let second = sealed(
-            continuation_at(doc, 4, owner_id, bob, Role::Editor),
+            continuation_at(doc, 5, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let body = serde_json::json!({ "entry": revoke, "continued": [first, second] });
@@ -1896,6 +2027,7 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 revoke.as_str(),
                 first.as_str(),
@@ -1919,7 +2051,7 @@ pub(super) mod handler_tests {
         let doc = Id::<Document>::mint();
         let doc_id = doc.to_string();
         let bob = (bob_id, &bob_key);
-        let [create, invite] = logged_share(
+        let [create, seal, invite] = logged_share(
             &app,
             (&owner, owner_id, &owner_key),
             bob,
@@ -1928,13 +2060,13 @@ pub(super) mod handler_tests {
         )
         .await;
 
-        let mut revoke = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let mut revoke = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         revoke.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
             [2; 16],
         ));
         let revoke = sealed(revoke, &owner_key);
         let first = sealed(
-            continuation_at(doc, 3, owner_id, bob, Role::Editor),
+            continuation_at(doc, 4, owner_id, bob, Role::Editor),
             &owner_key,
         );
         let new_key = base64_encode(&[0xEFu8; 73]);
@@ -1953,6 +2085,7 @@ pub(super) mod handler_tests {
             served_log(&app, &owner, &doc_id).await,
             [
                 create.as_str(),
+                seal.as_str(),
                 invite.as_str(),
                 revoke.as_str(),
                 first.as_str()
@@ -1990,10 +2123,10 @@ pub(super) mod handler_tests {
         )
         .await;
         let revoke = sealed(
-            entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor),
+            entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor),
             &owner_key,
         );
-        let next = || continuation_at(doc, 3, owner_id, bob, Role::Editor);
+        let next = || continuation_at(doc, 4, owner_id, bob, Role::Editor);
         let keyed = {
             let mut entry = next();
             entry.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
@@ -2015,7 +2148,7 @@ pub(super) mod handler_tests {
             (
                 "a wrong place",
                 sealed(
-                    continuation_at(doc, 4, owner_id, bob, Role::Editor),
+                    continuation_at(doc, 5, owner_id, bob, Role::Editor),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2034,7 +2167,7 @@ pub(super) mod handler_tests {
             (
                 "another role",
                 sealed(
-                    continuation_at(doc, 3, owner_id, bob, Role::Viewer),
+                    continuation_at(doc, 4, owner_id, bob, Role::Viewer),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2042,7 +2175,7 @@ pub(super) mod handler_tests {
             (
                 "another member",
                 sealed(
-                    continuation_at(doc, 3, owner_id, (carol_id, &carol_key), Role::Editor),
+                    continuation_at(doc, 4, owner_id, (carol_id, &carol_key), Role::Editor),
                     &owner_key,
                 ),
                 StatusCode::BAD_REQUEST,
@@ -2068,7 +2201,7 @@ pub(super) mod handler_tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "no entry");
         assert_eq!(served_log(&app, &owner, &doc_id).await, logged, "no entry");
 
-        let mut rotated = entry_at(doc, 2, owner_id, bob, MembershipAct::Revoke, Role::Editor);
+        let mut rotated = entry_at(doc, 3, owner_id, bob, MembershipAct::Revoke, Role::Editor);
         rotated.key = Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(
             [2; 16],
         ));
@@ -2414,6 +2547,7 @@ pub(super) mod handler_tests {
             key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([key; 16]),
             previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([previous; 16]),
             head: ambre_protocol::LogHead::EMPTY,
+            wraps: Vec::new(),
             sealed: ambre_core::Payload::new(vec![key; 200]),
         };
         base64_encode(link.encode().unwrap().as_bytes())
@@ -2480,6 +2614,45 @@ pub(super) mod handler_tests {
             "signing_pub_key": hex::encode([7u8; 32]),
             "exchange_pub_key": hex::encode([8u8; 32]),
         })
+    }
+
+    /// `SRV-421`: a development sign-in that names the post-quantum keys of
+    /// its name registers them beside the classical pair, and a later
+    /// sign-in keeps them. A body with a post-quantum key and no classical
+    /// pair is refused.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_dev_sign_in_registers_the_post_quantum_keys_it_names(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool.clone()).await;
+        let app = build_test_router(state);
+        let mut body = dev_login_body("frank");
+        body["xwing_pub_key"] = hex::encode([6u8; 1216]).into();
+        body["mldsa_pub_key"] = hex::encode([5u8; 1952]).into();
+        let login = |body: serde_json::Value| {
+            Request::post("/api/auth/dev/login")
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap()
+        };
+        for _ in 0..2 {
+            let resp = app.clone().oneshot(login(body.clone())).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+        }
+        let (xwing, mldsa): (Option<Vec<u8>>, Option<Vec<u8>>) = sqlx::query_as(
+            "SELECT xwing_pubkey, mldsa_pubkey FROM users WHERE oidc_subject = 'frank'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(xwing, Some(vec![6u8; 1216]));
+        assert_eq!(mldsa, Some(vec![5u8; 1952]));
+
+        let lone = serde_json::json!({
+            "username": "gina",
+            "xwing_pub_key": hex::encode([6u8; 1216]),
+        });
+        let resp = app.clone().oneshot(login(lone)).await.unwrap();
+        assert!(resp.status().is_client_error(), "{}", resp.status());
     }
 
     #[sqlx::test]
@@ -2612,7 +2785,7 @@ pub(super) mod handler_tests {
     }
 
     /// A first key store of `account` that registers the key `key`, with the
-    /// proof `key` signs over the account and the two keys (`SRV-294`).
+    /// proof `key` signs over the account and the four keys (`SRV-294`).
     fn store_body_signed_by(
         key: &ed25519_dalek::SigningKey,
         account: Id<User>,
@@ -2623,14 +2796,24 @@ pub(super) mod handler_tests {
         );
         let exchange =
             ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array([4u8; 32]);
+        let xwing = ambre_core::FixedBytes::<ambre_core::XWingPublicKey>::from_array([6u8; 1216]);
+        let mldsa = ambre_core::FixedBytes::<ambre_core::MlDsaPublicKey>::from_array([7u8; 1952]);
         let transcript = ambre_protocol::key_registration::registration_transcript(
-            &account, &signing, &exchange,
+            &account,
+            ambre_protocol::key_registration::RegisteredKeys {
+                signing: &signing,
+                exchange: &exchange,
+                xwing: &xwing,
+                mldsa: &mldsa,
+            },
         );
         serde_json::json!({
             "master_key_enc": base64_encode(&[1u8; 73]),
             "master_key_salt": hex::encode([2u8; 32]),
             "signing_pubkey": hex::encode(signing.as_slice()),
             "exchange_pubkey": hex::encode(exchange.as_slice()),
+            "xwing_pubkey": hex::encode(xwing.as_slice()),
+            "mldsa_pubkey": hex::encode(mldsa.as_slice()),
             "signature": hex::encode(key.sign(transcript.as_bytes()).to_bytes()),
         })
     }
@@ -2717,6 +2900,93 @@ pub(super) mod handler_tests {
         );
     }
 
+    /// `SRV-410`: a first key store lands the X-Wing key and the ML-DSA-65
+    /// key on the account, and the key read answers both. A store with no
+    /// post-quantum key is refused and writes nothing.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_key_store_lands_the_post_quantum_keys_on_the_account(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool).await;
+        let app = build_test_router(state);
+        let (auth, account) = dev_sign_in(&app, "dora", DevSignInKeys::None).await;
+
+        for field in ["xwing_pubkey", "mldsa_pubkey"] {
+            let mut short = store_master_keys_body(account);
+            short.as_object_mut().unwrap().remove(field);
+            assert_ne!(
+                put_body(&app, &auth, &short).await,
+                StatusCode::OK,
+                "no {field}"
+            );
+        }
+
+        let body = store_master_keys_body(account);
+        assert_eq!(put_body(&app, &auth, &body).await, StatusCode::OK);
+        let resp = app
+            .clone()
+            .oneshot(get_with("/api/keys/master", &auth))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1 << 16)
+            .await
+            .unwrap();
+        let keys: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
+        assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+    }
+
+    /// `SRV-420`: the relay serves the post-quantum keys of an account
+    /// beside its classical pair. Its key read and each row of a member list
+    /// carry them, and the row names the signing key of its wrapper.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn the_relay_serves_the_post_quantum_keys_of_an_account(pool: sqlx::PgPool) {
+        let state = test_app_state_dev(pool).await;
+        let app = build_test_router(state);
+        let (auth, account) = dev_sign_in(&app, "erin", DevSignInKeys::None).await;
+        let body = store_master_keys_body(account);
+        let stored = app
+            .clone()
+            .oneshot(
+                Request::put("/api/keys/master")
+                    .header("content-type", "application/json")
+                    .header("authorization", &auth)
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stored.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(stored.into_body(), 1 << 16)
+            .await
+            .unwrap();
+        let tokens: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let auth = format!("Bearer {}", tokens["access_token"].as_str().unwrap());
+        let read = |uri: String| {
+            let app = app.clone();
+            let auth = auth.clone();
+            async move {
+                let resp = app.oneshot(get_with(&uri, &auth)).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK, "{uri}");
+                let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
+                    .await
+                    .unwrap();
+                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+            }
+        };
+        let keys = read(format!("/api/users/{account}/pubkeys")).await;
+        assert_eq!(keys["xwing_pubkey"], body["xwing_pubkey"]);
+        assert_eq!(keys["mldsa_pubkey"], body["mldsa_pubkey"]);
+
+        let doc = create_test_doc(&app, &auth).await;
+        let members = read(format!("/api/documents/{doc}/members")).await;
+        let row = &members["members"][0];
+        assert_eq!(row["xwing_pub_key"], body["xwing_pubkey"]);
+        assert_eq!(row["mldsa_pub_key"], body["mldsa_pubkey"]);
+        assert_eq!(row["wrapper_signing_pub_key"], body["signing_pubkey"]);
+    }
+
     /// `SRV-293`, audit `W69`: one signing key belongs to one account. A
     /// first key store under a key another account registered is refused with
     /// 409, even with the proof of that key, and writes nothing.
@@ -2793,6 +3063,16 @@ pub(super) mod handler_tests {
         assert_ne!(put_body(&app, &auth, &bare).await, StatusCode::OK);
         assert!(unsigned().await, "a body with no proof");
 
+        // The proof covers the post-quantum keys: one swapped after the
+        // signature registers nothing.
+        for field in ["xwing_pubkey", "mldsa_pubkey"] {
+            let mut swapped = store_master_keys_body(account);
+            let width = swapped[field].as_str().unwrap().len() / 2;
+            swapped[field] = hex::encode(vec![9u8; width]).into();
+            assert_ne!(put_body(&app, &auth, &swapped).await, StatusCode::OK);
+            assert!(unsigned().await, "a swapped {field}");
+        }
+
         assert_eq!(put_master_keys(&app, &auth, account).await, StatusCode::OK);
         assert!(!unsigned().await, "the proof of the key lands");
     }
@@ -2846,6 +3126,61 @@ pub(super) mod handler_tests {
         assert_eq!(
             session.signing_pubkey.as_slice(),
             store_key().verifying_key().to_bytes().as_slice()
+        );
+    }
+
+    /// `SRV-411`, audit `W616`: a rotation makes the rotator the wrapper of
+    /// each row, and leaves the inviter of record. A reclaim of the address
+    /// of an invited account then tells the member who invited it.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_reclaim_after_a_rotation_tells_the_member_who_invited(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let squatter_email = "victim@example.com";
+        let _squatter = setup_named(&app, squatter_email, 5).await;
+        let _rotator = setup_named(&app, "rotator@example.com", 6).await;
+        invite(&app, &owner, &doc_id, squatter_email, "editor").await;
+        let owner_id = Id::<User>::parse_str(&doc_user_id(&state, "user@ambre.app").await).unwrap();
+        let squatter_id =
+            Id::<User>::parse_str(&doc_user_id(&state, squatter_email).await).unwrap();
+        let rotator_id =
+            Id::<User>::parse_str(&doc_user_id(&state, "rotator@example.com").await).unwrap();
+        let document = Id::<Document>::parse_str(&doc_id).unwrap();
+        // The statement a rotation runs for each row (`db::key_rotation`):
+        // the rotator becomes the wrapper of record.
+        sqlx::query(
+            "UPDATE document_members SET doc_key_enc = $3, invited_by = $4 \
+             WHERE document_id = $1 AND user_id = $2",
+        )
+        .bind(crate::db::id_to_uuid(document))
+        .bind(crate::db::id_to_uuid(squatter_id))
+        .bind(vec![1u8; 73])
+        .bind(crate::db::id_to_uuid(rotator_id))
+        .execute(&state.db)
+        .await
+        .unwrap();
+
+        let signed_in = crate::db::sign_in_from_oidc(
+            &state.db,
+            ambre_core::OidcProvider::Google,
+            &crate::oidc::provider_issuer(ambre_core::OidcProvider::Google, None).unwrap(),
+            &openidconnect::SubjectIdentifier::new("sub-victim".to_owned()),
+            &ambre_core::Email::from(squatter_email),
+            &ambre_core::Validated::<ambre_core::DisplayName>::parse("Victim").unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            signed_in.reclaims,
+            [crate::db::ReclaimNotice {
+                document,
+                inviter: owner_id,
+                member: squatter_id,
+            }],
+            "the inviter of record, never the rotator"
         );
     }
 
@@ -3114,8 +3449,9 @@ pub(super) mod handler_tests {
     }
 
     /// `SRV-232`: a public key of the wrong length is refused before any row
-    /// is written. So is it at the dev sign-in and the key registration, for
-    /// the signing key and for the exchange key.
+    /// is written. The dev sign-in and the registration refuse a short signing
+    /// key and a short exchange key. The registration refuses a short
+    /// post-quantum key too.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn a_public_key_of_the_wrong_length_is_refused_and_written_nowhere(pool: sqlx::PgPool) {
@@ -3143,7 +3479,12 @@ pub(super) mod handler_tests {
         assert_eq!(users().await, 0, "no account was created");
 
         let (auth, alice) = dev_sign_in(&app, "alice", DevSignInKeys::Derived).await;
-        for key in ["signing_pubkey", "exchange_pubkey"] {
+        for key in [
+            "signing_pubkey",
+            "exchange_pubkey",
+            "xwing_pubkey",
+            "mldsa_pubkey",
+        ] {
             let mut body = store_master_keys_body(alice);
             body[key] = serde_json::json!(short);
             assert_eq!(
@@ -4435,6 +4776,7 @@ pub(super) mod handler_tests {
         .await;
         let put = http
             .put(upload["upload_url"].as_str().unwrap())
+            .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
             .body(blob.clone())
             .send()
             .await
@@ -4462,6 +4804,91 @@ pub(super) mod handler_tests {
             .unwrap();
         assert!(get.status().is_success(), "download: {}", get.status());
         assert_eq!(get.bytes().await.unwrap().as_ref(), blob.as_slice());
+    }
+
+    // `SRV-394`, audit `W601`: an upload link signs the content type of
+    // sealed bytes. The store refuses a page through it, and takes the same
+    // bytes under that type. Both legs reach a real object store.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_upload_link_refuses_a_put_under_another_content_type(pool: sqlx::PgPool) {
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let app = shipped_router(state);
+        let owner = setup_and_get_auth(&setup).await;
+        let doc = create_test_doc(&setup, &owner).await;
+        let page = b"<html><script>alert(1)</script></html>".to_vec();
+        let hash = "fedcba9876543210".repeat(4);
+        // The store is local: no proxy stands between the test and it.
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let upload = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/media/upload-url"),
+            serde_json::json!({ "content_hash": hash, "size_bytes": page.len() }),
+        )
+        .await;
+        let url = upload["upload_url"].as_str().unwrap();
+        let put = |content_type: &'static str| {
+            http.put(url)
+                .header("content-type", content_type)
+                .body(page.clone())
+                .send()
+        };
+        let forged = put("text/html").await.unwrap();
+        assert!(
+            forged.status().is_client_error(),
+            "a page through the link: {}",
+            forged.status()
+        );
+        let sealed = put(crate::s3::SEALED_CONTENT_TYPE).await.unwrap();
+        assert!(sealed.status().is_success(), "upload: {}", sealed.status());
+    }
+
+    /// `SRV-414`, audit `W608`: one snapshot id is signed for one digest. A
+    /// second link of the id for other bytes is refused, and a link for the
+    /// same bytes is signed again.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_id_is_signed_for_one_digest(pool: sqlx::PgPool) {
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let app = shipped_router(state);
+        let owner = setup_and_get_auth(&setup).await;
+        let doc = create_test_doc(&setup, &owner).await;
+        let id = post_for_json(
+            &app,
+            &owner,
+            format!("/api/documents/{doc}/snapshot/upload-id"),
+            serde_json::json!({ "size_bytes": 64 }),
+        )
+        .await;
+        let minted = id["snapshot_id"].as_str().unwrap().to_owned();
+        let link = |digest: [u8; 32]| {
+            json_request(
+                "POST",
+                &format!("/api/documents/{doc}/snapshot/upload-url"),
+                &owner,
+                &serde_json::json!({
+                    "size_bytes": 64,
+                    "snapshot_id": minted,
+                    "sha256": hex::encode(digest),
+                }),
+            )
+        };
+        assert_eq!(status_and_code(&app, link([1; 32])).await.0, StatusCode::OK);
+        assert_eq!(
+            status_and_code(&app, link([2; 32])).await.0,
+            StatusCode::CONFLICT,
+            "other bytes under the same id"
+        );
+        assert_eq!(
+            status_and_code(&app, link([1; 32])).await.0,
+            StatusCode::OK,
+            "the same bytes again"
+        );
     }
 
     // `SRV-313`, audit `P40`: a snapshot link signs the SHA-256 digest of its
@@ -4508,6 +4935,7 @@ pub(super) mod handler_tests {
         let header = base64::engine::general_purpose::STANDARD.encode(digest);
         let put = |body: Vec<u8>| {
             http.put(url)
+                .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
                 .header("x-amz-checksum-sha256", header.clone())
                 .body(body)
                 .send()
@@ -4620,6 +5048,7 @@ pub(super) mod handler_tests {
         let header = base64::engine::general_purpose::STANDARD.encode(digest);
         let put = |body: Vec<u8>| {
             http.put(url)
+                .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
                 .header("x-amz-checksum-sha256", header.clone())
                 .body(body)
                 .send()

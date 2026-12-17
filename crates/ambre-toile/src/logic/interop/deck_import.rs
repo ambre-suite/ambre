@@ -154,8 +154,12 @@ impl<'a> DeckMap<'a> {
         content: InitContent,
         style: Option<ElementStyle>,
     ) -> Result<Pos<ImportElement>, ImportError> {
-        self.limits
-            .check_element_count(Count::<Elements>::of(self.batch.commands.len()))?;
+        // A connector counts against the bound as an element does: a file of
+        // two shapes and a million links stays inside it (`TOILE-322`, audit
+        // `W466`).
+        self.limits.check_element_count(Count::<Elements>::of(
+            self.batch.commands.len() + self.batch.connectors.len(),
+        ))?;
         let slot = Pos::<ImportElement>::from_usize(self.batch.commands.len());
         self.batch.commands.push(ToileCommand::CreateElement {
             kind,
@@ -171,7 +175,9 @@ impl<'a> DeckMap<'a> {
 
     /// Turn the element at `slot` by the rotation of `at`.
     fn turn(&mut self, slot: Pos<ImportElement>, at: &Placement) {
-        if at.rotation == ambre_core::Radians::ZERO {
+        // A rotation that is not finite reads as none, as the board import
+        // reads it (`TOILE-321`, audit `W470`).
+        if at.rotation == ambre_core::Radians::ZERO || !at.rotation.is_finite() {
             return;
         }
         let rank = slot.to_usize();
@@ -322,6 +328,7 @@ impl<'a> DeckMap<'a> {
                 let file: ambre_core::Payload<ambre_client_core::FileBytes> =
                     picture.bytes.clone().into_role();
                 let reference = MediaRef::Pending(slot);
+                super::raster::within_decode_budget(&self.batch.media)?;
                 let blob = match (picture.format, thumb) {
                     (PictureFormat::Png, _) => decode_media(&file, self.limits, reference)?,
                     (PictureFormat::Jpeg, Some(thumb)) => {
@@ -377,6 +384,9 @@ impl<'a> DeckMap<'a> {
         if let (Some((from, from_site)), Some((to, to_site))) =
             (end_slot(&connector.start), end_slot(&connector.end))
         {
+            self.limits.check_element_count(Count::<Elements>::of(
+                self.batch.commands.len() + self.batch.connectors.len(),
+            ))?;
             self.batch.connectors.push(ImportConnector {
                 from: ImportRef::Slot(from),
                 from_anch: anchor(from_site),

@@ -186,6 +186,9 @@ pub struct MemberChannelRow {
     /// wrapped it, `None` for a self-wrapped row.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped the caller's copy, which a wrap of
+    /// version 2 binds (`SRV-420`). `None` as `wrapper_exchange_pubkey` is.
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
     /// For a direct message, the display names of its other members, by
     /// name then id. Empty for a channel of a space (`SRV-220`).
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -203,7 +206,7 @@ pub async fn list_member_channels(
 ) -> Result<Vec<MemberChannelRow>, AppError> {
     let rows = sqlx::query(
         "SELECT c.id, c.space_id, c.is_public, d.document_id, doc.name_enc, m.doc_key_enc, \
-         inv.exchange_pubkey AS wrapper_exchange_pubkey, \
+         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          CASE WHEN c.space_id IS NULL THEN ARRAY(SELECT u.display_name \
            FROM document_members pm JOIN users u ON u.id = pm.user_id \
            WHERE pm.document_id = d.document_id AND pm.user_id <> $1 \
@@ -219,7 +222,7 @@ pub async fn list_member_channels(
          JOIN documents doc ON doc.id = d.document_id \
          JOIN document_members m ON m.document_id = d.document_id \
          LEFT JOIN users inv ON inv.id = m.invited_by \
-         WHERE m.user_id = $1 ORDER BY c.id",
+         WHERE m.user_id = $1 AND NOT m.pending ORDER BY c.id",
     )
     .bind(id_to_uuid(*user))
     .fetch_all(pool)
@@ -238,6 +241,9 @@ pub async fn list_member_channels(
                 doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
+                )?,
+                wrapper_signing_pubkey: super::decode_opt_role(
+                    r.try_get("wrapper_signing_pubkey")?,
                 )?,
                 peers: decode_display_names(r.try_get("peers")?)?,
                 meta_durable_last: decode_seq(r.try_get("meta_durable_last")?)?,
@@ -261,6 +267,7 @@ pub async fn channel_of_document(
 }
 
 /// The role `user_id` holds on a document, or `None` for a stranger to it.
+/// A pending row of a direct message reads as none (`SRV-435`).
 ///
 /// # Errors
 /// A stored role no build wrote is a decode error: the column's check
@@ -271,7 +278,8 @@ pub async fn member_role(
     user_id: &Id<User>,
 ) -> Result<Option<ambre_core::Role>, AppError> {
     let role: Option<String> = sqlx::query_scalar(
-        "SELECT role FROM document_members WHERE document_id = $1 AND user_id = $2",
+        "SELECT role FROM document_members WHERE document_id = $1 AND user_id = $2 \
+         AND NOT pending",
     )
     .bind(id_to_uuid(*document_id))
     .bind(id_to_uuid(*user_id))
@@ -300,6 +308,14 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     let channel = id_to_uuid(new.channel_id);
     let space = id_to_uuid(new.space_id);
     let mut tx = pool.begin().await?;
+    // A channel joins a space the relay holds as one (`SRV-448`).
+    let is_space: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM spaces WHERE id = $1)")
+        .bind(space)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !is_space {
+        return Err(AppError::Forbidden);
+    }
     sqlx::query(
         "INSERT INTO channels (id, space_id, is_public) VALUES ($1, $2, $3) \
          ON CONFLICT (id) DO NOTHING",
@@ -319,6 +335,44 @@ pub async fn register_channel(pool: &PgPool, new: &NewChannel) -> Result<(), App
     };
     if space_id != Some(space) || ambre_core::Visibility::public_if(is_public) != new.visibility {
         return Err(conflict());
+    }
+    // Each member of `meta` gains a channel, under the cap of an account
+    // (`SRV-442`). A second registration gains none.
+    let meta = id_to_uuid(new.meta_id.document_id());
+    let registered: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM channel_documents WHERE document_id = $1)",
+    )
+    .bind(meta)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !registered {
+        // A new channel holds only members of its space, so no outsider
+        // reads it (`SRV-448`).
+        let outsider: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM document_members m WHERE m.document_id = $1 \
+             AND NOT EXISTS (SELECT 1 FROM document_members s WHERE s.document_id = $2 \
+             AND s.user_id = m.user_id AND NOT s.pending))",
+        )
+        .bind(meta)
+        .bind(space)
+        .fetch_one(&mut *tx)
+        .await?;
+        if outsider {
+            return Err(AppError::Conflict {
+                detail: "a member of the meta is no member of the space".into(),
+            });
+        }
+        let members: Vec<uuid::Uuid> = sqlx::query_scalar(
+            // A pending row counts against the requests alone (`SRV-446`).
+            "SELECT user_id FROM document_members WHERE document_id = $1 AND NOT pending \
+             ORDER BY user_id",
+        )
+        .bind(meta)
+        .fetch_all(&mut *tx)
+        .await?;
+        for member in members {
+            super::consent::ensure_channel_room(&mut tx, uuid_row_to_id(member)).await?;
+        }
     }
     for (document, kind) in [
         (new.meta_id.document_id(), ChannelDocumentKind::Meta),
@@ -629,19 +683,22 @@ pub struct ThreadErasureRow {
     pub signature: FixedBytes<ambre_core::Signature>,
 }
 
-/// Records an owner's erasure of `erasure.thread` in `channel_id`
-/// (`SRV-347`). A second erasure of the same thread keeps the first.
+/// Records the owner's erasures of `erasures` in `channel_id` (`SRV-347`),
+/// all or none, in one transaction (`SRV-424`). A later erasure of the same
+/// thread replaces the stored one (`SRV-423`): the signer of the first may
+/// have left the log since.
 ///
-/// The channel row lock orders the erasure against a thread registration,
+/// The channel row lock orders the erasures against a thread registration,
 /// so no erasure lands for a document the channel groups.
 ///
 /// # Errors
 /// [`AppError::NotFound`] for an unknown channel. [`AppError::Conflict`]
-/// when the channel groups the document. A database error otherwise.
-pub async fn record_thread_erasure(
+/// when the channel groups one of the documents. A database error
+/// otherwise.
+pub async fn record_thread_erasures(
     pool: &PgPool,
     channel_id: &Id<Channel>,
-    erasure: &ThreadErasureRow,
+    erasures: &[ThreadErasureRow],
 ) -> Result<(), AppError> {
     let channel = id_to_uuid(*channel_id);
     let mut tx = pool.begin().await?;
@@ -652,28 +709,53 @@ pub async fn record_thread_erasure(
         .ok_or(AppError::NotFound {
             resource: crate::error::Resource::Channel,
         })?;
-    let grouped: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM channel_documents WHERE channel_id = $1 AND document_id = $2)",
-    )
-    .bind(channel)
-    .bind(id_to_uuid(erasure.thread))
-    .fetch_one(&mut *tx)
-    .await?;
-    if grouped {
+    // The channel keeps a bounded set: a request past it records nothing
+    // (`SRV-433`). A replacement of a held erasure adds no row.
+    let held: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT thread_id FROM channel_erasures WHERE channel_id = $1")
+            .bind(channel)
+            .fetch_all(&mut *tx)
+            .await?;
+    let held: std::collections::HashSet<uuid::Uuid> = held.into_iter().collect();
+    let fresh: std::collections::HashSet<uuid::Uuid> = erasures
+        .iter()
+        .map(|erasure| id_to_uuid(erasure.thread))
+        .filter(|thread| !held.contains(thread))
+        .collect();
+    if held.len().saturating_add(fresh.len())
+        > ambre_protocol::thread_erasure::ERASURES_MAX_PER_CHANNEL
+    {
         return Err(AppError::Conflict {
-            detail: "the channel groups the document".into(),
+            detail: "the channel keeps no more erasures".into(),
         });
     }
-    sqlx::query(
-        "INSERT INTO channel_erasures (channel_id, thread_id, signer_pubkey, signature) \
-         VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
-    )
-    .bind(channel)
-    .bind(id_to_uuid(erasure.thread))
-    .bind(erasure.signer.as_slice())
-    .bind(erasure.signature.as_slice())
-    .execute(&mut *tx)
-    .await?;
+    for erasure in erasures {
+        let grouped: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM channel_documents \
+             WHERE channel_id = $1 AND document_id = $2)",
+        )
+        .bind(channel)
+        .bind(id_to_uuid(erasure.thread))
+        .fetch_one(&mut *tx)
+        .await?;
+        if grouped {
+            return Err(AppError::Conflict {
+                detail: "the channel groups the document".into(),
+            });
+        }
+        sqlx::query(
+            "INSERT INTO channel_erasures (channel_id, thread_id, signer_pubkey, signature) \
+             VALUES ($1, $2, $3, $4) \
+             ON CONFLICT (channel_id, thread_id) DO UPDATE \
+             SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
+        )
+        .bind(channel)
+        .bind(id_to_uuid(erasure.thread))
+        .bind(erasure.signer.as_slice())
+        .bind(erasure.signature.as_slice())
+        .execute(&mut *tx)
+        .await?;
+    }
     tx.commit().await?;
     Ok(())
 }
@@ -756,7 +838,7 @@ mod tests {
                 doc_key_enc: &ambre_core::Encoded::new([6u8; 32].to_vec()),
                 invited_by: &owner,
             },
-            None,
+            &[],
         )
         .await
         .expect("add member");
@@ -1223,7 +1305,7 @@ mod tests {
         let pool = pool.clone();
         tokio::spawn(async move {
             match step {
-                Step::Erase => record_thread_erasure(&pool, &channel, &erasure_of(thread)).await,
+                Step::Erase => record_thread_erasures(&pool, &channel, &[erasure_of(thread)]).await,
                 Step::Register => register_thread(&pool, &channel, Id::<Message>::mint(), thread)
                     .await
                     .map(|_| ()),
@@ -1272,6 +1354,102 @@ mod tests {
                 "(linked, erased) after {first:?} won"
             );
         }
+    }
+
+    /// `SRV-423`, `SRV-426`: a later erasure of a thread replaces the stored
+    /// one, so the listing names the latest signer and one row alone. The
+    /// erasure of another thread stays as it was.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_later_erasure_replaces_the_stored_one(pool: PgPool) {
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let (thread, other) = (Id::<Document>::mint(), Id::<Document>::mint());
+        record_thread_erasures(&pool, &id, &[erasure_of(thread), erasure_of(other)])
+            .await
+            .expect("first erasures");
+        let later = ThreadErasureRow {
+            thread,
+            signer: FixedBytes::from_array([3; 32]),
+            signature: FixedBytes::from_array([4; 64]),
+        };
+        record_thread_erasures(&pool, &id, std::slice::from_ref(&later))
+            .await
+            .expect("later erasure");
+        let listed: std::collections::HashMap<_, _> = list_thread_erasures(&pool, &id)
+            .await
+            .expect("list")
+            .into_iter()
+            .map(|row| (row.thread, row))
+            .collect();
+        assert_eq!(listed.len(), 2, "one row per thread");
+        assert_eq!(listed.get(&thread), Some(&later), "the latest");
+        assert_eq!(listed.get(&other), Some(&erasure_of(other)), "untouched");
+    }
+
+    /// `SRV-424`: one call records every erasure it carries, and one
+    /// document the channel groups among them records none.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_batch_of_erasures_lands_whole_or_not_at_all(pool: PgPool) {
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let grouped = document(&pool, owner).await;
+        register_thread(&pool, &id, Id::<Message>::mint(), grouped)
+            .await
+            .expect("thread");
+        let (first, second) = (Id::<Document>::mint(), Id::<Document>::mint());
+        let refused =
+            record_thread_erasures(&pool, &id, &[erasure_of(first), erasure_of(grouped)]).await;
+        assert!(
+            matches!(refused, Err(AppError::Conflict { .. })),
+            "{refused:?}"
+        );
+        assert!(
+            list_thread_erasures(&pool, &id)
+                .await
+                .expect("list")
+                .is_empty(),
+            "a refused batch records none"
+        );
+        record_thread_erasures(&pool, &id, &[erasure_of(first), erasure_of(second)])
+            .await
+            .expect("batch");
+        let listed: std::collections::HashSet<_> = list_thread_erasures(&pool, &id)
+            .await
+            .expect("list")
+            .into_iter()
+            .map(|row| row.thread)
+            .collect();
+        assert_eq!(listed, std::collections::HashSet::from([first, second]));
+    }
+
+    /// `SRV-433`: a channel keeps a bounded set of erasures. A batch past it
+    /// records nothing, and a replacement of a held erasure still lands.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_channel_keeps_a_bounded_set_of_erasures(pool: PgPool) {
+        use ambre_protocol::thread_erasure::{ERASURES_MAX_PER_CHANNEL, ERASURES_MAX_PER_REQUEST};
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, _) = channel_of(&pool, owner).await;
+        let held: Vec<Id<Document>> = (0..ERASURES_MAX_PER_CHANNEL)
+            .map(|_| Id::<Document>::mint())
+            .collect();
+        for batch in held.chunks(ERASURES_MAX_PER_REQUEST) {
+            let rows: Vec<_> = batch.iter().copied().map(erasure_of).collect();
+            record_thread_erasures(&pool, &id, &rows)
+                .await
+                .expect("batch");
+        }
+        let past = record_thread_erasures(&pool, &id, &[erasure_of(Id::<Document>::mint())]).await;
+        assert!(matches!(past, Err(AppError::Conflict { .. })), "{past:?}");
+        record_thread_erasures(&pool, &id, &[erasure_of(held[0])])
+            .await
+            .expect("a replacement adds no row");
+        assert_eq!(
+            list_thread_erasures(&pool, &id).await.expect("list").len(),
+            ERASURES_MAX_PER_CHANNEL
+        );
     }
 
     /// `SRV-196`: a close while another segment of the channel is closing is

@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use crate::message::DocChar;
 use ambre_core::id::{Comment, Id, Reply, User};
+use ambre_crdt::authored::Binder;
 use loro::{Container, LoroDoc, LoroList, TreeID, ValueOrContainer};
 
 use crate::logic::Roots;
@@ -102,8 +103,26 @@ pub(crate) fn reply_at(list: &LoroList, slot: Pos<ReplySlot>) -> Option<Fields<R
     }
 }
 
-/// One reply as the view reads it, or `None` for a map missing a field.
-fn read_reply(map: &Fields<ReplyKey>) -> Option<CommentReply> {
+/// The user a reply binds to (`PROSE-FEAT-358`, `AUTHOR-039`). Every write to
+/// it must resolve to the user its `user_id` field names. A reply another
+/// member wrote inside, or one naming someone else, binds to nobody.
+#[must_use]
+pub(crate) fn reply_author(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<Id<User>> {
+    let stored = Id::<User>::parse_str(&document::read_string(map, ReplyKey::User)?).ok()?;
+    let keys = [
+        ReplyKey::Id,
+        ReplyKey::Author,
+        ReplyKey::User,
+        ReplyKey::Created,
+        ReplyKey::Text,
+    ];
+    binder.author(map, &keys).filter(|user| *user == stored)
+}
+
+/// One reply as the view reads it, or `None` for a map missing a field or
+/// bound to no author.
+fn read_reply(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<CommentReply> {
+    let user_id = reply_author(map, binder)?;
     let text = match map.get(ReplyKey::Text) {
         Some(ValueOrContainer::Container(Container::Text(text))) => text.to_string(),
         _ => String::new(),
@@ -112,7 +131,7 @@ fn read_reply(map: &Fields<ReplyKey>) -> Option<CommentReply> {
         reply_id: Id::<Reply>::parse_str(&document::read_string(map, ReplyKey::Id)?).ok()?,
         author: document::read_string(map, ReplyKey::Author)
             .and_then(|name| ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()),
-        user_id: Id::<User>::parse_str(&document::read_string(map, ReplyKey::User)?).ok()?,
+        user_id,
         created_at: Instant::<Authored>::from_i64(
             document::read_i64(map, ReplyKey::Created).unwrap_or(0),
         ),
@@ -122,14 +141,14 @@ fn read_reply(map: &Fields<ReplyKey>) -> Option<CommentReply> {
 
 /// The replies of a thread, in the list's own order (`PROSE-FEAT-186`).
 #[must_use]
-pub(crate) fn replies(entry: &Fields<AnnotKey>) -> Vec<CommentReply> {
+pub(crate) fn replies(entry: &Fields<AnnotKey>, binder: &Binder<'_>) -> Vec<CommentReply> {
     let Some(list) = replies_of(entry) else {
         return Vec::new();
     };
     reply_slots(&list)
         .into_iter()
         .filter_map(|slot| reply_at(&list, slot))
-        .filter_map(|map| read_reply(&map))
+        .filter_map(|map| read_reply(&map, binder))
         .collect()
 }
 
@@ -228,17 +247,22 @@ pub(crate) fn text_blocks(document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
 /// Every thread as the view lists it: the marked ones in the order their
 /// anchors appear, then the orphans, kept for review (`PROSE-FEAT-202`).
 #[must_use]
-pub fn threads(document: &LoroDoc, roots: &Roots) -> Vec<CommentThread> {
+pub fn threads(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<CommentThread> {
     let runs = runs(document, &text_blocks(document, roots));
     let spans = spans_of(&runs);
+    // A set for each membership test. A peer writes the runs and the
+    // threads, and a scan per test made the walk cost their product (audit
+    // `W456`).
     let mut order: Vec<Id<Comment>> = Vec::new();
+    let mut met: ambre_core::hash::HashSet<Id<Comment>> = ambre_core::hash::HashSet::default();
     for (thread, _) in &runs {
-        if !order.contains(thread) {
+        if met.insert(*thread) {
             order.push(*thread);
         }
     }
     let ids = all(document, roots);
-    let marked = order.iter().filter(|id| ids.contains(id)).copied();
+    let known: ambre_core::hash::HashSet<Id<Comment>> = ids.iter().copied().collect();
+    let marked = order.iter().filter(|id| known.contains(id)).copied();
     let orphans = ids.iter().filter(|id| !spans.contains_key(id)).copied();
     marked
         .chain(orphans)
@@ -255,7 +279,7 @@ pub fn threads(document: &LoroDoc, roots: &Roots) -> Vec<CommentThread> {
                 resolved: ThreadState::resolved_if(
                     document::read_bool(&entry, AnnotKey::Resolved) == Some(true),
                 ),
-                replies: replies(&entry),
+                replies: replies(&entry, binder),
             })
         })
         .collect()

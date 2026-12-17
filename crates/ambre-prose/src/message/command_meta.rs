@@ -212,6 +212,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 kind,
             } => fields!("SetSelectionKind", anchor, focus, kind),
+            Self::SetSelectionStyle {
+                anchor,
+                focus,
+                style,
+            } => fields!("SetSelectionStyle", anchor, focus, style),
             Self::IndentSelection {
                 anchor,
                 focus,
@@ -362,6 +367,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MarkSelection { .. }
             | Self::SetSelectionParagraph { .. }
             | Self::SetSelectionKind { .. }
+            | Self::SetSelectionStyle { .. }
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
@@ -509,6 +515,7 @@ impl ProseCommand {
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
             Self::SetSelectionKind { .. } => "setting the paragraph style",
+            Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",

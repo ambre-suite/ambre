@@ -53,10 +53,14 @@ impl ToileState {
         let notes_before = self.active_notes();
         let dangling_before = self.dangling_connectors();
         self.forget_touched();
+        let version = schema::read_version(&self.doc);
         if let Err(e) = self.doc.import(payload.as_bytes()) {
             tracing::warn!("Toile: remote import failed: {e}");
             return vec![ToileEvent::Error(ToileError::RemoteImportFailed)];
         }
+        // Before the cursor moves, so the write of the version never
+        // travels (`TOILE-326`).
+        schema::hold_version(&self.doc, version);
         self.absorb_imported();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
@@ -90,6 +94,7 @@ impl ToileState {
         let mut any_ok = false;
         let mut any_failed = false;
         self.forget_touched();
+        let version = schema::read_version(&self.doc);
         for update in updates {
             match self.doc.import(update.as_bytes()) {
                 Ok(_) => any_ok = true,
@@ -102,6 +107,7 @@ impl ToileState {
         if !any_ok {
             return vec![ToileEvent::Error(ToileError::RemoteImportFailed)];
         }
+        schema::hold_version(&self.doc, version);
         self.absorb_imported();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
@@ -121,6 +127,34 @@ impl ToileState {
     #[must_use]
     pub fn crdt(&self) -> &loro::LoroDoc {
         &self.doc
+    }
+
+    /// The signers of the deltas the board accepted (`AUTHOR-040`).
+    #[must_use]
+    pub fn signers(&self) -> &ambre_crdt::authored::Signers {
+        &self.signers
+    }
+
+    /// Record the signer of an accepted delta, before its import runs
+    /// (`AUTHOR-040`).
+    pub fn admit_signer(
+        &mut self,
+        peer: ambre_core::PeerId,
+        user: Option<ambre_core::id::Id<ambre_core::id::User>>,
+        nonce: ambre_core::FixedBytes<ambre_core::SessionNonce>,
+    ) {
+        self.signers.admit(peer, user, nonce);
+    }
+
+    /// The resolution of each PeerID of the board to its user
+    /// (`AUTHOR-039`).
+    pub(crate) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {
+        ambre_crdt::authored::Binder::new(
+            &self.doc,
+            self.my_user_id,
+            &self.signers,
+            &self.container_writers,
+        )
     }
 
     /// The version of the board's document: equal on two calls only when no

@@ -2240,14 +2240,17 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             passphrase: typed(),
         },
         RestCommand::SealLocalRow {
-            place: ambre_bus::RowPlace::Document(doc),
+            place: ambre_bus::RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot),
             plaintext: secret(),
         },
         RestCommand::OpenLocalRows {
             rows: vec![ambre_bus::SealedRow {
-                place: ambre_bus::RowPlace::Document(doc),
+                place: ambre_bus::RowPlace::Document(doc, ambre_bus::DocumentRow::Snapshot),
                 sealed: ambre_core::Payload::<ambre_core::SealedRowBytes>::new(vec![1]),
             }],
+        },
+        RestCommand::TagLocalRows {
+            labels: vec![ambre_bus::RowLabel::User],
         },
         RestCommand::CreateMeeting {
             name: ambre_core::Validated::<ambre_core::Name>::parse("m").unwrap(),
@@ -2295,9 +2298,12 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::DownloadMedia { .. }
             | RestCommand::EraseMedia { .. }
             | RestCommand::SealDocFile { .. }
+            | RestCommand::ListDirectRequests
+            | RestCommand::AnswerDirectRequest { .. }
             | RestCommand::OpenDocFile { .. }
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }
+            | RestCommand::TagLocalRows { .. }
             | RestCommand::CreateMeeting { .. }
             | RestCommand::JoinMeeting { .. }
             | RestCommand::LeaveMeeting { .. }

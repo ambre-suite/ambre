@@ -488,6 +488,16 @@ fn message_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
         MessageKey::AlsoInThread if message.also_in_thread == Some(thread) => {
             Some(format!("message {n} is a copy of a reply in its thread"))
         }
+        MessageKey::CopyOf if message.also_in_thread == Some(thread) => {
+            let replies = read_messages(
+                reader.doc(DocumentKind::Thread),
+                reader.channel.channel_id(),
+            );
+            replies
+                .iter()
+                .any(|reply| stored.string() == Some(reply.id.to_string().as_str()))
+                .then(|| format!("message {n} names the reply it copies"))
+        }
         MessageKey::Id if stored.string()? == message.id.to_string() => {
             Some(format!("message {n}"))
         }

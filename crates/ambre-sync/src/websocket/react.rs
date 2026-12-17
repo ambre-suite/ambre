@@ -24,6 +24,9 @@ impl SyncState {
                 self.authenticate_socket();
                 self.resubscribe_all();
                 self.flush_held_outbox();
+                // No push tells of a request that arrived while the socket
+                // was down, so each open reads them again (`SRV-440`).
+                self.handle_list_direct_requests(None);
             }
             SyncEvent::WireOutdated => {
                 if self.update_owed == ClientUpdate::Owed {
@@ -123,9 +126,7 @@ impl SyncState {
                 kept,
             } => {
                 self.user_id = Some(user_id);
-                self.master_seed = Some(master_seed);
-                self.signing_key = Some(signing_key);
-                self.exchange_key = Some(exchange_key);
+                self.hold_keys(master_seed, signing_key, exchange_key);
                 self.hold_tokens(tokens);
                 self.setup_owed = KeySetupDebt::Settled;
                 self.adopt_kept(
@@ -314,7 +315,7 @@ impl SyncState {
                 let doc_state = self
                     .documents
                     .entry(document_id)
-                    .insert_entry(SyncDocumentState::new(
+                    .insert_entry(SyncDocumentState::opened(
                         document_id,
                         doc_key,
                         doc_type,
@@ -714,6 +715,22 @@ impl SyncState {
                 document_id,
                 amendments,
             }),
+            SyncEvent::DirectRequestsListed { id, asked, result } => {
+                self.direct_requests_listed((id, asked), result);
+            }
+            SyncEvent::DirectRequestAnswered {
+                id,
+                channel_id,
+                answer,
+                outcome,
+            } => self.reply(
+                id,
+                RestEvent::DirectRequestAnswered {
+                    channel_id,
+                    answer,
+                    outcome,
+                },
+            ),
             SyncEvent::DirectMessageOpened { requested, result } => {
                 self.channel_answered(
                     requested,
@@ -936,6 +953,10 @@ impl SyncState {
                 // directory held changes nothing (`SYNC-037`).
                 let mut word_changed = false;
                 let mut reread = false;
+                let mut role_changed = None;
+                // The role this walk names for this client, when it names one
+                // (`SYNC-377`, audit `W432`).
+                let walked_role = walked_role(&members, self.user_id);
                 let log_document = self.log_document(document_id);
                 let fresh = match self.documents.get_mut(&document_id) {
                     Some(doc_state) if asked > doc_state.directory_held => {
@@ -958,6 +979,10 @@ impl SyncState {
                             doc_state.set_writers(writers);
                             word_changed = doc_state.word != word;
                             doc_state.word = word;
+                            if let Some(role) = walked_role.filter(|role| *role != doc_state.role) {
+                                doc_state.role = role;
+                                role_changed = Some(role);
+                            }
                         } else {
                             crate::log::warning!(
                                 "[Sync] doc={document_id}: a member listing walked a log that drops a writer; kept the log of the open"
@@ -1015,6 +1040,9 @@ impl SyncState {
                 if word_changed {
                     self.space_word_changed(document_id);
                 }
+                if let Some(role) = role_changed {
+                    self.send_to_logic(LogicEvent::DocumentRole { document_id, role });
+                }
                 if reread {
                     crate::log::warning!(
                         "[Sync] doc={document_id}: a revoke capped a writer below a delta applied; reading the document again"
@@ -1069,6 +1097,22 @@ impl SyncState {
                 // rotation is not a revocation. Nothing is reported as a member
                 // loss here; a revoked user is told via `DocumentRevoked`.
                 self.install_key(document_id, new_doc_key, links, departed);
+            }
+            SyncEvent::UncheckedKeyRotated {
+                document_id,
+                new_doc_key,
+            } => {
+                // A document opened while the fetch ran takes no unchecked
+                // key. It asks again, and that fetch checks (`SYNC-355`,
+                // audit `W600`).
+                if self.documents.contains_key(&document_id) {
+                    crate::log::warning!(
+                        "[Sync] doc={document_id}: a rotated key fetched before the open was not checked; fetching it again"
+                    );
+                    self.fetch_rotated_key(document_id);
+                } else {
+                    self.rekey_light(document_id, new_doc_key);
+                }
             }
             SyncEvent::MediaUploaded {
                 id,
@@ -1131,5 +1175,20 @@ impl SyncState {
                 self.snapshot_known(document_id, snapshot_id);
             }
         }
+    }
+}
+
+/// The role a walked listing names for `me`. A row the log verifies gives
+/// its logged role, and a row it removed the read-only one. A row the log
+/// does not reach gives nothing, so the role held stays (`SYNC-377`).
+fn walked_role(members: &[ambre_bus::MemberInfo], me: Option<Id<User>>) -> Option<Role> {
+    let me = me?;
+    let row = members.iter().find(|member| member.user_id == me)?;
+    match row.standing {
+        ambre_bus::MemberStanding::Verified => Some(row.role)
+            .filter(|role| role.is_valid_for_document())
+            .or(Some(Role::Viewer)),
+        ambre_bus::MemberStanding::Revoked => Some(Role::Viewer),
+        ambre_bus::MemberStanding::Unverified => None,
     }
 }

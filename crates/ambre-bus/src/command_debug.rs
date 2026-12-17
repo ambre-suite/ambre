@@ -210,6 +210,27 @@ impl core::fmt::Debug for SyncCommand {
                 .field("thread", thread)
                 .field("receipts", receipts)
                 .finish(),
+            // The entries name sessions and their signatures: a count alone.
+            Self::CheckPeers {
+                document_id,
+                entries,
+            } => f
+                .debug_struct("CheckPeers")
+                .field("document_id", document_id)
+                .field("entries", &entries.len())
+                .finish(),
+            Self::CheckThread {
+                channel_id,
+                root,
+                thread,
+                receipts,
+            } => f
+                .debug_struct("CheckThread")
+                .field("channel_id", channel_id)
+                .field("root", root)
+                .field("thread", thread)
+                .field("receipts", receipts)
+                .finish(),
             Self::TakeFinalizeLease {
                 channel_id,
                 segment,
@@ -293,9 +314,13 @@ impl core::fmt::Debug for SyncCommand {
                 .field("space_id", space_id)
                 .field("key", key)
                 .finish(),
-            Self::DeleteChannel { channel_id } => f
+            Self::DeleteChannel {
+                channel_id,
+                catalogue,
+            } => f
                 .debug_struct("DeleteChannel")
                 .field("channel_id", channel_id)
+                .field("catalogue", catalogue)
                 .finish(),
             Self::LeaveChannel {
                 channel_id,

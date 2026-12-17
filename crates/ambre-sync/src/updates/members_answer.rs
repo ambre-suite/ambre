@@ -3,6 +3,17 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// Whether the walked log bound this client's user and no one else
+    /// (`SETTINGS-067`).
+    pub enum BoundAlone {
+        /// The log binds another member too, or none.
+        Shared,
+        /// The log binds this client's user alone.
+        Alone,
+    }
+}
+
 impl SyncState {
     /// Reads the key, the directory and our role out of ONE members answer
     /// (`SYNC-092`).
@@ -25,26 +36,42 @@ impl SyncState {
     ///
     /// # Errors
     ///
-    /// No wrap opens under `exchange_key`: the key has not reached this
+    /// No wrap opens under `own`: the key has not reached this
     /// device (`SYNC-173`). Or the served log does not extend `held`: the
     /// relay cut it or rooted another one, which is
     /// [`OpenFailure::KeyUnsigned`], a fault of the relay.
     pub(crate) fn opened_from_members(
         resp: &http::MembersResponse,
         (document_id, checked): (Id<Document>, Id<Document>),
-        exchange_key: &x25519_dalek::StaticSecret,
+        own: &crate::sharing::OwnKeys,
         my_user_id: Option<Id<User>>,
         rule: &membership_log::LogRule,
         roots: &crate::key_vouch::Roots,
         held: Option<crate::key_vouch::Footing>,
     ) -> Result<OpenedMembers, (OpenFailure, String)> {
-        let (doc_key, anchor) = Self::unwrap_anchored(exchange_key, document_id, &resp.members)
+        let (doc_key, anchor) = Self::unwrap_anchored(own, document_id, &resp.members)
             .map_err(|error| (OpenFailure::KeyNotReceived, error.to_string()))?;
         let (log, _) =
             crate::sharing::walk_from_footing(held, document_id, anchor, &resp.log, rule)
                 .map_err(|error| (OpenFailure::KeyUnsigned, error.to_string()))?;
-        let role =
-            crate::sharing::own_role(resp.members.iter().map(|m| (m.user_id, m.role)), my_user_id);
+        // The walked log names the role of a member it verifies, whatever
+        // the relay serves. A member it removed writes nothing. The relay's
+        // word stands for a row the log does not reach alone (`SYNC-368`,
+        // audit `W432`).
+        let served = || {
+            crate::sharing::own_role(resp.members.iter().map(|m| (m.user_id, m.role)), my_user_id)
+        };
+        let role = match my_user_id.map(|me| log.standing(me)) {
+            Some((ambre_bus::MemberStanding::Verified, Some(role))) => Some(role)
+                .filter(|role| role.is_valid_for_document())
+                .unwrap_or(Role::Viewer),
+            Some((ambre_bus::MemberStanding::Revoked, _)) => Role::Viewer,
+            Some((
+                ambre_bus::MemberStanding::Verified | ambre_bus::MemberStanding::Unverified,
+                _,
+            ))
+            | None => served(),
+        };
         let signing_keys = crate::sharing::presence_directory_under(
             &log,
             resp.members
@@ -65,14 +92,18 @@ impl SyncState {
             vouch: crate::key_vouch::KeyVouch::of(
                 &log,
                 rule,
-                &crate::sharing::own_exchange_key(exchange_key),
+                &crate::sharing::own_exchange_key(own.exchange()),
                 &resp.members,
                 roots,
                 resp.rotation_owed,
-            ),
+            )
+            .held_by(my_user_id),
             word: membership_log::SpaceWord::of(&log),
             heads: log.heads(),
             members: log.member_pins(),
+            alone: <BoundAlone as ambre_core::flag::Flag>::from_bool(
+                my_user_id.is_some_and(|me| log.binds_only(me)),
+            ),
         })
     }
 
@@ -113,7 +144,7 @@ pub(crate) struct KeyCheck {
     pub document_id: Id<Document>,
     /// The document whose log and links vouch for the key (`SYNC-229`).
     pub log_document: Id<Document>,
-    pub exchange_key: StaticSecret,
+    pub own: crate::sharing::OwnKeys,
     pub my_user_id: Option<Id<User>>,
     pub rule: membership_log::LogRule,
     pub roots: crate::key_vouch::Roots,
@@ -138,7 +169,7 @@ pub(crate) struct KeyCheck {
 pub(crate) async fn members_key_via(
     transport: &impl http::Transport,
     check: KeyCheck,
-) -> Result<DocumentKey, crate::http::Failed> {
+) -> Result<crate::vouched::Vouched, crate::http::Failed> {
     use crate::http::Reported as _;
     let members_url =
         crate::http::Url::<crate::http::ApiRoot>::of(check.url_scheme, &check.api_base)
@@ -155,13 +186,13 @@ async fn checked_members_key_via(
     transport: &impl http::Transport,
     check: KeyCheck,
     resp: &http::MembersResponse,
-) -> Result<DocumentKey, crate::http::Failed> {
+) -> Result<crate::vouched::Vouched, crate::http::Failed> {
     use crate::http::Reported as _;
     let refused = |step: &str| crate::error::SyncError::KeyOutOfReach.at(step);
     let opened = SyncState::opened_from_members(
         resp,
         (check.log_document, check.document_id),
-        &check.exchange_key,
+        &check.own,
         check.my_user_id,
         &check.rule,
         &check.roots,
@@ -187,9 +218,8 @@ async fn checked_members_key_via(
     .map_err(|_| refused("the named key"))?;
     opened
         .vouch
-        .check(check.log_document, &opened.doc_key, &links)
-        .map_err(|_| refused("the checks of an open"))?;
-    Ok(opened.doc_key)
+        .vouch(check.log_document, opened.doc_key, &links)
+        .map_err(|_| refused("the checks of an open"))
 }
 
 /// Whether a 404 on the members of a document may open it local-only. The
@@ -218,7 +248,7 @@ pub(super) struct RelayOpen {
     pub(super) url_scheme: crate::http::UrlScheme,
     pub(super) doc_id: Id<Document>,
     pub(super) doc_type: DocType,
-    pub(super) exchange_key: Option<StaticSecret>,
+    pub(super) own: Option<crate::sharing::OwnKeys>,
     pub(super) auth: http::AuthContext,
     /// Picks our own row out of the members answer. `None` only before the
     /// session is ready, which the open waits for on the wasm path.
@@ -261,8 +291,8 @@ pub(crate) struct OpenedMembers {
     /// The key the entry that added us names, when the log verifies our row
     /// (`SYNC-123`).
     pub named_key: Option<FixedBytes<ambre_core::KeyId>>,
-    /// What the log says of the key and of its wrapper (`SYNC-200`,
-    /// `SYNC-201`).
+    /// What the log says of the key and of the copy (`SYNC-200`,
+    /// `SYNC-348`).
     pub vouch: crate::key_vouch::KeyVouch,
     /// What the log says a channel listed in this space must heed.
     pub word: membership_log::SpaceWord,
@@ -270,6 +300,9 @@ pub(crate) struct OpenedMembers {
     pub heads: membership_log::ServedHeads,
     /// The pins of the members the log keeps (`SYNC-237`).
     pub members: Vec<FixedBytes<ambre_core::InviterPin>>,
+    /// Whether the log bound this client's user and no one else, which a
+    /// settings document must (`SETTINGS-067`).
+    pub alone: BoundAlone,
 }
 
 /// What the members request says about a document being opened (`SYNC-040`).

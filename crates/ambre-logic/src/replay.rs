@@ -108,10 +108,47 @@ impl LogicState {
 
     /// Every delta the relay kept is imported. A delta still waiting now waits
     /// for ever (`AUTHOR-025`). What the relay lacks of an earlier session is
-    /// known (`AUTHOR-028`).
+    /// known (`AUTHOR-028`). The registry entries no accepted delta answers
+    /// for go to the Sync worker to check (`AUTHOR-043`).
     fn after_replay(&mut self, document_id: Id<Document>) {
         self.report_stalled(document_id);
         self.send_unsent(document_id);
+        self.check_peers(document_id);
+    }
+
+    /// Ask the Sync worker to check the registry entries a snapshot or the
+    /// local copy folded. This thread holds no signing key to check them by
+    /// (`AUTHOR-043`, audit `W700`).
+    fn check_peers(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get(&document_id) else {
+            return;
+        };
+        let entries = doc.state.unvouched();
+        if !entries.is_empty() {
+            self.send_to_sync(SyncCommand::CheckPeers {
+                document_id,
+                entries,
+            });
+        }
+    }
+
+    /// The Sync worker vouched for these registry entries: each resolves its
+    /// PeerID from now on, and what reads authors is drawn again
+    /// (`AUTHOR-043`).
+    pub(crate) fn peers_vouched(
+        &mut self,
+        document_id: Id<Document>,
+        entries: &[(ambre_core::PeerId, ambre_core::PeerEntry)],
+    ) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        for (peer, entry) in entries {
+            doc.state.admit_vouched(*peer, entry);
+        }
+        for event in doc.state.authored_lists() {
+            self.send_to_ui(UiEvent::Viewport { document_id, event });
+        }
     }
 }
 

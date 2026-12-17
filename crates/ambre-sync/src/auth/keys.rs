@@ -25,9 +25,9 @@ pub(super) struct NewKeys<'a> {
 /// Store a new seed on the account `auth` signed in, sealed under the
 /// passphrase (`SYNC-255`).
 ///
-/// The one write carries the sealed seed, its salt and the two public keys the
-/// seed derives. It adds the proof of the signing key, and nothing else
-/// (`SYNC-256`, `SRV-294`). The relay answers a fresh pair, bound to the new
+/// The one write carries the sealed seed, its salt and the four public keys
+/// the seed derives. It adds the proof of the signing key, and nothing else
+/// (`SYNC-256`, `SRV-294`, `SYNC-344`). The relay answers a fresh pair, bound to the new
 /// signing key, and the identity is read under it. The stored pair is stale
 /// from the write on, so it reads nothing more.
 ///
@@ -53,10 +53,18 @@ pub(super) async fn store_new_keys(
     let signing_key = master_seed.derive_signing_key();
     let signing_pubkey = ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes());
     let exchange_pubkey = crate::sharing::own_exchange_key(&master_seed.derive_exchange_key());
+    // The two post-quantum keys ride in the same write, so no account holds
+    // its classical pair without them (`SYNC-344`).
+    let xwing_pubkey = master_seed.derive_xwing_key().public_key();
+    let mldsa_pubkey = master_seed.derive_mldsa_key().public_key();
     let transcript = ambre_protocol::key_registration::registration_transcript(
         &account,
-        &signing_pubkey,
-        &exchange_pubkey,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing_pubkey,
+            exchange: &exchange_pubkey,
+            xwing: &xwing_pubkey,
+            mldsa: &mldsa_pubkey,
+        },
     );
     let signature = ed25519_dalek::Signer::sign(&signing_key, transcript.as_bytes()).to_bytes();
     let body = http::StoreMasterKeysRequest {
@@ -64,6 +72,8 @@ pub(super) async fn store_new_keys(
         master_key_salt,
         signing_pubkey,
         exchange_pubkey,
+        xwing_pubkey,
+        mldsa_pubkey,
         signature: ambre_core::FixedBytes::from_array(signature),
     };
     let stored: http::KeysStoredResponse = match http::send_json_auth_read_via(
@@ -166,8 +176,10 @@ pub(super) enum UnlockFailure {
 /// Read the sealed seed of the signed-in account, open it under `passphrase`,
 /// then read the identity of the account (`SYNC-270`).
 ///
-/// The unlock only reads. An account that owes its keys ends on `SetupOwed`
-/// before any key exists, and nothing is written to the relay.
+/// The unlock creates no key. An account that owes its keys ends on
+/// `SetupOwed` before any key exists, and nothing is written to the relay.
+/// An account set up before it held post-quantum keys registers the two its
+/// seed derives (`SYNC-370`). That write is the one an unlock makes.
 pub(super) async fn open_keys(
     transport: &impl http::Transport,
     auth: &http::AuthContext,
@@ -185,5 +197,56 @@ pub(super) async fn open_keys(
     let me: http::AuthMeResponse = http::get_json_auth_via(transport, &api.route("/auth/me"), auth)
         .await
         .map_err(UnlockFailure::Http)?;
+    if stored.xwing_pubkey.is_none() || stored.mldsa_pubkey.is_none() {
+        // The unlock goes on when the store fails: the next one tries again.
+        // Until then, nobody can invite the account (`SYNC-369`).
+        if let Err(e) =
+            register_post_quantum_keys(transport, auth, api, &master_seed, me.user_id).await
+        {
+            crate::log::warning!("Sync: the post-quantum keys were not registered: {e}");
+        }
+    }
     Ok(OpenedKeys { master_seed, me })
+}
+
+/// Registers the X-Wing key and the ML-DSA-65 key `master_seed` derives on
+/// `account`, which holds neither (`SYNC-370`). The signing key signs the
+/// account and the four keys, as a first key store does. The relay checks
+/// the proof against the keys it holds (`SRV-428`).
+async fn register_post_quantum_keys(
+    transport: &impl http::Transport,
+    auth: &http::AuthContext,
+    api: &crate::http::Url<crate::http::ApiRoot>,
+    master_seed: &MasterSeed,
+    account: Id<User>,
+) -> Result<(), http::HttpError> {
+    let signing_key = master_seed.derive_signing_key();
+    let signing_pubkey = ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes());
+    let exchange_pubkey = crate::sharing::own_exchange_key(&master_seed.derive_exchange_key());
+    let xwing_pubkey = master_seed.derive_xwing_key().public_key();
+    let mldsa_pubkey = master_seed.derive_mldsa_key().public_key();
+    let transcript = ambre_protocol::key_registration::registration_transcript(
+        &account,
+        ambre_protocol::key_registration::RegisteredKeys {
+            signing: &signing_pubkey,
+            exchange: &exchange_pubkey,
+            xwing: &xwing_pubkey,
+            mldsa: &mldsa_pubkey,
+        },
+    );
+    let signature = ed25519_dalek::Signer::sign(&signing_key, transcript.as_bytes()).to_bytes();
+    let body = http::StorePostQuantumKeysRequest {
+        xwing_pubkey,
+        mldsa_pubkey,
+        signature: ambre_core::FixedBytes::from_array(signature),
+    };
+    let _: http::PostQuantumStoredResponse = http::send_json_auth_read_via(
+        transport,
+        http::Method::Put,
+        &api.route("/keys/post-quantum"),
+        &body,
+        auth,
+    )
+    .await?;
+    Ok(())
 }

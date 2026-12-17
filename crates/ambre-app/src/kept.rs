@@ -1,8 +1,8 @@
 //! The inviters earlier opens proved, as the Main thread holds them
 //! (`ambre-spec-membership.md` section 3).
 //!
-//! The local store keeps one pin per user and document (`SYNC-238`,
-//! `SYNC-244`). The Main thread reads the signed-in user's pins once per
+//! The database of each user keeps one pin per document (`SYNC-238`,
+//! `SYNC-244`, `RESID-037`). The Main thread reads the signed-in user's pins once per
 //! page, and routes no open before they arrive (`SYNC-240`). It reads no
 //! pin before a session names the user, so one account's pins never reach
 //! another account's opens. The open of a kept document then checks its log against
@@ -13,7 +13,7 @@
 //! opens its session asks for. Its boot waits for the store too, and every
 //! kept pin goes ahead of it (`SYNC-243`).
 //!
-//! The store keeps, per user and log, where the log stood when the Sync
+//! The store of each user keeps, per log, where the log stood when the Sync
 //! worker last accepted a key of it (`SYNC-290`). The Main thread reads them
 //! with the pins and sends each one ahead of every open of the session. A
 //! sign-in of the same user on the page sends them again from memory.
@@ -156,6 +156,7 @@ impl KeptInviters {
     }
 
     /// The user the session names, `None` before a session.
+    #[cfg(test)]
     pub(crate) fn user(&self) -> Option<Id<User>> {
         self.0.borrow().user
     }

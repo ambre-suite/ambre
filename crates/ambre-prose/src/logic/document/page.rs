@@ -100,6 +100,10 @@ pub struct DocDefaults {
     /// The font of every heading. `None` sets each heading in
     /// [`font_family`](Self::font_family) (`PROSE-UI-266`).
     pub heading_font_family: Option<ambre_core::FontFamily>,
+    /// The named styles of the document, read with its defaults: every reader
+    /// of the cascade takes them from here. A change of a style is a change of
+    /// the defaults a layout compares, so it lays the document out again.
+    pub styles: std::sync::Arc<super::sheet::StyleSheet>,
 }
 
 /// The default fonts of a document, as the context panel shows them
@@ -147,6 +151,7 @@ impl Default for DocDefaults {
             font_size: DEFAULT_FONT_SIZE,
             line_height: DEFAULT_LINE_HEIGHT,
             heading_font_family: None,
+            styles: std::sync::Arc::default(),
         }
     }
 }
@@ -158,7 +163,11 @@ impl Default for DocDefaults {
 /// zero-height one, and place a whole document on one page.
 #[must_use]
 pub fn read_defaults(doc: &LoroDoc, roots: &Roots) -> DocDefaults {
-    let fallback = DocDefaults::default();
+    let styles = std::sync::Arc::new(super::sheet::read_sheet(doc, roots));
+    let fallback = DocDefaults {
+        styles: std::sync::Arc::clone(&styles),
+        ..DocDefaults::default()
+    };
     let Some(defaults) = meta_read(doc, roots)
         .and_then(|meta| map_read(&meta, MetaKey::Defaults))
         .map(Fields::<DefaultsKey>::new)
@@ -183,6 +192,7 @@ pub fn read_defaults(doc: &LoroDoc, roots: &Roots) -> DocDefaults {
         heading_font_family: read_string(&defaults, DefaultsKey::HeadingFontFamily)
             .filter(|name| !name.is_empty())
             .map(|name| ambre_core::FontFamily::from_label(&name)),
+        styles,
     }
 }
 
@@ -207,7 +217,7 @@ pub fn read_page_format(doc: &LoroDoc, roots: &Roots) -> PageFormat {
     };
     let width = read(PageKey::WidthMm, fallback.width);
     let height = read(PageKey::HeightMm, fallback.height);
-    PageFormat {
+    let format = PageFormat {
         width: if width > PrintLength::<Mm>::ZERO {
             width
         } else {
@@ -222,6 +232,27 @@ pub fn read_page_format(doc: &LoroDoc, roots: &Roots) -> PageFormat {
         margin_bottom: read(PageKey::MarginBottomMm, fallback.margin_bottom),
         margin_left: read(PageKey::MarginLeftMm, fallback.margin_left),
         margin_right: read(PageKey::MarginRightMm, fallback.margin_right),
+    };
+    // A box under the floor would hold a line or none per page. A block of
+    // L lines then costs L squared to place (`PROSE-160`, audit `W456`).
+    if format.has_content_floor() {
+        format
+    } else {
+        fallback
+    }
+}
+
+/// The least width and height of the content box a page leaves inside its
+/// margins (`PROSE-160`, `ambre-spec-budgets.md section 6`).
+pub(crate) const CONTENT_MIN: PrintLength<Mm> = PrintLength::<Mm>::new(10.0);
+
+impl PageFormat {
+    /// Whether the margins leave a content box at least the floor wide and
+    /// the floor tall.
+    #[must_use]
+    pub(crate) fn has_content_floor(&self) -> bool {
+        self.margin_left + self.margin_right + CONTENT_MIN <= self.width
+            && self.margin_top + self.margin_bottom + CONTENT_MIN <= self.height
     }
 }
 
@@ -295,6 +326,68 @@ pub(crate) fn write_default_font(
     Ok(())
 }
 
+/// Write the body size of the document, as the import of a file that
+/// replaces the empty document does (`PROSE-IO-140`).
+///
+/// # Errors
+/// [`RefusalCause::DefaultsRefused`] when the document holds no defaults
+/// register, or the engine's own error when it refuses the write.
+pub(crate) fn write_default_size(doc: &LoroDoc, size: FontSize) -> Result<(), WriteError> {
+    let defaults = map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .ok_or(WriteError::Refused(RefusalCause::DefaultsRefused))?;
+    defaults.insert(
+        DefaultsKey::FontSizePt,
+        f64::from(
+            size.at_most(crate::logic::document::mark::FONT_SIZE_MAX)
+                .points(),
+        ),
+    )?;
+    Ok(())
+}
+
+/// The body family and size the defaults register holds, as stored, so a
+/// take-back puts them back (`PROSE-IO-113`).
+#[derive(Debug, Default)]
+pub(crate) struct HeldDefaults {
+    family: Option<loro::LoroValue>,
+    size: Option<loro::LoroValue>,
+}
+
+/// Read the body family and size as the register holds them.
+pub(crate) fn hold_defaults(doc: &LoroDoc) -> HeldDefaults {
+    map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .map(|defaults| HeldDefaults {
+            family: defaults.value(DefaultsKey::FontFamily),
+            size: defaults.value(DefaultsKey::FontSizePt),
+        })
+        .unwrap_or_default()
+}
+
+/// Put back the body family and size `held` read, deleting a key it found
+/// absent.
+///
+/// # Errors
+/// [`RefusalCause::DefaultsRefused`] when the document holds no defaults
+/// register, or the engine's own error when it refuses the write.
+pub(crate) fn restore_defaults(doc: &LoroDoc, held: &HeldDefaults) -> Result<(), WriteError> {
+    let defaults = map_at(&meta(doc), MetaKey::Defaults)
+        .map(Fields::<DefaultsKey>::new)
+        .ok_or(WriteError::Refused(RefusalCause::DefaultsRefused))?;
+    for (key, value) in [
+        (DefaultsKey::FontFamily, &held.family),
+        (DefaultsKey::FontSizePt, &held.size),
+    ] {
+        match value {
+            Some(value) => defaults.insert(key, value.clone())?,
+            None if defaults.contains(key) => defaults.delete(key)?,
+            None => {}
+        }
+    }
+    Ok(())
+}
+
 /// Write the heading font of the document (`PROSE-UI-266`). `None` deletes
 /// the key, so the headings follow the body font again.
 ///
@@ -319,9 +412,10 @@ pub(crate) fn write_heading_font(
 /// dimensions, and the four margins (`PROSE-144`).
 ///
 /// # Errors
-/// `false` when a length is not finite, a dimension is not positive, a margin
-/// is negative, or the margins leave no content box. The register is then
-/// left as it was: every check runs before the first write.
+/// `false` when a length is not finite or negative, or a dimension is not
+/// positive. `false` too when the margins leave a box under the floor
+/// (`PROSE-160`). The register is then left as it was: every check runs
+/// before the first write.
 pub(crate) fn write_whole_page_format(doc: &LoroDoc, format: PageFormat) -> bool {
     let lengths = [
         format.width,
@@ -337,9 +431,7 @@ pub(crate) fn write_whole_page_format(doc: &LoroDoc, format: PageFormat) -> bool
     {
         return false;
     }
-    if format.margin_left + format.margin_right >= format.width
-        || format.margin_top + format.margin_bottom >= format.height
-    {
+    if !format.has_content_floor() {
         return false;
     }
     let orientation = if format.width > format.height {

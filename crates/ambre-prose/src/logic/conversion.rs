@@ -41,8 +41,9 @@ pub(super) enum ConvertedInput {
     /// The items a paste's HTML half reads into, or none when the module
     /// could not read it.
     Html(Option<Vec<ClipItem>>),
-    /// A file mapped onto the form, or why it was not.
-    Document(Result<(ProseIr, ConversionReport), InteropError>),
+    /// A file mapped onto the form, or why it was not. Boxed: the form
+    /// carries the styles of its file, and dwarfs a paste.
+    Document(Box<Result<(ProseIr, ConversionReport), InteropError>>),
 }
 
 impl ConvertedInput {
@@ -55,7 +56,7 @@ impl ConvertedInput {
 
     pub(super) fn document(self) -> Option<Result<(ProseIr, ConversionReport), InteropError>> {
         match self {
-            Self::Document(read) => Some(read),
+            Self::Document(read) => Some(*read),
             Self::Html(_) => None,
         }
     }
@@ -236,7 +237,7 @@ impl ProseState {
         read: Result<(ProseIr, ConversionReport), InteropError>,
     ) -> ProseOutcome {
         let landed = self.land_conversion();
-        self.converted = Some(ConvertedInput::Document(read));
+        self.converted = Some(ConvertedInput::Document(Box::new(read)));
         let outcome = self.handle_view_command(command);
         self.converted = None;
         self.carry_landed(landed, outcome)

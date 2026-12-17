@@ -257,7 +257,13 @@ impl SyncState {
             // The entry that head names, which proves it (`SYNC-218`).
             log_entry: doc_state.head_watch.head_entry(),
         };
-        match pipeline::update_frame(body, public_data, doc_key, signing_key) {
+        // A Murmure update takes a size from the buckets, so its length tells
+        // the relay nothing of the message it carries (`ZK-067`).
+        let padding = match doc_state.doc_type {
+            DocType::Murmure => pipeline::Padding::Buckets,
+            _ => pipeline::Padding::Exact,
+        };
+        match pipeline::update_frame(body, public_data, doc_key, signing_key, padding) {
             Ok(frame) => {
                 crate::log::info!("[Sync] seal_update ok doc={document_id} clock={clock}");
                 self.ws_send_sealed(&frame);
@@ -322,6 +328,14 @@ impl SyncState {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
+        // A clock at or below one the relay echoed back is refused, and the
+        // deltas keep their clocks (`SYNC-361`, audit `W634`).
+        if !doc_state.rekey.admits_clock(expected) {
+            crate::log::warning!(
+                "[Sync] doc={document_id}: the relay asked for clock {expected}, at or below one it echoed; kept"
+            );
+            return;
+        }
         let Some(bodies) = doc_state.rekey.clock_refused(&signature) else {
             return;
         };

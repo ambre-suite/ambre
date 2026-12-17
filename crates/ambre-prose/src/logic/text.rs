@@ -416,7 +416,12 @@ pub(super) fn write_runs(
         let len = run.text.chars().count();
         for (key, value) in &run.marks {
             if let Err(e) = target.mark(at..at + len, key.as_str(), value.clone()) {
-                tracing::warn!("Prose: the moved text lost the mark {key}: {e:?}");
+                // A peer writes the key: the log names its length alone
+                // (audit `W460`).
+                tracing::warn!(
+                    "Prose: the moved text lost a mark, a key of {} bytes: {e:?}",
+                    key.as_str().len()
+                );
             }
         }
         at += len;

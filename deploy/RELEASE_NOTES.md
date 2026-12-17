@@ -72,15 +72,15 @@ not start, and the log of `link-key` says why. The log is
 
 ### 5. Check a deployment against the manifest
 
-The served Sync worker holds the key of the install, so its bytes differ from the release. A reader
-zeroes the key first, then checks the files against the manifest of the release (`ZK-059`):
+The served Sync worker holds the key of the install, so its bytes differ from the release. One
+command zeroes the key in a copy, decodes each brotli copy against the file beside it, and checks
+every file against the manifest of the release (`ZK-059`, `ZK-063`):
 
 ```bash
-python3 scripts/link_key.py zero <copy>/ambre-sync-<hash>_bg.wasm <copy>/ambre-sync-<hash>_bg.wasm
-b2sum -l 256 -c ambre-client.manifest
+python3 scripts/client_digest.py audit <copy> ambre-client.manifest
 ```
 
-Run both in a copy of the files the deployment serves, never in the served tree.
+A browser asks the brotli copy of each file, so a check that skips them reads another client.
 
 ## Verify the images
 

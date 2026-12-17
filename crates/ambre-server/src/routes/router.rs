@@ -32,6 +32,10 @@ pub fn api_router(
             "/keys/master/rotate",
             axum::routing::put(rotate_master_keys),
         )
+        .route(
+            "/keys/post-quantum",
+            axum::routing::put(store_post_quantum_keys),
+        )
         .route("/users/search", axum::routing::get(search_users))
         .route("/users/{id}/pubkeys", axum::routing::get(get_pubkeys))
         .route(
@@ -124,6 +128,18 @@ pub fn api_router(
         .route(
             "/channels/direct",
             axum::routing::post(create_direct_message),
+        )
+        .route(
+            "/channels/requests",
+            axum::routing::get(list_direct_requests),
+        )
+        .route(
+            "/channels/{id}/accept",
+            axum::routing::post(accept_direct_request),
+        )
+        .route(
+            "/channels/{id}/decline",
+            axum::routing::get(decline_direct_head).post(decline_direct_request),
         )
         .route("/channels/{id}", axum::routing::delete(delete_channel))
         .route(

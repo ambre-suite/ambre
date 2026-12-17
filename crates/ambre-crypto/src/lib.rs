@@ -17,14 +17,14 @@ pub mod aead;
 pub mod call;
 /// The key-commitment tag of an envelope.
 pub mod commitment;
-/// The X25519 exchange and the wrap of a document key.
-pub mod ecdh;
 /// The one seal and open pair of every wire message.
 pub mod envelope;
 /// The errors a cryptographic operation returns.
 pub mod error;
 /// The BLAKE2b digests and the key fingerprints.
 pub mod hash;
+/// The wrap of a document key under an X-Wing encapsulation.
+pub mod kem_wrap;
 /// The secret key types and the derivation from the Master Seed.
 pub mod keys;
 /// The passphrase the Sync worker offers: six words the floor admits.
@@ -39,12 +39,14 @@ mod random;
 pub mod signature;
 /// The strength floor of a new passphrase.
 pub mod strength;
+/// The version byte and the additional data of a wrapped document key.
+pub mod wrap;
 
-pub use ecdh::WrapVersion;
 pub use envelope::{Sealed, open, seal};
 pub use error::CryptoError;
-pub use hash::{IdentityKeys, fingerprint, inviter_pin};
-pub use keys::{DocumentKey, FileKey, MasterSeed, StoreKey};
+pub use hash::{IdentityKeys, PostQuantumKeys, fingerprint, fingerprint_v3, inviter_pin};
+pub use keys::{DocumentKey, FileKey, MasterSeed, MlDsaKey, StoreKey, StoreTagKey, XWingKey};
+pub use wrap::WrapVersion;
 
 /// The host tests of the primitives and the envelope.
 #[cfg(test)]

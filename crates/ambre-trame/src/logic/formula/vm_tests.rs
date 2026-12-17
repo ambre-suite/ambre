@@ -438,6 +438,43 @@ fn a_text_past_the_bound_reads_an_error_and_allocates_nothing() {
     );
 }
 
+/// `TRAME-313`, audit `W436` and `W440`: `REPLACE`, and `SUBSTITUTE` with an
+/// instance, build their text through the bound. A chain that feeds each cell
+/// the one above stops at `#VALUE!` instead of doubling past the heap.
+#[test]
+fn replace_and_an_instance_substitute_hold_the_text_bound() {
+    let long = || {
+        let mut cache = HashMap::default();
+        cache.insert(cell(0, 0), CellValue::Text("y".repeat(20_000)));
+        cache
+    };
+    assert_eq!(eval_with_cells("REPLACE(A1,1,0,A1)", 1, long()), "#VALUE!");
+    assert_eq!(
+        eval_with_cells(r#"SUBSTITUTE(A1,"y",A1,1)"#, 1, long()),
+        "#VALUE!"
+    );
+    assert_eq!(
+        eval_with_cells("REPLACE(A1,2,1,\"z\")", 1, long()).len(),
+        20_000,
+        "a replacement that does not grow the text is never refused"
+    );
+    // Two counts a peer chooses add without overflow. The grammar has no
+    // exponent, so the count of 1E300 is written out in digits.
+    let huge = format!("1{}", "0".repeat(300));
+    assert_eq!(
+        eval_formula(&format!(r#"REPLACE("abc",2,{huge},"z")"#)).to_display(),
+        "az"
+    );
+    assert_eq!(
+        eval_formula(r#"SUBSTITUTE("a-b-c","-","+",2)"#).to_display(),
+        "a-b+c"
+    );
+    assert_eq!(
+        eval_formula(r#"SUBSTITUTE("a-b","-","+",5)"#).to_display(),
+        "a-b"
+    );
+}
+
 /// A chain of `rows` cells down column A. The first holds 1. Each other
 /// one is a `SUM` over a range of the one cell above it. A range
 /// edge is no edge of the cell graph, so nothing orders the chain.
@@ -477,6 +514,32 @@ fn a_chain_of_ranges_ten_thousand_deep_evaluates_on_a_small_stack() {
         })
         .expect("a thread");
     assert_eq!(worker.join().expect("no overflow"), "1");
+}
+
+/// `TRAME-341`, audit `W437`: formulas that each read every cell below them
+/// settle with a stack of frames linear in the cells. No cell takes a frame
+/// per reader. Each cell reads the minimum of the cells under it.
+#[test]
+fn formulas_that_read_every_cell_below_settle_on_a_linear_stack() {
+    let rows: u32 = 2_000;
+    let indices = indices_with(rows as usize, 1);
+    let mut bcc = BytecodeCache::new();
+    for row in 0..rows - 1 {
+        let src = format!("MIN(A{}:A{rows})", row + 2);
+        bcc.insert(
+            cell(row, 0),
+            compile(&parse_formula(&src).unwrap(), &indices),
+        );
+    }
+    let mut cache = HashMap::default();
+    cache.insert(cell(rows - 1, 0), CellValue::Number(1.0));
+    let mut ctx = EvalContext::new(&bcc, &cache, &indices, Instant::<SheetDateTime>::new(0.0));
+    assert_eq!(ctx.eval_cell(cell(0, 0)).to_display(), "1");
+    let peak = usize::try_from(ctx.peak_frames.get()).expect("fits");
+    assert!(
+        peak <= 2 * rows as usize + 2,
+        "the settle held {peak} frames for {rows} cells"
+    );
 }
 
 /// A loop past the settle depth still shows `#CIRCULAR!` on each of its

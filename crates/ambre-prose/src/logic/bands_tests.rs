@@ -40,6 +40,8 @@ fn a_page_with_no_room_for_text_is_refused_and_writes_nothing() {
     let before = state.page_format();
     for format in [
         page(210.0, 297.0, 105.0),
+        // A box of 8 mm passes under the floor (`PROSE-160`).
+        page(210.0, 297.0, 101.0),
         page(210.0, 297.0, -1.0),
         page(f32::NAN, 297.0, 10.0),
         page(0.0, 297.0, 0.0),

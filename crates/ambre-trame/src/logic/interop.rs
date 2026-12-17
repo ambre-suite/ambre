@@ -125,6 +125,13 @@ impl TrameState {
         let settled = self.settle_xlsx();
         self.seal_history();
         let outcome = match cmd {
+            // A workbook past the bound of a file is refused before its
+            // bytes cross to the module (`INTEROP-029`).
+            TrameCommand::Interop(InteropRequest::Import(
+                TrameImport::Xlsx(ref import) | TrameImport::Ods(ref import),
+            )) if import.data.len() > ambre_convert::FILE_MAX_SIZE => {
+                import_failed(InteropError::TooLarge(import.data.len()))
+            }
             TrameCommand::Interop(InteropRequest::Import(TrameImport::Xlsx(import))) => {
                 self.ask_workbook_read(super::xlsx::SheetFile::Xlsx, import.data)
             }
@@ -419,7 +426,15 @@ impl TrameState {
         for (r, record) in records.iter().enumerate() {
             for (c, value) in record.fields().enumerate() {
                 if !value.is_empty() {
-                    self.write_cell(land(r, c), &CellText::<SourceForm>::new(value.to_owned()));
+                    // A field that opens with `=` is a text the file holds,
+                    // never a formula to run: it lands behind the quote prefix
+                    // (`TRAME-IO-110`). One that opens with the prefix keeps it.
+                    let text = if value.starts_with('=') {
+                        format!("{}{value}", ambre_xlsx::book::QUOTE_PREFIX)
+                    } else {
+                        value.to_owned()
+                    };
+                    self.write_cell(land(r, c), &CellText::<SourceForm>::new(text));
                 }
             }
         }
@@ -490,6 +505,14 @@ impl TrameState {
                 Some(last) => CellRect::spanning(CellPos::ORIGIN, last),
             },
         };
+        // A peer can append lines and write one far cell, and the dense grid
+        // would then hold a string per position. A rectangle past the bound
+        // is refused before any string is built (`TRAME-IO-107`, audit `W464`).
+        let cells =
+            u64::from(rect.rows().len().get()).saturating_mul(u64::from(rect.cols().len().get()));
+        if cells > u64::from(CSV_EXPORT_MAX_CELLS.get()) {
+            return Err(nothing(ambre_core::StopCause::PastBound));
+        }
 
         let records: Vec<Vec<String>> = rect
             .rows()
@@ -497,7 +520,14 @@ impl TrameState {
             .map(|row| {
                 rect.cols()
                     .into_iter()
-                    .map(|col| self.export_cell_text(sheet_id, idx, &index, CellPos::new(row, col)))
+                    .map(|col| {
+                        csv_inert(self.export_cell_text(
+                            sheet_id,
+                            idx,
+                            &index,
+                            CellPos::new(row, col),
+                        ))
+                    })
                     .collect()
             })
             .collect();
@@ -570,7 +600,8 @@ impl TrameState {
                 index,
                 at,
             ) {
-                Some(LoroValue::String(s)) => s.to_string(),
+                // A plain text leaves past its quote prefix (`TRAME-IO-110`).
+                Some(LoroValue::String(s)) => crate::message::literal_of(&s).to_owned(),
                 _ => String::new(),
             },
         };
@@ -579,6 +610,43 @@ impl TrameState {
         let style = self.stored_style(sheet_id, index, at).unwrap_or_default();
         self.format_display(at, text, &style, &self.export_forms())
     }
+}
+
+/// The most cells a CSV export writes: a hundred thousand rows of fifty
+/// columns. The CSV import keeps a file of 8 MiB, under it
+/// (`TRAME-IO-107`, `ambre-spec-budgets.md section 6`).
+pub(crate) const CSV_EXPORT_MAX_CELLS: ambre_core::Count<ExportCells> =
+    ambre_core::Count::<ExportCells>::new(5_000_000);
+
+/// The cells of one export.
+pub(crate) enum ExportCells {}
+
+impl ambre_core::NarrowCount for ExportCells {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ExportCells");
+}
+
+/// A field a desktop spreadsheet reads as text, never as a formula
+/// (`TRAME-IO-105`, audit `W439`). A peer writes the cell, and the member who
+/// exports opens the file elsewhere. A field that opens on `=`, `@`, a tab or
+/// a carriage return takes a leading apostrophe. So does one that opens on a
+/// sign, unless the rest is a number as a format writes it. Such a number
+/// holds digits, a separator, a percent, an exponent or a currency sign.
+fn csv_inert(field: String) -> String {
+    // A sign inside the number belongs to its exponent alone, so `-1+2`
+    // still reads as a formula.
+    let numeric = |(before, c): (char, char)| {
+        c.is_ascii_digit()
+            || matches!(c, '.' | ',' | ' ' | '%' | 'e' | 'E')
+            || (matches!(c, '+' | '-') && matches!(before, 'e' | 'E'))
+            || (!c.is_ascii() && !c.is_alphanumeric())
+    };
+    let inert = match field.chars().next() {
+        Some('=' | '@' | '\t' | '\r') => false,
+        Some('+' | '-') => field.chars().zip(field.chars().skip(1)).all(numeric),
+        _ => true,
+    };
+    if inert { field } else { format!("'{field}") }
 }
 
 /// The answer to a CSV export once the module wrote the file: an
@@ -674,3 +742,7 @@ impl TrameState {
         outcome
     }
 }
+
+#[cfg(test)]
+#[path = "interop_tests.rs"]
+mod tests;

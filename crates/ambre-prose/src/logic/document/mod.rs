@@ -36,6 +36,8 @@ pub mod picture;
 pub(crate) mod rebase;
 /// The persisted version register and the migration registry.
 pub mod schema;
+/// The named styles of a document: the `styles` store and the walk up a style's parents.
+pub mod sheet;
 /// The built-in and paragraph styles, and the cascade that resolves the look of a run.
 pub mod style;
 /// The pending suggestions, read off their marks and entries.
@@ -58,6 +60,8 @@ pub(crate) use ambre_crdt::{FieldValues, Fields};
 pub use ambre_prose_form::StoredLevel;
 
 pub(crate) use anchors::{Anchor, anchors, flow, live_flow};
+#[cfg(test)]
+pub(crate) use anchors::{Anchors, MAX_ANCHORS};
 pub use anchors::{CARRIER, body_keeps};
 pub use band::{Band, Bands, read_bands};
 pub(crate) use band::{BandAlign, is_aside, is_band, is_note};
@@ -79,7 +83,8 @@ pub(crate) use keys::{
 pub(crate) use keys::{DefaultsKey, LineHeightKey, PageKey};
 pub use page::{DocDefaults, DocFonts, Orientation, PageFormat, read_defaults, read_page_format};
 pub(crate) use page::{
-    read_orientation, write_default_font, write_heading_font, write_whole_page_format,
+    HeldDefaults, hold_defaults, read_orientation, restore_defaults, write_default_font,
+    write_default_size, write_heading_font, write_whole_page_format,
 };
 pub use style::{BuiltInStyle, QUOTE_INDENT, is_built_in_style, read_paragraph_style};
 pub(crate) use style::{changed_paragraph_style, write_paragraph_style};

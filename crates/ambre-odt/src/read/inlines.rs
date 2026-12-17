@@ -38,14 +38,26 @@ impl Reader {
             match (element.ns, element.name()) {
                 (Ns::Text, "span") => {
                     let outer = state.format.clone();
+                    let outer_style = state.style.clone();
                     let style = element.attr(Ns::Text, "style-name");
+                    let named = self.named(Family::Text, style);
+                    // A named style the list keeps carries its own format:
+                    // only the automatic styles above it are the run's own.
+                    let chain = self.chain(Family::Text, style);
+                    let own = chain
+                        .iter()
+                        .take_while(|def| named.is_none() || def.automatic);
                     let mut props = RunProps::default();
-                    for def in self.chain(Family::Text, style).iter().rev() {
+                    for def in own.collect::<Vec<_>>().into_iter().rev() {
                         props.overlay(&def.run);
+                    }
+                    if let Some(named) = named {
+                        state.style = Some(named);
                     }
                     state.format.overlay(&props);
                     self.inlines(element, state, pictures, out)?;
                     state.format = outer;
+                    state.style = outer_style;
                 }
                 (Ns::Text, "a") => {
                     let target =
@@ -184,6 +196,7 @@ impl Reader {
         let run = Run {
             text: text.to_owned(),
             format: state.format.format(),
+            style: state.style.clone().map(ambre_core::Redacted::new),
             revision: self.insertion.clone(),
         };
         let runs = match &mut state.link {
@@ -191,6 +204,7 @@ impl Reader {
             None => {
                 if let Some(Inline::Run(last)) = out.last_mut()
                     && last.format == run.format
+                    && last.style == run.style
                     && last.revision == run.revision
                 {
                     last.text.push_str(&run.text);
@@ -335,10 +349,14 @@ impl Reader {
         // A note's body is its own story: an insertion open around the call
         // does not cover it.
         let outer = self.insertion.take();
+        let listed = self.unlisted.clone();
+        self.unlisted.insert(Family::Paragraph);
         let blocks = match element.child(Ns::Text, "note-body") {
-            Some(body) => self.blocks(body, &mut Scope::default(), pictures)?,
-            None => Vec::new(),
+            Some(body) => self.blocks(body, &mut Scope::default(), pictures),
+            None => Ok(Vec::new()),
         };
+        self.unlisted = listed;
+        let blocks = blocks?;
         self.insertion = outer;
         let notes = match kind {
             NoteKind::Footnote => &mut self.footnotes,
@@ -371,13 +389,22 @@ impl Reader {
             .and_then(|parent| self.comment_ids.get(parent).copied());
         // A comment's body is its own story, as a note's is.
         let outer = self.insertion.take();
+        let listed = self.unlisted.clone();
+        self.unlisted.extend([Family::Paragraph, Family::Text]);
         let mut paragraphs = Vec::new();
         for p in element
             .elements()
             .filter(|e| e.is(Ns::Text, "p") || e.is(Ns::Text, "h"))
         {
-            paragraphs.push(self.paragraph(p, &Scope::default(), pictures)?);
+            match self.paragraph(p, &Scope::default(), pictures) {
+                Ok(paragraph) => paragraphs.push(paragraph),
+                Err(error) => {
+                    self.unlisted = listed;
+                    return Err(error);
+                }
+            }
         }
+        self.unlisted = listed;
         self.insertion = outer;
         let resolved = element.attr(Ns::LoExt, "resolved") == Some("true");
         self.comments.push(Comment {

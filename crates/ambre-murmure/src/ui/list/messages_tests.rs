@@ -303,6 +303,29 @@ fn a_deleted_message_shows_a_muted_line() {
     );
 }
 
+/// `MURMURE-889`: the marker of an edit is a span of its own, over the
+/// words after the body. A body that ends with the same words names no
+/// such span, so it paints in the ink of a body.
+#[test]
+fn the_edit_marker_is_a_span_no_body_takes() {
+    let mut edited = message(Id::<User>::mint(), Instant::<Authored>::new(0), "fixed");
+    edited.edited = crate::message::Revision::Edited;
+    let row = words(&edited, false);
+    let span = row.edited.expect("a marker");
+    assert_eq!(
+        row.body.get(span.start.to_usize()..span.end.to_usize()),
+        Some(EDITED)
+    );
+    let faked = message(
+        Id::<User>::mint(),
+        Instant::<Authored>::new(0),
+        &format!("fixed {EDITED}"),
+    );
+    let row = words(&faked, false);
+    assert_eq!(row.body, format!("fixed {EDITED}"));
+    assert_eq!(row.edited, None);
+}
+
 /// An edited message ends with the marker; a plain one shows its body
 /// alone (`MURMURE-186`).
 #[test]

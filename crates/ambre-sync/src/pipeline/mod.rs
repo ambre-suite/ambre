@@ -35,18 +35,26 @@ pub use frame::{
 #[cfg(test)]
 use object::OBJECT_HEADER;
 use object::object_aad;
+#[cfg(test)]
+pub use object::seal_link;
 pub use object::{
-    media_aad, name_aad, object_author, object_key, open_link, open_object, seal_link, seal_object,
+    media_aad, name_aad, object_author, object_key, open_link, open_object, seal_link_committing,
+    seal_object,
 };
 
 /// What leaves the worker: the wire frames, the stored blobs and the snapshot drafts.
 mod frame;
 /// The standalone objects, a document name or a media blob, and the key links of a rotation.
 mod object;
+/// The size buckets a sealed Murmure update takes.
+mod pad;
 /// The compression, the three seals and the three opens of a frame.
 mod seal;
+pub use pad::Padding;
 #[cfg(test)]
 pub use seal::UpdateBody;
+#[cfg(test)]
+pub use seal::seal_update;
 #[cfg(test)]
 use seal::{
     COMPRESS_THRESHOLD, CompressionVersion, MAX_DECOMPRESS_RATIO, MIN_DECOMPRESS_CEILING,
@@ -56,7 +64,7 @@ use seal::{ObjectLayout, check_key};
 pub use seal::{
     PipelineError, ServedSnapshot, UpdateFrame, decode_snapshot_blob, ephemeral_signed,
     open_ephemeral, open_snapshot, open_update, presence_body, seal_ephemeral, seal_snapshot,
-    seal_update, split_presence_body, split_update_body, update_body, update_signed,
+    seal_update_as, split_presence_body, split_update_body, update_body, update_signed,
 };
 /// The unit tests of the compression, the seals and the opens.
 #[cfg(test)]

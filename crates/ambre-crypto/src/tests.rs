@@ -6,7 +6,7 @@
 use proptest::prelude::*;
 
 use crate::keys::{DocumentKey, FileKey, MasterSeed};
-use crate::{CryptoError, aead, commitment, ecdh, envelope, hash, passphrase};
+use crate::{CryptoError, aead, commitment, envelope, hash, passphrase};
 use ambre_core::id::{Document, Id};
 use ambre_core::{
     Aad, Ciphertext, EntryDigest, FileSalt, FixedBytes, MasterKeySalt, MediaBytes, Nonce, Payload,
@@ -377,215 +377,39 @@ fn a_store_row_opens_only_where_it_was_sealed() {
 
 // -- ECDH --------------------------------------------------------------------
 
-#[test]
-fn ecdh_symmetric() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-
-    assert_eq!(
-        ecdh::shared_secret(&alice, &bob_pub).unwrap().as_bytes(),
-        ecdh::shared_secret(&bob, &alice_pub).unwrap().as_bytes()
-    );
-}
-
-/// The secret comes from the exchange: another peer gives another secret. A
-/// constant secret would let anyone holding the two public keys derive the
-/// key-encryption key, yet every round trip would still pass.
-#[test]
-fn a_shared_secret_differs_per_peer() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let public = |seed: u8| {
-        FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            x25519_dalek::PublicKey::from(
-                &MasterSeed::from_array([seed; 32]).derive_exchange_key(),
-            )
-            .to_bytes(),
-        )
-    };
-    let with_bob = ecdh::shared_secret(&alice, &public(0x02)).unwrap();
-    let with_carol = ecdh::shared_secret(&alice, &public(0x03)).unwrap();
-    assert_ne!(with_bob.as_bytes(), with_carol.as_bytes());
-}
-
-#[test]
-fn a_shared_secret_is_wiped_and_never_printed() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-    let shared = ecdh::shared_secret(&alice, &bob_pub).unwrap();
-    // The bytes sit in an `ambre_core::Secret`, which wipes them on drop.
-    assert_eq!(format!("{shared:?}"), "SharedSecret(Secret([REDACTED]))");
-}
-
-#[test]
-fn wrap_unwrap_roundtrip() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-    let wrapped = ecdh::wrap_document_key(&alice, &bob_pub, doc(), &doc_key).unwrap();
-    let unwrapped = ecdh::unwrap_document_key(&bob, &alice_pub, doc(), &wrapped).unwrap();
-    assert_eq!(unwrapped.as_bytes(), doc_key.as_bytes());
-}
-
-/// Holds `SYNC-104` at the primitive. The anchor of the membership log rides
-/// inside the seal, so it opens with the key and is bound to it. A wrap
-/// without one opens with none, and the key alone still unwraps either.
-#[test]
-fn the_log_anchor_travels_sealed_with_the_key() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-
-    let anchored = ecdh::wrap_anchored(
-        &alice,
-        &bob_pub,
-        doc(),
-        &doc_key,
-        Some(&FixedBytes::<EntryDigest>::from_array([0x66; 32])),
-    )
-    .unwrap();
-    let (key, anchor) = ecdh::unwrap_anchored(&bob, &alice_pub, doc(), &anchored).unwrap();
-    assert_eq!(key.as_bytes(), doc_key.as_bytes());
-    assert_eq!(
-        anchor,
-        Some(FixedBytes::<EntryDigest>::from_array([0x66; 32]))
-    );
-    let key = ecdh::unwrap_document_key(&bob, &alice_pub, doc(), &anchored).unwrap();
-    assert_eq!(key.as_bytes(), doc_key.as_bytes());
-
-    let bare = ecdh::wrap_document_key(&alice, &bob_pub, doc(), &doc_key).unwrap();
-    let (_, anchor) = ecdh::unwrap_anchored(&bob, &alice_pub, doc(), &bare).unwrap();
-    assert_eq!(anchor, None);
-
-    // A flipped byte of the sealed anchor fails the tag: nobody swaps it.
-    let tampered = ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(
-        flipped(&Payload::new(anchored.as_bytes().to_vec()), 1 + 24 + 40, 1).into_bytes(),
-    );
-    assert_eq!(
-        ecdh::unwrap_anchored(&bob, &alice_pub, doc(), &tampered).err(),
-        Some(CryptoError::AeadFailed)
-    );
-}
-
-/// Holds `SYNC-264` at the primitive. A wrapper wraps many keys for one
-/// recipient from one exchange. Each wrap opens to its key and its anchor
-/// under the plain unwrap, as a fresh wrap does.
-#[test]
-fn a_held_pair_key_wraps_as_a_fresh_exchange_does() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let members: Vec<_> = (2u8..5)
-        .map(|byte| MasterSeed::from_array([byte; 32]).derive_exchange_key())
-        .collect();
-    let anchor = FixedBytes::<EntryDigest>::from_array([0x66; 32]);
-    let mut wrapper = ecdh::KeyWrapper::new(&alice);
-    assert_eq!(wrapper.own_public(), alice_pub);
-    for byte in [0x10u8, 0x20, 0x30] {
-        let doc_key = DocumentKey::from_array([byte; 32]);
-        for member in &members {
-            let member_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-                x25519_dalek::PublicKey::from(member).to_bytes(),
-            );
-            let wrapped = wrapper
-                .wrap(&member_pub, doc(), &doc_key, Some(&anchor))
-                .unwrap();
-            let (key, read) = ecdh::unwrap_anchored(member, &alice_pub, doc(), &wrapped).unwrap();
-            assert_eq!(key.as_bytes(), doc_key.as_bytes());
-            assert_eq!(read, Some(anchor));
-        }
-    }
-    // Three keys for three members: one exchange per member.
-    assert_eq!(wrapper.recipients().get(), 3);
-    assert!(!format!("{wrapper:?}").contains("Secret"));
-}
-
-/// The debug form of a wrapper names its own public key and its count of
-/// recipients, the two fields it may print.
-#[test]
-fn the_debug_form_of_a_wrapper_names_its_public_key_and_recipients() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-    let mut wrapper = ecdh::KeyWrapper::new(&alice);
-    let doc_key = DocumentKey::from_array([0x10; 32]);
-    wrapper.wrap(&bob_pub, doc(), &doc_key, None).unwrap();
-    assert_eq!(
-        format!("{wrapper:?}"),
-        format!(
-            "KeyWrapper {{ own_pub: {:?}, recipients: 1, .. }}",
-            wrapper.own_public()
-        )
-    );
-}
-
-/// Holds `SYNC-264` on a refusal. A low-order recipient is refused on each
-/// wrap, and the wrapper holds no key for it.
-#[test]
-fn a_wrapper_holds_no_key_for_a_refused_recipient() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let low_order = FixedBytes::<ambre_core::ExchangePublicKey>::from_array([0; 32]);
-    let mut wrapper = ecdh::KeyWrapper::new(&alice);
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-    for _ in 0..2 {
-        assert!(matches!(
-            wrapper.wrap(&low_order, doc(), &doc_key, None),
-            Err(CryptoError::WeakPublicKey)
-        ));
-    }
-    assert_eq!(wrapper.recipients().get(), 0);
-}
-
 /// Holds `SRV-226` against the primitives. Each length the wire reads for a
 /// wrapped key is the length a wrap writes. A change of layout fails here,
-/// rather than at every relay read.
+/// rather than at every relay read. The wire still reads the two lengths of
+/// version 1, 73 and 105 bytes, which no client opens (`SYNC-347`).
 #[test]
 fn a_wrap_has_a_length_the_wire_reads() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&MasterSeed::from_array([0x02; 32]).derive_exchange_key())
-            .to_bytes(),
-    );
     let doc_key = DocumentKey::from_array([0x55; 32]);
     let length = |wrapped: ambre_core::Encoded<ambre_core::WrappedDocKey>| wrapped.as_bytes().len();
-    let bare = length(ecdh::wrap_document_key(&alice, &bob_pub, doc(), &doc_key).unwrap());
-    let anchored = length(
-        ecdh::wrap_anchored(
-            &alice,
-            &bob_pub,
-            doc(),
-            &doc_key,
-            Some(&FixedBytes::<EntryDigest>::from_array([0x66; 32])),
-        )
-        .unwrap(),
+    let (bare, anchored) = (73, 105);
+    let bob_xwing = MasterSeed::from_array([0x0b; 32])
+        .derive_xwing_key()
+        .public_key();
+    let mut batch = crate::kem_wrap::KemWrapper::new(FixedBytes::from_array([0x01; 32]));
+    let signing = FixedBytes::from_array([0x02; 32]);
+    let kem_bare = length(
+        batch
+            .wrap(&signing, &bob_xwing, doc(), &doc_key, None)
+            .unwrap(),
+    );
+    let kem_anchored = length(
+        batch
+            .wrap(
+                &signing,
+                &bob_xwing,
+                doc(),
+                &doc_key,
+                Some(&FixedBytes::<EntryDigest>::from_array([0x66; 32])),
+            )
+            .unwrap(),
     );
     assert_eq!(
         ambre_core::Encoded::<ambre_core::WrappedDocKey>::LENGTHS,
-        [bare, anchored]
+        [bare, anchored, kem_bare, kem_anchored]
     );
 
     let seed = MasterSeed::from_array([0x03; 32]);
@@ -746,103 +570,6 @@ fn a_seed_sealed_before_the_version_byte_is_refused() {
     ));
 }
 
-/// Audit `P59`: a wrap opens with its version byte, and its additional data
-/// binds the wrap domain, that byte and its document. A genuine wrap served
-/// for another document does not open. Neither does one whose byte names no
-/// version, nor one stripped to the layout before the byte.
-#[test]
-fn a_wrap_opens_for_its_own_document_alone_and_only_versioned() {
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-    let wrapped = ecdh::wrap_document_key(&alice, &bob_pub, doc(), &doc_key).unwrap();
-    assert_eq!(
-        wrapped.as_bytes().first(),
-        Some(&ecdh::WrapVersion::V1.byte())
-    );
-    assert!(ecdh::unwrap_document_key(&bob, &alice_pub, doc(), &wrapped).is_ok());
-
-    let other = ambre_core::id::Id::<ambre_core::id::Document>::from_bytes([0x45; 16]);
-    assert_eq!(
-        ecdh::unwrap_document_key(&bob, &alice_pub, other, &wrapped).err(),
-        Some(CryptoError::AeadFailed)
-    );
-
-    let mut unknown = wrapped.as_bytes().to_vec();
-    if let Some(version) = unknown.first_mut() {
-        *version = 0;
-    }
-    assert_eq!(
-        ecdh::unwrap_document_key(&bob, &alice_pub, doc(), &ambre_core::Encoded::new(unknown))
-            .err(),
-        Some(CryptoError::UnversionedWrap)
-    );
-    let stripped = wrapped.as_bytes().get(1..).unwrap().to_vec();
-    assert!(
-        ecdh::unwrap_document_key(&bob, &alice_pub, doc(), &ambre_core::Encoded::new(stripped))
-            .is_err()
-    );
-    assert_eq!(
-        ecdh::unwrap_document_key(
-            &bob,
-            &alice_pub,
-            doc(),
-            &ambre_core::Encoded::new(Vec::new())
-        )
-        .err(),
-        Some(CryptoError::InvalidKeyLength)
-    );
-}
-
-#[test]
-fn weak_peer_public_key_rejected() {
-    // The all-zero u-coordinate is a low-order point: the X25519 output is the
-    // predictable all-zero secret. Both the raw exchange and the wrap must reject
-    // it (M14: reject a non-contributory shared secret).
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let weak_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array([0u8; 32]);
-
-    assert_eq!(
-        ecdh::shared_secret(&alice, &weak_pub).err(),
-        Some(CryptoError::WeakPublicKey)
-    );
-
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-    assert_eq!(
-        ecdh::wrap_document_key(&alice, &weak_pub, doc(), &doc_key).err(),
-        Some(CryptoError::WeakPublicKey)
-    );
-}
-
-#[test]
-fn kek_binds_peer_identity() {
-    // The KEK is derived over `sender_pk || recipient_pk`. A key wrapped by
-    // Alice for Bob cannot be unwrapped by Carol, even if Carol somehow
-    // presents Alice's public key as the sender. The recipient half of the
-    // transcript differs, so the KEK (and thus the AEAD open) fails.
-    let alice = MasterSeed::from_array([0x01; 32]).derive_exchange_key();
-    let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-    let carol = MasterSeed::from_array([0x03; 32]).derive_exchange_key();
-    let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&alice).to_bytes(),
-    );
-    let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-        x25519_dalek::PublicKey::from(&bob).to_bytes(),
-    );
-
-    let doc_key = DocumentKey::from_array([0x55; 32]);
-    let wrapped = ecdh::wrap_document_key(&alice, &bob_pub, doc(), &doc_key).unwrap();
-
-    // Carol tries to unwrap Bob's envelope, claiming Alice as the sender.
-    assert!(ecdh::unwrap_document_key(&carol, &alice_pub, doc(), &wrapped).is_err());
-}
-
 // -- Argon2id ----------------------------------------------------------------
 
 #[test]
@@ -994,33 +721,6 @@ fn a_media_address_binds_its_document() {
 
 #[cfg(not(target_arch = "wasm32"))]
 proptest! {
-    /// `SYNC-264`: for any two keys wrapped in turn for one recipient, the
-    /// second wrap, made from the held pair key, opens to its own key.
-    #[test]
-    fn prop_a_held_pair_key_opens_under_the_plain_unwrap(
-        first in any::<[u8; 32]>(),
-        second in any::<[u8; 32]>(),
-        anchor in any::<[u8; 32]>(),
-    ) {
-        let alice = fixed_seed().derive_exchange_key();
-        let alice_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            x25519_dalek::PublicKey::from(&alice).to_bytes(),
-        );
-        let bob = MasterSeed::from_array([0x02; 32]).derive_exchange_key();
-        let bob_pub = FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            x25519_dalek::PublicKey::from(&bob).to_bytes(),
-        );
-        let anchor = FixedBytes::<EntryDigest>::from_array(anchor);
-        let mut wrapper = ecdh::KeyWrapper::new(&alice);
-        wrapper.wrap(&bob_pub, doc(), &DocumentKey::from_array(first), None).unwrap();
-        let wrapped = wrapper
-            .wrap(&bob_pub, doc(), &DocumentKey::from_array(second), Some(&anchor))
-            .unwrap();
-        let (key, read) = ecdh::unwrap_anchored(&bob, &alice_pub, doc(), &wrapped).unwrap();
-        prop_assert_eq!(key.as_bytes(), &second);
-        prop_assert_eq!(read, Some(anchor));
-    }
-
     #[test]
     fn prop_roundtrip_encrypt_decrypt(data in any::<Vec<u8>>(), key in any::<[u8; 32]>()) {
         let doc_key = DocumentKey::from_array(key);
@@ -1149,6 +849,63 @@ fn a_fingerprint_covers_the_signing_key_beside_the_exchange_key() {
         hash::fingerprint(&identity(exchange, forged_signing))
     );
     assert_ne!(genuine, hash::fingerprint(&identity([0x22; 32], exchange)));
+}
+
+/// The two post-quantum keys `xwing` and `mldsa` fill, each with its byte.
+fn post_quantum(xwing: u8, mldsa: u8) -> hash::PostQuantumKeys {
+    hash::PostQuantumKeys {
+        xwing: FixedBytes::from_array([xwing; 1216]),
+        mldsa: FixedBytes::from_array([mldsa; 1952]),
+    }
+}
+
+/// `CHROME-631`: Python's `hashlib.blake2b` and `base64.b32encode` spell the
+/// fingerprint of version 3 of the all-zero keys. Each of the four keys
+/// changes it.
+#[test]
+fn the_fingerprint_of_version_3_covers_the_four_keys() {
+    let zero = identity([0u8; 32], [0u8; 32]);
+    let base = hash::fingerprint_v3(&zero, &post_quantum(0, 0));
+    assert_eq!(base.as_str(), "U3FL AKR7 AA3A XDAW B7A3 XTUX NLLV BRIM");
+    assert_ne!(
+        base,
+        hash::fingerprint(&zero),
+        "version 2 is another string"
+    );
+    for (keys, pq) in [
+        (identity([1u8; 32], [0u8; 32]), post_quantum(0, 0)),
+        (identity([0u8; 32], [1u8; 32]), post_quantum(0, 0)),
+        (zero, post_quantum(1, 0)),
+        (zero, post_quantum(0, 1)),
+    ] {
+        assert_ne!(base, hash::fingerprint_v3(&keys, &pq));
+    }
+}
+
+/// `SYNC-358`: the inviter pin of the all-zero keys is the digest Python's
+/// `hashlib.blake2b` computes over the tag of version 2. The signing key and
+/// the digest of the member keys each change it.
+#[test]
+fn the_inviter_pin_of_version_2_covers_the_four_keys() {
+    const PIN: [u8; 32] = [
+        0x3f, 0xee, 0xf9, 0x3c, 0x74, 0x55, 0x52, 0xa4, 0xa9, 0xdb, 0xb2, 0xf6, 0xc8, 0xbd, 0xcd,
+        0x5d, 0xa7, 0x9e, 0xfb, 0xea, 0xf8, 0xe5, 0x71, 0x34, 0x5d, 0x5a, 0x3e, 0x93, 0x2c, 0xb2,
+        0x8d, 0x50,
+    ];
+    let zero = FixedBytes::from_array([0u8; 32]);
+    let base = hash::inviter_pin(&zero, &FixedBytes::from_array([0u8; 32]));
+    assert_eq!(base.as_array(), &PIN);
+    assert_ne!(
+        base,
+        hash::inviter_pin(
+            &FixedBytes::from_array([1u8; 32]),
+            &FixedBytes::from_array([0u8; 32])
+        )
+    );
+    assert_ne!(
+        base,
+        hash::inviter_pin(&zero, &FixedBytes::from_array([1u8; 32]))
+    );
 }
 
 // -- Passphrase-sealed file --------------------------------------------------
@@ -1482,10 +1239,11 @@ fn an_inviter_pin_is_stable_and_differs_per_key() {
         bytes[0] = first;
         FixedBytes::<ambre_core::PublicKey>::from_array(bytes)
     };
-    let pin = hash::inviter_pin(&key(0));
+    let keys = FixedBytes::<ambre_core::MemberKeysDigest>::from_array([5u8; 32]);
+    let pin = hash::inviter_pin(&key(0), &keys);
     // A link sent yesterday must still check today: the value is frozen.
-    assert_eq!(pin, hash::inviter_pin(&key(0)));
-    assert_ne!(pin, hash::inviter_pin(&key(1)));
+    assert_eq!(pin, hash::inviter_pin(&key(0), &keys));
+    assert_ne!(pin, hash::inviter_pin(&key(1), &keys));
     // The domain tag keeps a pin apart from a bare digest of the same key.
     let bare = <blake2::Blake2b<blake2::digest::consts::U32> as blake2::Digest>::digest([0u8; 32]);
     assert_ne!(pin.as_slice(), bare.as_slice());

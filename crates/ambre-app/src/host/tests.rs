@@ -112,6 +112,20 @@ fn base64_decode_rejects_malformed() {
     assert_eq!(base64_decode("!!!not base64!!!"), None);
 }
 
+/// `UI-THREAD-081`, audit `W412`: a private payload past the bound decodes
+/// to nothing. Its length is read before any decode. A payload at the bound
+/// decodes whole.
+#[wasm_bindgen_test]
+fn a_private_payload_past_the_bound_decodes_to_nothing() {
+    let cap = super::clipboard::CLIPBOARD_MAX_BYTES.to_usize();
+    let at = Payload::<ClipboardBytes>::new(vec![7_u8; cap - cap % 3]);
+    assert_eq!(
+        base64_decode(&base64_encode(&at)).map(|b| b.len()),
+        Some(at.len())
+    );
+    assert_eq!(base64_decode(&"A".repeat((cap / 3 + 1) * 4)), None);
+}
+
 #[wasm_bindgen_test]
 fn tick_fps_needs_two_samples() {
     let mut times = VecDeque::new();

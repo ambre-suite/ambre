@@ -53,7 +53,16 @@ impl EffectiveStyle {
         id: &impl document::BlockRef,
         weight: Weight,
     ) -> Self {
-        let paragraph = document::read_paragraph_style(tree, id);
+        // A field the block sets wins over its named style, which wins over
+        // its type (`PROSE-FEAT-020`).
+        let named = document::sheet::style_of_block(tree, id);
+        let paragraph = document::sheet::overlay(
+            document::read_paragraph_style(tree, id),
+            named
+                .as_ref()
+                .map(|style| defaults.styles.paragraph_of(style))
+                .unwrap_or_default(),
+        );
         let mut style = Self::from_parts(defaults, &paragraph, weight);
         style.tab_stops = document::read_tab_stops(tree, id);
         // A heading takes the heading font, and the body font while the
@@ -79,7 +88,31 @@ impl EffectiveStyle {
                 style.indent_left = document::QUOTE_INDENT.to_doc_px();
             }
         }
+        if let Some(named) = named.as_ref() {
+            style.take_named(&defaults.styles.marks_of(named));
+        }
         style
+    }
+
+    /// The character defaults of the named style of the block, over what its
+    /// type sets: its size, its family, its weight and its slant
+    /// (`PROSE-FEAT-020`). A value that fails its grammar is dropped.
+    fn take_named(&mut self, marks: &document::sheet::StyleMarks) {
+        use crate::logic::document::mark::{self, MarkRoot};
+        use ambre_core::crdt::CrdtName as _;
+        let get = |root: MarkRoot| marks.get(root.as_str()).map(ambre_core::Opaque::as_str);
+        if let Some(size) = get(MarkRoot::FontSize).and_then(mark::read_font_size) {
+            self.font_size = size.to_px();
+        }
+        if let Some(family) = get(MarkRoot::FontFamily).filter(|family| !family.is_empty()) {
+            self.font_family = ambre_core::FontFamily::from_label(family);
+        }
+        if get(MarkRoot::Bold).is_some() {
+            self.weight = Weight::Bold;
+        }
+        if get(MarkRoot::Italic).is_some() {
+            self.slant = ambre_core::Slant::Italic;
+        }
     }
 
     /// The same resolution, from parts a caller already holds.

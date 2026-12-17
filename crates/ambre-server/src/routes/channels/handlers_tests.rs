@@ -92,12 +92,14 @@ fn shaped_entry(
         member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             key.verifying_key().to_bytes(),
         ),
-        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            [4; 32],
-        ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
-        key: None,
+        key: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16])),
         previous: (position > 0)
             .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
         author: who,
@@ -137,7 +139,7 @@ async fn open_log(state: &AppState, meta: Id<Document>, creator: Id<User>) {
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &creator,
         },
-        Some(&entry),
+        std::slice::from_ref(&entry),
     )
     .await
     .expect("open the log");
@@ -172,6 +174,7 @@ async fn named_user(state: &AppState, email: &str, display_name: &str) -> Id<Use
     )
     .await
     .expect("user");
+    crate::test_helpers::register_fixture_post_quantum_keys(&state.db, row.id, [4; 32]).await;
     sqlx::query("UPDATE users SET signing_pubkey = $2 WHERE id = $1")
         .bind(uuid::Uuid::from_bytes(*row.id.as_bytes()))
         .bind(signing_key_of(row.id).verifying_key().to_bytes().to_vec())
@@ -195,7 +198,7 @@ async fn grant(state: &AppState, document: Id<Document>, member: Id<User>, role:
             doc_key_enc: &ambre_core::Encoded::new([6; 32].to_vec()),
             invited_by: &member,
         },
-        None,
+        &[],
     )
     .await
     .expect("grant");
@@ -207,7 +210,13 @@ async fn space(state: &AppState, owner: Id<User>, members: &[(Id<User>, Role)]) 
     for &(member, role) in members {
         grant(state, space, member, role).await;
     }
-    Id::<Space>::from_document(space)
+    // A space created through the routes is held as one, which the consent
+    // of a direct message reads (`SRV-437`).
+    let space = Id::<Space>::from_document(space);
+    db::register_space(&state.db, &space)
+        .await
+        .expect("a space");
+    space
 }
 
 struct Channel {
@@ -377,6 +386,13 @@ async fn create_as(
                 MembershipAct::Create,
                 Role::Owner,
             )),
+            seal: Some(signed_entry(
+                document,
+                1,
+                who,
+                MembershipAct::Seal,
+                Role::Owner,
+            )),
             space,
         }),
     )
@@ -522,6 +538,57 @@ async fn a_viewer_or_a_stranger_registers_no_channel(pool: sqlx::PgPool) {
                 .is_none()
         );
     }
+}
+
+/// `SRV-448`: a `meta` that holds a user outside the space registers no
+/// channel, and neither does a space the relay does not hold as one. The
+/// same channel lands once the outsider leaves the `meta`.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_channel_registers_only_members_of_a_space_it_holds(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let mallory = user(&state, "mallory@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    let channel = new_channel(&state, bob).await;
+    grant(&state, channel.meta.document_id(), mallory, Role::Viewer).await;
+    assert_eq!(
+        register(&state, bob, space, &channel).await,
+        StatusCode::CONFLICT
+    );
+    assert!(
+        db::get_channel(&state.db, &channel.id)
+            .await
+            .expect("query")
+            .is_none()
+    );
+
+    // A Murmure document Bob joined, which the relay holds as no space.
+    let not_a_space = document(&state, alice).await;
+    grant(&state, not_a_space, bob, Role::Editor).await;
+    let clean = new_channel(&state, bob).await;
+    assert_eq!(
+        register(&state, bob, Id::<Space>::from_document(not_a_space), &clean).await,
+        StatusCode::FORBIDDEN
+    );
+    assert!(
+        db::get_channel(&state.db, &clean.id)
+            .await
+            .expect("query")
+            .is_none()
+    );
+
+    sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
+        .bind(uuid_of_doc(channel.meta.document_id()))
+        .bind(uuid::Uuid::from_bytes(*mallory.uuid().as_bytes()))
+        .execute(&state.db)
+        .await
+        .expect("delete");
+    assert_eq!(
+        register(&state, bob, space, &channel).await,
+        StatusCode::NO_CONTENT
+    );
 }
 
 /// A caller registers only documents it owns, and a document of one
@@ -1082,6 +1149,20 @@ async fn invite(
     invitee: &str,
     key: [u8; 16],
 ) -> StatusCode {
+    // A document that keeps a membership log takes the invite with its
+    // entry, signed by whoever invites, at the next place (`SRV-104`).
+    let log = db::membership_log(&state.db, &document).await.expect("log");
+    let invitee_id = db::get_user_by_email(&state.db, &ambre_core::Email::new(invitee.to_owned()))
+        .await
+        .expect("query")
+        .map(|found| found.id);
+    let entry = match invitee_id {
+        Some(invitee_id) if !log.is_empty() => {
+            let place = u64::try_from(log.len()).expect("a place");
+            Some(invite_entry(document, place, who, invitee_id, key))
+        }
+        _ => None,
+    };
     status(
         crate::routes::share::invite_to_document(
             State(state.clone()),
@@ -1093,11 +1174,50 @@ async fn invite(
                 role: Role::Editor,
                 doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
                 key_id: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key),
-                entry: None,
+                entry,
             }),
         )
         .await,
     )
+}
+
+/// The entry `author` signs to invite `member` at `position` of
+/// `document`'s log, as an editor, under the key `key`.
+fn invite_entry(
+    document: Id<Document>,
+    position: u64,
+    author: Id<User>,
+    member: Id<User>,
+    key: [u8; 16],
+) -> ambre_core::Encoded<ambre_core::EncodedLogEntry> {
+    use ed25519_dalek::Signer;
+    let signer = signing_key_of(author);
+    let mut entry = ambre_protocol::MembershipEntry {
+        document,
+        position: ambre_core::Seq::<ambre_protocol::LogPlaces>::new(position),
+        member,
+        member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+            signing_key_of(member).verifying_key().to_bytes(),
+        ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        wrap: None,
+        act: MembershipAct::Invite,
+        role: Role::Editor,
+        key: Some(ambre_core::FixedBytes::<ambre_core::KeyId>::from_array(key)),
+        previous: (position > 0)
+            .then_some(ambre_core::FixedBytes::<ambre_protocol::EntryDigest>::from_array([1; 32])),
+        author,
+        cap: None,
+        document_caps: Vec::new(),
+        elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
+    };
+    entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
+        signer
+            .sign(entry.signed_bytes().expect("signed bytes").as_bytes())
+            .to_bytes(),
+    );
+    entry.encode().expect("encode")
 }
 
 /// An invite on a private channel's `meta` opens every document of the
@@ -1235,15 +1355,90 @@ async fn a_member_of_a_space_lists_the_public_channels_it_holds(pool: sqlx::PgPo
     assert_eq!(status(list(mallory, space).await), StatusCode::FORBIDDEN);
 }
 
+/// `who` deletes `channel`, signing the removal of its catalogue entry when
+/// it is a public channel of a space (`SRV-431`).
 async fn delete(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    let held = db::get_channel(&state.db, &channel).await.expect("read");
+    let body = held
+        .filter(|held| held.visibility == ambre_core::Visibility::Public)
+        .and_then(|held| held.space_id)
+        .map(|space| removal_of(who, space, channel));
     status(
         delete_channel(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel),
+            body_of(body.as_ref()),
         )
         .await,
     )
+}
+
+/// The bytes of a delete that carries `removal`, empty with none.
+fn body_of(removal: Option<&DeleteChannelRequest>) -> axum::body::Bytes {
+    removal.map_or_else(axum::body::Bytes::new, |removal| {
+        serde_json::to_vec(removal).expect("encodes").into()
+    })
+}
+
+/// The removal `who` signs of `channel` from the catalogue of `space`.
+fn removal_of(who: Id<User>, space: Id<Space>, channel: Id<id::Channel>) -> DeleteChannelRequest {
+    let transcript = ambre_protocol::catalogue_removal::removal_transcript(space, channel);
+    DeleteChannelRequest {
+        removal: ambre_core::FixedBytes::from_array(
+            ed25519_dalek::Signer::sign(&signing_key_of(who), transcript.as_bytes()).to_bytes(),
+        ),
+    }
+}
+
+/// `SRV-431`, `SRV-432`: the delete of a public channel of a space carries the removal
+/// its caller signed. None, or one over another space, is refused and
+/// deletes nothing. A valid one deletes the channel, and the listing of the
+/// space answers it beside the channels left.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_public_channel_leaves_its_catalogue_under_a_signed_removal(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = public_channel(&state, alice, space).await.id;
+    let attempt = |body: Option<DeleteChannelRequest>| {
+        delete_channel(
+            State(state.clone()),
+            session(alice),
+            OpaquePathId::new(channel),
+            body_of(body.as_ref()),
+        )
+    };
+    assert_eq!(status(attempt(None).await), StatusCode::FORBIDDEN);
+    assert_ne!(
+        status(attempt(Some(removal_of(alice, Id::<Space>::mint(), channel))).await),
+        StatusCode::NO_CONTENT
+    );
+    assert!(
+        db::get_channel(&state.db, &channel)
+            .await
+            .expect("read")
+            .is_some()
+    );
+    assert_eq!(delete(&state, alice, channel).await, StatusCode::NO_CONTENT);
+    let listed = list_space_channels(
+        State(state.clone()),
+        session(alice),
+        OpaquePathId::new(space),
+    )
+    .await
+    .expect("listed")
+    .0;
+    assert!(listed.channels.is_empty());
+    assert_eq!(
+        listed
+            .removals
+            .iter()
+            .map(|removal| (removal.channel, removal.signer))
+            .collect::<Vec<_>>(),
+        [(channel, session(alice).signing_pubkey)]
+    );
 }
 
 /// `who` leaves the channel, posting no rotation.
@@ -1472,6 +1667,39 @@ async fn an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left(pool
         .await
         .expect("query");
     assert!(held.is_none());
+    assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
+}
+
+/// `SRV-429`: the sole owner of a private channel leaves its space while
+/// an editor stays. An owner of the space then deletes the channel, and an
+/// editor of the space does not.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn an_owner_of_the_space_deletes_a_private_channel_with_no_owner(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor), (carol, Role::Editor)]).await;
+    let private = private_channel(&state, bob, space).await;
+    let meta = private.meta.document_id();
+    grant(&state, meta, carol, Role::Editor).await;
+    assert_eq!(
+        delete(&state, alice, private.id).await,
+        StatusCode::FORBIDDEN,
+        "its owner stays"
+    );
+
+    assert_eq!(leave_space(&state, bob, space).await, StatusCode::OK);
+    assert!(!db::holds_owner(&state.db, &meta).await.expect("query"));
+    assert_eq!(
+        delete(&state, carol, private.id).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        delete(&state, alice, private.id).await,
+        StatusCode::NO_CONTENT
+    );
     assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
 }
 
@@ -1731,8 +1959,8 @@ async fn the_last_owner_hands_the_role_on_before_leaving(pool: sqlx::PgPool) {
 // --- Direct messages (`SRV-175`, `SRV-176`) ---
 
 /// The request of `creator` for a direct message with `others`, under
-/// fresh ids. Its log creates `meta`, invites each member as an editor,
-/// then sets the creator's own role to editor. Each member's key is
+/// fresh ids. Its log creates `meta`, seals the creator's copy, invites each
+/// member as an editor, then sets the creator's own role to editor. Each member's key is
 /// filled with a byte of its own, so a test tells the wraps apart.
 fn direct_request(creator: Id<User>, others: &[Id<User>]) -> CreateDirectMessageRequest {
     let meta = Id::<Meta>::from_document(Id::<Document>::mint());
@@ -1795,9 +2023,10 @@ fn authored_entry(
         member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             signing_key_of(member).verifying_key().to_bytes(),
         ),
-        member_exchange_key: ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-            [4; 32],
-        ),
+        member_keys: crate::test_helpers::fixture_member_keys([4; 32]),
+        // A seal commits to a copy of the key it names (`SYNC-376`).
+        wrap: (act == MembershipAct::Seal)
+            .then(|| ambre_core::FixedBytes::<ambre_core::WrapDigest>::from_array([3; 32])),
         act,
         role,
         key,
@@ -1827,6 +2056,23 @@ async fn open_direct(
         .map(|axum::Json(json)| json)
 }
 
+/// Opens `req` as `who`, then accepts it for each member it asked, as
+/// members who share a space hold it at once (`SRV-437`).
+async fn open_accepted(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    req: CreateDirectMessageRequest,
+) -> DirectMessageJson {
+    let members: Vec<Id<User>> = req.members.iter().map(|m| m.user_id).collect();
+    let answer = open_direct(state, who, req).await.expect("create");
+    for member in members {
+        db::accept_direct_request(&state.db, &answer.channel_id, &member)
+            .await
+            .expect("accept");
+    }
+    answer
+}
+
 async fn direct_messages(state: &AppState) -> i64 {
     sqlx::query_scalar("SELECT COUNT(*) FROM channels WHERE space_id IS NULL")
         .fetch_one(&state.db)
@@ -1847,7 +2093,7 @@ async fn a_direct_message_has_no_space_and_no_owner(pool: sqlx::PgPool) {
     let req = direct_request(alice, &[bob, carol]);
     let (channel_id, meta) = (req.channel_id, req.meta_id.document_id());
 
-    let answer = open_direct(&state, alice, req).await.expect("create");
+    let answer = open_accepted(&state, alice, req).await;
     assert_eq!(
         (answer.channel_id, answer.created),
         (channel_id, Creation::Created)
@@ -1863,7 +2109,11 @@ async fn a_direct_message_has_no_space_and_no_owner(pool: sqlx::PgPool) {
         assert_eq!(role_on(&state, meta, who).await, Some(Role::Editor));
     }
     let log = db::membership_log(&state.db, &meta).await.expect("log");
-    assert_eq!(log.len(), 4, "create, two invites, the creator's role");
+    assert_eq!(
+        log.len(),
+        5,
+        "create, seal, two invites, the creator's role"
+    );
     assert_eq!(
         delete(&state, alice, channel_id).await,
         StatusCode::FORBIDDEN
@@ -1881,7 +2131,7 @@ async fn each_member_holds_the_key_wrapped_for_them(pool: sqlx::PgPool) {
     let bob = user(&state, "bob@test.dev").await;
     let req = direct_request(alice, &[bob]);
     let meta = req.meta_id.document_id();
-    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, alice, req).await;
 
     for (who, byte) in [(alice, 1u8), (bob, 2)] {
         let row = db::get_document_member(&state.db, &meta, &who)
@@ -1911,7 +2161,7 @@ async fn a_user_lists_every_channel_they_are_a_member_of(pool: sqlx::PgPool) {
     private_channel(&state, carol, space).await;
     let req = direct_request(alice, &[bob]);
     let direct = req.channel_id;
-    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, alice, req).await;
 
     let listed = |who: Id<User>| list_member_channels(State(state.clone()), session(who));
     let mut want = vec![
@@ -1951,7 +2201,7 @@ async fn a_listed_channel_carries_its_sealed_name_and_the_callers_key(pool: sqlx
     let bob = user(&state, "bob@test.dev").await;
     let req = direct_request(alice, &[bob]);
     let meta = req.meta_id.document_id();
-    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, alice, req).await;
     let listed = |who: Id<User>| list_member_channels(State(state.clone()), session(who));
     let first = listed(bob).await.expect("listed").0.channels;
     assert_eq!(first.len(), 1);
@@ -2055,7 +2305,7 @@ async fn a_listed_direct_message_names_its_other_members(pool: sqlx::PgPool) {
     let public = public_channel(&state, alice, space).await;
     let req = direct_request(alice, &[carol, bob]);
     let direct = req.channel_id;
-    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, alice, req).await;
 
     let peers = |who: Id<User>| {
         let state = state.clone();
@@ -2169,6 +2419,9 @@ async fn a_member_a_channel_adds_hears_the_share_of_its_meta(pool: sqlx::PgPool)
     let alice = user(&state, "alice@test.dev").await;
     let bob = user(&state, "bob@test.dev").await;
     let carol = user(&state, "carol@test.dev").await;
+    // Bob shares a space with Alice, so the direct message holds him at
+    // once (`SRV-437`).
+    space(&state, alice, &[(bob, Role::Editor)]).await;
     let mut topics = Vec::new();
     for member in [alice, bob, carol] {
         let listener = crate::test_helpers::connect_test_redis()
@@ -2245,7 +2498,7 @@ async fn the_same_members_reach_the_same_direct_message(pool: sqlx::PgPool) {
             .await
             .expect("log")
             .len(),
-        3
+        4
     );
     assert_eq!(direct_messages(&state).await, 1);
 
@@ -2257,6 +2510,33 @@ async fn the_same_members_reach_the_same_direct_message(pool: sqlx::PgPool) {
         "one more member is another set"
     );
     assert_eq!(direct_messages(&state).await, 2);
+}
+
+/// `SRV-430`: Mallory creates a direct message with Alice and Bob, then
+/// leaves it. A request for the direct message of Alice and Bob creates
+/// one of its own, and never answers the channel Mallory chose.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_direct_message_answers_the_set_it_was_created_for(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let mallory = user(&state, "mallory@test.dev").await;
+    let planted = direct_request(mallory, &[alice, bob]);
+    let (planted_id, planted_meta) = (planted.channel_id, planted.meta_id.document_id());
+    open_direct(&state, mallory, planted).await.expect("create");
+    sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
+        .bind(uuid_of_doc(planted_meta))
+        .bind(crate::db::id_to_uuid(mallory))
+        .execute(&state.db)
+        .await
+        .expect("leave");
+    assert_eq!(member_ids(&state, planted_meta).await.len(), 2);
+
+    let asked = direct_request(alice, &[bob]);
+    let answer = open_direct(&state, alice, asked).await.expect("create");
+    assert_eq!(answer.created, Creation::Created);
+    assert_ne!(answer.channel_id, planted_id);
 }
 
 /// `SRV-176`: two requests racing for one set of members create one
@@ -2340,6 +2620,545 @@ async fn a_direct_message_with_an_owner_is_refused(pool: sqlx::PgPool) {
         Err(AppError::BadRequest(_))
     ));
     assert_eq!(direct_messages(&state).await, 0);
+}
+
+// --- The consent of a member added to a direct message (audit `W641`) ---
+
+/// The channels `user` lists, by identifier.
+async fn listed_channels(state: &Arc<AppState>, user: Id<User>) -> Vec<Id<id::Channel>> {
+    list_member_channels(State(state.clone()), session(user))
+        .await
+        .expect("listed")
+        .0
+        .channels
+        .into_iter()
+        .map(|c| c.channel_id)
+        .collect()
+}
+
+/// The direct messages that wait for `user`, as their listing answers them.
+async fn requests_of(state: &Arc<AppState>, user: Id<User>) -> Vec<DirectRequestJson> {
+    list_direct_requests(State(state.clone()), session(user))
+        .await
+        .expect("listed")
+        .0
+        .requests
+}
+
+/// `who` accepts the direct message `channel`.
+async fn accept(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    status(
+        accept_direct_request(
+            State(state.clone()),
+            session(who),
+            OpaquePathId::new(channel),
+        )
+        .await,
+    )
+}
+
+/// `who` declines the direct message `channel`, under the removal they
+/// sign at the next place of its log (`SRV-439`).
+async fn decline(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    let entry = match db::pending_direct_meta(&state.db, &channel, &who)
+        .await
+        .expect("query")
+    {
+        Some(meta) => {
+            let place = db::membership_log(&state.db, &meta)
+                .await
+                .expect("log")
+                .len();
+            let place = u64::try_from(place).expect("a place");
+            Some(signed_entry(
+                meta,
+                place,
+                who,
+                MembershipAct::Revoke,
+                Role::Editor,
+            ))
+        }
+        None => None,
+    };
+    unsigned_decline(state, who, channel, entry).await
+}
+
+/// `who` declines `channel` with `entry`, or with none.
+async fn unsigned_decline(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    channel: Id<id::Channel>,
+    entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+) -> StatusCode {
+    status(
+        decline_direct_request(
+            State(state.clone()),
+            session(who),
+            OpaquePathId::new(channel),
+            Json::new(crate::routes::share::RemovalRequest {
+                entry,
+                continued: Vec::new(),
+            }),
+        )
+        .await,
+    )
+}
+
+/// Gives `user` `count` channels of a space of their own, each with a row
+/// of `consent`. The rows go straight to the store, as a long history
+/// would leave them.
+async fn fill_channels(state: &AppState, user: Id<User>, count: u32, consent: db::Consent) {
+    let space = document(state, user).await;
+    let uid = crate::db::id_to_uuid(user);
+    let count = i32::try_from(count).expect("a count of rows");
+    // A test fills one account twice, once per consent, so the salt names
+    // both: each call mints identifiers of its own.
+    let salt = match consent {
+        db::Consent::Accepted => format!("{uid}a"),
+        db::Consent::Pending => format!("{uid}p"),
+    };
+    for statement in [
+        "INSERT INTO documents (id, owner_id, doc_type) \
+         SELECT md5('d' || $2 || i)::uuid, $1, 'murmure' FROM generate_series(1, $3) i",
+        "INSERT INTO channels (id, space_id, is_public) \
+         SELECT md5('c' || $2 || i)::uuid, $4, false FROM generate_series(1, $3) i",
+        "INSERT INTO channel_documents (document_id, channel_id, kind) \
+         SELECT md5('d' || $2 || i)::uuid, md5('c' || $2 || i)::uuid, 'meta' \
+         FROM generate_series(1, $3) i",
+        "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, pending) \
+         SELECT md5('d' || $2 || i)::uuid, $1, 'editor', '\\x00'::bytea, $5 \
+         FROM generate_series(1, $3) i",
+    ] {
+        sqlx::query(statement)
+            .bind(uid)
+            .bind(&salt)
+            .bind(count)
+            .bind(uuid_of_doc(space))
+            .bind(consent == db::Consent::Pending)
+            .execute(&state.db)
+            .await
+            .expect("fill");
+    }
+}
+
+/// `SRV-435`: Bob shares no space with Alice, so her direct message asks
+/// him. Until he answers, nothing of it reaches him: no listing entry, no
+/// document entry, no row, no channel document and no call.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_pending_member_reads_nothing_of_a_direct_message(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+
+    assert_eq!(listed_channels(&state, alice).await, [channel]);
+    assert!(listed_channels(&state, bob).await.is_empty());
+    let documents = db::list_documents_for_user(&state.db, &bob)
+        .await
+        .expect("query");
+    assert!(documents.iter().all(|d| d.id != meta), "a document entry");
+    assert!(
+        db::get_document_member(&state.db, &meta, &bob)
+            .await
+            .expect("query")
+            .is_none(),
+        "the key wrapped for him"
+    );
+    assert_eq!(role_on(&state, meta, bob).await, None);
+    assert_eq!(
+        status(
+            list_channel_documents(
+                State(state.clone()),
+                session(bob),
+                OpaquePathId::new(channel)
+            )
+            .await
+        ),
+        StatusCode::FORBIDDEN
+    );
+    assert!(
+        !db::is_channel_member(&state.db, &channel, &bob)
+            .await
+            .expect("query")
+    );
+    assert_eq!(
+        member_ids(&state, meta).await.len(),
+        2,
+        "Alice reads his row"
+    );
+}
+
+/// `SRV-436`: a direct message tells its creator of its `meta`, and says
+/// nothing to the member it asked. An invite into it says nothing to a
+/// stranger either. An accept then tells the member.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_pending_member_hears_no_share_of_the_direct_message(pool: sqlx::PgPool) {
+    use ambre_protocol::ws::WsServerMsg;
+    use rustis::commands::PubSubCommands;
+
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let dave = user(&state, "dave@test.dev").await;
+    let mut topics = Vec::new();
+    for member in [alice, bob, dave] {
+        let listener = crate::test_helpers::connect_test_redis()
+            .await
+            .expect("redis");
+        topics.push(
+            listener
+                .ssubscribe(format!("user:{{{member}}}"))
+                .await
+                .expect("subscribe"),
+        );
+    }
+    let shared = |notice: Option<WsServerMsg>, meta: Id<Document>| {
+        matches!(
+            notice,
+            Some(WsServerMsg::DocumentShared { document_id, .. }) if document_id == meta
+        )
+    };
+
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    assert!(shared(next_notice(&mut topics[0], 5000).await, meta));
+    assert!(
+        next_notice(&mut topics[1], 300).await.is_none(),
+        "Bob heard it"
+    );
+
+    assert_eq!(
+        invite(&state, alice, meta, "dave@test.dev", [8; 16]).await,
+        StatusCode::OK
+    );
+    assert!(
+        next_notice(&mut topics[2], 300).await.is_none(),
+        "Dave heard it"
+    );
+
+    assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert!(shared(next_notice(&mut topics[1], 5000).await, meta));
+}
+
+/// `SRV-437`: a member who shares a space with whoever adds them joins the
+/// direct message at once, and one who shares none is asked. An invite into
+/// a direct message decides the same way.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_who_shares_a_space_joins_a_direct_message_at_once(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let dave = user(&state, "dave@test.dev").await;
+    let erin = user(&state, "erin@test.dev").await;
+    space(&state, alice, &[(bob, Role::Editor), (erin, Role::Viewer)]).await;
+    let req = direct_request(alice, &[bob, carol]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+
+    assert_eq!(role_on(&state, meta, bob).await, Some(Role::Editor));
+    assert_eq!(listed_channels(&state, bob).await, [channel]);
+    assert!(requests_of(&state, bob).await.is_empty());
+    assert_eq!(role_on(&state, meta, carol).await, None);
+    assert_eq!(requests_of(&state, carol).await.len(), 1);
+
+    for (invitee, email) in [(dave, "dave@test.dev"), (erin, "erin@test.dev")] {
+        assert_eq!(
+            invite(&state, alice, meta, email, [8; 16]).await,
+            StatusCode::OK,
+            "{email}"
+        );
+        assert!(member_ids(&state, meta).await.contains(&invitee));
+    }
+    assert_eq!(
+        role_on(&state, meta, dave).await,
+        None,
+        "a stranger is asked"
+    );
+    assert_eq!(requests_of(&state, dave).await.len(), 1);
+    assert_eq!(role_on(&state, meta, erin).await, Some(Role::Editor));
+    assert_eq!(
+        invite(&state, bob, meta, "dave@test.dev", [8; 16]).await,
+        StatusCode::CONFLICT,
+        "the answer is Dave's"
+    );
+}
+
+/// `SRV-438`: an accept makes the member asked a member: the channel is
+/// listed with his own wrap, and his row grants him its documents. A second
+/// accept, or one from a stranger, is refused.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn an_accept_makes_the_pending_member_a_member(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let eve = user(&state, "eve@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+
+    assert_eq!(accept(&state, eve, channel).await, StatusCode::FORBIDDEN);
+    assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed_channels(&state, bob).await, [channel]);
+    let row = db::get_document_member(&state.db, &meta, &bob)
+        .await
+        .expect("query")
+        .expect("a member");
+    assert_eq!(row.role, Role::Editor);
+    assert_eq!(row.doc_key_enc, ambre_core::Encoded::new([2; 48].to_vec()));
+    assert!(requests_of(&state, bob).await.is_empty());
+    assert_eq!(accept(&state, bob, channel).await, StatusCode::FORBIDDEN);
+}
+
+/// `SRV-439`: a decline appends the removal the member asked signs, and
+/// deletes their row in the same transaction. One with no entry is refused.
+/// The channel stays for the others, owing no rotation. A decline that
+/// takes the last row deletes the channel. A member asked declines nothing
+/// else.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_decline_removes_the_pending_member(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let req = direct_request(alice, &[bob, carol]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    assert_eq!(accept(&state, carol, channel).await, StatusCode::NO_CONTENT);
+
+    assert_eq!(decline(&state, carol, channel).await, StatusCode::FORBIDDEN);
+    // A row deleted with no entry would leave the log naming Bob: refused.
+    assert_eq!(
+        unsigned_decline(&state, bob, channel, None).await,
+        StatusCode::BAD_REQUEST
+    );
+    let before = db::membership_log(&state.db, &meta)
+        .await
+        .expect("log")
+        .len();
+    assert_eq!(decline(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert_eq!(
+        db::membership_log(&state.db, &meta)
+            .await
+            .expect("log")
+            .len(),
+        before + 1,
+        "the log holds Bob's removal"
+    );
+    let mut stay = vec![alice, carol];
+    stay.sort_by_key(|id| *id.as_bytes());
+    assert_eq!(member_ids(&state, meta).await, stay);
+    assert!(requests_of(&state, bob).await.is_empty());
+    assert!(
+        !db::rotation_owed(&state.db, &meta).await.expect("query"),
+        "Bob read no key"
+    );
+
+    let lone = direct_request(alice, &[bob]);
+    let (lone_channel, lone_meta) = (lone.channel_id, lone.meta_id.document_id());
+    open_direct(&state, alice, lone).await.expect("create");
+    sqlx::query("DELETE FROM document_members WHERE document_id = $1 AND user_id = $2")
+        .bind(uuid_of_doc(lone_meta))
+        .bind(crate::db::id_to_uuid(alice))
+        .execute(&state.db)
+        .await
+        .expect("Alice leaves");
+    assert_eq!(
+        decline(&state, bob, lone_channel).await,
+        StatusCode::NO_CONTENT
+    );
+    assert!(
+        db::get_channel(&state.db, &lone_channel)
+            .await
+            .expect("query")
+            .is_none()
+    );
+}
+
+/// `SRV-440`: the listing of requests names each direct message that asks
+/// the caller, who asked and the other members. An accepted one, and one
+/// of a shared space, stay out.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_lists_the_direct_messages_that_ask_them(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = named_user(&state, "alice@test.dev", "Alice").await;
+    let bob = named_user(&state, "bob@test.dev", "Bob").await;
+    let carol = named_user(&state, "carol@test.dev", "Carol").await;
+    let req = direct_request(alice, &[bob, carol]);
+    let (channel, meta) = (req.channel_id, req.meta_id);
+    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, carol, direct_request(carol, &[bob])).await;
+
+    let requests = requests_of(&state, bob).await;
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(
+        (request.channel_id, request.meta_id, request.from),
+        (channel, meta, alice)
+    );
+    assert_eq!(request.from_name.as_str(), "Alice");
+    let peers: Vec<&str> = request.peers.iter().map(|p| p.as_str()).collect();
+    assert_eq!(peers, ["Alice", "Carol"]);
+    assert_eq!(requests_of(&state, carol).await.len(), 1, "Alice's");
+}
+
+/// `SRV-441`: an account creates at most its budget of direct messages in
+/// a rolling day. One past it answers a 429 that names the wait until a
+/// place frees, and writes nothing. A creation older than a day counts no
+/// more, and a reuse counts none.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_direct_message_past_the_creations_of_a_day_is_refused(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let budget = i32::try_from(db::DIRECT_MESSAGES_PER_DAY.get()).expect("budget");
+    sqlx::query(
+        "INSERT INTO direct_message_creations (user_id, created_at) \
+         SELECT $1, now() - interval '2 days' FROM generate_series(1, 5) \
+         UNION ALL SELECT $1, now() - interval '1 hour' FROM generate_series(1, $2 - 1)",
+    )
+    .bind(crate::db::id_to_uuid(alice))
+    .bind(budget)
+    .execute(&state.db)
+    .await
+    .expect("history");
+
+    let last = open_direct(&state, alice, direct_request(alice, &[bob]))
+        .await
+        .expect("the last of the day");
+    assert_eq!(last.created, Creation::Created);
+    let reuse = open_direct(&state, alice, direct_request(alice, &[bob]))
+        .await
+        .expect("a reuse");
+    assert_eq!(reuse.created, Creation::Existing);
+    let past = direct_request(alice, &[carol]);
+    let past_meta = past.meta_id.document_id();
+    let Err(refusal) = open_direct(&state, alice, past).await else {
+        panic!("a creation past the day's budget lands");
+    };
+    // The oldest creation of the day left an hour ago, so a place frees in
+    // about 23 hours, which the 429 names.
+    let AppError::TooManyRequests { retry_after, .. } = &refusal else {
+        panic!("expected a 429, got {refusal:?}");
+    };
+    assert!(
+        (82_000..=82_800).contains(&retry_after.get()),
+        "{}",
+        retry_after.get()
+    );
+    let response = axum::response::IntoResponse::into_response(refusal);
+    assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+    assert!(response.headers().contains_key("retry-after"));
+    assert!(!exists(&state, past_meta).await);
+    assert_eq!(direct_messages(&state).await, 1);
+}
+
+/// `SRV-442`: an account holds a row in at most its budget of channels. A
+/// direct message, a self-join and an invite that would add one more are
+/// each refused, and add no row. One place short, the add lands.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn an_add_past_the_channels_of_an_account_is_refused(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let budget = db::CHANNELS_PER_ACCOUNT.get();
+    fill_channels(&state, bob, budget, db::Consent::Accepted).await;
+    fill_channels(&state, carol, budget - 1, db::Consent::Accepted).await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    let public = public_channel(&state, alice, space).await;
+    let private = private_channel(&state, alice, space).await;
+
+    let refused = direct_request(alice, &[bob]);
+    let refused_meta = refused.meta_id.document_id();
+    assert!(matches!(
+        open_direct(&state, alice, refused).await,
+        Err(AppError::Conflict { .. })
+    ));
+    assert!(!exists(&state, refused_meta).await);
+    assert_eq!(join(&state, bob, public.id, 3).await, StatusCode::CONFLICT);
+    assert_eq!(role_on(&state, public.meta.document_id(), bob).await, None);
+    assert_eq!(
+        invite(
+            &state,
+            alice,
+            private.meta.document_id(),
+            "bob@test.dev",
+            [6; 16]
+        )
+        .await,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(role_on(&state, private.meta.document_id(), bob).await, None);
+
+    let answer = open_direct(&state, alice, direct_request(alice, &[carol]))
+        .await
+        .expect("the last place");
+    assert_eq!(answer.created, Creation::Created);
+}
+
+/// `SRV-443`: an account waits on at most its budget of requests. A direct
+/// message that would ask it once more is refused and writes nothing. One
+/// request short, the direct message lands.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_request_past_the_requests_of_an_account_is_refused(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let budget = db::PENDING_REQUESTS_PER_ACCOUNT.get();
+    fill_channels(&state, bob, budget, db::Consent::Pending).await;
+    fill_channels(&state, carol, budget - 1, db::Consent::Pending).await;
+
+    let refused = direct_request(alice, &[bob]);
+    let refused_meta = refused.meta_id.document_id();
+    assert!(matches!(
+        open_direct(&state, alice, refused).await,
+        Err(AppError::Conflict { .. })
+    ));
+    assert!(!exists(&state, refused_meta).await);
+    let answer = open_direct(&state, alice, direct_request(alice, &[carol]))
+        .await
+        .expect("the last request");
+    assert_eq!(answer.created, Creation::Created);
+    assert_eq!(direct_messages(&state).await, 1);
+}
+
+/// `SRV-444`: a member asked who opens the direct message of the same set
+/// reaches it, and joins it as an accept would.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_pending_member_who_opens_the_same_set_accepts_it(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+
+    let answer = open_direct(&state, bob, direct_request(bob, &[alice]))
+        .await
+        .expect("open");
+    assert_eq!(
+        (answer.channel_id, answer.created),
+        (channel, Creation::Existing)
+    );
+    assert_eq!(role_on(&state, meta, bob).await, Some(Role::Editor));
+    assert_eq!(listed_channels(&state, bob).await, [channel]);
+    assert!(requests_of(&state, bob).await.is_empty());
 }
 
 // --- The Murmure spaces spec: leaving and deleting a space ---
@@ -2498,6 +3317,7 @@ async fn a_removal_from_a_space_leaves_every_channel_of_it(pool: sqlx::PgPool) {
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let revoked = crate::routes::share::revoke_and_rotate(
@@ -2548,6 +3368,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let removed = crate::routes::share::revoke_and_rotate(
@@ -2579,6 +3400,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             doc_key_enc: ambre_core::Encoded::new([9u8; 48].to_vec()),
             document_id: Some(meta),
             entry: None,
+            seal: None,
             space: ambre_core::DocumentScope::default(),
         }),
     )
@@ -2757,6 +3579,7 @@ async fn rekey(
         key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
         previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
         head: ambre_protocol::LogHead::EMPTY,
+        wraps: Vec::new(),
         sealed: ambre_core::Payload::new(vec![2; 200]),
     };
     let keys = members
@@ -3317,9 +4140,11 @@ async fn erase(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel.id),
-            Json::new(EraseThreadRequest {
-                thread,
-                signature: ambre_core::FixedBytes::from_array(signature.to_bytes()),
+            Json::new(EraseThreadsRequest {
+                erasures: vec![EraseThreadRequest {
+                    thread,
+                    signature: ambre_core::FixedBytes::from_array(signature.to_bytes()),
+                }],
             }),
         )
         .await,
@@ -3403,6 +4228,56 @@ async fn an_owner_alone_erases_a_thread_the_channel_does_not_group(pool: sqlx::P
         .is_err(),
         "a stranger lists nothing"
     );
+}
+
+/// `SRV-424`: one request carries every erasure of a removal. The relay
+/// records each of them, and refuses an empty request or one past the
+/// bound before it reads the channel.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn one_request_erases_every_thread_it_names_up_to_the_bound(pool: sqlx::PgPool) {
+    use ambre_protocol::thread_erasure::{ERASURES_MAX_PER_REQUEST, erasure_transcript};
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = public_channel(&state, alice, space).await;
+    let key = signing_key_of(alice);
+    let signed = |thread: Id<Document>| EraseThreadRequest {
+        thread,
+        signature: ambre_core::FixedBytes::from_array(
+            ed25519_dalek::Signer::sign(&key, erasure_transcript(channel.id, thread).as_bytes())
+                .to_bytes(),
+        ),
+    };
+    let post = |threads: Vec<Id<Document>>| {
+        erase_thread(
+            State(state.clone()),
+            session(alice),
+            OpaquePathId::new(channel.id),
+            Json::new(EraseThreadsRequest {
+                erasures: threads.into_iter().map(signed).collect(),
+            }),
+        )
+    };
+
+    for count in [0, ERASURES_MAX_PER_REQUEST + 1] {
+        let threads = (0..count).map(|_| Id::<Document>::mint()).collect();
+        assert_eq!(
+            status(post(threads).await),
+            StatusCode::BAD_REQUEST,
+            "{count}"
+        );
+    }
+    let threads: Vec<_> = (0..3).map(|_| Id::<Document>::mint()).collect();
+    let axum::Json(erased) = post(threads.clone()).await.expect("erased");
+    assert_eq!(erased.threads, threads, "the answer names each thread");
+    let listed: std::collections::HashSet<_> = db::list_thread_erasures(&state.db, &channel.id)
+        .await
+        .expect("query")
+        .into_iter()
+        .map(|row| row.thread)
+        .collect();
+    assert_eq!(listed, threads.into_iter().collect());
 }
 
 /// `SRV-359`: the relay gives the erasure to each writer exactly when the
@@ -3529,7 +4404,7 @@ async fn a_writer_of_a_direct_message_erases_a_thread_name(pool: sqlx::PgPool) {
         meta: req.meta_id,
         segment: req.segment_id,
     };
-    open_direct(&state, alice, req).await.expect("create");
+    open_accepted(&state, alice, req).await;
     let phantom = Id::<Document>::mint();
 
     assert_eq!(
@@ -3687,6 +4562,32 @@ async fn forget_store(state: &AppState, channel: &Channel) {
     use rustis::commands::GenericCommands;
     let keys = crate::redis_keys::DocumentStateKeys::of(&channel.segment.document_id());
     let _: usize = state.redis.del(keys.texts()).await.expect("del");
+}
+
+/// `SRV-412`, audit `W642`: a segment closed longer ago than the ceiling of
+/// the grace goes to a lease. A delta of an hour ago holds it no longer.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_late_delta_holds_no_segment_open_past_the_ceiling(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let (alice, _bob, channel) = closed_channel(&state, 4).await;
+    let segment = channel.segment.document_id();
+    on_segment(
+        &state,
+        &channel,
+        "UPDATE channel_documents SET closed_at = now() - interval '8 days' \
+         WHERE document_id = $1",
+    )
+    .await;
+    delta(&state, segment, 4, "1 hour").await;
+    let granted = lease(&state, alice, &channel).await.expect("lease");
+    assert!(
+        granted.lease.is_some(),
+        "a delta held the segment open past the ceiling"
+    );
 }
 
 /// `SRV-199`, `SRV-113`, `SRV-114`: no lease before the grace period has
@@ -4320,8 +5221,9 @@ async fn a_fold_lease_waits_for_a_fold_owed_and_its_delay(pool: sqlx::PgPool) {
     set_seq(&state, amendments, 0).await;
 }
 
-/// `SRV-207`, `SRV-210`, `SRV-212`: a fold commit needs the live lease, a
-/// snapshot of the segment at its horizon, and a reach past the last fold.
+/// `SRV-207`, `SRV-210`, `SRV-212`, `SRV-425`: a fold commit needs the live
+/// lease and a snapshot of the segment at its horizon. Its reach passes the
+/// last fold, and the amendments hold it.
 /// The final snapshot stays. A dropped fold snapshot owes the fold again
 /// at once.
 #[sqlx::test]
@@ -4345,6 +5247,11 @@ async fn a_fold_commit_needs_the_lease_and_a_snapshot_of_the_horizon(pool: sqlx:
             StatusCode::CONFLICT
         );
     }
+    assert_eq!(
+        fold(&state, alice, &channel, held.lease_id, exact, 4).await,
+        StatusCode::CONFLICT,
+        "a reach past the deltas the amendments hold"
+    );
     assert_eq!(
         fold(&state, alice, &channel, held.lease_id, exact, 3).await,
         StatusCode::NO_CONTENT
@@ -4485,4 +5392,190 @@ async fn a_lease_needs_a_writer_and_a_closing_segment(pool: sqlx::PgPool) {
         Some(StatusCode::CONFLICT),
         "the active segment is not closing"
     );
+}
+
+/// `SRV-417`: a removal and a role change on a segment of a channel are
+/// refused, with no owed rotation left behind. The rows of `meta` decide
+/// access to the segment, so the routes write on `meta` alone (audit
+/// `W637`).
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_route_on_a_channel_document_other_than_meta_is_refused(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    let space = space(&state, alice, &[(carol, Role::Editor)]).await;
+    let channel = private_channel(&state, alice, space).await;
+    let meta = channel.meta.document_id();
+    let segment = channel.segment.document_id();
+    assert_eq!(
+        invite(&state, alice, meta, "carol@test.dev", [2; 16]).await,
+        StatusCode::OK
+    );
+    assert_eq!(
+        status(
+            crate::routes::share::revoke_from_document(
+                State(state.clone()),
+                session(carol),
+                PathId::new((segment, carol)),
+                None,
+            )
+            .await
+        ),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        status(
+            crate::routes::documents::update_document_member_role(
+                State(state.clone()),
+                session(alice),
+                PathId::new((segment, carol)),
+                Json::new(crate::routes::documents::UpdateMemberRoleRequest {
+                    role: Role::Viewer,
+                    entry: None,
+                }),
+            )
+            .await
+        ),
+        StatusCode::CONFLICT
+    );
+    let owed: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM documents WHERE id = $1 AND rotation_owed)",
+    )
+    .bind(uuid_of_doc(segment))
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(false);
+    assert!(!owed, "the refused removal marked the segment owing");
+    assert!(
+        db::get_document_member(&state.db, &segment, &carol)
+            .await
+            .expect("query")
+            .is_some(),
+        "carol still reaches the segment through meta"
+    );
+}
+
+/// `SRV-418`: no document of a channel is deleted alone, `meta` included.
+/// The channel is deleted whole, through its own route (audit `W603`).
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_document_of_a_channel_is_not_deleted_alone(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = private_channel(&state, alice, space).await;
+    for document in [channel.segment.document_id(), channel.meta.document_id()] {
+        assert_eq!(
+            status(
+                crate::routes::documents::delete_document(
+                    State(state.clone()),
+                    session(alice),
+                    PathId::new(document),
+                )
+                .await
+            ),
+            StatusCode::CONFLICT
+        );
+        assert!(
+            db::get_document(&state.db, &document)
+                .await
+                .expect("query")
+                .is_some(),
+            "a refused delete removed the document"
+        );
+    }
+}
+
+/// `SRV-445`: Bob shares no space with Alice. The member list of her direct
+/// message names him pending beside her, then accepted once he accepts.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_member_list_names_whom_a_direct_message_waits_for(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    let consent_of = async |who: Id<User>| {
+        db::list_document_members(&state.db, &meta)
+            .await
+            .expect("rows")
+            .into_iter()
+            .find(|row| row.user_id == who)
+            .map(|row| row.consent)
+    };
+    assert_eq!(consent_of(alice).await, Some(db::Consent::Accepted));
+    assert_eq!(consent_of(bob).await, Some(db::Consent::Pending));
+    assert_eq!(accept(&state, bob, channel).await, StatusCode::NO_CONTENT);
+    assert_eq!(consent_of(bob).await, Some(db::Consent::Accepted));
+}
+
+/// `SRV-446`: requests Bob never asked for fill none of his
+/// channels. With one channel left and fifty requests waiting, a stranger's
+/// direct message still asks him, and his own next channel still lands.
+/// Once his channels are full, an accept is refused and he stays asked.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn requests_fill_none_of_the_channels_of_an_account(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let carol = user(&state, "carol@test.dev").await;
+    fill_channels(
+        &state,
+        bob,
+        db::CHANNELS_PER_ACCOUNT.get() - 1,
+        db::Consent::Accepted,
+    )
+    .await;
+    fill_channels(&state, bob, 50, db::Consent::Pending).await;
+
+    let asked = direct_request(alice, &[bob]);
+    let asked_channel = asked.channel_id;
+    let answer = open_direct(&state, alice, asked).await.expect("a request");
+    assert_eq!(answer.created, Creation::Created);
+    let own = open_direct(&state, bob, direct_request(bob, &[carol]))
+        .await
+        .expect("his own last channel");
+    assert_eq!(own.created, Creation::Created);
+    assert_eq!(
+        accept(&state, bob, asked_channel).await,
+        StatusCode::CONFLICT
+    );
+    assert!(
+        requests_of(&state, bob)
+            .await
+            .iter()
+            .any(|request| request.channel_id == asked_channel),
+        "the request still waits"
+    );
+}
+
+/// `SRV-447`: Bob, asked by Alice, reads the end of the log of the direct
+/// message, which his removal extends, with the role of his row. Alice,
+/// who holds no pending row there, is refused.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_member_asked_reads_the_head_a_decline_extends(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let req = direct_request(alice, &[bob]);
+    let (channel, meta) = (req.channel_id, req.meta_id.document_id());
+    open_direct(&state, alice, req).await.expect("create");
+    let head = |who| {
+        crate::routes::channels::decline_direct_head(
+            State(state.clone()),
+            session(who),
+            OpaquePathId::new(channel),
+        )
+    };
+    let axum::Json(read) = head(bob).await.expect("the head");
+    let log = db::membership_log(&state.db, &meta).await.expect("log");
+    assert_eq!(read.meta_id.document_id(), meta);
+    assert_eq!(read.length, ambre_protocol::place_after(log.len()));
+    assert_eq!(read.last, log.last().cloned());
+    assert_eq!(status(head(alice).await), StatusCode::FORBIDDEN);
 }

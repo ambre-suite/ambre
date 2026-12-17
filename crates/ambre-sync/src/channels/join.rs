@@ -24,9 +24,10 @@ impl SyncState {
                 let (space_keys, exchange_key) = self.space_keys(space_id)?;
                 let author = self.author().ok_or(SyncError::SessionLocked)?;
                 let unsealed = unseal_channel_key(channel_id, sealed, &space_keys)?;
-                Ok((tx, unsealed, exchange_key, author))
+                let own = self.own_keys_with(exchange_key);
+                Ok((tx, unsealed, own, author))
             });
-        let (tx, unsealed, exchange_key, author) = match prepared {
+        let (tx, unsealed, own, author) = match prepared {
             Ok(prepared) => prepared,
             Err(message) => return self.channel_answered(channel_id, Err(message.into())),
         };
@@ -43,9 +44,10 @@ impl SyncState {
                 // and binds it (audit `P59`). The key is this user's own, so a
                 // meta the relay names wrongly opens nothing for anyone else.
                 let doc_key_enc =
-                    wrap_join_key(head.meta_id.document_id(), &unsealed, &exchange_key)?;
-                let exchange = crate::sharing::own_exchange_key(&exchange_key);
-                let entry = self_join_entry(&author, exchange, &head, unsealed.0.id())?;
+                    wrap_join_key(head.meta_id.document_id(), &unsealed, &own, author.public())?;
+                // The entry commits to the copy (`SYNC-371`).
+                let wrap = ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc);
+                let entry = self_join_entry(&author, &head, (unsealed.0.id(), Some(wrap)))?;
                 let body = http::JoinChannelRequest { doc_key_enc, entry };
                 http::post_json_auth_ok(&url, &body, auth).await?;
                 Ok::<_, http::HttpError>(())
@@ -60,9 +62,26 @@ impl SyncState {
     /// Ask the relay to delete a channel with every document it groups
     /// (`SRV-142`). The documents stay open here until the Logic thread hears
     /// the answer and closes them, so a refusal leaves the channel whole.
-    pub(crate) fn handle_delete_channel(&self, channel_id: Id<Channel>) {
+    pub(crate) fn handle_delete_channel(
+        &self,
+        channel_id: Id<Channel>,
+        catalogue: Option<Id<Space>>,
+    ) {
         let Some(tx) = self.event_tx.clone() else {
             return self.channel_answered(channel_id, Err(SyncError::NoRelay.into()));
+        };
+        // A public channel leaves the catalogue of its space under the
+        // removal this user signs (`SRV-431`).
+        let removal = match catalogue {
+            Some(space_id) => match self.author() {
+                Some(author) => Some(crate::catalogue::sign_removal(
+                    &author, space_id, channel_id,
+                )),
+                None => {
+                    return self.channel_answered(channel_id, Err(SyncError::SessionLocked.into()));
+                }
+            },
+            None => None,
         };
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
@@ -70,7 +89,13 @@ impl SyncState {
         crate::spawn(async move {
             let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
                 .route(format!("/channels/{channel_id}"));
-            let result = http::delete_auth(&url, auth).await;
+            let result = match removal {
+                Some(removal) => {
+                    http::delete_json_auth(&url, &http::DeleteChannelRequest { removal }, auth)
+                        .await
+                }
+                None => http::delete_auth(&url, auth).await,
+            };
             let _ = tx.send(SyncEvent::ChannelDeleted { channel_id, result });
         });
     }
@@ -127,7 +152,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own: self.own_keys_with(exchange_key),
             written,
         };
         let http = crate::sharing::GlooHttp {
@@ -163,9 +188,9 @@ impl SyncState {
             .and_then(|tx| {
                 let exchange_key = self.exchange_key.clone().ok_or(SyncError::SessionLocked)?;
                 let author = self.author().ok_or(SyncError::SessionLocked)?;
-                Ok((tx, exchange_key, author))
+                Ok((tx, self.own_keys_with(exchange_key), author))
             });
-        let (tx, exchange_key, author) = match prepared {
+        let (tx, own, author) = match prepared {
             Ok(prepared) => prepared,
             Err(message) => return self.channel_answered(channel_id, Err(message.into())),
         };
@@ -187,11 +212,25 @@ impl SyncState {
                     let served =
                         http::get_json_auth::<http::PubkeysResponse>(&url, auth.clone()).await?;
                     check_pinned(member, &served, shown.as_ref())?;
-                    signing_keys.push(served.signing_pubkey);
+                    let (xwing, digest) = match (&served.xwing_pubkey, &served.mldsa_pubkey) {
+                        (Some(xwing), Some(mldsa)) => (
+                            *xwing,
+                            ambre_protocol::member_keys_digest(
+                                &member.exchange_pub_key,
+                                xwing,
+                                mldsa,
+                            ),
+                        ),
+                        _ => return Err(SyncError::NoPostQuantumKeys.into()),
+                    };
+                    signing_keys.push(InvitedKeys {
+                        signing: served.signing_pubkey,
+                        keys: digest,
+                        xwing,
+                    });
                 }
                 let invited: Vec<_> = members.iter().zip(signing_keys).collect();
-                let body =
-                    direct_message_request(&author, &exchange_key, channel_id, ids, &invited)?;
+                let body = direct_message_request(&author, &own, channel_id, ids, &invited)?;
                 let answer = http::post_json_auth::<_, http::DirectMessageResponse>(
                     &base.route("/channels/direct"),
                     &body,
@@ -214,26 +253,25 @@ impl SyncState {
 pub(super) fn wrap_join_key(
     meta: Id<Document>,
     (key, anchor): &(DocumentKey, Option<FixedBytes<ambre_protocol::EntryDigest>>),
-    exchange_key: &StaticSecret,
+    own: &crate::sharing::OwnKeys,
+    wrapper: FixedBytes<ambre_core::PublicKey>,
 ) -> Result<ambre_core::Encoded<ambre_core::WrappedDocKey>, SyncError> {
-    let own_pub = crate::sharing::own_exchange_key(exchange_key);
-    Ok(crate::sharing::wrap_anchored_b64(
-        exchange_key,
-        &own_pub,
-        meta,
-        key,
-        *anchor,
-    )?)
+    let recipient = own.recipient().ok_or(SyncError::NoPostQuantumKeys)?;
+    let mut wrapper = ambre_crypto::kem_wrap::KemWrapper::new(wrapper);
+    crate::sharing::wrap_for(&mut wrapper, &recipient, meta, key, *anchor)
 }
 
 /// The `SelfJoin` entry that extends the log the join head names, at the
 /// role it grants (`SYNC-106`). `None` for an empty log: it predates the
-/// log, and no entry of it could link to a first one.
+/// log, and no entry of it could link to a first one. The entry names `key`
+/// and commits to the digest of the copy that carries it (`SYNC-371`).
 pub(crate) fn self_join_entry(
     author: &crate::sharing::Author,
-    exchange: FixedBytes<ambre_core::ExchangePublicKey>,
     head: &http::JoinHeadResponse,
-    key: FixedBytes<KeyId>,
+    (key, wrap): (
+        FixedBytes<KeyId>,
+        Option<FixedBytes<ambre_core::WrapDigest>>,
+    ),
 ) -> Result<Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>, SyncError> {
     if head.length == ambre_core::Seq::ZERO {
         return Ok(None);
@@ -248,7 +286,8 @@ pub(crate) fn self_join_entry(
         document: meta,
         member: author.user_id,
         member_key: author.public(),
-        member_exchange_key: exchange,
+        member_keys: author.member_keys,
+        wrap,
         act: ambre_protocol::MembershipAct::SelfJoin,
         role: head.role,
         key: Some(key),
@@ -268,49 +307,96 @@ pub(crate) fn self_join_entry(
 /// The request that creates a direct message of the signer and `members`
 /// under a fresh key.
 ///
+/// The keys the entries of a direct message name for one member: the
+/// signing key their invite binds, and the digest of their keys
+/// (`SYNC-369`).
+#[derive(Clone, Copy)]
+pub(crate) struct InvitedKeys {
+    pub signing: FixedBytes<ambre_core::PublicKey>,
+    pub keys: FixedBytes<ambre_core::MemberKeysDigest>,
+    /// The X-Wing key the member's copy goes to, whose digest `keys` holds
+    /// (`SYNC-345`).
+    pub xwing: FixedBytes<ambre_core::XWingPublicKey>,
+}
+
 /// Meta's log makes every member an editor, and leaves no owner. The signer
-/// creates it, invites each member as an editor, then lowers its own role to
-/// editor. Each member comes with the signing key their invite names. Every
+/// creates it and seals its own copy (`SYNC-376`). It invites each member as
+/// an editor, then lowers its own role to editor. Each member comes with the signing key their invite names. Every
 /// wrap carries the log's root, so each member replays it. The segment opens
 /// no log of its own: the relay resolves its access to meta's members.
 pub(crate) fn direct_message_request(
     author: &crate::sharing::Author,
-    exchange_key: &StaticSecret,
+    own_keys: &crate::sharing::OwnKeys,
     channel_id: Id<Channel>,
     (meta, segment): (Id<Meta>, Id<Segment>),
-    members: &[(&DirectMember, FixedBytes<ambre_core::PublicKey>)],
+    members: &[(&DirectMember, InvitedKeys)],
 ) -> Result<http::CreateDirectMessageRequest, SyncError> {
     let key = DocumentKey::generate();
     let document = meta.document_id();
     let own_key = author.public();
     let others: Vec<Id<User>> = members.iter().map(|(m, _)| m.user_id).collect();
-    let own_pub = crate::sharing::own_exchange_key(exchange_key);
+    let own_recipient = own_keys.recipient().ok_or(SyncError::NoPostQuantumKeys)?;
+    // One encapsulation per member for the whole request (`SYNC-346`).
+    let mut wrapper = ambre_crypto::kem_wrap::KemWrapper::new(own_key);
     // Each entry signs the member's exchange key beside the signing key, so
     // a later rotation wraps for the key the log names (`SYNC-197`).
-    let member_keys: HashMap<
-        Id<User>,
-        (
-            FixedBytes<ambre_core::PublicKey>,
-            FixedBytes<ambre_core::ExchangePublicKey>,
-        ),
-    > = members
+    // It signs the digest of the member's keys too (`SYNC-369`).
+    let own = InvitedKeys {
+        signing: own_key,
+        keys: author.member_keys,
+        xwing: own_recipient.xwing,
+    };
+    let member_keys: HashMap<Id<User>, InvitedKeys> = members
         .iter()
-        .map(|(m, signing)| (m.user_id, (*signing, m.exchange_pub_key)))
-        .chain([(author.user_id, (own_key, own_pub))])
+        .map(|(m, keys)| (m.user_id, *keys))
+        .chain([(author.user_id, own)])
         .collect();
     let mut next = membership_log::LogHead::EMPTY;
     let mut root = None;
     let mut entries = Vec::with_capacity(others.len().saturating_add(2));
+    let mut copies = HashMap::with_capacity(others.len());
+    let mut own_copy = None;
     for (member, act, role) in ambre_protocol::ownerless_log(author.user_id, &others) {
-        let (member_key, member_exchange_key) = member_keys
+        let named = member_keys
             .get(&member)
             .copied()
             .ok_or(SyncError::MemberUnsigned)?;
+        // An invite carries the member's copy, which seals the root, and
+        // commits to it (`SYNC-371`). The seal commits to the creator's own
+        // copy (`SYNC-376`). The creation comes first, so the root is known
+        // by then.
+        let wrap = match (act, root) {
+            (ambre_protocol::MembershipAct::Seal, Some(root)) => {
+                let copy = crate::sharing::wrap_for(
+                    &mut wrapper,
+                    &own_recipient,
+                    document,
+                    &key,
+                    Some(root),
+                )?;
+                let digest = ambre_crypto::kem_wrap::wrap_digest(&copy);
+                own_copy = Some(copy);
+                Some(digest)
+            }
+            (ambre_protocol::MembershipAct::Invite, Some(root)) => {
+                let recipient = crate::sharing::Recipient {
+                    signing: named.signing,
+                    xwing: named.xwing,
+                };
+                let copy =
+                    crate::sharing::wrap_for(&mut wrapper, &recipient, document, &key, Some(root))?;
+                let digest = ambre_crypto::kem_wrap::wrap_digest(&copy);
+                copies.insert(member, copy);
+                Some(digest)
+            }
+            _ => None,
+        };
         let draft = membership_log::Draft {
             document,
             member,
-            member_key,
-            member_exchange_key,
+            member_key: named.signing,
+            member_keys: named.keys,
+            wrap,
             act,
             role,
             key: (act != ambre_protocol::MembershipAct::ChangeRole).then(|| key.id()),
@@ -321,18 +407,17 @@ pub(crate) fn direct_message_request(
         next = next.after(digest);
         entries.push(membership_log::encode(&entry)?);
     }
-    // The creation goes first, so the first digest is the log's root.
-    let root = root.ok_or(SyncError::NoDigest)?;
-    let wrap = |peer: &FixedBytes<ambre_core::ExchangePublicKey>| {
-        crate::sharing::wrap_anchored_b64(exchange_key, peer, document, &key, Some(root))
-    };
+    let own_copy = own_copy.ok_or(SyncError::NoDigest)?;
     let members = members
         .iter()
         .map(|(m, _)| {
-            wrap(&m.exchange_pub_key).map(|doc_key_enc| http::DirectMemberJson {
-                user_id: m.user_id,
-                doc_key_enc,
-            })
+            copies
+                .remove(&m.user_id)
+                .map(|doc_key_enc| http::DirectMemberJson {
+                    user_id: m.user_id,
+                    doc_key_enc,
+                })
+                .ok_or(SyncError::MemberUnsigned)
         })
         .collect::<Result<_, _>>()?;
     Ok(http::CreateDirectMessageRequest {
@@ -340,7 +425,7 @@ pub(crate) fn direct_message_request(
         meta_id: meta,
         segment_id: segment,
         members,
-        doc_key_enc: wrap(&own_pub)?,
+        doc_key_enc: own_copy,
         key_id: key.id(),
         entries,
     })

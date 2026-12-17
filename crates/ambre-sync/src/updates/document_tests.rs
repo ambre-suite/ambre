@@ -112,6 +112,7 @@ fn member_row(
         .unwrap(),
         role,
         wrapper_exchange_pub_key: http::ServedKey::of(wrapper_pub),
+        wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(&wrapper_pub)),
     }
 }
 
@@ -135,7 +136,7 @@ fn the_key_the_directory_and_the_role_come_from_one_answer() {
     let opened = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &my_xk,
+        &crate::sharing::OwnKeys::test(&my_xk),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -175,7 +176,7 @@ fn a_key_that_does_not_unwrap_opens_nothing() {
     let refused = SyncState::opened_from_members(
         &resp,
         (ROWS_DOC, ROWS_DOC),
-        &my_xk,
+        &crate::sharing::OwnKeys::test(&my_xk),
         Some(me),
         &membership_log::LogRule::document(),
         &crate::key_vouch::Roots::default(),
@@ -232,7 +233,8 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
         document: document_id,
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -250,13 +252,25 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     )
     .unwrap();
     let anchor = digest(&create).unwrap();
+    // Alice wraps Bob's copy, and her invite commits to it (`SYNC-371`).
+    let bob_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&bob_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
     let invite = sign(
-        draft(
-            &bob,
-            &bob_xk,
-            ambre_protocol::MembershipAct::Invite,
-            Role::Editor,
-        ),
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+            ..draft(
+                &bob,
+                &bob_xk,
+                ambre_protocol::MembershipAct::Invite,
+                Role::Editor,
+            )
+        },
         LogHead::EMPTY.after(anchor),
         alice.id,
         &alice.key,
@@ -271,16 +285,24 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
                wrapper: &x25519_dalek::StaticSecret,
                key: &DocumentKey| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
-        let wrapped =
+        let committed = who.id == bob.id
+            && crate::sharing::own_exchange_key(wrapper)
+                == crate::sharing::own_exchange_key(&alice_xk)
+            && key.id() == k0.id();
+        let wrapped = if committed {
+            bob_copy.clone()
+        } else {
             crate::sharing::wrap_anchored_b64(wrapper, &holder_pub, document_id, key, Some(anchor))
-                .unwrap();
+                .unwrap()
+        };
         serde_json::json!({
             "user_id": who.id.to_string(),
             "signing_pub_key": who.public().to_hex(),
-            "exchange_pub_key": holder_pub.to_hex(),
+            "exchange_pub_key": holder_pub.to_hex(), "xwing_pub_key": crate::sharing::xwing_hex(&holder_pub.to_hex()), "mldsa_pub_key": crate::sharing::mldsa_hex(&holder_pub.to_hex()),
             "doc_key_enc": wrapped,
             "role": "editor",
             "wrapper_exchange_pub_key": crate::sharing::own_exchange_key(wrapper).to_hex(),
+            "wrapper_signing_pub_key": crate::sharing::test_signing(&crate::sharing::own_exchange_key(wrapper)).to_hex(),
         })
     };
     let answer = |rows: Vec<serde_json::Value>| serde_json::json!({ "members": rows, "rotation_owed": false, "log": log });
@@ -289,11 +311,12 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     let check = || KeyCheck {
         document_id,
         log_document: document_id,
-        exchange_key: bob_xk.clone(),
+        own: crate::sharing::OwnKeys::test(&bob_xk),
         my_user_id: Some(bob.id),
         rule: membership_log::LogRule::document(),
         roots: crate::key_vouch::Roots {
-            pin: Some(ambre_crypto::inviter_pin(&alice.public())),
+            pin: Some(link_pin(&alice)),
+            signer: Some(bob.public()),
             ..Default::default()
         },
         held: None,
@@ -349,25 +372,24 @@ async fn a_rename_of_a_document_not_open_takes_a_checked_key_alone() {
     );
 }
 
-/// Holds `SYNC-200` and `SYNC-201` at the open. A relay wraps a key of its
-/// own for Bob with the genuine anchor. It puts its exchange key on
-/// Alice's row and drops Bob's invite, so the invite check stays silent. The
-/// unwrap succeeds, and the open still refuses the key. The same swap under
-/// the whole log, for the key Alice named, is refused too.
+/// Holds `SYNC-368`: the role of the open comes from the walked log. Alice
+/// invites Bob as a viewer, and the relay serves his row as an owner. The
+/// open reads him as a viewer. With no log, the served role stands.
 #[test]
-fn a_key_the_relay_substitutes_is_refused_at_open() {
+fn the_role_of_an_open_is_the_one_the_log_names() {
     use crate::membership_log::tests::Person;
     use crate::membership_log::{Draft, LogHead, digest, sign};
     let document_id = Id::<Document>::mint();
-    let (alice, bob) = (Person::new(0x31), Person::new(0x32));
-    let alice_xk = ambre_crypto::MasterSeed::from_array([0x31; 32]).derive_exchange_key();
-    let bob_xk = ambre_crypto::MasterSeed::from_array([0x32; 32]).derive_exchange_key();
+    let (alice, bob) = (Person::new(0x41), Person::new(0x42));
+    let alice_xk = ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_exchange_key();
+    let bob_xk = ambre_crypto::MasterSeed::from_array([0x42; 32]).derive_exchange_key();
     let k0 = DocumentKey::generate();
     let draft = |member: &Person, xk: &x25519_dalek::StaticSecret, act, role| Draft {
         document: document_id,
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -390,40 +412,175 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
             &bob,
             &bob_xk,
             ambre_protocol::MembershipAct::Invite,
-            Role::Editor,
+            Role::Viewer,
         ),
         LogHead::EMPTY.after(anchor),
         alice.id,
         &alice.key,
     )
     .unwrap();
-    let row = |who: &Person, holder: &x25519_dalek::StaticSecret, wrapper, key| {
+    let row = |who: &Person, holder: &x25519_dalek::StaticSecret, anchored, role| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
         http::MemberEntry {
             user_id: who.id,
             signing_pub_key: http::ServedKey::of(who.public()),
             exchange_pub_key: http::ServedKey::of(holder_pub),
             doc_key_enc: crate::sharing::wrap_anchored_b64(
-                wrapper,
+                &alice_xk,
                 &holder_pub,
                 document_id,
-                key,
-                Some(anchor),
+                &k0,
+                anchored,
             )
             .unwrap(),
+            role,
+            wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
+                &alice_xk,
+            )),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(&alice_xk),
+            )),
+        }
+    };
+    let opened_role = |resp: &http::MembersResponse| {
+        SyncState::opened_from_members(
+            resp,
+            (document_id, document_id),
+            &crate::sharing::OwnKeys::test(&bob_xk),
+            Some(bob.id),
+            &membership_log::LogRule::document(),
+            &crate::key_vouch::Roots::default(),
+            None,
+        )
+        .map(|opened| opened.role)
+        .map_err(|(cause, _)| cause)
+    };
+    let logged = http::MembersResponse {
+        members: vec![
+            row(&alice, &alice_xk, Some(anchor), Role::Owner),
+            row(&bob, &bob_xk, Some(anchor), Role::Owner),
+        ],
+        rotation_owed: ambre_core::RotationDebt::Settled,
+        log: [&create, &invite]
+            .iter()
+            .map(|e| membership_log::encode(e).unwrap())
+            .collect(),
+    };
+    assert_eq!(opened_role(&logged), Ok(Role::Viewer), "the log's word");
+    let unlogged = http::MembersResponse {
+        members: vec![row(&bob, &bob_xk, None, Role::Editor)],
+        rotation_owed: ambre_core::RotationDebt::Settled,
+        log: Vec::new(),
+    };
+    assert_eq!(
+        opened_role(&unlogged),
+        Ok(Role::Editor),
+        "no log, the served row"
+    );
+}
+
+/// Holds `SYNC-200` and `SYNC-348` at the open. A relay wraps a key of its
+/// own for Bob with the genuine anchor. It puts its exchange key on
+/// Alice's row and drops Bob's invite, so the invite check stays silent. The
+/// unwrap succeeds, and the open still refuses the key. The same swap under
+/// the whole log, for the key Alice named, is refused too.
+#[test]
+fn a_key_the_relay_substitutes_is_refused_at_open() {
+    use crate::membership_log::tests::Person;
+    use crate::membership_log::{Draft, LogHead, digest, sign};
+    let document_id = Id::<Document>::mint();
+    let (alice, bob) = (Person::new(0x31), Person::new(0x32));
+    let alice_xk = ambre_crypto::MasterSeed::from_array([0x31; 32]).derive_exchange_key();
+    let bob_xk = ambre_crypto::MasterSeed::from_array([0x32; 32]).derive_exchange_key();
+    let k0 = DocumentKey::generate();
+    let draft = |member: &Person, xk: &x25519_dalek::StaticSecret, act, role| Draft {
+        document: document_id,
+        member: member.id,
+        member_key: member.public(),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
+        act,
+        role,
+        key: Some(k0.id()),
+    };
+    let create = sign(
+        draft(
+            &alice,
+            &alice_xk,
+            ambre_protocol::MembershipAct::Create,
+            Role::Owner,
+        ),
+        LogHead::EMPTY,
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let anchor = digest(&create).unwrap();
+    // Alice wraps Bob's copy, and her invite commits to it (`SYNC-371`).
+    let bob_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&bob_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
+    let invite = sign(
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+            ..draft(
+                &bob,
+                &bob_xk,
+                ambre_protocol::MembershipAct::Invite,
+                Role::Editor,
+            )
+        },
+        LogHead::EMPTY.after(anchor),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let row = |who: &Person,
+               holder: &x25519_dalek::StaticSecret,
+               wrapper: &x25519_dalek::StaticSecret,
+               key: &DocumentKey| {
+        let holder_pub = crate::sharing::own_exchange_key(holder);
+        let committed = who.id == bob.id
+            && crate::sharing::own_exchange_key(wrapper)
+                == crate::sharing::own_exchange_key(&alice_xk)
+            && key.id() == k0.id();
+        http::MemberEntry {
+            user_id: who.id,
+            signing_pub_key: http::ServedKey::of(who.public()),
+            exchange_pub_key: http::ServedKey::of(holder_pub),
+            doc_key_enc: if committed {
+                bob_copy.clone()
+            } else {
+                crate::sharing::wrap_anchored_b64(
+                    wrapper,
+                    &holder_pub,
+                    document_id,
+                    key,
+                    Some(anchor),
+                )
+                .unwrap()
+            },
             role: Role::Editor,
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(wrapper),
+            )),
         }
     };
     // Bob opens from the link Alice sent him (`SYNC-205`).
-    let alice_pin = ambre_crypto::inviter_pin(&alice.public());
+    let alice_pin = link_pin(&alice);
     let opens = |resp: &http::MembersResponse| {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &bob_xk,
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -465,9 +622,9 @@ fn a_key_the_relay_substitutes_is_refused_at_open() {
         rotation_owed: ambre_core::RotationDebt::Settled,
         log: encoded(&[&create]),
     };
-    // The log signs Alice's true exchange key, so the wrapper the relay
-    // put on her row is refused first (`SYNC-201`).
-    assert_eq!(opens(&substituted), Err(OpenFailure::KeyNotReceived));
+    // No writer named the relay's key, so the open names the relay's fault,
+    // whatever wrapper it put on Alice's row (`SYNC-212`).
+    assert_eq!(opens(&substituted), Err(OpenFailure::KeyUnsigned));
 
     // A copy of a key no writer named, under a wrapper the log verifies.
     // No member signed that key, so the open names the relay's fault,
@@ -524,7 +681,8 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
             document: document_id,
             member: member.id,
             member_key: member.public(),
-            member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+            wrap: None,
             act,
             role,
             key: Some(key.id()),
@@ -535,27 +693,43 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
         entries.push(sign(draft, head, alice.id, &alice.key).unwrap());
     }
     let anchor = digest(&entries[0]).unwrap();
+    // Each copy is wrapped once, so the link commits to the bytes the rows
+    // serve (`SYNC-371`).
+    let copies = std::cell::RefCell::new(std::collections::HashMap::new());
+    let copy = |who: &Person, holder: &x25519_dalek::StaticSecret, key: &DocumentKey| {
+        let holder_pub = crate::sharing::own_exchange_key(holder);
+        copies
+            .borrow_mut()
+            .entry((who.id, key.id()))
+            .or_insert_with(|| {
+                crate::sharing::wrap_anchored_b64(
+                    alice_xk,
+                    &holder_pub,
+                    document_id,
+                    key,
+                    Some(anchor),
+                )
+                .unwrap()
+            })
+            .clone()
+    };
     let row = |who: &Person, holder: &x25519_dalek::StaticSecret, key: &DocumentKey| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
         http::MemberEntry {
             user_id: who.id,
             signing_pub_key: http::ServedKey::of(who.public()),
             exchange_pub_key: http::ServedKey::of(holder_pub),
-            doc_key_enc: crate::sharing::wrap_anchored_b64(
-                alice_xk,
-                &holder_pub,
-                document_id,
-                key,
-                Some(anchor),
-            )
-            .unwrap(),
+            doc_key_enc: copy(who, holder, key),
             role: Role::Editor,
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 alice_xk,
             )),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(alice_xk),
+            )),
         }
     };
-    let alice_pin = ambre_crypto::inviter_pin(&alice.public());
+    let alice_pin = link_pin(alice);
     let opens = |key: &DocumentKey, links: &[ambre_protocol::KeyLink]| {
         let resp = http::MembersResponse {
             members: vec![row(alice, alice_xk, key), row(bob, bob_xk, key)],
@@ -568,7 +742,7 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
         let opened = SyncState::opened_from_members(
             &resp,
             (document_id, document_id),
-            bob_xk,
+            &crate::sharing::OwnKeys::test(bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -590,7 +764,16 @@ fn a_first_open_refuses_a_key_behind_the_latest_key_the_log_names() {
     let head = entries
         .iter()
         .fold(LogHead::EMPTY, |head, e| head.after(digest(e).unwrap()));
-    let link = crate::pipeline::seal_link(document_id, &k0, &k1, head, &alice.key).unwrap();
+    let wraps = [(alice, alice_xk), (bob, bob_xk)]
+        .iter()
+        .map(|(who, xk)| ambre_protocol::WrapCommit {
+            member: who.id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&copy(who, xk, &k1)),
+        })
+        .collect();
+    let link =
+        crate::pipeline::seal_link_committing(document_id, (&k0, &k1), head, wraps, &alice.key)
+            .unwrap();
     assert_eq!(opens(&k1, &[link]), Ok(()));
 }
 
@@ -620,7 +803,8 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         document: meta.document_id(),
         member: member.id,
         member_key: member.public(),
-        member_exchange_key: crate::sharing::own_exchange_key(xk),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
         act,
         role,
         key: Some(k0.id()),
@@ -654,7 +838,6 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
     let head = LogHead::EMPTY
         .after(anchor)
         .after(membership_log::digest(&invite).unwrap());
-    let link = pipeline::seal_link(meta.document_id(), &k0, &k1, head, &alice.key).unwrap();
     let row = |who: &Person, holder: &x25519_dalek::StaticSecret, wrapper, key| {
         let holder_pub = crate::sharing::own_exchange_key(holder);
         http::MemberEntry {
@@ -673,6 +856,9 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
             wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                 wrapper,
             )),
+            wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                &crate::sharing::own_exchange_key(wrapper),
+            )),
         }
     };
     let log = vec![
@@ -688,16 +874,28 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         row(&alice, &alice_xk, &alice_xk, &k1),
         row(&bob, &bob_xk, &alice_xk, &k1),
     ]);
+    // The link commits to the copies of k1 the rows serve (`SYNC-371`).
+    let wraps = honest
+        .members
+        .iter()
+        .map(|m| ambre_protocol::WrapCommit {
+            member: m.user_id,
+            wrap: ambre_crypto::kem_wrap::wrap_digest(&m.doc_key_enc),
+        })
+        .collect();
+    let link =
+        pipeline::seal_link_committing(meta.document_id(), (&k0, &k1), head, wraps, &alice.key)
+            .unwrap();
     // Bob opened the Murmure link Alice sent him (`SYNC-235`).
     state.handle_command(ambre_bus::SyncCommand::PinMurmureInviter {
-        inviter: ambre_crypto::inviter_pin(&alice.public()),
+        inviter: link_pin(&alice),
     });
     let roots = state.roots(segment, DocType::Murmure);
     let opens = |resp: &http::MembersResponse, log_document: Id<Document>| {
         let opened = SyncState::opened_from_members(
             resp,
             (log_document, log_document),
-            &bob_xk,
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &roots,
@@ -748,7 +946,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
     // The session the open makes keeps the meta's link in its chain.
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: segment,
-        doc_key: k1.clone(),
+        doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(segment),
         covered_seq: Seq::<Relay>::ZERO,
@@ -881,7 +1079,8 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
             document: document_id,
             member: member.id,
             member_key: member.public(),
-            member_exchange_key: crate::sharing::own_exchange_key(xk),
+            member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+            wrap: None,
             act,
             role,
             key: Some(key.id()),
@@ -899,13 +1098,28 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
         )
         .unwrap();
         let anchor = digest(&create).unwrap();
+        let wrap = |holder: &x25519_dalek::StaticSecret| {
+            crate::sharing::wrap_anchored_b64(
+                &creator_xk,
+                &crate::sharing::own_exchange_key(holder),
+                document_id,
+                &key,
+                Some(anchor),
+            )
+            .unwrap()
+        };
+        // The invite commits to Bob's copy (`SYNC-371`).
+        let bob_copy = wrap(&bob_xk);
         let invite = sign(
-            draft(
-                &bob,
-                &bob_xk,
-                ambre_protocol::MembershipAct::Invite,
-                Role::Editor,
-            ),
+            Draft {
+                wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&bob_copy)),
+                ..draft(
+                    &bob,
+                    &bob_xk,
+                    ambre_protocol::MembershipAct::Invite,
+                    Role::Editor,
+                )
+            },
             LogHead::EMPTY.after(anchor),
             creator.id,
             &creator.key,
@@ -917,17 +1131,17 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 user_id: who.id,
                 signing_pub_key: http::ServedKey::of(who.public()),
                 exchange_pub_key: http::ServedKey::of(holder_pub),
-                doc_key_enc: crate::sharing::wrap_anchored_b64(
-                    &creator_xk,
-                    &holder_pub,
-                    document_id,
-                    &key,
-                    Some(anchor),
-                )
-                .unwrap(),
+                doc_key_enc: if who.id == bob.id {
+                    bob_copy.clone()
+                } else {
+                    wrap(holder)
+                },
                 role: Role::Editor,
                 wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(
                     &creator_xk,
+                )),
+                wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+                    &crate::sharing::own_exchange_key(&creator_xk),
                 )),
             }
         };
@@ -939,13 +1153,13 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
                 .map(|e| membership_log::encode(e).unwrap())
                 .collect(),
         };
-        (resp, ambre_crypto::inviter_pin(&creator.public()))
+        (resp, link_pin(&creator))
     };
     let opens = |resp: &http::MembersResponse, pin: Option<&FixedBytes<ambre_core::InviterPin>>| {
         let opened = SyncState::opened_from_members(
             resp,
             (document_id, document_id),
-            &bob_xk,
+            &crate::sharing::OwnKeys::test(&bob_xk),
             Some(bob.id),
             &membership_log::LogRule::document(),
             &crate::key_vouch::Roots {
@@ -1063,7 +1277,7 @@ fn a_frame_opens_with_the_key_it_names_and_no_other() {
     let new_key = DocumentKey::generate();
     let stranger = DocumentKey::generate();
     let doc_state = state.documents.get_mut(&document_id).unwrap();
-    doc_state.rotate_key(new_key.clone());
+    doc_state.rotate_key(crate::vouched::Vouched::assumed(new_key.clone()));
 
     let under = |key: &DocumentKey| {
         make_update(
@@ -1116,7 +1330,7 @@ fn an_open_walks_the_chain_to_a_snapshot_older_than_the_cache() {
     let blob = snapshot_blob(doc, served(snapshot_id, 3), b"snap", &keys[0], &sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: current.clone(),
+        doc_key: crate::vouched::Vouched::assumed(current.clone()),
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(3),
@@ -1690,7 +1904,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
     state.signing_key = Some(sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::mint(),
         covered_seq: Seq::<Relay>::new(0),
@@ -1719,7 +1933,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
 fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> SyncEvent {
     SyncEvent::OpenDocumentReady {
         document_id,
-        doc_key,
+        doc_key: crate::vouched::Vouched::assumed(doc_key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(document_id),
         covered_seq: Seq::<Relay>::ZERO,
@@ -1828,7 +2042,7 @@ fn open_document_ready_gates_request_missing_on_covered_seq() {
     let blob = snapshot_blob(doc, served(snapshot_id, 1500), b"snap", &key, &_sk);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: Some(started(blob, &_sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(1500),
@@ -1871,7 +2085,7 @@ fn open_document_ready_without_snapshot_requests_full_history() {
 
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2014,6 +2228,7 @@ fn listed(user_id: Id<User>) -> MemberInfo {
         email: "carol@example.org".into(),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 
@@ -2242,7 +2457,7 @@ fn a_start_blob_signed_by_another_author_is_refused() {
         let blob = snapshot_blob(doc, served(snapshot_id, 3), b"snap", &key, signer);
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key,
+            doc_key: crate::vouched::Vouched::assumed(key),
             snapshot_payload: Some(started(blob, &author)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -2285,7 +2500,7 @@ fn open_document_ready_deferred_to_initial_replay() {
 
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(0),
@@ -2350,7 +2565,7 @@ fn a_held_snapshot_is_checked_once_the_replay_is_done() {
     let held = Id::<Snapshot>::mint();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: Some(started(
             snapshot_blob(doc, served(reference, 3), b"reference", &key, &sk),
             &sk,
@@ -2439,7 +2654,7 @@ fn a_snapshot_whose_sealed_identifier_differs_is_refused() {
     // start and as the held snapshot.
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: Some(started(swapped(3), &sk)),
         snapshot_id: asked,
         covered_seq: Seq::<Relay>::new(3),
@@ -2540,7 +2755,7 @@ fn a_snapshot_whose_sealed_horizon_differs_is_refused() {
 
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(sealed(start), &sk)),
             snapshot_id: start,
             covered_seq: Seq::<Relay>::new(covered),
@@ -2604,7 +2819,7 @@ fn open_document_ready_immediate_without_replay() {
     let (mut state, rx, doc, key, _sk, _snap) = setup();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2647,7 +2862,7 @@ fn document_ready_carries_the_role_on_both_paths() {
     state.set_mock_ws(ws_tx);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -2677,7 +2892,7 @@ fn document_ready_carries_the_role_on_both_paths() {
     let (mut state, rx, doc, key, _sk, _snap) = setup();
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key,
+        doc_key: crate::vouched::Vouched::assumed(key),
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
@@ -3060,6 +3275,65 @@ async fn an_uploaded_snapshot_is_confirmed_by_its_author_once_stored() {
             .collect();
         assert_eq!(fields, ["author_pubkey", "covered_seq", "s3_key"]);
     }
+}
+
+/// `SYNC-364`, audit `W633`: the relay records the snapshot under another
+/// identifier than the one it minted and the blob seals. The upload fails,
+/// and the author confirms nothing.
+#[tokio::test]
+async fn a_snapshot_recorded_under_another_identifier_is_not_confirmed() {
+    let base = "https://relay.test";
+    let (_state, _rx, doc, key, sk, reference) = setup();
+    let public_data = SnapshotPublicData {
+        document_id: doc,
+        pub_key: FixedBytes::<PublicKey>::from_array(sk.verifying_key().to_bytes()),
+        key_id: key.id(),
+        snapshot_id: reference,
+        covered_seq: Seq::<Relay>::new(3),
+        parent_snapshot_proof: None,
+        parent_snapshot_update_clocks: Vec::new(),
+    };
+    let upload = SnapshotUpload {
+        document_id: doc,
+        author_pubkey: FixedBytes::from_array(sk.verifying_key().to_bytes()),
+        draft: pipeline::SnapshotDraft::new(
+            ambre_core::Payload::new(b"base".to_vec()),
+            public_data,
+            key.clone(),
+            sk.clone(),
+        )
+        .unwrap(),
+    };
+    let (minted, other) = (Id::<Snapshot>::mint(), Id::<Snapshot>::mint());
+    let transport = Scripted::new([
+        Ok((
+            200,
+            serde_json::json!({ "snapshot_id": minted.to_string() }),
+        )),
+        Ok((
+            200,
+            serde_json::json!({
+                "upload_url": "https://store.test/o?sig=x",
+                "s3_key": "k",
+                "snapshot_id": minted.to_string(),
+            }),
+        )),
+        Ok((200, serde_json::Value::Null)),
+        Ok((200, serde_json::json!({ "snapshot_id": other.to_string() }))),
+        Ok((200, serde_json::json!({ "folded": null }))),
+    ]);
+    let auth = session("access-1", "refresh-1");
+    let uploaded = upload_snapshot(&transport, &auth, &root(), upload).await;
+    assert!(uploaded.is_err(), "{uploaded:?}");
+    let calls = transport.calls();
+    assert_eq!(calls.len(), 4, "no confirmation after the record");
+    assert_eq!(
+        calls[3],
+        (
+            http::Method::Post,
+            format!("{base}/api/documents/{doc}/snapshot")
+        )
+    );
 }
 
 /// A snapshot that does not open, or never arrived, stays unknown and is
@@ -3886,7 +4160,7 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
     .unwrap();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link,
         departed: None,
     });
@@ -3903,6 +4177,22 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
     assert!(drain_ws(&ws_rx).is_empty(), "a late refusal is stale");
 }
 
+/// `SYNC-355`, audit `W600`: a rotated key fetched while the document was
+/// closed ran no check of an open. Once the document is open, that key never
+/// becomes current.
+#[test]
+fn a_key_fetched_before_the_open_is_never_installed_unchecked() {
+    let (mut state, _rx, doc, k1, _sk, _snap) = setup();
+    let chosen = DocumentKey::generate();
+    state.handle_sync_event(SyncEvent::UncheckedKeyRotated {
+        document_id: doc,
+        new_doc_key: chosen.clone(),
+    });
+    let current = state.documents.get(&doc).map(|d| d.doc_key.id());
+    assert_eq!(current, Some(k1.id()), "the key of the open stays");
+    assert_ne!(current, Some(chosen.id()));
+}
+
 /// A refusal that names a key older than the current one is answered at
 /// once. The frame is sealed again under the current key, at its clock
 /// (`SYNC-129`).
@@ -3917,7 +4207,7 @@ fn a_frame_refused_under_an_older_key_is_sent_again_at_once() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -3946,7 +4236,7 @@ fn a_rotation_installs_the_new_key_and_keeps_the_document_open() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -3980,13 +4270,13 @@ fn a_rotation_back_to_a_replaced_key_is_refused() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4001,7 +4291,7 @@ fn a_rotation_back_to_a_replaced_key_is_refused() {
     doc_state.chain.push(link);
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -4048,7 +4338,7 @@ fn a_departure_the_relay_calls_settled_still_owes_a_rotation() {
     // The payment met a settled answer, and the relay served k1 again.
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k1.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k1.clone()),
         links: Vec::new(),
         departed: left,
     });
@@ -4058,7 +4348,7 @@ fn a_departure_the_relay_calls_settled_still_owes_a_rotation() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: left,
     });
@@ -4097,7 +4387,7 @@ fn a_revoke_whose_key_is_withheld_holds_every_edit() {
     };
     let rotated = |doc, key: &DocumentKey, links| SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: key.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(key.clone()),
         links,
         departed: None,
     };
@@ -4185,7 +4475,7 @@ fn a_key_past_the_withheld_revoke_ends_the_wait() {
     ];
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links,
         departed: None,
     });
@@ -4206,7 +4496,7 @@ fn the_previous_key_cache_holds_ten() {
         let next = DocumentKey::generate();
         state.handle_sync_event(SyncEvent::KeyRotated {
             document_id: doc,
-            new_doc_key: next.clone(),
+            new_doc_key: crate::vouched::Vouched::assumed(next.clone()),
             links: Vec::new(),
             departed: None,
         });
@@ -4219,9 +4509,9 @@ fn the_previous_key_cache_holds_ten() {
     assert!(doc_state.key_named(first.id()).is_none());
 }
 
-/// A copy unwraps against the exchange key of whoever wrapped it, never
-/// against its holder's (`SYNC-034`). A row that names the holder as its
-/// wrapper opens only a copy the holder wrapped itself.
+/// A copy opens under the signing key of whoever wrapped it, never under
+/// its holder's (`SYNC-034`). A row that names the holder as its wrapper, or
+/// names no wrapper, opens only a copy the holder wrapped itself.
 #[test]
 fn a_copy_unwraps_against_its_wrapper_and_never_its_holder() {
     let me = Id::<User>::mint();
@@ -4230,20 +4520,22 @@ fn a_copy_unwraps_against_its_wrapper_and_never_its_holder() {
     let doc_key = DocumentKey::generate();
     // The row `wrapper` wrapped, its wrapper field rewritten to `named`.
     let unwrapped = |wrapper: &x25519_dalek::StaticSecret,
-                     named: Option<FixedBytes<ambre_core::ExchangePublicKey>>| {
+                     named: Option<Option<FixedBytes<ambre_core::PublicKey>>>| {
         let mut row = member_row(me, &my_xk, wrapper, &doc_key, ambre_core::Role::Editor);
         if let Some(named) = named {
-            row.wrapper_exchange_pub_key = http::ServedKey::of(named);
+            row.wrapper_signing_pub_key = named.map(http::ServedKey::of).unwrap_or_default();
         }
         SyncState::unwrap_document_key(&my_xk, ROWS_DOC, &[row])
             .map(|key| key.id())
             .ok()
     };
-    let mine = crate::sharing::own_exchange_key(&my_xk);
+    let mine = crate::sharing::test_signing(&crate::sharing::own_exchange_key(&my_xk));
 
     assert_eq!(unwrapped(&peer_xk, None), Some(doc_key.id()));
-    assert!(unwrapped(&peer_xk, Some(mine)).is_none());
-    assert_eq!(unwrapped(&my_xk, Some(mine)), Some(doc_key.id()));
+    assert!(unwrapped(&peer_xk, Some(Some(mine))).is_none());
+    assert!(unwrapped(&peer_xk, Some(None)).is_none());
+    assert_eq!(unwrapped(&my_xk, Some(Some(mine))), Some(doc_key.id()));
+    assert_eq!(unwrapped(&my_xk, Some(None)), Some(doc_key.id()));
 }
 
 /// Every refusal of a live frame reaches the Logic thread as one warning
@@ -4285,7 +4577,7 @@ fn a_writer_opening_an_owed_document_pays_before_its_first_frame() {
         let doc = Id::<Document>::mint();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: DocumentKey::generate(),
+            doc_key: crate::vouched::Vouched::assumed(DocumentKey::generate()),
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(doc),
             covered_seq: Seq::<Relay>::new(0),
@@ -4368,7 +4660,7 @@ fn an_open_sends_no_update() {
         });
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key,
+            doc_key: crate::vouched::Vouched::assumed(key),
             snapshot_payload: blob.map(|blob| started(blob, &sk)),
             snapshot_id: if with_snapshot {
                 snapshot_id
@@ -4614,7 +4906,7 @@ fn a_revoke_changes_no_content() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link,
     });
 
@@ -4659,7 +4951,7 @@ fn each_rotation_this_client_makes_reaches_logic() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
     });
     assert_eq!(rotated(&rx), 1, "a revoke");
@@ -4667,7 +4959,7 @@ fn each_rotation_this_client_makes_reaches_logic() {
     let k3 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k3.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k3.clone()),
         link: pipeline::seal_link(doc, &k2, &k3, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -4703,7 +4995,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     state.handle_sync_event(SyncEvent::RevocationComplete {
         id: ambre_bus::next_request(),
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
     });
     assert_eq!(asked(&rx), 1, "a revoke");
@@ -4712,7 +5004,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     let k3 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k3.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k3.clone()),
         link: pipeline::seal_link(doc, &k2, &k3, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -4723,7 +5015,7 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
     // replaced it, so nothing is installed and no snapshot is asked.
     state.handle_sync_event(SyncEvent::DebtSettled {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         link: pipeline::seal_link(doc, &k1, &k2, ambre_protocol::LogHead::EMPTY, &sk).unwrap(),
         departed: None,
     });
@@ -4736,7 +5028,10 @@ fn a_rotation_this_client_makes_asks_for_a_snapshot_under_the_new_key() {
 #[test]
 fn a_pinned_inviter_outlives_a_close() {
     let (mut state, _rx, doc, ..) = setup();
-    let pin = ambre_crypto::inviter_pin(&FixedBytes::from_array([4; 32]));
+    let pin = ambre_crypto::inviter_pin(
+        &FixedBytes::from_array([4; 32]),
+        &FixedBytes::from_array([4; 32]),
+    );
     state.handle_command(ambre_bus::SyncCommand::PinInviter {
         document_id: doc,
         inviter: pin,
@@ -4830,7 +5125,7 @@ fn an_unsent_delta_is_sealed_with_its_sessions_nonce() {
     let k2 = DocumentKey::generate();
     state.handle_sync_event(SyncEvent::KeyRotated {
         document_id: doc,
-        new_doc_key: k2.clone(),
+        new_doc_key: crate::vouched::Vouched::assumed(k2.clone()),
         links: Vec::new(),
         departed: None,
     });
@@ -5067,7 +5362,7 @@ fn a_relay_forwarding_a_readers_delta_reaches_no_document() {
     let current = DocumentKey::generate();
     let doc_state = state.documents.get_mut(&doc).unwrap();
     doc_state.writers = writers.clone();
-    doc_state.rotate_key(current.clone());
+    doc_state.rotate_key(crate::vouched::Vouched::assumed(current.clone()));
 
     let frame = |clock: u64, payload: &[u8], key: &DocumentKey, by: &SigningKey| {
         make_update(doc, snap, Seq::<DeltaAuthor>::new(clock), payload, key, by)
@@ -5367,7 +5662,7 @@ fn an_open_refuses_a_delta_past_the_cap_of_its_writer() {
         );
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -5459,7 +5754,7 @@ fn a_start_past_a_lifted_cap_opens_nothing() {
         );
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
@@ -5550,7 +5845,7 @@ fn a_start_past_a_lifted_cap_opens_under_a_head_past_the_grant() {
         start.proof = proof;
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
@@ -5602,7 +5897,8 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         document: DOC,
         member: bob.id,
         member_key: bob.public(),
-        member_exchange_key: bob.exchange(),
+        member_keys: crate::sharing::test_member_keys(&bob.exchange()),
+        wrap: None,
         act: MembershipAct::Revoke,
         role: Role::Editor,
         key: Some(FixedBytes::from_array([9; 16])),
@@ -5646,7 +5942,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
         start.proof = proof;
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: thread,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
@@ -5766,7 +6062,7 @@ fn an_open_replay_refuses_a_delta_past_the_cap_of_its_writer() {
     let genesis = Id::<Snapshot>::genesis(doc);
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: doc,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: None,
         snapshot_id: genesis,
         covered_seq: Seq::<Relay>::ZERO,
@@ -5922,7 +6218,7 @@ fn a_snapshot_past_a_cap_starts_from_the_reference_as_a_full_replay_does() {
         let (mut state, rx, _doc, _key, _sk, _snap) = setup();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: start,
             snapshot_id: if covered == 0 { genesis } else { latest },
             covered_seq: Seq::<Relay>::new(covered),
@@ -6013,6 +6309,7 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     let author = crate::sharing::Author {
         user_id: Id::<User>::mint(),
         signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
     };
     let own = author.public();
     let at = Seq::<DeltaAuthor>::new;
@@ -6036,6 +6333,10 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     state.user_id = Some(author.user_id);
     state.signing_key = Some(sk);
     state.exchange_key = Some(x25519_dalek::StaticSecret::from([7; 32]));
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     state.set_event_tx(ambre_bus::conduit::unbounded().0);
     let id = Seq::<Request>::new(1);
     // The census opens a document not open first (`SYNC-314`). The
@@ -6069,7 +6370,7 @@ fn a_viewers_catalogue_entry_reaches_no_space_document() {
     });
     state.handle_sync_event(SyncEvent::OpenDocumentReady {
         document_id: space,
-        doc_key: key.clone(),
+        doc_key: crate::vouched::Vouched::assumed(key.clone()),
         snapshot_payload: None,
         snapshot_id,
         covered_seq: Seq::<Relay>::ZERO,
@@ -6123,7 +6424,7 @@ fn a_snapshot_no_writer_signed_opens_nothing() {
         let snapshot_id = Id::<Snapshot>::mint();
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id: doc,
-            doc_key: key.clone(),
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
             snapshot_payload: Some(started(
                 snapshot_blob(doc, served(snapshot_id, 3), b"snap", &key, &author.key),
                 &author.key,
@@ -6308,7 +6609,7 @@ fn a_channel_opened_before_its_space_walks_its_log_again_under_the_spaces_rule()
             erin.id,
             crate::membership_log::MemberKeys {
                 key: erin.public(),
-                exchange: erin.exchange(),
+                keys: crate::sharing::test_member_keys(&erin.exchange()),
             },
         )]),
         ..SpaceWord::default()
@@ -6953,4 +7254,246 @@ fn a_snapshot_fetched_while_the_log_walks_is_not_adopted() {
             .any(|e| matches!(e, LogicEvent::PendingSnapshot { .. }))
     );
     assert!(!state.documents[&doc].known_snapshots.contains(&forged));
+}
+
+/// `SYNC-362`, audit `W630`: one fetch of an announced snapshot runs per
+/// document. The announces that come meanwhile start none, and the latest of
+/// them runs once the fetch ends.
+#[test]
+fn one_snapshot_fetch_runs_per_document() {
+    use crate::document::SnapshotFetch;
+    let mut fetch = SnapshotFetch::Idle;
+    let (a, b, c) = (
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+        Id::<Snapshot>::mint(),
+    );
+    let at = |n| Seq::<Relay>::new(n);
+    assert_eq!(fetch.announce(a, at(1)), Some((a, at(1))), "the first runs");
+    assert_eq!(fetch.announce(b, at(2)), None, "a second waits");
+    assert_eq!(fetch.announce(c, at(3)), None, "a third replaces it");
+    assert_eq!(fetch.ended(), Some((c, at(3))), "the latest runs next");
+    assert_eq!(fetch.ended(), None, "nothing waits after it");
+    assert_eq!(fetch.announce(b, at(4)), Some((b, at(4))), "idle again");
+}
+
+/// Holds `SYNC-377`: a listing whose walked log names another role for this
+/// client reaches the open document. A row the log removed reads as a
+/// viewer. A row the log does not reach changes nothing, and a role the
+/// document already holds says nothing.
+#[test]
+fn a_role_a_walk_names_during_the_session_reaches_the_document() {
+    let (mut state, rx, doc, _, _, _) = setup();
+    let me = Id::<User>::mint();
+    state.user_id = Some(me);
+    let row = |role, standing| MemberInfo {
+        user_id: me,
+        display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Me")
+            .expect("a name"),
+        email: ambre_core::Email::new("me@example.org".to_owned()),
+        role,
+        standing,
+        consent: ambre_bus::Consent::Accepted,
+    };
+    let list = |state: &mut SyncState, members: Vec<MemberInfo>| {
+        let asked = state
+            .documents
+            .get_mut(&doc)
+            .expect("open")
+            .directory_asked
+            .issue();
+        state.handle_sync_event(crate::SyncEvent::DocumentMembersReady {
+            id: None,
+            asked,
+            document_id: doc,
+            word: crate::membership_log::SpaceWord::default(),
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            members,
+            signing_keys: Vec::new(),
+            heads: Default::default(),
+            writers: Default::default(),
+            departed: None,
+            revoked: None,
+            root: Default::default(),
+        });
+        drain(&rx)
+            .into_iter()
+            .filter_map(|event| match event {
+                LogicEvent::DocumentRole { document_id, role } if document_id == doc => Some(role),
+                _ => None,
+            })
+            .collect::<Vec<Role>>()
+    };
+    let held = |state: &SyncState| state.documents.get(&doc).expect("open").role;
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Owner, ambre_bus::MemberStanding::Unverified)]
+        ),
+        [],
+        "a row the log does not reach"
+    );
+    assert_eq!(held(&state), Role::Owner);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Viewer]
+    );
+    assert_eq!(held(&state), Role::Viewer);
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Viewer, ambre_bus::MemberStanding::Verified)]
+        ),
+        [],
+        "the role held already"
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Verified)]
+        ),
+        [Role::Editor]
+    );
+    assert_eq!(
+        list(
+            &mut state,
+            vec![row(Role::Editor, ambre_bus::MemberStanding::Revoked)]
+        ),
+        [Role::Viewer],
+        "a row the log removed"
+    );
+}
+
+/// Holds `SETTINGS-067`: an open reports its document as its user's alone
+/// only while the log bound that user and no one else. So a settings
+/// document another member joined is refused.
+#[test]
+fn an_open_is_alone_only_while_the_log_binds_its_user_alone() {
+    use crate::membership_log::tests::Person;
+    use crate::membership_log::{Draft, LogHead, digest, sign};
+    let document_id = Id::<Document>::mint();
+    let (alice, bob) = (Person::new(0x41), Person::new(0x42));
+    let alice_xk = ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_exchange_key();
+    let bob_xk = ambre_crypto::MasterSeed::from_array([0x42; 32]).derive_exchange_key();
+    let k0 = DocumentKey::generate();
+    let draft = |member: &Person, xk: &x25519_dalek::StaticSecret, act, role| Draft {
+        document: document_id,
+        member: member.id,
+        member_key: member.public(),
+        member_keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(xk))),
+        wrap: None,
+        act,
+        role,
+        key: Some(k0.id()),
+    };
+    let create = sign(
+        draft(
+            &alice,
+            &alice_xk,
+            ambre_protocol::MembershipAct::Create,
+            Role::Owner,
+        ),
+        LogHead::EMPTY,
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let anchor = digest(&create).unwrap();
+    let alice_copy = crate::sharing::wrap_anchored_b64(
+        &alice_xk,
+        &crate::sharing::own_exchange_key(&alice_xk),
+        document_id,
+        &k0,
+        Some(anchor),
+    )
+    .unwrap();
+    // The creator commits to its own copy, as a settings claim does
+    // (`SYNC-376`).
+    let seal = sign(
+        Draft {
+            wrap: Some(ambre_crypto::kem_wrap::wrap_digest(&alice_copy)),
+            ..draft(
+                &alice,
+                &alice_xk,
+                ambre_protocol::MembershipAct::Seal,
+                Role::Owner,
+            )
+        },
+        LogHead::EMPTY.after(anchor),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let invite = sign(
+        draft(
+            &bob,
+            &bob_xk,
+            ambre_protocol::MembershipAct::Invite,
+            Role::Editor,
+        ),
+        LogHead::EMPTY.after(anchor).after(digest(&seal).unwrap()),
+        alice.id,
+        &alice.key,
+    )
+    .unwrap();
+    let alice_row = || http::MemberEntry {
+        user_id: alice.id,
+        signing_pub_key: http::ServedKey::of(alice.public()),
+        exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(&alice_xk)),
+        doc_key_enc: alice_copy.clone(),
+        role: Role::Owner,
+        wrapper_exchange_pub_key: http::ServedKey::of(crate::sharing::own_exchange_key(&alice_xk)),
+        wrapper_signing_pub_key: http::ServedKey::of(crate::sharing::test_signing(
+            &crate::sharing::own_exchange_key(&alice_xk),
+        )),
+    };
+    let alone = |log: &[&ambre_protocol::MembershipEntry]| {
+        let resp = http::MembersResponse {
+            members: vec![alice_row()],
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            log: log
+                .iter()
+                .map(|e| membership_log::encode(e).unwrap())
+                .collect(),
+        };
+        SyncState::opened_from_members(
+            &resp,
+            (document_id, document_id),
+            &crate::sharing::OwnKeys::test(&alice_xk),
+            Some(alice.id),
+            &membership_log::LogRule::document(),
+            &crate::key_vouch::Roots::default(),
+            None,
+        )
+        .map(|opened| opened.alone)
+        .map_err(|(cause, _)| cause)
+    };
+    assert_eq!(
+        alone(&[&create, &seal]),
+        Ok(crate::updates::members_answer::BoundAlone::Alone)
+    );
+    assert_eq!(
+        alone(&[&create, &seal, &invite]),
+        Ok(crate::updates::members_answer::BoundAlone::Shared)
+    );
+    // A log that does not walk from its anchor binds no one alone.
+    assert_eq!(
+        alone(&[]),
+        Ok(crate::updates::members_answer::BoundAlone::Shared)
+    );
+}
+
+/// The pin of the link `person` sends (`SYNC-359`). Its member keys are those
+/// of the exchange key the Master Seed of its seed byte derives, as the
+/// entries of these tests name them.
+fn link_pin(person: &crate::membership_log::tests::Person) -> FixedBytes<ambre_core::InviterPin> {
+    let xk =
+        ambre_crypto::MasterSeed::from_array([person.id.as_bytes()[0]; 32]).derive_exchange_key();
+    ambre_crypto::inviter_pin(
+        &person.public(),
+        &crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(&xk)),
+    )
 }

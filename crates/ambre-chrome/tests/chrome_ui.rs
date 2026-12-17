@@ -2532,3 +2532,82 @@ async fn the_export_options_dialog_sends_its_choices_on_export_alone() {
     assert_eq!(sent.get_untracked(), vec![2]);
     root.remove();
 }
+
+// -- The passphrase prompt (passphrase.rs) -----------------------------------
+
+/// `DOCFILE-023`, audit `W459`: the prompt of a sealed file keeps no
+/// passphrase past its use. A cancel by the signal empties both fields, and a
+/// submission reads them once and empties them.
+#[wasm_bindgen_test]
+async fn the_passphrase_prompt_keeps_no_passphrase_past_its_use() {
+    let open = RwSignal::new(Openness::Open);
+    let sent = RwSignal::new(Vec::<String>::new());
+    let on_submit = Callback::new(
+        move |typed: ambre_core::Confidential<ambre_core::Passphrase>| {
+            sent.update(|all| all.push(typed.secret().expose().clone()));
+        },
+    );
+    let root = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&root).unwrap();
+    let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+    let _handle = mount_to(target, move || {
+        provide_context(ambre_chrome::ModalHold::new(|_| {}));
+        view! {
+            <ambre_chrome::PassphraseDialog
+                open=open
+                intent=ambre_chrome::PassphraseIntent::Seal
+                on_submit=on_submit
+            />
+        }
+        .into_any()
+    });
+    leptos::task::tick().await;
+    let fields = || -> Vec<web_sys::HtmlInputElement> {
+        let list = root.query_selector_all("input[type=password]").unwrap();
+        (0..list.length())
+            .map(|i| list.item(i).unwrap().dyn_into().unwrap())
+            .collect()
+    };
+    let values = || fields().iter().map(|f| f.value()).collect::<Vec<_>>();
+    let dialog: web_sys::HtmlDialogElement = root
+        .query_selector("dialog")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let closed = || {
+        let dialog = dialog.clone();
+        wasm_bindgen_futures::JsFuture::from(js_sys::Promise::new(&mut |resolve, _| {
+            dialog
+                .add_event_listener_with_callback("close", &resolve)
+                .unwrap();
+        }))
+    };
+
+    for field in fields() {
+        field.set_value("correct horse battery staple");
+    }
+    let close = closed();
+    open.set(Openness::Closed);
+    leptos::task::tick().await;
+    close.await.unwrap();
+    assert_eq!(values(), ["", ""], "a cancel empties both fields");
+
+    open.set(Openness::Open);
+    leptos::task::tick().await;
+    assert_eq!(values(), ["", ""], "a reopened prompt shows nothing");
+    for field in fields() {
+        field.set_value("correct horse battery staple");
+    }
+    let save: web_sys::HtmlElement = root
+        .query_selector(".ambre-dialog-actions button:last-child")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    save.click();
+    leptos::task::tick().await;
+    assert_eq!(sent.get_untracked(), ["correct horse battery staple"]);
+    assert_eq!(values(), ["", ""], "a submission empties both fields");
+    root.remove();
+}

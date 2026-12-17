@@ -126,6 +126,13 @@ impl ToileState {
     #[must_use]
     pub fn conversion_family(cmd: &ToileCommand) -> Option<ambre_core::ConverterFamily> {
         match cmd {
+            // A file past the bound loads no module: the import arm refuses
+            // it (`INTEROP-029`).
+            ToileCommand::Interop(InteropRequest::Import(ToileImport { data, .. }))
+                if data.len() > ambre_convert::FILE_MAX_SIZE =>
+            {
+                None
+            }
             ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, .. })) => {
                 read_conversion(format, data).map(|c| c.family())
             }
@@ -147,7 +154,9 @@ impl ToileState {
             ToileCommand::Interop(InteropRequest::Export(ToileExport::Pptx)) => {
                 self.ask_pptx_write()
             }
-            ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, at })) => {
+            ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, at }))
+                if data.len() <= ambre_convert::FILE_MAX_SIZE =>
+            {
                 match read_conversion(&format, &data) {
                     Some(conversion) => {
                         self.file_jobs.ask(

@@ -37,7 +37,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-103` | `IO` | A number or a percent in the `#,##0` family of an xlsx or OpenDocument file MUST land grouped. | this spec section 3; `TRAME-IO-053`, `TRAME-IO-065`; `2-Trame/features/ambre-spec-trame-number-formats.md` (`TRAME-329`) | `ambre_trame::logic::xlsx_tests::the_grouped_family_round_trips_through_xlsx_and_ods` -- an import, then an export in each format read back; `ambre_xlsx::styles::tests::the_grouped_family_round_trips_its_code` -- each code both ways, and the built-in ids 3 and 4; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` -- each grouping drawn | none | verified |
 | `TRAME-IO-104` | `IO` | A grouped number or percent MUST leave an xlsx and an OpenDocument file as a code of the `#,##0` family. | this spec section 3; `TRAME-IO-053`, `TRAME-IO-065`; `2-Trame/features/ambre-spec-trame-number-formats.md` (`TRAME-329`) | `ambre_trame::logic::xlsx_tests::the_grouped_family_round_trips_through_xlsx_and_ods` -- an import, then an export in each format read back; `ambre_xlsx::styles::tests::the_grouped_family_round_trips_its_code` -- each code both ways, and the built-in ids 3 and 4; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` -- each grouping drawn | none | verified |
 | `TRAME-IO-080` | `IO` | Each xlsx and OpenDocument spreadsheet input fixture, imported, exported in its own format and imported again, MUST land as the same document: values, formula texts, styles, merges, row heights and hidden sheets. | this spec section 3; `TRAME-IO-019`, `TRAME-IO-053` | `ambre_trame::logic::xlsx_tests::every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import` -- the 20 xlsx and 3 `.ods` fixtures of the codec but the workbook under a password, each document read as the export maps it | none | verified |
-| `TRAME-IO-081` | `IO` | The xlsx or OpenDocument export of a document imported from an input fixture MUST name no loss but a circular reference. | this spec section 3; `TRAME-IO-060` | `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` | none | verified |
+| `TRAME-IO-081` | `IO` | The xlsx or OpenDocument export of a document imported from an input fixture MUST name no loss but a circular reference, and a kept formula that reaches past the workbook (`TRAME-IO-109`). | this spec section 3; `TRAME-IO-060`, `TRAME-IO-109` | `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` | none | verified |
 
 ### 1.2 Open a CSV file
 
@@ -68,6 +68,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-027` | `POST` | An export MUST bound its range by the cells the sheet holds, never by the materialized row and column lists. | this spec section 3; section 5 | `ambre_trame::logic::tests::group6::csv_export_trims_empty_trailing_columns`; `::csv_import_then_export_drops_trailing_empties` | none | verified |
 | `TRAME-IO-026` | `FRAME` | A CSV export MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group12::a_csv_export_writes_nothing` | none | verified |
 | `TRAME-IO-041` | `FAIL` | An export with nothing to write MUST say so, and MUST NOT answer with silence. | this spec section 3; section 6 | `ambre_trame::logic::tests::group7::export_with_nothing_to_write_says_so` | none | verified |
+| `TRAME-IO-105` | `POST` | A CSV export MUST write a field a desktop spreadsheet would read as a formula behind a leading apostrophe. | this spec section 3 | `ambre_trame::logic::interop::tests::a_field_that_opens_a_formula_takes_an_apostrophe` -- each opening on `=`, `@`, a tab, a carriage return or a sign before a call takes it, and a signed number as a format writes it does not; `ambre_trame::logic::tests::group6::a_csv_export_writes_no_field_a_desktop_spreadsheet_runs` -- through the export of a sheet | none | verified |
+| `TRAME-IO-107` | `FAIL` | Given a rectangle past the export cell bound, a CSV export MUST be refused as past a bound, before it builds a field. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_trame::logic::tests::group6::a_csv_export_past_the_cell_bound_is_refused` -- a rectangle of a hundred thousand rows by a thousand columns | none | verified |
 
 ### 1.4 Save the document as a file
 
@@ -108,6 +110,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-082` | `POST` | On export, the default sheet of a new workbook MUST stay out of the file when it holds nothing a user put there and another sheet exists. | this spec section 3; `TRAME-IO-080` | `ambre_trame::logic::xlsx_tests::an_untouched_default_sheet_stays_out_of_the_export` -- beside an imported sheet it stays out, and it leaves when it holds a cell or stands alone | none | verified |
 | `TRAME-IO-047` | `FRAME` | An Excel export MUST NOT change the document it reads, exactly as the CSV export MUST NOT (`TRAME-IO-026`). | this spec section 3 | `ambre_trame::logic::xlsx_tests::an_export_leaves_the_document_as_it_was` -- no operation and no delta | none | verified |
 | `TRAME-IO-089` | `POST` | An Excel or OpenDocument export MUST write the frozen pane of each sheet that freezes one. | this spec section 3 | `ambre_trame::logic::xlsx_tests::a_frozen_pane_imports_frozen_and_leaves_frozen`; `ambre_xlsx::model_props::a_workbook_trame_can_hold_reads_back_unchanged`; `::a_workbook_trame_can_hold_reads_back_unchanged_through_ods` | none | verified |
+| `TRAME-IO-106` | `POST` | An XLSX export MUST write a kept formula that reaches past the workbook as the text the cell shows. | this spec section 3; `TRAME-IO-011` | `ambre_trame::logic::xlsx_export::tests::a_formula_that_reaches_past_the_workbook_is_named` -- a fetch, a server, a library call, a dynamic data exchange and a link to another workbook reach out, and a string, a table column and a plain call do not; `ambre_trame::logic::xlsx::tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- through an import and an export | none | verified |
+| `TRAME-IO-109` | `POST` | The report of an XLSX export MUST name each kept formula that `TRAME-IO-106` wrote as text, as a formula approximated. | this spec section 3; `TRAME-IO-106`, `TRAME-IO-012` | `ambre_trame::logic::xlsx_tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- the call left as text counts once as approximated, and the formula kept whole once as carried; `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` -- of every fixture, the one external reference is named | none | verified |
+| `TRAME-IO-110` | `FAIL` | Given a text cell or a CSV field that opens with `=`, an import MUST land it as a text that never runs, behind the quote prefix of the stored form; an export MUST write it as that text. | this spec section 3; `ambre-spec-trame-schema.md section 7`; `TRAME-IO-105` | `ambre_trame::logic::xlsx_tests::a_text_that_opens_with_an_equals_sign_stays_text_through_an_import` -- an xlsx and an `.ods` that hold the text `=1+1`, a `HYPERLINK` call, a number as text and a text after an apostrophe: each shows its text, reads as a text, and leaves as it came; `ambre_trame::logic::tests::group12::a_csv_field_that_opens_with_an_equals_sign_lands_as_text` -- a field `=1+1` and a `HYPERLINK` call land as text, a field behind an apostrophe as the text after it, a number as a number; `ambre_trame::logic::document::schema::tests::a_version_11_text_keeps_its_apostrophe` -- a version-11 text that opens with an apostrophe still shows it; `ambre_trame::logic::xlsx_tests::every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import` -- the external reference of `calamine/errors.xlsx` leaves as text and comes back as that text | none | verified |
 
 ### 1.8 Read a workbook with the xlsx codec
 
@@ -129,7 +134,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 | `TRAME-IO-095` | `POST` | The readers MUST find a style twin, a column run and a shared master without a scan per cell. | this spec section 3 | `ambre_xlsx::read::tests::many_styles_dedupe_to_their_first_twin`; `::a_shared_master_past_the_formula_cap_is_never_stored`; `ambre_xlsx::hostile::many_column_runs_read_their_styles_by_search`; `::many_distinct_cell_styles_dedupe_by_lookup` | none | verified |
 | `TRAME-IO-096` | `FAIL` | Given a date or a matrix span past the width of the reader, the readers MUST read no date and no range. | this spec section 3 | `ambre_xlsx::read::tests::an_iso_date_reads_as_its_1900_serial`; `ambre_xlsx::hostile::a_matrix_span_at_the_top_of_the_width_reads_as_no_range` | none | verified |
 | `TRAME-IO-097` | `FAIL` | Given a workbook that lists more sheets than the sheet bound, the readers and the import MUST refuse it whole. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::hostile::a_content_part_past_the_sheet_bound_is_refused`; `ambre_trame::logic::xlsx_tests::a_workbook_past_the_sheet_bound_is_refused_whole` | none | verified |
-| `TRAME-IO-098` | `FAIL` | Given cells whose text, each copy counted, passes the text bound, the readers MUST refuse the file. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::read::tests::a_shared_string_copied_past_the_text_room_is_refused`; `ambre_xlsx::hostile::a_repeated_row_of_long_text_past_the_text_bound_is_refused` | none | verified |
+| `TRAME-IO-098` | `FAIL` | Given cells whose text, each copy counted, passes the text bound, the readers MUST refuse the file. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_xlsx::read::tests::a_shared_string_copied_past_the_text_room_is_refused`; `ambre_xlsx::hostile::a_repeated_row_of_long_text_past_the_text_bound_is_refused`; `ambre_xlsx::hostile::space_marks_past_the_text_bound_are_refused_as_they_are_written` -- the spaces of an ODS cell count as they are written, though the cell keeps its number alone | none | verified |
 
 ### 1.9 Write a workbook with the xlsx codec
 
@@ -144,7 +149,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 76 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 81 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the
@@ -208,6 +213,17 @@ runs the codec and maps its model to and from Trame's form, the `Book` of `ambre
 crosses as postcard bytes, a style as the bytes Trame stores, so Main decodes no Excel style. Each
 construct the codec reports is an entry of the shared report, `TrameConstruct::Excel`
 (`TRAME-IO-012`).
+
+**A text stays a text** (`TRAME-IO-110`). Trame stores a formula as a text that opens with `=`, so
+a text cell `=HYPERLINK(...)` of a file would run once imported. The stored form carries a quote
+prefix, an apostrophe, before a text it must keep a text (`ambre-spec-trame-schema.md section 7`).
+The mapping writes it before a text that opens with `=` or with the prefix, and before one that
+spells a number or a boolean. A CSV field that opens with `=` takes it too, and a field that opens
+with an apostrophe keeps its own. The cell shows the text past the prefix, and an export writes that
+text.
+
+A kept formula that reaches past the workbook leaves behind the prefix too, so it comes back
+as its text (`TRAME-IO-106`, `TRAME-IO-109`).
 
 **The module call.** A module reads or writes a file whole, so its call holds a thread for the
 length of the file. That call runs on the converter thread, never on the Logic thread

@@ -104,10 +104,19 @@ subtle = { version = "2.6", default-features = false }
 
 # Crypto
 chacha20poly1305 = { version = "0.10" }
-ed25519-dalek = { version = "2.0" }
-x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+ed25519-dalek = { version = "3.0" }
+x25519-dalek = { version = "3.0", features = ["static_secrets"] }
+# The post-quantum keys of an account (`ambre-spec-zero-knowledge.md` section 2):
+# the X-Wing KEM of RustCrypto ships the combiner of the CFRG draft over
+# `x25519-dalek` 3 and `ml-kem`, and `ml-dsa` signs under ML-DSA-65 (FIPS 204).
+# Default features off: no pkcs8, no OS randomness of their own.
+# Both are young and carry no published audit: each is pinned to the
+# version its known answers were written under (`ZK-069`), and moves only
+# with them.
+x-wing = { version = "=0.1.1", default-features = false, features = ["zeroize"] }
+ml-dsa = { version = "=0.1.3", default-features = false, features = ["zeroize"] }
 blake2 = { version = "0.10" }
-argon2 = { version = "0.5" }
+argon2 = { version = "0.5", features = ["zeroize"] }
 hkdf = { version = "0.12" }
 hmac = { version = "0.12" }
 sha2 = { version = "0.10" }

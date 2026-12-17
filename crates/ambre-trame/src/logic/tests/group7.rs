@@ -787,6 +787,43 @@ fn a_csv_file_past_the_bound_is_refused_and_one_at_it_imports() {
     assert_eq!(read_cell(&mut state, 0, 1), "b");
 }
 
+/// `INTEROP-029`: an Excel or an OpenDocument workbook past the bound of a
+/// file fails as too large and owes the module nothing. One at the bound
+/// leaves for the module.
+#[test]
+fn a_workbook_past_the_file_bound_is_refused_before_the_module() {
+    let bound = usize::try_from(ambre_convert::FILE_MAX_SIZE.get()).expect("the bound fits");
+    let workbook = |size: usize, ods: bool| {
+        let import = crate::message::WorkbookImport {
+            data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(vec![0; size]),
+        };
+        TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(if ods {
+            crate::message::TrameImport::Ods(import)
+        } else {
+            crate::message::TrameImport::Xlsx(import)
+        }))
+    };
+    let mut state = TrameState::new();
+    for ods in [false, true] {
+        let past = state.handle_conversion(workbook(bound + 1, ods));
+        assert!(past.update.is_none(), "{:?}", past.display);
+        assert!(
+            matches!(
+                past.display.as_slice(),
+                [TrameEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                    direction: Direction::Import,
+                    error: InteropError::TooLarge(size),
+                }))] if *size > ambre_convert::FILE_MAX_SIZE
+            ),
+            "{:?}",
+            past.display
+        );
+        assert!(state.take_file_requests().is_empty());
+        let _ = state.handle_conversion(workbook(bound, ods));
+        assert_eq!(state.take_file_requests().len(), 1);
+    }
+}
+
 /// An export with nothing to write says so (`TRAME-IO-041`): an empty sheet
 /// and an unknown one each answer with a notice, never with silence.
 #[test]

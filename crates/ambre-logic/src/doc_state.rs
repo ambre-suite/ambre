@@ -319,6 +319,66 @@ impl DocState {
         }
     }
 
+    /// The signers of the deltas the document accepted (`AUTHOR-040`).
+    pub(super) fn signers(&self) -> &ambre_crdt::authored::Signers {
+        match self {
+            DocState::Trame(state) => state.signers(),
+            DocState::Toile(state) => state.signers(),
+            DocState::Prose(state) => state.signers(),
+        }
+    }
+
+    /// Record the signer of a delta the check accepted, before its import
+    /// runs. A comment and a reaction read their author through it
+    /// (`AUTHOR-039`), and the next delta under the PeerID reads its claim
+    /// (`AUTHOR-040`).
+    pub(super) fn admit_signer(&mut self, delta: &ambre_bus::SignedDelta) {
+        match self {
+            DocState::Trame(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+            DocState::Toile(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+            DocState::Prose(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+        }
+    }
+
+    /// The registry entries no signer answers for yet, which the Sync worker
+    /// checks after an open from a snapshot or the local copy (`AUTHOR-043`).
+    pub(super) fn unvouched(&self) -> Vec<(ambre_core::PeerId, ambre_core::PeerEntry)> {
+        self.signers().unvouched(self.crdt())
+    }
+
+    /// Record a registry entry the Sync worker vouched for, as the signer of
+    /// its PeerID (`AUTHOR-043`).
+    pub(super) fn admit_vouched(
+        &mut self,
+        peer: ambre_core::PeerId,
+        entry: &ambre_core::PeerEntry,
+    ) {
+        let user = Some(entry.user);
+        match self {
+            DocState::Trame(state) => state.admit_signer(peer, user, entry.nonce),
+            DocState::Toile(state) => state.admit_signer(peer, user, entry.nonce),
+            DocState::Prose(state) => state.admit_signer(peer, user, entry.nonce),
+        }
+    }
+
+    /// The events that draw again what reads its authors through the signers
+    /// (`AUTHOR-039`). Trame binds no author, so it answers none.
+    pub(super) fn authored_lists(&self) -> Vec<AppEvent> {
+        match self {
+            DocState::Trame(_) => Vec::new(),
+            DocState::Toile(state) => state
+                .whole_state()
+                .into_iter()
+                .map(AppEvent::Toile)
+                .collect(),
+            DocState::Prose(state) => state
+                .authored_lists()
+                .into_iter()
+                .map(AppEvent::Prose)
+                .collect(),
+        }
+    }
+
     /// Seed the canonical `Id<User>` into the underlying app state once the
     /// session is authenticated. Only apps that key per-user state on it react;
     /// Trame's own `my_user_id` (`trame-engine`) is a separate slice.

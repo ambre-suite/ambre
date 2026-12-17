@@ -5,7 +5,7 @@ use super::amending;
 use super::records::{
     content_of, identity_of, message_map, reaction_summary, summary_of, write_message,
 };
-use crate::logic::document::schema::{self, Fields, Mark, MessageKey, NoticeKind, Root};
+use crate::logic::document::schema::{self, Fields, Mark, MessageKey, NoticeKind};
 use crate::logic::error::MurmureError;
 use crate::logic::session::Session;
 use crate::logic::{attachment, mention, reaction, style};
@@ -82,8 +82,15 @@ impl ChannelState {
         let channel = self.channel_id;
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
-        let (id, mentions, styles) =
-            write_message(doc, draft, attachments, author, now, channel, copy)?;
+        let (id, mentions, styles) = write_message(
+            (doc, segment.document_id()),
+            draft,
+            attachments,
+            author,
+            now,
+            channel,
+            copy,
+        )?;
         let delta = session.export_json(doc)?;
         Ok(Sent {
             segment,
@@ -130,12 +137,7 @@ impl ChannelState {
     ) -> Result<Sent, MurmureError> {
         let segment = self.active_id();
         let (doc, session) = self.active.session()?;
-        let id = Id::<Message>::mint();
-        let message = crate::logic::document::schema::Fields::new(
-            crate::logic::document::schema::root_list(doc, Root::Messages)
-                .push_container(LoroMap::new())?,
-        );
-        message.insert(MessageKey::Id, id.to_string())?;
+        let (id, message) = super::records::new_message(doc, segment.document_id())?;
         message.insert(MessageKey::Author, author.to_string())?;
         message.insert(MessageKey::Ts, schema::ts_value(now))?;
         message.insert_container(MessageKey::Content, LoroText::new())?;

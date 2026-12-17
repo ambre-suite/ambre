@@ -10,7 +10,7 @@
 //! to the real blake2b once Sync returns `MediaUploaded { content_hash }`.
 
 use ambre_core::index::Pos;
-use ambre_core::{Image, Px};
+use ambre_core::{Count, Image, Px};
 use std::io::Cursor;
 
 use image::{GenericImageView, ImageFormat};
@@ -64,8 +64,8 @@ pub fn raster_batch(blob: MediaBlob) -> ImportBatch {
     batch
 }
 
-/// The blob of a JPEG picture. It holds the file as it came and the size its
-/// header declares. Its thumbnail is the one the images module decoded,
+/// The blob of a JPEG picture. It holds the file without its metadata
+/// blocks, and the size its header declares. Its thumbnail is the one the images module decoded,
 /// encoded as PNG.
 ///
 /// # Errors
@@ -83,11 +83,45 @@ pub fn jpeg_blob(
     let thumb = png_of(thumb)?;
     Ok(MediaBlob {
         media,
-        plaintext: bytes.into_role(),
+        plaintext: jpeg_without_metadata(&bytes).into_role(),
         mime: mime_of(ImageFormat::Jpeg),
         size,
         thumb: thumb.into_role(),
     })
+}
+
+/// The most pixels one import decodes on the Logic thread, over all its
+/// pictures: four pictures at the edge bound. A file names any count of
+/// pictures, and each decode inflates one whole (`TOILE-325`,
+/// `ambre-spec-budgets.md section 6`).
+pub(crate) const IMPORT_MAX_DECODED_PIXELS: Count<DecodedPixels> =
+    Count::<DecodedPixels>::new(4 * 8_192 * 8_192);
+
+/// The pixels the pictures of one import decode to.
+pub(crate) enum DecodedPixels {}
+
+impl ambre_core::NarrowCount for DecodedPixels {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("DecodedPixels");
+}
+
+/// Refuse a further decode once the pictures `media` already holds take the
+/// decode budget of one import (`TOILE-325`, audit `W468`).
+///
+/// # Errors
+///
+/// [`ImportError::Decode`] when the budget is spent.
+pub(crate) fn within_decode_budget(media: &[MediaBlob]) -> Result<(), ImportError> {
+    let spent = media
+        .iter()
+        .map(|blob| u64::from(blob.size.width.get()) * u64::from(blob.size.height.get()))
+        .fold(0_u64, u64::saturating_add);
+    if spent >= u64::from(IMPORT_MAX_DECODED_PIXELS.get()) {
+        return Err(ImportError::Decode(
+            "the pictures of this file pass the decode budget of one import".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Decode raster bytes into a [`MediaBlob`] named `media`, enforcing the image
@@ -155,9 +189,16 @@ pub(super) fn decode_media(
         .write_to(&mut Cursor::new(&mut thumb), ImageFormat::Png)
         .map_err(|e| ImportError::Decode(e.to_string()))?;
 
+    // A JPEG leaves its camera blocks behind: the place of the photograph
+    // among them (`TOILE-IO-206`).
+    let plaintext = if format == ImageFormat::Jpeg {
+        jpeg_without_metadata(file).into_role()
+    } else {
+        file.clone().into_role()
+    };
     Ok(MediaBlob {
         media,
-        plaintext: file.clone().into_role(),
+        plaintext,
         mime: mime_of(format),
         size,
         thumb: ambre_core::Payload::<ambre_core::ThumbnailPng>::new(thumb),
@@ -199,6 +240,41 @@ fn mime_of(format: ImageFormat) -> ambre_core::MediaType {
         // slips through guess_format is labeled generically.
         _ => "application/octet-stream",
     })
+}
+
+/// A JPEG file without the blocks a camera or an editor writes beside the
+/// picture (`TOILE-IO-206`, audit `W472`). EXIF and XMP go, the place of the
+/// photograph among them, and so does every comment. The blocks a decoder reads stay:
+/// JFIF (APP0), the colour profile (APP2) and the Adobe transform (APP14).
+/// The scan, from its first marker on, is copied as it came. A file whose
+/// markers do not read is kept whole: no decoder reads its picture either.
+pub(crate) fn jpeg_without_metadata(
+    file: &ambre_core::Payload<ambre_client_core::FileBytes>,
+) -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    let bytes = file.as_bytes();
+    let Some(mut rest) = bytes.strip_prefix(&[0xFF, 0xD8]) else {
+        return file.clone();
+    };
+    let mut out = vec![0xFF, 0xD8];
+    loop {
+        let [0xFF, marker, high, low, ..] = *rest else {
+            return file.clone();
+        };
+        // The start of scan: the entropy-coded data and the end follow.
+        if marker == 0xDA {
+            out.extend_from_slice(rest);
+            return ambre_core::Payload::new(out);
+        }
+        let length = usize::from(u16::from_be_bytes([high, low]));
+        let Some((segment, after)) = rest.split_at_checked(2 + length) else {
+            return file.clone();
+        };
+        let metadata = matches!(marker, 0xE1 | 0xE3..=0xED | 0xEF | 0xFE);
+        if !metadata {
+            out.extend_from_slice(segment);
+        }
+        rest = after;
+    }
 }
 
 /// The pixels of a stored thumbnail, or `None` when its bytes do not decode,

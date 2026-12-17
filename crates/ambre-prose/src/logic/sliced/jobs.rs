@@ -150,6 +150,7 @@ impl ProseState {
         ops: Vec<ImportOp>,
         report: ConversionReport,
         annotations: Option<ImportAnnotations>,
+        styles: crate::logic::interop::ImportStyles,
     ) -> ProseOutcome {
         if ops.is_empty() {
             return ProseOutcome::display_only(vec![ProseEvent::Interop(
@@ -162,7 +163,7 @@ impl ProseState {
         // The writes that follow are one step of the history, however many
         // commits they take. The steps before it stay aside, so a refusal
         // gives them back (`PROSE-IO-120`).
-        let writer = ImportWriter::start(self);
+        let writer = ImportWriter::start(self, styles);
         self.history.hold();
         self.conversion = Some(Job::Import(Box::new(ImportJob {
             ops,
@@ -279,7 +280,11 @@ impl ProseState {
                 return self.withdraw_import(flush, &writer, Some(annotations));
             }
             display.push(ProseEvent::CommentsUpdated {
-                threads: crate::logic::document::comment::threads(&self.doc, &self.roots),
+                threads: crate::logic::document::comment::threads(
+                    &self.doc,
+                    &self.roots,
+                    &self.binder(),
+                ),
             });
             display.push(self.suggestions_event());
         }

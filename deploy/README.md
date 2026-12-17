@@ -7,7 +7,7 @@ deployment runs on any host".
 | File | What it holds |
 | :--- | :--- |
 | `Dockerfile` | the images of the relay, the SFU and the client, and the one-shot preparation of the object store |
-| `compose/compose.yml` | the whole suite on one server (`SRV-310`) |
+| `compose/compose.yml` | the whole suite on one server, for tests and demonstrations (`SRV-310`) |
 | `compose/setup.sh` | writes the `.env` of a new stack: its domain, its address and a fresh secret for each service |
 | `compose/nginx.conf` | the TLS front on port 443 |
 | `compose/Caddyfile` | the web server: the certificate, the client, and the routes to the relay, the object store and the SFU |
@@ -17,8 +17,17 @@ deployment runs on any host".
 
 ## Run Ambre on one server
 
-The server needs Docker with the compose plugin, `openssl`, a public IPv4 address and a domain
-whose DNS record points at that address. The firewall opens three ports:
+**The compose stack is for tests and demonstrations.** It has no redundancy: the object store keeps
+one copy of each object (`replication_factor = 1` in `garage.toml`), and Postgres runs one
+instance. It ships no backup, so a lost disk loses every document. A team that keeps its documents
+runs the chart of `chart/` on a cluster, with stores it backs up (`SRV-310`).
+
+A public demonstration should set the two optional limits of the next section: the bytes each
+account stores (`AMBRE_STORAGE_CAP_BYTES`) and how long the instance keeps a document
+(`AMBRE_DOCUMENT_RETENTION_DAYS`). Both are off unless set.
+
+The server needs Docker with the compose plugin, `openssl`, a public IPv4 address, and a domain
+and its `store.` name whose DNS records point at that address. The firewall opens three ports:
 
 | Port | Why |
 | :--- | :--- |
@@ -37,8 +46,30 @@ The first build compiles the relay, the SFU and the client, which takes 20 to 40
 is then at `https://ambre.example.org`.
 
 Keep `.env`. Each secret in it guards a store of the stack, and a new secret locks the stack out of
-its own data. Back up the volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them.
-Redis keeps nothing that the relay cannot rebuild.
+its own data. The stack backs up nothing. To keep a demonstration across a lost disk, copy the
+volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them, by your own means. Redis
+keeps nothing that the relay cannot rebuild.
+
+### A LAN with no DNS
+
+A test between a computer and a phone on one LAN has no DNS record for `store.<domain>`. Give the
+store a port of the host instead, as the fourth argument of `setup.sh`:
+
+```bash
+./setup.sh <domain> 192.168.1.10 internal 192.168.1.10:8444
+```
+
+Another port is another origin, so the store still answers outside the origin of the page
+(`SRV-392`). The web server binds that port on every address of the host, with no TLS front, and
+holds a certificate of the same internal authority as the page. Open the port in the firewall, as
+`8444/tcp`, and trust that authority on the phone. A certificate of an ACME authority names no LAN
+address, so a LAN stack takes `internal`. A store on port 443 of the page host is the page origin,
+and `setup.sh` refuses it.
+
+Give the address of the host as the domain too, and a phone opens `https://192.168.1.10` directly.
+A browser names no server when it opens an address, and the front still hands that hello to the
+page (`SRV-416`). Calls reach TURN on the same port: the client speaks plain TCP to it, which the
+front tells apart from TLS by its first bytes.
 
 ## Limits of an instance
 
@@ -58,14 +89,14 @@ document first (`SRV-388`). An empty or absent value keeps every document.
 
 ```mermaid
 flowchart LR
-    B[Browser] -- "443/tcp, TLS with a server name" --> F[nginx front]
+    B[Browser] -- "443/tcp, TLS" --> F[nginx front]
     B -- "443/tcp, plain TURN" --> F
     B -- "3481/udp, media" --> S[SFU]
     F -- page --> C[Caddy]
     F -- TURN --> T[coturn]
     T --> S
     C -- "/api" --> R[relay]
-    C -- "/s3/" --> G[Garage]
+    C -- "store.<domain>" --> G[Garage]
     C -- "/sfu/" --> S
     R --> P[(Postgres)]
     R --> D[(Redis)]
@@ -73,15 +104,20 @@ flowchart LR
 ```
 
 * **One port 443 serves the page and TURN.** The front reads the first bytes of each connection. A
-  TLS hello that names a server goes to Caddy, and anything else goes to coturn. The front opens no
+  TLS hello goes to Caddy, whether it names a server or not, and anything else goes to coturn
+  (`SRV-416`). The front opens no
   TLS session, so Caddy holds the one certificate.
 * **The SFU runs on the network of the host.** It announces its own address as the one candidate
   of its media, so that address must be the public one (`CALL-141`). No load balancer stands in
   front of it.
 * **The stores publish nothing.** Postgres and Redis listen on the network of the stack alone. The
   relay and the S3 API of Garage listen on the loopback of the host, for Caddy.
-* **The object store sits under the origin of the page,** at `/s3/`. A presigned link then needs
-  no CORS rule.
+* **The object store answers under an origin of its own,** `store.<domain>` by default, or a
+  `host:port` of a LAN with no DNS. A page
+  that a member uploads then never runs in the origin of the client (`SRV-392`). Caddy answers
+  each object as bytes to save (`SRV-393`), and admits the page origin alone (`SRV-395`). The
+  name needs a DNS record to the host, as the domain does: `setup.sh` writes it into
+  `AMBRE_STORE_DOMAIN`.
 
 ## Sign-in
 
@@ -135,6 +171,8 @@ new build:
 2. run `docker compose up -d --force-recreate relay web-files link-key web`. The relay checks the
    new seed against the new key (`SRV-364`), and `link-key` patches a fresh copy (`SRV-369`);
 3. check the served client: `THREAD_LINK_KEY=<key> python3 scripts/link_key.py served https://<domain>`.
+   To audit every file it serves, copy them into a directory and run
+   `python3 scripts/client_digest.py audit <dir> ambre-client.manifest` (`ZK-063`).
 
 The older key then counts nothing, in no client. The relay keeps no receipt: it signs each one when
 it answers a registration, so every link it holds gets a receipt under the new key at its next

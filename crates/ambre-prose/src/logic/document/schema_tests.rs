@@ -240,3 +240,24 @@ fn an_older_document_opens_with_no_tab_stop_on_any_block() {
         assert!(old.tab_stops_of(&id).is_empty());
     }
 }
+
+/// `PROSE-161`: a document of an older version opens with no character
+/// style on any run. Each run so takes the marks of its paragraph style
+/// alone, as it did.
+#[test]
+fn an_older_document_opens_with_no_character_style_on_any_run() {
+    let old = opened(VERSION_1, 1);
+    assert_eq!(old.schema_version(), SCHEMA_VERSION);
+    let blocks = old.root_blocks();
+    assert!(!blocks.is_empty());
+    let style = crate::message::mark::MarkRoot::CharStyle.as_str();
+    for id in blocks {
+        let text =
+            crate::logic::document::get_block_text(&old.doc, &crate::logic::outcome::tree_id(id));
+        for delta in text.to_delta() {
+            if let loro::TextDelta::Insert { attributes, .. } = delta {
+                assert!(attributes.is_none_or(|marks| !marks.contains_key(style)));
+            }
+        }
+    }
+}

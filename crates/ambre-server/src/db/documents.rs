@@ -33,6 +33,9 @@ pub struct DocumentSummaryRow {
     /// (the inviter, or the owner at creation). `None` for a self-wrapped owner
     /// row on older data; the client then falls back to its own key.
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped the caller's copy, which a wrap of
+    /// version 2 binds (`SRV-420`). `None` as `wrapper_exchange_pubkey` is.
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
     /// Total number of members on the document (routing metadata, plaintext).
     /// `> 1` means the document is shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
@@ -86,12 +89,12 @@ pub async fn list_documents_for_user(
     // launcher. The correlated subquery counts members for the shared badge.
     let rows = sqlx::query(
         "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, d.created_at, dm.role, dm.doc_key_enc, \
-         inv.exchange_pubkey AS wrapper_exchange_pubkey, \
+         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          (SELECT COUNT(*) FROM document_members dm2 WHERE dm2.document_id = d.id) AS member_count \
          FROM documents d \
          INNER JOIN document_members dm ON dm.document_id = d.id \
          LEFT JOIN users inv ON inv.id = dm.invited_by \
-         WHERE dm.user_id = $1 AND d.doc_type <> 'settings' ORDER BY d.updated_at DESC",
+         WHERE dm.user_id = $1 AND NOT dm.pending AND d.doc_type <> 'settings' ORDER BY d.updated_at DESC",
     )
     .bind(uid)
     .fetch_all(pool)
@@ -112,6 +115,9 @@ pub async fn list_documents_for_user(
                 doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
+                )?,
+                wrapper_signing_pubkey: super::decode_opt_role(
+                    r.try_get("wrapper_signing_pubkey")?,
                 )?,
                 member_count: decode_member_count(r.try_get("member_count")?)?,
             })

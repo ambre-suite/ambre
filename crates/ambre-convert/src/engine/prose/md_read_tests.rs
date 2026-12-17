@@ -14,6 +14,7 @@ fn blocks(markdown: &str) -> Vec<IrBlock> {
 
 fn para(runs: Vec<IrRun>) -> IrBlock {
     IrBlock::Paragraph {
+        style: None,
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
@@ -29,6 +30,7 @@ fn blocks_and_marks_read_into_the_form() {
         read,
         vec![
             IrBlock::Heading {
+                style: None,
                 level: StoredLevel::of(HeadingLevel::H1),
                 runs: vec![IrRun::plain("Title")]
             },

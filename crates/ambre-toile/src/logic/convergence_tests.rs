@@ -4826,6 +4826,23 @@ fn concurrent_auto_layout_edits_converge() {
 // Reactions / votes (toile-reactions)
 // -----------------------------------------------------------------------------
 
+/// Let each of two boards resolve the other's PeerID to its user, as the
+/// Logic thread does for each signed delta it accepts (`AUTHOR-039`). A
+/// comment and a reaction count only under the user their writer resolves to.
+fn introduce(a: &mut ToileState, b: &mut ToileState) {
+    let nonce = ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]);
+    a.admit_signer(
+        ambre_core::PeerId::new(b.crdt().peer_id()),
+        b.user_id(),
+        nonce,
+    );
+    b.admit_signer(
+        ambre_core::PeerId::new(a.crdt().peer_id()),
+        a.user_id(),
+        nonce,
+    );
+}
+
 fn emoji(s: &str) -> Reaction {
     Reaction {
         kind: ReactionKind::Emoji(ambre_bus::Emoji::from(s)),
@@ -5055,6 +5072,7 @@ fn a_peers_unsafe_web_address_never_reaches_a_frame() {
 
         let mut reader = ToileState::new();
         reader.apply_remote_snapshot(&peer.export_snapshot());
+        introduce(&mut reader, &mut peer);
         let cam = crate::ui::viewport::ViewportTransform::new(ambre_draw::Size::new(1000.0, 800.0));
         let frames = crate::ui::embed::visible_web_embeds(&reader.debug_viewport(), &cam, None);
         assert!(
@@ -5090,6 +5108,7 @@ fn a_peers_unsafe_link_address_reads_as_no_link() {
         });
         let mut reader = ToileState::new();
         reader.apply_remote_snapshot(&peer.export_snapshot());
+        introduce(&mut reader, &mut peer);
         assert_eq!(link_of(&reader, &id), None, "{value:?} reads as a link");
     }
     let mut peer = ToileState::new();
@@ -5101,6 +5120,7 @@ fn a_peers_unsafe_link_address_reads_as_no_link() {
     });
     let mut reader = ToileState::new();
     reader.apply_remote_snapshot(&peer.export_snapshot());
+    introduce(&mut reader, &mut peer);
     assert_eq!(link_of(&reader, &id), Some(safe));
 }
 
@@ -5125,6 +5145,7 @@ fn a_peers_traversal_in_a_picture_address_derives_no_address() {
 
     let mut reader = ToileState::new();
     reader.apply_remote_snapshot(&peer.export_snapshot());
+    introduce(&mut reader, &mut peer);
     let geom = reader
         .debug_viewport()
         .nodes
@@ -5287,6 +5308,7 @@ fn concurrent_reactions_distinct_users_converge() {
     let mut b = ToileState::new();
     b.set_user_id(bob);
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let da = a
         .handle_command(ToileCommand::React {
@@ -5331,6 +5353,7 @@ fn same_user_two_devices_is_one_entry() {
     let mut b = ToileState::new();
     b.set_user_id(me);
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let da = a
         .handle_command(ToileCommand::React {
@@ -5371,6 +5394,7 @@ fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
         let mut peer = ToileState::new();
         peer.set_user_id(Id::<User>::mint());
         peer.apply_remote_snapshot(&board.export_snapshot());
+        introduce(&mut peer, &mut board);
         let delta = peer
             .handle_command(ToileCommand::React {
                 target: t.clone(),
@@ -5619,6 +5643,7 @@ fn two_peers_commenting_on_one_spot_mint_distinct_threads() {
     let mut b = ToileState::new();
     b.set_user_id(Id::<User>::mint());
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let out_a = a.handle_command(ToileCommand::CreateComment {
         anchor: CommentAnchor::Element(e.clone()),
@@ -5662,6 +5687,7 @@ fn concurrent_replies_converge_in_list_order_not_clock_order() {
     let mut b = ToileState::new();
     b.set_user_id(Id::<User>::mint());
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let da = a
         .handle_command(ToileCommand::ReplyComment {
@@ -5706,6 +5732,7 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
     let mut b = ToileState::new();
     b.set_user_id(me);
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let da = a
         .handle_command(ToileCommand::EditComment {
@@ -5753,6 +5780,7 @@ fn editing_another_authors_message_is_refused() {
     let mut b = ToileState::new();
     b.set_user_id(Id::<User>::mint());
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let out = b.handle_command(ToileCommand::EditComment {
         thread: t.clone(),
@@ -5782,6 +5810,7 @@ fn concurrent_resolves_converge_and_keep_the_messages() {
     let mut b = ToileState::new();
     b.set_user_id(Id::<User>::mint());
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let da = a
         .handle_command(ToileCommand::ResolveThread {
@@ -6093,6 +6122,7 @@ fn two_peers_answering_one_brand_new_thread_both_keep_their_reply() {
         Instant::<Authored>::new(0),
     );
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
 
     let ra = a.handle_command(ToileCommand::ReplyComment {
         thread: t.clone(),
@@ -6616,6 +6646,7 @@ fn interleave(
     // found case replays with the same reaction keys.
     a.set_user_id(Id::<User>::from_bytes([0xA1; 16]));
     b.set_user_id(Id::<User>::from_bytes([0xB2; 16]));
+    introduce(&mut a, &mut b);
     let rounds = ops_a.len().max(ops_b.len());
     for i in 0..rounds {
         let da = ops_a.get(i).and_then(|op| apply_local(&mut a, op));
@@ -6719,6 +6750,7 @@ fn a_remove_takes_every_entry_a_concurrent_add_left() {
     let rect = create_rect(&mut a, Point::new(10.0, 10.0), Size::new(20.0, 20.0));
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let add = |st: &mut ToileState| {
         st.handle_command(ToileCommand::SetFrameChildren {
             frame: frame.clone(),
@@ -6831,6 +6863,7 @@ fn a_framed_rect_on_two_peers() -> (ToileState, ToileState, Id<Element>, Id<Elem
     });
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     (a, b, frame, rect)
 }
 
@@ -6899,6 +6932,7 @@ fn a_pruned_group_leaves_its_frame_list() {
     );
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let delta = a
         .handle_command(ToileCommand::DeleteElements { ids: vec![x, y] })
         .update
@@ -6933,6 +6967,7 @@ fn ungrouping_a_framed_group_hands_its_children_to_the_frame() {
     }));
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let delta = a
         .handle_command(ToileCommand::UngroupElements {
             groups: vec![group],
@@ -6971,6 +7006,7 @@ fn an_ungroup_into_a_frame_lifts_the_children_above_it() {
     let before = a.layer_order().to_vec();
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let delta = a
         .handle_command(ToileCommand::UngroupElements {
             groups: vec![group.clone()],
@@ -7012,6 +7048,7 @@ fn a_frame_entry_for_a_deleted_element_names_no_member() {
     let (mut a, mut b, frame, _) = a_framed_rect_on_two_peers();
     let other = create_rect(&mut a, Point::new(50.0, 50.0), Size::new(20.0, 20.0));
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let da = a
         .handle_command(ToileCommand::DeleteElements {
             ids: vec![other.clone()],
@@ -7154,6 +7191,7 @@ proptest! {
         a.set_user_id(Id::<User>::mint());
         let mut b = ToileState::new();
         b.apply_remote_snapshot(&a.export_snapshot());
+        introduce(&mut b, &mut a);
         for op in &ops {
             if let Some(d) = apply_local(&mut a, op) {
                 b.apply_remote(&d);
@@ -7180,6 +7218,7 @@ proptest! {
         }
         let mut b = ToileState::new();
         b.apply_remote_snapshot(&a.export_snapshot());
+        introduce(&mut b, &mut a);
 
         a.handle_command(ToileCommand::SetViewport(wide_viewport()));
         b.handle_command(ToileCommand::SetViewport(wide_viewport()));
@@ -7417,6 +7456,7 @@ fn an_arrow_whose_end_a_peer_deleted_keeps_its_record() {
     let to = create_rect(&mut a, Point::new(100.0, 0.0), Size::new(10.0, 10.0));
     let mut b = ToileState::with_peer(ambre_core::PeerId::new(2));
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     let conn = connect(&mut a, from.clone(), to.clone());
     let joined = a.connector_of(&conn).expect("the arrow is stored");
     let gone = b.handle_command(ToileCommand::DeleteElements {
@@ -7424,6 +7464,7 @@ fn an_arrow_whose_end_a_peer_deleted_keeps_its_record() {
     });
     a.apply_remote(&gone.update.expect("a delete writes"));
     b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
     for peer in [&a, &b] {
         assert_eq!(peer.connector_ids(), vec![conn.clone()], "not destroyed");
         assert_eq!(peer.connector_of(&conn).as_ref(), Some(&joined));
@@ -7796,6 +7837,7 @@ proptest! {
         a.set_user_id(Id::<User>::from_bytes([0xA1; 16]));
         b.set_user_id(Id::<User>::from_bytes([0xB2; 16]));
         b.apply_remote_snapshot(&a.export_snapshot());
+        introduce(&mut b, &mut a);
         for (step, (side, op)) in steps.iter().enumerate() {
             let (actor, other) = match side {
                 Side::A => (&mut a, &mut b),

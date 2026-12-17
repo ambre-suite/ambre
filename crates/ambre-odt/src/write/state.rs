@@ -160,7 +160,7 @@ impl<'a> Writer<'a> {
     /// One paragraph. A page or a column break inside it splits it, and the
     /// paragraph after the break starts on the new page.
     pub(super) fn paragraph(&mut self, paragraph: &Paragraph) {
-        let parent = match paragraph.role {
+        let role = match paragraph.role {
             ParagraphRole::Body => "Standard",
             ParagraphRole::Heading(depth) => HEADINGS
                 .get(usize::from(depth.get()).saturating_sub(1))
@@ -170,6 +170,12 @@ impl<'a> Writer<'a> {
             ParagraphRole::Quote => "Quotations",
             ParagraphRole::Code => "Preformatted_20_Text",
         };
+        // The file's own style wins over the style of the role, so a style
+        // of the file reaches its paragraphs again.
+        let parent = paragraph
+            .style
+            .as_ref()
+            .map_or_else(|| role.to_owned(), |style| style.as_str().to_owned());
         let mut pieces: Vec<(Option<BreakKind>, &[Inline])> = Vec::new();
         let mut before = None;
         let mut start = 0;
@@ -188,7 +194,7 @@ impl<'a> Writer<'a> {
         }
         for (before, inlines) in pieces {
             let style = self.styles.paragraph(ParagraphStyle {
-                parent,
+                parent: parent.clone(),
                 align: paragraph.align,
                 tabs: paragraph.tabs.clone(),
                 before,

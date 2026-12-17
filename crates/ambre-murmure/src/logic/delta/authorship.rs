@@ -2,18 +2,43 @@
 //! signer (`ambre-spec-op-authorship.md`). The reads of the peer registry and
 //! of the thread fields those rules rest on sit here too.
 
+use super::placing::{appended, lands_whole};
 use crate::logic::document::schema::{self, AmendmentKey, DeletedBy, Fields, MessageKey, Root};
 use crate::logic::reaction;
 use crate::{Refusal, Signer};
 use ambre_core::authorship::PeerEntry;
 use ambre_core::crdt::CrdtName;
 use ambre_core::crdt::{ContainerName, FoundationRoot};
+use ambre_core::hash::HashSet;
 use ambre_core::id::{Document, Id, Message, User};
 use loro::json::{JsonOpContent, JsonSchema, ListOp, MapOp};
 use loro::{
     Container, ContainerID, ContainerType, ID, Index, LoroDoc, LoroValue, ValueOrContainer,
     VersionVector,
 };
+
+/// The thread names one delta writes at most: a link writes one
+/// (`MURMURE-894`, `ambre-spec-budgets.md section 6`).
+pub(crate) const MAX_THREAD_NAMES_PER_DELTA: usize = 1;
+
+/// How many thread names `update` writes: each `thread` field of a message,
+/// and each record of the `threads` root of amendments.
+fn thread_names(update: &JsonSchema) -> usize {
+    update
+        .changes
+        .iter()
+        .flat_map(|change| &change.ops)
+        .filter(|op| match (&op.container, &op.content) {
+            (ContainerID::Normal { .. }, JsonOpContent::Map(MapOp::Insert { key, .. })) => {
+                MessageKey::parse(key) == Some(MessageKey::Thread)
+            }
+            (root, JsonOpContent::Map(MapOp::Insert { .. })) => {
+                is_root(root, Root::Threads, ContainerType::Map)
+            }
+            _ => false,
+        })
+        .count()
+}
 
 /// Check every operation of `update` against what its signer may write.
 ///
@@ -45,8 +70,18 @@ pub(crate) fn check(
     {
         return Err(Refusal::NotSigners);
     }
-    // The identifiers this delta gives its new messages, each once.
-    let mut identities: Vec<Id<Message>> = Vec::new();
+    if !lands_whole(update, held.version) {
+        return Err(Refusal::Waiting);
+    }
+    if !appended(update, Root::Messages, held.at, held.placed) {
+        return Err(Refusal::Misplaced);
+    }
+    // A link names one thread, in the root or in the record of a locked one.
+    // A writer who names threads faster than an owner erases them then pays
+    // a delta per name, under the rate of the relay (`MURMURE-894`).
+    if thread_names(update) > MAX_THREAD_NAMES_PER_DELTA {
+        return Err(Refusal::ThreadNames);
+    }
     // A container this session created is the signer's own.
     let owner = |peer: ambre_core::PeerId| {
         if peer == signer.peer {
@@ -55,24 +90,24 @@ pub(crate) fn check(
             registered(peer)
         }
     };
-    let mut created: Vec<&ContainerID> = Vec::new();
-    let mut authored: Vec<&ContainerID> = Vec::new();
+    let mut created: HashSet<&ContainerID> = HashSet::default();
+    let mut authored: HashSet<&ContainerID> = HashSet::default();
     // The `reactions` maps of the messages this delta creates.
-    let mut fresh: Vec<&ContainerID> = Vec::new();
+    let mut fresh: HashSet<&ContainerID> = HashSet::default();
     // The `call_end` maps of the call messages this delta creates.
-    let mut fresh_ends: Vec<&ContainerID> = Vec::new();
+    let mut fresh_ends: HashSet<&ContainerID> = HashSet::default();
     for op in update.changes.iter().flat_map(|c| &c.ops) {
         match &op.container {
             id @ ContainerID::Normal { peer, .. } => {
                 // A reactions map is open to every member, each under their
                 // own key (`MURMURE-094`).
-                if fresh.contains(&id) || reactions(id) {
+                if fresh.contains(id) || reactions(id) {
                     reaction_allowed(&op.content, user)?;
                     continue;
                 }
                 // The end of a call is open to every member, each under their own
                 // key, and is never removed (`MURMURE-593`).
-                if fresh_ends.contains(&id) || call_ends(id) {
+                if fresh_ends.contains(id) || call_ends(id) {
                     end_allowed(&op.content, user)?;
                     continue;
                 }
@@ -94,11 +129,13 @@ pub(crate) fn check(
                         if !names(value, user) {
                             return Err(Refusal::ForeignAuthor);
                         }
-                        authored.push(id);
+                        authored.insert(id);
                     }
-                    // A message takes its identifier once, with its map. An
-                    // amendment and a fold name a message by it, so no other
-                    // map may hold it (`MURMURE-678`).
+                    // A message takes its identifier once, with its map: the one
+                    // the operation that creates the map derives. No other map
+                    // derives it, so the check reads the delta alone, and every
+                    // peer reaches one verdict whatever it holds (`MURMURE-678`,
+                    // audit `W408`).
                     JsonOpContent::Map(MapOp::Insert { key, value })
                         if MessageKey::parse(key) == Some(MessageKey::Id) =>
                     {
@@ -106,16 +143,30 @@ pub(crate) fn check(
                             LoroValue::String(text) => message_key(text),
                             _ => None,
                         };
-                        let Some(message) = message.filter(|_| created.contains(&id)) else {
-                            return Err(Refusal::MessageId);
-                        };
-                        if identities.contains(&message) || (held.elsewhere)(message, id) {
+                        if !created.contains(id)
+                            || message.is_none()
+                            || message != schema::message_id(held.document, id)
+                        {
                             return Err(Refusal::MessageId);
                         }
-                        identities.push(message);
+                    }
+                    // A copy names its reply once, with its map (`MURMURE-538`).
+                    JsonOpContent::Map(MapOp::Insert { key, value })
+                        if MessageKey::parse(key) == Some(MessageKey::CopyOf) =>
+                    {
+                        let named = match value {
+                            LoroValue::String(text) => message_key(text),
+                            _ => None,
+                        };
+                        if !created.contains(id) || named.is_none() {
+                            return Err(Refusal::MessageId);
+                        }
                     }
                     JsonOpContent::Map(MapOp::Delete { key })
-                        if MessageKey::parse(key) == Some(MessageKey::Id) =>
+                        if matches!(
+                            MessageKey::parse(key),
+                            Some(MessageKey::Id | MessageKey::CopyOf)
+                        ) =>
                     {
                         return Err(Refusal::MessageId);
                     }
@@ -128,10 +179,10 @@ pub(crate) fn check(
                     {
                         match value {
                             LoroValue::Container(map)
-                                if created.contains(&id)
+                                if created.contains(id)
                                     && creates(map, ID::new(signer.peer.get(), op.counter)) =>
                             {
-                                fresh.push(map);
+                                fresh.insert(map);
                             }
                             _ => return Err(Refusal::ForeignReaction),
                         }
@@ -148,10 +199,10 @@ pub(crate) fn check(
                     {
                         match value {
                             LoroValue::Container(map)
-                                if created.contains(&id)
+                                if created.contains(id)
                                     && creates(map, ID::new(signer.peer.get(), op.counter)) =>
                             {
-                                fresh_ends.push(map);
+                                fresh_ends.insert(map);
                             }
                             _ => return Err(Refusal::ForeignCallEnd),
                         }
@@ -178,7 +229,7 @@ pub(crate) fn check(
                         if !creates(id, ID::new(signer.peer.get(), counter)) {
                             return Err(Refusal::Malformed);
                         }
-                        created.push(id);
+                        created.insert(id);
                     }
                 }
                 _ => return Err(Refusal::Removed),
@@ -191,7 +242,7 @@ pub(crate) fn check(
             }
             // The header and the version register are the creating delta's
             // alone, and no other root is a segment's (`MURMURE-679`).
-            root => founding_allowed(root, op, signer.peer, held)?,
+            root => founding_allowed(root, op, signer.peer, held.founding, held.version)?,
         }
     }
     // A message this delta creates carries its signer as author.
@@ -231,6 +282,9 @@ pub(crate) fn check_amendments(
         .any(|c| c.id.peer != signer.peer.get())
     {
         return Err(Refusal::NotSigners);
+    }
+    if !lands_whole(update, held.version) {
+        return Err(Refusal::Waiting);
     }
     for op in update.changes.iter().flat_map(|c| &c.ops) {
         match &op.container {
@@ -311,7 +365,7 @@ pub(crate) fn check_amendments(
             // The header and the version register are the creating delta's
             // alone, and no other root is an amendments document's
             // (`MURMURE-679`).
-            root => founding_allowed(root, op, signer.peer, held)?,
+            root => founding_allowed(root, op, signer.peer, held.founding, held.version)?,
         }
     }
     Ok(())
@@ -360,12 +414,19 @@ pub(crate) struct Held<'a> {
     /// The operations the document holds already. An operation it holds is
     /// an echo or a replay, which Loro drops on import.
     pub(super) version: &'a VersionVector,
-    /// Whether a message map other than the given container holds the
-    /// identifier.
-    pub(super) elsewhere: &'a dyn Fn(Id<Message>, &ContainerID) -> bool,
+    /// The document the delta writes. A new message derives its identifier
+    /// in it (`MURMURE-002`).
+    pub(super) document: Id<Document>,
     /// Whether a root the document holds names the thread, or records it.
     /// A fresh link receipt of any other thread is refused (`MURMURE-739`).
     pub(super) named: &'a dyn Fn(Id<Document>) -> bool,
+    /// The version the given dependencies name, `None` when the document
+    /// lacks one of them.
+    pub(super) at: &'a dyn Fn(&[ID]) -> Option<VersionVector>,
+    /// How many messages of the list the given version holds. The list only
+    /// grows, so this is the end a writer at that version appended at
+    /// (`MURMURE-890`).
+    pub(super) placed: &'a dyn Fn(&VersionVector) -> usize,
 }
 
 /// Whether `content` adds a fresh link receipt that `user` may write
@@ -398,7 +459,7 @@ fn fresh_allowed(
 /// created container after its operation, and refuses an update that names
 /// another one. A container held already would let a delta reach it through
 /// the rule of a fresh one (`MURMURE-681`).
-fn creates(container: &ContainerID, op: ID) -> bool {
+pub(super) fn creates(container: &ContainerID, op: ID) -> bool {
     matches!(container, ContainerID::Normal { peer, counter, .. } if *peer == op.peer && *counter == op.counter)
 }
 
@@ -406,21 +467,22 @@ fn creates(container: &ContainerID, op: ID) -> bool {
 /// plain values in the `header` and the `meta` roots. An operation the
 /// document holds already is an echo. Every other root write is refused
 /// (`MURMURE-679`).
-fn founding_allowed(
+pub(super) fn founding_allowed(
     root: &ContainerID,
     op: &loro::json::JsonOp,
     peer: ambre_core::PeerId,
-    held: Held<'_>,
+    founding: Founding,
+    version: &VersionVector,
 ) -> Result<(), Refusal> {
     let founding_root = is_root(root, Root::Header, ContainerType::Map)
         || is_root(root, FoundationRoot::Meta, ContainerType::Map);
     if !founding_root {
         return Err(Refusal::ForeignRoot);
     }
-    if held.version.includes_id(ID::new(peer.get(), op.counter)) {
+    if version.includes_id(ID::new(peer.get(), op.counter)) {
         return Ok(());
     }
-    match (&op.content, held.founding) {
+    match (&op.content, founding) {
         (JsonOpContent::Map(MapOp::Insert { value, .. }), Founding::Blank)
             if !matches!(value, LoroValue::Container(_)) =>
         {
@@ -442,24 +504,6 @@ fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey
         .filter(|map| schema::string(map, MessageKey::Id).as_deref() == Some(key));
     let first = found.next()?;
     found.next().is_none().then_some(first)
-}
-
-/// Whether a message map of `doc` other than `container` holds the
-/// identifier `key`.
-pub(super) fn held_elsewhere(doc: &LoroDoc, key: Id<Message>, container: &ContainerID) -> bool {
-    let key = key.to_string();
-    let key = key.as_str();
-    let Some(list) = schema::held_root_list(doc, Root::Messages) else {
-        return false;
-    };
-    (0..list.len()).any(|index| match list.get(index) {
-        Some(ValueOrContainer::Container(Container::Map(map))) => {
-            loro::ContainerTrait::id(&map) != *container
-                && schema::string(&Fields::<MessageKey>::new(map), MessageKey::Id).as_deref()
-                    == Some(key)
-        }
-        _ => false,
-    })
 }
 
 /// The author `segment` holds for the message `key` names, `None` when it
@@ -586,7 +630,7 @@ pub(crate) fn thread_field(doc: &LoroDoc, id: &ContainerID) -> Option<ThreadFiel
 /// Whether a registry write is the signer's own: its PeerID's key alone. An
 /// entry that reads as one must name the signer. An unreadable one names
 /// nobody, so it grants nothing.
-fn entry_allowed(
+pub(super) fn entry_allowed(
     content: &JsonOpContent,
     peer: ambre_core::PeerId,
     user: Id<User>,

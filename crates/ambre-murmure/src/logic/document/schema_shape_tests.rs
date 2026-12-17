@@ -684,6 +684,7 @@ fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
 /// layout, holding what the step rewrites. Each step reads its own, so a step
 /// added later never moves what an earlier one writes. Version 2 leaves a
 /// space with no mark, the one container its step concerns (`MURMURE-770`).
+/// Version 3 leaves a copy that names no reply (`MURMURE-538`).
 fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
     match from.get() {
         // A version 1 segment: one root, its thread and its one receipt.
@@ -739,6 +740,40 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64)
                 .expect("version 2");
+            doc.commit();
+            doc
+        }
+        // A version 3 segment: one copy of a reply, under a minted identifier
+        // and naming no reply (`MURMURE-538`).
+        3 => {
+            use crate::logic::document::schema::{MessageKey, Root};
+            let doc = LoroDoc::new();
+            doc.set_peer_id(SEGMENT_PEER).expect("a peer");
+            crate::logic::document::schema::write_header(
+                &doc,
+                DocumentKind::Segment,
+                Id::<ambre_core::id::Channel>::from_bytes([0x0c; 16]),
+                Instant::<Authored>::new(1_700_000_000_000),
+            )
+            .expect("a header");
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64)
+                .expect("version 3");
+            let copy = crate::logic::document::schema::Fields::<MessageKey>::new(
+                crate::logic::document::schema::root_list(&doc, Root::Messages)
+                    .push_container(loro::LoroMap::new())
+                    .expect("a copy"),
+            );
+            copy.insert(
+                MessageKey::Id,
+                Id::<Message>::from_bytes([0x0d; 16]).to_string(),
+            )
+            .expect("an id");
+            copy.insert(
+                MessageKey::AlsoInThread,
+                Id::<Document>::from_bytes([0x0e; 16]).to_string(),
+            )
+            .expect("a thread");
             doc.commit();
             doc
         }

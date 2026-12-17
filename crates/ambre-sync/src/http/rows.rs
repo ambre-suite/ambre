@@ -149,6 +149,16 @@ pub(super) struct RefreshRequest {
 /// The browser's `fetch`, the transport of the running worker.
 pub(crate) struct Fetch;
 
+/// The host of the page the worker serves, port included: the host the relay
+/// answers on (`worker.rs`). Empty outside a worker.
+fn page_host() -> String {
+    use wasm_bindgen::JsCast;
+    js_sys::global()
+        .dyn_into::<web_sys::WorkerGlobalScope>()
+        .map(|scope| scope.location().host())
+        .unwrap_or_default()
+}
+
 impl Transport for Fetch {
     async fn send(&self, request: &Outgoing) -> Result<Incoming, TransportError> {
         // A new signal per request, because a timeout signal starts counting
@@ -162,6 +172,18 @@ impl Transport for Fetch {
             .open(gloo_net::http::RequestBuilder::new)
             .method(request.method.gloo())
             .abort_signal(Some(&signal));
+        if let Target::Object(link) = &request.url {
+            // A link names `https` and a public host, or the host of the page
+            // (`SYNC-360`, audit `W629`). The store answers with no redirect,
+            // and the request carries no cookie and no referrer.
+            let page = page_host();
+            link.present_link(|text| super::object_link::vet_object_link(text, &page))
+                .map_err(|refusal| TransportError::Fetch(refusal.to_string()))?;
+            builder = builder
+                .redirect(web_sys::RequestRedirect::Error)
+                .credentials(web_sys::RequestCredentials::Omit)
+                .referrer_policy(web_sys::ReferrerPolicy::NoReferrer);
+        }
         if let Some(token) = &request.bearer {
             // The value is wiped once the request holds its copy.
             builder = token.present_bearer(|value| builder.header("Authorization", value));
@@ -231,6 +253,9 @@ pub(crate) struct DevLoginRequest {
     pub username: ambre_core::Validated<ambre_core::DisplayName>,
     pub signing_pub_key: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pub_key: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys the name derives (`SRV-421`).
+    pub xwing_pub_key: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    pub mldsa_pub_key: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
 }
 
 #[cfg(feature = "dev-login")]
@@ -307,10 +332,34 @@ pub(crate) struct MasterKeyResponse {
     /// it with the key its words derive (`SYNC-249`).
     #[serde(default)]
     pub signing_pubkey: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    /// The post-quantum keys the relay holds for the account. Each is `None`
+    /// for an account set up before it held any. An unlock then registers
+    /// the keys its seed derives (`SYNC-370`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
+}
+
+/// The post-quantum keys of an account set up before it held any
+/// (`PUT /api/keys/post-quantum`). The proof of its signing key over the
+/// account and the four keys rides along (`SYNC-370`, `SRV-428`).
+#[derive(Serialize)]
+pub(crate) struct StorePostQuantumKeysRequest {
+    pub xwing_pubkey: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    pub mldsa_pubkey: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
+/// The relay's answer to a post-quantum key store.
+#[derive(Deserialize)]
+pub(crate) struct PostQuantumStoredResponse {
+    #[serde(rename = "status")]
+    pub _status: ambre_core::WriteStatus,
 }
 
 /// The first key store of a signed-in account (`PUT /api/keys/master`). It
-/// holds the sealed seed, its salt, the two public keys the seed derives and
+/// holds the sealed seed, its salt, the four public keys the seed derives and
 /// the proof of the signing key. No seed, word or passphrase is representable
 /// here (`SYNC-256`).
 #[derive(Serialize)]
@@ -319,7 +368,11 @@ pub(crate) struct StoreMasterKeysRequest {
     pub master_key_salt: ambre_core::FixedBytes<ambre_core::MasterKeySalt>,
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
-    /// The signature of the signing key over the account and the two keys
+    /// The X-Wing key of the account (`SYNC-344`).
+    pub xwing_pubkey: ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    /// The ML-DSA-65 key of the account (`SYNC-344`).
+    pub mldsa_pubkey: ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+    /// The signature of the signing key over the account and the four keys
     /// (`ambre_protocol::key_registration`, `SRV-294`).
     pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
 }
@@ -387,6 +440,26 @@ pub(crate) struct ChannelDocumentEntry {
 pub(crate) struct SpaceChannelsResponse {
     #[serde(with = "ambre_core::serde_id::text::vec")]
     pub channels: Vec<Id<Channel>>,
+    /// The signed removal of each public channel deleted from the catalogue
+    /// (`SRV-431`). An older relay sends none.
+    #[serde(default)]
+    pub removals: Vec<CatalogueRemovalEntry>,
+}
+
+/// One signed removal of a catalogue entry, as the relay lists it.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub(crate) struct CatalogueRemovalEntry {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub channel: Id<Channel>,
+    pub signer: ambre_core::FixedBytes<ambre_core::PublicKey>,
+    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
+/// The body of a channel delete: the removal of its catalogue entry, which
+/// a public channel of a space needs (`SRV-431`).
+#[derive(Serialize)]
+pub(crate) struct DeleteChannelRequest {
+    pub removal: ambre_core::FixedBytes<ambre_core::Signature>,
 }
 
 /// `GET /api/channels`: every channel the caller is a member of, and every
@@ -445,8 +518,10 @@ pub(crate) struct MemberChannelEntry {
     pub name_enc: Option<ambre_core::Encoded<ambre_core::SealedName>>,
     /// Base64 of `nonce || ciphertext`.
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    /// Hex, `null` for a self-wrapped row.
-    pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which the wrap
+    /// binds (`SRV-420`, `SYNC-345`). `null` for a self-wrapped row.
+    #[serde(default)]
+    pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// The display names of a direct message's other members (`SRV-220`).
     #[serde(default)]
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -585,14 +660,14 @@ pub(crate) struct DocumentEntry {
     pub name_enc: Option<ambre_core::Encoded<ambre_core::SealedName>>,
     #[serde(with = "ambre_core::serde_enums::role")]
     pub role: ambre_core::Role,
-    /// The caller's wrapped copy of the DocumentKey (base64). Unwrapped via ECDH
-    /// to decrypt `name_enc` for the launcher list.
+    /// The caller's wrapped copy of the DocumentKey (base64). Opened with the
+    /// X-Wing key to decrypt `name_enc` for the launcher list.
     #[serde(default)]
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    /// Exchange pubkey (hex) of whoever wrapped `doc_key_enc`. `null` => fall
-    /// back to our own key (self-wrapped owner row).
+    /// The signing key of whoever wrapped `doc_key_enc`, which the wrap
+    /// binds (`SRV-420`, `SYNC-345`). `null` for a self-wrapped owner row.
     #[serde(default)]
-    pub wrapper_exchange_pub_key: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    pub wrapper_signing_pub_key: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
     /// Total member count; `> 1` => shared.
     #[serde(default)]
     pub member_count: ambre_core::Count<ambre_core::Members>,
@@ -653,6 +728,10 @@ pub(crate) struct CreateDocumentRequest {
     /// writes it (`SYNC-132`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The seal, the second entry, which commits to the digest of
+    /// `doc_key_enc` (`SYNC-376`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seal: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     /// Whether the document is a Murmure space, which its members list. The
     /// JSON flag `space` is written for a space alone.
     #[serde(
@@ -919,6 +998,10 @@ pub(crate) struct MemberEntry {
     /// Exchange public key of whoever wrapped `doc_key_enc`. The ECDH unwrap must
     /// use this peer key, not our own `exchange_pub_key`.
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: ServedKey<ambre_core::PublicKey>,
 }
 
 /// Response of `GET /api/documents/{id}/snapshot`: the latest snapshot's id and
@@ -1068,12 +1151,24 @@ pub(crate) struct UserInfoEntry {
     /// The key an invitation's entry names for the invitee (`SYNC-132`).
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Deserialize)]
 pub(crate) struct PubkeysResponse {
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
     pub exchange_pubkey: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
+    /// The post-quantum keys of the account, absent before it registered
+    /// them (`SRV-420`). An invitation's entry signs their digest (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pubkey: Option<ambre_core::FixedBytes<ambre_core::XWingPublicKey>>,
+    #[serde(default)]
+    pub mldsa_pubkey: Option<ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>>,
 }
 
 #[derive(Serialize)]
@@ -1232,6 +1327,28 @@ impl<R: FixedRole> ServedKey<R> {
     }
 }
 
+/// No key: the relay served none, as for an account that registered no
+/// post-quantum key yet.
+impl<R: FixedRole> Default for ServedKey<R> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+/// The digest of the three keys a member row serves beside its signing key
+/// (`SYNC-369`), or `None` when one of them is absent or malformed.
+pub(crate) fn served_member_keys(
+    exchange: &ServedKey<ambre_core::ExchangePublicKey>,
+    xwing: &ServedKey<ambre_core::XWingPublicKey>,
+    mldsa: &ServedKey<ambre_core::MlDsaPublicKey>,
+) -> Option<ambre_core::FixedBytes<ambre_core::MemberKeysDigest>> {
+    Some(ambre_protocol::member_keys_digest(
+        exchange.key()?,
+        xwing.key()?,
+        mldsa.key()?,
+    ))
+}
+
 impl<'de, R: FixedRole> Deserialize<'de> for ServedKey<R> {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
@@ -1256,6 +1373,21 @@ pub(crate) struct DocumentMemberEntry {
     /// Exchange key of whoever wrapped `doc_key_enc`. Our own row unwraps
     /// against it, which yields the log anchor (`SYNC-104`).
     pub wrapper_exchange_pub_key: ServedKey<ambre_core::ExchangePublicKey>,
+    /// The signing key of whoever wrapped `doc_key_enc`, which a wrap of
+    /// version 2 binds (`SRV-420`, `SYNC-345`).
+    #[serde(default)]
+    pub wrapper_signing_pub_key: ServedKey<ambre_core::PublicKey>,
+    /// The post-quantum keys of the member, absent before it registered
+    /// them (`SRV-420`). An entry about the member signs their digest
+    /// (`SYNC-369`).
+    #[serde(default)]
+    pub xwing_pub_key: ServedKey<ambre_core::XWingPublicKey>,
+    #[serde(default)]
+    pub mldsa_pub_key: ServedKey<ambre_core::MlDsaPublicKey>,
+    /// Whether the member still has to answer the request of a direct
+    /// message (`SRV-445`). An older relay writes none: accepted.
+    #[serde(default)]
+    pub consent: ambre_bus::Consent,
 }
 
 /// Asks for a link to put one sealed blob. It names the keyed address and the

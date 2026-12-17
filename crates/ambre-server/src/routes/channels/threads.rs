@@ -97,7 +97,7 @@ pub async fn thread_receipt(
     }))
 }
 
-/// The body of an erasure: the thread name no document of the channel
+/// One erasure of a request: the thread name no document of the channel
 /// answers, and the owner's signature over
 /// [`ambre_protocol::thread_erasure::erasure_transcript`].
 #[derive(serde::Deserialize)]
@@ -105,6 +105,14 @@ pub struct EraseThreadRequest {
     #[serde(with = "ambre_core::serde_id::text")]
     pub thread: Id<Document>,
     pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
+}
+
+/// The body of an erasure: every erasure of one removal, at most
+/// [`ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST`] of them
+/// (`SRV-424`).
+#[derive(serde::Deserialize)]
+pub struct EraseThreadsRequest {
+    pub erasures: Vec<EraseThreadRequest>,
 }
 
 /// One erasure, as the listing answers it.
@@ -116,11 +124,11 @@ pub struct ThreadErasureJson {
     pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
 }
 
-/// The thread name an erasure cleared.
+/// The thread names a request erased, in the order it named them.
 #[derive(serde::Serialize)]
 pub struct ErasedJson {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub thread: Id<Document>,
+    #[serde(with = "ambre_core::serde_id::text::vec")]
+    pub threads: Vec<Id<Document>>,
 }
 
 /// The erasures of a channel, as the listing answers them.
@@ -147,8 +155,9 @@ async fn meta_role(
     Ok((role, meta))
 }
 
-/// `POST /api/channels/{id}/erasures`: record an erasure of a thread name
-/// that no document of the channel answers (`SRV-347`, `SRV-349`).
+/// `POST /api/channels/{id}/erasures`: record the erasures of thread names
+/// that no document of the channel answers (`SRV-347`, `SRV-349`). One
+/// request carries every erasure of a removal, up to a bound (`SRV-424`).
 ///
 /// The caller owns the `meta`, or writes in a `meta` that holds no owner
 /// (`SRV-359`). A direct message holds none, and neither does a public
@@ -161,11 +170,17 @@ pub async fn erase_thread(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
     ids: OpaquePathId<Id<id::Channel>>,
-    body: Json<EraseThreadRequest>,
+    body: Json<EraseThreadsRequest>,
 ) -> Result<axum::Json<ErasedJson>, AppError> {
     use ed25519_dalek::{Signature, VerifyingKey};
     let channel_id = ids.into_inner();
     let req = body.into_inner();
+    let count = req.erasures.len();
+    if count == 0 || count > ambre_protocol::thread_erasure::ERASURES_MAX_PER_REQUEST {
+        return Err(AppError::BadRequest(
+            "an erasure request names one to the bound of threads".into(),
+        ));
+    }
     let (role, meta) = meta_role(&state, &channel_id, &auth.user_id).await?;
     let writes = role
         .document_rank()
@@ -174,19 +189,26 @@ pub async fn erase_thread(
     if !erases {
         return Err(AppError::Forbidden);
     }
-    let transcript = ambre_protocol::thread_erasure::erasure_transcript(channel_id, req.thread);
-    let signature = Signature::from_bytes(req.signature.as_array());
-    VerifyingKey::from_bytes(auth.signing_pubkey.as_array())
-        .and_then(|key| key.verify_strict(transcript.as_bytes(), &signature))
+    let key = VerifyingKey::from_bytes(auth.signing_pubkey.as_array())
         .map_err(|_| AppError::InvalidSignature)?;
-    let erasure = db::ThreadErasureRow {
-        thread: req.thread,
-        signer: auth.signing_pubkey,
-        signature: req.signature,
-    };
-    db::record_thread_erasure(&state.db, &channel_id, &erasure).await?;
-    tracing::debug!(channel_id = %channel_id, thread = %req.thread, "thread name erased");
-    Ok(axum::Json(ErasedJson { thread: req.thread }))
+    let mut rows = Vec::with_capacity(count);
+    for erasure in req.erasures {
+        let transcript =
+            ambre_protocol::thread_erasure::erasure_transcript(channel_id, erasure.thread);
+        let signature = Signature::from_bytes(erasure.signature.as_array());
+        key.verify_strict(transcript.as_bytes(), &signature)
+            .map_err(|_| AppError::InvalidSignature)?;
+        rows.push(db::ThreadErasureRow {
+            thread: erasure.thread,
+            signer: auth.signing_pubkey,
+            signature: erasure.signature,
+        });
+    }
+    db::record_thread_erasures(&state.db, &channel_id, &rows).await?;
+    tracing::debug!(channel_id = %channel_id, count, "thread names erased");
+    Ok(axum::Json(ErasedJson {
+        threads: rows.into_iter().map(|row| row.thread).collect(),
+    }))
 }
 
 /// `GET /api/channels/{id}/erasures`: every erasure of a thread name the

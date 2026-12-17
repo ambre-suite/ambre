@@ -45,6 +45,10 @@ pub(crate) enum SyncError {
     /// A members answer holds no row for this user's exchange key.
     #[error("own member entry not found")]
     OwnRowMissing,
+    /// A members answer holds no row for a member the walked log holds
+    /// present, so no removal can be signed (audit `W606`).
+    #[error("the relay serves no row for a present member")]
+    PresentRowMissing,
     /// Bytes too short, or of the wrong size, for the `part` they stand for.
     #[error("{0} does not decode")]
     Malformed(Part),
@@ -70,6 +74,10 @@ pub(crate) enum SyncError {
     /// A member of a direct message comes with no signing key.
     #[error("a member has no signing key")]
     MemberUnsigned,
+    /// The relay serves no post-quantum key for the member an entry names,
+    /// so the entry cannot name their digest (`SYNC-369`).
+    #[error("the member has no post-quantum key")]
+    NoPostQuantumKeys,
     /// The exchange key the relay serves for a member is not the one pinned.
     #[error("the exchange key of {0} is not the one pinned")]
     PinMismatch(Id<User>),
@@ -101,8 +109,6 @@ pub(crate) enum SyncError {
 pub(crate) enum Part {
     /// A member's Ed25519 signing key, as the relay served it.
     SigningKey,
-    /// A member's X25519 exchange key, as the relay served it.
-    ExchangeKey,
     /// A channel key sealed for a space's catalogue.
     SealedChannelKey,
     /// The join head of a public channel, which names no last entry.
@@ -113,7 +119,6 @@ impl std::fmt::Display for Part {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::SigningKey => "the signing key",
-            Self::ExchangeKey => "the exchange key",
             Self::SealedChannelKey => "the sealed channel key",
             Self::JoinHead => "the join head",
         })
@@ -142,10 +147,13 @@ impl SyncError {
             Self::Malformed(_) => LocalFailure::Malformed,
             Self::KeyOutOfReach => LocalFailure::KeyOutOfReach,
             Self::Unanchored => LocalFailure::Unanchored,
-            Self::LogDiverged => LocalFailure::LogDiverged,
+            // The served rows disagree with the walked log, as a diverged
+            // log does: the user reads the same failure.
+            Self::LogDiverged | Self::PresentRowMissing => LocalFailure::LogDiverged,
             Self::NoDigest => LocalFailure::NoDigest,
             Self::TooManyMembers => LocalFailure::TooManyMembers,
             Self::MemberUnsigned => LocalFailure::MemberUnsigned,
+            Self::NoPostQuantumKeys => LocalFailure::NoPostQuantumKeys,
             Self::PinMismatch(user) => LocalFailure::PinMismatch(*user),
             Self::WrongDocument { .. } => LocalFailure::WrongDocument,
             Self::BlobMismatch => LocalFailure::BlobMismatch,

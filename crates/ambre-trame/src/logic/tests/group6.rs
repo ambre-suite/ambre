@@ -767,3 +767,64 @@ fn a_csv_import_and_export_owe_their_module_call_to_the_converter_thread() {
         .expect("the ticket is the workbook's");
     assert_eq!(export_bytes(&out), b"a,b\n".to_vec());
 }
+
+/// `TRAME-IO-105`, audit `W439`: a cell a desktop spreadsheet would read as
+/// a formula leaves a CSV export behind an apostrophe. A number with its sign
+/// leaves as it is, so the file still opens as numbers there.
+#[test]
+fn a_csv_export_writes_no_field_a_desktop_spreadsheet_runs() {
+    let mut state = TrameState::new();
+    let cells = ["@SUM(1)", "+1+cmd|x!A0", "-2+3+cmd|x!A0", "-5", "plain"];
+    for (row, text) in cells.iter().enumerate() {
+        state.handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(u32::try_from(row).expect("a row")),
+            col: Pos::<Col>::new(0),
+            text: (*text).to_owned(),
+        });
+    }
+    let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
+        sheet_id: None,
+        delimiter: None,
+        range: None,
+    }));
+    let text = String::from_utf8(export_bytes(&out)).expect("UTF-8");
+    let lines: Vec<String> = text
+        .lines()
+        .map(|line| line.trim_matches('"').to_owned())
+        .collect();
+    assert_eq!(
+        lines,
+        vec!["'@SUM(1)", "'+1+cmd|x!A0", "'-2+3+cmd|x!A0", "-5", "plain",]
+    );
+}
+
+/// `TRAME-IO-107`, audit `W464`: a CSV export of a rectangle past the cell
+/// bound is refused before it builds a string, and names the bound.
+#[test]
+fn a_csv_export_past_the_cell_bound_is_refused() {
+    let mut state = TrameState::new();
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "a".to_owned(),
+    });
+    let far = crate::CellRect::spanning(
+        crate::CellPos::ORIGIN,
+        crate::CellPos::new(Pos::<Row>::new(99_999), Pos::<Col>::new(999)),
+    );
+    let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
+        sheet_id: None,
+        delimiter: None,
+        range: Some(far),
+    }));
+    assert!(
+        out.display.iter().any(|e| matches!(
+            e,
+            TrameEvent::Interop(InteropAnswer::Failed(ambre_bus::interop::InteropFailure {
+                error: InteropError::Stopped(ambre_core::StopCause::PastBound),
+                ..
+            }))
+        )),
+        "the export names the bound"
+    );
+}

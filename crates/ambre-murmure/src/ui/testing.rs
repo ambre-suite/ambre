@@ -66,6 +66,8 @@ pub fn channel_of(
         cap_line: Rc::new(|_| None),
         cap_sent: Rc::new(|_| {}),
         open_link: Rc::new(|_| {}),
+        check_link: Rc::new(|_| {}),
+        show_target: Rc::new(|_| {}),
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(|_| {}),
         take_emoji: Rc::new(|_| None),

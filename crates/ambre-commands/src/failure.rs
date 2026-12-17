@@ -30,6 +30,7 @@ pub fn local(failure: &LocalFailure) -> String {
         LocalFailure::NoDigest => tr!("an entry of the log does not encode", "une entr\u{e9}e du journal ne s'encode pas").to_owned(),
         LocalFailure::TooManyMembers => tr!("a direct message holds too many members", "un message direct compte trop de membres").to_owned(),
         LocalFailure::MemberUnsigned => tr!("a member has no signing key", "un membre n'a pas de cl\u{e9} de signature").to_owned(),
+        LocalFailure::NoPostQuantumKeys => tr!("this person cannot be added until they open Ambre again, which sets up their encryption keys", "cette personne ne peut pas \u{ea}tre ajout\u{e9}e avant d'avoir rouvert Ambre, ce qui installe ses cl\u{e9}s de chiffrement").to_owned(),
         LocalFailure::WrongDocument => tr!("the relay created another document", "le relais a cr\u{e9}\u{e9} un autre document").to_owned(),
         LocalFailure::BlobMismatch => tr!("the file is not the one its address names", "le fichier n'est pas celui que d\u{e9}signe son adresse").to_owned(),
         LocalFailure::NoMetaDocument => tr!("the channel names no meta document", "le canal ne d\u{e9}signe aucun document m\u{e9}ta").to_owned(),

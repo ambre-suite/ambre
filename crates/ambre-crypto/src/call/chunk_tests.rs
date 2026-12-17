@@ -14,10 +14,11 @@ use proptest::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
 use super::AUDIO_CHUNK_SIZE;
 use super::{
-    CONFIG_BYTE, CallExchangeKey, ChunkError, ChunkHeader, ChunkSealer, DEPARTURE_SLOTS,
-    Departures, HEADER_LEN, JoinClaim, KeyHandoff, MAX_RATCHETS, OPENERS_PER_SENDER, ReceiveKeys,
-    ReplayWindow, SWITCH_DELAY, SenderKey, SignedJoin, TAG_LEN, VIDEO_OVERHEAD, WRAP_DOMAIN,
-    WRAP_PLAIN_LEN, WrapBinding, WrappedSenderKey, unwrap_sender_key, wrap_key, wrap_sender_key,
+    AccountKeys, CONFIG_BYTE, CallKemKey, ChunkError, ChunkHeader, ChunkSealer, DEPARTURE_SLOTS,
+    Departures, Encapsulation, HEADER_LEN, JoinClaim, KeyHandoff, MAX_RATCHETS, OPENERS_PER_SENDER,
+    PairKey, PairSide, ReceiveKeys, ReplayWindow, SWITCH_DELAY, SenderKey, SignedJoin, TAG_LEN,
+    VIDEO_OVERHEAD, WRAP_DOMAIN, WRAP_PLAIN_LEN, WrapBinding, WrappedSenderKey, encapsulate,
+    unwrap_sender_key, wrap_key, wrap_sender_key,
 };
 use crate::CryptoError;
 
@@ -482,20 +483,52 @@ fn binding(sender: u64, recipient: u64) -> WrapBinding {
     }
 }
 
-/// A wrap opens for its recipient alone, under its own binding alone. It carries the
-/// generation, the departures, the place of the log its sender heeded and the key.
+/// The pair keys of the participants of indexes `a` and `b`: `a`'s, then `b`'s. Each side
+/// derives its own from one encapsulation each way between their join keys.
+fn pair(a: u64, b: u64) -> (PairKey, PairKey) {
+    let call = binding(0, 0).call;
+    let (key_a, key_b) = (CallKemKey::generate(), CallKemKey::generate());
+    let (kem_a, kem_b) = (key_a.public(), key_b.public());
+    let (to_b, sent_by_a) = encapsulate(&kem_b).unwrap_or_else(|e| panic!("{e}"));
+    let (to_a, sent_by_b) = encapsulate(&kem_a).unwrap_or_else(|e| panic!("{e}"));
+    // Each side reads the other's encapsulation from the bytes the relay forwards.
+    let read = |e: &Encapsulation| {
+        Encapsulation::from_bytes(&e.to_bytes()).unwrap_or_else(|| panic!("an encapsulation"))
+    };
+    let got_by_b = key_b.decapsulate(&read(&to_b));
+    let got_by_a = key_a.decapsulate(&read(&to_a));
+    let side = |sender: u64, kem, sent| PairSide {
+        sender: Seq::new(sender),
+        kem,
+        sent,
+    };
+    let on_a = PairKey::derive(
+        call,
+        side(a, &kem_a, &sent_by_a),
+        side(b, &kem_b, &got_by_a),
+    );
+    let on_b = PairKey::derive(
+        call,
+        side(b, &kem_b, &sent_by_b),
+        side(a, &kem_a, &got_by_b),
+    );
+    (on_a, on_b)
+}
+
+/// `CALL-169`: a wrap opens for its recipient alone, under its own binding alone. Each side
+/// derives the pair key on its own from one encapsulation each way, and both reach one
+/// key. A third participant's pair key opens nothing. It carries the generation, the
+/// departures, the place of the log its sender heeded and the key.
 #[test]
 fn a_wrap_opens_for_its_recipient_and_binding_alone() {
-    let alice = CallExchangeKey::generate();
-    let bob = CallExchangeKey::generate();
-    let carol = CallExchangeKey::generate();
+    let (alice, bob) = pair(1, 2);
+    let (_, carol) = pair(1, 3);
     let key = SenderKey::generate();
     let generation = Seq::<KeyGeneration>::new(9);
     let mut departures = Departures::default();
     departures.depart(Seq::new(7));
     let wrapped = wrap_sender_key(
         &alice,
-        &bob.public(),
         binding(1, 2),
         generation,
         &departures,
@@ -503,18 +536,72 @@ fn a_wrap_opens_for_its_recipient_and_binding_alone() {
         &key,
     )
     .unwrap_or_else(|e| panic!("{e}"));
-    let opened = unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &wrapped)
-        .unwrap_or_else(|e| panic!("{e}"));
+    let opened = unwrap_sender_key(&bob, binding(1, 2), &wrapped).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(opened.generation, generation);
     assert_eq!(opened.departures, departures);
     assert_eq!(opened.heeded, Seq::new(11));
     assert_eq!(opened.key.bytes(), key.bytes());
-    assert!(unwrap_sender_key(&carol, &alice.public(), binding(1, 2), &wrapped).is_err());
-    assert!(unwrap_sender_key(&bob, &alice.public(), binding(1, 3), &wrapped).is_err());
-    assert!(unwrap_sender_key(&bob, &alice.public(), binding(4, 2), &wrapped).is_err());
+    assert!(unwrap_sender_key(&carol, binding(1, 2), &wrapped).is_err());
+    assert!(unwrap_sender_key(&bob, binding(1, 3), &wrapped).is_err());
+    assert!(unwrap_sender_key(&bob, binding(4, 2), &wrapped).is_err());
 }
 
-fn claim(identity: &SigningKey) -> JoinClaim {
+/// `CALL-169`: a pair key needs both encapsulations. Here a side takes another
+/// encapsulation in place of the one sent to it. It derives another key, and the wraps of
+/// the pair do not open under it.
+#[test]
+fn a_pair_key_needs_the_encapsulation_each_way() {
+    let call = binding(0, 0).call;
+    let (key_a, key_b) = (CallKemKey::generate(), CallKemKey::generate());
+    let (kem_a, kem_b) = (key_a.public(), key_b.public());
+    let (to_b, sent_by_a) = encapsulate(&kem_b).unwrap_or_else(|e| panic!("{e}"));
+    let (to_a, sent_by_b) = encapsulate(&kem_a).unwrap_or_else(|e| panic!("{e}"));
+    let got_by_b = key_b.decapsulate(&to_b);
+    // A relay hands Alice an encapsulation of its own to her key, in place of Bob's.
+    let (forged, _) = encapsulate(&kem_a).unwrap_or_else(|e| panic!("{e}"));
+    let side = |sender: u64, kem, sent| PairSide {
+        sender: Seq::new(sender),
+        kem,
+        sent,
+    };
+    let on_b = PairKey::derive(
+        call,
+        side(2, &kem_b, &sent_by_b),
+        side(1, &kem_a, &got_by_b),
+    );
+    let honest = key_a.decapsulate(&to_a);
+    let on_a = PairKey::derive(call, side(1, &kem_a, &sent_by_a), side(2, &kem_b, &honest));
+    let misled = key_a.decapsulate(&forged);
+    let on_misled = PairKey::derive(call, side(1, &kem_a, &sent_by_a), side(2, &kem_b, &misled));
+    let wrapped = wrap_sender_key(
+        &on_b,
+        binding(2, 1),
+        Seq::ZERO,
+        &Departures::default(),
+        Seq::ZERO,
+        &SenderKey::generate(),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(unwrap_sender_key(&on_a, binding(2, 1), &wrapped).is_ok());
+    assert!(unwrap_sender_key(&on_misled, binding(2, 1), &wrapped).is_err());
+    assert!(Encapsulation::from_bytes(&wrapped.to_bytes()).is_none());
+}
+
+/// The identity, the ML-DSA-65 key and the account keys of the seed `seed`.
+fn account(seed: u8) -> (SigningKey, crate::keys::MlDsaKey, AccountKeys) {
+    let master = crate::MasterSeed::from_array([seed; 32]);
+    let pq = master.derive_mldsa_key();
+    let keys = AccountKeys {
+        exchange: ambre_core::FixedBytes::from_array(
+            x25519_dalek::PublicKey::from(&master.derive_exchange_key()).to_bytes(),
+        ),
+        xwing: Box::new(master.derive_xwing_key().public_key()),
+        mldsa: Box::new(pq.public_key()),
+    };
+    (master.derive_signing_key(), pq, keys)
+}
+
+fn claim(identity: &SigningKey, keys: &AccountKeys) -> JoinClaim {
     JoinClaim {
         call: Id::<Call>::from_bytes([1; 16]),
         channel: Id::<Channel>::from_bytes([2; 16]),
@@ -522,40 +609,77 @@ fn claim(identity: &SigningKey) -> JoinClaim {
         identity: ambre_core::FixedBytes::<PublicKey>::from_array(
             identity.verifying_key().to_bytes(),
         ),
+        keys: keys.clone(),
         at: Instant::<Authored>::new(1_700_000_000_000),
         sender: Seq::new(4),
-        exchange: CallExchangeKey::generate().public(),
+        kem: Box::new(CallKemKey::generate().public()),
     }
 }
 
-/// A join verifies under the identity it names, and a changed field or another signer
-/// refuses it.
+/// `CALL-169`: a join verifies under the two keys it names, Ed25519 and ML-DSA-65. A changed
+/// field, another signer of either scheme, or an ML-DSA-65 signature of another key refuses
+/// it.
 #[test]
 fn a_signed_join_verifies_under_its_identity_alone() {
-    let identity = SigningKey::from_bytes(&[5; 32]);
-    let signed = SignedJoin::sign(&identity, claim(&identity)).unwrap_or_else(|e| panic!("{e}"));
+    let (identity, pq, keys) = account(5);
+    let signed =
+        SignedJoin::sign(&identity, &pq, claim(&identity, &keys)).unwrap_or_else(|e| panic!("{e}"));
     assert!(signed.verified().is_ok());
     let moved = signed.with_claim(JoinClaim {
         sender: Seq::new(5),
-        ..claim(&identity)
+        ..claim(&identity, &keys)
     });
     assert!(moved.verified().is_err());
-    let other = SigningKey::from_bytes(&[6; 32]);
-    assert!(SignedJoin::sign(&other, claim(&identity)).is_err());
+    let (other, other_pq, _) = account(6);
+    assert!(SignedJoin::sign(&other, &pq, claim(&identity, &keys)).is_err());
+    assert!(SignedJoin::sign(&identity, &other_pq, claim(&identity, &keys)).is_err());
+    // Ed25519 alone holds: an ML-DSA-65 signature of another key over the same claim
+    // refuses the join.
+    let forged = SignedJoin::sign(&other, &other_pq, claim(&other, &keys_of(&other_pq, &keys)))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let foreign = forged
+        .to_bytes()
+        .as_bytes()
+        .get(forged.to_bytes().len().get() as usize - 3309..)
+        .and_then(|bytes| ambre_core::FixedBytes::from_slice(bytes).ok())
+        .unwrap_or_else(|| panic!("a signature"));
+    assert!(signed.with_pq_signature(foreign).verified().is_err());
+}
+
+/// `keys` with the ML-DSA-65 key of `pq`.
+fn keys_of(pq: &crate::keys::MlDsaKey, keys: &AccountKeys) -> AccountKeys {
+    AccountKeys {
+        mldsa: Box::new(pq.public_key()),
+        ..keys.clone()
+    }
 }
 
 /// A signed join reads back whole from the bytes the relay carries, at one size, and still
 /// verifies. A changed byte refuses it, and bytes of another length read as no join.
+/// `CALL-168`: the bytes open with the version byte, and another byte there reads as no join.
 #[test]
 fn a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it() {
-    let identity = SigningKey::from_bytes(&[5; 32]);
-    let signed = SignedJoin::sign(&identity, claim(&identity)).unwrap_or_else(|e| panic!("{e}"));
+    let (identity, pq, keys) = account(5);
+    let signed =
+        SignedJoin::sign(&identity, &pq, claim(&identity, &keys)).unwrap_or_else(|e| panic!("{e}"));
     let bytes = signed.to_bytes();
-    assert_eq!(bytes.len().get(), 192);
+    assert_eq!(bytes.len().get(), 7886);
+    assert_eq!(bytes.as_bytes().first(), Some(&2));
     let read = SignedJoin::from_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(read, signed);
     assert!(read.verified().is_ok());
-    for position in [0, 60, 100, 191] {
+    for first in [1, 3] {
+        let mut unknown = bytes.as_bytes().to_vec();
+        if let Some(byte) = unknown.first_mut() {
+            *byte = first;
+        }
+        assert!(matches!(
+            SignedJoin::from_bytes(&Payload::new(unknown)),
+            Err(CryptoError::UnversionedWrap)
+        ));
+    }
+    // A byte of the call, of the account keys, of the join key and of each signature.
+    for position in [1, 200, 3300, 4600, 7885] {
         let mut changed = bytes.as_bytes().to_vec();
         if let Some(byte) = changed.get_mut(position) {
             *byte ^= 1;
@@ -568,33 +692,33 @@ fn a_signed_join_reads_back_from_its_bytes_and_a_changed_byte_refuses_it() {
     assert!(SignedJoin::from_bytes(&Payload::new(long)).is_err());
 }
 
-/// A wrap reads back from the 217 bytes the relay forwards and opens for its recipient.
-/// Bytes of another length read as no wrap.
+/// A wrap reads back from the 218 bytes the relay forwards and opens for its recipient.
+/// Bytes of another length read as no wrap. `CALL-168`: the bytes open with the version
+/// byte, and another byte there reads as no wrap.
 #[test]
 fn a_wrap_reads_back_from_its_bytes() {
-    let alice = CallExchangeKey::generate();
-    let bob = CallExchangeKey::generate();
+    let (alice, bob) = pair(1, 2);
     let key = SenderKey::generate();
     let none = Departures::default();
-    let wrapped = wrap_sender_key(
-        &alice,
-        &bob.public(),
-        binding(1, 2),
-        Seq::new(3),
-        &none,
-        Seq::ZERO,
-        &key,
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    let wrapped = wrap_sender_key(&alice, binding(1, 2), Seq::new(3), &none, Seq::ZERO, &key)
+        .unwrap_or_else(|e| panic!("{e}"));
     let bytes = wrapped.to_bytes();
-    assert_eq!(bytes.len().get(), 217);
-    assert_eq!(wrapped.size().get(), 217);
+    assert_eq!(bytes.len().get(), 218);
+    assert_eq!(wrapped.size().get(), 218);
+    assert_eq!(bytes.as_bytes().first(), Some(&2));
+    let mut unknown = bytes.as_bytes().to_vec();
+    if let Some(byte) = unknown.first_mut() {
+        *byte = 1;
+    }
+    assert!(matches!(
+        super::WrappedSenderKey::from_bytes(&Payload::new(unknown)),
+        Err(CryptoError::UnversionedWrap)
+    ));
     let read = super::WrappedSenderKey::from_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(read, wrapped);
-    let opened = unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &read)
-        .unwrap_or_else(|e| panic!("{e}"));
+    let opened = unwrap_sender_key(&bob, binding(1, 2), &read).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(opened.key.bytes(), key.bytes());
-    let short = Payload::new(bytes.as_bytes().get(..216).unwrap_or_default().to_vec());
+    let short = Payload::new(bytes.as_bytes().get(..217).unwrap_or_default().to_vec());
     assert!(super::WrappedSenderKey::from_bytes(&short).is_err());
 }
 
@@ -995,12 +1119,12 @@ fn a_receiver_keeps_the_openers_of_the_newest_generations_alone() {
     assert_eq!(open(&mut keys, 1), Err(ChunkError::Replayed));
 }
 
-/// The debug form of an exchange key names its type and no byte of it.
+/// The debug form of the X-Wing key of a call names its type and no byte of it.
 #[test]
 fn the_debug_form_of_an_exchange_key_shows_no_byte() {
     assert_eq!(
-        format!("{:?}", CallExchangeKey::generate()),
-        "CallExchangeKey([REDACTED])"
+        format!("{:?}", CallKemKey::generate()),
+        "CallKemKey([REDACTED])"
     );
 }
 
@@ -1460,8 +1584,7 @@ fn a_fresh_key_deadline_keeps_a_later_removal_pending() {
 /// one back.
 #[test]
 fn a_wrap_carries_departures_that_fill_every_slot() {
-    let alice = CallExchangeKey::generate();
-    let bob = CallExchangeKey::generate();
+    let (alice, bob) = pair(1, 2);
     let mut departures = Departures::default();
     let slots = u64::try_from(DEPARTURE_SLOTS).unwrap_or(0);
     for index in 1..=slots {
@@ -1469,7 +1592,6 @@ fn a_wrap_carries_departures_that_fill_every_slot() {
     }
     let wrapped = wrap_sender_key(
         &alice,
-        &bob.public(),
         binding(1, 2),
         Seq::ZERO,
         &departures,
@@ -1477,8 +1599,7 @@ fn a_wrap_carries_departures_that_fill_every_slot() {
         &SenderKey::generate(),
     )
     .unwrap_or_else(|e| panic!("{e}"));
-    let opened = unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &wrapped)
-        .unwrap_or_else(|e| panic!("{e}"));
+    let opened = unwrap_sender_key(&bob, binding(1, 2), &wrapped).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(opened.departures, departures);
     assert!(opened.departures.names_any(&[Seq::new(1)]));
     assert!(opened.departures.names_any(&[Seq::new(slots)]));
@@ -1486,7 +1607,7 @@ fn a_wrap_carries_departures_that_fill_every_slot() {
 
 /// A wrap from `alice` to `bob` of the plaintext that a count byte of `count` starts the
 /// departures of. Every slot holds the index 1.
-fn wrap_with_count(alice: &CallExchangeKey, bob: &CallExchangeKey, count: u8) -> WrappedSenderKey {
+fn wrap_with_count(alice: &PairKey, count: u8) -> WrappedSenderKey {
     let mut plain = Vec::with_capacity(WRAP_PLAIN_LEN);
     plain.extend_from_slice(&0u64.to_be_bytes());
     plain.extend_from_slice(&[7; 32]);
@@ -1495,9 +1616,7 @@ fn wrap_with_count(alice: &CallExchangeKey, bob: &CallExchangeKey, count: u8) ->
         plain.extend_from_slice(&1u64.to_be_bytes());
     }
     plain.extend_from_slice(&0u64.to_be_bytes());
-    let shared =
-        crate::ecdh::shared_secret(alice.secret(), &bob.public()).unwrap_or_else(|e| panic!("{e}"));
-    let kek = wrap_key(&shared, binding(1, 2), &alice.public(), &bob.public());
+    let kek = wrap_key(alice, binding(1, 2));
     let (nonce, ciphertext) = crate::aead::seal(&plain, &ambre_core::Aad::of(WRAP_DOMAIN), &kek)
         .unwrap_or_else(|e| panic!("{e}"));
     WrappedSenderKey { nonce, ciphertext }
@@ -1507,17 +1626,16 @@ fn wrap_with_count(alice: &CallExchangeKey, bob: &CallExchangeKey, count: u8) ->
 /// past the slots, is refused. The same wrap with a count of every slot opens.
 #[test]
 fn a_wrap_with_a_count_of_departures_past_the_slots_is_refused() {
-    let alice = CallExchangeKey::generate();
-    let bob = CallExchangeKey::generate();
+    let (alice, bob) = pair(1, 2);
     let slots = u8::try_from(DEPARTURE_SLOTS).unwrap_or(0);
     for count in [slots + 1, u8::MAX] {
-        let wrapped = wrap_with_count(&alice, &bob, count);
+        let wrapped = wrap_with_count(&alice, count);
         assert_eq!(
-            unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &wrapped).map(|o| o.generation),
+            unwrap_sender_key(&bob, binding(1, 2), &wrapped).map(|o| o.generation),
             Err(CryptoError::InvalidKeyLength),
             "a count of {count}"
         );
     }
-    let full = wrap_with_count(&alice, &bob, slots);
-    assert!(unwrap_sender_key(&bob, &alice.public(), binding(1, 2), &full).is_ok());
+    let full = wrap_with_count(&alice, slots);
+    assert!(unwrap_sender_key(&bob, binding(1, 2), &full).is_ok());
 }

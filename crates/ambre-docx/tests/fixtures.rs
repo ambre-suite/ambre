@@ -9,6 +9,8 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+mod support;
+
 use std::fmt::Write as _;
 
 use ambre_core::Flag as _;
@@ -28,7 +30,7 @@ fn fixture(name: &str) -> Vec<u8> {
 }
 
 /// Every file a test reads, from the three sources.
-const FIXTURES: [&str; 17] = [
+const FIXTURES: [&str; 18] = [
     "pandoc/block_quotes.docx",
     "pandoc/codeblock.docx",
     "pandoc/comments.docx",
@@ -46,6 +48,7 @@ const FIXTURES: [&str; 17] = [
     "open-xml-sdk/Comment004.docx",
     "open-xml-sdk/strict-numbering.docx",
     "libreoffice/features.docx",
+    "styles/styles.docx",
 ];
 
 fn paragraphs(blocks: &[Block]) -> Vec<&Paragraph> {
@@ -108,6 +111,19 @@ fn dump(document: &WordDocument) -> String {
             page.margins.right.get(),
             page.margins.bottom.get(),
             page.margins.left.get()
+        );
+    }
+    for style in &document.styles {
+        let _ = writeln!(
+            out,
+            "style {:?} {:?} {:?} based on {:?} linked {:?} {:?} {:?}",
+            style.id,
+            style.name,
+            style.kind,
+            style.based_on,
+            style.linked,
+            style.paragraph,
+            style.run
         );
     }
     dump_blocks(&mut out, &document.body, 0);
@@ -180,6 +196,9 @@ fn dump_paragraph(out: &mut String, paragraph: &Paragraph, depth: usize) {
             .map(|l| (l.list.get(), l.level.get(), l.kind)),
         paragraph.align
     );
+    if let Some(style) = &paragraph.style {
+        let _ = write!(out, " style {:?} |", style.as_str());
+    }
     for inline in &paragraph.inlines {
         match inline {
             Inline::Run(run) => dump_run(out, run),
@@ -229,6 +248,9 @@ fn dump_run(out: &mut String, run: &Run) {
         }
     }
     let _ = write!(out, " [{:?}", run.text);
+    if let Some(style) = &run.style {
+        let _ = write!(out, " style {:?}", style.as_str());
+    }
     if !marks.is_empty() {
         let _ = write!(out, " {marks}");
     }
@@ -547,7 +569,11 @@ fn a_reply_and_a_resolved_thread_survive_the_round_trip() {
     let again = read(write(&document).expect("writes").as_ref())
         .expect("reads")
         .document;
-    assert_eq!(again, document.renumbered());
+    assert!(support::keeps_styles(&document, &again));
+    assert_eq!(
+        support::styleless(again.clone()),
+        support::styleless(document.renumbered())
+    );
     assert_eq!(again.comments[1].parent, Some(again.comments[0].id));
 }
 
@@ -688,7 +714,12 @@ fn every_fixture_survives_a_round_trip() {
         let document = read(&fixture(name)).expect(name).document;
         let bytes = write(&document).expect(name);
         let again = read(bytes.as_ref()).expect(name).document;
-        assert_eq!(again, document.renumbered(), "{name}");
+        assert!(support::keeps_styles(&document, &again), "{name}");
+        assert_eq!(
+            support::styleless(again),
+            support::styleless(document.renumbered()),
+            "{name}"
+        );
     }
 }
 

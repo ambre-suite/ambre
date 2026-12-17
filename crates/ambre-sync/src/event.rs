@@ -185,7 +185,9 @@ pub(super) enum SyncEvent {
     },
     OpenDocumentReady {
         document_id: Id<Document>,
-        doc_key: DocumentKey,
+        /// The key the checks of the open passed, or a fresh one for a
+        /// document only this client holds (`SYNC-357`).
+        doc_key: crate::vouched::Vouched,
         /// The snapshot the open adopts whole, and the author its trust
         /// names (`AUTHOR-030`).
         snapshot_payload: Option<StartBlob>,
@@ -373,11 +375,27 @@ pub(super) enum SyncEvent {
         requested: Id<Channel>,
         result: Result<Id<Channel>, http::HttpError>,
     },
+    /// The answer to a listing of the direct messages that wait for this
+    /// user (`RestCommand::ListDirectRequests`).
+    DirectRequestsListed {
+        id: Option<Seq<Request>>,
+        /// The listing this answers, as `direct_requests_asked` counted it.
+        asked: ambre_core::Seq<generation::Listing>,
+        result: Result<Vec<ambre_bus::DirectRequest>, http::HttpError>,
+    },
+    /// The relay's verdict on an answer to a direct message request
+    /// (`RestCommand::AnswerDirectRequest`).
+    DirectRequestAnswered {
+        id: Seq<Request>,
+        channel_id: Id<Channel>,
+        answer: ambre_bus::DirectAnswer,
+        outcome: ambre_bus::AnswerOutcome,
+    },
     /// The answer to a listing of a space's public channels
     /// (`SyncCommand::ListSpaceChannels`).
     SpaceChannelsListed {
         space_id: Id<Space>,
-        result: Result<Vec<Id<Channel>>, http::HttpError>,
+        result: Result<crate::catalogue::Listed, http::HttpError>,
     },
     /// The answer to a listing of the user's channels
     /// (`SyncCommand::ListMemberChannels`).
@@ -457,8 +475,8 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
         user_id: Id<User>,
         display_name: ambre_core::Validated<ambre_core::DisplayName>,
-        /// The pin of the inviter's signing key, for the invite link
-        /// (`SYNC-208`).
+        /// The pin of the inviter, over its signing key and the digest of its
+        /// member keys, for the invite link (`SYNC-208`, `SYNC-359`).
         inviter: FixedBytes<ambre_core::InviterPin>,
         /// The pin of the signing key the entry names for the invitee. This
         /// client signed it, so it roots the later Murmure opens (`SYNC-237`).
@@ -469,7 +487,7 @@ pub(super) enum SyncEvent {
     RevocationComplete {
         id: Seq<Request>,
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The link the revoke left, from `new_doc_key` back to the key it
         /// replaced (`SYNC-116`).
         link: ambre_protocol::KeyLink,
@@ -532,12 +550,19 @@ pub(super) enum SyncEvent {
     /// and unwrapped via ECDH; the local key cache must be swapped.
     KeyRotated {
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The document's chain as the relay serves it after the rotation
         /// (`SYNC-117`).
         links: Vec<ambre_protocol::KeyLink>,
         /// The latest departure the key was checked against (`SYNC-223`).
         departed: Option<Seq<ambre_protocol::LogPlaces>>,
+    },
+    /// A rotated key fetched for a document that was not open, so no check
+    /// of an open ran on it (audit `W600`). It rekeys a light subscription
+    /// alone; a document opened since fetches the key again (`SYNC-355`).
+    UncheckedKeyRotated {
+        document_id: Id<Document>,
+        new_doc_key: DocumentKey,
     },
     /// This user's departure landed: the relay removed their own share
     /// (`SYNC-127`). The document closes locally.
@@ -554,7 +579,7 @@ pub(super) enum SyncEvent {
     /// every member, and it becomes the current key (`SYNC-128`).
     DebtSettled {
         document_id: Id<Document>,
-        new_doc_key: DocumentKey,
+        new_doc_key: crate::vouched::Vouched,
         /// The link the rotation left (`SYNC-116`).
         link: ambre_protocol::KeyLink,
         /// The latest departure the log the payment read holds. The link

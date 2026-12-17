@@ -34,6 +34,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
         let style = match block.kind {
             ClipKind::Paragraph => {
                 out.push(IrBlock::Paragraph {
+                    style: None,
                     styled: OwnStyle::Plain,
                     runs,
                     tabs: Vec::new(),
@@ -42,6 +43,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
             }
             ClipKind::Heading(level) => {
                 out.push(IrBlock::Heading {
+                    style: None,
                     level: StoredLevel::of(level),
                     runs,
                 });

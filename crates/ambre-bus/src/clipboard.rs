@@ -98,10 +98,12 @@ impl ClipToken {
         (!text.is_empty()).then_some(Self(text))
     }
 
-    /// The token a tab draws when its page loads, from a `random` draw.
+    /// The token a tab draws for one copy, from 128 bits of a secure
+    /// source (`UI-THREAD-007`). A page the user pastes into reads it, so a
+    /// copy draws a new one and a token read once never matches again.
     #[must_use]
-    pub fn draw(random: u64) -> Self {
-        Self(format!("ambre-{random:x}"))
+    pub fn draw(random: [u8; 16]) -> Self {
+        Self(format!("ambre-{:032x}", u128::from_be_bytes(random)))
     }
 
     /// The token, as the clipboard carries it.

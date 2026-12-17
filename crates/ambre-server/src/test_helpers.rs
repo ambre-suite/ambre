@@ -168,7 +168,50 @@ pub async fn create_test_user(pool: &PgPool, email: &str) -> Id<User> {
     )
     .await
     .expect("failed to create test user");
+    register_fixture_post_quantum_keys(pool, user.id, [4u8; 32]).await;
     user.id
+}
+
+/// The X-Wing and ML-DSA-65 keys a test account registers beside the
+/// exchange key `exchange`: each filled with its first byte. A membership
+/// entry of a test names their digest ([`fixture_member_keys`]).
+#[must_use]
+pub fn fixture_post_quantum_keys(
+    exchange: [u8; 32],
+) -> (
+    ambre_core::FixedBytes<ambre_core::XWingPublicKey>,
+    ambre_core::FixedBytes<ambre_core::MlDsaPublicKey>,
+) {
+    (
+        ambre_core::FixedBytes::from_array([exchange[0]; 1216]),
+        ambre_core::FixedBytes::from_array([exchange[0]; 1952]),
+    )
+}
+
+/// The digest of the keys a test account registers under the exchange key
+/// `exchange`, as a membership entry names it (`SYNC-369`).
+#[must_use]
+pub fn fixture_member_keys(
+    exchange: [u8; 32],
+) -> ambre_core::FixedBytes<ambre_core::MemberKeysDigest> {
+    let (xwing, mldsa) = fixture_post_quantum_keys(exchange);
+    ambre_protocol::member_keys_digest(
+        &ambre_core::FixedBytes::from_array(exchange),
+        &xwing,
+        &mldsa,
+    )
+}
+
+/// Writes the keys of [`fixture_post_quantum_keys`] on the account `user`.
+pub async fn register_fixture_post_quantum_keys(pool: &PgPool, user: Id<User>, exchange: [u8; 32]) {
+    let (xwing, mldsa) = fixture_post_quantum_keys(exchange);
+    sqlx::query("UPDATE users SET xwing_pubkey = $2, mldsa_pubkey = $3 WHERE id = $1")
+        .bind(uuid::Uuid::from_bytes(*user.as_bytes()))
+        .bind(xwing.as_slice())
+        .bind(mldsa.as_slice())
+        .execute(pool)
+        .await
+        .expect("post-quantum keys");
 }
 
 /// The path of the account fixture in a test router. No router the relay
@@ -206,6 +249,7 @@ pub async fn create_account(
         &req.exchange_pubkey,
     )
     .await?;
+    register_fixture_post_quantum_keys(&state.db, user.id, *req.exchange_pubkey.as_array()).await;
     let tokens = crate::auth::issue_session(&state, user.id, Some(req.signing_pubkey)).await?;
     Ok(axum::Json(serde_json::json!({
         "user_id": user.id.to_string(),
@@ -545,7 +589,7 @@ pub async fn create_test_document(
             doc_key_enc: &ambre_core::Encoded::new([5u8; 32].to_vec()),
             invited_by: &owner_id,
         },
-        None,
+        &[],
     )
     .await
     .expect("failed to add owner member");

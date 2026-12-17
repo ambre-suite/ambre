@@ -8,8 +8,8 @@ use super::*;
 ///
 /// The task is boxed here. So `spawn_local` keeps one copy of its scheduler
 /// for the worker, not one per future type (`ambre-spec-budgets.md` section 5).
-// A spawned task runs on the event loop of the browser alone, and no host
-// test reaches one, so cargo-mutants skips the two functions.
+// A spawned task runs on the event loop of the browser, or on the
+// `LocalSet` of a host test. cargo-mutants skips the two functions.
 #[cfg_attr(test, mutants::skip)]
 pub(super) fn spawn(task: impl std::future::Future<Output = ()> + 'static) {
     spawn_boxed(Box::pin(task));
@@ -19,6 +19,11 @@ pub(super) fn spawn(task: impl std::future::Future<Output = ()> + 'static) {
 #[cfg_attr(test, mutants::skip)]
 #[inline(never)]
 fn spawn_boxed(task: std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>) {
+    // A host test has no browser event loop, so its tasks run on the
+    // `LocalSet` of the test.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    drop(tokio::task::spawn_local(task));
+    #[cfg(not(all(test, not(target_arch = "wasm32"))))]
     wasm_bindgen_futures::spawn_local(task);
 }
 

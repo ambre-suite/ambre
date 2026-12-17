@@ -11,6 +11,8 @@
 
 #![forbid(unsafe_code)]
 
+/// The user each authored field of a document binds to.
+pub mod authored;
 /// The typed map handles: [`Fields`] and [`FieldValues`].
 mod fields;
 /// One undo history for every application, each commit recording its inverse.

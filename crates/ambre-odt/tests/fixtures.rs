@@ -179,13 +179,18 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
     for block in blocks {
         match block {
             IrBlock::Paragraph {
+                style: _,
                 styled,
                 runs: r,
                 tabs,
             } => {
                 writeln!(out, "{pad}p {styled:?} {tabs:?} {}", runs(r)).ok();
             }
-            IrBlock::Heading { level, runs: r } => {
+            IrBlock::Heading {
+                style: _,
+                level,
+                runs: r,
+            } => {
                 writeln!(out, "{pad}h {level:?} {}", runs(r)).ok();
             }
             IrBlock::ListItem {
@@ -218,7 +223,9 @@ fn an_odt_import_lands_as_the_word_import_of_the_same_source() {
     for pair in PAIRS {
         let (odt, odt_report) = odt_form(&fixture(&format!("{pair}.odt")));
         let (docx, docx_report) = docx_form(&fixture(&format!("{pair}.docx")));
-        let (odt, docx) = (joined(odt), joined(docx));
+        // Each format names its styles apart: the two forms compare with
+        // their styles aside.
+        let (odt, docx) = (joined(odt.without_styles()), joined(docx.without_styles()));
         assert_eq!(dump(&odt), dump(&docx), "{pair}: the form differs");
         assert_eq!(odt, docx, "{pair}: the form differs past the dump");
         assert_eq!(
@@ -269,13 +276,18 @@ fn a_document_writes_the_same_bytes_twice() {
 #[test]
 fn an_odt_export_reads_back_as_the_word_export_of_the_same_form() {
     for pair in PAIRS {
+        // The form leaves without the Word styles: a named style such as
+        // `Title` gives a Word paragraph a role that OpenDocument reads none of.
         let (ir, _) = docx_form(&fixture(&format!("{pair}.docx")));
+        let ir = ir.without_styles();
         let (document, _) = ambre_prose_form::word_write::write(&ir, &Zone::utc());
         let odt = ambre_odt::write(&document).expect(pair);
         let docx = ambre_docx::write(&document).expect(pair);
         let (odt, odt_report) = odt_form(odt.as_bytes());
         let (docx, docx_report) = docx_form(docx.as_bytes());
-        let (odt, docx) = (joined(odt), joined(docx));
+        // Each format names its styles apart: the two forms compare with
+        // their styles aside.
+        let (odt, docx) = (joined(odt.without_styles()), joined(docx.without_styles()));
         assert_eq!(dump(&odt), dump(&docx), "{pair}: the form differs");
         assert_eq!(odt, docx, "{pair}: the form differs past the dump");
         assert_eq!(
@@ -289,8 +301,11 @@ fn an_odt_export_reads_back_as_the_word_export_of_the_same_form() {
 /// The model with each two neighbour runs of one format and one revision
 /// joined. An OpenDocument span holds text, not a run, so the reader joins
 /// what the writer cut.
+///
+/// The named styles of a Word file are its own: OpenDocument names its
+/// styles apart, and the reader keeps none of them. So both sides lose them.
 fn joined_model(document: &WordDocument) -> WordDocument {
-    let mut document = document.renumbered();
+    let mut document = document.clone().without_styles().renumbered();
     let mut blocks: Vec<&mut Vec<Block>> = vec![&mut document.body];
     blocks.extend(document.header.iter_mut());
     blocks.extend(document.footer.iter_mut());

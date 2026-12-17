@@ -542,3 +542,51 @@ class PinTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecretArgvTest(unittest.TestCase):
+    """`SRV-400`: no secret rides on a command line a local user lists."""
+
+    def pod(self, args: list[str]) -> list[dict]:
+        container = {"name": "redis", "command": ["sh", "-c", "exec redis-server -"], "args": args}
+        return [{"kind": "Deployment", "metadata": {"name": "r"}, "spec": {"template": {"spec": {"containers": [container]}}}}]
+
+    def test_a_secret_the_kubelet_writes_into_the_arguments_fails(self) -> None:
+        self.assertEqual(
+            chart.argv_secret_faults(self.pod(["--requirepass", "$(REDIS_PASSWORD)"])),
+            ["r/redis: the command line names the secret REDIS_PASSWORD"],
+        )
+
+    def test_a_variable_the_shell_reads_from_the_environment_passes(self) -> None:
+        self.assertEqual(chart.argv_secret_faults(self.pod(["$REDIS_PASSWORD", "$(DOMAIN)"])), [])
+
+    def test_a_compose_secret_on_a_command_line_fails(self) -> None:
+        compose = {"services": {"coturn": {"command": ["--static-auth-secret=${TURN_SECRET}", "--realm=${AMBRE_DOMAIN}"]}}}
+        self.assertEqual(chart.compose_argv_faults(compose), ["compose coturn: the command line names the secret TURN_SECRET"])
+
+    def test_an_escaped_variable_of_compose_passes(self) -> None:
+        compose = {"services": {"redis": {"command": ["sh", "-c", "printf %s \"$${REDIS_PASSWORD}\""]}}}
+        self.assertEqual(chart.compose_argv_faults(compose), [])
+
+    def test_the_compose_file_holds(self) -> None:
+        import yaml
+
+        self.assertEqual(chart.compose_argv_faults(yaml.safe_load(chart.COMPOSE.read_text())), [])
+
+
+class ProxyTest(unittest.TestCase):
+    """`SRV-399`: the web server reads a PROXY header from the named load balancers alone."""
+
+    LISTENER = "{\n\tservers :8443 {\n\t\tlistener_wrappers {\n\t\t\tproxy_protocol {\n\t\t\t\tallow 10.0.0.0/16\n\t\t\t}\n\t\t\ttls\n\t\t}\n\t}\n}\n"
+
+    def test_the_named_blocks_alone_pass(self) -> None:
+        self.assertEqual(chart.proxy_faults(self.LISTENER, ["10.0.0.0/16"]), [])
+
+    def test_a_listener_with_other_blocks_fails(self) -> None:
+        self.assertEqual(len(chart.proxy_faults(self.LISTENER, ["10.0.0.0/16", "2001:db8::/48"])), 1)
+
+    def test_no_listener_behind_a_named_balancer_fails(self) -> None:
+        self.assertEqual(len(chart.proxy_faults("{\n}\n", ["10.0.0.0/16"])), 1)
+
+    def test_a_listener_with_no_balancer_named_fails(self) -> None:
+        self.assertEqual(len(chart.proxy_faults(self.LISTENER, [])), 1)

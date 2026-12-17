@@ -18,7 +18,7 @@ pub(crate) struct SegmentCloseParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
 }
 
 /// Close the active segment of a channel (the Murmure segments spec).
@@ -35,13 +35,18 @@ pub(crate) async fn close_segment_task<H: ShareHttp>(
 ) -> Result<http::ClosedSegmentResponse, http::HttpError> {
     let base = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base);
     let successor = p.successor.document_id();
-    let (doc_key_enc, entry) = creation(successor, &p.meta_key, &p.exchange_key, &p.author)?;
+    let crate::sharing::Creation {
+        doc_key_enc,
+        entry,
+        seal,
+    } = creation(successor, &p.meta_key, &p.own, &p.author)?;
     let body = http::CreateDocumentRequest {
         doc_type: ambre_core::DocType::Murmure,
         name_enc: None,
         doc_key_enc,
         document_id: Some(successor),
         entry: Some(entry),
+        seal: Some(seal),
         space: ambre_core::DocumentScope::Personal,
     };
     http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)
@@ -76,7 +81,7 @@ pub(crate) struct AmendmentsParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
 }
 
 /// Create the amendments document of a locked segment under the key of
@@ -90,13 +95,18 @@ pub(crate) async fn amendments_task<H: ShareHttp>(
     p: AmendmentsParams,
 ) -> Result<Id<Document>, http::HttpError> {
     let base = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base);
-    let (doc_key_enc, entry) = creation(p.amendments, &p.meta_key, &p.exchange_key, &p.author)?;
+    let crate::sharing::Creation {
+        doc_key_enc,
+        entry,
+        seal,
+    } = creation(p.amendments, &p.meta_key, &p.own, &p.author)?;
     let body = http::CreateDocumentRequest {
         doc_type: ambre_core::DocType::Murmure,
         name_enc: None,
         doc_key_enc,
         document_id: Some(p.amendments),
         entry: Some(entry),
+        seal: Some(seal),
         space: ambre_core::DocumentScope::Personal,
     };
     http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)
@@ -146,7 +156,7 @@ pub(crate) enum ThreadStep {
         meta_key: DocumentKey,
         /// This user, who creates the document.
         author: Author,
-        exchange_key: StaticSecret,
+        own: OwnKeys,
     },
     /// Ask the receipt of the link the relay holds for the root, and create
     /// nothing (`SYNC-334`). The worker asks only when no receipt of the root
@@ -188,15 +198,20 @@ pub(crate) async fn thread_task<H: ShareHttp>(
         ThreadStep::Create {
             meta_key,
             author,
-            exchange_key,
+            own,
         } => {
-            let (doc_key_enc, entry) = creation(p.thread, meta_key, exchange_key, author)?;
+            let crate::sharing::Creation {
+                doc_key_enc,
+                entry,
+                seal,
+            } = creation(p.thread, meta_key, own, author)?;
             let body = http::CreateDocumentRequest {
                 doc_type: ambre_core::DocType::Murmure,
                 name_enc: None,
                 doc_key_enc,
                 document_id: Some(p.thread),
                 entry: Some(entry),
+                seal: Some(seal),
                 space: ambre_core::DocumentScope::Personal,
             };
             http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)

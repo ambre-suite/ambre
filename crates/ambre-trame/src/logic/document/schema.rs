@@ -343,7 +343,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(12);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -448,7 +448,49 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(11),
         apply: currency_v11,
     },
+    SchemaMigration {
+        from: Version::new(11),
+        to: Version::new(12),
+        apply: quote_prefix_v12,
+    },
 ];
+
+/// Version 11 to 12: a plain text that opens with the quote prefix reads as
+/// the text after it (`TRAME-IO-110`).
+///
+/// A version-11 text that opened with an apostrophe showed it. The step writes
+/// a second one before it, so each cell shows what it showed. A formula, a
+/// verbatim Excel formula and every other text keep their bytes. A peer of
+/// version 11 would show the prefix: the raised version keeps such a peer from
+/// opening the workbook.
+fn quote_prefix_v12(doc: &LoroDoc) -> Result<(), String> {
+    let LoroValue::Map(sheets) = doc.get_map(Root::Sheets.as_str()).get_value() else {
+        return Err("the sheets root is no map".to_owned());
+    };
+    for sheet in sheets.keys() {
+        let cells = doc.get_map(
+            SheetContainer::of(SheetRoot::Cells, &Id::<Sheet>::from_text(sheet.clone())).as_str(),
+        );
+        let LoroValue::Map(held) = cells.get_value() else {
+            continue;
+        };
+        for (key, value) in held.iter() {
+            if let LoroValue::String(text) = value
+                && text.starts_with(ambre_xlsx::book::QUOTE_PREFIX)
+            {
+                cells
+                    .insert(
+                        key,
+                        format!("{}{}", ambre_xlsx::book::QUOTE_PREFIX, text.as_str()),
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 10 to 11: a cell style may keep the code of its currency, its
 /// last field (`TRAME-338`).

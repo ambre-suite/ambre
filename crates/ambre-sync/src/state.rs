@@ -109,6 +109,12 @@ pub struct SyncState {
     /// X25519 exchange key, derived from the master seed. Used to wrap/unwrap
     /// document keys when sharing (invite + key rotation on revoke).
     pub(super) exchange_key: Option<StaticSecret>,
+    /// The digest of this user's exchange key and post-quantum keys, which
+    /// an entry about this user signs (`SYNC-369`). Derived with the keys.
+    pub(super) member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
+    /// The X-Wing key this client opens a copy of version 2 with
+    /// (`SYNC-345`). Derived with the keys, dropped at the sign-out.
+    pub(super) xwing_key: Option<std::rc::Rc<ambre_crypto::XWingKey>>,
     /// The `meta` documents of the public channels a catalogue lists, with
     /// that space, as the Logic thread reports them on each open. Their logs
     /// admit a self-join (`SYNC-106`) and heed their space; no other log
@@ -216,6 +222,9 @@ pub struct SyncState {
     /// whole, so only the latest one is handed on: an older one that
     /// crossed it would drop a channel just added.
     pub(super) member_channels_asked: ambre_core::Issuer<generation::Listing>,
+    /// The listings of the direct message requests asked, so only the
+    /// answer to the latest counts.
+    pub(super) direct_requests_asked: ambre_core::Issuer<generation::Listing>,
     /// The key of each channel's `meta` the latest listing wrapped for this
     /// user. A channel never opened is watched under it (the Murmure
     /// notifications spec).
@@ -346,6 +355,8 @@ impl SyncState {
             master_seed: None,
             signing_key: None,
             exchange_key: None,
+            member_keys: None,
+            xwing_key: None,
             self_join_logs: HashMap::new(),
             channel_metas: HashMap::new(),
             listed_channels: HashMap::new(),
@@ -382,6 +393,7 @@ impl SyncState {
             #[cfg(not(target_arch = "wasm32"))]
             socket_opens: Count::ZERO,
             member_channels_asked: ambre_core::Issuer::default(),
+            direct_requests_asked: ambre_core::Issuer::default(),
             listed_keys: HashMap::new(),
             walked_writers: HashMap::new(),
             catalogue_pins: HashMap::new(),

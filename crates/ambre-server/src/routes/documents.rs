@@ -3,7 +3,7 @@ use axum::response::IntoResponse;
 use std::sync::Arc;
 
 use ambre_core::id::{Document, Id, Space, User};
-use ambre_core::{ExchangePublicKey, FixedBytes, PublicKey, Role};
+use ambre_core::{ExchangePublicKey, FixedBytes, MlDsaPublicKey, PublicKey, Role, XWingPublicKey};
 
 use crate::auth::{self};
 use crate::db;
@@ -101,6 +101,10 @@ pub struct DocumentSummaryJson {
     /// `null` when unknown (self-wrapped owner row): the client falls back to
     /// its own key.
     pub wrapper_exchange_pub_key: Option<FixedBytes<ExchangePublicKey>>,
+    /// The signing key of whoever wrapped `doc_key_enc` (`SRV-420`), `null`
+    /// as the exchange key beside it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_signing_pub_key: Option<FixedBytes<PublicKey>>,
     /// Total member count (routing metadata). `> 1` => shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
     /// The relay's clock when it last wrote the row, as a bare number of Unix
@@ -144,6 +148,7 @@ pub async fn list_documents(
                 role: d.role,
                 doc_key_enc: d.doc_key_enc.clone(),
                 wrapper_exchange_pub_key: d.wrapper_exchange_pubkey,
+                wrapper_signing_pub_key: d.wrapper_signing_pubkey,
                 member_count: d.member_count,
                 updated_at: d.updated_at,
                 expires_at: set_at
@@ -173,6 +178,11 @@ pub struct CreateDocumentRequest {
     /// (`SYNC-132`).
     #[serde(default)]
     pub entry: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The seal, the second entry, by which the creator commits to its own
+    /// copy (`SYNC-376`). A creation that carries an entry carries its seal
+    /// (`SRV-434`).
+    #[serde(default)]
+    pub seal: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
     /// The document is a Murmure space, which its members list
     /// (`SRV-216`).
     #[serde(default, with = "ambre_core::serde_enums::space_flag")]
@@ -267,6 +277,13 @@ pub async fn create_document(
             key: None,
         };
         let entry = super::share::checked_entry(&state, &s, doc_id, text, expected).await?;
+        let entries = match entry {
+            Some(entry) => vec![
+                entry,
+                super::share::checked_seal(&state, &s, doc_id, req.seal.as_ref()).await?,
+            ],
+            None => Vec::new(),
+        };
         db::add_document_member(
             &state.db,
             &doc_id,
@@ -276,7 +293,7 @@ pub async fn create_document(
                 doc_key_enc: &doc_key_enc,
                 invited_by: &s.user_id,
             },
-            entry.as_ref(),
+            &entries,
         )
         .await?;
         // An owner's retry registers the space it may have missed.
@@ -386,6 +403,14 @@ pub async fn delete_document(
     if m.role != Role::Owner {
         return Err(AppError::Forbidden);
     }
+    // A channel is deleted whole, through its own route (`SRV-142`). One
+    // document of it gone leaves a channel whose removals fail for good, and
+    // its `meta` gone leaves one no route reaches (`SRV-418`, audit `W603`).
+    if db::channel_of_document(&state.db, &doc_id).await?.is_some() {
+        return Err(AppError::Conflict {
+            detail: "a channel is deleted whole".into(),
+        });
+    }
     // A delete that fails past its mark still completes: the flusher's pass
     // finishes it (`SRV-165`).
     crate::deletion::delete_document(&state, &doc_id).await?;
@@ -408,6 +433,12 @@ pub struct UserInfoJson {
     pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
+    /// The X-Wing key and the ML-DSA-65 key of the account, absent before it
+    /// registered them (`SRV-420`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pubkey: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pubkey: Option<FixedBytes<MlDsaPublicKey>>,
 }
 #[derive(serde::Serialize)]
 pub struct UserSearchResult {
@@ -418,6 +449,12 @@ pub struct UserSearchResult {
 pub struct PubkeysResponse {
     pub signing_pubkey: FixedBytes<PublicKey>,
     pub exchange_pubkey: FixedBytes<ExchangePublicKey>,
+    /// The X-Wing key and the ML-DSA-65 key of the account, absent before it
+    /// registered them (`SRV-420`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pubkey: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pubkey: Option<FixedBytes<MlDsaPublicKey>>,
 }
 
 /// The query string of `GET /users/search`. A text too short to search reads
@@ -457,6 +494,8 @@ pub async fn search_users(
                 display_name: u.display_name,
                 signing_pubkey: u.signing_pubkey,
                 exchange_pubkey: u.exchange_pubkey,
+                xwing_pubkey: u.xwing_pubkey,
+                mldsa_pubkey: u.mldsa_pubkey,
             }
         })
         .collect();
@@ -483,9 +522,12 @@ pub async fn get_pubkeys(
             resource: Resource::User,
         });
     };
+    let post_quantum = db::post_quantum_keys(&state.db, &uid).await?;
     Ok(axum::Json(PubkeysResponse {
         signing_pubkey,
         exchange_pubkey,
+        xwing_pubkey: post_quantum.xwing,
+        mldsa_pubkey: post_quantum.mldsa,
     }))
 }
 
@@ -500,6 +542,10 @@ pub async fn get_pubkeys(
 pub struct MemberInfoJson {
     #[serde(with = "ambre_core::serde_id::text")]
     pub user_id: Id<User>,
+    /// `accepted`, or `pending` for a member of a direct message who has
+    /// not answered, so the creator shows whom it waits for (`SRV-445`).
+    /// Additive: an older client ignores it.
+    pub consent: crate::db::Consent,
     pub email: ambre_core::Email,
     /// Whether the member's email was provider-verified (#3). Additive field;
     /// older clients ignore it.
@@ -514,6 +560,15 @@ pub struct MemberInfoJson {
     /// member themselves at creation). The recipient unwraps via ECDH against
     /// THIS key, not its own. Falls back to the member's own key for legacy rows.
     pub wrapper_exchange_pub_key: FixedBytes<ExchangePublicKey>,
+    /// The post-quantum keys of the member, absent before it registered
+    /// them (`SRV-420`). Then the signing key of whoever wrapped
+    /// `doc_key_enc`, which a wrap of version 2 binds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xwing_pub_key: Option<FixedBytes<XWingPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mldsa_pub_key: Option<FixedBytes<MlDsaPublicKey>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_signing_pub_key: Option<FixedBytes<PublicKey>>,
 }
 
 pub async fn list_document_members(
@@ -543,6 +598,7 @@ pub async fn list_document_members(
             let user_id = m.user_id;
             MemberInfoJson {
                 user_id,
+                consent: m.consent,
                 email: m.email,
                 email_verified: m.email_verified,
                 display_name: m.display_name,
@@ -551,6 +607,9 @@ pub async fn list_document_members(
                 exchange_pub_key: m.exchange_pubkey,
                 doc_key_enc: m.doc_key_enc.clone(),
                 wrapper_exchange_pub_key: m.wrapper_exchange_pubkey.unwrap_or(m.exchange_pubkey),
+                xwing_pub_key: m.xwing_pubkey,
+                mldsa_pub_key: m.mldsa_pubkey,
+                wrapper_signing_pub_key: m.wrapper_signing_pubkey.or(Some(m.signing_pubkey)),
             }
         })
         .collect();
@@ -609,6 +668,7 @@ pub async fn update_document_member_role(
             detail: "invalid role".into(),
         });
     }
+    super::share::refuse_off_meta(&state, doc_id).await?;
     let role = req.role;
     let expected = super::share::Expected {
         act: ambre_protocol::MembershipAct::ChangeRole,

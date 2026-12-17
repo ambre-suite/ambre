@@ -17,6 +17,8 @@ const FILE_DOMAIN: &[u8] = b"ambre-file-v1";
 const KEY_ID_DOMAIN: &[u8] = b"ambre-key-id-v1";
 /// Domain-separation tag for the key that seals the local store.
 pub(super) const STORE_DOMAIN: &[u8] = b"ambre-store-v1";
+/// Domain-separation tag for the key that names the rows of the local store.
+pub(super) const STORE_TAG_DOMAIN: &[u8] = b"ambre-store-tag-v1";
 
 /// Derives 32 bytes from `domain || seed` via BLAKE2b, truncating the 64-byte
 /// digest. Distinct domains yield independent keys from the same seed. The

@@ -46,8 +46,12 @@ mod call;
 mod call_client;
 /// The transport of a call: the relay's call socket, the SFU socket and the channel's log.
 mod call_link;
+/// The port the sender keys leave on, and the ports the join commands bring.
+mod call_port;
 /// Who is in a call, for a reader of its call message.
 mod call_roster;
+/// The removal of a catalogue entry, signed and verified.
+mod catalogue;
 /// The census of a removal: the open of each document a removal caps.
 mod census;
 /// The key chain of one document.
@@ -107,6 +111,8 @@ mod membership_log;
 pub mod mock;
 /// A blind relay in memory, for tests that run without a server.
 pub mod mock_relay;
+/// The check of the peer registry entries a document folded (`AUTHOR-043`).
+mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
 /// What this client sent, and what it owes, around a rotation.
@@ -129,6 +135,8 @@ mod space_rotation;
 mod state;
 /// The inbound and outbound updates of a document, its opens and its quarantine.
 mod updates;
+/// The one way a key becomes the key of a document (`SYNC-357`).
+mod vouched;
 /// The session socket: its opening, its callbacks, its reconnects and its replays.
 mod websocket;
 /// A log entry the relay withholds from this client.

@@ -44,19 +44,57 @@ const _: () = assert!(AUDIO_CHUNK_SIZE.get() == (HEADER_LEN + AUDIO_BODY_LEN + T
 /// The label of the ratchet of a sender key.
 const RATCHET_LABEL: &[u8] = b"ambre-call-ratchet-v1";
 /// The domain of the signed join of a call.
-pub(super) const JOIN_DOMAIN: &[u8] = b"ambre-call-join-v1";
+pub(super) const JOIN_DOMAIN: &[u8] = b"ambre-call-join-v2";
 /// The domain of the key that wraps a sender key, and the additional data of the wrap.
-pub(super) const WRAP_DOMAIN: &[u8] = b"ambre-call-wrap-v1";
-/// The length of a signed join on the wire, field by field. The call, the channel and the
-/// member take 16 bytes each, and the identity 32. The time and the sender index take 8 each.
-/// The exchange key takes 32, then the signature 64.
-pub(super) const SIGNED_JOIN_LEN: usize = 16 * 3 + 32 + 8 + 8 + 32 + 64;
+pub(super) const WRAP_DOMAIN: &[u8] = b"ambre-call-wrap-v2";
+/// The domain of the pair key two participants derive from one encapsulation each way.
+pub(super) const PAIR_DOMAIN: &[u8] = b"ambre-call-pair-v1";
+/// The layout a signed join and a wrap open with on the wire, as their first byte
+/// (`CALL-168`, audit `PQ-08`). A second layout takes a second variant, and a reader refuses a
+/// byte no variant names before it reads a field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CallFormat {
+    /// The join of an X-Wing key under the composite signature of Ed25519 and ML-DSA-65,
+    /// and the wrap under the pair key of two encapsulations (`CALL-169`). Byte 1 named the
+    /// join of an X25519 key and the wrap of one exchange, which no reader takes now.
+    V2,
+    /// One encapsulation to the X-Wing key of a join, one half of a pair key.
+    Encapsulation,
+}
+
+impl CallFormat {
+    /// The byte the layout is spelled with.
+    pub(super) const fn byte(self) -> u8 {
+        match self {
+            Self::V2 => 2,
+            Self::Encapsulation => 3,
+        }
+    }
+
+    /// The layout `byte` spells, or `None` for a byte no layout writes.
+    pub(super) const fn from_byte(byte: u8) -> Option<Self> {
+        match byte {
+            2 => Some(Self::V2),
+            3 => Some(Self::Encapsulation),
+            _ => None,
+        }
+    }
+}
+/// The length of a signed join on the wire, field by field. The version byte comes first.
+/// The call, the channel and the member take 16 bytes each, and the Ed25519 identity 32.
+/// The keys of the account follow: X25519 32, X-Wing 1 216 and ML-DSA-65 1 952. The time
+/// and the sender index take 8 each, and the X-Wing key of the join 1 216. The Ed25519
+/// signature takes 64, then the ML-DSA-65 signature 3 309.
+pub(super) const SIGNED_JOIN_LEN: usize =
+    1 + 16 * 3 + 32 + 32 + 1216 + 1952 + 8 + 8 + 1216 + 64 + 3309;
+/// The length of an encapsulation on the wire: its format byte, then the ciphertext.
+pub(super) const ENCAPSULATION_LEN: usize = 1 + 1120;
 /// The most departed sender indexes a wrap carries, the newest ones (`CALL-157`).
 pub(super) const DEPARTURE_SLOTS: usize = 16;
-/// The length of a wrap on the wire. It holds the 24-byte nonce, the 8-byte generation and the
-/// 32-byte key. The count of departures and their slots follow, then the 8-byte place of the log
+/// The length of a wrap on the wire. It holds the version byte, the 24-byte nonce, the 8-byte
+/// generation and the 32-byte key. The count of departures and their slots follow, then the 8-byte place of the log
 /// its sender heeded, then the 16-byte tag. Every wrap has one size, whatever the count.
-pub(super) const WRAP_LEN: usize = 24 + WRAP_PLAIN_LEN + 16;
+pub(super) const WRAP_LEN: usize = 1 + 24 + WRAP_PLAIN_LEN + 16;
 /// The plaintext of a wrap: the generation, the key, the count, each slot, then the place.
 pub(super) const WRAP_PLAIN_LEN: usize = 8 + 32 + DEPARTURES_LEN + 8;
 /// The departures in a wrap: the count, then each slot.

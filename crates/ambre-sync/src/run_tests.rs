@@ -118,14 +118,19 @@ async fn the_loop_hands_each_command_to_the_worker() {
         })
         .expect("send");
     drop(cmd_tx);
-    run(
-        cmd_rx,
-        SyncState::new(
-            sink,
-            crate::http::Url::<crate::RelayHost>::new(String::new()),
-        ),
-    )
-    .await;
+    // The sign-out ends in a task of its own, so the loop runs in a
+    // `LocalSet`, and awaiting the set runs that task out.
+    let local = tokio::task::LocalSet::new();
+    local
+        .run_until(run(
+            cmd_rx,
+            SyncState::new(
+                sink,
+                crate::http::Url::<crate::RelayHost>::new(String::new()),
+            ),
+        ))
+        .await;
+    local.await;
     let answered = std::iter::from_fn(|| logic_rx.try_recv().ok()).any(|event| {
         matches!(
             event,

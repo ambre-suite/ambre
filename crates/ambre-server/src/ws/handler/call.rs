@@ -29,8 +29,9 @@ use ambre_protocol::signaling::{
     SIGNED_JOIN_MAX, Seated, WRAP_MAX,
 };
 
-/// The largest frame the call socket reads: a wrap at its cap, with room for the framing.
-const CALL_FRAME_MAX: Count<ambre_core::Octets> = Count::new(4 * 1024);
+/// The largest frame the call socket reads: a signed join at its cap, with room for the
+/// framing.
+const CALL_FRAME_MAX: Count<ambre_core::Octets> = Count::new(12 * 1024);
 
 /// HTTP upgrade of the call socket. As on the socket of the document plane, the address holds
 /// no credential: the token is the first frame (`SRV-031`).

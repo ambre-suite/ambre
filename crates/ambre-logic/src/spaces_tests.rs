@@ -632,6 +632,13 @@ fn a_space_opened_after_its_channel_marks_that_channel_listed() {
         alice.list_channel(channel, &listing).expect("list");
     }
     let (mut bob, _ui, sync) = harness();
+    bob.handle_logic_event(member_spaces(
+        vec![space_id],
+        &[
+            (opened.channel_id(), space_id),
+            (unopened.channel_id(), space_id),
+        ],
+    ));
     bob.handle_logic_command(LogicCommand::OpenChannel {
         channel_id: opened.channel_id(),
     });
@@ -698,6 +705,9 @@ fn unlisted_open_refused(
     let channel_id = general.channel_id();
     let meta = general.meta_id().document_id();
     let (mut bob, ui, sync) = harness();
+    // The relay places the channel in Alice's space: only that catalogue
+    // may list it.
+    bob.handle_logic_event(member_spaces(vec![space_id], &[(channel_id, space_id)]));
     bob.handle_logic_command(LogicCommand::OpenChannel { channel_id });
     bob.handle_logic_event(LogicEvent::ChannelDocuments {
         channel_id,
@@ -809,10 +819,16 @@ fn a_relay_withholding_the_catalogue_opens_no_channel() {
 }
 
 /// The relay's listing of the user's channels and spaces: `spaces`, and
-/// no channel.
-fn member_spaces(spaces: Vec<Id<Space>>) -> LogicEvent {
+/// each of `public` as a public channel of its space.
+fn member_spaces(spaces: Vec<Id<Space>>, public: &[(Id<Channel>, Id<Space>)]) -> LogicEvent {
     LogicEvent::MemberChannels {
-        channels: Vec::new(),
+        channels: public
+            .iter()
+            .map(|(channel_id, space_id)| ambre_bus::MemberChannel {
+                channel_id: *channel_id,
+                place: ambre_bus::ChannelPlace::Public(*space_id),
+            })
+            .collect(),
         spaces,
         names: Vec::new(),
         peers: Vec::new(),
@@ -828,7 +844,10 @@ fn member_spaces(spaces: Vec<Id<Space>>) -> LogicEvent {
 fn a_listing_with_no_space_to_read_fails_a_waiting_open() {
     let (alice, channel_id, mut bob, ui, sync) = unlisted_open_refused(true);
     drain(&sync);
-    bob.handle_logic_event(member_spaces(vec![alice.space_id()]));
+    bob.handle_logic_event(member_spaces(
+        vec![alice.space_id()],
+        &[(channel_id, alice.space_id())],
+    ));
     assert!(!open_failed(&ui, channel_id), "a space is still to read");
     read_space(&mut bob, &alice);
     assert_eq!(
@@ -839,7 +858,7 @@ fn a_listing_with_no_space_to_read_fails_a_waiting_open() {
     let (_, channel_id, mut bob, ui, sync) = unlisted_open_refused(false);
     drain(&sync);
     assert!(!open_failed(&ui, channel_id), "no listing yet: it waits");
-    bob.handle_logic_event(member_spaces(Vec::new()));
+    bob.handle_logic_event(member_spaces(Vec::new(), &[]));
     assert!(open_failed(&ui, channel_id), "no space is left to list it");
     assert!(reopened(&drain(&sync)).is_empty());
     assert!(!bob.rt().channels().contains_key(&channel_id));
@@ -957,7 +976,8 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
     });
     assert!(matches!(
         drain(&sync).as_slice(),
-        [SyncCommand::DeleteChannel { channel_id: id }] if *id == channel_id
+        [SyncCommand::DeleteChannel { channel_id: id, catalogue: Some(s) }]
+            if *id == channel_id && *s == space_id
     ));
     assert!(drain(&ui).is_empty(), "nothing shows before the answer");
     assert!(state.rt().channels().contains_key(&channel_id));
@@ -1005,8 +1025,9 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
 }
 
 /// A space admin's client asks the relay which channels it holds each
-/// time the space goes live. It unlists an entry the answer lacks, but
-/// never one listed since it asked. A viewer asks nothing.
+/// time the space goes live. It unlists an entry the answer lacks under a
+/// signed removal, but never one listed since it asked. A viewer asks
+/// nothing.
 #[test]
 fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     let (mut state, ui, sync) = harness();
@@ -1026,6 +1047,7 @@ fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     state.handle_logic_event(LogicEvent::SpaceChannels {
         space_id,
         channels: vec![kept],
+        removed: vec![gone],
     });
     assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 1);
     let (_, catalogue) = last_catalogue(&drain(&ui)).expect("the catalogue");
@@ -1039,6 +1061,7 @@ fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
     state.handle_logic_event(LogicEvent::SpaceChannels {
         space_id,
         channels: Vec::new(),
+        removed: Vec::new(),
     });
     assert!(drain(&sync).is_empty());
 
@@ -1674,6 +1697,7 @@ fn member(user_id: Id<User>, name: &str) -> MemberInfo {
         email: ambre_core::Email::new(format!("{name}@example.org")),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 
@@ -2114,4 +2138,98 @@ fn a_space_the_user_lost_closes_and_the_view_learns_it() {
     assert_eq!(left(&drain(&ui)), 1);
     state.handle_logic_event(revoked(space_id.document_id(), me));
     assert_eq!(left(&drain(&ui)), 0, "once");
+}
+
+/// Mallory lists Bob's direct message, and a public channel of another
+/// space, in a space she edits. Bob reads her space, and neither open
+/// follows her entry. Sync is handed no key of hers, and no channel is
+/// marked listed in her space.
+#[test]
+fn a_catalogue_entry_of_another_space_opens_nothing() {
+    let theirs = Id::<Space>::mint();
+    let mut mallory =
+        identified_space(SpaceState::create(theirs, &fit_name("Mallory"), NOW).expect("create"));
+    let home = Id::<Space>::mint();
+    let [direct, public] = ["us", "general"].map(|name| {
+        ChannelState::create(
+            Id::<Channel>::mint(),
+            ChannelType::Public,
+            Some(&fit_name(name)),
+            NOW,
+        )
+        .expect("channel")
+    });
+    for channel in [&direct, &public] {
+        let listing = Listing {
+            topic: None,
+            category: None,
+            position: ambre_bus::Rank::FIRST,
+            key: sealed(7),
+        };
+        mallory.list_channel(channel, &listing).expect("list");
+    }
+    let (mut bob, _ui, sync) = harness();
+    bob.handle_logic_event(LogicEvent::MemberChannels {
+        channels: vec![
+            ambre_bus::MemberChannel {
+                channel_id: direct.channel_id(),
+                place: ambre_bus::ChannelPlace::Direct,
+            },
+            ambre_bus::MemberChannel {
+                channel_id: public.channel_id(),
+                place: ambre_bus::ChannelPlace::Public(home),
+            },
+        ],
+        spaces: vec![theirs, home],
+        names: Vec::new(),
+        peers: Vec::new(),
+        metas: Vec::new(),
+    });
+    read_space(&mut bob, &mallory);
+    let _ = drain(&sync);
+    for channel in [&direct, &public] {
+        bob.handle_logic_command(LogicCommand::OpenChannel {
+            channel_id: channel.channel_id(),
+        });
+    }
+    let sent = drain(&sync);
+    assert_eq!(reopened(&sent), vec![(None, None), (None, None)]);
+    assert!(
+        !sent
+            .iter()
+            .any(|c| matches!(c, SyncCommand::MarkChannelListed { .. })),
+        "a channel was marked listed in a space it does not belong to"
+    );
+}
+
+/// An answer of the relay that leaves out a channel with no signed removal
+/// takes no entry out. The relay alone never removes one, and the admin
+/// signs nothing.
+#[test]
+fn an_entry_the_relay_leaves_out_with_no_signed_removal_stays() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (hidden, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+    ready(&mut state, space_id.document_id(), Role::Editor);
+    drain(&sync);
+    drain(&ui);
+    state.handle_logic_event(LogicEvent::SpaceChannels {
+        space_id,
+        channels: vec![kept],
+        removed: Vec::new(),
+    });
+    assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 0);
+    let mut listed: Vec<Id<Channel>> = state
+        .rt()
+        .space(space_id)
+        .expect("an open space")
+        .catalogue()
+        .iter()
+        .map(|entry| entry.channel_id)
+        .collect();
+    listed.sort_by_key(|id| *id.as_bytes());
+    let mut expected = [hidden, kept];
+    expected.sort_by_key(|id| *id.as_bytes());
+    assert_eq!(listed, expected);
 }

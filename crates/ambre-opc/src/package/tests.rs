@@ -224,6 +224,39 @@ fn a_package_past_its_part_count_is_refused() {
     assert_eq!(Package::open(&bytes).err(), Some(OpcError::TooManyParts));
 }
 
+/// `INTEROP-028`: an end record that declares more parts than
+/// [`MAX_PARTS`] refuses the archive before the reader decodes a central
+/// entry. So does one that defers to a ZIP64 record and locates none. The
+/// archive holds one part, so the refusal reads the record alone.
+#[test]
+fn an_end_record_past_the_part_count_is_refused_before_the_directory() {
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file("p", zip::write::SimpleFileOptions::default())
+        .expect("starts");
+    let bytes = zip.finish().expect("finishes").into_inner();
+    let declare = |count: u16| {
+        let mut bytes = bytes.clone();
+        let end = bytes.len() - 22;
+        assert_eq!(bytes[end..end + 4], [0x50, 0x4B, 0x05, 0x06]);
+        bytes[end + 8..end + 10].copy_from_slice(&count.to_le_bytes());
+        bytes[end + 10..end + 12].copy_from_slice(&count.to_le_bytes());
+        bytes
+    };
+    let past = u16::try_from(MAX_PARTS.get() + 1).expect("fits");
+    assert_eq!(
+        Package::open(&declare(past)).err(),
+        Some(OpcError::TooManyParts)
+    );
+    assert_eq!(
+        Package::open(&declare(u16::MAX)).err(),
+        Some(OpcError::TooManyParts)
+    );
+    assert_ne!(
+        Package::open(&declare(1)).err(),
+        Some(OpcError::TooManyParts)
+    );
+}
+
 /// The bound on a tree: a content types part holds more empty entries than
 /// [`MAX_TREE_NODES`]. It reads under the part bound and deflates to a few
 /// kilobytes, and the package is refused.

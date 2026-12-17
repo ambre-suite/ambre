@@ -47,6 +47,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-071` | `POST` | A confirming client MUST rebuild the state from the deltas and compare it with the snapshot before it confirms. | this spec section 3; `SRV-118` | `ambre_murmure::logic::finalizing_tests::a_member_holding_the_deltas_confirms_the_final_snapshot` -- a member holding every delta matches the snapshot, and one short of the horizon leaves it unchecked; `ambre_logic::channels::tests::a_segment_snapshot_is_checked_against_the_held_state` -- the Logic thread answers the verdict, and a gap below the horizon leaves it unchecked | none | verified |
 | `MURMURE-072` | `FAIL` | Given a snapshot that differs from the deltas, the client MUST withhold its confirmation and report the mismatch. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::a_final_snapshot_at_odds_with_the_deltas_is_refused` -- a planted message, a dropped delta and unreadable bytes are each a mismatch; `ambre_sync::updates::tests::a_checked_snapshot_is_confirmed_or_reported_to_the_relay` -- a mismatch is reported, never confirmed | none | verified |
+| `MURMURE-881` | `POST` | A snapshot check MUST compare each text with its marks, and each container by its identity. | this spec section 3; `MURMURE-071` | `ambre_murmure::logic::channel::confirming::tests::the_view_a_check_compares_reads_marks_and_container_identities` -- two documents of one plain value whose marks differ read apart | none | verified |
+| `MURMURE-882` | `FAIL` | Given a snapshot whose header names a fold of amendments other than those `meta` names for its segment, the client MUST report a mismatch. | this spec section 3; `MURMURE-075` | `ambre_murmure::logic::channel::confirming::tests::a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch` | none | verified |
+| `MURMURE-883` | `FRAME` | The snapshot check MUST NOT count the operations of a delta this copy refused or holds pending among those a snapshot owes. | this spec section 3; `MURMURE-072` | `ambre_murmure::logic::channel::confirming::tests::a_range_this_copy_never_imported_vetoes_no_snapshot` -- a range far past what the copy imported leaves the honest snapshot a match | none | verified |
 | `MURMURE-238` | `POST` | A dropped final snapshot MUST let another member client finalize the segment again. | this spec section 3; `SRV-133`, `SRV-200` | `ambre_murmure::logic::finalizing_tests::a_dropped_final_snapshot_is_sealed_again_by_another_member` -- a member holding the final segment takes the lease, seals it at the horizon and writes no `meta`, and stops once refused; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the drop asks the lease and the commit again; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- the author leaves it to another member | none | verified |
 | `MURMURE-153` | `FRAME` | Confirming a finalization MUST NOT change the snapshot or the deltas. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::a_member_holding_the_deltas_confirms_the_final_snapshot` -- the check leaves the copy's version, its messages and the snapshot bytes as they were | none | verified |
 
@@ -65,7 +68,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-075` | `POST` | A re-finalization MUST fold the amendments into a new shallow snapshot. | this spec section 3; `SRV-204`; `SRV-207` | `ambre_murmure::logic::folding_tests::the_lease_holder_folds_the_amendments_into_the_segment` -- a new copy loads the fold and reads every amendment; `::the_fold_lease_is_asked_as_the_relay_says` -- the lease waits the relay's delay, and a failure doubles it; `::a_segment_without_amendments_asks_for_no_fold_lease` -- no amendments, no lease; `::a_fold_lease_at_odds_with_this_copy_is_asked_again` -- a lease naming other amendments is asked again; `::another_member_checks_the_fold_by_folding_its_own_copy` -- a match, a forged mismatch, and a short copy unchecked; `ambre_logic::channels::tests::a_final_segment_with_amendments_asks_and_commits_its_fold` -- the tick asks, and the grant sends the fold; `ambre_sync::fold::tests::a_fold_lease_request_reads_the_grant_or_the_deferral` -- the answer reads as a grant or a wait; `::a_fold_commit_uploads_at_the_horizon_then_names_the_reach` -- the commit names the lease and the reach; `ambre_murmure::logic::folding_tests::the_fold_delay_is_one_week` -- the client waits out the week of the budget row; `ambre_murmure::logic::folding_tests::the_next_amendments_after_a_settle_ask_the_fold_lease_at_once` -- a settle ends the fold of its segment, so its next amendments ask the lease at once | none | verified |
 | `MURMURE-076` | `POST` | A settled fold MUST leave no copy holding the amendments document it folded in. | this spec section 3; `SRV-211` | `ambre_murmure::logic::folding_tests::a_marked_fold_settles_every_copy_and_replays_what_never_left` -- every copy folds its own and drops them; `::amendments_still_arriving_are_dropped_once_folded` -- late amendments are dropped unopened; `ambre_logic::channels::tests::a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest` -- `meta` marks them, and the document closes; `ambre_sync::fold::tests::a_confirmation_that_settles_a_fold_names_the_erased_amendments` -- the confirmation names them; `ambre_murmure::logic::folding_tests::a_fold_drops_a_mention_the_edit_removed` -- an edit that keeps a mention's characters and drops the mention folds into a body with no mention; `::a_settle_with_nothing_marked_keeps_the_amendments_still_arriving` -- a settle leaves unmarked amendments arriving | none | verified |
 | `MURMURE-077` | `FRAME` | A re-finalization MUST NOT drop an amendment written after the fold began. | this spec section 3 | `ambre_murmure::logic::folding_tests::a_change_past_the_fold_leaves_it_unchecked` -- a copy holding more leaves the fold unchecked, so the relay keeps them; `::a_marked_fold_settles_every_copy_and_replays_what_never_left` -- a change never sequenced is replayed; `ambre_logic::channels::tests::a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest` -- the replay goes to new amendments | none | verified |
-| `MURMURE-483` | `FAIL` | Given a delta refused because a fold erased its amendments, the client MUST write the change again into new amendments. | this spec section 3; `SYNC-167`; `MURMURE-077` | `ambre_murmure::logic::folding_tests::amendments_reported_gone_are_marked_folded_and_replay_the_refused_change` -- `meta` marks them once, the refused edit is replayed, and every copy settles; `ambre_logic::channels::tests::amendments_reported_gone_settle_as_a_marked_fold` -- the mark leaves, the document closes, and the tick writes new amendments | none | verified |
+| `MURMURE-483` | `FAIL` | Given a delta refused because a fold erased its amendments, the client MUST write the change again into new amendments. | this spec section 3; `SYNC-167`; `MURMURE-077` | `ambre_murmure::logic::folding_tests::amendments_reported_gone_are_marked_folded_and_replay_the_refused_change` -- `meta` marks them once, the refused edit is replayed, and every copy settles; `ambre_logic::channels::tests::a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest` -- the mark leaves, the document closes, and the tick writes new amendments | none | verified |
+| `MURMURE-886` | `FAIL` | Given amendments the relay reports gone, the client MUST mark them folded in `meta` only when the segment it holds names them in its fold header. | this spec section 3; `MURMURE-483`; `SYNC-167` | `ambre_murmure::logic::folding_tests::amendments_reported_gone_are_marked_folded_and_replay_the_refused_change` -- a not found is refused as no fold, then marked once the segment names the fold; `ambre_logic::channels::tests::amendments_reported_gone_with_no_fold_proof_mark_nothing` -- nothing leaves and the amendments stay held | none | verified |
+| `MURMURE-887` | `FAIL` | Given a `meta` mark that a fold erased the amendments of a segment, an opener whose loaded segment names no such fold in its header MUST open those amendments all the same. | this spec section 3; `MURMURE-076`, `MURMURE-886` | `ambre_murmure::logic::folding_tests::a_fold_mark_no_loaded_segment_proves_opens_the_amendments` -- a copy on the final snapshot from before the fold asks for the marked amendments; `ambre_murmure::logic::folding_tests::the_lease_holder_folds_the_amendments_into_the_segment` -- a copy that loaded the fold asks nothing | none | verified |
 
 ### 1.7 Fill a gap in a final segment
 
@@ -73,15 +78,22 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-436` | `FAIL` | Given a gap in the deltas of a final segment, the client MUST load its final snapshot, never wait for the purged deltas. | this spec section 3; `SYNC-031`; `SRV-118` | `ambre_murmure::logic::finalizing_tests::a_copy_missing_purged_deltas_loads_the_final_snapshot` -- a copy missing a delta takes the final snapshot whole, and reads the messages of the copy that sealed it | none | verified |
 
+### 1.8 Receive a delta of `meta`
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass`; `ambre_murmure::logic::delta::binary::tests::two_concurrent_closes_pass_in_either_order` -- two closes at once each pass where the other landed | none | verified |
+| `MURMURE-878` | `FAIL` | Given a signed delta on a channel `meta` or a space document that waits on an operation the document lacks, the client MUST refuse it. | this spec section 3; `MURMURE-876` | `ambre_murmure::logic::delta::binary::tests::a_delta_waiting_on_a_missing_operation_is_refused` | none | verified |
+
 * **Budget.** the grace period, the lease and the erasure delay are rows
   of `ambre-spec-budgets.md section 8`. The segment size row of section 6 bounds every snapshot here,
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 26 `verified`. The engine tests hold the close on one peer and on two, the
-  byte bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the
-  final mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold
-  the close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
+* **Verification.** 33 `verified`. The engine tests hold the close on one peer and on two, the byte
+  bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
+  mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
+  close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
   lease, the upload, the commit, the report, the quarantine and the fold.
 
 ---
@@ -102,6 +114,30 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **CRDT containers.** the segment and amendments documents, and the `segments` list of `meta`, of
 `ambre-spec-murmure-schema.md section 3`.
+
+**What a member writes in `meta`.** Every member writes `meta`: a close, a finalization, an
+amendments document and a fold each mark it. It travels as a binary update. So each client imports
+a signed delta into a copy of `meta` first, and reads what it wrote there (`MURMURE-876`):
+
+1. The `header` and the version register are the creating delta's alone (`MURMURE-679`).
+2. The `channel` map takes a name. Its type is the creating delta's alone.
+3. The `segments` list takes new entries at its end, as the dependencies of their change hold it.
+   Each is active. It takes no delete. Two concurrent closes each append, so every client keeps
+   both.
+4. A state moves from `active` to `closing`, then to `final`. A channel with an active segment
+   keeps one, so a close lists its successor.
+5. An entry takes its amendments once, and again only after a fold erased them. Its fold names
+   its own amendments, once the entry is final.
+6. Every other container is refused.
+
+A delta that waits on an operation the copy lacks names nothing yet, and is refused
+(`MURMURE-878`). A `meta` is small, so the copy costs little.
+
+**What a snapshot check compares.** It compares what a reader reads: each text with its marks,
+and each container by its identity (`MURMURE-881`). A plain value alone lets a link or a mention
+change unseen. A fold names the amendments `meta` names for its segment, or it is a mismatch
+(`MURMURE-882`). The check owes nothing to a delta this copy refused or holds pending, so one
+hostile delta vetoes no honest snapshot (`MURMURE-883`).
 
 **The life of a segment.**
 
@@ -249,6 +285,13 @@ The segments have no control of their own. A user meets them only as a channel t
 * **A dropped final snapshot is sealed again only by a member holding the segment open.** A member
   who loads it later reads its deltas, and waits for the next seal.
 * **A fold waits for a member holding the segment open.** Until one loads it, the fold stays owed.
+* **The check of a snapshot runs whole on the Logic thread** (audit `W433`). It imports the snapshot
+  once and compares once. A writer who uploads snapshots in a loop costs each holder that much per
+  upload, and the relay bounds how often one lands. A range out of order is now read as unreadable,
+  never as a panic.
+* **The check of `meta` cannot see the relay erase amendments.** A member may mark the amendments
+  of a final segment folded before the relay erased them. A later opener then loads the final
+  snapshot alone, and reads none of those amendments.
 * **A copy short of the fold folds what it holds.** One socket delivers the amendments before the
   mark, so only a lost delta leaves it short. It reads the relay's fold at its next load.
 * **A final snapshot carries no search index.** The index lands with the `Search on a new device`

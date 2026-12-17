@@ -131,7 +131,12 @@ impl SpaceState {
     ) -> Result<Self, MurmureError> {
         let document_id = space_id.document_id();
         let doc = schema::admit_space_with(space_id, |doc| {
-            crate::logic::delta::import_kept(doc, kept, document_id)
+            crate::logic::delta::import_kept(
+                doc,
+                kept,
+                document_id,
+                crate::logic::delta::Binary::Space,
+            )
         })?;
         Ok(Self::opened(space_id, doc))
     }
@@ -250,10 +255,33 @@ impl SpaceState {
         self.doc.oplog_vv()
     }
 
-    /// Import a remote delta of the space document.
+    /// Import a delta a member signed, once each of its operations passed the
+    /// check of a space delta (`MURMURE-877`). A refused delta changes
+    /// nothing.
     ///
     /// # Errors
+    /// [`MurmureError::Refused`] for a delta the check refuses, and
     /// [`MurmureError::Crdt`] for bytes Loro refuses.
+    pub fn apply_signed(
+        &mut self,
+        payload: &Payload<DeltaBytes>,
+        signer: crate::Signer,
+    ) -> Result<(), MurmureError> {
+        crate::logic::delta::check_binary(
+            &self.doc,
+            crate::logic::delta::Binary::Space,
+            payload,
+            signer,
+        )?;
+        self.doc.import(payload.as_bytes())?;
+        Ok(())
+    }
+
+    /// Apply a payload whose writer the relay or the local store answers
+    /// for: a snapshot, or a delta read back from the store.
+    ///
+    /// # Errors
+    /// [`MurmureError::Crdt`] when Loro refuses the payload.
     pub fn apply_remote(&mut self, payload: LoroPayloadRef<'_>) -> Result<(), MurmureError> {
         self.doc.import(payload.as_bytes())?;
         Ok(())

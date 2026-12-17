@@ -304,6 +304,120 @@ fn an_entry_planted_by_another_peer_claims_nothing() {
     );
 }
 
+/// `AUTHOR-040`: a writer who rewrites the registry key of Alice's PeerID,
+/// with her own entry's bytes, lifts no claim. The next delta under that
+/// PeerID from another session is refused (audit `W430`).
+#[test]
+fn a_registry_key_another_peer_rewrote_keeps_the_claim() {
+    let mut rig = rig();
+    let [hers, forged] = two_by(ALICE);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: signed(hers, ALICE),
+    });
+    // Mallory writes the registry key of Alice's PeerID, under her own.
+    let rewriter = LoroDoc::new();
+    rewriter
+        .import(
+            &rig.state.docs[&rig.document_id]
+                .state
+                .crdt()
+                .export(ExportMode::all_updates())
+                .expect("an export"),
+        )
+        .expect("the document");
+    rewriter.set_peer_id(MALLORY.get()).expect("a PeerID");
+    // Loro takes an insert of the value a key already holds as no change.
+    // An import that deletes it and writes it back in one batch is none
+    // either. So the key is deleted in one delta and written in the next,
+    // each under Mallory's PeerID.
+    let registry = rewriter.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    let base = rewriter.oplog_vv();
+    registry
+        .delete(ambre_core::PeerKey::of(ALICE).as_str())
+        .expect("a delete");
+    rewriter.commit();
+    let deleted: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into();
+    let base = rewriter.oplog_vv();
+    registry
+        .insert(
+            ambre_core::PeerKey::of(ALICE).as_str(),
+            crate::test_entry(ALICE).to_bytes(),
+        )
+        .expect("a rewritten entry");
+    rewriter.commit();
+    let written: ambre_core::Payload<ambre_core::DeltaBytes> = rewriter
+        .export(ExportMode::updates(&base))
+        .expect("an export")
+        .into();
+    for rewrite in [deleted, written] {
+        rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id: rig.document_id,
+            delta: signed(rewrite, MALLORY),
+        });
+    }
+    let peers = rig.state.docs[&rig.document_id]
+        .state
+        .crdt()
+        .get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    assert_eq!(
+        peers.get_last_editor(ambre_core::PeerKey::of(ALICE).as_str()),
+        Some(MALLORY.get()),
+        "the rewrite did not land, so the test proves nothing"
+    );
+    let before = held(&rig);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: colliding(forged, ALICE),
+    });
+    assert_eq!(held(&rig), before, "a rewrite of the key lifted the claim");
+}
+
+/// `AUTHOR-040`: the first delta of Alice's session claims her PeerID once
+/// accepted, while the replay still queues its import. A live delta of
+/// another session under that PeerID is refused meanwhile (audit `W431`).
+#[test]
+fn a_claim_still_queued_in_a_replay_refuses_a_live_delta() {
+    let mut rig = rig();
+    let other = ambre_core::PeerId::new(ALICE.get() + 9);
+    // A first delta past the slice, so Alice's waits for a later pass.
+    let filler = written_by(
+        other,
+        &"x".repeat(usize::try_from(crate::replay::REPLAY_SLICE_BYTES.get()).expect("a size") + 1),
+    );
+    let [hers, forged] = two_by(ALICE);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![signed(filler, other), signed(hers, ALICE)],
+    });
+    assert!(
+        held(&rig).get(&ALICE.get()).is_none(),
+        "Alice's delta landed in the first slice, so the test proves nothing"
+    );
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: rig.document_id,
+        delta: colliding(forged, ALICE),
+    });
+    while rig.state.replaying(rig.document_id) {
+        rig.state.resume_replay(rig.document_id);
+    }
+    let alone = {
+        let doc = LoroDoc::new();
+        doc.import(TrameState::new().export_snapshot().as_bytes())
+            .expect("the scaffolding");
+        doc.import(two_by(ALICE)[0].as_bytes()).expect("a delta");
+        doc.oplog_vv().get(&ALICE.get()).copied()
+    };
+    assert_eq!(
+        held(&rig).get(&ALICE.get()).copied(),
+        alone,
+        "the live delta of another session landed under Alice's PeerID"
+    );
+}
+
 /// `AUTHOR-007`: the verdict reads the delta and its signer alone, so two
 /// peers fed the same deltas keep the same ones.
 #[test]
@@ -768,6 +882,19 @@ fn reopened(
     Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
     ambre_core::PeerId,
 ) {
+    reopened_as(relayed, Role::Owner)
+}
+
+/// [`reopened`], the ready signal naming `role`.
+fn reopened_as(
+    relayed: usize,
+    role: Role,
+) -> (
+    Vec<SyncCommand>,
+    Vec<PersistWrite>,
+    Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
+    ambre_core::PeerId,
+) {
     let hers = session_wrote(ALICE, &["one", "two"]);
     let (mut rig, persist) = unidentified(DocType::Trame);
     rig.state
@@ -788,7 +915,10 @@ fn reopened(
             .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
         "sent before the replay was done"
     );
-    ready(&mut rig);
+    rig.state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: rig.document_id,
+        role,
+    });
     let sent = rig.sync.try_iter().collect();
     let saved = persist.try_iter().map(|(_, write)| write).collect();
     (sent, saved, hers, peer)
@@ -839,6 +969,54 @@ fn an_earlier_sessions_unsent_edits_travel_with_its_nonce() {
     );
 }
 
+/// `AUTHOR-042`: a role with no right to write sends nothing an earlier
+/// session left unsent. Every peer would refuse it, and each open would
+/// send it again.
+#[test]
+fn a_role_that_may_not_write_sends_no_unsent_edit() {
+    let (sent, _, _, _) = reopened_as(1, Role::Viewer);
+    assert!(
+        !sent
+            .iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUnsent { .. })),
+        "a viewer sent an earlier session's edits"
+    );
+}
+
+/// `SYNC-377`: a role a walk names during the session reaches the gate. An
+/// editor demoted to viewer sends no further edit, and promoted again sends
+/// the next one.
+#[test]
+fn a_role_changed_during_the_session_gates_the_next_command() {
+    let mut rig = rig();
+    ready(&mut rig);
+    let _ = edit(&mut rig, "as an owner");
+    let role = |rig: &mut Rig, role| {
+        rig.state.handle_logic_event(LogicEvent::DocumentRole {
+            document_id: rig.document_id,
+            role,
+        });
+    };
+    role(&mut rig, Role::Viewer);
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Trame(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(1),
+            col: Pos::<Col>::new(1),
+            text: "as a viewer".to_owned(),
+        }),
+    });
+    rig.state.answer_pass();
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "a viewer's edit was sent"
+    );
+    role(&mut rig, Role::Editor);
+    let _ = edit(&mut rig, "as an editor");
+}
+
 /// `AUTHOR-028`: an earlier session the relay holds whole sends nothing
 /// and is forgotten.
 #[test]
@@ -855,5 +1033,47 @@ fn an_earlier_session_the_relay_holds_whole_is_forgotten() {
             .iter()
             .any(|w| matches!(w, PersistWrite::ForgetSession { peer } if *peer == ALICE)),
         "a held session was not forgotten"
+    );
+}
+
+/// `AUTHOR-043`: an entry a snapshot folded resolves nobody until the Sync
+/// worker vouches for it. Once ready, the document sends the entries no
+/// signer answers for, and an answer admits them (audit `W700`).
+#[test]
+fn a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it() {
+    let mut rig = rig();
+    rig.state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: rig.document_id,
+        payload: snapshot_of(&[written_by(MALLORY, "folded")]).into(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+    });
+    let user_of = |rig: &Rig| {
+        let state = &rig.state.docs[&rig.document_id].state;
+        let writers = ambre_crdt::authored::ContainerWriters::default();
+        ambre_crdt::authored::Binder::new(state.crdt(), None, state.signers(), &writers)
+            .user_of(MALLORY)
+    };
+    assert_eq!(user_of(&rig), None, "an unchecked entry resolved");
+    ready(&mut rig);
+    let entries = rig
+        .sync
+        .try_iter()
+        .find_map(|cmd| match cmd {
+            SyncCommand::CheckPeers { entries, .. } => Some(entries),
+            _ => None,
+        })
+        .expect("the folded entries go to the Sync worker");
+    assert_eq!(entries, vec![(MALLORY, crate::test_entry(MALLORY))]);
+    rig.state.handle_logic_event(LogicEvent::PeersVouched {
+        document_id: rig.document_id,
+        entries,
+    });
+    assert_eq!(user_of(&rig), Some(crate::test_entry(MALLORY).user));
+    assert!(
+        rig.state.docs[&rig.document_id]
+            .state
+            .unvouched()
+            .is_empty(),
+        "a vouched entry is checked again"
     );
 }

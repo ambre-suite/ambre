@@ -35,6 +35,47 @@ pub async fn channel_place(
         .transpose()
 }
 
+/// The signed removal of a public channel from the catalogue of its space
+/// (`SRV-431`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogueRemovalRow {
+    pub space: Id<Space>,
+    pub channel: Id<Channel>,
+    pub signer: FixedBytes<ambre_core::PublicKey>,
+    pub signature: FixedBytes<ambre_core::Signature>,
+}
+
+/// Every signed removal of a catalogue entry of `space` (`SRV-431`), in
+/// channel order.
+///
+/// # Errors
+/// A database error, or a stored key or signature of the wrong length.
+pub async fn list_catalogue_removals(
+    pool: &PgPool,
+    space: &Id<Space>,
+) -> Result<Vec<CatalogueRemovalRow>, AppError> {
+    let rows = sqlx::query(
+        "SELECT channel_id, signer_pubkey, signature FROM catalogue_removals \
+         WHERE space_id = $1 ORDER BY channel_id",
+    )
+    .bind(id_to_uuid(*space))
+    .fetch_all(pool)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            let channel: uuid::Uuid = r.try_get("channel_id")?;
+            let signature: Vec<u8> = r.try_get("signature")?;
+            Ok(CatalogueRemovalRow {
+                space: *space,
+                channel: uuid_row_to_id(channel),
+                signer: decode_key(r.try_get("signer_pubkey")?)?,
+                signature: FixedBytes::from_slice(&signature)
+                    .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+            })
+        })
+        .collect()
+}
+
 /// Delete a channel, and mark the delete of every document it groups
 /// (`SRV-142`). The caller empties them as a deleted document is emptied,
 /// and the pass finishes any it misses (`SRV-165`). Answers the documents
@@ -43,9 +84,26 @@ pub async fn delete_channel(
     pool: &PgPool,
     channel_id: &Id<Channel>,
     sweep_due: Instant<UnixSec>,
+    removal: Option<&CatalogueRemovalRow>,
 ) -> Result<DeletedChannel, AppError> {
     let channel = id_to_uuid(*channel_id);
     let mut tx = pool.begin().await?;
+    // The removal of its catalogue entry lands with the delete, or neither
+    // does, and it outlives the channel (`SRV-431`).
+    if let Some(removal) = removal {
+        sqlx::query(
+            "INSERT INTO catalogue_removals (space_id, channel_id, signer_pubkey, signature) \
+             VALUES ($1, $2, $3, $4) \
+             ON CONFLICT (space_id, channel_id) DO UPDATE \
+             SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
+        )
+        .bind(id_to_uuid(removal.space))
+        .bind(channel)
+        .bind(removal.signer.as_slice())
+        .bind(removal.signature.as_slice())
+        .execute(&mut *tx)
+        .await?;
+    }
     // `meta` first, as a removal locks it, so a delete racing the last
     // leave waits for it rather than deadlocking.
     let meta: Option<uuid::Uuid> = sqlx::query_scalar(
@@ -58,8 +116,8 @@ pub async fn delete_channel(
     // Read under the lock on `meta`, which an added member waits for, so
     // none joins between this list and the delete.
     let members: Vec<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT user_id FROM document_members WHERE document_id = (SELECT document_id \
-         FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
+        "SELECT user_id FROM document_members WHERE NOT pending AND document_id = \
+         (SELECT document_id FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
     )
     .bind(channel)
     .fetch_all(&mut *tx)
@@ -285,7 +343,9 @@ pub(super) struct ChannelMeta {
 /// The membership of `space` is read again under a share lock on the space
 /// document, taken before `meta`'s. A leave of the space holds that lock
 /// while it empties every channel of it, so no join lands behind it
-/// (`SRV-136`). A caller no longer a member is refused with a 403.
+/// (`SRV-136`). A caller no longer a member is refused with a 403. A caller
+/// who holds the most channels an account may hold is refused with a 409
+/// (`SRV-442`).
 pub async fn add_channel_member_if_absent(
     pool: &PgPool,
     space: &Id<Space>,
@@ -314,6 +374,13 @@ pub async fn add_channel_member_if_absent(
         return Err(AppError::Forbidden);
     }
     super::members::lock_document(&mut tx, meta_id.document_id()).await?;
+    // A new row holds the cap of the channels of an account (`SRV-442`).
+    if super::consent::row_consent(&mut tx, meta_id.document_id(), *user_id)
+        .await?
+        .is_none()
+    {
+        super::consent::ensure_channel_room(&mut tx, *user_id).await?;
+    }
     let done = sqlx::query(
         "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
          VALUES ($1, $2, $3, $4, $2) ON CONFLICT (document_id, user_id) DO NOTHING",
@@ -349,21 +416,28 @@ pub struct NewDirectMessage<'a> {
 /// What a direct message request found or made.
 #[derive(Debug, PartialEq, Eq)]
 pub enum DirectMessage {
-    /// The relay made the direct message the request named.
-    Created,
+    /// The relay made the direct message the request named. `pending` names
+    /// each member it asked, who shares no space with the creator
+    /// (`SRV-435`, `SRV-437`).
+    Created { pending: Vec<Id<User>> },
     /// A direct message of exactly these members was there already, so
     /// nothing was written (`SRV-176`).
     Existing(Id<Channel>),
 }
 
-/// Find the direct message of exactly `new.members`, or create it in one
-/// transaction (`SRV-175`, `SRV-176`).
+/// Find the direct message of exactly `new.members` whose creator is one of
+/// them, or create it in one transaction (`SRV-175`, `SRV-176`, `SRV-430`).
 ///
 /// An advisory lock on the sorted member set holds the lookup and the
 /// creation together. So two concurrent requests for one set meet there, and
 /// the second finds the first. The new channel belongs to no space and is not
 /// public. Every member gets an editor row on `meta`, so nobody owns it. The
 /// segment gets no row: its access resolves to `meta` (`access_document!`).
+///
+/// A member who shares no space with the creator gets a pending row
+/// (`SRV-437`). The creation holds three caps, each a 409 that writes
+/// nothing. They bound the creations of a day (`SRV-441`), the channels of
+/// each member (`SRV-442`) and the requests of each pending one (`SRV-443`).
 pub async fn find_or_create_direct_message(
     pool: &PgPool,
     new: &NewDirectMessage<'_>,
@@ -380,10 +454,16 @@ pub async fn find_or_create_direct_message(
         .bind(format!("direct:{lock_key}"))
         .execute(&mut *tx)
         .await?;
+    // A direct message answers only while its creator is one of the set.
+    // The creator chose its channel identifier. One who left a direct
+    // message of three leaves no channel that answers for the two others
+    // (`SRV-430`, audit `W641`).
     let existing: Option<uuid::Uuid> = sqlx::query_scalar(
         "SELECT c.id FROM channels c \
          JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
-         WHERE c.space_id IS NULL AND (SELECT array_agg(m.user_id ORDER BY m.user_id) \
+         JOIN documents o ON o.id = d.document_id \
+         WHERE c.space_id IS NULL AND o.owner_id = ANY($1) \
+         AND (SELECT array_agg(m.user_id ORDER BY m.user_id) \
          FROM document_members m WHERE m.document_id = d.document_id) = $1 \
          ORDER BY c.id LIMIT 1",
     )
@@ -392,6 +472,29 @@ pub async fn find_or_create_direct_message(
     .await?;
     if let Some(existing) = existing {
         return Ok(DirectMessage::Existing(uuid_row_to_id(existing)));
+    }
+    super::consent::record_direct_creation(&mut tx, new.creator).await?;
+    // The accounts in identifier order, as `lock_account` asks.
+    let mut ordered: Vec<Id<User>> = new.members.iter().map(|(u, _)| *u).collect();
+    ordered.sort_unstable_by_key(|u| id_to_uuid(*u));
+    let mut pending = Vec::new();
+    for &member in &ordered {
+        let consent = if member == new.creator {
+            super::Consent::Accepted
+        } else {
+            super::consent::consent_of(&mut tx, new.creator, member).await?
+        };
+        // A row the member was not asked for counts against their requests
+        // alone, never against their channels (`SRV-446`).
+        match consent {
+            super::Consent::Accepted => {
+                super::consent::ensure_channel_room(&mut tx, member).await?;
+            }
+            super::Consent::Pending => {
+                super::consent::ensure_request_room(&mut tx, member).await?;
+                pending.push(member);
+            }
+        }
     }
     let conflict = || AppError::Conflict {
         detail: "the channel or one of its documents already exists".into(),
@@ -435,14 +538,16 @@ pub async fn find_or_create_direct_message(
     let meta = id_to_uuid(new.meta_id);
     for (member, doc_key_enc) in new.members {
         sqlx::query(
-            "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
-             VALUES ($1, $2, $3, $4, $5)",
+            "INSERT INTO document_members \
+             (document_id, user_id, role, doc_key_enc, invited_by, pending) \
+             VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(meta)
         .bind(id_to_uuid(*member))
         .bind(ambre_core::Role::Editor.as_str())
         .bind(doc_key_enc.as_bytes())
         .bind(creator)
+        .bind(pending.contains(member))
         .execute(&mut *tx)
         .await?;
     }
@@ -450,5 +555,5 @@ pub async fn find_or_create_direct_message(
         super::members::append_entry(&mut tx, new.meta_id.document_id(), entry).await?;
     }
     tx.commit().await?;
-    Ok(DirectMessage::Created)
+    Ok(DirectMessage::Created { pending })
 }

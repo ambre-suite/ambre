@@ -13,13 +13,25 @@
 # new secret would lock the stack out of its own database and object store.
 set -eu
 
-if [ "$#" -ne 3 ]; then
-    echo "usage: $0 <domain> <public IPv4 address> <acme email | internal>" >&2
+if [ "$#" -ne 3 ] && [ "$#" -ne 4 ]; then
+    echo "usage: $0 <domain> <public IPv4 address> <acme email | internal> [store name | host:port]" >&2
     exit 2
 fi
 domain=$1
 address=$2
 tls=$3
+# The origin of the object store: `store.` before the domain, or the name or
+# the `host:port` the fourth argument gives. A `host:port` serves a LAN with no
+# DNS: the web server binds that port itself, on every address of the host.
+store=${4:-store.$domain}
+case "$store" in
+    "$domain" | "$domain:443")
+        echo "the store answers under an origin of its own, never the page's (SRV-392)" >&2
+        exit 2
+        ;;
+    *:*) store_bind=0.0.0.0 ;;
+    *) store_bind=127.0.0.1 ;;
+esac
 dir=$(cd "$(dirname "$0")" && pwd)
 # `AMBRE_ENV_FILE` names another file, for a stack under test.
 env_file=${AMBRE_ENV_FILE:-"$dir/.env"}
@@ -54,6 +66,11 @@ umask 077
 cat > "$env_file" <<EOF
 # Written by setup.sh. Keep it: each secret below guards a store of the stack.
 AMBRE_DOMAIN=$domain
+# The origin of the object store, never the page's (\`SRV-392\`): a name with
+# a DNS record to this host, or a \`host:port\` of a LAN.
+AMBRE_STORE_DOMAIN=$store
+# The loopback for a name behind the front; every address for a \`host:port\`.
+AMBRE_STORE_BIND=$store_bind
 AMBRE_PUBLIC_IP=$address
 # The ACME account of Caddy, or "internal" for a certificate of its own authority.
 AMBRE_TLS=$tls

@@ -240,16 +240,6 @@ impl Rich {
         out
     }
 
-    /// Take out the `len` characters from `at` on, and put `with` there.
-    pub(super) fn splice(&mut self, at: Pos<Chars>, len: Len<Chars>, with: &Self) {
-        let first = self.cut(at).to_usize();
-        let last = self.cut(at + len).to_usize();
-        let end = last.min(self.runs.len());
-        self.runs
-            .splice(first.min(end)..end, with.runs.iter().cloned());
-        self.tidy();
-    }
-
     /// Set the mark `key` to `value` on the `len` characters from `at` on;
     /// `None` takes it off.
     pub(super) fn mark(
@@ -356,23 +346,92 @@ pub(super) enum Edit {
     },
 }
 
+/// A walk over the runs of a text before an event, from its start on. The
+/// event's delta reads them once, in order.
+struct Reader {
+    runs: std::vec::IntoIter<Run>,
+    /// The run under the walk, with the characters of it already read.
+    current: Option<(Run, Pos<Chars>)>,
+}
+
+impl Reader {
+    fn new(runs: Vec<Run>) -> Self {
+        Self {
+            runs: runs.into_iter(),
+            current: None,
+        }
+    }
+
+    /// The next `len` characters, with their marks.
+    fn take(&mut self, len: Len<Chars>) -> Rich {
+        let mut out = Rich::default();
+        let mut left = len;
+        while left > Len::ZERO {
+            let (run, from) = match self.current.take() {
+                Some(current) => current,
+                None => match self.runs.next() {
+                    Some(run) => (run, Pos::ZERO),
+                    None => break,
+                },
+            };
+            let here = run.size.saturating_sub(from.len_from(Pos::ZERO));
+            let step = here.min(left);
+            let to = from + step;
+            out.push(
+                run.text
+                    .get(run.byte(from)..run.byte(to))
+                    .unwrap_or_default(),
+                run.marks.clone(),
+            );
+            left = left.saturating_sub(step);
+            if to.len_from(Pos::ZERO) < run.size {
+                self.current = Some((run, to));
+            }
+        }
+        out
+    }
+
+    /// Every character not read yet.
+    fn rest(mut self) -> Rich {
+        let mut out = Rich::default();
+        if let Some((run, from)) = self.current.take() {
+            out.push(
+                run.text.get(run.byte(from)..).unwrap_or_default(),
+                run.marks,
+            );
+        }
+        for run in self.runs {
+            out.push(&run.text, run.marks);
+        }
+        out
+    }
+}
+
 impl Rich {
     /// Apply one event's delta to the copy, and return what it did.
+    ///
+    /// The runs are read once, in order, and the copy is built again in one
+    /// pass. A cut and a merge of every run, per item of the delta, cost an
+    /// event the items times the runs (`UNDO-028`, audit
+    /// `W410`).
     pub(super) fn take(&mut self, delta: &[TextDelta]) -> Vec<Edit> {
         let mut edits = Vec::new();
         let mut at = Pos::<Chars>::ZERO;
+        let mut reader = Reader::new(std::mem::take(&mut self.runs));
+        let mut out = Self::default();
         for item in delta {
             match item {
                 TextDelta::Retain { retain, attributes } => {
                     let len = Len::<Chars>::of(*retain);
+                    let mut piece = reader.take(len);
                     for (key, value) in attributes.iter().flatten() {
                         let key = InternalString::from(key.as_str());
                         let after = match value {
                             LoroValue::Null => None,
                             value => Some(value.clone()),
                         };
-                        let before = self.values(at, len, &key);
-                        self.mark(at, len, &key, after.as_ref());
+                        let before = piece.values(Pos::ZERO, len, &key);
+                        piece.mark(Pos::ZERO, len, &key, after.as_ref());
                         edits.push(Edit::Marked {
                             at,
                             len,
@@ -381,19 +440,18 @@ impl Rich {
                             after,
                         });
                     }
+                    out.append(&piece);
                     at += len;
                 }
                 TextDelta::Insert { insert, attributes } => {
                     let content = Self::one(insert, marks_of(attributes.as_ref()));
                     let len = content.len();
-                    self.splice(at, Len::ZERO, &content);
+                    out.append(&content);
                     edits.push(Edit::Put { at, content });
                     at += len;
                 }
                 TextDelta::Delete { delete } => {
-                    let len = Len::<Chars>::of(*delete);
-                    let content = self.slice(at, len);
-                    self.splice(at, len, &Self::default());
+                    let content = reader.take(Len::<Chars>::of(*delete));
                     // Loro hands a deletion over several runs out as several
                     // deletions at one place. They took out one stretch, and
                     // an undo puts it back as one, in its order.
@@ -407,6 +465,8 @@ impl Rich {
                 }
             }
         }
+        out.append(&reader.rest());
+        *self = out;
         edits
     }
 }

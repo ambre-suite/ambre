@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(4);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -96,6 +96,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(3),
         apply: tab_stops_v3,
     },
+    SchemaMigration {
+        from: Version::new(3),
+        to: Version::new(4),
+        apply: char_style_v4,
+    },
 ];
 
 /// Version 1 to 2: `meta/defaults` may carry the heading font
@@ -116,6 +121,18 @@ fn heading_font_v2(doc: &LoroDoc) -> Result<(), String> {
 /// no stop, and an absent map lays each tab out at the default stops, which
 /// is the version 2 rule. So no block moves (`PROSE-153`).
 fn tab_stops_v3(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 3 to 4: a run may carry the `cs` mark, the character style it
+/// takes its marks from (`PROSE-FEAT-362`).
+///
+/// The step rewrites nothing but the register. A version 3 document holds no
+/// `cs` mark. A run with none takes the marks of its paragraph style alone,
+/// which is the version 3 rule. So no run changes (`PROSE-161`).
+fn char_style_v4(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

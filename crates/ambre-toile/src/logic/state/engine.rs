@@ -84,6 +84,13 @@ pub struct ToileState {
     /// (`toile-reactions`) and tags outbound presence with a stable identity.
     /// Same field as `trame-engine`.
     pub(super) my_user_id: Option<Id<User>>,
+    /// The signer of each PeerID whose delta the Logic thread accepted. A
+    /// comment and a reaction bind to the user these resolve
+    /// (`TOILE-FEAT-115`).
+    pub(super) signers: ambre_crdt::authored::Signers,
+    /// The PeerIDs that wrote inside each container, deletions included
+    /// (audit `W703`).
+    pub(super) container_writers: ambre_crdt::authored::ContainerWriters,
     /// This session's display name, seeded from `SessionReady` beside the
     /// `Id<User>` and stamped on every outbound presence sample
     /// (`TOILE-UI-076`). Cosmetic: it decides neither identity nor colour
@@ -344,6 +351,8 @@ impl ToileState {
             exported_vv: VersionVector::default(),
             history,
             my_user_id: None,
+            signers: ambre_crdt::authored::Signers::default(),
+            container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
             presence: HashMap::default(),
             now: Instant::<PageLoad>::new(0.0),

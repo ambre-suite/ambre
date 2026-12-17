@@ -27,6 +27,17 @@ pub fn erasure_transcript(channel_id: Id<Channel>, thread: Id<Document>) -> Sign
     SignedTranscript::new(transcript)
 }
 
+/// The erasures one request carries at most (`SRV-424`). Each costs the
+/// relay one signature check and one row in one transaction, so the bound
+/// holds one request to a few milliseconds. A removal past it posts in
+/// several requests.
+pub const ERASURES_MAX_PER_REQUEST: usize = 256;
+
+/// The erasures one channel keeps at most (`SRV-433`). A delta names one
+/// thread at most, so a writer reaches the bound only over thousands of
+/// deltas. Every census reads one bounded answer.
+pub const ERASURES_MAX_PER_CHANNEL: usize = 4096;
+
 /// The domain of a link receipt, apart from the erasure domain, so neither
 /// signature verifies as the other.
 pub const LINK_DOMAIN: &[u8] = b"ambre-thread-link-v1";

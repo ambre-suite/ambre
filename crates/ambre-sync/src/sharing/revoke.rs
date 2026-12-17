@@ -23,7 +23,6 @@ pub(crate) struct RevokeParams {
     pub user_id: Id<User>,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
     /// The key the revoke replaces, sealed under the new one (`SYNC-116`).
     pub previous: DocumentKey,
     /// Signs the link the revoke leaves, and its entry in the log.
@@ -77,13 +76,15 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
 ) {
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/members", p.document_id));
-    let new_doc_key = DocumentKey::generate();
     let revoke_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/revoke", p.document_id));
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
-    let (unwrapped, link, footing) = loop {
+    let (new_doc_key, unwrapped, link, footing) = loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
+        // Each try draws its own key, so a copy a refused try wrapped for a
+        // member set of its read opens nothing later (`SYNC-352`).
+        let new_doc_key = crate::vouched::Vouched::generate();
         let resp = match http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await
@@ -99,18 +100,6 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             Ok(log) => log,
             Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
-        // The link signs the head this try read, so each try seals its own
-        // (`SYNC-204`).
-        let link = match link_to(
-            p.document_id,
-            &p.previous,
-            &new_doc_key,
-            log.log().next(),
-            &p.author.signing_key,
-        ) {
-            Ok(link) => link,
-            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
-        };
         // Compared parsed, so a spelling of the same id cannot keep the member in.
         let (removed, staying): (Vec<_>, Vec<_>) = resp
             .members
@@ -122,16 +111,16 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                 .key()
                 .copied()
                 .ok_or(SyncError::Malformed(Part::SigningKey))?;
-            let member_exchange_key = m
-                .exchange_pub_key
-                .key()
-                .copied()
-                .ok_or(SyncError::Malformed(Part::ExchangeKey))?;
+            let member_keys =
+                http::served_member_keys(&m.exchange_pub_key, &m.xwing_pub_key, &m.mldsa_pub_key)
+                    .ok_or(SyncError::NoPostQuantumKeys)?;
             let draft = Draft {
                 document: p.document_id,
                 member: p.user_id,
                 member_key,
-                member_exchange_key,
+                member_keys,
+                // The link commits to the wraps of the new key (`SYNC-371`).
+                wrap: None,
                 act: MembershipAct::Revoke,
                 role: m.role,
                 key: Some(new_doc_key.id()),
@@ -156,17 +145,40 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             )
         }) {
             Some(Ok(removal)) => removal,
-            // No row for the member: the relay refuses the removal itself.
+            // The walked log holds the member present, and the relay hid the
+            // row. A rotation without the signed revoke would leave the
+            // member in the log (`SYNC-353`).
+            None if log.log().present_key(p.user_id).is_some() => {
+                return failed(
+                    logic_tx,
+                    ApiRequest::RevokeFromDocument,
+                    SyncError::PresentRowMissing,
+                );
+            }
+            // No row and no present member: the relay refuses the removal
+            // itself.
             None => RemovalEntries::default(),
             Some(Err(e)) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
         let (keys, unwrapped) = rotate_entries_for(
-            &mut KeyWrapper::new(&p.exchange_key),
+            &mut ambre_crypto::kem_wrap::KemWrapper::new(p.author.public()),
             log.footing().document(),
             &new_doc_key,
             &log,
             &staying,
         );
+        // The link signs the head this try read, so each try seals its own
+        // (`SYNC-204`). It commits to the copies it posts (`SYNC-371`).
+        let link = match link_to(
+            p.document_id,
+            (&p.previous, &new_doc_key),
+            log.log().next(),
+            &keys,
+            &p.author.signing_key,
+        ) {
+            Ok(link) => link,
+            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
+        };
         let footing = log.after_run(removal.entry.as_ref(), &removal.continued);
         let body = http::RevokeRequest {
             user_id: p.user_id,
@@ -181,7 +193,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             .await
             .and_then(|answer| answer.expect(ambre_core::WriteStatus::Revoked))
         {
-            Ok(()) => break (unwrapped, link, footing),
+            Ok(()) => break (new_doc_key, unwrapped, link, footing),
             // A member joined between the read and the post, or another
             // entry took the place of this one, and the relay changed
             // nothing. The next try reads them again (`SYNC-143`).
@@ -221,10 +233,16 @@ pub(crate) struct LeaveParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// The last clock this user wrote in the document, which the departure
     /// names as its cap (`SYNC-306`).
     pub cap: Seq<DeltaAuthor>,
+    /// Where the log stands for this client, when the session walked it.
+    /// The departure then signs after a walk that passes through that head
+    /// (`SYNC-356`, audit `W613`).
+    pub footing: Option<Footing>,
+    /// The rule the log walks under.
+    pub rule: LogRule,
 }
 
 /// Departure orchestration: DELETE this user's own share with the revoke they
@@ -243,9 +261,9 @@ pub(crate) async fn leave_task<H: ShareHttp>(
         p.document_id,
         &p.author,
         (Some(p.cap), Vec::new()),
-        p.url_scheme,
-        &p.api_base,
-        &p.exchange_key,
+        (p.url_scheme, &p.api_base),
+        &p.own,
+        p.footing.map(|footing| (footing, &p.rule)),
     )
     .await;
     match left {
@@ -261,15 +279,20 @@ pub(crate) async fn leave_task<H: ShareHttp>(
 
 /// DELETEs this user's own share of `document_id` with the revoke they sign
 /// on the log the relay serves, capped at `cap` (`SYNC-306`). A log that
-/// moved meanwhile is read again.
+/// moved meanwhile is read again. With a footing `held`, the served log walks
+/// from it, so a log cut or forked before that head signs nothing
+/// (`SYNC-356`).
 async fn leave_document<H: ShareHttp>(
     http: &H,
     document_id: Id<Document>,
     author: &Author,
     (cap, others): (Option<Seq<DeltaAuthor>>, Vec<ambre_protocol::DocumentCap>),
-    url_scheme: crate::http::UrlScheme,
-    api_base: &crate::http::Url<crate::http::RelayHost>,
-    exchange_key: &StaticSecret,
+    (url_scheme, api_base): (
+        crate::http::UrlScheme,
+        &crate::http::Url<crate::http::RelayHost>,
+    ),
+    own: &OwnKeys,
+    held: Option<(Footing, &LogRule)>,
 ) -> Result<(), SyncError> {
     let me = author.user_id;
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
@@ -283,7 +306,10 @@ async fn leave_document<H: ShareHttp>(
         let resp = http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await?;
-        let (log, _) = served_log(document_id, exchange_key, &resp);
+        let next = match held {
+            Some((footing, rule)) => footing.walk(&resp.log, rule)?.log().next(),
+            None => served_log(document_id, own, &resp).0.next(),
+        };
         let role = resp
             .members
             .iter()
@@ -293,18 +319,20 @@ async fn leave_document<H: ShareHttp>(
             document: document_id,
             member: me,
             member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
-            member_exchange_key: own_exchange_key(exchange_key),
+            member_keys: author.member_keys,
+            wrap: None,
             act: MembershipAct::Revoke,
             role,
             key: None,
         };
-        // A departure removes this user alone, and writes no key: it signs
-        // after the served log, which a relay that cut it refuses anyway.
+        // A departure removes this user alone, and writes no key. With no
+        // footing held it signs after the served log, which a relay that cut
+        // it refuses anyway.
         // Its cap binds the deltas this user's key signs after it, whoever
         // holds that key then (`SYNC-306`).
         // Every other document of the log takes zero (`SYNC-315`).
         let removal = entry_at_channel_capped(
-            log.next(),
+            next,
             draft,
             (cap, others.clone(), ambre_protocol::Elsewhere::Zero),
             author,
@@ -329,7 +357,7 @@ pub(crate) struct ChannelLeaveParams {
     pub author: Author,
     pub url_scheme: crate::http::UrlScheme,
     pub api_base: crate::http::Url<crate::http::RelayHost>,
-    pub exchange_key: StaticSecret,
+    pub own: OwnKeys,
     /// Each document open here, the document whose log it walks, and the
     /// last clock this user wrote in it (`SYNC-306`, `SYNC-311`).
     pub written: Vec<(Id<Document>, Id<Document>, Seq<DeltaAuthor>)>,
@@ -378,9 +406,9 @@ pub(crate) async fn leave_channel_task<H: ShareHttp>(
         meta,
         &p.author,
         (cap, others),
-        scheme,
-        base,
-        &p.exchange_key,
+        (scheme, base),
+        &p.own,
+        None,
     )
     .await
     .map_err(http::HttpError::from)

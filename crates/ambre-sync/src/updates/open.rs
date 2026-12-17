@@ -60,7 +60,7 @@ impl SyncState {
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let doc_id = document_id;
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             let auth = self.auth_context();
             // Needed inside the task to pick our own row out of the members
             // response. `None` only before the session is ready, which the guard
@@ -81,7 +81,7 @@ impl SyncState {
                     url_scheme,
                     doc_id,
                     doc_type,
-                    exchange_key,
+                    own,
                     auth,
                     my_user_id,
                     rule,
@@ -95,10 +95,14 @@ impl SyncState {
                 tx,
             ));
         } else {
-            let doc_key = DocumentKey::generate();
             self.documents.insert(
                 document_id,
-                SyncDocumentState::new(document_id, doc_key, doc_type, crate::Existence::LocalOnly),
+                SyncDocumentState::opened(
+                    document_id,
+                    crate::vouched::Vouched::generate(),
+                    doc_type,
+                    crate::Existence::LocalOnly,
+                ),
             );
             if self.ws_connected() {
                 self.ws_send(&WsClientMsg::Subscribe { document_id });
@@ -120,7 +124,7 @@ impl SyncState {
             url_scheme,
             doc_id,
             doc_type,
-            exchange_key,
+            own,
             auth,
             my_user_id,
             rule,
@@ -147,16 +151,32 @@ impl SyncState {
             http::get_json_opt_auth::<http::MembersResponse>(&members_url, auth.clone()).await,
         );
         let (doc_key, existence, signing_keys, role, rotation_owed) = match answer {
-            MembersAnswer::Exists(resp) => match &exchange_key {
-                Some(ek) => match Self::opened_from_members(
+            MembersAnswer::Exists(resp) => match &own {
+                Some(own) => match Self::opened_from_members(
                     &resp,
                     (log_document, doc_id),
-                    ek,
+                    own,
                     my_user_id,
                     &rule,
                     &roots,
                     held,
                 ) {
+                    // The settings of a user live in a document only that
+                    // user ever held. Otherwise a writer the relay chose reads
+                    // and sets them (`SETTINGS-067`, audit `W711`).
+                    Ok(o)
+                        if doc_type == DocType::Settings
+                            && o.alone == crate::updates::members_answer::BoundAlone::Shared =>
+                    {
+                        crate::log::warning!(
+                            "Sync: open of {doc_id:?}: a settings document another member held"
+                        );
+                        let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                            document_id: doc_id,
+                            cause: OpenFailure::KeyUnsigned,
+                        });
+                        return;
+                    }
                     Ok(o) => {
                         writers = o.writers;
                         confirmers = o.confirmers;
@@ -167,7 +187,7 @@ impl SyncState {
                         vouch = Some(o.vouch);
                         word = Some((o.word, o.heads));
                         (
-                            o.doc_key,
+                            Some(o.doc_key),
                             crate::Existence::OnRelay,
                             o.signing_keys,
                             o.role,
@@ -208,7 +228,7 @@ impl SyncState {
             // means no directory: a local-only doc has no peers to resolve
             // presence for anyway, and its creator owns it.
             MembersAnswer::Absent => (
-                DocumentKey::generate(),
+                None,
                 crate::Existence::LocalOnly,
                 Vec::new(),
                 Role::Owner,
@@ -247,8 +267,9 @@ impl SyncState {
         } else {
             Vec::new()
         };
-        if let Err((cause, message)) =
-            Self::named_key_holds(log_document, &doc_key, named_key, &links)
+        if let Some(Err((cause, message))) = doc_key
+            .as_ref()
+            .map(|key| Self::named_key_holds(log_document, key, named_key, &links))
         {
             crate::log::warning!("Sync: open of {doc_id:?}: {message}");
             let _ = tx.send(SyncEvent::OpenDocumentFailed {
@@ -258,10 +279,13 @@ impl SyncState {
             return;
         }
         let mut footing = None;
-        match vouch.map(|v| {
-            v.accept(log_document, &doc_key, &links)
-                .map(|accepted| (v.proved(), accepted))
-        }) {
+        // The key becomes the key of the open only through the checks, or
+        // as a fresh draw for a document only this client holds (`SYNC-357`).
+        let served = doc_key.zip(vouch).map(|(key, v)| {
+            v.accept(log_document, key, &links)
+                .map(|(key, accepted)| (v.proved(), key, accepted))
+        });
+        let doc_key = match served {
             Some(Err(refusal)) => {
                 crate::log::warning!("Sync: open of {doc_id:?}: key refused: {refusal:?}");
                 let cause = refusal.open_failure();
@@ -273,7 +297,7 @@ impl SyncState {
             }
             // The members of an accepted log land before the open does, so
             // no open the Logic thread asks after it misses them.
-            Some(Ok((proved, accepted))) => {
+            Some(Ok((proved, key, accepted))) => {
                 // Each write on the log stands on what the open accepted
                 // (audit `P26`).
                 footing = accepted;
@@ -288,9 +312,12 @@ impl SyncState {
                         inviter,
                     });
                 }
+                key
             }
-            None => {}
-        }
+            // No members answer: the document lives here alone, under a key
+            // this client draws.
+            None => crate::vouched::Vouched::generate(),
+        };
         // Download the latest snapshot (when one exists) so the open
         // seeds from compacted state instead of replaying every delta
         // since genesis. Two server round-trips: `GET /snapshot` for the
@@ -473,14 +500,12 @@ impl SyncState {
         }
     }
 
-    /// Decrypts the DocumentKey from the server's member list using X25519 ECDH.
+    /// Opens the DocumentKey from the server's member list, as the test
+    /// account of the exchange key `exchange_key`.
     ///
-    /// 1. Computes the local exchange public key from `exchange_key`.
-    /// 2. Finds our own [`MemberEntry`] by matching `exchange_pub_key`.
-    /// 3. Hex-decodes the `doc_key_enc` blob (24-byte nonce + AEAD ciphertext
-    ///    with Poly1305 tag).
-    /// 4. Calls [`ambre_crypto::ecdh::unwrap_document_key`] to perform the
-    ///    ECDH shared-secret derivation, KEK derivation, and AEAD decryption.
+    /// 1. Finds our own [`MemberEntry`] by its exchange key.
+    /// 2. Opens its copy of version 2 with the account's X-Wing key, under
+    ///    the signing key of the wrapper the row names (`SYNC-345`).
     ///
     /// It runs no check of an open, so no product path calls it: a path that
     /// unwraps a key calls [`members_key_via`] (audit `P45`).
@@ -490,7 +515,8 @@ impl SyncState {
         document: Id<Document>,
         members: &[http::MemberEntry],
     ) -> Result<DocumentKey, crate::error::SyncError> {
-        Self::unwrap_anchored(exchange_key, document, members).map(|(key, _)| key)
+        let own = crate::sharing::OwnKeys::test(exchange_key);
+        Self::unwrap_anchored(&own, document, members).map(|(key, _)| key)
     }
 
     /// Unwraps our own copy of the key, and the anchor of the membership log
@@ -498,7 +524,7 @@ impl SyncState {
     /// That is the document whose rows the answer serves, the `meta` of a
     /// document of a channel (`SRV-272`, audit `P59`).
     pub(crate) fn unwrap_anchored(
-        exchange_key: &x25519_dalek::StaticSecret,
+        own: &crate::sharing::OwnKeys,
         document: Id<Document>,
         members: &[http::MemberEntry],
     ) -> Result<
@@ -506,7 +532,7 @@ impl SyncState {
         crate::error::SyncError,
     > {
         crate::sharing::unwrap_own(
-            exchange_key,
+            own,
             document,
             // A row whose exchange key does not parse is no row of ours.
             members.iter().filter_map(|m| {
@@ -514,6 +540,7 @@ impl SyncState {
                     m.exchange_pub_key.key()?,
                     &m.doc_key_enc,
                     m.wrapper_exchange_pub_key.key(),
+                    m.wrapper_signing_pub_key.key(),
                 ))
             }),
         )

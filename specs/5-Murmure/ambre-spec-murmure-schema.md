@@ -35,7 +35,7 @@ Grammar and status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-001` | `INV` | Every Murmure document MUST carry a `header` naming its kind, and its channel or its space. | this spec section 2 | `ambre_murmure::logic::channel_tests::every_document_carries_a_header_and_the_foundation_version` -- the `meta` document and the segment of a new channel, and the version in each one's foundation `meta` map | none | verified |
-| `MURMURE-002` | `INV` | A message's identity MUST be an `Id<Message>` minted by the peer that creates it; a position in a list MUST NOT be used as a key. | this spec section 2 | `ambre_murmure::logic::channel_tests::a_sent_message_lands_in_the_active_segment_with_a_fresh_id_and_its_author` -- two sends mint two identifiers; type-level -- `MessageView` carries an `Id<Message>` and no position, so the view has no index to key on | none | verified |
+| `MURMURE-002` | `INV` | A message's identity MUST be the `Id<Message>` that the operation creating its map derives in its document; a position in a list MUST NOT be used as a key. | this spec section 2 | `ambre_murmure::logic::channel_tests::a_sent_message_lands_in_the_active_segment_with_a_fresh_id_and_its_author` -- two sends derive two identifiers; `ambre_murmure::logic::document::schema::identity::tests::a_message_identifier_follows_its_map_and_its_document` -- one map of one document derives one identifier, and another counter, PeerID or document derives another; type-level -- `MessageView` carries an `Id<Message>` and no position, so the view has no index to key on | none | verified |
 | `MURMURE-003` | `INV` | A message's `author` MUST hold a user identifier, never a display name and never a key. | this spec section 3; `ambre-spec-op-authorship.md` | `ambre_murmure::logic::channel_tests::a_sent_message_lands_in_the_active_segment_with_a_fresh_id_and_its_author`; type-level -- `MessageView` holds its author as an `Id<User>` | none | verified |
 | `MURMURE-004` | `INV` | All message text MUST live in a `LoroText`; a `LoroMap` MUST NOT hold message text. | this spec section 3 | `ambre_murmure::logic::channel_tests::the_body_lives_in_a_text_and_no_map_holds_it`; `ambre_murmure::logic::document::schema_shape::a_body_stored_as_a_string_moves_the_shape` -- a body stored as a map string turns the frozen shape red | none | verified |
 | `MURMURE-005` | `CONC` | Two peers typing in the same message MUST both keep their text. | this spec section 3 | `ambre_murmure::logic::channel_tests::two_peers_typing_in_one_message_keep_both_texts` -- two peers type into one body at once, exchange deltas, and both read the same text holding both insertions | none | verified |
@@ -75,9 +75,12 @@ Grammar and status values are normative in `ambre-spec-template.md`.
   never one document.
 * Every **document** of a channel or a space has its own `document_id`, a UUID v7 minted by the
   client. Its `header` names its kind and the channel or the space it belongs to (`MURMURE-001`).
-* A **message** is identified by an `Id<Message>` minted by the peer that creates it (`MURMURE-002`). Its
+* A **message** is identified by the `Id<Message>` its map derives (`MURMURE-002`). It is the
+  SHA-256 of the document and of the creating operation, its PeerID and its counter, cut to a
+  version 8 UUID. The PeerID is bound to its signer, so no other map claims the identifier. Its
   position in a list moves with every concurrent append. The copy of a reply also sent to the
-  channel takes its reply's identifier, the last bit turned (`MURMURE-538`).
+  channel derives its own, and names its reply under `copy_of` (`MURMURE-538`). A message the lock
+  of its segment refused moves to the active segment under a new identifier.
 * A **segment** is identified by its `document_id`. A thread reply, a pin and an amendment reach a
   message through the pair of its segment and its `Id<Message>`.
 * A **thread** document names its channel, its root message and the segment of that root
@@ -135,7 +138,7 @@ names the unit two concurrent writers race for. Every document also carries the 
 | segment | `header` | Map | `folded`, `folded_seq` | `Id<Document>`, `u64`, on a fold snapshot | the key | segments | built |
 | thread | `header` | Map | `root_id`, `segment_id` | `Id<Message>`, `Id<Segment>` | the key | threads | built |
 | segment, thread | `messages` | List | position | one message map | list order, no LWW | messages | built |
-| segment, thread | `messages/{n}` | Map | `id`, `author`, `ts`, `thread`, `thread_receipt`, `also_in_thread`, `edited`, `deleted`, `title`, `origin`, `machine`, `call`, `notice`, `member` | `Id<Message>`, `Id<User>`, `Instant<Authored>`, `Id<Document>`, the link receipt in hex, `Id<Document>`, `bool`, `bool`, String, `ImportOrigin`, `PublicKey`, `Id<Call>`, `NoticeKind`, `Id<User>` | the key | messages | built |
+| segment, thread | `messages/{n}` | Map | `id`, `author`, `ts`, `thread`, `thread_receipt`, `also_in_thread`, `copy_of`, `edited`, `deleted`, `title`, `origin`, `machine`, `call`, `notice`, `member` | `Id<Message>`, `Id<User>`, `Instant<Authored>`, `Id<Document>`, the link receipt in hex, `Id<Document>`, `Id<Message>`, `bool`, `bool`, String, `ImportOrigin`, `PublicKey`, `Id<Call>`, `NoticeKind`, `Id<User>` | the key | messages | built |
 | segment, thread | `messages/{n}/content` | Text | -- | the message body, with the `mention` mark and the style marks | none: char-CRDT | messages, mentions | built |
 | segment, thread | `messages/{n}/attachments` | List | position | `{media_ref, name: String, media_type: MediaType, size: Count<Octets>}`, the reference typed by `ambre-spec-media.md` | list order, no LWW | attachments | design |
 | segment, thread | `messages/{n}/reactions` | Map | a `ReactionKey`: a `ReactionEmoji` and an `Id<User>` | an `Instant<Authored>` | the entry | reactions | built |
@@ -241,7 +244,7 @@ nothing in.
 |---|---|
 | Version | `meta.schema_version` on every document, the foundation's register (`SCHEMA-004`) |
 | Read | a version past the compiled one is refused whole (`MURMURE-019`) |
-| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing |
+| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing. Version 4 derives the `id` of a message from its map and adds `copy_of` (`MURMURE-002`, `MURMURE-538`); its step from 3 writes nothing, since no channel of an earlier version is held before the MVP |
 | Bump | `MURMURE-020` |
 | Freeze | the key set and the value types of each version, frozen as in the other applications and read by `scripts/schema_freeze.py` (`MURMURE-437`) |
 | Unknown field | a map key no build knows is ignored on read, so a key a newer client wrote is dropped rather than refused |

@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `SRV-060` | `INV` | An organization MUST NOT be left without an owner. | this spec section 3 | `ambre_server::routes::orgs::tests::integration::owner_cannot_demote_last_owner`; `::owner_cannot_remove_last_owner`; `::owner_can_leave_when_another_owner_remains` -- the count is taken inside the same transaction as the change, so two concurrent departures cannot both pass it | none | verified |
+| `SRV-419` | `CONC` | Two removals or demotions of two owners of one organization at once MUST leave it an owner. | this spec section 3; `SRV-060` | `ambre_server::routes::orgs::tests::integration::two_owners_removed_at_once_leave_one` -- two removals run at once, one lands and the other is refused, and one owner stays, database tier | none | verified |
 | `SRV-066` | `INV` | The relay MUST NOT be able to combine a set of shares into a secret. | `ambre-spec-zero-knowledge.md`, `ZK-004`; `ambre-spec-server.md`, `SRV-012` | cargo-deny; crate-graph -- `deny.toml` refuses the secret-sharing crate in this process, and the continuous-integration `deny` job fails the manifest that declares it | none | verified |
 | `SRV-067` | `INV` | A member's escrowed key MUST reach the relay already sealed to the organization. | `ZK-001`; this spec section 3 | not built | unbuilt -- lands with the `Split-secret organization recovery` Story (`ambre-roadmap.md` post-V1). No route deposits one. The register carries the column and the release reads it, and nothing anywhere writes it, so the release can only ever answer that there is nothing to release, section 5 | unimplemented |
 
@@ -66,7 +67,7 @@ over an opaque blob.
   narrows what a **person** can reach, never what the **relay** can. The escrowed key is sealed
   to the organization's own public key, stored opaque and handed to an owner who decrypts it
   elsewhere (`SRV-067`). `SRV-066` keeps the relay unable to combine anything.
-* **Verification.** 13 `verified`, 2 `unimplemented`. What holds is the membership: the last owner,
+* **Verification.** 14 `verified`, 2 `unimplemented`. What holds is the membership: the last owner,
   the grant and role clamps, the removal clamp, who may ask for a release, and its record. What is
   loose is the deposit, which no route performs.
 ---
@@ -137,7 +138,8 @@ enforced the gate stops being a role and becomes the count of shares presented.
 
 * `crates/ambre-server/src/routes/orgs.rs` -- the organization, the roles, the clamps and the
   release;
-* `crates/ambre-server/src/db/orgs.rs` -- the queries, and the last-owner count inside its
+* `crates/ambre-server/src/db/orgs.rs` -- the queries, the lock of the organization row each
+  write of an owner takes first (`SRV-419`), and the last-owner count inside its
   transaction.
 
 ---

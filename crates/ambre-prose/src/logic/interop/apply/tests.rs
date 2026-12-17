@@ -253,6 +253,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
             marks: Vec::new(),
         }],
         tabs: Vec::new(),
+        style: None,
     };
     let ops = [
         paragraph(Parent::Root, "first"),
@@ -260,7 +261,12 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
         paragraph(Parent::Op(Pos::<Op>::new(1)), "refused"),
     ];
     let report = ConversionReport::new(Direction::Import, ambre_bus::interop::FileFormat::Markdown);
-    let outcome = state.start_import(ops.to_vec(), report, None);
+    let outcome = state.start_import(
+        ops.to_vec(),
+        report,
+        None,
+        super::styles::ImportStyles::default(),
+    );
     assert!(outcome.update.is_none());
     assert!(matches!(outcome.display.as_slice(), [ProseEvent::Error(_)]));
     let vv = state.doc.oplog_vv();
@@ -337,6 +343,7 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
     state.doc.commit();
     let ir = state.walk();
     assert!(ir.blocks.contains(&IrBlock::Heading {
+        style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
     }));
@@ -459,7 +466,7 @@ mod word {
     fn a_word_comment_and_tracked_change_land_as_a_thread_and_a_suggestion() {
         let mut state = signed_in();
         let report = import(&mut state, reviewed());
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         let [thread] = threads.as_slice() else {
             panic!("one thread, got {}", threads.len());
         };
@@ -483,7 +490,7 @@ mod word {
             5,
             "the thread anchors on `world`"
         );
-        let suggestions = suggest::pending(&state.doc, &state.roots);
+        let suggestions = suggest::pending(&state.doc, &state.roots, &state.binder());
         let kinds: Vec<(SuggestionKind, Option<&str>)> = suggestions
             .iter()
             .map(|s| (s.kind, s.author.as_ref().map(|a| a.as_str())))
@@ -519,16 +526,16 @@ mod word {
         append(&mut state, BlockInit::Paragraph, "kept");
         let before = texts(&state);
         let _ = import(&mut state, reviewed());
-        let [thread] = comment::threads(&state.doc, &state.roots)
+        let [thread] = comment::threads(&state.doc, &state.roots, &state.binder())
             .try_into()
             .unwrap_or_else(|t: Vec<_>| panic!("one thread, got {}", t.len()));
         assert_eq!(thread.replies.len(), 2);
         state.handle_command(ProseCommand::Undo);
         assert_eq!(texts(&state), before);
-        assert!(comment::threads(&state.doc, &state.roots).is_empty());
-        assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+        assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+        assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         state.handle_command(ProseCommand::Redo);
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert_eq!(
             threads.iter().map(|t| t.replies.len()).collect::<Vec<_>>(),
             [2]
@@ -600,8 +607,8 @@ mod word {
         assert_eq!(author.shape(), before);
         assert_eq!(peer.shape(), before, "the peer received the withdrawal");
         for state in [&author, &peer] {
-            assert!(comment::threads(&state.doc, &state.roots).is_empty());
-            assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+            assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+            assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         }
         assert_eq!(
             author.history.can_redo(),
@@ -648,7 +655,7 @@ mod word {
                 .expect("the model writes")
                 .into_bytes(),
         );
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert_eq!(threads[0].replies[0].created_at, IMPORTED_AT);
     }
 
@@ -659,6 +666,7 @@ mod word {
         let ir = ProseIr {
             blocks: vec![
                 IrBlock::Paragraph {
+                    style: None,
                     styled: OwnStyle::Styled,
                     runs: vec![IrRun {
                         styled: OwnStyle::Styled,
@@ -679,7 +687,12 @@ mod word {
             ..ProseIr::default()
         };
         let mut warnings = Warnings::new(Direction::Import, ambre_bus::interop::FileFormat::Docx);
-        build(&ir, None, &mut warnings);
+        build(
+            &ir,
+            None,
+            &super::styles::ImportStyles::default(),
+            &mut warnings,
+        );
         let report = warnings.report();
         for feature in [
             UnsupportedFeature::Styling,
@@ -707,7 +720,7 @@ mod word {
         let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
         let mut state = signed_in();
         import(&mut state, bytes);
-        let threads = comment::threads(&state.doc, &state.roots);
+        let threads = comment::threads(&state.doc, &state.roots, &state.binder());
         assert!(!threads.is_empty());
         assert!(
             threads
@@ -722,8 +735,8 @@ mod word {
     fn without_an_identity_annotations_are_reported_and_their_text_kept() {
         let mut state = document();
         let report = import(&mut state, reviewed());
-        assert!(comment::threads(&state.doc, &state.roots).is_empty());
-        assert!(suggest::pending(&state.doc, &state.roots).is_empty());
+        assert!(comment::threads(&state.doc, &state.roots, &state.binder()).is_empty());
+        assert!(suggest::pending(&state.doc, &state.roots, &state.binder()).is_empty());
         assert_eq!(texts(&state).concat(), "Hello world new old");
         assert!(
             !report
@@ -786,6 +799,241 @@ mod word {
                 .get(),
             1
         );
+    }
+
+    /// A Word file with its own styles. One paragraph style takes the place
+    /// of the body, another is based on it, and a run names a character
+    /// style.
+    fn styled_model() -> WordDocument {
+        use ambre_docx::model::{ParagraphFormat, RunFormat, WordStyle, WordStyleKind};
+        let named = |id: &str| Some(ambre_core::Redacted::new(id.to_owned()));
+        WordDocument {
+            styles: vec![
+                WordStyle {
+                    id: "Fancy".to_owned(),
+                    name: "Fancy Body".to_owned(),
+                    kind: WordStyleKind::Paragraph,
+                    based_on: Some("Normal".to_owned()),
+                    paragraph: ParagraphFormat {
+                        align: Some(ambre_docx::model::Alignment::Center),
+                        ..ParagraphFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+                WordStyle {
+                    id: "Normal".to_owned(),
+                    name: "Normal".to_owned(),
+                    kind: WordStyleKind::Paragraph,
+                    paragraph: ParagraphFormat {
+                        space_after: Some(ambre_core::PrintLength::new(10.0)),
+                        ..ParagraphFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+                WordStyle {
+                    id: "Strong".to_owned(),
+                    name: "Strong".to_owned(),
+                    kind: WordStyleKind::Character,
+                    run: RunFormat {
+                        bold: ambre_core::Weight::Bold,
+                        ..RunFormat::default()
+                    },
+                    ..WordStyle::default()
+                },
+            ],
+            body: vec![Block::Paragraph(Paragraph {
+                style: named("Fancy"),
+                align: Some(ambre_docx::model::Alignment::Center),
+                inlines: vec![
+                    Inline::Run(Run::plain("plain ")),
+                    Inline::Run(Run {
+                        style: named("Strong"),
+                        format: ambre_docx::model::RunFormat {
+                            bold: ambre_core::Weight::Bold,
+                            ..ambre_docx::model::RunFormat::default()
+                        },
+                        ..Run::plain("strong")
+                    }),
+                ],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        }
+    }
+
+    /// `PROSE-IO-136`, `PROSE-IO-137`, `PROSE-IO-138`: a Word import writes
+    /// each named style of the file into the store. Each keeps its parent
+    /// and the built-in it takes the place of. The paragraph names its style, and
+    /// the run its character style without a bold mark of its own. The look
+    /// the style carries is no loss the report names.
+    #[test]
+    fn a_word_import_keeps_the_named_styles_of_the_file() {
+        use crate::logic::document::sheet::{StyleKind, read_sheet};
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&styled_model())
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let sheet = read_sheet(&state.doc, &state.roots);
+        let id = |text: &str| crate::message::StyleId::new(text.to_owned());
+        let fancy = sheet.get(&id("Fancy")).expect("the paragraph style lands");
+        assert_eq!(fancy.based_on, Some(id("Normal")));
+        assert_eq!(fancy.paragraph.align, Some(crate::message::Align::Center));
+        let normal = sheet.get(&id("Normal")).expect("the body style lands");
+        assert_eq!(normal.overrides, Some(document::BuiltInStyle::Body));
+        let strong = sheet.get(&id("Strong")).expect("the character style lands");
+        assert_eq!(strong.kind, StyleKind::Character);
+        let tree = document::blocks(&state.doc);
+        let first = document::flow(&tree)
+            .into_iter()
+            .next()
+            .expect("a block lands");
+        assert_eq!(document::style_of(&tree, &first), Some(id("Fancy")));
+        let body = state.body_of(&first).expect("a body");
+        let runs = crate::logic::text::marked_runs(&body, crate::logic::text::body_span(&body));
+        let strong_run = runs
+            .iter()
+            .find(|run| run.text == "strong")
+            .expect("the styled run");
+        let keys: Vec<&str> = strong_run.marks.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["cs"], "the run names its style and sheds the bold");
+        assert!(
+            report.entries().iter().all(|e| e.construct
+                != ProseConstruct::Feature(
+                    crate::message::UnsupportedFeature::ParagraphFormatting
+                )),
+            "{report:?}"
+        );
+    }
+
+    /// `PROSE-IO-140`: a Word file that replaces the empty document brings
+    /// the family and the size of its text into the document defaults.
+    /// `PROSE-IO-141`: the report names a linked pair and a family Ambre
+    /// ships no face of.
+    #[test]
+    fn a_word_file_in_an_empty_document_brings_its_defaults() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(12.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        if let Some(fancy) = model.styles.first_mut() {
+            fancy.linked = Some("Strong".to_owned());
+            fancy.run.font = Some("Garamond".to_owned());
+        }
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let defaults = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(
+            defaults.font_family,
+            ambre_core::FontFamily::Other("Georgia".to_owned())
+        );
+        assert_eq!(defaults.font_size.points(), 12.0);
+        for feature in [
+            UnsupportedFeature::StyleLink,
+            UnsupportedFeature::FontFamily,
+        ] {
+            assert!(
+                report
+                    .entries()
+                    .iter()
+                    .any(|e| e.construct == ProseConstruct::Feature(feature)
+                        && e.outcome == Outcome::Approximated),
+                "{feature:?}: {report:?}"
+            );
+        }
+    }
+
+    /// `PROSE-IO-113`: an import refused after it wrote the styles and the
+    /// defaults of the file takes both back. The store holds no style, and
+    /// the defaults read as before.
+    #[test]
+    fn a_refused_import_takes_its_styles_and_defaults_back() {
+        let mut model = styled_model();
+        model.default_run = ambre_docx::model::RunFormat {
+            font: Some("Georgia".to_owned()),
+            size: ambre_core::FontSize::new(15.0),
+            ..ambre_docx::model::RunFormat::default()
+        };
+        let reviewed = reviewed_model();
+        model.body.extend(reviewed.body);
+        model.comments = reviewed.comments;
+        let mut state = signed_in();
+        let before = document::read_defaults(&state.doc, &state.roots);
+        crate::logic::sliced::fault::arm_after_threads();
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Import(ProseImport {
+                format: ImportFormat::Word,
+                data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(
+                    ambre_docx::write(&model)
+                        .expect("the model writes")
+                        .into_bytes(),
+                ),
+                now: IMPORTED_AT,
+                zone: crate::message::TimeZone::UTC,
+            }),
+        ));
+        let mut events = outcome.display;
+        while state.has_pending_work() {
+            events.extend(state.resume_in_place().display);
+        }
+        assert!(events.iter().any(|e| matches!(
+            e,
+            ProseEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                direction: Direction::Import,
+                ..
+            }))
+        )));
+        assert!(
+            crate::logic::document::sheet::read_sheet(&state.doc, &state.roots).is_empty(),
+            "no style stays"
+        );
+        let after = document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(after.font_family, before.font_family);
+        assert_eq!(after.font_size, before.font_size);
+    }
+
+    /// `PROSE-IO-134`: a Word export writes the styles the document holds,
+    /// and the file imported again lands the same styles and the same names.
+    #[test]
+    fn a_word_export_keeps_the_named_styles_it_imported() {
+        use crate::logic::document::sheet::read_sheet;
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&styled_model())
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let before = state.walk();
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let mut again = signed_in();
+        import(&mut again, file.data.into_bytes());
+        assert_eq!(
+            read_sheet(&again.doc, &again.roots),
+            read_sheet(&state.doc, &state.roots)
+        );
+        let after = again.walk();
+        assert_eq!(after.styles, before.styles);
+        assert_eq!(after.blocks, before.blocks);
     }
 
     /// `PROSE-IO-014`: a Word export of a reviewed document reads back
@@ -944,12 +1192,33 @@ mod word {
             let odt_report = import_as(&mut from_odt, file("odt"), ImportFormat::OpenDocument);
             let mut from_docx = signed_in();
             let docx_report = import_as(&mut from_docx, file("docx"), ImportFormat::Word);
-            let (mut odt, mut docx) = (from_odt.walk(), from_docx.walk());
+            // Each format names its styles apart: the documents compare
+            // with their styles aside.
+            let (mut odt, mut docx) = (
+                from_odt.walk().without_styles(),
+                from_docx.walk().without_styles(),
+            );
             joined(&mut odt.blocks);
             joined(&mut docx.blocks);
             assert!(!odt.blocks.is_empty(), "{pair}");
             assert_eq!(odt, docx, "{pair}");
-            assert_eq!(odt_report.entries(), docx_report.entries(), "{pair}");
+            // What the styles of each lose is the styles' own.
+            let unstyled = |report: &ConversionReport| -> Vec<_> {
+                report
+                    .entries()
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(
+                            entry.construct,
+                            ProseConstruct::Feature(
+                                UnsupportedFeature::FontFamily | UnsupportedFeature::StyleLink
+                            )
+                        )
+                    })
+                    .cloned()
+                    .collect()
+            };
+            assert_eq!(unstyled(&odt_report), unstyled(&docx_report), "{pair}");
             assert_eq!(odt_report.format(), ambre_bus::interop::FileFormat::Odt);
         }
     }
@@ -1231,4 +1500,47 @@ mod html {
         import_html(&mut back, &file);
         assert_eq!(shape(&back), shape(&state));
     }
+}
+
+/// The deepest nesting of list items in `blocks`, the top level counting one.
+fn list_depth(blocks: &[IrBlock]) -> usize {
+    let mut deepest = 0;
+    let mut stack: Vec<(&IrBlock, usize)> = blocks.iter().map(|block| (block, 1)).collect();
+    while let Some((block, depth)) = stack.pop() {
+        deepest = deepest.max(depth);
+        if let IrBlock::ListItem { children, .. } = block {
+            stack.extend(children.iter().map(|child| (child, depth + 1)));
+        }
+    }
+    deepest
+}
+
+/// `PROSE-147`, audit `W462`: ten thousand list items, each nested in the
+/// one before, export on a small stack. The form holds the nesting bound,
+/// so the walk, the writer and the drop each recurse a bounded depth.
+#[test]
+fn a_chain_of_ten_thousand_nested_items_exports_on_a_small_stack() {
+    let exported = std::thread::Builder::new()
+        .stack_size(4 * 1024 * 1024)
+        .spawn(|| {
+            let mut state = document();
+            let mut parent = None;
+            for _ in 0..10_000 {
+                parent = document::create_block(&state.doc, parent, BlockType::ListItem);
+            }
+            state.doc.commit();
+            let mut walk = state.walk_start();
+            let _ = state.walk_roots(&mut walk, Count::new(u32::MAX));
+            let depth = list_depth(&walk.ir.blocks);
+            let (file, _) = export(&mut state, MarkdownFlavor::Gfm);
+            (depth, file.is_empty())
+        })
+        .expect("a thread")
+        .join()
+        .expect("no stack overflow");
+    assert_eq!(
+        exported.0,
+        usize::try_from(super::walk::EXPORT_MAX_DEPTH.get()).expect("fits") + 1
+    );
+    assert!(!exported.1, "the export answers a file");
 }

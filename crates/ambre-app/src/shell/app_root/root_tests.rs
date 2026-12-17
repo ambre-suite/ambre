@@ -3,6 +3,16 @@ use super::super::file_menu;
 use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
+/// One turn of the event loop, past the timers a mount schedules.
+async fn settle() {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        let _ = web_sys::window()
+            .expect("a window")
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 10);
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
 /// `CHROME-486`, `CHROME-487`, then `CHROME-479`, `CHROME-480` and
 /// `CHROME-485`.
 /// Under a retention, a failed open of a listed document past its expiry
@@ -456,9 +466,13 @@ async fn the_header_links_home_and_names_the_open_document() {
         .append_child(&container)
         .expect("appended");
     let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    // The router's own way to move the address, which the test takes below.
+    let router_navigate: RouterNavigate = StoredValue::new_local(None);
+    let held_navigate = router_navigate;
     let _mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
+                <TakeNavigate held=held_navigate />
                 <HeaderTitle
                     docs=docs
                     current_doc=current_doc
@@ -641,22 +655,25 @@ async fn the_header_links_home_and_names_the_open_document() {
     assert_eq!(name.value(), "Plan");
 
     // A plain click moves the address bar home, which the frame loop reads.
+    // The document address goes through the router, and the runner address
+    // comes back before the test yields: no later test meets either
+    // (`CHROME-205`).
     let window = web_sys::window().expect("a window");
     let history = window.history().expect("a history");
     let runner = window.location().href().expect("the runner address");
     let doc = crate::route::doc_path(DocType::Prose, document_id);
-    history
-        .push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&doc))
-        .expect("a document address");
+    router_navigate.with_value(|navigate| {
+        (navigate.as_ref().expect("the router's navigation"))(&doc);
+    });
     let button = query(brand).expect("the Ambre menu button");
     home.dyn_ref::<web_sys::HtmlElement>()
         .expect("an element")
         .click();
-    leptos::task::tick().await;
     let path = window.location().pathname().expect("a path");
     history
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
         .expect("the runner address back");
+    leptos::task::tick().await;
     assert_eq!(path, "/", "the address bar goes home");
     assert!(
         button.is_connected(),
@@ -768,13 +785,21 @@ async fn the_chords_of_the_ambre_menu_run_their_entries() {
     assert_eq!(name.selection_end().ok().flatten(), Some(4));
     let _ = name.blur();
 
-    // Ctrl+/ opens the list of the shortcuts.
+    // Ctrl+/ opens the list of the shortcuts. The dialog mounts, then opens,
+    // each on a turn of its own: a slow runner takes more than one tick.
     assert!(press(&body, "/", "Slash", true));
-    leptos::task::tick().await;
-    let dialog: web_sys::HtmlDialogElement = query("dialog.ambre-shortcuts")
-        .expect("the list")
-        .dyn_into()
-        .expect("a dialog");
+    let mut shown = None;
+    for _ in 0..100 {
+        leptos::task::tick().await;
+        shown = query("dialog.ambre-shortcuts")
+            .and_then(|e| e.dyn_into::<web_sys::HtmlDialogElement>().ok())
+            .filter(web_sys::HtmlDialogElement::open);
+        if shown.is_some() {
+            break;
+        }
+        settle().await;
+    }
+    let dialog = shown.expect("the list opens");
     assert!(dialog.open(), "the list opens");
     dialog.close();
     leptos::task::tick().await;
@@ -1028,11 +1053,13 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
             crate::creating::created(doc_type, document_id);
         }
     }
-    leptos::task::tick().await;
+    // The open moves the address at once: it is read, and the runner
+    // address comes back, before the test yields.
     let path = window.location().pathname().expect("a path");
     history
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
         .expect("the runner address back");
+    leptos::task::tick().await;
     assert_eq!(path, crate::route::doc_path(DocType::Prose, created));
     assert!(
         query("a.ambre-menu-home").is_none(),
@@ -1363,6 +1390,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
         email: "m@example.org".into(),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     };
     let members = RwSignal::new(vec![
         member(me, "Alice Martin"),
@@ -2278,4 +2306,20 @@ async fn the_export_row_of_the_palette_opens_the_export_submenu() {
         "the menu closed"
     );
     container.remove();
+}
+
+/// The way the router of a test moves the address, taken out of it.
+type RouterNavigate = StoredValue<Option<Box<dyn Fn(&str)>>, leptos::reactive::owner::LocalStorage>;
+
+/// Puts the navigation of the router around it into `held`. An address
+/// moved through it lands on the router's own stack of paths. One moved
+/// behind its back does not, and the router's next move to a path its
+/// stack ends on writes no address (`leptos_router` 0.8,
+/// `BrowserUrl::complete_navigation`).
+#[leptos::component]
+fn TakeNavigate(held: RouterNavigate) -> impl IntoView {
+    let navigate = leptos_router::hooks::use_navigate();
+    held.set_value(Some(Box::new(move |to: &str| {
+        navigate(to, leptos_router::NavigateOptions::default());
+    })));
 }

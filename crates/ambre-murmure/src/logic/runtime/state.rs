@@ -5,7 +5,9 @@
 //! other threads to its outcome, in the order it owes them. The dispatcher
 //! fans the outcome out once the handler returns ([`Runtime::take_outcome`]).
 
-use super::{Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened};
+use super::{
+    Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened, vouching,
+};
 use ambre_bus::{Request, RestCommand, Role, Seq, SyncCommand};
 use ambre_core::id::{Call, Channel, Document, Id, Segment, Space, User};
 use ambre_crdt::ledger::SeqLedger;
@@ -62,6 +64,10 @@ pub struct Runtime<D> {
     /// The channels of the user this session may watch unopened (the
     /// Murmure notifications spec). Cleared on logout.
     pub(super) listed_channels: unopened::ListedChannels,
+    /// The space each public channel this session created or joined alone
+    /// belongs to. A catalogue entry of any other space opens nothing of it
+    /// (`MURMURE-879`). Cleared on logout.
+    pub(super) homes: HashMap<Id<Channel>, Id<Space>>,
     /// The role this client holds on the `meta` of each open or opening
     /// channel, from the ready of that `meta` (`MURMURE-729`). A channel
     /// whose `meta` it cannot write keeps its listed hint. Dropped with the
@@ -167,6 +173,12 @@ pub struct Runtime<D> {
     /// up, by that thread. Each root names its thread once the thread's
     /// first update left (the Murmure threads spec).
     pub(super) unnamed_roots: HashMap<Id<Document>, threads::UnnamedRoot>,
+    /// The threads of each channel a receipt vouched for (`MURMURE-891`).
+    pub(super) vouched: HashSet<(Id<Channel>, Id<Document>)>,
+    /// The roots shown with no thread while the Sync worker checks one: the
+    /// view each would show, and the receipts asked so far. A `RefCell`, so
+    /// the emit that hides a thread records it.
+    pub(super) unvouched: vouching::Unvouched,
 }
 
 impl<D> Default for Runtime<D> {
@@ -191,6 +203,7 @@ impl<D> Runtime<D> {
             watched_threads: HashMap::new(),
             unplaced_threads: HashSet::new(),
             listed_channels: unopened::ListedChannels::default(),
+            homes: HashMap::new(),
             meta_roles: HashMap::new(),
             closing_segments: HashMap::new(),
             close_successors: HashMap::new(),
@@ -222,6 +235,8 @@ impl<D> Runtime<D> {
             murmure_identities: HashMap::new(),
             murmure_waiting: HashMap::new(),
             unnamed_roots: HashMap::new(),
+            vouched: HashSet::new(),
+            unvouched: std::cell::RefCell::new(HashMap::new()),
         }
     }
 
@@ -253,6 +268,7 @@ impl<D> Runtime<D> {
         self.watched_threads.clear();
         self.unplaced_threads.clear();
         self.listed_channels = unopened::ListedChannels::default();
+        self.homes.clear();
         self.closing_segments.clear();
         self.close_successors.clear();
         self.owed_replays.clear();
@@ -275,6 +291,9 @@ impl<D> Runtime<D> {
         self.erasing.clear();
         self.erase_owed.clear();
         self.call_asks.clear();
+        // A join of a call this user asked waits on a `meta` no later
+        // session answers (`MURMURE-909`, audit `W451`).
+        self.meta_asks.clear();
         self.unheld_calls.clear();
         self.held_for_open.clear();
         self.opened_unlisted.clear();
@@ -285,10 +304,13 @@ impl<D> Runtime<D> {
         self.murmure_identities.clear();
         self.murmure_waiting.clear();
         self.unnamed_roots.clear();
+        self.vouched.clear();
+        self.unvouched.borrow_mut().clear();
     }
 
     /// Owe the view `event`.
     pub(super) fn emit(&self, event: UiEvent<D>) {
+        let event = self.vouch_threads(event);
         self.owe(Effect::Ui(event));
     }
 

@@ -9,7 +9,8 @@
 
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{
-    Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, PublicKey, Role, Seq,
+    Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, MemberKeysDigest,
+    MlDsaPublicKey, PublicKey, Role, Seq, WrapDigest, XWingPublicKey,
 };
 use serde::{Deserialize, Serialize};
 
@@ -19,9 +20,13 @@ use crate::transcript::SignedTranscript;
 
 /// The domain the signed bytes open with, so an entry's signature serves no
 /// other use. Version 2 signs the member's exchange key, and version 3 the
-/// cap of a revoke. An entry of an older version checks under no key, so a
-/// log verifies nothing past one.
-pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v3";
+/// cap of a revoke. Version 4 signs the digest of the member's keys
+/// (`SYNC-369`), and version 5 the digest of the wrap the entry carries
+/// (`SYNC-371`). Version 6 drops the exchange key, which the digest of the
+/// member's keys covers (`SYNC-197`).
+/// An entry of an older version checks under no key, so a log verifies
+/// nothing past one.
+pub const ENTRY_DOMAIN: &[u8] = b"ambre-membership-entry-v6";
 
 /// The length of an Ed25519 signature.
 pub const ENTRY_SIGNATURE_LEN: usize = 64;
@@ -45,6 +50,10 @@ pub enum MembershipAct {
     /// A member adds themselves, valid only under a rule of the owning
     /// application (`SYNC-106`).
     SelfJoin,
+    /// The creator commits to the digest of its own copy of the key the
+    /// creation names. The copy seals the digest of the creation, so the
+    /// creation cannot commit to it; this second entry does (`SYNC-376`).
+    Seal,
 }
 
 /// The digest of one entry, which the next entry names. `ambre-crypto` seals
@@ -52,8 +61,9 @@ pub enum MembershipAct {
 pub use ambre_core::envelope::EntryDigest;
 
 /// The acts of a log that leaves every member an editor and no owner, in
-/// order. `creator` creates the document as its owner, invites each of
-/// `members` as an editor, then lowers its own role to editor.
+/// order. `creator` creates the document as its owner and seals its own
+/// copy. It invites each of `members` as an editor, then lowers its own role
+/// to editor.
 ///
 /// The writer signs these acts and the relay expects them, so both read the
 /// one sequence. Each act is `(member, act, role after it)`, and `creator`
@@ -62,17 +72,21 @@ pub fn ownerless_log(
     creator: Id<User>,
     members: &[Id<User>],
 ) -> impl Iterator<Item = (Id<User>, MembershipAct, Role)> + '_ {
-    std::iter::once((creator, MembershipAct::Create, Role::Owner))
-        .chain(
-            members
-                .iter()
-                .map(|&member| (member, MembershipAct::Invite, Role::Editor)),
-        )
-        .chain(std::iter::once((
-            creator,
-            MembershipAct::ChangeRole,
-            Role::Editor,
-        )))
+    [
+        (creator, MembershipAct::Create, Role::Owner),
+        (creator, MembershipAct::Seal, Role::Owner),
+    ]
+    .into_iter()
+    .chain(
+        members
+            .iter()
+            .map(|&member| (member, MembershipAct::Invite, Role::Editor)),
+    )
+    .chain(std::iter::once((
+        creator,
+        MembershipAct::ChangeRole,
+        Role::Editor,
+    )))
 }
 
 /// The places of the entries of a document's membership log. A call key
@@ -170,6 +184,29 @@ pub enum Elsewhere {
     Zero,
 }
 
+/// The domain the digest of a member's keys opens with.
+pub const MEMBER_KEYS_DOMAIN: &[u8] = b"ambre-member-keys-v1";
+
+/// The digest of the three public keys of an account beside its signing
+/// key, which a membership entry names (`SYNC-369`). It is SHA-256 over the
+/// domain, the X25519 key, the X-Wing key and the ML-DSA-65 key. Each key
+/// has a fixed width, so no two sets share an input. SHA-256, so the relay computes it with the hash it
+/// already holds, to check an invite against the keys of the account.
+#[must_use]
+pub fn member_keys_digest(
+    exchange: &FixedBytes<ExchangePublicKey>,
+    xwing: &FixedBytes<XWingPublicKey>,
+    mldsa: &FixedBytes<MlDsaPublicKey>,
+) -> FixedBytes<MemberKeysDigest> {
+    use sha2::Digest as _;
+    let mut hasher = sha2::Sha256::new();
+    hasher.update(MEMBER_KEYS_DOMAIN);
+    hasher.update(exchange.as_slice());
+    hasher.update(xwing.as_slice());
+    hasher.update(mldsa.as_slice());
+    FixedBytes::from_array(hasher.finalize().into())
+}
+
 /// One signed change of membership.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "Wire", into = "Wire")]
@@ -184,9 +221,11 @@ pub struct MembershipEntry {
     /// The member's signing key, so an entry that member signs later checks
     /// against the log alone.
     pub member_key: FixedBytes<PublicKey>,
-    /// The member's exchange key. A rotation wraps the next key for the key
-    /// the log signs, never for one the relay alone serves (`SYNC-197`).
-    pub member_exchange_key: FixedBytes<ExchangePublicKey>,
+    /// The digest of the member's three public keys beside the signing key:
+    /// X25519, X-Wing and ML-DSA-65 ([`member_keys_digest`]). A wrap to the
+    /// X-Wing key goes to keys the log signs, never to keys the relay alone
+    /// serves (`SYNC-369`).
+    pub member_keys: FixedBytes<MemberKeysDigest>,
     /// What the entry records.
     pub act: MembershipAct,
     /// The member's role after the entry.
@@ -194,6 +233,10 @@ pub struct MembershipEntry {
     /// The key an invite or a self-join wraps (`SYNC-123`), and the key a
     /// creation or a revoke installs.
     pub key: Option<FixedBytes<KeyId>>,
+    /// The digest of the wrap the entry carries, which its signature commits
+    /// to (`SYNC-371`). A creation, an invite and a self-join carry one; no
+    /// open trusts a copy no signed entry or key link commits to.
+    pub wrap: Option<FixedBytes<WrapDigest>>,
     /// The digest of the entry before this one, absent on the first alone.
     pub previous: Option<FixedBytes<EntryDigest>>,
     /// The member who made the change and signed it.
@@ -277,10 +320,11 @@ struct Wire {
     position: Seq<LogPlaces>,
     member: Id<User>,
     member_key: FixedBytes<PublicKey>,
-    member_exchange_key: FixedBytes<ExchangePublicKey>,
+    member_keys: FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
     key: Option<FixedBytes<KeyId>>,
+    wrap: Option<FixedBytes<WrapDigest>>,
     previous: Option<FixedBytes<EntryDigest>>,
     author: Id<User>,
     cap: CapSlot,
@@ -294,10 +338,11 @@ impl From<MembershipEntry> for Wire {
             position: entry.position,
             member: entry.member,
             member_key: entry.member_key,
-            member_exchange_key: entry.member_exchange_key,
+            member_keys: entry.member_keys,
             act: entry.act,
             role: entry.role,
             key: entry.key,
+            wrap: entry.wrap,
             previous: entry.previous,
             author: entry.author,
             cap: CapSlot::of(entry.cap, &entry.document_caps, entry.elsewhere),
@@ -316,10 +361,11 @@ impl TryFrom<Wire> for MembershipEntry {
             position: wire.position,
             member: wire.member,
             member_key: wire.member_key,
-            member_exchange_key: wire.member_exchange_key,
+            member_keys: wire.member_keys,
             act: wire.act,
             role: wire.role,
             key: wire.key,
+            wrap: wire.wrap,
             previous: wire.previous,
             author: wire.author,
             cap,
@@ -337,10 +383,11 @@ struct Signed<'a> {
     position: Seq<LogPlaces>,
     member: &'a Id<User>,
     member_key: &'a FixedBytes<PublicKey>,
-    member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
+    member_keys: &'a FixedBytes<MemberKeysDigest>,
     act: MembershipAct,
     role: Role,
     key: &'a Option<FixedBytes<KeyId>>,
+    wrap: &'a Option<FixedBytes<WrapDigest>>,
     previous: &'a Option<FixedBytes<EntryDigest>>,
     author: &'a Id<User>,
     cap: CapSlot,
@@ -359,10 +406,11 @@ impl MembershipEntry {
             position: self.position,
             member: &self.member,
             member_key: &self.member_key,
-            member_exchange_key: &self.member_exchange_key,
+            member_keys: &self.member_keys,
             act: self.act,
             role: self.role,
             key: &self.key,
+            wrap: &self.wrap,
             previous: &self.previous,
             author: &self.author,
             cap: CapSlot::of(self.cap, &self.document_caps, self.elsewhere),
@@ -382,6 +430,7 @@ impl MembershipEntry {
     #[must_use]
     pub fn well_formed(&self) -> bool {
         (self.position == Seq::ZERO) == self.previous.is_none()
+            && (self.act != MembershipAct::Seal || self.seals())
             && (self.act == MembershipAct::Revoke
                 || (self.cap.is_none()
                     && self.document_caps.is_empty()
@@ -390,6 +439,17 @@ impl MembershipEntry {
                 .document_caps
                 .iter()
                 .all(|c| c.document != self.document)
+    }
+
+    /// Whether this entry has the shape of a seal (`SYNC-376`). A seal is the
+    /// second entry of a log, by its member for themselves as owner. It names
+    /// a key and the digest of a copy.
+    fn seals(&self) -> bool {
+        self.position == Seq::new(1)
+            && self.author == self.member
+            && self.role == Role::Owner
+            && self.key.is_some()
+            && self.wrap.is_some()
     }
 
     /// The bytes a request carries and the relay stores.
@@ -424,16 +484,41 @@ impl MembershipEntry {
 mod tests {
     use super::*;
 
+    /// `SYNC-369`: the digest of a member's keys is SHA-256 over its domain
+    /// and the three keys, as Python's `hashlib.sha256` computes it for the
+    /// all-zero keys. Each of the three keys changes it.
+    #[test]
+    fn the_digest_of_a_members_keys_covers_the_three_keys() {
+        let keys = |exchange: u8, xwing: u8, mldsa: u8| {
+            member_keys_digest(
+                &FixedBytes::from_array([exchange; 32]),
+                &FixedBytes::from_array([xwing; 1216]),
+                &FixedBytes::from_array([mldsa; 1952]),
+            )
+        };
+        const MEMBER_KEYS_ZERO: [u8; 32] = [
+            0x39, 0x52, 0xe0, 0xfc, 0x49, 0x58, 0x9b, 0x63, 0x0b, 0x24, 0x4f, 0x79, 0xf0, 0xf9,
+            0x23, 0xfe, 0xd3, 0x75, 0xae, 0x5f, 0xda, 0xb7, 0xdc, 0x53, 0x4b, 0x65, 0x87, 0x76,
+            0x50, 0x88, 0x01, 0x72,
+        ];
+        let base = keys(0, 0, 0);
+        assert_eq!(base.as_array(), &MEMBER_KEYS_ZERO);
+        for other in [keys(1, 0, 0), keys(0, 1, 0), keys(0, 0, 1)] {
+            assert_ne!(base, other);
+        }
+    }
+
     fn entry() -> MembershipEntry {
         MembershipEntry {
             document: Id::<Document>::from_bytes([1; 16]),
             position: Seq::<LogPlaces>::new(1),
             member: Id::<User>::from_bytes([2; 16]),
             member_key: FixedBytes::from_array([3; 32]),
-            member_exchange_key: FixedBytes::from_array([10; 32]),
+            member_keys: FixedBytes::from_array([11; 32]),
             act: MembershipAct::Invite,
             role: Role::Editor,
             key: Some(FixedBytes::from_array([4; 16])),
+            wrap: Some(FixedBytes::from_array([12; 32])),
             previous: Some(FixedBytes::from_array([5; 32])),
             author: Id::<User>::from_bytes([6; 16]),
             cap: None,
@@ -451,15 +536,16 @@ mod tests {
         let base = entry();
         let signed = base.signed_bytes().unwrap();
         assert!(signed.as_bytes().starts_with(ENTRY_DOMAIN));
-        let changes: [fn(&mut MembershipEntry); 11] = [
+        let changes: [fn(&mut MembershipEntry); 12] = [
             |e| e.document = Id::<Document>::from_bytes([9; 16]),
             |e| e.position = Seq::<LogPlaces>::new(2),
             |e| e.member = Id::<User>::from_bytes([9; 16]),
             |e| e.member_key = FixedBytes::from_array([9; 32]),
-            |e| e.member_exchange_key = FixedBytes::from_array([9; 32]),
+            |e| e.member_keys = FixedBytes::from_array([9; 32]),
             |e| e.act = MembershipAct::Revoke,
             |e| e.role = Role::Viewer,
             |e| e.key = None,
+            |e| e.wrap = None,
             |e| e.previous = Some(FixedBytes::from_array([9; 32])),
             |e| e.author = Id::<User>::from_bytes([9; 16]),
             |e| e.cap = Some(Seq::<DeltaAuthor>::new(9)),
@@ -482,10 +568,11 @@ mod tests {
         position: u64,
         member: &'a Id<User>,
         member_key: &'a FixedBytes<PublicKey>,
-        member_exchange_key: &'a FixedBytes<ExchangePublicKey>,
+        member_keys: &'a FixedBytes<MemberKeysDigest>,
         act: MembershipAct,
         role: Role,
         key: &'a Option<FixedBytes<KeyId>>,
+        wrap: &'a Option<FixedBytes<WrapDigest>>,
         previous: &'a Option<FixedBytes<EntryDigest>>,
         author: &'a Id<User>,
         cap: &'a Option<Seq<DeltaAuthor>>,
@@ -503,10 +590,11 @@ mod tests {
                 position: raw,
                 member: &sent.member,
                 member_key: &sent.member_key,
-                member_exchange_key: &sent.member_exchange_key,
+                member_keys: &sent.member_keys,
                 act: sent.act,
                 role: sent.role,
                 key: &sent.key,
+                wrap: &sent.wrap,
                 previous: &sent.previous,
                 author: &sent.author,
                 cap: &sent.cap,
@@ -654,6 +742,38 @@ mod tests {
         assert!(!invite.well_formed(), "a floor on an invite");
     }
 
+    /// Holds `SYNC-376` at the shape. A seal is the second entry, by its
+    /// member as owner, and names a key and the digest of a copy. Any other
+    /// seal is malformed.
+    #[test]
+    fn a_seal_is_the_second_entry_by_its_owner_for_a_named_copy() {
+        let seal = || {
+            let mut seal = entry();
+            seal.act = MembershipAct::Seal;
+            seal.author = seal.member;
+            seal.role = Role::Owner;
+            seal
+        };
+        assert!(seal().well_formed());
+        type Break = fn(&mut MembershipEntry);
+        let broken: [(&str, Break); 5] = [
+            ("at another place", |e| {
+                e.position = Seq::<LogPlaces>::new(2)
+            }),
+            ("by another author", |e| {
+                e.author = Id::<User>::from_bytes([7; 16]);
+            }),
+            ("as an editor", |e| e.role = Role::Editor),
+            ("with no key", |e| e.key = None),
+            ("with no copy", |e| e.wrap = None),
+        ];
+        for (name, break_it) in broken {
+            let mut entry = seal();
+            break_it(&mut entry);
+            assert!(!entry.well_formed(), "a seal {name}");
+        }
+    }
+
     /// Holds `SYNC-328` at the shape. A cap stands on a revoke alone. On any
     /// other act, the entry is malformed. Without a cap, each act is well
     /// formed.
@@ -677,18 +797,24 @@ mod tests {
         }
     }
 
-    /// An ownerless log opens with its creation, and leaves the creator and
-    /// every member an editor, with no owner.
+    /// An ownerless log opens with its creation and the seal of the
+    /// creator's copy (`SYNC-376`). It leaves the creator and every member an
+    /// editor, with no owner.
     #[test]
     fn an_ownerless_log_leaves_every_member_an_editor() {
         let creator = Id::<User>::mint();
         let members = [Id::<User>::mint(), Id::<User>::mint()];
         let acts: Vec<_> = ownerless_log(creator, &members).collect();
         assert_eq!(
-            acts.first(),
-            Some(&(creator, MembershipAct::Create, Role::Owner))
+            acts.get(..2),
+            Some(
+                &[
+                    (creator, MembershipAct::Create, Role::Owner),
+                    (creator, MembershipAct::Seal, Role::Owner),
+                ][..]
+            )
         );
-        assert_eq!(acts.len(), members.len() + 2);
+        assert_eq!(acts.len(), members.len() + 3);
         let mut roles = std::collections::HashMap::new();
         for (member, _, role) in acts {
             roles.insert(member, role);

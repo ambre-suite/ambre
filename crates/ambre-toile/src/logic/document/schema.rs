@@ -48,6 +48,52 @@ pub(crate) fn stamp(doc: &LoroDoc) {
         );
 }
 
+/// Writes this build's version back into the register when an import moved
+/// it off that version (`TOILE-326`, audit `W444`).
+///
+/// No delta moves the register honestly. The scaffolding writes it under a
+/// shared identity, and a migration under its own, on each peer's copy. A
+/// delta carries the operations of its signer alone (`AUTHOR-012`). So a
+/// board at this version that reads another after an import was rewritten
+/// by an editor. The local store would keep that number, and each later
+/// open would refuse the copy.
+///
+/// The write takes an identity derived from the history and the version, so
+/// two peers that hold the same history write one operation. The caller
+/// moves its export cursor past it: the write never travels.
+pub(crate) fn hold_version(doc: &LoroDoc, before: Result<Version<Schema>, SchemaError>) {
+    if before.ok() != Some(SCHEMA_VERSION) || read_version(doc).ok() == Some(SCHEMA_VERSION) {
+        return;
+    }
+    let own = doc.peer_id();
+    doc.commit();
+    // A head no history holds sets the identity apart from the migration of
+    // the same history, and the version sets two builds apart.
+    let marker = (
+        ambre_core::PeerId::new(u64::MAX - 1),
+        ambre_core::OpCounter::new(i32::try_from(SCHEMA_VERSION.get()).unwrap_or(i32::MAX)),
+    );
+    let peer = migration_peer(
+        doc.oplog_frontiers()
+            .iter()
+            .map(|id| {
+                (
+                    ambre_core::PeerId::new(id.peer),
+                    ambre_core::OpCounter::new(id.counter),
+                )
+            })
+            .chain(std::iter::once(marker)),
+    );
+    if doc.set_peer_id(peer.get()).is_err() {
+        return;
+    }
+    stamp(doc);
+    doc.commit();
+    if let Err(e) = doc.set_peer_id(own) {
+        tracing::error!("[Toile] the board did not take its identity back: {e:?}");
+    }
+}
+
 /// The schema version a board carries, or the refusal when the register is
 /// present and unreadable.
 ///
@@ -73,8 +119,15 @@ pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
                 found: format!("the integer {n}"),
             }
         }),
+        // A peer writes the register: the error names its kind, never a text
+        // of the peer's, since the client console logs it (audit `W447`).
         Ok(other) => Err(SchemaError::VersionUnreadable {
-            found: format!("{other:?}"),
+            found: match other {
+                LoroValue::String(text) => format!("a text of {} bytes", text.len()),
+                LoroValue::Binary(bytes) => format!("{} bytes", bytes.len()),
+                LoroValue::List(_) | LoroValue::Map(_) => "a list or a map".to_owned(),
+                other => format!("{other:?}"),
+            },
         }),
         Err(_) => Err(SchemaError::VersionUnreadable {
             found: "a container".to_owned(),

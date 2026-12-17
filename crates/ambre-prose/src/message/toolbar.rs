@@ -82,6 +82,20 @@ pub struct SelectionValues {
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
+    /// The named style of the document the selected blocks carry, `None`
+    /// for a block under a built-in one (`PROSE-UI-397`).
+    pub named: ambre_commands::Reading<Option<super::block::StyleId>>,
+    /// The paragraph styles the document holds, which the paragraph style
+    /// list offers after the built-in ones (`PROSE-UI-397`).
+    pub styles: Vec<StyleChoice>,
+}
+
+/// A paragraph style of the document, as the paragraph style list offers
+/// it. A user may have typed the name, so `Debug` prints its length alone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StyleChoice {
+    pub id: super::block::StyleId,
+    pub name: ambre_core::Redacted<String>,
 }
 
 impl Default for SelectionValues {
@@ -98,6 +112,8 @@ impl Default for SelectionValues {
             indent_left: Uniform(PrintLength::<Pt>::ZERO),
             indent_first: Uniform(PrintLength::<Pt>::ZERO),
             kind: Uniform(Some(ParagraphKind::Body)),
+            named: Uniform(None),
+            styles: Vec::new(),
         }
     }
 }

@@ -12,13 +12,14 @@
 //! `<text>` passed on the way lands at that point.
 
 use ambre_client_core::FileBytes;
+use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{IdxVec, Pos};
 use ambre_core::{Payload, Rgb, Size};
 use usvg::tiny_skia_path::PathSegment;
 
 use crate::images::{
     SvgDepth, SvgImage, SvgItem, SvgJpeg, SvgKind, SvgNode, SvgPaint, SvgPath, SvgPicture,
-    SvgPoint, SvgRect, SvgSegment, SvgSource, SvgStroke, SvgText, SvgTransform, SvgTree,
+    SvgPoint, SvgRect, SvgSegment, SvgStroke, SvgText, SvgTransform, SvgTree,
 };
 
 /// The deepest group the module walks. Toile refuses a drawing far shallower
@@ -26,42 +27,314 @@ use crate::images::{
 /// from growing the module's stack.
 const MAX_DEPTH: usize = 256;
 
+/// The most text the entities of a file may expand to, in bytes (audit
+/// `W707`). A real file declares a few short names, far below it.
+const MAX_EXPANSION: usize = 16 << 20;
+
+/// The most nodes the parser builds from the source.
+const MAX_SOURCE_NODES: u32 = 200_000;
+
+/// The most nodes the drawing may hold once each `<use>` is expanded. Toile
+/// takes far fewer elements, so the bound only keeps the module's memory.
+const MAX_DRAWN_NODES: usize = 200_000;
+
+/// The most bytes of embedded pictures one file may copy out.
+const MAX_PICTURE_BYTES: usize = 64 << 20;
+
+/// The most pixel bytes one file may decode: one picture at the edge bound.
+const MAX_DECODED_BYTES: usize = 4 * (super::webp::MAX_EDGE.get() as usize).pow(2);
+
 /// The drawing of the SVG file `data`.
+///
+/// Each expansion the file can ask for is bounded before it runs. That is the
+/// text of its entities, the nodes each `<use>` copies, and the bytes of its
+/// pictures (`INTEROP-027`). A body usvg would inflate, SVGZ, is refused as
+/// malformed.
 ///
 /// # Errors
 ///
-/// [`ambre_core::FileRefusal::Malformed`] when usvg refuses the file.
+/// [`ambre_core::FileRefusal::Malformed`] when the file does not parse, and
+/// [`ambre_core::FileRefusal::PastBound`] when it passes a bound.
 pub(super) fn read(data: &Payload<FileBytes>) -> Result<SvgTree, ambre_core::FileRefusal> {
-    let bytes = data.as_bytes();
-    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default())
+    let src =
+        std::str::from_utf8(data.as_bytes()).map_err(|_| ambre_core::FileRefusal::Malformed)?;
+    if expansion_bound(src) > MAX_EXPANSION {
+        return Err(ambre_core::FileRefusal::PastBound);
+    }
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        nodes_limit: MAX_SOURCE_NODES,
+        ..roxmltree::ParsingOptions::default()
+    };
+    let doc = roxmltree::Document::parse_with_options(src, options).map_err(|e| match e {
+        roxmltree::Error::NodesLimitReached => ambre_core::FileRefusal::PastBound,
+        _ => ambre_core::FileRefusal::Malformed,
+    })?;
+    if !drawn_within(&doc, MAX_DRAWN_NODES) {
+        return Err(ambre_core::FileRefusal::PastBound);
+    }
+    let tree = usvg::Tree::from_xmltree(&doc, &usvg::Options::default())
         .map_err(|_| ambre_core::FileRefusal::Malformed)?;
-    // A body that is not UTF-8, or not well-formed XML, costs the drawing its
-    // text, and the answer says so.
-    let doc = std::str::from_utf8(bytes)
-        .ok()
-        .and_then(|src| roxmltree::Document::parse(src).ok());
     let mut walk = Walk {
         nodes: IdxVec::new(),
         depth: SvgDepth::Within,
+        pictures: Budget::default(),
     };
     let root = walk.push(None, SvgKind::Group(transform(tree.root().abs_transform())));
-    walk.group(
-        tree.root(),
-        root,
-        doc.as_ref().map(roxmltree::Document::root_element),
-        0,
-    );
-    let source = if doc.is_some() {
-        SvgSource::Read
-    } else {
-        SvgSource::Unreadable
-    };
-    Ok(SvgTree::new(walk.nodes, source, walk.depth))
+    walk.group(tree.root(), root, Some(doc.root_element()), 0);
+    if walk.pictures.past == PictureBudget::Past {
+        return Err(ambre_core::FileRefusal::PastBound);
+    }
+    Ok(SvgTree::new(walk.nodes, walk.depth))
+}
+
+/// An upper bound on the text the general entities of `src` expand to.
+///
+/// The parser follows at most 255 references below each reference of the
+/// body, so one reference yields at most 256 values. Each value is at most
+/// the longest value declared. A file with no declared value expands nothing.
+fn expansion_bound(src: &str) -> usize {
+    let mut longest = 0;
+    let mut rest = src;
+    while let Some((_, after)) = rest.split_once("<!ENTITY") {
+        let Some(open) = after.find(['"', '\'', '>']) else {
+            break;
+        };
+        let Some((_, tail)) = after.split_at_checked(open) else {
+            break;
+        };
+        let mut chars = tail.chars();
+        let quote = chars.next();
+        let body = chars.as_str();
+        rest = match quote {
+            Some(q @ ('"' | '\'')) => match body.split_once(q) {
+                Some((value, more)) => {
+                    longest = longest.max(value.len());
+                    more
+                }
+                None => {
+                    longest = longest.max(body.len());
+                    ""
+                }
+            },
+            _ => body,
+        };
+    }
+    if longest == 0 {
+        return 0;
+    }
+    let references = src
+        .match_indices('&')
+        .filter_map(|(at, _)| src.get(at + 1..))
+        .filter(|after| !after.starts_with('#') && !is_predefined(after))
+        .count();
+    references.saturating_mul(256).saturating_mul(longest)
+}
+
+/// Whether `rest`, the text after a `&`, names one of the five entities
+/// XML predefines, which expand to one character.
+fn is_predefined(rest: &str) -> bool {
+    ["amp;", "lt;", "gt;", "quot;", "apos;"]
+        .iter()
+        .any(|name| rest.starts_with(name))
+}
+
+/// Whether the drawing of `doc` holds at most `limit` nodes, each `<use>`
+/// copying the subtree it names and each marker its content at each vertex.
+///
+/// A marker property is inherited, so a node counts apart with and without
+/// one in force. A marked path, line or polygon gains, per vertex and at each
+/// end, the nodes of the largest marker of the file. A style sheet that names
+/// a marker marks the whole file. A `<use>` that reaches itself has no bound.
+fn drawn_within(doc: &roxmltree::Document, limit: usize) -> bool {
+    let markers: Vec<roxmltree::NodeId> = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("marker"))
+        .map(|n| n.id())
+        .collect();
+    let mut counts = Counts::new(doc);
+    // A marker drawn inside a marker is not drawn again, so each marker
+    // counts its content unmarked.
+    let mut largest = 0;
+    for marker in markers {
+        let Some(count) = counts.of((marker, false), 0, limit) else {
+            return false;
+        };
+        largest = largest.max(count);
+    }
+    // A count above weighed each marker at nothing, so none of it is reused.
+    counts.counted.clear();
+    let styled = doc
+        .descendants()
+        .any(|n| n.has_tag_name("style") && n.text().is_some_and(|t| t.contains("marker")));
+    counts
+        .of((doc.root_element().id(), styled), largest, limit)
+        .is_some()
+}
+
+/// A node of the drawing, and whether a marker property is in force on it.
+type Drawn = (roxmltree::NodeId, bool);
+
+/// The count of the nodes each [`Drawn`] expands to, one walk shared.
+struct Counts<'a, 'input> {
+    doc: &'a roxmltree::Document<'input>,
+    ids: HashMap<&'a str, roxmltree::NodeId>,
+    counted: HashMap<Drawn, usize>,
+}
+
+impl<'a, 'input> Counts<'a, 'input> {
+    fn new(doc: &'a roxmltree::Document<'input>) -> Self {
+        let ids = doc
+            .descendants()
+            .filter_map(|n| n.attribute("id").map(|id| (id, n.id())))
+            .collect();
+        Self {
+            doc,
+            ids,
+            counted: HashMap::default(),
+        }
+    }
+
+    /// The nodes `start` expands to, a marker weighing `marker` nodes, or
+    /// `None` past `limit` or on a cycle. The walk runs on an explicit stack
+    /// and visits each state once, so a deep file costs no recursion.
+    fn of(&mut self, start: Drawn, marker: usize, limit: usize) -> Option<usize> {
+        let mut open: HashSet<Drawn> = HashSet::default();
+        let mut stack = vec![(start, false)];
+        while let Some((state, closing)) = stack.pop() {
+            if closing {
+                let (next, own) = self.edges(state, marker);
+                let total = next.iter().fold(own, |sum, e| {
+                    sum.saturating_add(self.counted.get(e).copied().unwrap_or(0))
+                });
+                if total > limit {
+                    return None;
+                }
+                self.counted.insert(state, total);
+                open.remove(&state);
+            } else if !self.counted.contains_key(&state) {
+                if !open.insert(state) {
+                    return None;
+                }
+                stack.push((state, true));
+                stack.extend(self.edges(state, marker).0.into_iter().map(|e| (e, false)));
+            }
+        }
+        self.counted.get(&start).copied()
+    }
+
+    /// The states `state` expands into, and the nodes it adds itself: one,
+    /// plus its marker copies when it is a marked shape.
+    fn edges(&self, (id, marked): Drawn, marker: usize) -> (Vec<Drawn>, usize) {
+        let Some(node) = self.doc.get_node(id) else {
+            return (Vec::new(), 0);
+        };
+        let marked = marked || carries_marker(node);
+        let mut next: Vec<Drawn> = node
+            .children()
+            .filter(roxmltree::Node::is_element)
+            .map(|c| (c.id(), marked))
+            .collect();
+        if node.has_tag_name("use") {
+            let href = node
+                .attribute(("http://www.w3.org/1999/xlink", "href"))
+                .or_else(|| node.attribute("href"));
+            if let Some(target) = href
+                .and_then(|h| h.strip_prefix('#'))
+                .and_then(|h| self.ids.get(h))
+            {
+                next.push((*target, marked));
+            }
+        }
+        let copies = if marked && is_shape(node) {
+            vertices(node).saturating_add(2).saturating_mul(marker)
+        } else {
+            0
+        };
+        (next, copies.saturating_add(1))
+    }
+}
+
+/// Whether `node` sets a marker property, as an attribute or in its style.
+fn carries_marker(node: roxmltree::Node) -> bool {
+    node.attributes().any(|a| a.name().starts_with("marker"))
+        || node
+            .attribute("style")
+            .is_some_and(|s| s.contains("marker"))
+}
+
+/// Whether `node` is a shape a marker sits on.
+fn is_shape(node: roxmltree::Node) -> bool {
+    matches!(
+        node.tag_name().name(),
+        "path" | "line" | "polyline" | "polygon"
+    )
+}
+
+/// An upper bound on the vertices of the shape `node`: each vertex names at
+/// least one number, and each number starts one run of digits.
+fn vertices(node: roxmltree::Node) -> usize {
+    let data = node
+        .attribute("d")
+        .or_else(|| node.attribute("points"))
+        .unwrap_or("");
+    let mut runs = 0;
+    let mut in_run = false;
+    for c in data.chars() {
+        let digit = c.is_ascii_digit();
+        runs += usize::from(digit && !in_run);
+        in_run = digit;
+    }
+    runs.max(2)
+}
+
+ambre_core::define_flag! {
+    /// Whether the pictures of one file passed their budget.
+    enum PictureBudget {
+        /// Every picture so far fits.
+        Within,
+        /// A picture passed a bound: the whole file is refused.
+        Past,
+    }
+}
+
+/// What the pictures of one file took so far, and whether they passed it.
+#[derive(Default)]
+struct Budget {
+    /// The bytes of the pictures copied out of the tree.
+    copied: usize,
+    /// The bytes of the pixels decoded here.
+    decoded: usize,
+    /// Whether a picture passed either bound.
+    past: PictureBudget,
+}
+
+impl Budget {
+    /// Charge a copy of `len` bytes, `false` once past the bound.
+    fn copy(&mut self, len: usize) -> bool {
+        self.copied = self.copied.saturating_add(len);
+        self.passes(self.copied > MAX_PICTURE_BYTES)
+    }
+
+    /// Charge a decode of `len` pixel bytes, `false` once past the bound.
+    fn decode(&mut self, len: usize) -> bool {
+        self.decoded = self.decoded.saturating_add(len);
+        self.passes(self.decoded > MAX_DECODED_BYTES)
+    }
+
+    /// Mark the budget past when `over`, and answer whether it still fits.
+    fn passes(&mut self, over: bool) -> bool {
+        if over {
+            self.past = PictureBudget::Past;
+        }
+        self.past == PictureBudget::Within
+    }
 }
 
 struct Walk {
     nodes: IdxVec<SvgNode, SvgItem>,
     depth: SvgDepth,
+    pictures: Budget,
 }
 
 impl Walk {
@@ -110,7 +383,9 @@ impl Walk {
                 // The font stack is off, so usvg yields no text node.
                 usvg::Node::Text(_) => {}
                 usvg::Node::Image(img) => {
-                    self.push(Some(at), SvgKind::Image(image(img)));
+                    if let Some(image) = image(img, &mut self.pictures) {
+                        self.push(Some(at), SvgKind::Image(image));
+                    }
                 }
             }
         }
@@ -229,22 +504,41 @@ fn jpeg(data: Payload<FileBytes>) -> SvgPicture {
     }
 }
 
-fn image(img: &usvg::Image) -> SvgImage {
+/// The picture of `img`, `None` once the pictures of the file passed their
+/// budget. Each copy and each decode is charged before the next one runs.
+fn image(img: &usvg::Image, budget: &mut Budget) -> Option<SvgImage> {
     let picture = match img.kind() {
-        usvg::ImageKind::PNG(d) => SvgPicture::Png(Payload::new(d.to_vec())),
+        usvg::ImageKind::PNG(d) => budget
+            .copy(d.len())
+            .then(|| SvgPicture::Png(Payload::new(d.to_vec())))?,
         // A JPEG picture keeps its file for the store, and its thumbnail is
         // decoded here, since Main cannot.
-        usvg::ImageKind::JPEG(d) => jpeg(Payload::new(d.to_vec())),
+        usvg::ImageKind::JPEG(d) => {
+            let picture = budget
+                .copy(d.len())
+                .then(|| jpeg(Payload::new(d.to_vec())))?;
+            if let SvgPicture::Jpeg(j) = &picture {
+                budget.decode(j.thumb.rgba.as_bytes().len()).then_some(())?;
+            }
+            picture
+        }
         usvg::ImageKind::GIF(_) => SvgPicture::Gif,
         // A WebP picture is decoded here, since Main cannot; one the decoder
         // refuses stays WebP, and Toile reports it.
-        usvg::ImageKind::WEBP(d) => super::webp::decode(&Payload::new(d.to_vec()))
-            .map(SvgPicture::WebpPixels)
-            .unwrap_or(SvgPicture::Webp),
+        usvg::ImageKind::WEBP(d) => {
+            budget.copy(d.len()).then_some(())?;
+            match super::webp::decode(&Payload::new(d.to_vec())) {
+                Ok(pixels) => {
+                    budget.decode(pixels.rgba.as_bytes().len()).then_some(())?;
+                    SvgPicture::WebpPixels(pixels)
+                }
+                Err(_) => SvgPicture::Webp,
+            }
+        }
         usvg::ImageKind::SVG(_) => SvgPicture::Svg,
     };
     let r = img.abs_bounding_box();
-    SvgImage {
+    Some(SvgImage {
         picture,
         bounds: SvgRect {
             left: r.left(),
@@ -252,7 +546,7 @@ fn image(img: &usvg::Image) -> SvgImage {
             right: r.right(),
             bottom: r.bottom(),
         },
-    }
+    })
 }
 
 const fn transform(tf: usvg::Transform) -> SvgTransform {

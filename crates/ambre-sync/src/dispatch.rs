@@ -190,6 +190,27 @@ impl SyncState {
                 thread,
                 receipts,
             } => self.handle_freshen_receipt(channel_id, segment, root, thread, receipts),
+            SyncCommand::CheckPeers {
+                document_id,
+                entries,
+            } => self.check_peers(document_id, entries),
+            SyncCommand::CheckThread {
+                channel_id,
+                root,
+                thread,
+                receipts,
+            } => {
+                // The verdict reads the pinned link key alone. Logic imported
+                // the delta, and shows the thread once it is vouched
+                // (`SYNC-372`).
+                if crate::erasure::linked(channel_id, thread, &receipts) {
+                    self.send_to_logic(LogicEvent::ThreadVouched {
+                        channel_id,
+                        root,
+                        thread,
+                    });
+                }
+            }
             SyncCommand::TakeFinalizeLease {
                 channel_id,
                 segment,
@@ -231,7 +252,10 @@ impl SyncState {
                 meta_last,
                 documents,
             } => self.handle_watch_channel(channel_id, (meta, meta_last), &documents),
-            SyncCommand::DeleteChannel { channel_id } => self.handle_delete_channel(channel_id),
+            SyncCommand::DeleteChannel {
+                channel_id,
+                catalogue,
+            } => self.handle_delete_channel(channel_id, catalogue),
             SyncCommand::LeaveChannel {
                 channel_id,
                 named,
@@ -466,6 +490,13 @@ impl SyncState {
                 self.handle_seal_local_row(id, place, plaintext);
             }
             RestCommand::OpenLocalRows { rows } => self.handle_open_local_rows(id, rows),
+            RestCommand::TagLocalRows { labels } => self.handle_tag_local_rows(id, &labels),
+
+            // -- Direct message requests ---------------------------------------
+            RestCommand::ListDirectRequests => self.handle_list_direct_requests(Some(id)),
+            RestCommand::AnswerDirectRequest { channel_id, answer } => {
+                self.handle_answer_direct_request(id, channel_id, answer);
+            }
 
             // -- Meetings ------------------------------------------------------
             RestCommand::CreateMeeting { name } => {
@@ -483,3 +514,8 @@ impl SyncState {
         }
     }
 }
+
+/// The tests of the commands the worker answers at once.
+#[cfg(test)]
+#[path = "dispatch_tests.rs"]
+mod tests;

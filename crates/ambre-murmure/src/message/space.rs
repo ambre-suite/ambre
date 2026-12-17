@@ -103,6 +103,13 @@ pub enum DirectMessageEvent {
     /// The request failed. Nothing changed on the relay. The Logic thread
     /// logs the cause; the view tells a fixed notice (`MURMURE-581`).
     Failed,
+    /// The relay refused the request with a 409: a member holds as many
+    /// channels or requests as an account may (`MURMURE-905`).
+    Capped,
+    /// The relay refused the request with a 429. This user created as many
+    /// direct messages as a day allows, and the cap frees on its own
+    /// (`MURMURE-905`).
+    Throttled,
 }
 
 /// A command for an open space, UI thread -> Logic thread.
@@ -193,3 +200,76 @@ pub enum SpaceEvent {
     /// removed them, or it was deleted. Nothing of it is held.
     Left,
 }
+
+/// The display name of `user` in `spaces`: in `first` when it lists them,
+/// else in the space of the lowest identifier that does (`MURMURE-888`).
+pub fn name_in(
+    spaces: &std::collections::HashMap<Id<ambre_core::id::Space>, Vec<MemberView>>,
+    first: Option<Id<ambre_core::id::Space>>,
+    user: Id<User>,
+) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
+    let in_space = |space: &Id<ambre_core::id::Space>| {
+        spaces
+            .get(space)?
+            .iter()
+            .find(|member| member.user_id == user)
+            .map(|member| member.display_name.clone())
+    };
+    first.as_ref().and_then(in_space).or_else(|| {
+        let mut ids: Vec<&Id<ambre_core::id::Space>> = spaces.keys().collect();
+        ids.sort_unstable_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
+        ids.into_iter().find_map(in_space)
+    })
+}
+
+/// The keyword that mentions the whole channel, as `@channel`
+/// (`MURMURE-900`).
+pub const CHANNEL_KEYWORD: &str = "channel";
+
+/// Whether `name` reads as the keyword that mentions the whole channel,
+/// letter case aside. A member may take it, and then shows the handle beside
+/// it, as on any shared name (`MURMURE-900`, audit `W477`).
+pub fn is_keyword(name: &ambre_core::Validated<ambre_core::DisplayName>) -> bool {
+    name.as_str()
+        .chars()
+        .flat_map(char::to_lowercase)
+        .eq(CHANNEL_KEYWORD.chars())
+}
+
+/// Whether `a` and `b` read as one name: equal once letter case is folded.
+pub fn same_name(
+    a: &ambre_core::Validated<ambre_core::DisplayName>,
+    b: &ambre_core::Validated<ambre_core::DisplayName>,
+) -> bool {
+    a.as_str()
+        .chars()
+        .flat_map(char::to_lowercase)
+        .eq(b.as_str().chars().flat_map(char::to_lowercase))
+}
+
+/// The name `user` shows in `spaces`: the one [`name_in`] reads. Another
+/// member of an open space may hold the same name, letter case aside. The
+/// handle then shows beside it, so a member who takes the name of another
+/// shows a handle of their own (`MURMURE-896`, audit `W473`).
+pub fn shown_name_in(
+    spaces: &std::collections::HashMap<Id<ambre_core::id::Space>, Vec<MemberView>>,
+    first: Option<Id<ambre_core::id::Space>>,
+    user: Id<User>,
+) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
+    let name = name_in(spaces, first, user)?;
+    let shared = is_keyword(&name)
+        || spaces
+            .values()
+            .flatten()
+            .any(|member| member.user_id != user && same_name(&member.display_name, &name));
+    Some(if shared {
+        ambre_core::attributed_label(&user, Some(&name))
+    } else {
+        name
+    })
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "space_tests.rs"]
+mod tests;

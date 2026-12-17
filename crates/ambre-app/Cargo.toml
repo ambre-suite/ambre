@@ -94,6 +94,10 @@ web-sys      = { workspace = true, features = [
     "MediaStreamAudioSourceNode", "MediaStreamAudioDestinationNode", "AudioContextState",
     # The tone of a ring (`src/call_ring.rs`), synthesized so the page ships no sound file.
     "OscillatorNode", "AudioScheduledSourceNode", "AudioDestinationNode",
+    # The clipboard token each copy draws from `crypto.getRandomValues` (`src/host/pipe.rs`).
+    "Crypto",
+    # The word a tab posts to the others when its session ends (`src/tab_signal.rs`).
+    "BroadcastChannel", "MessageEvent",
 ] }
 # The TURN servers of a call, which the peer connection reads as JSON, and the session
 # descriptions it sends (`src/call.rs`).

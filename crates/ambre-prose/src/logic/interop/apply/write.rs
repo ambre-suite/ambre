@@ -5,6 +5,7 @@
 //! one undo takes the file back (`PROSE-IO-051`).
 
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
+use super::styles::ImportStyles;
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::comment;
@@ -44,12 +45,21 @@ pub(in crate::logic) struct ImportWriter {
     /// it, over the runs of that block that carry it. The writer reads it off
     /// each operation as it lands, before the operation gives up its text.
     anchors: HashMap<Id<Comment>, comment::Span>,
+    /// The named styles the file brings that the document lacks, and its
+    /// defaults. The last slice writes them, beside the annotations
+    /// (`PROSE-IO-136`).
+    styles: ImportStyles,
+    /// Whether the last slice wrote them, so a take-back removes them.
+    styles_written: bool,
+    /// The document defaults the last slice replaced, so a take-back puts
+    /// them back (`PROSE-IO-113`).
+    defaults_before: Option<document::HeldDefaults>,
 }
 
 impl ImportWriter {
     /// A write after the last block of `state`, read once: nothing writes
     /// the document between two slices (`PROSE-IO-100`).
-    pub(in crate::logic) fn start(state: &ProseState) -> Self {
+    pub(in crate::logic) fn start(state: &ProseState, styles: ImportStyles) -> Self {
         let tree = document::blocks(&state.doc);
         let roots = document::roots(&tree);
         let blank = match roots.as_slice() {
@@ -74,6 +84,9 @@ impl ImportWriter {
             roots: Vec::new(),
             hidden: None,
             anchors: HashMap::new(),
+            styles,
+            styles_written: false,
+            defaults_before: None,
         }
     }
 
@@ -199,7 +212,12 @@ impl ProseState {
                 warnings.unsupported(crate::message::UnsupportedFeature::SuggestionDate);
             }
         }
-        let ops = build(&ir, ids.as_ref(), &mut warnings);
+        let styles = ImportStyles::of(
+            &ir.styles,
+            &document::sheet::read_sheet(&self.doc, &self.roots),
+        );
+        let ops = build(&ir, ids.as_ref(), &styles, &mut warnings);
+        styles.report(&ir.styles, &mut warnings);
         // The list now carries the text of the blocks, so the form gives up
         // its own copy before the first write.
         let ProseIr {
@@ -216,7 +234,7 @@ impl ProseState {
             suggestions,
             now,
         });
-        self.start_import(ops, warnings.report(), annotations)
+        self.start_import(ops, warnings.report(), annotations, styles)
     }
 
     /// The entry of each thread and each suggestion the import marked. It
@@ -397,6 +415,7 @@ impl ProseState {
                 init: BlockInit::Paragraph,
                 runs,
                 tabs,
+                style,
                 ..
             } = op
             && !last.contains_key(&parent)
@@ -412,6 +431,11 @@ impl ProseState {
             ) {
                 return Err(Self::err_write(e));
             }
+            if let Some(style) = style
+                && let Err(e) = self.write_block_style(&first, style)
+            {
+                return Err(Self::err_write(e));
+            }
             if let Err(e) = self.write_tab_stops(&first, tabs) {
                 return Err(Self::err_write(e));
             }
@@ -422,10 +446,19 @@ impl ProseState {
         let after = last.get(&parent).copied();
         let id = match op {
             ImportOp::Block {
-                init, runs, tabs, ..
+                init,
+                runs,
+                tabs,
+                style,
+                ..
             } => {
                 let id = self.mint_placed(parent_id, after, init.block_type())?;
                 if let Err(e) = self.write_init(&id, init) {
+                    return Err(Self::err_write(e));
+                }
+                if let Some(style) = style
+                    && let Err(e) = self.write_block_style(&id, style)
+                {
                     return Err(Self::err_write(e));
                 }
                 if let Err(e) = self.write_tab_stops(&id, tabs) {
@@ -434,8 +467,11 @@ impl ProseState {
                 // A file that replaces the empty paragraph gives each of its
                 // top-level paragraphs that paragraph's style, as a split
                 // would. A new document so keeps its spacing (`PROSE-UI-303`).
+                // A paragraph under a style of the file takes that style's
+                // spacing instead.
                 if parent == Parent::Root
                     && matches!(init, BlockInit::Paragraph)
+                    && style.is_none()
                     && let Some(blank) = blank
                     && let Err(e) = self.carry_paragraph_style(&blank, &id)
                 {
@@ -494,6 +530,21 @@ impl ProseState {
             }
             writer.hidden = Some(blank);
         }
+        for (id, style) in &writer.styles.written {
+            if let Err(e) = document::sheet::write_named_style(&self.doc, id, style) {
+                return Err(Self::err_write(e));
+            }
+            writer.styles_written = true;
+        }
+        // A file that replaces the lone empty paragraph is the document: its
+        // defaults become the document's (`PROSE-IO-140`). A file brought
+        // into a document of its own leaves the document's.
+        if writer.hidden.is_some() {
+            writer.defaults_before = Some(document::hold_defaults(&self.doc));
+            if let Err(e) = writer.styles.write_defaults(&self.doc) {
+                return Err(Self::err_write(e));
+            }
+        }
         Ok(std::mem::take(&mut writer.anchors))
     }
 
@@ -520,6 +571,16 @@ impl ProseState {
         if let Some(blank) = writer.hidden {
             document::Fields::new(tree.get_meta(blank)?).delete(document::NodeKey::Hidden)?;
         }
+        // The import wrote each style the document lacked, so no other
+        // entry holds its key.
+        if let Some(held) = &writer.defaults_before {
+            document::restore_defaults(&self.doc, held)?;
+        }
+        if writer.styles_written {
+            for (id, _) in &writer.styles.written {
+                document::sheet::remove_named_style(&self.doc, id)?;
+            }
+        }
         let Some(annotations) = annotations else {
             return Ok(());
         };
@@ -540,6 +601,20 @@ impl ProseState {
 }
 
 impl ProseState {
+    /// Name the style `style` on the block `id` (`PROSE-FEAT-020`).
+    fn write_block_style(
+        &self,
+        id: &TreeID,
+        style: &crate::message::StyleId,
+    ) -> Result<(), document::WriteError> {
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::NewBlockVanished,
+        ))?;
+        node.insert(document::NodeKey::Style, style.as_str())?;
+        Ok(())
+    }
+
     /// Write the stops an imported block carries (`PROSE-FEAT-353`).
     fn write_tab_stops(
         &self,

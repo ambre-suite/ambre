@@ -333,3 +333,26 @@ fn a_stored_picture_keeps_its_orientation() {
         "an upright picture keeps no EXIF"
     );
 }
+
+/// `PROSE-155`, audit `W457`: a stored side a peer wrote past the display
+/// bound reads at the bound, a huge one included. One below zero reads as
+/// zero. No side reads as an infinity.
+#[test]
+fn a_stored_picture_side_reads_inside_the_display_bound() {
+    let doc = loro::LoroDoc::new();
+    let block = crate::logic::document::create_block(&doc, None, crate::message::BlockType::Image)
+        .expect("an image block");
+    let tree = crate::logic::document::blocks(&doc);
+    let node = crate::logic::document::node_of(&tree, &block).expect("the node");
+    let attrs = crate::logic::document::attrs_at(&node).expect("its attributes");
+    attrs
+        .insert(crate::logic::document::AttrKey::ImageWidth, 1e300_f64)
+        .expect("a width");
+    attrs
+        .insert(crate::logic::document::AttrKey::ImageHeight, -5_i64)
+        .expect("a height");
+    doc.commit();
+    let record = read_image(&tree, &block).expect("an image");
+    assert_eq!(record.size.width, MAX_DISPLAY_EDGE);
+    assert_eq!(record.size.height, Px::ZERO);
+}

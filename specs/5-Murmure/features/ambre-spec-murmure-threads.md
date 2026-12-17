@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-261` | `INV` | A mention in a reply MUST count on the channel of its thread. | this spec section 3; `MURMURE-233` | `ambre_murmure::logic::thread_tests::a_mention_in_a_held_thread_counts_past_its_read_cursor` -- a reply naming me counts past my cursor, never at it; `ambre_logic::channels::tests::a_mention_in_a_held_thread_counts_on_its_open_channel` -- the mention marks the open channel, unread unmoved; `::a_mention_in_a_watched_thread_counts_on_its_channel` -- a watched thread marks its open and its closed channel | none | verified |
 | `MURMURE-532` | `OBS` | A reply also sent to the channel MUST read, in the channel, a line saying it was sent in a thread. | this spec section 3; `MURMURE-109` | `ambre_murmure::ui::list::messages::tests::a_reply_sent_to_the_channel_too_names_its_thread` -- the line under the copy, which a screen reader hears after the text | none | verified |
 | `MURMURE-290` | `INV` | A followed thread MUST stay in the Threads view until the user unfollows it, never leaving on a delay. | this spec section 3 | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-891` | `OBS` | A root MUST show no thread until the Sync worker vouched for a link receipt of that thread, under the link key of this client. | this spec section 3, a thread vouched for; `MURMURE-733`; `ambre-spec-membership.md`, `SYNC-372`; `ambre-spec-sequencer.md`, `SRV-363`, the role the relay checks at the registration it signs | `ambre_logic::channels::tests::a_root_shows_its_thread_only_once_a_receipt_vouched_for_it` -- the view asks the check with the receipt of the link, shows the root bare, and shows the thread once the verdict comes, while the document names it all along | none | verified |
 
 ### 1.2 Reply in a thread
 
@@ -43,7 +44,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-740` | `POST` | A fold MUST carry each fresh link receipt of the amendments into its segment. | this spec section 3, a fresh receipt; `MURMURE-735`, `MURMURE-739` | `ambre_murmure::logic::amending_tests::a_fresh_receipt_of_a_locked_root_rides_in_the_amendments_and_a_fold_keeps_it` -- after the fold, the segment yields the first receipt and the fresh one | none | verified |
 | `MURMURE-741` | `POST` | Given a reply in a thread its root names, the client MUST hand the Sync worker every receipt the root holds. It MUST write a receipt the Sync worker answers for that root under its own key, unless the root holds it. | this spec section 3, a fresh receipt; `MURMURE-739`; `ambre-spec-membership.md`, `SYNC-334` | `ambre_logic::channels::tests::a_reply_in_a_named_thread_asks_a_fresh_receipt_and_writes_it` -- a first reply asks nothing, and a later one hands the first receipt. The answer leaves in a delta of the root's segment, and the next reply hands both; `ambre_murmure::logic::thread_tests::a_member_adds_a_fresh_receipt_under_their_own_key_alone` -- a receipt the root holds, or one of a thread it does not name, takes no entry | none | verified |
 | `MURMURE-485` | `POST` | An edit, a delete or a reaction on a reply MUST write in its thread document. | this spec section 3; `MURMURE-084`, `MURMURE-091` | `ambre_murmure::logic::thread_tests::an_edit_a_reaction_and_a_delete_on_a_reply_write_in_its_thread` -- each change writes the thread, and a delete leaves the count; `::another_member_reacts_to_a_reply_and_never_edits_it` -- the check takes a reaction, and an edit is refused; `ambre_logic::channels::tests::a_change_on_a_reply_leaves_for_its_thread` -- each change leaves under the thread | none | verified |
-| `MURMURE-538` | `POST` | An edit of a reply also sent to the channel MUST write the same edit to its copy. | this spec section 3; `MURMURE-109`; `MURMURE-084` | `ambre_logic::channels::tests::a_copy_follows_the_edit_and_the_delete_of_its_reply` -- the edit leaves under the thread, then under the copy's segment, where the copy reads it; `ambre_murmure::logic::thread_tests::a_copy_is_found_from_its_reply` -- the copy is found from its reply, and a reply sent alone has none; `ambre_murmure::logic::channel::threading::copy_id_tests::a_copy_differs_from_its_reply_and_from_every_other_copy` -- over generated identifiers, a copy never takes its reply's identifier, and two replies never share a copy | none | verified |
+| `MURMURE-538` | `POST` | An edit of a reply also sent to the channel MUST write the same edit to its copy. | this spec section 3; `MURMURE-109`; `MURMURE-084` | `ambre_logic::channels::tests::a_copy_follows_the_edit_and_the_delete_of_its_reply` -- the edit leaves under the thread, then under the copy's segment, where the copy reads it; `ambre_murmure::logic::thread_tests::a_copy_is_found_from_its_reply` -- the copy is found from its reply, a copy another member writes in its name is not, and a reply sent alone has none | none | verified |
 | `MURMURE-539` | `POST` | A delete of a reply also sent to the channel MUST delete its copy too. | this spec section 3; `MURMURE-109`; `MURMURE-087` | `ambre_logic::channels::tests::a_copy_follows_the_edit_and_the_delete_of_its_reply` -- the copy reads deleted and empty, and a reaction stayed on the reply | none | verified |
 | `MURMURE-533` | `POST` | The reply action on a reply also sent to the channel MUST open the thread it was sent in, at its root. | this spec section 3; `MURMURE-109` | `ambre_murmure::ui::view::state::tests::the_reply_on_a_copy_opens_its_thread` -- the copy under the pointer names the root its list holds; `ambre_murmure::ui::commands::registry::tests::the_reply_on_a_copy_opens_the_thread_it_came_from` -- that root's thread opens, never one of the copy's own | none | verified |
 | `MURMURE-545` | `POST` | The reply action on a copy whose root lies in no loaded segment MUST load the segments down to the root's, then open its thread at its root. | this spec section 3; `MURMURE-533`; `MURMURE-023` | `ambre_murmure::logic::thread_tests::the_reply_on_a_far_copy_loads_down_to_its_root` -- a probe reads the header, the segments load one at a time, and the root is found; `ambre_logic::channels::tests::the_reply_on_a_far_copy_loads_its_root_then_names_it` -- the probe is closed, the segment opens, and the view is told the root; `ambre_murmure::ui::commands::registry::tests::the_reply_on_a_copy_opens_the_thread_it_came_from` -- such a copy asks Logic to seek its root; `ambre_murmure::tests::chrome_relay::a_root_found_opens_its_thread_in_the_channel_shown` -- the found root opens its thread in the channel still shown | none | verified |
@@ -83,7 +84,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 35 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 36 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
@@ -132,7 +133,7 @@ older segments load one at a time, so the list keeps no gap, down to that one (`
 `MURMURE-546`, `MURMURE-547`). The cost is the thread fetched twice, and each segment between.
 A seek with no root says so once; replying again seeks anew (`MURMURE-548`).
 
-**A copy follows its reply.** Its identifier is the reply's, the last bit turned. An edit of the
+**A copy follows its reply.** It names its reply under `copy_of`, under the reply's author. An edit of the
 reply reaches the copy (`MURMURE-538`), and so does a delete (`MURMURE-539`), as an amendment once
 its segment is locked. A copy lies after its root, so a held root leaves it held. A copy
 carries the files of its reply (`MURMURE-858`).
@@ -159,6 +160,10 @@ erases or shadows no receipt of another, and a garbage entry costs a hostile mem
 alone. The root holds one entry per member at most (`ambre-spec-budgets.md section 6`). The census
 counts the thread when any receipt verifies, and a fold carries the entries into the segment
 (`MURMURE-740`).
+
+**A thread vouched for** (audit W421). A verdict on a receipt would split the documents, since each
+client may hold another link key (`MURMURE-079`). So the delta lands, and the root shows no thread
+until the Sync worker vouched for a receipt (`MURMURE-891`, `SYNC-372`).
 
 **A thread with no proof.** A member can name a thread with code of its own, under no receipt. A
 relay can hide that thread, and nothing tells it from a phantom. So the census erases no such

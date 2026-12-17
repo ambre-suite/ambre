@@ -111,7 +111,7 @@ pub mod ordinal;
 pub mod payload;
 /// The identity providers a person signs in with.
 pub mod provider;
-/// The roles of a public key: [`PublicKey`], [`ExchangePublicKey`].
+/// The roles of a public key, signing, exchange and post-quantum.
 pub mod public_key;
 /// A rank in an order a person or a rule sets: [`Rank`].
 pub mod rank;
@@ -160,7 +160,7 @@ pub mod zoom;
 
 // Re-export the main types for convenient use.
 pub use authorship::{
-    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, SessionNonce,
+    IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, RowTag, SessionNonce,
 };
 pub use bounded::{
     Bounded, BoundedRepr, Bounds, Defaulted, OutOfRange, Refusal, Saturates, UnitFraction,
@@ -192,7 +192,7 @@ pub use encoded::{
 };
 pub use envelope::{
     Aad, ChainHash, Ciphertext, CommitmentTag, EntryDigest, Nonce, ObjectChecksum, Signature,
-    SnapshotDigest, Transcript,
+    SnapshotDigest, Transcript, WrapDigest,
 };
 pub use error::{DocTypeError, Error, UuidError, VersionError};
 pub use fingerprint::{InviterPin, KeyFingerprints};
@@ -238,7 +238,10 @@ pub use payload::{
     SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
-pub use public_key::{ExchangePublicKey, PublicKey};
+pub use public_key::{
+    ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, MlDsaSignature, PublicKey,
+    XWingCiphertext, XWingPublicKey,
+};
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;
 pub use refused::{Refused, Refuses};

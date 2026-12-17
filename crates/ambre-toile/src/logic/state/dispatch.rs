@@ -206,6 +206,13 @@ impl ToileState {
             ToileCommand::RequestSelectionStats { ids, kind } => self.selection_stats(&ids, kind),
             ToileCommand::RequestSelectionData { ids } => self.selection_data(&ids),
             ToileCommand::RequestBoardIds => self.board_ids(),
+            // A file past the bound of a file is refused before any work
+            // (`INTEROP-029`).
+            ToileCommand::Interop(InteropRequest::Import(ToileImport { ref data, .. }))
+                if data.len() > ambre_convert::FILE_MAX_SIZE =>
+            {
+                Self::interop_failed(Direction::Import, InteropError::TooLarge(data.len()))
+            }
             ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, at })) => {
                 match format {
                     ToileImportFormat::Svg => {

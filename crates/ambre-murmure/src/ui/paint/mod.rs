@@ -27,8 +27,8 @@ mod place;
 mod row;
 
 pub use painter::{
-    Calendar, Day, PREVIEW_TALL, Painted, PaintedRow, Pen, Pictured, RowBounds, Shown, paint_jump,
-    paint_list,
+    Calendar, Day, LinkHit, PREVIEW_TALL, Painted, PaintedRow, Pen, Pictured, RowBounds, Shown,
+    paint_jump, paint_list,
 };
 pub(crate) use painter::{
     PILL_GAP, ROW_PAD, TEXT_LEFT, draw, painter_px, surface_px, text_height, text_width, view_rect,

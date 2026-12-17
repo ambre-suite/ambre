@@ -115,7 +115,17 @@ impl<D> Runtime<D> {
                 // here before its answer, so a refusal leaves the channel
                 // whole.
                 self.deleting.insert(channel_id, space_id);
-                self.ask(SyncCommand::DeleteChannel { channel_id });
+                // A public channel leaves the catalogue under the removal the
+                // Sync worker signs (`MURMURE-893`).
+                let listed = space
+                    .state
+                    .catalogue()
+                    .iter()
+                    .any(|entry| entry.channel_id == channel_id);
+                self.ask(SyncCommand::DeleteChannel {
+                    channel_id,
+                    catalogue: listed.then_some(space_id),
+                });
             }
             SpaceCommand::LeaveChannel { channel_id } => {
                 // As with a delete, nothing changes before the relay answers.
@@ -166,8 +176,16 @@ impl<D> Runtime<D> {
     }
 
     /// The relay's channels of the space. Unlist each entry checked when
-    /// this client asked and absent from the answer: its channel is gone.
-    pub fn space_channels(&mut self, space_id: Id<Space>, channels: &[Id<Channel>]) {
+    /// this client asked and absent from the answer. Its removal must be one
+    /// an owner or an admin of the space signed (`MURMURE-892`). An entry the
+    /// relay leaves out with no such removal stays: the relay alone takes
+    /// no entry out (audit W450).
+    pub fn space_channels(
+        &mut self,
+        space_id: Id<Space>,
+        channels: &[Id<Channel>],
+        removed: &[Id<Channel>],
+    ) {
         let Some(space) = self.spaces.get_mut(&space_id) else {
             return;
         };
@@ -176,6 +194,12 @@ impl<D> Runtime<D> {
         };
         let mut deltas = Vec::new();
         for channel_id in checked.into_iter().filter(|id| !channels.contains(id)) {
+            if !removed.contains(&channel_id) {
+                tracing::warn!(
+                    "Logic: the relay lists no channel {channel_id} of space {space_id}, and no signed removal: the entry stays"
+                );
+                continue;
+            }
             match space.state.unlist_channel(channel_id) {
                 Ok(Some(delta)) => deltas.push(delta),
                 Ok(None) => {}
@@ -228,15 +252,34 @@ impl<D> Runtime<D> {
 
     /// The open space whose catalogue lists `channel_id`, and the sealed
     /// channel key its entry holds. Each open of the channel hands the key
-    /// to the Sync worker, which trusts it (`SYNC-299`).
+    /// to the Sync worker, which trusts it (`SYNC-299`). Only the home space
+    /// of the channel counts (`MURMURE-879`).
     pub(crate) fn listing(&self, channel_id: Id<Channel>) -> Option<(Id<Space>, SealedChannelKey)> {
-        self.spaces.iter().find_map(|(space_id, space)| {
-            space
-                .state
-                .sealed_key(channel_id)
-                .ok()
-                .map(|key| (*space_id, key))
-        })
+        let home = self.home_space(channel_id)?;
+        let key = self.spaces.get(&home)?.state.sealed_key(channel_id).ok()?;
+        Some((home, key))
+    }
+
+    /// The one space whose catalogue may list `channel_id` (`MURMURE-879`).
+    ///
+    /// Any editor of any space can write an entry for any channel, so an
+    /// entry alone proves nothing. The home is the space the relay lists the
+    /// channel as public in, or the space this session created or joined it
+    /// from. A channel whose `meta` reads other than public has none, and
+    /// nor has a channel no listing placed yet: its open waits for one.
+    pub(crate) fn home_space(&self, channel_id: Id<Channel>) -> Option<Id<Space>> {
+        let public = self
+            .channels
+            .get(&channel_id)
+            .is_none_or(|channel| channel.channel_type() == Some(ChannelType::Public));
+        if !public {
+            return None;
+        }
+        match self.listed_channels.place(channel_id) {
+            Some(ambre_bus::ChannelPlace::Public(space)) => Some(space),
+            Some(ambre_bus::ChannelPlace::Private(_) | ambre_bus::ChannelPlace::Direct) => None,
+            None => self.homes.get(&channel_id).copied(),
+        }
     }
 
     /// The relay holds the new channel. List a public one in the catalogue
@@ -255,6 +298,7 @@ impl<D> Runtime<D> {
             return;
         };
         if let Some(draft) = listing {
+            self.homes.insert(channel_id, space_id);
             let Some(key) = key else {
                 return self.channel_failed(
                     space_id,
@@ -291,6 +335,7 @@ impl<D> Runtime<D> {
         let Some(space_id) = self.joining.remove(&channel_id) else {
             return;
         };
+        self.homes.insert(channel_id, space_id);
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::Joined { channel_id },
@@ -416,7 +461,7 @@ impl<D> Runtime<D> {
     /// as it was.
     pub fn channel_request_failed(&mut self, channel_id: Id<Channel>, failure: ApiFailure) {
         if self.direct.remove(&channel_id).is_some() {
-            return self.direct_failed(channel_id, &failure);
+            return self.direct_refused(channel_id, &failure);
         }
         let space_id = match (
             self.creating.remove(&channel_id),

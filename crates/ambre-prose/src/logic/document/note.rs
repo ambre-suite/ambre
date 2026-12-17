@@ -32,6 +32,22 @@ pub(crate) fn entry(
     (document::kind_of(&map) == Some(document::AnnotKind::Footnote)).then_some(map)
 }
 
+/// Whether `annots` holds the entry of any note. It reads each entry's kind
+/// and never a block.
+fn holds_a_note(document: &LoroDoc, roots: &Roots) -> bool {
+    let Some(annots) = document::annots_read(document, roots) else {
+        return false;
+    };
+    let mut found = false;
+    annots.for_each(|_, value| {
+        if !found && let ValueOrContainer::Container(Container::Map(map)) = value {
+            found = document::kind_of(&document::Fields::new(map))
+                == Some(document::AnnotKind::Footnote);
+        }
+    });
+    found
+}
+
 /// The block holding the text of footnote `id`, when its entry names a live
 /// one (`PROSE-FEAT-305`).
 #[must_use]
@@ -86,6 +102,11 @@ pub(crate) fn footnote_calls(
 /// therefore count one set of numbers (`PROSE-FEAT-097`).
 #[must_use]
 pub fn ordinals(document: &LoroDoc, roots: &Roots) -> Vec<(Id<Footnote>, Ordinal<FootnoteCall>)> {
+    // A call whose note is gone counts for nothing. So a document that holds
+    // no note numbers none, and skips the walk over the calls of every block.
+    if !holds_a_note(document, roots) {
+        return Vec::new();
+    }
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for anchor in footnote_calls(document, roots) {

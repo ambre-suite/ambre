@@ -1,7 +1,7 @@
 //! The context of the walk and the blocks it writes: bands, notes, comments,
 //! paragraphs, lists and tables.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Payload;
 
@@ -13,6 +13,7 @@ use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::rel;
 use crate::write::inlines::date_attrs;
 use crate::write::package::{namespaces, part};
+use crate::write::styles::{fallback_style, role_id};
 use crate::write::values::{hex, initials, paragraph_id, twips};
 use crate::xml::XmlWriter;
 
@@ -26,6 +27,8 @@ pub(super) struct Context {
     pub(super) paragraphs: u32,
     /// The kind of each level of each list, as its paragraphs first gave it.
     pub(super) lists: BTreeMap<WordId<ListInstance>, [Option<ListKind>; 9]>,
+    /// The ids the styles of the document hold, which a role style yields.
+    pub(super) taken: BTreeSet<String>,
 }
 
 impl Context {
@@ -232,13 +235,21 @@ impl Context {
         self.paragraphs += 1;
         let id = paragraph_id(self.paragraphs);
         xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
-        let style = match paragraph.role {
-            ParagraphRole::Body => default_style.map(str::to_owned),
-            ParagraphRole::Heading(level) => Some(format!("Heading{}", level.get())),
-            ParagraphRole::Title => Some("Title".to_owned()),
-            ParagraphRole::Quote => Some("Quote".to_owned()),
-            ParagraphRole::Code => Some("SourceCode".to_owned()),
+        // The style the file named wins over the style of the role, so a
+        // style of the file reaches its paragraphs again.
+        let named = paragraph
+            .style
+            .as_ref()
+            .map(|style| style.as_str().to_owned());
+        // A heading under a style of the file says its level itself. That
+        // style may name no level, and the role would read back as body text.
+        let outline = match paragraph.role {
+            ParagraphRole::Heading(level) if named.is_some() => Some(level.get() - 1),
+            _ => None,
         };
+        let style = named.or_else(|| {
+            fallback_style(paragraph.role, default_style).map(|id| role_id(&id, &self.taken))
+        });
         if style.is_some()
             || paragraph.list.is_some()
             || paragraph.align.is_some()
@@ -262,6 +273,9 @@ impl Context {
                     Alignment::Justified => "both",
                 };
                 xml.empty("w:jc", &[("w:val", value)]);
+            }
+            if let Some(outline) = outline {
+                xml.empty("w:outlineLvl", &[("w:val", &outline.to_string())]);
             }
             xml.close("w:pPr");
         }

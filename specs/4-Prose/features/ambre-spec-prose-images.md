@@ -36,6 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-146` | `OBS` | A picture not yet resolved MUST paint a neutral placeholder carrying its alternative text. | this spec section 4 | `ambre_prose::ui::paint::tests::a_waiting_picture_paints_a_placeholder_with_its_alternative_text` | none | verified |
 | `PROSE-UI-241` | `OBS` | A press on a picture MUST select it, and a selected picture MUST wear an outline and eight handles: one on each corner and one in the middle of each side. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_selects_it_and_draws_its_handles` -- the eight centres, and the handles go on a key; `ambre_prose::ui::picture_handles::tests::a_press_grabs_the_corner_first_then_the_side_then_nothing` | none | verified |
 | `PROSE-UI-245` | `OBS` | While a handle is dragged, the page MUST draw the outline and the handles on the box the release would send. | this spec section 4 | `ambre_prose::ui::input_tests::a_corner_drag_sends_one_locked_resize_on_release_and_one_undo_takes_it_back` -- the outline of the preview before the release | none | verified |
+| `PROSE-155` | `INV` | A stored display side MUST be read inside the display bound, whatever number a peer stored. | this spec section 3; `PROSE-FEAT-059`; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::document::picture::tests::a_stored_picture_side_reads_inside_the_display_bound` -- a width of 1e300 reads at the bound, and a height below zero reads as zero | none | verified |
 
 ### 1.2 Insert a picture
 
@@ -158,7 +159,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 69 `verified`, all on the host: pure functions, `ProseState` with the Sync
+* **Verification.** 70 `verified`, all on the host: pure functions, `ProseState` with the Sync
   worker's answers driven by hand, and the recording surface.
 
 ---

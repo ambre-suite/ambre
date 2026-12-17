@@ -51,6 +51,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-638` | `POST` | A logout MUST forget every channel delete, channel leave and file erase the relay has not answered. | this spec section 3; `MURMURE-241` | `ambre_logic::spaces::tests::a_logout_forgets_the_deletes_and_leaves_the_relay_has_not_answered`; `ambre_logic::channels::tests::a_logout_forgets_the_erases_the_relay_has_not_answered` -- an erase on its way and an erase owed, past a new sign-in and two connections | none | verified |
 | `MURMURE-639` | `POST` | A logout MUST forget every preview fetch and every ask of who is in a call, so the next session asks its own. | this spec section 3 | `ambre_logic::channels::tests::a_logout_forgets_the_preview_fetches_the_relay_has_not_answered` -- the same image fetched anew; `ambre_logic::channels::tests::a_logout_forgets_when_each_channel_last_asked_who_is_in_its_calls` -- asked within the interval of the last ask | none | verified |
+| `MURMURE-909` | `POST` | A logout MUST forget every join of a call that waits on the `meta` of its channel. | this spec section 3; `MURMURE-639` | `ambre_murmure::logic::runtime::threads::tests::a_sign_out_drops_each_join_that_waits_on_a_meta` -- a held ask is gone after the logout | none | verified |
 | `MURMURE-640` | `FRAME` | A late answer to a request of an earlier session MUST NOT reach a view or write a document. | this spec section 3; `MURMURE-638`; `MURMURE-639` | `ambre_logic::spaces::tests::a_logout_forgets_the_deletes_and_leaves_the_relay_has_not_answered` -- a late delete and a late leave show and send nothing; `ambre_logic::channels::tests::a_logout_forgets_the_preview_fetches_the_relay_has_not_answered` -- a late image reaches no view | none | verified |
 
 * **Budget.** the first display of a channel loads its `meta` document and its active segment, about
@@ -58,7 +59,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   JSON check row of `ambre-spec-budgets.md section 1`.
 * **Boundary.** every document here travels sealed through the document pipeline (`ZK-001`). What
   the relay learns of the grouping is `ZK-015`.
-* **Verification.** 20 `verified`. The open is held on both sides of the Logic thread: the engine's
+* **Verification.** 21 `verified`. The open is held on both sides of the Logic thread: the engine's
   staged open, and the dispatcher that drives it over the relay. A close hands each document's copy
   to the local store and releases it to a light subscription. A reopen starts each document from its
   copy.

@@ -38,7 +38,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Document, Id, Meeting, User};
+use ambre_core::id::{Channel, Document, Id, Meeting, User};
 
 // -----------------------------------------------------------------------------
 // Secret-carrying IPC fields (H5)
@@ -179,6 +179,9 @@ pub struct MemberInfo {
     /// What the signed membership log says of this row
     /// (`ambre-spec-membership.md`, `SYNC-103`).
     pub standing: MemberStanding,
+    /// Whether the member still has to answer the request of a direct
+    /// message (`SRV-445`).
+    pub consent: crate::Consent,
 }
 
 /// What the signed membership log says of one member row.
@@ -197,14 +200,28 @@ pub enum MemberStanding {
 /// The key of a draft row in the local store, or a bound of a range of
 /// such keys. The Murmure shelf spells it; the store and the seal only carry
 /// it. It orders as its text, which is the order the store ranges keys in.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct DraftKey(String);
+
+/// The key spells a channel and a thread a peer named, so its Debug form is
+/// its length alone (audit `W460`).
+impl std::fmt::Debug for DraftKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "DraftKey({} bytes)", self.0.len())
+    }
+}
 
 impl DraftKey {
     /// The key spelled as `text`.
     pub fn new(text: String) -> Self {
         Self(text)
+    }
+
+    /// The key of the store row a tag names: its hex digits. A draft row is
+    /// keyed by the tag of the composer's key (`RESID-036`).
+    pub fn of_tag(tag: &ambre_core::FixedBytes<ambre_core::RowTag>) -> Self {
+        Self(tag.to_hex())
     }
 
     /// The two bounds that hold every key of the store.
@@ -228,10 +245,62 @@ impl std::fmt::Display for DraftKey {
 /// moved to another place stops opening (`ambre-spec-residency.md` section 3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RowPlace {
-    /// A snapshot or a delta of this document.
-    Document(Id<Document>),
-    /// The draft the store keeps under this key.
+    /// A snapshot or a delta of this document. The seal binds which one, so
+    /// a snapshot row served as a delta stops opening (`RESID-033`).
+    Document(Id<Document>, DocumentRow),
+    /// The draft the store keeps under this key: the tag of the draft's
+    /// own key, so the row key names no channel (`RESID-036`).
     Draft(DraftKey),
+    /// A record of the store under its row key: the tag of the document,
+    /// the contact or the user it belongs to. The plaintext names that
+    /// identifier, so no row key has to (`RESID-036`).
+    Record(RecordRow, ambre_core::FixedBytes<ambre_core::RowTag>),
+}
+
+/// Which record of the local store a sealed row is. The seal binds the
+/// kind, so a pin served as an inviter does not open (`RESID-038`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RecordRow {
+    /// What the store's ledger knows of one document (`RESID-008`).
+    Ledger,
+    /// The inviter an open of one document proved (`SYNC-238`).
+    Inviter,
+    /// Where the log of one document stood (`SYNC-290`).
+    KeptLog,
+    /// The keys pinned for one contact (`ambre-spec-key-verification.md`).
+    Pin,
+    /// The settings document of the user (`SETTINGS-031`).
+    Settings,
+    /// One earlier session of this user on one document: its PeerID and
+    /// its nonce (`AUTHOR-028`, `RESID-044`).
+    Session,
+}
+
+/// What a tag of the local store names (`RESID-035`). The store keys each
+/// row by these tags, so a row key names no user, document or contact.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RowLabel {
+    /// The database of the user of the session.
+    User,
+    /// The rows of this document.
+    Document(Id<Document>),
+    /// The pin of this contact.
+    Contact(Id<User>),
+    /// The draft the composer keeps under this key, which names a channel
+    /// and a thread.
+    Draft(DraftKey),
+    /// One session of this user on this document, under this PeerID. A
+    /// PeerID is a lasting pseudonym, so no row key holds it (`RESID-044`).
+    Session(Id<Document>, ambre_core::PeerId),
+}
+
+/// Which row of a document's copy a sealed row is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DocumentRow {
+    /// The snapshot of the copy.
+    Snapshot,
+    /// One delta past the snapshot.
+    Delta,
 }
 
 /// One row of the local store, as the store holds it.
@@ -437,6 +506,9 @@ pub enum RestCommand {
     /// Open rows the local store holds. -> `LocalRowsOpened` /
     /// `LocalStoreLocked`.
     OpenLocalRows { rows: Vec<SealedRow> },
+    /// Tag what each label names, for the row keys of the store. ->
+    /// `LocalRowsTagged` / `LocalStoreLocked`.
+    TagLocalRows { labels: Vec<RowLabel> },
 
     // -- Meetings (Rendez-Vous) --------------------------------------------------
     /// Create an ephemeral meeting room. -> `MeetingCreated`.
@@ -466,6 +538,17 @@ pub enum RestCommand {
     /// (`SRV-323`). The page sends it at boot, when no provider return and no
     /// development name signs it in. -> `SessionReady`, or `NoKeptSession`.
     ResumeSession,
+
+    // -- Direct message requests (the Murmure channels spec) --------------------
+    /// List the direct messages that wait for this user's answer. ->
+    /// `DirectRequests`. A failure is logged and answers nothing.
+    ListDirectRequests,
+    /// Answer the request of a direct message. -> `DirectRequestAnswered`,
+    /// whatever the relay answers.
+    AnswerDirectRequest {
+        channel_id: Id<Channel>,
+        answer: crate::DirectAnswer,
+    },
 }
 
 // -----------------------------------------------------------------------------
@@ -638,6 +721,10 @@ pub enum RestEvent {
     LocalRowsOpened {
         rows: Vec<Option<Confidential<Plaintext>>>,
     },
+    /// The tag of each label asked, in their order (`RESID-035`).
+    LocalRowsTagged {
+        tags: Vec<ambre_core::FixedBytes<ambre_core::RowTag>>,
+    },
     /// No session holds a key yet, so nothing was sealed or opened.
     LocalStoreLocked,
 
@@ -693,4 +780,16 @@ pub enum RestEvent {
     /// the record stays (`SRV-331`). The page says that it cannot reach the
     /// relay, and asks again later (`CHROME-562`).
     KeptSessionUnreachable,
+
+    // -- Direct message requests -------------------------------------------------
+    /// The direct messages that wait for this user's answer, oldest first.
+    DirectRequests {
+        requests: Vec<crate::DirectRequest>,
+    },
+    /// The relay's verdict on an answer to the request of `channel_id`.
+    DirectRequestAnswered {
+        channel_id: Id<Channel>,
+        answer: crate::DirectAnswer,
+        outcome: crate::AnswerOutcome,
+    },
 }

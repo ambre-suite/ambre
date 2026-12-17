@@ -93,6 +93,20 @@ impl FormulaEngine {
         self.take_text(cell, raw, indices, ctx);
     }
 
+    /// Feed `cell` its text in a reseed, after [`Self::reset`]. Every cell of
+    /// the workbook is fed and marked dirty, so no cell walks its readers. A
+    /// walk per cell made an open cost the cells fed times the ranges
+    /// registered (`TRAME-342`, audit `W438`).
+    pub fn seed_cell(
+        &mut self,
+        cell: CellId,
+        raw: CellText<StoredForm>,
+        indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
+        ctx: &dyn FormulaCtx,
+    ) {
+        self.take_text(cell, raw, indices, ctx);
+    }
+
     /// Take the text `raw` of `cell` and mark the cell dirty, with no walk of
     /// the cells it dirties. The caller walks them, and has checked that
     /// `raw` is not the text the cell compiled from.
@@ -466,8 +480,12 @@ fn now_serial() -> Instant<SheetDateTime> {
 }
 
 /// Parse a plain cell's raw text into a literal [`CellValue`]. Text that
-/// spells no finite number stays text (`TRAME-245`).
+/// spells no finite number stays text (`TRAME-245`). A text after its quote
+/// prefix is that text, even one that spells a number (`TRAME-IO-110`).
 fn literal_value(raw: &CellText<StoredForm>) -> CellValue {
+    if raw.literal() != raw.as_str() {
+        return CellValue::Text(raw.literal().to_owned());
+    }
     match super::types::finite_number(raw.as_str()) {
         Some(n) => CellValue::Number(n),
         None => CellValue::Text(raw.as_str().to_owned()),

@@ -130,15 +130,16 @@ impl LogicState {
         self.route(|m| m.apply_channel_signed(document_id, deltas))
     }
 
-    /// Keep signed deltas, with their signers, for the space still opening
-    /// that holds `document_id` (`AUTHOR-037`). Returns `false` when no
-    /// opening space holds it.
+    /// Hand signed deltas, with their signers, to the space that holds
+    /// `document_id`. An opening space keeps them (`AUTHOR-037`), and an open
+    /// one checks each operation before import. Returns `false` when no
+    /// space holds it.
     pub(crate) fn murmure_space_signed(
         &mut self,
         document_id: Id<Document>,
         deltas: &[SignedDelta],
     ) -> bool {
-        self.route(|m| m.keep_space_signed(document_id, deltas))
+        self.route(|m| m.space_signed(document_id, deltas))
     }
 
     /// Apply a trusted payload the relay placed at `seq` to the channel or
@@ -771,6 +772,14 @@ impl LogicState {
             // Initial hydration complete: any snapshot was applied by the
             // preceding RemoteSnapshot arm (queue order is preserved), so the
             // UI can dismiss its loading overlay.
+            // A walk of the log during the session gave this client another
+            // role: the gate reads it from the next command (`SYNC-377`).
+            LogicEvent::DocumentRole { document_id, role } => {
+                if let Some(doc) = self.docs.get_mut(&document_id) {
+                    doc.role = role;
+                }
+            }
+
             LogicEvent::DocumentReady { document_id, role } => {
                 // No view shows the settings document (`SETTINGS-035`).
                 if self.is_settings(document_id) {
@@ -892,6 +901,15 @@ impl LogicState {
                 thread,
                 receipt,
             } => self.route(|m| m.thread_linked(channel_id, segment, root, thread, receipt)),
+            LogicEvent::PeersVouched {
+                document_id,
+                entries,
+            } => self.peers_vouched(document_id, &entries),
+            LogicEvent::ThreadVouched {
+                channel_id,
+                root,
+                thread,
+            } => self.route(|m| m.thread_vouched(channel_id, root, thread)),
             LogicEvent::ThreadLinkFailed {
                 channel_id,
                 segment: _,
@@ -987,8 +1005,12 @@ impl LogicState {
                 channel_id,
                 failure,
             } => self.route(|m| m.channel_request_failed(channel_id, failure)),
-            LogicEvent::SpaceChannels { space_id, channels } => {
-                self.route(|m| m.space_channels(space_id, &channels));
+            LogicEvent::SpaceChannels {
+                space_id,
+                channels,
+                removed,
+            } => {
+                self.route(|m| m.space_channels(space_id, &channels, &removed));
             }
             // The sidebar learns of the channels, and none of them opens
             // (the Murmure channels spec). Each is watched unopened.
@@ -999,16 +1021,17 @@ impl LogicState {
                 peers,
                 metas,
             } => {
-                self.send_to_ui(UiEvent::MemberChannels {
-                    channels,
-                    spaces: spaces.clone(),
-                    names: names.clone(),
-                    peers,
-                });
                 // The names stay hints: an open channel seals what its
                 // `meta` reads when they differ. The spaces tell a channel
-                // waiting for a listing whether one is left to read.
-                self.route(|m| m.channels_listed(&metas, &names, &spaces));
+                // waiting for a listing whether one is left to read. The
+                // place of a channel names the one space that may list it.
+                self.route(|m| m.channels_listed(&channels, &metas, &names, &spaces));
+                self.send_to_ui(UiEvent::MemberChannels {
+                    channels,
+                    spaces,
+                    names,
+                    peers,
+                });
             }
 
             // -- Meetings (participant push) -----------------------------------

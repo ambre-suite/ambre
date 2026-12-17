@@ -116,7 +116,7 @@ impl SyncState {
         // An invitation wraps the key the walk of the log settled
         // (`SYNC-234`).
         let doc_key = match self.documents.get(&document_id).map(|ds| ds.sealing_key()) {
-            Some(Ok(doc_key)) => Some(doc_key.clone()),
+            Some(Ok(doc_key)) => Some(doc_key.clone().into_key()),
             Some(Err(refused)) => {
                 let _ = logic_tx.send(LogicEvent::ApiError {
                     id: None,
@@ -141,14 +141,15 @@ impl SyncState {
                     // signing key is there; the zero pin names no key.
                     inviter: self
                         .author_pub_key()
-                        .map_or(FixedBytes::from_array([0; 32]), |key| {
-                            ambre_crypto::inviter_pin(&key)
+                        .zip(self.member_keys)
+                        .map_or(FixedBytes::from_array([0; 32]), |(key, keys)| {
+                            ambre_crypto::inviter_pin(&key, &keys)
                         }),
                 },
             );
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::InviteToDocument,
@@ -177,7 +178,6 @@ impl SyncState {
             invitee_email,
             invitee,
             role,
-            exchange_key,
             doc_key,
             expect_exchange_pub_key,
             expect_signing_pub_key: self.confirmed_signing_key(invitee, expect_exchange_pub_key),
@@ -306,7 +306,7 @@ impl SyncState {
             self.reply(id, RestEvent::RevocationComplete { document_id });
             return;
         };
-        let (Some(exchange_key), Some(author)) = (exchange_key, self.author()) else {
+        let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
                 request: ApiRequest::RevokeFromDocument,
@@ -319,7 +319,7 @@ impl SyncState {
         // open accepted (audit `P26`).
         let Some((previous, footing)) = self.documents.get(&document_id).and_then(|doc_state| {
             self.footing(document_id)
-                .map(|footing| (doc_state.doc_key.clone(), footing))
+                .map(|footing| ((*doc_state.doc_key).clone(), footing))
         }) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
                 id: None,
@@ -338,7 +338,6 @@ impl SyncState {
             user_id,
             url_scheme,
             api_base,
-            exchange_key,
             previous,
             author,
             footing,
@@ -523,7 +522,37 @@ impl SyncState {
         Some(sharing::Author {
             user_id: self.user_id?,
             signing_key: self.signing_key.clone()?,
+            member_keys: self.member_keys?,
         })
+    }
+
+    /// The keys this client opens its own copies with, around `exchange`,
+    /// the exchange key of the session. The X-Wing key joins it once the
+    /// session derived it.
+    pub(crate) fn own_keys_with(&self, exchange: StaticSecret) -> sharing::OwnKeys {
+        let post_quantum = self
+            .xwing_key
+            .clone()
+            .zip(self.signing_key.as_ref().map(|key| {
+                FixedBytes::<ambre_core::PublicKey>::from_array(key.verifying_key().to_bytes())
+            }));
+        sharing::OwnKeys::with(exchange, post_quantum)
+    }
+
+    /// Holds the keys `master_seed` derives for the session, with the digest
+    /// an entry about this user signs (`SYNC-369`). The two post-quantum keys
+    /// are derived once here, and only their digest is kept.
+    pub(crate) fn hold_keys(
+        &mut self,
+        master_seed: MasterSeed,
+        signing_key: SigningKey,
+        exchange_key: StaticSecret,
+    ) {
+        self.member_keys = Some(sharing::own_member_keys(&master_seed, &exchange_key));
+        self.xwing_key = Some(std::rc::Rc::new(master_seed.derive_xwing_key()));
+        self.master_seed = Some(master_seed);
+        self.signing_key = Some(signing_key);
+        self.exchange_key = Some(exchange_key);
     }
 
     /// Leaves a document: DELETEs this user's own share and nothing else
@@ -568,8 +597,14 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own: self.own_keys_with(exchange_key),
             cap,
+            // A footing of another log, the `meta` of a channel, holds no
+            // head of this one.
+            footing: self
+                .footing(document_id)
+                .filter(|footing| footing.document() == document_id),
+            rule: self.log_rule(document_id),
         };
         let http = sharing::GlooHttp {
             auth: self.auth_context(),
@@ -620,7 +655,7 @@ impl SyncState {
                 document_id,
                 url_scheme,
                 api_base,
-                exchange_key,
+                own: self.own_keys_with(exchange_key),
                 rule: self.log_rule(document_id),
                 log_document: self.log_document(document_id),
                 footing: self.footing(document_id),
@@ -945,19 +980,20 @@ mod tests {
         let by_stranger = SyncState::seal_document_name(DOC, &key, &stranger.key, &name).unwrap();
         let own = x25519_dalek::StaticSecret::from([1; 32]);
         let own_pub = crate::sharing::own_exchange_key(&own);
-        let doc_key_enc = ambre_crypto::ecdh::wrap_document_key(&own, &own_pub, DOC, &key).unwrap();
+        let doc_key_enc =
+            crate::sharing::wrap_anchored_b64(&own, &own_pub, DOC, &key, None).unwrap();
         let listed = |state: &SyncState, sealed| {
             let kept = state.kept_names();
             crate::documents::ListedName {
                 document_id: DOC,
                 doc_key_enc: &doc_key_enc,
-                wrapper_exchange_pub_key: None,
+                wrapper_signing_pub_key: None,
                 name_enc: sealed,
                 kept: kept.keys.get(&DOC).copied(),
                 chain: kept.chains.get(&DOC),
                 authors: &state.name_authors(),
             }
-            .open(&own)
+            .open(&crate::sharing::OwnKeys::test(&own))
             .map(|name| name.as_str().to_owned())
         };
         let (mut next, _rx) = bare_state();
@@ -1374,6 +1410,10 @@ mod tests {
         let (tx, _events) = ambre_bus::conduit::unbounded::<SyncEvent>();
         state.set_event_tx(tx);
         state.exchange_key = Some(StaticSecret::from([2; 32]));
+        state.member_keys = state
+            .exchange_key
+            .as_ref()
+            .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
         let document_id = Id::<Document>::mint();
         state.documents.insert(
             document_id,
@@ -1454,13 +1494,20 @@ mod tests {
         state.user_id = Some(user);
         assert!(state.author().is_none(), "no signing key yet");
         state.signing_key = Some(signing_key.clone());
+        assert!(state.author().is_none(), "no digest of keys yet");
+        state.member_keys = Some(crate::sharing::test_member_keys(
+            &ambre_core::FixedBytes::from_array([0; 32]),
+        ));
         let author = state.author().expect("signed in");
         assert_eq!(author.user_id, user);
         assert_eq!(
             author.public(),
             sharing::Author {
                 user_id: user,
-                signing_key
+                signing_key,
+                member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array(
+                    [0; 32]
+                )),
             }
             .public()
         );

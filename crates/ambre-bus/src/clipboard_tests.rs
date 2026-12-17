@@ -33,7 +33,7 @@ fn an_empty_token_never_matches() {
         ClipboardBlob::html_token("<!--ambre-token:--><b>x</b>"),
         None
     );
-    assert_ne!(super::ClipToken::draw(0).as_str(), "");
+    assert_ne!(super::ClipToken::draw([0; 16]).as_str(), "");
 }
 
 /// `UI-THREAD-057`: the token survives in the HTML as Firefox 156 hands it

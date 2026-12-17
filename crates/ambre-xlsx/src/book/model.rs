@@ -123,3 +123,8 @@ pub enum TrameFormat {
     Text,
     Custom(String),
 }
+
+/// The mark before a stored text that keeps it a text. Trame reads the rest
+/// as a text, whatever it holds, as a spreadsheet reads a text typed after an
+/// apostrophe. Main reads it, so it stands outside the codec.
+pub const QUOTE_PREFIX: char = '\'';

@@ -10,18 +10,28 @@
 //! Each snapshot and each delta reaches the store sealed by the Sync worker,
 //! and opens through it on the way back (`RESID-025`). The writes keep the
 //! order Logic made them in while their seals are on the way.
+//!
+//! The store is the database of the session's user alone (`RESID-037`).
+//! Each row key holds the tag of its document, which the worker derives.
+//! So a write waits for the tag as it waits for its seal (`RESID-036`). The
+//! ledger, the inviters, the logs and the settings document are records
+//! sealed with the document they name.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use ambre_bus::{DocType, RowPlace, SealedRow};
+use ambre_bus::{
+    Confidential, DocType, DocumentRow, Plaintext, RecipientKeys, RecordRow, RowLabel, RowPlace,
+    SealedRow,
+};
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{Count, NarrowCount};
+use ambre_core::{Count, FixedBytes, NarrowCount, RowTag, Seq, SeqKind};
 use ambre_logic::app::LogicCommand;
-use ambre_logic::persistence::{PersistenceStore, Stored};
+use ambre_logic::persistence::{Commit, Keep, PersistenceStore, Stored};
 use ambre_logic::seal_queue::SealQueue;
 use ambre_logic::store_ledger::{QuotaAttempt, Refusal, RowChange, StoreLedger};
+use ambre_logic::store_rows::{self, TagQueue};
 use ambre_logic::{PersistWrite, SealedWrite};
 use leptos::prelude::{RwSignal, Update as _};
 
@@ -69,6 +79,17 @@ enum Identity {
     Adopted,
 }
 
+/// The number of a ledger row on its way to its seal, issued going up by
+/// one. A row that is no longer the latest of its document lands nothing,
+/// so a copy that left meanwhile leaves no ledger row behind.
+enum LedgerSeals {}
+
+impl SeqKind for LedgerSeals {
+    type IssueRight = ();
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("LedgerSeal");
+}
+
 /// The store, its ledger and the writes the quota holds back.
 #[derive(Clone)]
 pub(crate) struct LocalStore {
@@ -77,7 +98,17 @@ pub(crate) struct LocalStore {
 
 struct Inner {
     store: PersistenceStore,
+    /// The tag of the session's user, which names its database and keys its
+    /// settings record (`RESID-037`).
+    user_tag: FixedBytes<RowTag>,
     ledger: RefCell<StoreLedger>,
+    /// The writes Logic sent, each waiting for the tag of its document
+    /// (`RESID-036`).
+    untagged: RefCell<TagQueue<(Id<Document>, PersistWrite)>>,
+    /// The latest ledger row of each document on its way to its seal.
+    ledger_seals: RefCell<HashMap<Id<Document>, Seq<LedgerSeals>>>,
+    /// The number the next ledger row takes.
+    next_ledger_seal: Cell<Seq<LedgerSeals>>,
     /// Writes of a change the relay has not acknowledged, which the browser
     /// still refuses. Each is retried until it lands.
     held: RefCell<Vec<(Id<Document>, SealedWrite)>>,
@@ -94,8 +125,7 @@ struct Inner {
     boot: Cell<Option<(DocType, Id<Document>)>>,
     /// Whether Logic adopted the session identity of the page's document.
     boot_identity: Cell<Identity>,
-    /// The user the session names, whose row a kept pin takes
-    /// (`SYNC-244`). `None` before a session.
+    /// The user the session names, `None` until [`LocalStore::signed_in`].
     user: Cell<Option<Id<User>>>,
     /// The snapshot and delta writes the browser has not finished.
     in_flight: Cell<Count<InFlightWrites>>,
@@ -133,24 +163,50 @@ enum ReloadOnIdle {
 }
 
 impl LocalStore {
-    /// Wrap an open store: read back what the ledger knew before the
-    /// reload, and ask the browser to keep the store (`RESID-020`).
+    /// Wrap the open database of the user tagged `user_tag`. Read back what
+    /// the ledger knew before the reload, and ask the browser to keep the
+    /// store (`RESID-020`). Each ledger row opens through the worker and
+    /// names its document (`RESID-036`). A row that does not open leaves.
     pub(crate) async fn open(
         store: PersistenceStore,
         to_logic: crate::outbox::ShellOutbox,
         vault: Vault,
+        user_tag: FixedBytes<RowTag>,
         boot: Option<(DocType, Id<Document>)>,
         copies: RwSignal<HashSet<Id<Document>>>,
     ) -> Self {
         PersistenceStore::request_persistent();
         let mut ledger = StoreLedger::default();
-        for (id, meta) in store.load_meta().await.unwrap_or_default() {
-            ledger.restore(id, meta);
+        let records = store
+            .load_records(RecordRow::Ledger)
+            .await
+            .unwrap_or_default();
+        let tags: Vec<FixedBytes<RowTag>> = records.iter().map(|(tag, _)| *tag).collect();
+        let rows = records
+            .into_iter()
+            .map(|(tag, sealed)| SealedRow {
+                place: RowPlace::Record(RecordRow::Ledger, tag),
+                sealed,
+            })
+            .collect();
+        let opened = vault.opened(rows).await;
+        for (tag, row) in tags.iter().zip(opened.unwrap_or_default()) {
+            match row.as_ref().and_then(store_rows::read_ledger_row) {
+                Some((id, meta)) => {
+                    vault.with_book(|book| book.learn(RowLabel::Document(id), *tag));
+                    ledger.restore(id, meta);
+                }
+                None => store.delete_record(RecordRow::Ledger, tag),
+            }
         }
         let this = Self {
             inner: Rc::new(Inner {
                 store,
+                user_tag,
                 ledger: RefCell::new(ledger),
+                untagged: RefCell::new(TagQueue::default()),
+                ledger_seals: RefCell::new(HashMap::new()),
+                next_ledger_seal: Cell::new(Seq::default()),
                 held: RefCell::new(Vec::new()),
                 frames: Cell::new(Count::ZERO),
                 to_logic,
@@ -185,15 +241,10 @@ impl LocalStore {
         });
     }
 
-    /// The store itself, for the reads and the trusted keys.
-    pub(crate) fn store(&self) -> &PersistenceStore {
-        &self.inner.store
-    }
-
     /// A session of `user` holds the key: the page's document comes back
     /// from its copy, if the store holds one. Before it, the copy cannot
-    /// open. A pin the session proves from now on is that user's, and the
-    /// home counts only the copies that user sealed (`CHROME-529`).
+    /// open. The home counts only the copies that user sealed
+    /// (`CHROME-529`).
     pub(crate) fn signed_in(&self, user: Id<User>) {
         self.inner.user.set(Some(user));
         self.inner.ledger.borrow_mut().signed_in(user);
@@ -215,9 +266,50 @@ impl LocalStore {
         }
     }
 
-    /// Take one write or signal from Logic. A snapshot or a delta waits for
-    /// its seal, and every write behind it waits its turn.
+    /// Take one write or signal from Logic. It waits for the tag of its
+    /// document behind every write before it (`RESID-036`). A snapshot or a
+    /// delta then waits for its seal, and every write behind it waits its
+    /// turn.
     pub(crate) fn apply(&self, id: Id<Document>, write: PersistWrite) {
+        self.inner
+            .untagged
+            .borrow_mut()
+            .push(RowLabel::Document(id), (id, write));
+        self.pump();
+    }
+
+    /// Ask the tags the waiting writes lack, in one request, and pass on
+    /// each write whose turn came. A locked answer asks again at the next
+    /// [`LocalStore::tick`].
+    fn pump(&self) {
+        let vault = &self.inner.vault;
+        let ask = vault.with_book(|book| self.inner.untagged.borrow_mut().to_ask(book));
+        if !ask.is_empty() {
+            let this = self.clone();
+            vault.tag(ask.clone(), move |tags| {
+                let answered = tags.is_some();
+                this.inner
+                    .vault
+                    .with_book(|book| this.inner.untagged.borrow_mut().answered(ask, tags, book));
+                if answered {
+                    this.pump();
+                }
+            });
+        }
+        let ready = vault.with_book(|book| self.inner.untagged.borrow_mut().ready(book));
+        for (_, (id, write)) in ready {
+            self.enqueue(id, write);
+        }
+    }
+
+    /// Queue one write whose tag is known behind its seal.
+    fn enqueue(&self, id: Id<Document>, write: PersistWrite) {
+        // The seal binds which row it is (`RESID-033`). Only a snapshot or a
+        // delta asks for one.
+        let row = match &write {
+            PersistWrite::Delta(_) => DocumentRow::Delta,
+            _ => DocumentRow::Snapshot,
+        };
         let seal = self.inner.queue.borrow_mut().push(id, write);
         let Some((ticket, plaintext)) = seal else {
             self.flush();
@@ -226,7 +318,7 @@ impl LocalStore {
         let this = self.clone();
         self.inner
             .vault
-            .seal(RowPlace::Document(id), plaintext, move |sealed| {
+            .seal(RowPlace::Document(id, row), plaintext, move |sealed| {
                 if sealed.is_none() {
                     tracing::warn!("Persistence: no session seals the copy, the write is dropped");
                     this.inner.lost.borrow_mut().insert(id);
@@ -234,6 +326,24 @@ impl LocalStore {
                 this.inner.queue.borrow_mut().sealed(ticket, sealed);
                 this.flush();
             });
+    }
+
+    /// The tag of a document whose write passed the queue, or whose ledger
+    /// row the boot read.
+    fn tag_of(&self, id: Id<Document>) -> Option<FixedBytes<RowTag>> {
+        let tag = self.inner.vault.known_tag(&RowLabel::Document(id));
+        if tag.is_none() {
+            tracing::warn!("Persistence: a document has no tag on this page");
+        }
+        tag
+    }
+
+    /// Delete the copy of `id`, if the page holds its tag.
+    fn delete_copy(&self, id: Id<Document>) {
+        self.inner.ledger_seals.borrow_mut().remove(&id);
+        if let Some(tag) = self.tag_of(id) {
+            self.inner.store.delete_snapshot(&tag);
+        }
     }
 
     /// Perform the writes whose turn came.
@@ -248,26 +358,25 @@ impl LocalStore {
     fn land(&self, id: Id<Document>, write: SealedWrite) {
         let observed = self.inner.ledger.borrow_mut().observe(id, &write);
         for gone in &observed.evict {
-            self.inner.store.delete_snapshot(*gone);
+            self.delete_copy(*gone);
         }
         self.publish_copies();
+        let Some(tag) = self.tag_of(id) else {
+            return;
+        };
         if observed.record == RowChange::Changed
             && let Some(meta) = self.inner.ledger.borrow().meta(id)
         {
-            self.inner.store.save_meta(id, &meta);
+            self.save_ledger(id, tag, store_rows::ledger_row(id, &meta));
         }
         match write {
             PersistWrite::Snapshot(_) | PersistWrite::Delta(_) => {
                 self.write(id, write, Attempt::First);
             }
             PersistWrite::Session { peer, nonce } => {
-                self.inner.store.save_session(id, peer, nonce);
-                if self.inner.boot.get().is_some_and(|(_, boot)| boot == id) {
-                    self.inner.boot_identity.set(Identity::Adopted);
-                    self.restore_boot();
-                }
+                self.keep_session(id, tag, peer, nonce);
             }
-            PersistWrite::ForgetSession { peer } => self.inner.store.forget_session(id, peer),
+            PersistWrite::ForgetSession { peer } => self.forget_session(id, tag, peer),
             // The relay holds every change: what the quota held back is a
             // copy it can serve again.
             PersistWrite::Sent => self.inner.held.borrow_mut().retain(|(held, _)| *held != id),
@@ -276,22 +385,27 @@ impl LocalStore {
             PersistWrite::ReadBack { doc_type } => {
                 self.read_back(id, doc_type, ReadBack::Requested);
             }
-            // A pin no session's user owns has no row to take (`SYNC-244`).
-            PersistWrite::KeepInviter(inviter) => match self.inner.user.get() {
-                Some(user) => self.inner.store.save_inviter(user, id, &inviter),
-                None => tracing::warn!("Persistence: no session names a user, the pin is dropped"),
+            // The database is the user's own, so the pin is that user's
+            // (`SYNC-244`). A row there stays (`SYNC-239`).
+            PersistWrite::KeepInviter(inviter) => self.keep_record(
+                RecordRow::Inviter,
+                tag,
+                store_rows::inviter_row(id, &inviter),
+                Keep::First,
+            ),
+            // A later head replaces the row (`SYNC-290`).
+            PersistWrite::KeepLog(kept) => match store_rows::kept_log_row(id, &kept) {
+                Some(row) => self.keep_record(RecordRow::KeptLog, tag, row, Keep::Latest),
+                None => tracing::warn!("Persistence: a kept log does not encode"),
             },
-            // A kept log no session's user owns has no row to take
-            // (`SYNC-290`).
-            PersistWrite::KeepLog(kept) => match self.inner.user.get() {
-                Some(user) => self.inner.store.save_kept_log(user, id, &kept),
-                None => tracing::warn!("Persistence: no session names a user, the log is dropped"),
-            },
-            // The settings document of the session's user (`SETTINGS-031`).
-            PersistWrite::KeepSettings => match self.inner.user.get() {
-                Some(user) => self.inner.store.save_settings_document(user, id),
-                None => tracing::warn!("Persistence: no session names a user, the name is dropped"),
-            },
+            // The settings document of the session's user (`SETTINGS-031`),
+            // keyed by the user's tag.
+            PersistWrite::KeepSettings => self.keep_record(
+                RecordRow::Settings,
+                self.inner.user_tag,
+                store_rows::settings_row(id),
+                Keep::First,
+            ),
             PersistWrite::Shown | PersistWrite::Hidden => {}
             // Every write queued before it already left for the browser.
             PersistWrite::Reload => {
@@ -308,7 +422,7 @@ impl LocalStore {
             // (`SYNC-233`).
             PersistWrite::Erase => {
                 self.inner.held.borrow_mut().retain(|(held, _)| *held != id);
-                self.inner.store.delete_snapshot(id);
+                self.delete_copy(id);
             }
         }
     }
@@ -321,23 +435,63 @@ impl LocalStore {
         let this = self.clone();
         wasm_bindgen_futures::spawn_local(async move {
             let store = &this.inner.store;
-            let snapshot = store.load_snapshot(document_id).await.ok().flatten();
-            let deltas = store.load_deltas(document_id).await.unwrap_or_default();
-            let sessions = store.load_sessions(document_id).await.unwrap_or_default();
+            let tag = this
+                .inner
+                .vault
+                .tagged(vec![RowLabel::Document(document_id)])
+                .await
+                .and_then(|tags| tags.first().copied());
+            let (snapshot, deltas, sessions) = match tag {
+                Some(tag) => (
+                    store.load_snapshot(&tag).await.ok().flatten(),
+                    store.load_deltas(&tag).await.unwrap_or_default(),
+                    store.load_sessions(&tag).await.unwrap_or_default(),
+                ),
+                None => (None, Vec::new(), Vec::new()),
+            };
             let has_snapshot = snapshot.is_some();
+            let session_rows = sessions.len();
             let rows: Vec<SealedRow> = snapshot
                 .into_iter()
-                .chain(deltas)
-                .map(|sealed| SealedRow {
-                    place: RowPlace::Document(document_id),
+                .map(|sealed| (sealed, DocumentRow::Snapshot))
+                .chain(
+                    deltas
+                        .into_iter()
+                        .map(|sealed| (sealed, DocumentRow::Delta)),
+                )
+                .map(|(sealed, row)| SealedRow {
+                    place: RowPlace::Document(document_id, row),
                     sealed,
                 })
                 .collect();
             if moment == ReadBack::Boot && rows.is_empty() {
                 return;
             }
+            // The session rows open last, each at its place (`RESID-044`).
+            let mut rows = rows;
+            if let Some(tag) = tag {
+                rows.extend(sessions.into_iter().map(|sealed| SealedRow {
+                    place: RowPlace::Record(RecordRow::Session, tag),
+                    sealed,
+                }));
+            }
             let opened_by = this.clone();
             this.inner.vault.open(rows, move |opened| {
+                // A session row that does not open is no session: the copy
+                // keeps the others.
+                let (opened, sessions) = match opened {
+                    Some(mut rows) => {
+                        let at = rows.len().saturating_sub(session_rows);
+                        let sessions = rows
+                            .split_off(at)
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|row| store_rows::read_session_row(&row))
+                            .collect::<Vec<_>>();
+                        (Some(rows), sessions)
+                    }
+                    None => (None, Vec::new()),
+                };
                 // Each row moves out of its wrapper with no copy, once every
                 // row opened. A row that did not open leaves the others under
                 // their wrappers, which wipe them.
@@ -380,13 +534,15 @@ impl LocalStore {
 
     /// Drop the document's copy from the store and from the ledger.
     fn forget(&self, id: Id<Document>) {
-        self.inner.store.delete_snapshot(id);
+        self.delete_copy(id);
         self.inner.ledger.borrow_mut().forget(id);
         self.publish_copies();
     }
 
-    /// Try the held writes again, every [`RETRY_FRAMES`] frames.
+    /// Ask again the tags a locked answer left, and try the held writes
+    /// again, every [`RETRY_FRAMES`] frames.
     pub(crate) fn tick(&self) {
+        self.pump();
         let frames = self.inner.frames.get().incremented();
         if frames < RETRY_FRAMES {
             self.inner.frames.set(frames);
@@ -401,9 +557,13 @@ impl LocalStore {
 
     /// Write a snapshot or a delta, and meet its outcome once it lands.
     fn write(&self, id: Id<Document>, write: SealedWrite, attempt: Attempt) {
+        let Some(tag) = self.tag_of(id) else {
+            self.inner.lost.borrow_mut().insert(id);
+            return;
+        };
         let landed = match &write {
-            PersistWrite::Snapshot(bytes) => self.inner.store.save_snapshot(id, bytes),
-            PersistWrite::Delta(bytes) => self.inner.store.save_delta(id, bytes),
+            PersistWrite::Snapshot(bytes) => self.inner.store.save_snapshot(&tag, bytes),
+            PersistWrite::Delta(bytes) => self.inner.store.save_delta(&tag, bytes),
             _ => return,
         };
         let this = self.clone();
@@ -477,7 +637,7 @@ impl LocalStore {
         match decision {
             Refusal::Retry { evict } => {
                 for gone in &evict {
-                    self.inner.store.delete_snapshot(*gone);
+                    self.delete_copy(*gone);
                 }
                 self.publish_copies();
                 self.write(id, write, Attempt::Retry);
@@ -515,6 +675,10 @@ impl LocalStore {
         }
     }
 }
+
+/// The sealed records of the store: sessions, the ledger and the pins.
+#[path = "local_store_records.rs"]
+mod records;
 
 /// The unit tests of this module.
 #[cfg(test)]

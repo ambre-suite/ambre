@@ -15,6 +15,8 @@ mod keys;
 mod reseal;
 /// The unlock, the sign-ins, the set-up of the keys and the sign-out.
 mod sign_in;
+#[cfg(test)]
+pub(crate) use sign_in::finish_sign_out;
 use sign_in::session_tokens;
 /// The sign-in through a provider, and its return.
 #[cfg(test)]

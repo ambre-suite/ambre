@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V6;
+    const CURRENT: Version<Self> = Version::V9;
 }
 
 impl Version<Protocol> {
@@ -248,6 +248,19 @@ impl Version<Protocol> {
     /// Version 6 - a refusal may name a storage cap the owner reached
     /// (`STORAGE_FULL`).
     pub const V6: Self = Self::at(6);
+
+    /// Version 7 - a membership entry signs the digest of the member's
+    /// post-quantum keys beside their exchange key (`SYNC-369`).
+    pub const V7: Self = Self::at(7);
+
+    /// Version 8 - an entry signs the digest of its wrap, and a key link
+    /// the digest of each wrap of its key (`SYNC-371`).
+    pub const V8: Self = Self::at(8);
+
+    /// Version 9 - a log opens with the seal of the creator's copy
+    /// (`SYNC-376`). An entry drops the member's exchange key, which the
+    /// digest of the member's keys covers (`SYNC-197`).
+    pub const V9: Self = Self::at(9);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

@@ -60,6 +60,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-031` | `INV` | An `annots` entry MUST declare its kind in one field of one type; a reader MUST NOT infer the kind from the presence of another field. | this spec section 3 | `ambre_prose::logic::notes::tests::an_entry_is_a_note_by_its_declared_kind_and_by_nothing_else` | none | verified |
 | `PROSE-096` | `INV` | An unset property MUST be the absence of its key; no container MUST carry a "cleared" marker. | this spec section 3 | structural -- `ambre_prose::logic::document::write_paragraph_style` writes the properties the caller named and no other key, and `ambre_prose::logic::document::read_paragraph_style` reads an absent key as an unset property rather than a cleared one; `ambre_prose::logic::document::tests::an_unset_property_is_the_absence_of_its_key` | none | verified |
 | `PROSE-032` | `INV` | `meta.page.orientation` MUST agree with `width_mm` and `height_mm`; a document whose orientation contradicts its two dimensions MUST NOT be written. | this spec section 3 | `ambre_prose::logic::document::tests::a_portrait_page_wider_than_it_is_tall_is_refused`; structural -- `ambre_prose::logic::document::write_page_format` is the one path that writes the three keys, and it writes them together | none | verified |
+| `PROSE-160` | `INV` | A stored page whose margins leave a content box under the content floor MUST read as the default page. | this spec section 3; `ambre-spec-budgets.md section 6`; `PROSE-032` | `ambre_prose::logic::document::tests::a_page_whose_content_box_passes_under_the_floor_reads_the_default` -- a page under the floor reads the default, and one that meets the floor reads as stored; `ambre_prose::logic::bands::tests::a_page_with_no_room_for_text_is_refused_and_writes_nothing` -- a box of 8 mm is never written | none | verified |
 | `PROSE-144` | `INV` | A page write MUST be refused when its margins leave no content width or no content height, or when a length is not a finite positive number. | this spec section 3; `PROSE-032` | `ambre_prose::logic::bands::tests::a_page_with_no_room_for_text_is_refused_and_writes_nothing` -- margins that fill the page, a negative margin, a length that is not a number and a page of no width each write nothing | none | verified |
 | `PROSE-145` | `CONC` | Two peers that change the page format at once MUST converge on one page whose orientation agrees with its two dimensions. | this spec section 3; `PROSE-032` | `ambre_prose::logic::convergence_tests::two_peers_setting_the_page_at_once_converge_on_one_agreeing_page` -- one peer turns the page landscape while the other, ahead on its clock, sets a tall page, and both end on one page whose stored orientation agrees with its dimensions | none | verified |
 | `PROSE-027` | `INV` | A document MUST hold at least one root body block: an empty `blocks` tree is invalid. | this spec section 4 | `ambre_prose::logic::text::tests::a_deletion_that_empties_the_tree_keeps_one_block`; `ambre_prose::logic::tests::a_fresh_document_holds_one_paragraph_and_a_version` | none | verified |
@@ -71,6 +72,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-151` | `CONC` | Two peers placing stops at two positions of one paragraph MUST both keep both stops, the map created by neither before. | this spec section 3; this spec section 6 | `ambre_prose::logic::convergence_tests::two_peers_placing_two_stops_keep_both` | none | verified |
 | `PROSE-152` | `CONC` | Two peers placing a stop at one position MUST converge on one stop, the same on both. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_placing_at_one_position_converge_on_one_stop` | none | verified |
 | `PROSE-153` | `INV` | The step from version 2 to version 3 MUST NOT set a tab stop on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_tab_stop_on_any_block` | none | verified |
+| `PROSE-161` | `INV` | The step from version 3 to version 4 MUST NOT set a character style on any run. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_character_style_on_any_run` | none | verified |
+| `PROSE-162` | `INV` | A read of the `styles` root MUST take at most the named-styles row of `ambre-spec-budgets.md` section 6, the first ids alone, and only the formatting keys of a style whose value its grammar accepts within that row. | this spec section 3; `ambre-spec-budgets.md` section 6 | `ambre_prose::logic::document::sheet::tests::a_sheet_reads_a_bounded_set_of_styles_and_marks` -- past the count, an unknown key, an anchor, a bad colour and a long family all read as absent | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::a_version_1_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What opening, shaping and paginating a
@@ -78,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 33 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 36 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The four convergence rows each run a
   two-peer test.
@@ -145,7 +148,7 @@ the container, `--` where no feature does.
 | `blocks/{id}/a` | Map | an attribute name, per block type | per attribute | the attribute | per block type, below | built |
 | `t:{tree_id}` | Text | -- | one leaf block's body | none: char-CRDT | text-editing | built |
 | `styles` | Map | `style_id` | one style map | the style entry | inline-styles | built |
-| `styles/{id}` | Map | a paragraph-style field name, per the table below | per field | the field | inline-styles | design |
+| `styles/{id}` | Map, mergeable | `n` (String, the name), `k` (`u8`: 0 paragraph, 1 character), `p` (String, the `based_on` parent: a key of `styles` or a built-in name), `o` (String, the built-in name the style takes the place of), `r` (a mergeable map of mark keys, each value in the grammar of its mark), and the nine paragraph fields under the names of the block node map | per field | the field | inline-styles | built |
 | `annots` | Map | a `Uuid` | one annotation map | the entry | comments, track-changes, footnotes | built |
 | `annots/{id}` | Map | a field name, per the table below | per field | the field | comments, track-changes, footnotes | built |
 | `annots/{id}/replies` | List | position | one reply map | list order, no LWW | comments | built |
@@ -201,6 +204,7 @@ function is total (`PROSE-007`).
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |
 | `fs` | the size in points: base 10, `.` separator, no exponent, no trailing zero, no unit -- `"11"` and `"11.5"`, never `"11.0pt"` (`PROSE-008`) | `After` | inline-styles |
 | `ff` | the family name, as the picker labels it | `After` | inline-styles |
+| `cs` | the key of a character style in `styles` | `After` | inline-styles |
 | `cm:{id}` | the thread's `Uuid` into `annots`, one key per thread so two threads over one character never share a value | `None` | comments |
 | `si:{id}`, `sd:{id}` | the suggestion's `Uuid` into `annots`, a suggested insertion and a suggested deletion, one key per suggestion so a span can carry both | `None` | track-changes |
 | `fn` | a `Uuid` into `annots`, laid on one U+FFFC the insert writes | `None` | footnotes |
@@ -328,7 +332,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

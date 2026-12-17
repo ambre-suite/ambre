@@ -9,7 +9,7 @@ use ambre_opc::MAX_TREE_NODES;
 use ambre_opc::tree::TreeNodes;
 
 use crate::OdtError;
-use crate::read::state::{Reader, Scope};
+use crate::read::state::{Family, Reader, Scope};
 use crate::xml::{Element, Ns};
 
 /// The most grid columns or rows one repeat attribute adds. A hostile file
@@ -82,6 +82,27 @@ pub trait Pictures {
     fn picture(&mut self, path: &str) -> Result<Option<Payload<ImageBytes>>, OdtError>;
 }
 
+/// The named styles of `reader` that the writer gives a text with none of
+/// its own, as it writes them. These read as no style, so a written text
+/// reads back as it left. A file that changed one keeps it.
+fn own_styles(reader: &Reader) -> std::collections::BTreeSet<(Family, String)> {
+    let written = crate::write::write_parts(&WordDocument::default()).styles;
+    let Ok(root) = crate::xml::parse(&written) else {
+        return std::collections::BTreeSet::new();
+    };
+    let mut writer = Reader::default();
+    writer.read_styles(&root);
+    writer
+        .styles
+        .iter()
+        .filter(|(_, def)| !def.automatic)
+        .map(|(key, _)| key.clone())
+        .filter(|key| {
+            reader.word_style(key).is_some() && reader.word_style(key) == writer.word_style(key)
+        })
+        .collect()
+}
+
 /// The document the parts hold, and what the reading carried and lost.
 ///
 /// # Errors
@@ -104,6 +125,7 @@ pub fn read_parts(
     for root in [parts.styles, Some(parts.content)].into_iter().flatten() {
         reader.read_styles(root);
     }
+    reader.own = own_styles(&reader);
     if let Some(changes) = text.child(Ns::Text, "tracked-changes") {
         reader.read_changes(changes);
     }
@@ -131,6 +153,7 @@ pub fn read_parts(
             reader.report.record(construct, Outcome::Carried);
         }
     }
+    document.styles = reader.word_styles();
     document.footnotes = std::mem::take(&mut reader.footnotes);
     document.endnotes = std::mem::take(&mut reader.endnotes);
     document.comments = std::mem::take(&mut reader.comments);

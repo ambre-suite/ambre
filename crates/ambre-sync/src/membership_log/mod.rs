@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use ambre_bus::MemberStanding;
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{DocumentRank, ExchangePublicKey, FixedBytes, KeyId, PublicKey, Role, Seq};
+use ambre_core::{DocumentRank, FixedBytes, KeyId, MemberKeysDigest, PublicKey, Role, Seq};
 /// The place and the previous digest the next entry of a log takes. An
 /// update carries it too (`SYNC-206`), so the type lives on the wire.
 pub(crate) use ambre_protocol::LogHead;
@@ -40,8 +40,8 @@ mod log;
 pub(super) use log::MemberKeys;
 use log::{Closed, Held, writing_rank};
 pub(super) use log::{
-    LinkSigners, LinkStanding, Log, LogRule, NamedKey, Root, SelfJoinRule, ServedHeads, SpaceWord,
-    WriterHistory, digest, no_self_join, public_channel_self_join,
+    CommittedCopy, LinkSigners, LinkStanding, Log, LogRule, NamedKey, Root, SelfJoinRule,
+    ServedHeads, SpaceWord, WriterHistory, digest, no_self_join, public_channel_self_join,
 };
 /// The entries this client signs, and their encoding on the wire.
 mod sign;

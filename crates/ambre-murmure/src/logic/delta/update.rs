@@ -50,6 +50,26 @@ pub struct Signer {
 pub(crate) const TEST_NONCE: ambre_core::FixedBytes<ambre_core::SessionNonce> =
     ambre_core::FixedBytes::from_array([7; 16]);
 
+/// What `write` makes of `from` as `to` holds it too, under the PeerID of
+/// `from`, as one segment delta. It depends on nothing `to` lacks, so it
+/// lands whole (`MURMURE-885`), and no forgery of a test rides on an
+/// earlier one `to` refused.
+#[cfg(test)]
+pub(crate) fn forged(
+    from: &loro::LoroDoc,
+    to: &loro::LoroDoc,
+    write: impl FnOnce(&loro::LoroDoc),
+) -> Payload<DeltaBytes> {
+    let held = to.oplog_vv();
+    let shared = from.vv_to_frontiers(&held.intersection(&from.oplog_vv()));
+    let doc = from.fork_at(&shared).expect("a shared version");
+    doc.set_peer_id(from.peer_id()).expect("a PeerID");
+    write(&doc);
+    doc.commit();
+    encode(&doc.export_json_updates_without_peer_compression(&held, &doc.oplog_vv()))
+        .expect("encode")
+}
+
 /// Why the check refused a delta. Every refusal leaves the document as it
 /// was, since the check runs before import.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -112,6 +132,18 @@ pub enum Refusal {
     /// (`MURMURE-739`).
     #[error("a fresh link receipt its signer may not write")]
     ForeignReceipt,
+    /// A delta that waits on an operation the document lacks: Loro would
+    /// hold it back and apply it later, with no check (`MURMURE-885`).
+    #[error("a delta that waits on an operation the document lacks")]
+    Waiting,
+    /// A message inserted anywhere but at the end of the list its writer
+    /// held: a message placed among older ones reads as said then
+    /// (`MURMURE-890`).
+    #[error("a message placed before the end of the list its signer held")]
+    Misplaced,
+    /// A delta that names more threads than a link does (`MURMURE-894`).
+    #[error("a delta that names more threads than one link")]
+    ThreadNames,
 }
 
 impl Refusal {

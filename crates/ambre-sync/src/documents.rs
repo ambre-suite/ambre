@@ -12,7 +12,7 @@ impl SyncState {
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let auth = self.auth_context();
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             // A listed name opens under the key the walked or kept log
             // accepted alone (`SYNC-291`), and from an author it admits
             // (`SYNC-135`).
@@ -33,20 +33,18 @@ impl SyncState {
                             // here (Sync) so the Logic/UI threads only ever see
                             // plaintext (`ambre-spec-launcher.md`, CHROME-044). A
                             // failed unwrap/decrypt renders as `None` ("Untitled").
-                            let name = match (e.name_enc.as_ref(), exchange_key.as_ref()) {
-                                (Some(name_enc), Some(ek)) => {
+                            let name = match (e.name_enc.as_ref(), own.as_ref()) {
+                                (Some(name_enc), Some(own)) => {
                                     let listed = ListedName {
                                         document_id,
                                         doc_key_enc: &e.doc_key_enc,
-                                        wrapper_exchange_pub_key: e
-                                            .wrapper_exchange_pub_key
-                                            .as_ref(),
+                                        wrapper_signing_pub_key: e.wrapper_signing_pub_key.as_ref(),
                                         name_enc,
                                         kept: kept.keys.get(&document_id).copied(),
                                         chain: kept.chains.get(&document_id),
                                         authors: &authors,
                                     };
-                                    listed.open(ek)
+                                    listed.open(own)
                                 }
                                 _ => None,
                             };
@@ -167,13 +165,13 @@ impl SyncState {
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let auth = self.auth_context();
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             let author = self.author();
             crate::spawn(async move {
                 // E2EE: the server only ever stores ciphertext. Generate a fresh
                 // DocumentKey, seal the name with it, and wrap the key for the
                 // owner (ourselves) via X25519. We can then recover it on open.
-                let (Some(exchange_key), Some(author)) = (exchange_key, author) else {
+                let (Some(own), Some(author)) = (own, author) else {
                     let _ = tx.send(SyncEvent::http_error(
                         id,
                         SyncError::SessionLocked.at("CreateDocument"),
@@ -197,11 +195,18 @@ impl SyncState {
                 // The copy carries the anchor of the log its creator starts
                 // (`SYNC-104`, `SYNC-132`).
                 let sealed = name_enc.and_then(|name_enc| {
-                    sharing::creation(document_id, &doc_key, &exchange_key, &author)
+                    sharing::creation(document_id, &doc_key, &own, &author)
                         .map(|created| (name_enc, created))
                         .map_err(|e| e.at("CreateDocument"))
                 });
-                let (name_enc, (doc_key_enc, entry)) = match sealed {
+                let (
+                    name_enc,
+                    sharing::Creation {
+                        doc_key_enc,
+                        entry,
+                        seal,
+                    },
+                ) = match sealed {
                     Ok(pair) => pair,
                     Err(failed) => {
                         let _ = tx.send(SyncEvent::http_error(id, failed));
@@ -217,6 +222,7 @@ impl SyncState {
                     doc_key_enc,
                     document_id: Some(document_id),
                     entry: Some(entry),
+                    seal: Some(seal),
                     space: ambre_core::DocumentScope::Personal,
                 };
                 match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth)
@@ -306,7 +312,7 @@ impl SyncState {
                 }
                 None => None,
             };
-            let exchange_key = self.exchange_key.clone();
+            let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
             let signing_key = self.signing_key.clone();
             // A document not open unwraps its key under the checks of an
             // open, never against the wrapper the relay names (audit `P45`).
@@ -336,7 +342,7 @@ impl SyncState {
                 let doc_key = match cached_doc_key {
                     Some(k) => k,
                     None => {
-                        let Some(ek) = exchange_key else {
+                        let Some(own) = own else {
                             let _ = tx.send(SyncEvent::http_error(
                                 id,
                                 SyncError::SessionLocked.at("RenameDocument"),
@@ -346,7 +352,7 @@ impl SyncState {
                         let check = crate::updates::KeyCheck {
                             document_id: doc_id,
                             log_document,
-                            exchange_key: ek,
+                            own,
                             my_user_id,
                             rule,
                             roots,
@@ -414,13 +420,13 @@ pub(crate) struct KeptNames {
 }
 
 /// One sealed name of a listing, with the wrapped key that opens it: a
-/// document of the launcher, or the meta of a channel. The wrapper's
-/// exchange key is `None` for a self-wrapped owner row.
+/// document of the launcher, or the meta of a channel.
 pub(crate) struct ListedName<'a> {
     pub(crate) document_id: Id<Document>,
     pub(crate) doc_key_enc: &'a ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    pub(crate) wrapper_exchange_pub_key:
-        Option<&'a ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The signing key of the wrapper, which the copy binds. `None` for a
+    /// self-wrapped owner row.
+    pub(crate) wrapper_signing_pub_key: Option<&'a ambre_core::FixedBytes<ambre_core::PublicKey>>,
     pub(crate) name_enc: &'a ambre_core::Encoded<ambre_core::SealedName>,
     /// The key id the walked or kept log of the document accepted last,
     /// `None` for a document this client never walked (`SYNC-291`).
@@ -446,9 +452,9 @@ impl ListedName<'_> {
     /// walked, shows none.
     pub(crate) fn open(
         &self,
-        exchange_key: &x25519_dalek::StaticSecret,
+        own: &crate::sharing::OwnKeys,
     ) -> Option<ambre_core::Validated<ambre_core::Name>> {
-        let current = self.unwrap_key(exchange_key)?;
+        let current = self.unwrap_key(own)?;
         if self.kept != Some(current.id()) {
             return None;
         }
@@ -462,32 +468,30 @@ impl ListedName<'_> {
         )
     }
 
-    /// The current key, ECDH-unwrapped against the wrapper's exchange key.
-    fn unwrap_key(&self, exchange_key: &x25519_dalek::StaticSecret) -> Option<DocumentKey> {
+    /// The current key, opened from the copy the listing serves.
+    fn unwrap_key(&self, own: &crate::sharing::OwnKeys) -> Option<DocumentKey> {
         unwrap_listed_key(
             self.doc_key_enc,
-            self.wrapper_exchange_pub_key,
-            exchange_key,
+            self.wrapper_signing_pub_key,
+            own,
             self.document_id,
         )
     }
 }
 
-/// The key a listing wrapped for this user, ECDH-unwrapped against the
-/// wrapper's exchange key. The wrapper is `None` for a self-wrapped owner
-/// row. The copy must be a wrap for `document`, the document the listing
-/// names it under (audit `P59`). `None` on any decode or crypto failure.
+/// The key a listing wrapped for this user. The copy binds the wrapper's
+/// signing key, `None` for a self-wrapped owner row. The copy must be a wrap
+/// of version 2 for `document`, the document the listing names it under
+/// (`SYNC-347`, audit `P59`). `None` on any decode or crypto failure.
 pub(crate) fn unwrap_listed_key(
     doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
-    wrapper_exchange_pub_key: Option<&ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-    exchange_key: &x25519_dalek::StaticSecret,
+    wrapper_signing: Option<&ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    own: &crate::sharing::OwnKeys,
     document: Id<Document>,
 ) -> Option<DocumentKey> {
-    // Self-wrapped owner row: the DH peer is our own public key.
-    let peer_pub = wrapper_exchange_pub_key
-        .copied()
-        .unwrap_or_else(|| crate::sharing::own_exchange_key(exchange_key));
-    ambre_crypto::ecdh::unwrap_document_key(exchange_key, &peer_pub, document, doc_key_enc).ok()
+    own.open(document, doc_key_enc, wrapper_signing)
+        .ok()
+        .map(|(key, _)| key)
 }
 
 /// The writers of the last log this client walked, by log document: what a
@@ -804,20 +808,20 @@ mod tests {
         let own = x25519_dalek::StaticSecret::from([1; 32]);
         let own_pub = crate::sharing::own_exchange_key(&own);
         let doc_key_enc =
-            ambre_crypto::ecdh::wrap_document_key(&own, &own_pub, document_id, &current).unwrap();
+            crate::sharing::wrap_anchored_b64(&own, &own_pub, document_id, &current, None).unwrap();
         let authors = NameAuthors::unchecked(document_id);
         let chain = crate::chain::Chain::new(document_id, [link.clone()]);
         let listed = |kept: Option<&DocumentKey>, chain: Option<&crate::chain::Chain>| {
             ListedName {
                 document_id,
                 doc_key_enc: &doc_key_enc,
-                wrapper_exchange_pub_key: None,
+                wrapper_signing_pub_key: None,
                 name_enc: &name,
                 kept: kept.map(DocumentKey::id),
                 chain,
                 authors: &authors,
             }
-            .open(&own)
+            .open(&crate::sharing::OwnKeys::test(&own))
             .map(|name| name.as_str().to_owned())
         };
         assert_eq!(
@@ -835,7 +839,7 @@ mod tests {
         // The open of the document keeps the links it accepted.
         state.handle_sync_event(SyncEvent::OpenDocumentReady {
             document_id,
-            doc_key: current.clone(),
+            doc_key: crate::vouched::Vouched::assumed(current.clone()),
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(document_id),
             covered_seq: Seq::<Relay>::ZERO,

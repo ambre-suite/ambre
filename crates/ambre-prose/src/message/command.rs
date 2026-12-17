@@ -432,6 +432,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     },
+    /// Give every block a selection covers the named style `style` of the
+    /// document, in one commit (`PROSE-UI-398`).
+    SetSelectionStyle {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        style: StyleId,
+    },
     /// Move every block a selection covers one step in or out, in one
     /// commit (`PROSE-UI-267`). A list item changes level, and any other
     /// block moves its left indent one step.

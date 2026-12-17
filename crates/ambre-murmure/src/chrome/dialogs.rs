@@ -99,6 +99,82 @@ pub fn ChannelMentionConfirm(
     }
 }
 
+/// The dialog a link opens when its text names another host than its
+/// target (`MURMURE-898`). It names the host the link opens, and the one
+/// its text reads as. Nothing opens before Open. Cancel, Escape and the
+/// backdrop open nothing. `open` opens the target, as a click on any other
+/// link does.
+#[component]
+pub fn LinkConfirm(relay: MurmureRelay, open: Callback<ambre_core::LinkUrl>) -> impl IntoView {
+    let shown = RwSignal::new(ambre_chrome::Openness::Closed);
+    Effect::new(move |_| {
+        shown.set(ambre_chrome::Openness::from_bool(
+            relay.checking_link.with(Option::is_some),
+        ))
+    });
+    let cancel = move || relay.checking_link.set(None);
+    let opens = move || {
+        relay
+            .checking_link
+            .with(|check| check.as_ref().map(|c| c.opens.as_str().to_owned()))
+    };
+    let reads = move || {
+        relay
+            .checking_link
+            .with(|check| check.as_ref().map(|c| c.reads.as_str().to_owned()))
+    };
+    let confirm = move |_| {
+        if let Some(check) = relay.checking_link.get_untracked() {
+            relay.checking_link.set(None);
+            open.run(check.address);
+        }
+    };
+    view! {
+        <ambre_chrome::Dialog
+            open=shown
+            on_close=Callback::new(move |()| cancel())
+            class={StaticKey::<ambre_core::CssClasses>::new("murmure-link-check")}
+            label=ambre_commands::tr!("Open this link?", "Ouvrir ce lien\u{a0}?")
+        >
+            <h2>{ambre_commands::tr!("This link opens another site", "Ce lien ouvre un autre site")}</h2>
+            <p>
+                {ambre_commands::tr!("It opens ", "Il ouvre ")}
+                <strong class="murmure-link-check-opens">{opens}</strong>
+                {ambre_commands::tr!(", and its text reads ", ", et son texte indique ")}
+                <span class="murmure-link-check-reads">{reads}</span>
+                "."
+            </p>
+            // Cancel comes first, so the focus the dialog opens on opens
+            // nothing.
+            <div class="ambre-dialog-actions">
+                <button class="murmure-link-check-cancel" on:click=move |_| cancel()>
+                    {ambre_commands::tr!("Cancel", "Annuler")}
+                </button>
+                <button class="ambre-btn-primary murmure-link-check-open" on:click=confirm>
+                    {ambre_commands::tr!("Open", "Ouvrir")}
+                </button>
+            </div>
+        </ambre_chrome::Dialog>
+    }
+}
+
+/// The status line of the target of the link under the pointer or a long
+/// press (`MURMURE-899`). It sits at the foot of the page, as a browser shows
+/// it, and takes no pointer, so it never covers a click.
+#[component]
+pub fn LinkTarget(relay: MurmureRelay) -> impl IntoView {
+    let target = move || {
+        relay
+            .link_target
+            .with(|target| target.as_ref().map(|t| t.as_str().to_owned()))
+    };
+    view! {
+        <Show when=move || relay.link_target.with(Option::is_some)>
+            <div class="murmure-link-target" role="status">{target}</div>
+        </Show>
+    }
+}
+
 /// The dialog a removal opens when it set threads apart (`MURMURE-737`). It
 /// names each thread, and says the relay holds no proof of its link.
 /// Nothing leaves before Erase. Keep, Escape and the backdrop send nothing,

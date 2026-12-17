@@ -86,10 +86,7 @@ use flusher::{DrainSink, drain_front};
 mod flusher;
 /// The object names, the store texts, the public endpoint, the presigning and the object calls.
 mod store;
-#[cfg(test)]
 pub(super) use store::DELTA_PUT_TIMEOUT;
-#[cfg(test)]
-pub use store::PublicEndpointRefusal;
 pub use store::{
     BucketName, EnvPrefix, PublicEndpoint, SnapshotCustody, StoreText, delete_prefix, fetch_object,
     format_s3_delta_key, format_s3_document_prefix, format_s3_kept_snapshot_key,
@@ -97,6 +94,8 @@ pub use store::{
     generate_presigned_upload_url, keep_snapshot, late_write_window, object_size, put_delta_object,
     read_snapshot_custody, snapshot_id_of_key, unix_now,
 };
+#[cfg(test)]
+pub use store::{PublicEndpointRefusal, SEALED_CONTENT_TYPE};
 /// The unit tests of the object store: the texts, the names and the flush sweep.
 #[cfg(test)]
 #[path = "store_tests.rs"]

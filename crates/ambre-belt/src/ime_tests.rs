@@ -35,11 +35,11 @@ async fn a_composition_in_a_prose_page_commits_its_text_once() {
     page.browser
         .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
         .await;
-    wait_counted(&page, "2 characters").await;
+    wait_counted(&page, "3 characters").await;
     record_composition(&page).await;
     compose(&page).await;
     assert_one_cycle(&page).await;
-    wait_counted(&page, "5 characters").await;
+    wait_counted(&page, "6 characters").await;
 
     page.command("Export to Markdown (.md)").await;
     let text = downloaded_text(&page).await;

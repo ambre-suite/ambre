@@ -14,6 +14,8 @@ mod calls;
 mod channel_membership;
 /// The queries of a space, its channels, their segments and their threads.
 mod channels;
+/// The consent of a member added to a direct message, and the caps of an account.
+mod consent;
 /// The queries of the snapshots and the media of a document.
 mod content;
 /// The bridges between a stored column and the typed value a row holds.
@@ -30,6 +32,8 @@ mod limit;
 mod members;
 /// The queries of an organization, its members and its recovery.
 mod orgs;
+/// The two post-quantum public keys of an account.
+mod post_quantum;
 /// The queries of the read cursors and the activity of a channel.
 mod read_cursors;
 /// The retention record and the documents it expires.
@@ -45,25 +49,31 @@ mod users;
 
 pub use calls::is_channel_member;
 pub use channel_membership::{
-    DeletedChannel, DirectMessage, NewDirectMessage, add_channel_member_if_absent,
-    channel_document_kind, channel_place, delete_channel, find_or_create_direct_message,
-    private_channels_of_member,
+    CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,
+    add_channel_member_if_absent, channel_document_kind, channel_place, delete_channel,
+    find_or_create_direct_message, list_catalogue_removals, private_channels_of_member,
 };
 pub use channels::{
     NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,
     get_channel, held_thread, list_channel_documents, list_member_channels, list_member_spaces,
     list_space_public_channels, list_thread_erasures, member_role, record_lock,
-    record_thread_erasure, register_amendments, register_channel, register_space, register_thread,
+    record_thread_erasures, register_amendments, register_channel, register_space, register_thread,
     retired_unlocked_segments, segment_locked, space_members,
 };
 use channels::{decode_kind, insert_channel_document};
 #[cfg(test)]
+pub use consent::{CHANNELS_PER_ACCOUNT, DIRECT_MESSAGES_PER_DAY, PENDING_REQUESTS_PER_ACCOUNT};
+pub use consent::{
+    Consent, InvitePlace, accept_direct_request, decline_direct_request, list_direct_requests,
+    pending_direct_head, pending_direct_meta,
+};
+#[cfg(test)]
 pub(super) use content::vouched_by;
 pub use content::{
-    Deltas, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
+    Deltas, DigestPin, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
     create_snapshot, delete_snapshot, document_holds_media, drop_pending_snapshot,
     erase_media_claim, find_compactable_snapshots, get_latest_snapshot, get_reference_snapshot,
-    get_snapshot, insert_media, served_horizon,
+    get_snapshot, insert_media, pin_upload_digest, served_horizon,
 };
 use decode::{
     PgId, PgKey, PgOptBytes, PgOptId, PgOptSeq, PgOptState, PgTimeLeft, decode_clock,
@@ -102,6 +112,8 @@ pub use orgs::{
     get_org_member, get_organization, list_org_members, list_user_organizations, log_org_recovery,
     remove_org_member, update_org_member_role, update_organization,
 };
+use post_quantum::decode as decode_opt_role;
+pub use post_quantum::post_quantum_keys;
 pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
 pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};
 pub use segment_leases::{

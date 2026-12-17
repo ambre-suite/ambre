@@ -44,35 +44,38 @@ pub use url::{RelayHost, Url, UrlKind};
 
 /// Why a request failed: the relay's refusal, or a cause on this device.
 mod failure;
+/// The address a presigned link may name.
+mod object_link;
 /// The request helpers: one exchange with the relay per call, read as JSON or as bytes.
 mod request;
 /// The relay's rows, the token pair, the targets and the two session-token sinks.
 mod rows;
 pub(super) use rows::{
-    ActivityEntry, ActivityResponse, AmendmentsResponse, AuthMeResponse, ChannelDocumentEntry,
-    ChannelDocumentsResponse, CloseSegmentRequest, ClosedSegmentResponse, ConfirmSnapshotRequest,
-    ConfirmSnapshotResponse, ConfirmUploadRequest, CreateChannelRequest,
+    ActivityEntry, ActivityResponse, AmendmentsResponse, AuthMeResponse, CatalogueRemovalEntry,
+    ChannelDocumentEntry, ChannelDocumentsResponse, CloseSegmentRequest, ClosedSegmentResponse,
+    ConfirmSnapshotRequest, ConfirmSnapshotResponse, ConfirmUploadRequest, CreateChannelRequest,
     CreateDirectMessageRequest, CreateDocumentRequest, CreateDocumentResponse,
-    CreateSnapshotRequest, CreateSnapshotResponse, DirectMemberJson, DirectMessageResponse,
-    DocumentListResponse, DocumentMemberEntry, DocumentMembersResponse, DocumentTypeResponse,
-    DownloadUrlRequest, DownloadUrlResponse, EmptyBody, Fetch, FinalizeLeaseResponse,
-    FinalizeSegmentRequest, FoldLeaseResponse, FoldSegmentRequest, InviteRequest, InviteResponse,
-    JoinChannelRequest, JoinHeadResponse, KeyLinksResponse, KeysStoredResponse, LeaveRequest,
-    LimitsResponse, MarkReadRequest, MasterKeyResponse, MemberChannelsResponse, MemberEntry,
-    MembersResponse, ProviderCallbackRequest, ProviderCallbackResponse, ProviderCallbackWire,
-    ProviderLoginResponse, PubkeysResponse, ReadCursorRequest, RegisterAmendmentsRequest,
-    RegisterThreadRequest, RenameDocumentRequest, ReportSnapshotRequest, RevokeRequest,
-    RoleChangeRequest, RotateKeyEntry, RotateKeyRequest, RotateKeyResponse, ShownTarget,
-    SnapshotDownloadUrlRequest, SnapshotDownloadUrlResponse, SnapshotMetadataResponse,
-    SnapshotUploadIdRequest, SnapshotUploadIdResponse, SnapshotUploadUrlRequest,
-    SnapshotUploadUrlResponse, SpaceChannelsResponse, StoreMasterKeysRequest, Target,
-    ThreadResponse, TokenPair, TokenStore, UploadUrlRequest, UploadUrlResponse, UserSearchResult,
-    WriteAnswer,
+    CreateSnapshotRequest, CreateSnapshotResponse, DeleteChannelRequest, DirectMemberJson,
+    DirectMessageResponse, DocumentListResponse, DocumentMemberEntry, DocumentMembersResponse,
+    DocumentTypeResponse, DownloadUrlRequest, DownloadUrlResponse, EmptyBody, Fetch,
+    FinalizeLeaseResponse, FinalizeSegmentRequest, FoldLeaseResponse, FoldSegmentRequest,
+    InviteRequest, InviteResponse, JoinChannelRequest, JoinHeadResponse, KeyLinksResponse,
+    KeysStoredResponse, LeaveRequest, LimitsResponse, MarkReadRequest, MasterKeyResponse,
+    MemberChannelsResponse, MemberEntry, MembersResponse, ProviderCallbackRequest,
+    ProviderCallbackResponse, ProviderCallbackWire, ProviderLoginResponse, PubkeysResponse,
+    ReadCursorRequest, RegisterAmendmentsRequest, RegisterThreadRequest, RenameDocumentRequest,
+    ReportSnapshotRequest, RevokeRequest, RoleChangeRequest, RotateKeyEntry, RotateKeyRequest,
+    RotateKeyResponse, ShownTarget, SnapshotDownloadUrlRequest, SnapshotDownloadUrlResponse,
+    SnapshotMetadataResponse, SnapshotUploadIdRequest, SnapshotUploadIdResponse,
+    SnapshotUploadUrlRequest, SnapshotUploadUrlResponse, SpaceChannelsResponse,
+    StoreMasterKeysRequest, Target, ThreadResponse, TokenPair, TokenStore, UploadUrlRequest,
+    UploadUrlResponse, UserSearchResult, WriteAnswer, served_member_keys,
 };
 #[cfg(feature = "dev-login")]
 pub(super) use rows::{DevLoginRequest, DevLoginResponse};
 #[cfg(test)]
 pub(super) use rows::{MemberChannelEntry, ReferenceSnapshot, ServedKey};
+pub(super) use rows::{PostQuantumStoredResponse, StorePostQuantumKeysRequest};
 use rows::{RefreshRequest, RefusalBody};
 /// A scripted transport that keeps each request, for the host tests of the request policy.
 #[cfg(test)]

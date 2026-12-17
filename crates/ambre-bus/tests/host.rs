@@ -194,6 +194,8 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::CreateAmendments { .. } => "CreateAmendments",
         SyncCommand::CreateThread { .. } => "CreateThread",
         SyncCommand::FreshenReceipt { .. } => "FreshenReceipt",
+        SyncCommand::CheckPeers { .. } => "CheckPeers",
+        SyncCommand::CheckThread { .. } => "CheckThread",
         SyncCommand::TakeFinalizeLease { .. } => "TakeFinalizeLease",
         SyncCommand::FinalizeSegment { .. } => "FinalizeSegment",
         SyncCommand::TakeFoldLease { .. } => "TakeFoldLease",
@@ -254,6 +256,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::LogKept { .. } => "LogKept",
         LogicEvent::DocumentReread { .. } => "DocumentReread",
         LogicEvent::DocumentReady { .. } => "DocumentReady",
+        LogicEvent::DocumentRole { .. } => "DocumentRole",
         LogicEvent::ConnectionStatus { .. } => "ConnectionStatus",
         LogicEvent::RelayLink { .. } => "RelayLink",
         LogicEvent::Activity { .. } => "Activity",
@@ -276,6 +279,8 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::AmendmentsLinked { .. } => "AmendmentsLinked",
         LogicEvent::AmendmentsLinkFailed { .. } => "AmendmentsLinkFailed",
         LogicEvent::ThreadLinked { .. } => "ThreadLinked",
+        LogicEvent::PeersVouched { .. } => "PeersVouched",
+        LogicEvent::ThreadVouched { .. } => "ThreadVouched",
         LogicEvent::ThreadLinkFailed { .. } => "ThreadLinkFailed",
         LogicEvent::FinalizeLeaseAnswered { .. } => "FinalizeLeaseAnswered",
         LogicEvent::SegmentFinalized { .. } => "SegmentFinalized",
@@ -308,8 +313,8 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 }
 
 /// The number of arms of `sync_variant` and of `event_variant`.
-const SYNC_VARIANTS: usize = 56;
-const EVENT_VARIANTS: usize = 70;
+const SYNC_VARIANTS: usize = 58;
+const EVENT_VARIANTS: usize = 73;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -463,6 +468,16 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 signature: ambre_core::FixedBytes::from_array([6; 64]),
             }],
         },
+        SyncCommand::CheckPeers {
+            document_id: Id::<Document>::mint(),
+            entries: vec![(ambre_core::PeerId::new(7), an_entry(4))],
+        },
+        SyncCommand::CheckThread {
+            channel_id: chan,
+            root: Id::<Message>::mint(),
+            thread: Id::<Document>::mint(),
+            receipts: Vec::new(),
+        },
         SyncCommand::TakeFinalizeLease {
             channel_id: chan,
             segment,
@@ -498,7 +513,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             meta_last: Some(Seq::<Relay>::new(2)),
             documents: vec![(doc, Some(Seq::<Relay>::new(3))), (doc, None)],
         },
-        SyncCommand::DeleteChannel { channel_id: chan },
+        SyncCommand::DeleteChannel {
+            channel_id: chan,
+            catalogue: Some(Id::<Space>::mint()),
+        },
         SyncCommand::LeaveChannel {
             channel_id: chan,
             named: vec![doc, doc],
@@ -659,6 +677,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 email: "ada@example.org".into(),
                 role: Role::Editor,
                 standing: MemberStanding::Verified,
+                consent: ambre_bus::Consent::Accepted,
             }],
         },
         LogicEvent::InviterProven {
@@ -671,6 +690,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         LogicEvent::DocumentReread { document_id: doc },
         LogicEvent::DocumentReady {
+            document_id: doc,
+            role: Role::Viewer,
+        },
+        LogicEvent::DocumentRole {
             document_id: doc,
             role: Role::Viewer,
         },
@@ -765,6 +788,15 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             thread: Id::<Document>::mint(),
             receipt: Some(ambre_core::FixedBytes::from_array([3; 64])),
         },
+        LogicEvent::PeersVouched {
+            document_id: Id::<Document>::mint(),
+            entries: vec![(ambre_core::PeerId::new(7), an_entry(5))],
+        },
+        LogicEvent::ThreadVouched {
+            channel_id: chan,
+            root: Id::<Message>::mint(),
+            thread: Id::<Document>::mint(),
+        },
         LogicEvent::ThreadLinkFailed {
             channel_id: chan,
             segment,
@@ -846,6 +878,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::SpaceChannels {
             space_id: space,
             channels: vec![chan],
+            removed: vec![chan],
         },
         LogicEvent::MemberChannels {
             channels: vec![
@@ -1073,6 +1106,7 @@ fn kept_log() -> ambre_bus::KeptLog {
                 position: ambre_core::Seq::new(2),
                 previous: Some(ambre_core::FixedBytes::from_array([14; 32])),
             },
+            wraps: Vec::new(),
             sealed: ambre_core::Payload::new(vec![15; 40]),
         }],
         writers: vec![ambre_core::FixedBytes::from_array([16; 32])],

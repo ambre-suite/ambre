@@ -1205,3 +1205,73 @@ fn undo_mid_import_removes_it_whole() {
     assert!(!st.has_pending_work());
     assert_eq!(st.element_count(), Count::<Elements>::new(1));
 }
+
+/// `TOILE-323`, audit `W467`: each group an import builds seeds its own box
+/// alone, and the nested group built from it finds it. Two thousand groups
+/// of two rects, then one group over the first two of them, each land with
+/// a box.
+#[test]
+fn an_import_of_many_groups_seeds_each_box_once() {
+    let mut st = ToileState::new();
+    let pairs = 2_000;
+    let slot = |at: usize| ImportRef::Slot(Pos::<ImportElement>::from_usize(at));
+    let mut groups: Vec<ImportGroup> = (0..pairs)
+        .map(|pair| ImportGroup {
+            members: vec![slot(2 * pair), slot(2 * pair + 1)],
+        })
+        .collect();
+    groups.push(ImportGroup {
+        members: vec![
+            ImportRef::Group(Pos::<ImportGroupRank>::ZERO),
+            ImportRef::Group(Pos::<ImportGroupRank>::new(1)),
+        ],
+    });
+    let batch = ImportBatch {
+        commands: (0..2 * pairs)
+            .map(|at| rect_cmd(at as f64 * 20.0))
+            .collect(),
+        styles: vec![None; 2 * pairs],
+        groups,
+        ..ImportBatch::new(ambre_bus::interop::FileFormat::Svg)
+    };
+    st.apply_import(batch);
+    // The rects, a group per pair, and the group over two pairs.
+    assert_eq!(
+        st.element_count(),
+        Count::<Elements>::of(2 * pairs + pairs + 1)
+    );
+}
+
+/// `INTEROP-029`: a file past the bound, in any format, loads no module and
+/// owes the converter nothing. It fails as too large and leaves the board as
+/// it was.
+#[test]
+fn a_file_past_the_file_bound_is_refused_before_any_work() {
+    let bound = usize::try_from(ambre_convert::FILE_MAX_SIZE.get()).expect("the bound fits");
+    let data = ambre_core::Payload::<ambre_client_core::FileBytes>::new(vec![0; bound + 1]);
+    let mut st = ToileState::new();
+    for format in [
+        ToileImportFormat::Svg,
+        ToileImportFormat::Image(ambre_core::MediaType::from("image/webp")),
+        ToileImportFormat::Board,
+        ToileImportFormat::Pptx,
+        ToileImportFormat::Odp,
+    ] {
+        let cmd = import_cmd(format, data.clone(), Point::ZERO);
+        assert_eq!(ToileState::conversion_family(&cmd), None);
+        let out = st.handle_conversion(cmd);
+        assert!(out.update.is_none(), "{:?}", out.display);
+        assert!(
+            matches!(
+                out.display.as_slice(),
+                [ToileEvent::Interop(InteropAnswer::Failed(InteropFailure {
+                    error: InteropError::TooLarge(size),
+                    ..
+                }))] if *size > ambre_convert::FILE_MAX_SIZE
+            ),
+            "{:?}",
+            out.display
+        );
+        assert!(st.take_file_requests().is_empty());
+    }
+}

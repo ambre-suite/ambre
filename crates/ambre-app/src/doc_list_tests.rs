@@ -364,6 +364,7 @@ fn members_of(owner: Id<User>, name: &str) -> Vec<MemberInfo> {
         email: ambre_core::Email::from("member@example.org"),
         role,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     };
     vec![
         member(Id::<User>::mint(), Role::Editor, "Ada"),

@@ -9,8 +9,10 @@ pub(crate) struct Draft {
     pub document: Id<Document>,
     pub member: Id<User>,
     pub member_key: FixedBytes<PublicKey>,
-    /// The member's exchange key, which the entry signs (`SYNC-197`).
-    pub member_exchange_key: FixedBytes<ExchangePublicKey>,
+    /// The digest of the member's keys, which the entry signs (`SYNC-369`).
+    pub member_keys: FixedBytes<ambre_core::MemberKeysDigest>,
+    /// The digest of the wrap the entry carries, which it signs (`SYNC-371`).
+    pub wrap: Option<FixedBytes<ambre_core::WrapDigest>>,
     pub act: MembershipAct,
     pub role: Role,
     pub key: Option<FixedBytes<KeyId>>,
@@ -129,7 +131,8 @@ pub(super) fn sign_one(
         position: next.position,
         member: draft.member,
         member_key: draft.member_key,
-        member_exchange_key: draft.member_exchange_key,
+        member_keys: draft.member_keys,
+        wrap: draft.wrap,
         act: draft.act,
         role: draft.role,
         key: draft.key,

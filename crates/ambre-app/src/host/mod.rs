@@ -100,6 +100,7 @@ pub(crate) use dom::offset_of;
 pub(crate) use dom::window_width_signal;
 pub(crate) use links::open_address;
 pub use view::{AppView, DocSwitcher};
+pub(crate) use web_embed::{embed_account, forget_choices};
 
 // -- Tests (wasm tier) -------------------------------------------------------
 // Pure helpers only (base64 transport codec + the FPS sliding window). The crate

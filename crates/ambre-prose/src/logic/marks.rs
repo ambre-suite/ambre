@@ -143,6 +143,7 @@ impl ProseState {
                 .map(document::StoredLevel::clamped),
         };
         let defaults = document::read_defaults(&self.doc, &self.roots);
+        let named = document::sheet::style_of_block(&tree, &tree_id(*id));
         let Some(LoroValue::List(runs)) = self.marks_of(id) else {
             return Vec::new();
         };
@@ -156,7 +157,15 @@ impl ProseState {
                 };
                 Some((
                     text.to_string(),
-                    resolve(&marks_of_run(run), context, &defaults),
+                    resolve(
+                        &document::sheet::styled_marks(
+                            &marks_of_run(run),
+                            named.as_ref(),
+                            &defaults.styles,
+                        ),
+                        context,
+                        &defaults,
+                    ),
                 ))
             })
             .collect()
@@ -183,10 +192,13 @@ impl ProseState {
         focus: (BlockId, Pos<DocChar>),
     ) -> ProseOutcome {
         let mut fold = MarkFold::default();
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         for (block, span) in self.block_spans(anchor, focus) {
             fold.take_block(
                 &self.paragraph_style_of(&block),
                 self.paragraph_kind_of(&block),
+                self.style_of(&block)
+                    .filter(|style| sheet.get(style).is_some()),
             );
             let Some(LoroValue::List(runs)) = self.marks_of(&block) else {
                 continue;
@@ -207,12 +219,13 @@ impl ProseState {
                 at += len;
             }
         }
-        let marks = fold.finish();
+        let mut marks = fold.finish();
+        marks.values.styles = style_choices(&sheet);
         let mut outcome = ProseOutcome::nothing();
         outcome.display.push(ProseEvent::SelectionMarks {
             anchor,
             focus,
-            marks,
+            marks: Box::new(marks),
         });
         outcome
     }
@@ -373,6 +386,24 @@ impl ProseState {
     }
 }
 
+/// The paragraph styles of `sheet`, as the paragraph style list offers
+/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
+fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::StyleChoice> {
+    sheet
+        .iter()
+        .filter(|(_, style)| style.kind == document::sheet::StyleKind::Paragraph)
+        .map(|(id, style)| crate::message::StyleChoice {
+            id: id.clone(),
+            name: ambre_core::Redacted::new(
+                style
+                    .name
+                    .as_ref()
+                    .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
+            ),
+        })
+        .collect()
+}
+
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
 const BAR_KEYS: [MarkRoot; 7] = [
@@ -427,6 +458,7 @@ struct ValueFold {
     indent_left: Fold<PrintLength<Pt>>,
     indent_first: Fold<PrintLength<Pt>>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
+    named: Fold<Option<crate::message::StyleId>>,
 }
 
 impl ValueFold {
@@ -445,6 +477,8 @@ impl ValueFold {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
             },
+            named: self.named.reading(None),
+            styles: Vec::new(),
         }
     }
 }
@@ -504,8 +538,10 @@ impl MarkFold {
         &mut self,
         paragraph: &crate::message::ParagraphStyle,
         kind: Option<crate::message::ParagraphKind>,
+        named: Option<crate::message::StyleId>,
     ) {
         let v = &mut self.values;
+        v.named = std::mem::take(&mut v.named).with(named);
         v.align = std::mem::take(&mut v.align)
             .with(paragraph.align.unwrap_or(crate::message::Align::Left));
         v.line_height = std::mem::take(&mut v.line_height).with(paragraph.line_height);

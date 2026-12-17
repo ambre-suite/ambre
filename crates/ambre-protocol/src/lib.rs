@@ -15,6 +15,8 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The payload a removal of a catalogue entry signs.
+pub mod catalogue_removal;
 /// The errors a decode or a version check returns.
 pub mod error;
 /// The wire form of one link of a key chain.
@@ -46,10 +48,11 @@ pub mod ws;
 
 // Re-exports for convenient consumption.
 pub use error::Error;
-pub use key_link::KeyLink;
+pub use key_link::{KeyLink, WrapCommit};
 pub use membership::{
     DOCUMENT_CAPS_MAX, DocumentCap, DocumentCaps, Elsewhere, EntryDigest, LogHead, LogPlaces,
-    MembershipAct, MembershipEntry, ownerless_log, place_after,
+    MEMBER_KEYS_DOMAIN, MembershipAct, MembershipEntry, member_keys_digest, ownerless_log,
+    place_after,
 };
 pub use messages::{CommitmentTag, Ephemeral, Nonce, SeqUpdate, Signature, Snapshot, Update};
 pub use public_data::{EphemeralPublicData, SnapshotPublicData, UpdatePublicData};

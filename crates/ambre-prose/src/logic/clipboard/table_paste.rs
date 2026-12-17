@@ -9,7 +9,9 @@
 use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
-use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable};
+use ambre_prose_form::clip::{
+    ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable, PASTE_MAX_CELLS,
+};
 
 use super::{init, len_of, marked};
 use crate::logic::ProseState;
@@ -188,6 +190,15 @@ impl ProseState {
                 .max()
                 .unwrap_or(0),
         );
+        // Any page writes the HTML a paste reads, and a row of no cell still
+        // becomes a row as wide as the widest. A table past the cell bound is
+        // refused whole, before a node is minted (`PROSE-157`, audit `W461`).
+        let cells = u64::try_from(table.rows.len())
+            .unwrap_or(u64::MAX)
+            .saturating_mul(u64::from(cols.get()));
+        if cells > u64::from(PASTE_MAX_CELLS.get()) {
+            return Err(Self::err_bad_range());
+        }
         let id = self.mint_table(None, Some(previous.unwrap_or(target)), rows, cols)?;
         if previous.is_none() {
             document::blocks(&self.doc)
@@ -278,3 +289,7 @@ fn extent_of(table: &ClipTable, at: CellPos) -> CellPos {
         Pos::<Col>::from_usize(col + wide),
     )
 }
+
+#[cfg(test)]
+#[path = "table_paste_tests.rs"]
+mod tests;

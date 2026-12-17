@@ -354,12 +354,15 @@ fn an_amendment_of_another_authors_message_is_refused() {
         "refused before it is written"
     );
 
-    let doc = bob.doc(amendments).expect("held");
-    let before = doc.oplog_vv();
-    crate::logic::document::schema::root_map(doc, Root::Amendments)
-        .insert_container(&message.to_string(), LoroMap::new())
-        .expect("forge");
-    let forged = json_since(doc, &before);
+    let forged = crate::logic::delta::forged(
+        bob.doc(amendments).expect("held"),
+        alice.doc(amendments).expect("held"),
+        |doc| {
+            crate::logic::document::schema::root_map(doc, Root::Amendments)
+                .insert_container(&message.to_string(), LoroMap::new())
+                .expect("forge");
+        },
+    );
     let by_bob = signer(&bob, amendments, bob_user);
     assert_eq!(
         alice.apply_signed(amendments, Seq::<Relay>::new(2), &forged, by_bob),
@@ -379,18 +382,21 @@ fn an_amendment_of_another_authors_message_is_refused() {
         signer(&alice, amendments, alice_user),
     )
     .expect("the author's amendment");
-    let doc = bob.doc(amendments).expect("held");
-    let before = doc.oplog_vv();
-    let Some(entry) = crate::logic::document::schema::root_map(doc, Root::Amendments)
-        .get(&message.to_string())
-        .and_then(crate::logic::document::schema::fields_of)
-    else {
-        panic!("the author's entry");
-    };
-    entry
-        .insert(crate::logic::document::schema::AmendmentKey::Deleted, true)
-        .expect("forge");
-    let forged = json_since(doc, &before);
+    let forged = crate::logic::delta::forged(
+        bob.doc(amendments).expect("held"),
+        alice.doc(amendments).expect("held"),
+        |doc| {
+            let Some(entry) = crate::logic::document::schema::root_map(doc, Root::Amendments)
+                .get(&message.to_string())
+                .and_then(crate::logic::document::schema::fields_of)
+            else {
+                panic!("the author's entry");
+            };
+            entry
+                .insert(crate::logic::document::schema::AmendmentKey::Deleted, true)
+                .expect("forge");
+        },
+    );
     assert_eq!(
         alice.apply_signed(
             amendments,
@@ -419,12 +425,15 @@ fn an_amendment_outside_its_segment_is_refused() {
     let (amendments, first, meta) = amended(&mut alice, segment);
     let bob = bob_holding(&alice, segment, amendments, &first, &meta, author);
 
-    let doc = bob.doc(amendments).expect("held");
-    let before = doc.oplog_vv();
-    crate::logic::document::schema::root_map(doc, Root::Amendments)
-        .insert_container(&Id::<Message>::mint().to_string(), LoroMap::new())
-        .expect("forge");
-    let forged = json_since(doc, &before);
+    let forged = crate::logic::delta::forged(
+        bob.doc(amendments).expect("held"),
+        alice.doc(amendments).expect("held"),
+        |doc| {
+            crate::logic::document::schema::root_map(doc, Root::Amendments)
+                .insert_container(&Id::<Message>::mint().to_string(), LoroMap::new())
+                .expect("forge");
+        },
+    );
     assert_eq!(
         alice.apply_signed(
             amendments,
@@ -601,13 +610,16 @@ fn a_thread_record_outside_the_rule_is_refused() {
     )
     .expect("recorded");
     let forge = |write: &dyn Fn(&LoroMap)| {
-        let doc = bob.doc(amendments).expect("held");
-        let before = doc.oplog_vv();
-        write(&crate::logic::document::schema::root_map(
-            doc,
-            Root::Threads,
-        ));
-        json_since(doc, &before)
+        crate::logic::delta::forged(
+            bob.doc(amendments).expect("held"),
+            alice.doc(amendments).expect("held"),
+            |doc| {
+                write(&crate::logic::document::schema::root_map(
+                    doc,
+                    Root::Threads,
+                ))
+            },
+        )
     };
     type Write<'a> = &'a dyn Fn(&LoroMap);
     let cases: [(Write<'_>, Refusal); 4] = [
@@ -643,8 +655,11 @@ fn a_thread_record_outside_the_rule_is_refused() {
         ),
     ];
     let user = Id::<User>::mint();
-    for (seq, (write, refusal)) in (3..).zip(cases) {
-        let forged = forge(write);
+    let cases: Vec<(Payload<DeltaBytes>, Refusal)> = cases
+        .into_iter()
+        .map(|(write, refusal)| (forge(write), refusal))
+        .collect();
+    for (seq, (forged, refusal)) in (3..).zip(cases) {
         assert_eq!(
             alice.apply_signed(
                 amendments,
@@ -709,20 +724,25 @@ fn a_locked_record_carries_its_receipt_and_a_fold_keeps_it() {
     );
 
     let forge = |value: &str| {
-        let doc = bob.doc(amendments).expect("held");
-        let before = doc.oplog_vv();
-        crate::logic::document::schema::root_map(doc, Root::Receipts)
-            .insert(&root.to_string(), value)
-            .expect("forge");
-        json_since(doc, &before)
+        crate::logic::delta::forged(
+            bob.doc(amendments).expect("held"),
+            alice.doc(amendments).expect("held"),
+            |doc| {
+                crate::logic::document::schema::root_map(doc, Root::Receipts)
+                    .insert(&root.to_string(), value)
+                    .expect("forge");
+            },
+        )
     };
     let user = Id::<User>::mint();
-    for (seq, value) in (3..).zip([Receipt::from_array([1; 64]).to_hex(), "zz".to_owned()]) {
+    let values = [Receipt::from_array([1; 64]).to_hex(), "zz".to_owned()];
+    let forgeries: Vec<Payload<DeltaBytes>> = values.iter().map(|value| forge(value)).collect();
+    for (seq, (value, forged)) in (3..).zip(values.iter().zip(&forgeries)) {
         assert_eq!(
             alice.apply_signed(
                 amendments,
                 Seq::<Relay>::new(seq),
-                &forge(&value),
+                forged,
                 signer(&bob, amendments, user)
             ),
             Err(MurmureError::Refused(Refusal::ForeignMessage)),
@@ -1127,17 +1147,20 @@ fn a_write_to_the_header_of_amendments_is_refused() {
     let bob = bob_holding(&alice, segment, amendments, &first, &meta, author);
     let was = alice.doc(amendments).expect("held").get_deep_value();
 
-    let doc = bob.doc(amendments).expect("held");
-    let before = doc.oplog_vv();
-    crate::logic::document::schema::header(doc)
-        .delete(crate::logic::document::schema::HeaderKey::Segment)
-        .expect("forge");
-    let unnamed = json_since(doc, &before);
-    let before = doc.oplog_vv();
-    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 99_i64)
-        .expect("forge");
-    let versioned = json_since(doc, &before);
+    let (from, to) = (
+        bob.doc(amendments).expect("held"),
+        alice.doc(amendments).expect("held"),
+    );
+    let unnamed = crate::logic::delta::forged(from, to, |doc| {
+        crate::logic::document::schema::header(doc)
+            .delete(crate::logic::document::schema::HeaderKey::Segment)
+            .expect("forge");
+    });
+    let versioned = crate::logic::delta::forged(from, to, |doc| {
+        doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+            .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 99_i64)
+            .expect("forge");
+    });
     let by_bob = signer(&bob, amendments, author);
     for (forged, seq) in [(&unnamed, 2), (&versioned, 3)] {
         assert_eq!(

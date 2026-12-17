@@ -81,7 +81,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-215` | `POST` | Losing access to a channel MUST delete its stored draft. | this spec section 3; `SYNC-109` | `ambre_murmure::tests::chrome_relay::a_lost_channel_and_a_sign_out_take_their_drafts` -- a leave, and a channel left or deleted in its space, each take the draft of their channel and of its threads, and a failed open takes none; `ambre_murmure::ui::view::state::tests::a_lost_channel_takes_its_draft_from_the_composer` -- a composer holding the draft writes nothing back | none | verified |
-| `MURMURE-216` | `POST` | Signing out MUST delete every stored draft. | this spec section 3; `ambre-spec-session.md` | `ambre_murmure::tests::chrome_relay::a_lost_channel_and_a_sign_out_take_their_drafts` -- a `LoggedOut` empties the shelf; `ambre_murmure::ui::drafts::tests::a_sign_out_deletes_every_draft` | none | verified |
+| `MURMURE-216` | `POST` | A sign-out MUST keep every stored draft of the user, sealed in that user's database, and show none on the page. | this spec section 3; `ambre-spec-session.md`; `ambre-spec-residency.md`, `RESID-037` | `ambre_murmure::ui::drafts::tests::a_sign_out_keeps_every_draft_in_the_store` -- the store is sent no write, and the shelf shows none; `ambre_murmure::tests::chrome_relay::a_lost_channel_and_a_sign_out_take_their_drafts` -- a `LoggedOut` empties the shelf of the page | none | verified |
 | `MURMURE-217` | `FRAME` | Deleting the draft of one channel MUST NOT touch the draft of another. | this spec section 3 | `ambre_murmure::ui::drafts::tests::a_lost_channel_takes_its_drafts_and_no_other` -- the drafts of the channel and its threads go, another channel's stay; `::a_users_range_holds_their_keys_alone`; `ambre_murmure::ui::view::state::tests::a_lost_channel_takes_its_draft_from_the_composer` | none | verified |
 
 ### 1.6 Undo while writing
@@ -157,7 +157,7 @@ eviction drops it (`MURMURE-214`). It goes in three cases only.
 |---|---|
 | the message is sent | deleted (`MURMURE-212`) |
 | the user loses access to the channel: a leave, a revoke | deleted, since it names a channel the user may no longer read (`MURMURE-215`) |
-| the user signs out | every draft deleted, so the next person on the device finds none (`MURMURE-216`) |
+| the user signs out | every draft kept, sealed under its tag in the user's database: the next sign-in finds it, the next person on the device reads none (`MURMURE-216`) |
 
 A sent message becomes a `content` text of `ambre-spec-murmure-schema.md section 3`.
 

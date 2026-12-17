@@ -37,11 +37,17 @@ mod sealed {
     pub trait SealedRole {}
     impl SealedRole for crate::PublicKey {}
     impl SealedRole for crate::ExchangePublicKey {}
+    impl SealedRole for crate::XWingPublicKey {}
+    impl SealedRole for crate::MlDsaPublicKey {}
+    impl SealedRole for crate::MlDsaSignature {}
+    impl SealedRole for crate::XWingCiphertext {}
+    impl SealedRole for crate::MemberKeysDigest {}
     impl SealedRole for crate::Nonce {}
     impl SealedRole for crate::CommitmentTag {}
     impl SealedRole for crate::Signature {}
     impl SealedRole for crate::ChainHash {}
     impl SealedRole for crate::EntryDigest {}
+    impl SealedRole for crate::WrapDigest {}
     impl SealedRole for crate::SnapshotDigest {}
     impl SealedRole for crate::ObjectChecksum {}
     impl SealedRole for crate::InviterPin {}
@@ -49,6 +55,7 @@ mod sealed {
     impl SealedRole for crate::KeyIdentifierBytes {}
     impl SealedRole for crate::SlotSenderBytes {}
     impl SealedRole for crate::SessionNonce {}
+    impl SealedRole for crate::RowTag {}
     impl SealedRole for crate::FileSalt {}
     impl SealedRole for crate::FileDigest {}
     impl SealedRole for crate::ModuleDigest {}

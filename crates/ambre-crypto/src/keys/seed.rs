@@ -19,7 +19,9 @@ use ed25519_dalek::SigningKey;
 use sha2::{Digest, Sha256};
 use x25519_dalek::StaticSecret;
 
-use super::hierarchy::{EXCH_DOMAIN, SIGN_DOMAIN, STORE_DOMAIN, derive32, key_of};
+use super::hierarchy::{
+    EXCH_DOMAIN, SIGN_DOMAIN, STORE_DOMAIN, STORE_TAG_DOMAIN, derive32, key_of,
+};
 use crate::aead;
 use crate::error::CryptoError;
 use crate::random;
@@ -56,11 +58,30 @@ impl MasterSeed {
         StaticSecret::from(*sk.expose())
     }
 
+    /// Derives the X-Wing key under `ambre-xwing-v1` (deterministic for a
+    /// given seed, `ZK-065`).
+    pub fn derive_xwing_key(&self) -> super::XWingKey {
+        super::XWingKey::derive(&self.0)
+    }
+
+    /// Derives the ML-DSA-65 key under `ambre-mldsa-v1` (deterministic for a
+    /// given seed, `ZK-065`).
+    pub fn derive_mldsa_key(&self) -> super::MlDsaKey {
+        super::MlDsaKey::derive(&self.0)
+    }
+
     /// Derives the key that seals the rows of the local store
     /// (`ambre-spec-residency.md`, `RESID-025`). The same seed derives it on
     /// every device and every sign-in, so nothing of it is ever written down.
     pub fn derive_store_key(&self) -> StoreKey {
         StoreKey(derive32(STORE_DOMAIN, self.0.expose()))
+    }
+
+    /// Derives the key that names the rows of the local store, apart from the
+    /// key that seals them (`RESID-035`). A row key built from its tags names
+    /// no user, document or contact to the next person on the device.
+    pub fn derive_store_tag_key(&self) -> StoreTagKey {
+        StoreTagKey(derive32(STORE_TAG_DOMAIN, self.0.expose()))
     }
 
     /// Seals the raw seed under `key`, for storage as the server-side
@@ -216,6 +237,29 @@ impl StoreKey {
     /// Returns the raw key bytes. Restricted to crate use (AEAD).
     pub(crate) fn as_bytes(&self) -> &[u8; 32] {
         self.0.expose()
+    }
+}
+
+/// The 32-byte key that names the rows of this user's local store, derived
+/// from the [`MasterSeed`] and never stored (`RESID-035`).
+///
+/// A type of its own, apart from [`StoreKey`]. A tag lies in the clear as a
+/// row key, so the key behind it never seals anything.
+#[derive(Debug)]
+pub struct StoreTagKey(Secret<[u8; 32]>);
+
+impl StoreTagKey {
+    /// The tag of `label`: HMAC-SHA256 under this key, cut to its first 16
+    /// bytes. Two labels or two seeds tag apart, and one seed tags one label
+    /// alike on every device.
+    #[must_use]
+    pub fn tag(&self, label: &[u8]) -> ambre_core::FixedBytes<ambre_core::RowTag> {
+        use hmac::{Mac as _, digest::FixedOutput as _};
+        let mut mac = crate::commitment::keyed(self.0.expose());
+        mac.update(label);
+        ambre_core::FixedBytes::<ambre_core::RowTag>::from_array(crate::hash::prefix(
+            &mac.finalize_fixed(),
+        ))
     }
 }
 

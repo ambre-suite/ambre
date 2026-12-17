@@ -224,6 +224,10 @@ fn a_sign_out_closes_the_socket_and_clears_every_key() {
     let master_seed = MasterSeed::from_array([7u8; 32]);
     state.signing_key = Some(master_seed.derive_signing_key());
     state.exchange_key = Some(master_seed.derive_exchange_key());
+    state.member_keys = state
+        .exchange_key
+        .as_ref()
+        .map(|xk| crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(xk)));
     state.master_seed = Some(master_seed);
     let id = *state.documents.keys().next().expect("one document");
     state
@@ -585,6 +589,21 @@ fn sent(
     wire.try_iter()
         .map(|bytes| decode_client_msg(&bytes).expect("decode"))
         .collect()
+}
+
+/// `SYNC-362`, audit `W630`: a replay stop for a document neither open nor
+/// watched keeps no state and arms no timer.
+#[test]
+fn a_replay_stop_for_an_unknown_document_keeps_nothing() {
+    let (mut state, _rx, _wire, id) = with_relay_document();
+    let stranger = Id::<Document>::mint();
+    state.handle_sync_event(stopped(stranger));
+    assert!(!state.replay_stops.contains_key(&stranger));
+    state.handle_sync_event(stopped(id));
+    assert!(
+        state.replay_stops.contains_key(&id),
+        "control: an open one counts"
+    );
 }
 
 /// `SYNC-188`: the relay answers nothing to a second replay ask of one

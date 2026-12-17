@@ -311,6 +311,53 @@ pub async fn served_horizon(
 /// Fetches a specific snapshot by id, scoped to its owning document.
 ///
 /// The `document_id` filter is a mandatory object-level authorization guard.
+/// Records `digest` as the one digest the upload links of `snapshot_id` in
+/// `document_id` are signed for, when no link was signed for it yet. Returns
+/// whether `digest` is that digest (`SRV-414`, audit `W608`). The insert and
+/// the read are one statement each, and the first insert wins a race.
+///
+/// # Errors
+///
+/// A database error.
+pub async fn pin_upload_digest(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+    snapshot_id: &Id<Snapshot>,
+    digest: &FixedBytes<ambre_core::ObjectChecksum>,
+) -> Result<DigestPin, AppError> {
+    let (doc, snap) = (id_to_uuid(*document_id), id_to_uuid(*snapshot_id));
+    sqlx::query(
+        "INSERT INTO snapshot_upload_digests (document_id, snapshot_id, sha256) VALUES ($1, $2, $3) \
+         ON CONFLICT (document_id, snapshot_id) DO NOTHING",
+    )
+    .bind(doc)
+    .bind(snap)
+    .bind(digest.as_slice())
+    .execute(pool)
+    .await?;
+    let pinned: Vec<u8> = sqlx::query_scalar(
+        "SELECT sha256 FROM snapshot_upload_digests WHERE document_id = $1 AND snapshot_id = $2",
+    )
+    .bind(doc)
+    .bind(snap)
+    .fetch_one(pool)
+    .await?;
+    Ok(if pinned.as_slice() == digest.as_slice() {
+        DigestPin::This
+    } else {
+        DigestPin::Other
+    })
+}
+
+/// The digest an upload link of a snapshot id may be signed for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DigestPin {
+    /// The digest asked is the one the id is pinned to.
+    This,
+    /// The id is pinned to another digest.
+    Other,
+}
+
 /// Callers authorize membership on a document, and must only ever resolve
 /// snapshots belonging to that same document (this prevents a cross-document
 /// IDOR).

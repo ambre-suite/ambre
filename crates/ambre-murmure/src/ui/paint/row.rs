@@ -230,6 +230,13 @@ pub(super) fn body<'c>(
             weight: Some(ambre_core::Bounded::<ambre_core::FontWeight>::BOLD),
             ..SpanShape::default()
         }))
+        // The edit marker is a run of its own, so it takes its own ink
+        // (`MURMURE-889`).
+        .chain(row.edited.map(|range| SpanShape {
+            range,
+            italic: ambre_core::Slant::Italic,
+            ..SpanShape::default()
+        }))
         .collect();
     cache.get_or_build_spans(font_cx, &row.body, FONT_BODY, width, &spans)
 }
@@ -401,8 +408,8 @@ pub(super) fn draw_row<S: DrawSurface>(
             at,
             ink,
             palette,
-            &row.mentions,
-            inks.mention,
+            (&row.mentions, inks.mention),
+            row.edited,
         );
     }
     let at = Point::new(
@@ -471,8 +478,8 @@ fn draw_body<S: DrawSurface>(
     at: ambre_core::Point<Px<View>>,
     ink: Color,
     palette: &Palette,
-    mentions: &[Span<Byte>],
-    mention: Color,
+    (mentions, mention): (&[Span<Byte>], Color),
+    edited: Option<Span<Byte>>,
 ) {
     let (x, y) = (at.x.get(), at.y.get());
     for line in layout.lines() {
@@ -485,7 +492,15 @@ fn draw_body<S: DrawSurface>(
             let named = mentions
                 .iter()
                 .any(|m| m.start.to_usize() <= range.start && range.end <= m.end.to_usize());
-            let color = if linked {
+            // The edit marker takes the muted ink, which no body takes. A
+            // body that ends with its words reads as no edit (`MURMURE-889`,
+            // audit `W479`).
+            let marker = edited.is_some_and(|m| {
+                m.start.to_usize() <= range.start && range.end <= m.end.to_usize()
+            });
+            let color = if marker {
+                palette.header_text
+            } else if linked {
                 look::link_ink(palette)
             } else if named {
                 mention

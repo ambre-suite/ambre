@@ -45,8 +45,9 @@ pub use event::{
 };
 pub use plane::{LogicCommand, Murmure, UiEvent};
 pub use space::{
-    CatalogPosition, CatalogueEntry, CategoryView, DirectMessageDraft, DirectMessageEvent,
-    MemberView, Presence, PrivateChannelDraft, PublicChannelDraft, SpaceCommand, SpaceEvent,
+    CHANNEL_KEYWORD, CatalogPosition, CatalogueEntry, CategoryView, DirectMessageDraft,
+    DirectMessageEvent, MemberView, Presence, PrivateChannelDraft, PublicChannelDraft,
+    SpaceCommand, SpaceEvent, is_keyword, name_in, same_name, shown_name_in,
 };
 pub use view::{
     CallEnd, CallView, ChannelMatches, Deletion, MessageView, Notice, Reaction, Replies, Revision,

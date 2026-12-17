@@ -52,6 +52,9 @@ pub struct SpaceLeave {
 #[derive(Debug)]
 pub struct MemberWithUserRow {
     pub user_id: Id<User>,
+    /// Whether the member read the channel or still waits to be asked
+    /// (`SRV-445`).
+    pub consent: super::Consent,
     pub email: ambre_core::Email,
     /// Whether the member's email was provider-verified vs self-asserted at
     /// the retired account setup (#3). Lets the member list flag an unverified peer for the
@@ -67,6 +70,15 @@ pub struct MemberWithUserRow {
     /// this peer key to perform the ECDH unwrap -- their own key is the wrong DH
     /// partner. `None` only for legacy rows with no `invited_by`.
     pub wrapper_exchange_pubkey: Option<FixedBytes<ambre_core::ExchangePublicKey>>,
+    /// The X-Wing key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub xwing_pubkey: Option<FixedBytes<ambre_core::XWingPublicKey>>,
+    /// The ML-DSA-65 key of the account, `None` before it registered one
+    /// (`SRV-420`).
+    pub mldsa_pubkey: Option<FixedBytes<ambre_core::MlDsaPublicKey>>,
+    /// The signing key of the member who wrapped `doc_key_enc`, which a wrap
+    /// of version 2 binds (`SRV-420`).
+    pub wrapper_signing_pubkey: Option<FixedBytes<ambre_core::PublicKey>>,
 }
 
 /// One signed membership entry a request carries, checked by the route that
@@ -115,16 +127,19 @@ pub(super) use access_document;
 /// same last-owner invariant as `update_document_member_role`. It refuses to demote the
 /// document's only remaining owner. The check and the write run in one transaction with the
 /// target row locked (`FOR UPDATE`) so concurrent demotions cannot both pass the count.
-/// A creation's first `entry` lands in the same transaction (`SRV-104`).
+/// A creation's first two `entries`, the creation and its seal, land in the
+/// same transaction (`SRV-104`, `SRV-434`).
 pub async fn add_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
     member: &NewMember<'_>,
-    entry: Option<&LogEntry>,
+    entries: &[LogEntry],
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
-    if let Some(entry) = entry {
+    if !entries.is_empty() {
         lock_document(&mut tx, *document_id).await?;
+    }
+    for entry in entries {
         append_entry(&mut tx, *document_id, entry).await?;
     }
     upsert_member(&mut tx, document_id, member).await?;
@@ -259,13 +274,20 @@ pub async fn membership_log(
 /// rotation has replaced that key (`SRV-168`). The check runs under the
 /// document lock every rotation takes, so the two are ordered. An invitation
 /// that lands first is among the members a rotation must name (`SRV-167`).
+///
+/// A new row on a channel holds the cap of the channels of an account
+/// (`SRV-442`). On a direct message, a member who shares no space with the
+/// inviter gets a pending row, under the cap of their requests (`SRV-437`,
+/// `SRV-443`). A member asked already is refused with a 409: the answer is
+/// theirs. Answers the consent of the row.
 pub async fn invite_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
     member: &NewMember<'_>,
     key_id: &FixedBytes<ambre_core::KeyId>,
     entry: Option<&LogEntry>,
-) -> Result<(), AppError> {
+    place: super::InvitePlace,
+) -> Result<super::Consent, AppError> {
     let did = id_to_uuid(*document_id);
     let mut tx = pool.begin().await?;
     lock_document(&mut tx, *document_id).await?;
@@ -284,10 +306,36 @@ pub async fn invite_document_member(
     {
         return Err(AppError::KeyChanged);
     }
+    let held = super::consent::row_consent(&mut tx, *document_id, *member.user_id).await?;
+    if held == Some(super::Consent::Pending) {
+        return Err(AppError::Conflict {
+            detail: "the member has not answered the direct message yet".into(),
+        });
+    }
+    let mut consent = super::Consent::Accepted;
+    if held.is_none() && place != super::InvitePlace::Document {
+        if place == super::InvitePlace::DirectMessage {
+            consent =
+                super::consent::consent_of(&mut tx, *member.invited_by, *member.user_id).await?;
+        }
+        // A row the member was not asked for counts against their requests
+        // alone, never against their channels (`SRV-446`).
+        match consent {
+            super::Consent::Accepted => {
+                super::consent::ensure_channel_room(&mut tx, *member.user_id).await?;
+            }
+            super::Consent::Pending => {
+                super::consent::ensure_request_room(&mut tx, *member.user_id).await?;
+            }
+        }
+    }
     record_change(&mut tx, *document_id, entry).await?;
     upsert_member(&mut tx, document_id, member).await?;
+    if consent == super::Consent::Pending {
+        super::consent::mark_pending(&mut tx, *document_id, *member.user_id).await?;
+    }
     tx.commit().await?;
-    Ok(())
+    Ok(consent)
 }
 
 /// The columns of one `document_members` row that a join writes. They name
@@ -329,7 +377,7 @@ pub(super) async fn upsert_member(
     }
 
     sqlx::query(
-        "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (document_id, user_id) DO UPDATE SET role = $3, doc_key_enc = $4, invited_by = $5"
+        "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (document_id, user_id) DO UPDATE SET role = $3, doc_key_enc = $4, invited_by = $5, admitted_by = $5"
     )
     .bind(did)
     .bind(uid)
@@ -383,7 +431,8 @@ async fn ensure_not_last_owner(
 /// Fetches the membership row that decides access to a document.
 ///
 /// For a document of a channel, the row is the caller's on the channel's
-/// `meta` document (`access_document!`).
+/// `meta` document (`access_document!`). A pending row of a direct message
+/// grants nothing, so it reads as none (`SRV-435`).
 pub async fn get_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
@@ -395,7 +444,7 @@ pub async fn get_document_member(
         "SELECT role, doc_key_enc, invited_by FROM document_members \
          WHERE document_id = ",
         access_document!(),
-        " AND user_id = $2"
+        " AND user_id = $2 AND NOT pending"
     ))
     .bind(did)
     .bind(uid)
@@ -426,7 +475,7 @@ pub async fn list_document_members(
 ) -> Result<Vec<MemberWithUserRow>, AppError> {
     let did = id_to_uuid(*document_id);
     let rows = sqlx::query(concat!(
-        "SELECT dm.user_id, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
+        "SELECT dm.user_id, dm.pending, u.email, u.email_verified, u.display_name, dm.role, u.signing_pubkey, u.exchange_pubkey, dm.doc_key_enc, inv.exchange_pubkey AS wrapper_exchange_pubkey, u.xwing_pubkey, u.mldsa_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey FROM document_members dm INNER JOIN users u ON u.id = dm.user_id LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE u.signing_pubkey IS NOT NULL AND dm.document_id = ",
         access_document!()
     ))
@@ -438,6 +487,11 @@ pub async fn list_document_members(
         .map(|r| {
             Ok(MemberWithUserRow {
                 user_id: r.try_get::<PgId, _>("user_id")?.into(),
+                consent: if r.try_get("pending")? {
+                    super::Consent::Pending
+                } else {
+                    super::Consent::Accepted
+                },
                 email: ambre_core::Email::new(r.try_get("email")?),
                 email_verified: ambre_core::Flag::from_bool(r.try_get("email_verified")?),
                 display_name: decode_display_name(r.try_get("display_name")?)?,
@@ -448,6 +502,9 @@ pub async fn list_document_members(
                 wrapper_exchange_pubkey: decode_opt_exchange_key(
                     r.try_get("wrapper_exchange_pubkey")?,
                 )?,
+                xwing_pubkey: decode_opt_role(r.try_get("xwing_pubkey")?)?,
+                mldsa_pubkey: decode_opt_role(r.try_get("mldsa_pubkey")?)?,
+                wrapper_signing_pubkey: decode_opt_role(r.try_get("wrapper_signing_pubkey")?)?,
             })
         })
         .collect()

@@ -46,6 +46,9 @@
        the composer sit by them. */
     --composer-side: 10px;
     --composer-under: 18px;
+    /* The avatar of a Murmure sidebar entry. A row under an entry indents by
+       it, so its text starts under the entry's name. */
+    --murmure-entry-avatar: 18px;
 }
 
 /* Native form controls: tint the checked fill with the accent. Global (every
@@ -1673,6 +1676,7 @@ body {
 .murmure-space-tick,
 .murmure-toggle-icon,
 .murmure-i-link,
+.murmure-i-megaphone,
 .murmure-i-alert,
 .murmure-i-shield,
 .murmure-i-cross,
@@ -1689,6 +1693,7 @@ body {
 .murmure-i-chevron { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
 .murmure-i-plus { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-tick { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); color: var(--accent); }
+.murmure-i-megaphone { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E"); }
 .murmure-i-link { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/%3E%3C/svg%3E"); }
 .murmure-i-alert { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E"); }
 .murmure-i-shield { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
@@ -2617,8 +2622,8 @@ body {
 
 .murmure-entry-avatar {
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: var(--murmure-entry-avatar);
+    height: var(--murmure-entry-avatar);
     background: var(--text-faint);
     color: var(--on-accent);
     font-size: calc(var(--font-xs) * 0.73);
@@ -3532,6 +3537,23 @@ body {
 .murmure-mention[aria-selected="true"] {
     box-shadow: inset 2px 0 0 var(--accent);
     background: var(--bg);
+}
+
+/* The keyword of the whole channel: its icon and its hint, a rule under it
+   that sets it apart from the members (`MURMURE-900`). */
+.murmure-mention-keyword {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-weight: 600;
+}
+.murmure-mention-hint {
+    margin-left: auto;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    font-weight: 400;
 }
 
 /* The search box of the command bar, its results under it (MURMURE-736).
@@ -10855,4 +10877,56 @@ body {
     margin: 0;
     color: var(--text-dim);
     font-size: var(--font-small);
+}
+
+/* The target of the link under the pointer or a long press, at the foot of the
+   page as a browser shows it (`MURMURE-899`). It takes no pointer. */
+.murmure-link-target {
+    position: fixed;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 1000;
+    max-width: min(560px, calc(100vw - 2 * var(--space-3)));
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--font-small);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: var(--shadow-mid);
+    pointer-events: none;
+}
+
+/* The host a checked link opens stands out from the text it reads as
+   (`MURMURE-898`). */
+.murmure-link-check-opens {
+    overflow-wrap: anywhere;
+}
+.murmure-link-check-reads {
+    overflow-wrap: anywhere;
+    color: var(--text-dim);
+}
+
+/* A direct message request: who asks, then Accept and Decline under the
+   name, at the size of a sidebar entry (`MURMURE-901`). */
+.murmure-request-who {
+    cursor: default;
+}
+
+.murmure-request-answers {
+    display: flex;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-2) calc(var(--murmure-entry-avatar) + var(--space-8));
+}
+
+.murmure-request-answers button {
+    padding: var(--space-2) var(--space-6);
+    font-size: var(--font-xs);
+}
+
+.murmure-request-answers button[disabled] {
+    opacity: 0.6;
+    cursor: default;
 }

@@ -874,3 +874,122 @@ fn a_quote_is_laid_out_italic_and_set_in() {
     );
     let _ = MarkRoot::Bold.as_str();
 }
+
+/// `PROSE-UI-397`, `PROSE-UI-398`, `PROSE-UI-395`, `PROSE-UI-396`: the
+/// reading of a selection lists the paragraph styles of the document under
+/// their names, and no character style. A pick of one gives it to every
+/// block of the selection in one commit, and the reading names it. A pick
+/// of the body takes it off.
+#[test]
+fn a_style_of_the_document_lands_on_every_block_of_the_selection() {
+    use crate::logic::document::sheet::{NamedStyle, StyleKind, write_named_style};
+    use crate::message::StyleId;
+    let (mut state, first, second, anchor, focus) = fresh();
+    let fancy = StyleId::new("Fancy".to_owned());
+    for (id, kind) in [
+        ("Fancy", StyleKind::Paragraph),
+        ("Aside", StyleKind::Character),
+    ] {
+        write_named_style(
+            &state.doc,
+            &StyleId::new(id.to_owned()),
+            &NamedStyle {
+                name: Some(ambre_core::Opaque::new(format!("{id} name"))),
+                kind,
+                ..NamedStyle::default()
+            },
+        )
+        .expect("the style is written");
+    }
+    // The commit notes the styles root, which a read asks first (`PROSE-142`).
+    state.doc.commit();
+    let listed: Vec<(String, String)> = values(&mut state, anchor, focus)
+        .styles
+        .iter()
+        .map(|style| (style.id.as_str().to_owned(), style.name.as_str().to_owned()))
+        .collect();
+    assert_eq!(listed, [("Fancy".to_owned(), "Fancy name".to_owned())]);
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: fancy.clone(),
+    });
+    for block in [first, second] {
+        assert_eq!(state.style_of(&block), Some(fancy.clone()));
+    }
+    assert_eq!(
+        values(&mut state, anchor, focus).named,
+        Reading::Uniform(Some(fancy.clone()))
+    );
+    let refused = state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: StyleId::new("Aside".to_owned()),
+    });
+    assert!(refused.update.is_none(), "a character style is no pick");
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor,
+        focus,
+        kind: ParagraphKind::Body,
+    });
+    assert_eq!(
+        values(&mut state, anchor, focus).named,
+        Reading::Uniform(None)
+    );
+    state.handle_command(ProseCommand::Undo);
+    state.handle_command(ProseCommand::Undo);
+    for block in [first, second] {
+        assert_eq!(state.style_of(&block), None, "one undo takes the pick back");
+    }
+}
+
+/// `PROSE-FEAT-367`: a change of a stored style lays out again the paragraphs
+/// that name it. A peer that adds space after the style moves the paragraph
+/// below down by what it added.
+#[test]
+fn a_change_of_a_stored_style_lays_its_paragraphs_out_again() {
+    use crate::logic::document::sheet::{NamedStyle, StyleKind, write_named_style};
+    use crate::message::StyleId;
+    let (mut state, first, second, _, _) = fresh();
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let fancy = StyleId::new("Fancy".to_owned());
+    let write = |state: &ProseState, after: f32| {
+        write_named_style(
+            &state.doc,
+            &fancy,
+            &NamedStyle {
+                kind: StyleKind::Paragraph,
+                paragraph: ParagraphStyle {
+                    space_after: Some(PrintLength::<Pt>::new(after)),
+                    ..ParagraphStyle::default()
+                },
+                ..NamedStyle::default()
+            },
+        )
+        .expect("the style is written");
+        state.doc.commit();
+    };
+    write(&state, 6.0);
+    let at = (first, Pos::<DocChar>::ZERO);
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor: at,
+        focus: at,
+        style: fancy.clone(),
+    });
+    let below = |state: &mut ProseState| {
+        let second = crate::logic::outcome::tree_id(second);
+        state
+            .paginate(&[])
+            .blocks
+            .iter()
+            .find(|block| block.block_id == second)
+            .map(|block| block.y_in_page)
+            .expect("the second paragraph is laid out")
+    };
+    let before = below(&mut state);
+    write(&state, 30.0);
+    let after = below(&mut state);
+    let moved = (after - before).get();
+    let added = PrintLength::<Pt>::new(24.0).to_doc_px().get();
+    assert!((moved - added).abs() < 0.01, "moved {moved}, added {added}");
+}

@@ -104,6 +104,8 @@ impl SyncState {
             let signing_pub_key =
                 ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes());
             let exchange_pub_key = crate::sharing::own_exchange_key(&exchange_key);
+            let xwing_pub_key = master_seed.derive_xwing_key().public_key();
+            let mldsa_pub_key = master_seed.derive_mldsa_key().public_key();
             crate::spawn(async move {
                 let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
                     .route("/auth/dev/login");
@@ -111,6 +113,8 @@ impl SyncState {
                     username,
                     signing_pub_key,
                     exchange_pub_key,
+                    xwing_pub_key,
+                    mldsa_pub_key,
                 };
                 match http::post_json::<_, http::DevLoginResponse>(&url, &body).await {
                     Ok(resp) => {
@@ -137,9 +141,7 @@ impl SyncState {
             });
         } else {
             // Host-test / offline path: adopt the deterministic keys locally.
-            self.signing_key = Some(signing_key);
-            self.exchange_key = Some(exchange_key);
-            self.master_seed = Some(master_seed);
+            self.hold_keys(master_seed, signing_key, exchange_key);
             self.open_websocket();
             // The user it announces is the one it holds, so an opened
             // document gets a session identity (`AUTHOR-002`).
@@ -397,6 +399,8 @@ impl SyncState {
         self.master_seed = None;
         self.signing_key = None;
         self.exchange_key = None;
+        self.member_keys = None;
+        self.xwing_key = None;
         *self.tokens.borrow_mut() = None;
         self.renewal.cancel();
         // The event queue is the generation of the session. Each task the
@@ -459,44 +463,61 @@ impl SyncState {
         }
     }
 
-    /// A sign-out the user asked for. The session ends on the worker at once,
-    /// then the relay revokes its refresh token (`SYNC-177`), and only then
-    /// does `LoggedOut` answer. A failed revocation still signs out: the keys
-    /// are gone already, and the token expires on its own.
+    /// A sign-out the user asked for. The session ends on the worker at once.
+    /// The record is then erased under its lock, and the relay revokes its
+    /// refresh token (`SYNC-177`). Only then does `LoggedOut` answer. The
+    /// page reloads on that answer, so the erase has landed first (`SRV-409`,
+    /// audit `W419`). A failed revocation still signs out: the keys are gone
+    /// already, and the token expires on its own.
     pub(crate) fn handle_sign_out(&mut self, id: Seq<Request>) {
         // The kept session goes first, so a reload during the revocation
         // finds nothing to resume (`SRV-324`).
+        let vault = self.kept.vault.clone();
         self.erase_kept();
         let held = self.tokens.borrow_mut().take();
         self.handle_logout();
-        let (Some(tokens), Some(_)) = (held, self.event_tx.as_ref()) else {
+        if self.event_tx.is_none() {
+            // No event loop runs the worker, so nothing renews and the erase
+            // above already landed.
             self.send_to_logic(LogicEvent::Rest {
                 id: Some(id),
                 evt: RestEvent::LoggedOut,
             });
             return;
-        };
+        }
         // A context of its own, so a sign-in that follows at once starts
         // from an empty store.
-        let auth = http::AuthContext {
+        let auth = held.map(|tokens| http::AuthContext {
             api_base: self.api_base.clone(),
             url_scheme: self.url_scheme,
             tokens: Rc::new(RefCell::new(Some(tokens))),
             renewing: Rc::new(futures_util::lock::Mutex::new(())),
             renewed: None,
             kept: None,
-        };
-        let logic_tx = self.logic_tx.clone();
-        crate::spawn(async move {
-            if let Err(e) = auth.revoke().await {
-                crate::log::warning!("Sync: the refresh token was not revoked: {e}");
-            }
-            let _ = logic_tx.send(LogicEvent::Rest {
-                id: Some(id),
-                evt: RestEvent::LoggedOut,
-            });
         });
+        crate::spawn(finish_sign_out(vault, auth, self.logic_tx.clone(), id));
     }
+}
+
+/// The end of a sign-out: the erase under the lock of the record, the
+/// revocation, then `LoggedOut`. A renewal in flight in any tab writes its
+/// token before the erase, never after it (`SRV-409`, audit `W626`).
+pub(crate) async fn finish_sign_out(
+    vault: crate::kept::Vault,
+    auth: Option<http::AuthContext>,
+    logic_tx: LogicSink,
+    id: Seq<Request>,
+) {
+    vault.erase_under_lock().await;
+    if let Some(auth) = auth
+        && let Err(e) = auth.revoke().await
+    {
+        crate::log::warning!("Sync: the refresh token was not revoked: {e}");
+    }
+    let _ = logic_tx.send(LogicEvent::Rest {
+        id: Some(id),
+        evt: RestEvent::LoggedOut,
+    });
 }
 
 /// The token pair an unlock announces once `/auth/me` answered. That request

@@ -1104,6 +1104,8 @@ fn losses(report: &TrameReport) -> Vec<String> {
 /// exported in its own format and imported again, lands as the same
 /// document. The comparison reads data: each value, each formula text, the
 /// bytes of each style, the merges, the row heights and the hidden sheets.
+/// A kept formula that reaches past the workbook leaves as its text, and
+/// comes back as that text (`TRAME-IO-110`).
 #[test]
 fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
     for (format, name) in SHEET_FIXTURES {
@@ -1123,11 +1125,14 @@ fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
 }
 
 /// `TRAME-IO-081`: the export of a document that came from a fixture names
-/// no loss but a circular reference, which neither format spells. Each
-/// other construct the document held, the file holds.
+/// two losses alone. Neither format spells a circular reference. A kept
+/// formula that reaches past the workbook leaves as its text (`TRAME-IO-109`).
+/// Each other construct the document held, the file holds.
 #[test]
 fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
     let circular = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ErrorValue));
+    let reaching = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ForeignFormula));
+    let mut reached = Vec::new();
     for (format, name) in SHEET_FIXTURES {
         let (mut first, _) = import_in(&format, sheet_fixture(name));
         let (_, out) = export_as(&mut first, format.clone());
@@ -1135,9 +1140,18 @@ fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
         let unowed: Vec<_> = losses(&exported)
             .into_iter()
             .filter(|loss| !loss.starts_with(&format!("{circular} Approximated")))
+            .filter(|loss| {
+                let owed = loss.starts_with(&format!("{reaching} Approximated"));
+                if owed {
+                    reached.push(format!("{name}: {loss}"));
+                }
+                !owed
+            })
             .collect();
         assert_eq!(unowed, Vec::<String>::new(), "{name}");
     }
+    // The external reference of `calamine/errors.xlsx` is the one such cell.
+    assert_eq!(reached.len(), 1, "{reached:?}");
 }
 
 /// The names of the sheets an export of `state` writes, in order.
@@ -1281,4 +1295,97 @@ fn a_workbook_past_the_sheet_bound_is_refused_whole() {
     });
     assert!(refused, "the import is refused as past its bound");
     assert_eq!(state.all_sheet_ids(), before);
+}
+
+/// `TRAME-IO-106`, audit `W465`: a verbatim formula that reaches past the
+/// workbook leaves as the text the cell shows, so no desktop spreadsheet
+/// runs it. A verbatim formula that stays inside still leaves byte for byte.
+#[test]
+fn a_verbatim_formula_that_reaches_out_leaves_as_text() {
+    let mut state = TrameState::new();
+    let cells = vec![
+        (
+            "A1",
+            excel("WEBSERVICE(\"https://x.example/\")", xl::Value::Empty),
+        ),
+        ("A2", excel("FOOBAR(A1)+1", xl::Value::Number(9.0))),
+    ];
+    import(&mut state, file(&workbook(vec![sheet("Data", cells)])));
+    let (back, report) = export(&mut state);
+    assert!(
+        matches!(
+            content_at(&back, "Data", "A1"),
+            xl::Content::Value(xl::Value::Text(t)) if t == "=WEBSERVICE(\"https://x.example/\")"
+        ),
+        "the call leaves as text"
+    );
+    assert_eq!(excel_text(content_at(&back, "Data", "A2")), "FOOBAR(A1)+1");
+    // `TRAME-IO-109`: the report names the one formula left as text, and
+    // the one kept whole as carried.
+    let report = report_of(&report).expect("an export answers its report");
+    let mut named: Vec<_> = report
+        .entries()
+        .iter()
+        .filter(|e| e.construct == TrameConstruct::Excel(XlsxConstruct::ForeignFormula))
+        .map(|e| (e.outcome, e.count.get()))
+        .collect();
+    named.sort();
+    assert_eq!(named, [(Outcome::Carried, 1), (Outcome::Approximated, 1)]);
+}
+
+/// `TRAME-IO-110`: a text cell that opens with `=` stays a text through an
+/// xlsx and an OpenDocument import: it shows its text and never runs. So do a
+/// text that spells a number and one that opens with an apostrophe. Each one
+/// leaves an export as the text it came in as.
+#[test]
+fn a_text_that_opens_with_an_equals_sign_stays_text_through_an_import() {
+    let texts = [
+        "=1+1",
+        "=HYPERLINK(\"https://x.example/\")",
+        "0123",
+        "'quoted",
+    ];
+    let cells: Vec<(String, xl::Content)> = texts
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (format!("A{}", i + 1), text(t)))
+        .collect();
+    let source = workbook(vec![sheet(
+        "Data",
+        cells
+            .iter()
+            .map(|(at, c)| (at.as_str(), c.clone()))
+            .collect(),
+    )]);
+    for ods in [false, true] {
+        let mut state = TrameState::new();
+        if ods {
+            import_ods(
+                &mut state,
+                ambre_xlsx::write_ods(&source).expect("an ods").bytes,
+            );
+        } else {
+            import(&mut state, file(&source));
+        }
+        for (row, shown) in texts.iter().enumerate() {
+            let at = CellPos::new(Pos::new(row as u32), Pos::new(0));
+            assert_eq!(state.cell_text(at), *shown, "ods {ods}: {shown} shows");
+            set(&mut state, row as u32, 1, &format!("=ISTEXT(A{})", row + 1));
+            assert_eq!(
+                state.cell_text(CellPos::new(Pos::new(row as u32), Pos::new(1))),
+                "true",
+                "ods {ods}: {shown} reads as a text"
+            );
+        }
+        let (back, _) = export(&mut state);
+        for (row, shown) in texts.iter().enumerate() {
+            assert!(
+                matches!(
+                    content_at(&back, "Data", &format!("A{}", row + 1)),
+                    xl::Content::Value(xl::Value::Text(t)) if t == shown
+                ),
+                "ods {ods}: {shown} leaves as its text"
+            );
+        }
+    }
 }

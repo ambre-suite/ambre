@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use ambre_bus::{LogicEvent, SealedChannelKey};
 use ambre_core::id::{Channel, Document, Id, Space};
-use ambre_crypto::ecdh::KeyWrapper;
+use ambre_crypto::kem_wrap::KemWrapper;
 
 use crate::SyncState;
 use crate::channels::{sealed_under, unseal_channel_key};
@@ -25,9 +25,9 @@ pub(crate) struct SpaceRotation {
     /// The channels whose rotation runs, so a second drive starts none twice.
     in_flight: HashSet<Id<Channel>>,
     /// The wrapper the running channel rotations share, so each member
-    /// costs one exchange for the whole leave (`SYNC-264`). It drops once
+    /// costs one encapsulation for the whole leave (`SYNC-346`). It drops once
     /// no rotation runs, and its keys are wiped with it (`SYNC-265`).
-    wrapper: Option<Rc<RefCell<KeyWrapper>>>,
+    wrapper: Option<Rc<RefCell<KemWrapper>>>,
 }
 
 /// What a drive of one space's rotation does next.
@@ -148,7 +148,7 @@ impl SyncState {
                     _ => Err(crate::error::SyncError::SessionLocked),
                 }
             });
-        let (tx, exchange_key, signing_key, previous, anchor) = match prepared {
+        let (tx, _, signing_key, previous, anchor) = match prepared {
             Ok(prepared) => prepared,
             Err(message) => {
                 crate::log::warning!("Sync: channel {channel_id} keeps its key: {message}");
@@ -159,17 +159,16 @@ impl SyncState {
             return;
         };
         rotation.in_flight.insert(channel_id);
-        let wrapper = Rc::clone(
-            rotation
-                .wrapper
-                .get_or_insert_with(|| Rc::new(RefCell::new(KeyWrapper::new(&exchange_key)))),
-        );
+        let wrapper = Rc::clone(rotation.wrapper.get_or_insert_with(|| {
+            Rc::new(RefCell::new(KemWrapper::new(
+                ambre_core::FixedBytes::from_array(signing_key.verifying_key().to_bytes()),
+            )))
+        }));
         let params = crate::sharing::RotateChannelParams {
             space_id: rotation.space_id,
             channel_id,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
             signing_key,
             previous,
             anchor,
@@ -394,8 +393,8 @@ mod tests {
         let (first, second) = (Id::<Channel>::mint(), Id::<Channel>::mint());
         let (mut state, _rx) = space(space_id, &key, Role::Owner, Vec::new());
         let document_id = space_id.document_id();
-        let held = Rc::new(RefCell::new(KeyWrapper::new(
-            &ambre_crypto::MasterSeed::from_array([3; 32]).derive_exchange_key(),
+        let held = Rc::new(RefCell::new(KemWrapper::new(
+            ambre_core::FixedBytes::from_array([3; 32]),
         )));
         let watch = Rc::downgrade(&held);
         let rotation = state.space_rotations.get_mut(&document_id).unwrap();

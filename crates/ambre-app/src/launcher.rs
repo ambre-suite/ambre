@@ -734,19 +734,26 @@ pub fn main() {
         // owned (this relay). Writing the pin before dispatch is normative.
         if let Some(p) = tofu_confirm.get_untracked() {
             tofu_confirm.set(None);
-            tofu::confirm(
-                &p,
-                invite_role.get_untracked(),
-                Instant::<Authored>::new(js_sys::Date::now() as u64),
-                |user, keys| {
-                    if let Some(local) = persist_store_frame.borrow().as_ref() {
-                        local.store().save_trusted_key(user, keys);
-                    }
-                },
-                |cmd| {
-                    relay_tx.send(cmd);
-                },
-            );
+            let role = invite_role.get_untracked();
+            let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
+            let local = persist_store_frame.borrow().clone();
+            let relay_tx = relay_tx.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                tofu::confirm(
+                    &p,
+                    role,
+                    now,
+                    async |user, keys| {
+                        if let Some(local) = local {
+                            local.save_pin(user, keys).await;
+                        }
+                    },
+                    |cmd| {
+                        relay_tx.send(cmd);
+                    },
+                )
+                .await;
+            });
         }
 
         // Relay Logic -> Sync: drain commands and postMessage them to the Sync
@@ -779,18 +786,16 @@ pub fn main() {
         // TOFU: classify a fetched key against the pinned one. Trusted (same
         // key) -> its request leaves straight away; new (no pin) or changed
         // (divergence) -> the modal prompt decides. The pin is read off-thread
-        // (async IndexedDB), and the store borrow is never held across it.
+        // (async IndexedDB) and opened by the Sync worker, under the tag of
+        // the contact (`RESID-038`). The store borrow is never held across it.
         let classify_against_pin = |prompt: TofuPrompt| {
-            let pin_rx = persist_store_frame
-                .borrow()
-                .as_ref()
-                .map(|s| s.store().load_trusted_key(prompt.user_id));
+            let local = persist_store_frame.borrow().clone();
             let relay = relay_tx.clone();
             let role_sig = invite_role;
             let prompt_sig = tofu_prompt;
             wasm_bindgen_futures::spawn_local(async move {
-                let pinned = match pin_rx {
-                    Some(rx) => rx.await.ok().flatten(),
+                let pinned = match local {
+                    Some(local) => local.load_pin(prompt.user_id).await,
                     None => None,
                 };
                 let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
@@ -927,20 +932,16 @@ pub fn main() {
                         before_home::join_pick(&pick_outbox);
                         draft_keeper.signed_in(user_id);
                         persist.signed_in(user_id);
+                        // The embed choices of this account alone (`ZK-048`).
+                        host::embed_account(Some(user_id));
+                        // A sign-out in another tab ends this one's session
+                        // too (`CHROME-633`).
+                        let keeper = draft_keeper.clone();
+                        tab_signal::on_sign_out(move || leave_tab(keeper));
                     }
                     switchboard::Effect::LeaveSession => {
-                        // Nothing of the account stays in the clear on the
-                        // device (`SETTINGS-039`).
-                        platform::forget_boot_hint();
-                        let keeper = draft_keeper.clone();
-                        wasm_bindgen_futures::spawn_local(async move {
-                            keeper.written().await;
-                            signin::leave_session(|| {
-                                if let Some(window) = web_sys::window() {
-                                    let _ = window.location().replace("/");
-                                }
-                            });
-                        });
+                        tab_signal::announce_sign_out();
+                        leave_tab(draft_keeper.clone());
                     }
                     switchboard::Effect::AskKeys(face) => {
                         gate.refusal.set(None);
@@ -1341,4 +1342,19 @@ pub fn main() {
     // Publish the canvas swap handle for the per-frame route poll. The poll
     // reruns every frame, so it binds the routed document as soon as this lands.
     *switcher_slot.borrow_mut() = Some(switcher);
+}
+
+/// Leaves the session of this tab: the boot hint goes, and once the drafts
+/// are written the page boots home afresh (`CHROME-108`). Nothing of the
+/// account stays in the clear on the device (`SETTINGS-039`).
+fn leave_tab(keeper: host::DraftKeeper) {
+    platform::forget_boot_hint();
+    wasm_bindgen_futures::spawn_local(async move {
+        keeper.written().await;
+        signin::leave_session(|| {
+            if let Some(window) = web_sys::window() {
+                let _ = window.location().replace("/");
+            }
+        });
+    });
 }

@@ -16,219 +16,7 @@ use crate::state::AppState;
 use ambre_core::Flag as _;
 use ambre_core::{Instant, UnixSec};
 
-/// What a route expects of the membership entry its request carries.
-pub(crate) struct Expected {
-    pub act: ambre_protocol::MembershipAct,
-    /// The member the change adds, removes or changes.
-    pub member: Id<User>,
-    /// The role the entry gives, `None` for a removal.
-    pub role: Option<Role>,
-    /// The key the entry names, when the route knows it. That is the key an
-    /// invite wraps, the key a revoke installs, or none for a role change.
-    pub key: Option<Option<ambre_core::FixedBytes<ambre_core::KeyId>>>,
-}
-
-/// The two keys a member registered, which every entry about that member
-/// must name (`SRV-311`).
-struct Registered {
-    signing: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
-    exchange: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
-}
-
-impl Registered {
-    /// The keys `member` registered, or none for an unknown account.
-    async fn of(state: &AppState, member: &Id<User>) -> Result<Self, AppError> {
-        let user = db::get_user(&state.db, member).await?;
-        Ok(match user {
-            Some(user) => Self {
-                signing: user.signing_pubkey,
-                // A rotation wraps for the exchange key the log signs
-                // (`SYNC-198`). An entry under another key than the
-                // registered one would leave the member without a copy at
-                // the next rotation, and nobody would see why.
-                exchange: user.exchange_pubkey,
-            },
-            None => Self {
-                signing: None,
-                exchange: None,
-            },
-        })
-    }
-}
-
-/// Decodes `sent` and checks that it records the change `expected` names,
-/// under the keys the member registered, signed by the caller. Every
-/// membership entry of a request passes these checks (`SRV-104`,
-/// `SRV-311`).
-fn verified_entry(
-    auth: &auth::AuthSession,
-    doc_id: Id<Document>,
-    sent: &ambre_core::Encoded<ambre_core::EncodedLogEntry>,
-    expected: &Expected,
-    registered: &Registered,
-) -> Result<ambre_protocol::MembershipEntry, AppError> {
-    use ed25519_dalek::{Signature, VerifyingKey};
-    let entry = ambre_protocol::MembershipEntry::decode(sent)
-        .map_err(|e| AppError::BadRequest(format!("entry: {e}")))?;
-    let first = entry.act == ambre_protocol::MembershipAct::Create;
-    let records = entry.well_formed()
-        && entry.document == doc_id
-        && entry.author == auth.user_id
-        && entry.member == expected.member
-        && entry.act == expected.act
-        && expected.role.is_none_or(|role| entry.role == role)
-        && expected.key.is_none_or(|key| entry.key == key)
-        && first == (entry.position == ambre_core::Seq::ZERO)
-        && registered
-            .signing
-            .as_ref()
-            .map(ambre_core::FixedBytes::as_slice)
-            == Some(entry.member_key.as_slice())
-        && registered
-            .exchange
-            .as_ref()
-            .map(ambre_core::FixedBytes::as_slice)
-            == Some(entry.member_exchange_key.as_slice());
-    if !records {
-        return Err(AppError::BadRequest(
-            "entry: does not record this change".into(),
-        ));
-    }
-    let signed = entry
-        .signed_bytes()
-        .map_err(|e| AppError::BadRequest(format!("entry: {e}")))?;
-    let signature = Signature::from_bytes(entry.signature.as_array());
-    VerifyingKey::from_bytes(auth.signing_pubkey.as_array())
-        .and_then(|key| key.verify_strict(signed.as_bytes(), &signature))
-        .map_err(|_| AppError::InvalidSignature)?;
-    Ok(entry)
-}
-
-/// Decodes and checks the signed membership entry a request carries
-/// (`SRV-104`). The entry must record the change the route makes, about
-/// the member it names and under the two keys that member registered
-/// (`SRV-311`). The caller must have signed it with their own key. The
-/// relay checks the signature and nothing past it: the digests are the
-/// clients' to walk.
-pub(crate) async fn checked_entry(
-    state: &AppState,
-    auth: &auth::AuthSession,
-    doc_id: Id<Document>,
-    entry: Option<&ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
-    expected: Expected,
-) -> Result<Option<db::LogEntry>, AppError> {
-    let Some(sent) = entry else {
-        return Ok(None);
-    };
-    let registered = Registered::of(state, &expected.member).await?;
-    let entry = verified_entry(auth, doc_id, sent, &expected, &registered)?;
-    Ok(Some(db::LogEntry {
-        position: entry.position,
-        bytes: sent.clone(),
-    }))
-}
-
-/// Checks the entry of a removal and the continuations that follow it
-/// (`SRV-104`, `SRV-339`). One entry holds at most `DOCUMENT_CAPS_MAX`
-/// document caps. A removal from a larger channel carries the rest in
-/// continuations.
-///
-/// Each continuation passes the checks of the entry. It is also a revoke of
-/// the same member at the same role. It installs no key, sets no own cap,
-/// and holds at least one document cap. It stands at the place after the
-/// entry before it.
-///
-/// # Errors
-///
-/// * [`AppError::BadRequest`] for continuations without an entry, or for a
-///   continuation that fails a check.
-/// * [`AppError::InvalidSignature`] for an entry the caller did not sign.
-pub(crate) async fn checked_removal(
-    state: &AppState,
-    auth: &auth::AuthSession,
-    doc_id: Id<Document>,
-    entry: Option<&ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
-    continued: &[ambre_core::Encoded<ambre_core::EncodedLogEntry>],
-    expected: Expected,
-) -> Result<db::RemovalEntries, AppError> {
-    let Some(sent) = entry else {
-        if !continued.is_empty() {
-            return Err(AppError::BadRequest(
-                "continued: a continuation follows the entry of its removal".into(),
-            ));
-        }
-        return Ok(db::RemovalEntries::default());
-    };
-    let registered = Registered::of(state, &expected.member).await?;
-    let removal = verified_entry(auth, doc_id, sent, &expected, &registered)?;
-    let follows = Expected {
-        act: ambre_protocol::MembershipAct::Revoke,
-        member: expected.member,
-        role: Some(removal.role),
-        key: Some(None),
-    };
-    let mut capped: Vec<Id<Document>> = removal.document_caps.iter().map(|c| c.document).collect();
-    let mut place = removal.position;
-    let mut entries = Vec::with_capacity(continued.len());
-    for text in continued {
-        place = place.next();
-        let next = verified_entry(auth, doc_id, text, &follows, &registered)?;
-        if next.position != place || next.cap.is_some() || next.document_caps.is_empty() {
-            return Err(AppError::BadRequest(
-                "continued: not the cap continuation of this removal".into(),
-            ));
-        }
-        capped.extend(next.document_caps.iter().map(|c| c.document));
-        entries.push(db::LogEntry {
-            position: next.position,
-            bytes: text.clone(),
-        });
-    }
-    grouped_caps(state, doc_id, &capped).await?;
-    Ok(db::RemovalEntries {
-        entry: Some(db::LogEntry {
-            position: removal.position,
-            bytes: sent.clone(),
-        }),
-        continued: entries,
-    })
-}
-
-/// Refuses a removal on the log of a channel's `meta` whose caps name a
-/// document that the channel does not group (`SRV-358`). A census reads such
-/// a cap as proof that the document stood in the channel, so no erasure
-/// covers it (`SYNC-329`). A cap the relay never checked would let one member
-/// block every later removal. The log of any other document keeps its caps
-/// unchecked: no census reads them.
-///
-/// # Errors
-///
-/// [`AppError::BadRequest`] for a cap outside the channel.
-async fn grouped_caps(
-    state: &AppState,
-    doc_id: Id<Document>,
-    capped: &[Id<Document>],
-) -> Result<(), AppError> {
-    if capped.is_empty() {
-        return Ok(());
-    }
-    let Some(channel) = db::channel_of_document(&state.db, &doc_id).await? else {
-        return Ok(());
-    };
-    let grouped = db::list_channel_documents(&state.db, &channel).await?;
-    let is_meta = grouped
-        .iter()
-        .any(|d| d.document_id == doc_id && d.kind == ambre_core::ChannelDocumentKind::Meta);
-    let all_grouped = capped
-        .iter()
-        .all(|document| grouped.iter().any(|d| d.document_id == *document));
-    if is_meta && !all_grouped {
-        return Err(AppError::BadRequest(
-            "entry: a cap names no document of the channel".into(),
-        ));
-    }
-    Ok(())
-}
+pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal, checked_seal};
 
 /// Request to add a user to a document. `doc_key_enc` is the DocumentKey
 /// encrypted with the invitee's X25519 exchange key.
@@ -299,6 +87,7 @@ pub async fn invite_to_document(
     // The rows of a channel's `meta` grant every document of it, so an
     // invite into a channel goes there and nowhere else (`SRV-190`).
     let mut channel_space = None;
+    let mut place = db::InvitePlace::Document;
     if let Some(channel_id) = db::channel_of_document(&state.db, &doc_id).await? {
         let channel = db::get_channel(&state.db, &channel_id).await?;
         let meta = channel.as_ref().and_then(|channel| channel.meta_id);
@@ -308,6 +97,11 @@ pub async fn invite_to_document(
             });
         }
         channel_space = channel.and_then(|channel| channel.space_id);
+        place = if channel_space.is_some() {
+            db::InvitePlace::Channel
+        } else {
+            db::InvitePlace::DirectMessage
+        };
     }
     let invalid_role = || AppError::Conflict {
         detail: "invalid role".into(),
@@ -372,7 +166,7 @@ pub async fn invite_to_document(
         key: Some(Some(key_id)),
     };
     let entry = checked_entry(&state, &s, doc_id, req.entry.as_ref(), expected).await?;
-    db::invite_document_member(
+    let consent = db::invite_document_member(
         &state.db,
         &doc_id,
         &db::NewMember {
@@ -383,6 +177,7 @@ pub async fn invite_to_document(
         },
         &key_id,
         entry.as_ref(),
+        place,
     )
     .await?;
     // Log the resolved invitee_id (UUID), never the email passed in the request.
@@ -391,9 +186,12 @@ pub async fn invite_to_document(
     // Live push: tell the invitee's connections a document was shared so their
     // list refreshes without a manual reload. Best-effort -- the membership row
     // is the source of truth; a missed push self-heals on the next list fetch.
-    if let Some(doc_type) = db::get_document(&state.db, &doc_id)
-        .await?
-        .map(|d| d.doc_type)
+    // A member asked to join a direct message hears no share of its `meta`:
+    // their listing of requests holds it (`SRV-436`).
+    if consent == db::Consent::Accepted
+        && let Some(doc_type) = db::get_document(&state.db, &doc_id)
+            .await?
+            .map(|d| d.doc_type)
     {
         let msg = crate::payload::StoredPayload::server_msg(
             &ambre_protocol::ws::WsServerMsg::DocumentShared {
@@ -424,6 +222,29 @@ pub struct RemovalRequest {
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
 
+/// Refuse a member, role or removal route on a document of a channel other
+/// than its `meta` (`SRV-417`). The rows of the `meta` decide access to every
+/// document of the channel. Such a route would write on a document no row
+/// grants, and mark it owing a rotation no client posts (audit `W637`).
+pub(super) async fn refuse_off_meta(
+    state: &AppState,
+    doc_id: Id<Document>,
+) -> Result<(), AppError> {
+    let Some(channel_id) = db::channel_of_document(&state.db, &doc_id).await? else {
+        return Ok(());
+    };
+    let meta = db::get_channel(&state.db, &channel_id)
+        .await?
+        .and_then(|channel| channel.meta_id);
+    if meta.map(|meta| meta.document_id()) == Some(doc_id) {
+        Ok(())
+    } else {
+        Err(AppError::Conflict {
+            detail: "a channel takes its members on its meta document".into(),
+        })
+    }
+}
+
 pub async fn revoke_from_document(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
@@ -435,6 +256,7 @@ pub async fn revoke_from_document(
     let m = db::get_document_member(&state.db, &doc_id, &s.user_id)
         .await?
         .ok_or(AppError::Forbidden)?;
+    refuse_off_meta(&state, doc_id).await?;
     // A member may always remove themselves (`SRV-145`). Removing anyone else
     // is the owner's alone (`SRV-015`).
     if target != s.user_id && m.role != Role::Owner {
@@ -551,6 +373,7 @@ pub async fn revoke_and_rotate(
     if m.role != Role::Owner {
         return Err(AppError::Forbidden);
     }
+    refuse_off_meta(&state, doc_id).await?;
     let keys = decode_keys(&req.keys);
     let members = req.members;
     let link = decode_link(&req.link, doc_id)?;

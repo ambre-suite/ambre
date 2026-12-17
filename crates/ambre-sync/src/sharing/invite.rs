@@ -16,7 +16,6 @@ pub(crate) struct InviteParams {
     /// The user phase 1 answered, whom the user confirmed.
     pub invitee: Id<User>,
     pub role: Role,
-    pub exchange_key: StaticSecret,
     pub doc_key: DocumentKey,
     /// The exchange key the user pinned in TOFU phase 1
     /// (`ambre-spec-key-verification.md`). Sync re-fetched key must still equal it, or the
@@ -72,6 +71,15 @@ pub(crate) async fn invite_task<H: ShareHttp>(
     // The invitation's entry names the invitee by identity and signing key.
     let invitee_id = p.invitee;
     let invitee_key = invitee.signing_pubkey;
+    // An account with no post-quantum key gets no entry: the relay refuses
+    // one that names no digest of its keys (`SYNC-369`).
+    let (Some(member_keys), Some(xwing)) = (invitee.member_keys, invitee.xwing_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::InviteToDocument,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/members", p.document_id));
     let invite_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
@@ -109,13 +117,19 @@ pub(crate) async fn invite_task<H: ShareHttp>(
                 ApiFailure::Local(LocalFailure::PinMismatch(p.invitee)),
             );
         }
+        // The copy goes to the X-Wing key whose digest the entry signs, under
+        // the signing key the entry binds (`SYNC-345`, `SYNC-369`).
+        let recipient = Recipient {
+            signing: invitee_key,
+            xwing,
+        };
         // A member keeps the keys the log signs for life, after a revoke too.
         // They derive from the Master Seed, and the relay writes them once.
         // Another pair is a key of the relay's choice, which the next rotation
         // would wrap for (`SYNC-324`, `SYNC-326`).
         if log
             .log()
-            .holds_other_keys(invitee_id, &invitee_key, &invitee.exchange_pubkey)
+            .holds_other_keys(invitee_id, &invitee_key, &member_keys)
         {
             crate::log::warning!(
                 "Sync: the relay served other keys for a member the log bound; invite refused"
@@ -130,24 +144,31 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             document: p.document_id,
             member: invitee_id,
             member_key: invitee_key,
-            // The key the user confirmed: the invite wraps for it alone.
-            member_exchange_key: invitee.exchange_pubkey,
+            member_keys,
+            wrap: None,
             act: MembershipAct::Invite,
             role: p.role,
             key: Some(p.doc_key.id()),
         };
-        let body = match entry_after(&log, draft, &p.author).and_then(|entry| {
-            build_invite_request(
-                &p.exchange_key,
-                &invitee.exchange_pubkey,
-                log.footing().document(),
-                invitee_named(&p),
-                &p.doc_key,
-                p.role,
-                Some(log.anchor()),
-                entry,
-            )
-        }) {
+        let body = match build_invite_request(
+            p.author.public(),
+            &recipient,
+            log.footing().document(),
+            invitee_named(&p),
+            &p.doc_key,
+            p.role,
+            Some(log.anchor()),
+            |wrap| {
+                entry_after(
+                    &log,
+                    Draft {
+                        wrap: Some(wrap),
+                        ..draft
+                    },
+                    &p.author,
+                )
+            },
+        ) {
             Ok(req) => req,
             Err(message) => return failed(logic_tx, ApiRequest::InviteToDocument, message),
         };
@@ -171,8 +192,8 @@ pub(crate) async fn invite_task<H: ShareHttp>(
                 display_name: resp.display_name,
                 // The invitee's link pins the key that signed the entry
                 // (`SYNC-208`).
-                inviter: ambre_crypto::inviter_pin(&p.author.public()),
-                invitee: ambre_crypto::inviter_pin(&invitee_key),
+                inviter: ambre_crypto::inviter_pin(&p.author.public(), &p.author.member_keys),
+                invitee: ambre_crypto::inviter_pin(&invitee_key, &member_keys),
             });
             advanced(event_tx, p.document_id, footing);
         }
@@ -189,6 +210,21 @@ pub(crate) async fn invite_task<H: ShareHttp>(
 struct InviteeKeys {
     exchange_pubkey: FixedBytes<ambre_core::ExchangePublicKey>,
     signing_pubkey: FixedBytes<ambre_core::PublicKey>,
+    /// The digest of the served exchange key and post-quantum keys, `None`
+    /// when the relay served no post-quantum key (`SYNC-369`).
+    member_keys: Option<FixedBytes<ambre_core::MemberKeysDigest>>,
+    /// The X-Wing key the invite wraps the copy to, whose digest the entry
+    /// signs (`SYNC-345`).
+    xwing_pubkey: Option<FixedBytes<ambre_core::XWingPublicKey>>,
+}
+
+/// The digest of `exchange` and of the post-quantum keys a lookup served.
+fn served_digest(
+    exchange: &FixedBytes<ambre_core::ExchangePublicKey>,
+    xwing: Option<&FixedBytes<ambre_core::XWingPublicKey>>,
+    mldsa: Option<&FixedBytes<ambre_core::MlDsaPublicKey>>,
+) -> Option<FixedBytes<ambre_core::MemberKeysDigest>> {
+    Some(ambre_protocol::member_keys_digest(exchange, xwing?, mldsa?))
 }
 
 /// Fetch the keys of the confirmed invitee again, the way phase 1 found
@@ -200,6 +236,12 @@ async fn invitee_keys<H: ShareHttp>(http: &H, p: &InviteParams) -> Result<Invite
             .route(format!("/users/{}/pubkeys", p.invitee));
         return match http.get_json::<http::PubkeysResponse>(&url).await {
             Ok(served) => Ok(InviteeKeys {
+                member_keys: served_digest(
+                    &served.exchange_pubkey,
+                    served.xwing_pubkey.as_ref(),
+                    served.mldsa_pubkey.as_ref(),
+                ),
+                xwing_pubkey: served.xwing_pubkey,
                 exchange_pubkey: served.exchange_pubkey,
                 signing_pubkey: served.signing_pubkey,
             }),
@@ -228,6 +270,12 @@ async fn invitee_keys<H: ShareHttp>(http: &H, p: &InviteParams) -> Result<Invite
         return Err(ApiFailure::Local(LocalFailure::InviteeChanged));
     }
     Ok(InviteeKeys {
+        member_keys: served_digest(
+            &invitee.exchange_pubkey,
+            invitee.xwing_pubkey.as_ref(),
+            invitee.mldsa_pubkey.as_ref(),
+        ),
+        xwing_pubkey: invitee.xwing_pubkey,
         exchange_pubkey: invitee.exchange_pubkey,
         signing_pubkey: invitee.signing_pubkey,
     })
@@ -288,13 +336,24 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
         );
     };
     let exchange_pub_key = invitee.exchange_pubkey;
-    // The string the user compares covers the signing key the relay serves
-    // beside the exchange key, which the invite binds to the user (audit
-    // `P44`).
-    let fingerprint = ambre_crypto::fingerprint(&ambre_crypto::IdentityKeys {
-        exchange: exchange_pub_key,
-        signing: invitee.signing_pubkey,
-    });
+    // The string the user compares covers every public key the relay serves
+    // for the account (`CHROME-632`, audits `P44`, `R-05`). Those are the
+    // signing key the invite binds, the exchange key and the two
+    // post-quantum keys. An account with no post-quantum key shows none.
+    let (Some(xwing), Some(mldsa)) = (invitee.xwing_pubkey, invitee.mldsa_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::FetchInviteeKey,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
+    let fingerprint = ambre_crypto::fingerprint_v3(
+        &ambre_crypto::IdentityKeys {
+            exchange: exchange_pub_key,
+            signing: invitee.signing_pubkey,
+        },
+        &ambre_crypto::PostQuantumKeys { xwing, mldsa },
+    );
     // The pin is filed under this id. An invented one would make the invitee
     // new on every invitation, and a substituted key would read as a first
     // contact (`CHROME-074`).
@@ -339,13 +398,24 @@ pub(crate) async fn fetch_member_key_task<H: ShareHttp>(
         }
     };
     let exchange_pub_key = served.exchange_pubkey;
+    // The fingerprint of version 3, as for an invitee (`CHROME-632`).
+    let (Some(xwing), Some(mldsa)) = (served.xwing_pubkey, served.mldsa_pubkey) else {
+        return failed(
+            logic_tx,
+            ApiRequest::FetchMemberKey,
+            SyncError::NoPostQuantumKeys,
+        );
+    };
     let _ = event_tx.send(SyncEvent::MemberKeyReady {
         id: p.id,
         user_id: p.user_id,
-        fingerprint: ambre_crypto::fingerprint(&ambre_crypto::IdentityKeys {
-            exchange: exchange_pub_key,
-            signing: served.signing_pubkey,
-        }),
+        fingerprint: ambre_crypto::fingerprint_v3(
+            &ambre_crypto::IdentityKeys {
+                exchange: exchange_pub_key,
+                signing: served.signing_pubkey,
+            },
+            &ambre_crypto::PostQuantumKeys { xwing, mldsa },
+        ),
         exchange_pub_key,
         signing_pub_key: served.signing_pubkey,
     });

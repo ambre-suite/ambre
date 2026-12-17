@@ -633,6 +633,26 @@ fn decompress_bomb_rejected() {
     ));
 }
 
+/// `SYNC-009`: a frame that declares a window past the ceiling is refused at
+/// its header, before any block grows the decoder. Run-length blocks of 128
+/// KiB each would otherwise fill a 128 MiB window from a few kilobytes
+/// (audit `W704`).
+#[test]
+fn a_window_past_the_ceiling_is_refused_at_the_header() {
+    // Magic, a descriptor with no content size, and a window of 2^27 bytes.
+    let mut frame = vec![0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x88];
+    for last in std::iter::repeat_n(false, 1_024).chain([true]) {
+        // A run-length block of 131 072 bytes of zero.
+        let header: u32 = u32::from(last) | (1 << 1) | (131_072 << 3);
+        frame.extend_from_slice(&header.to_le_bytes()[..3]);
+        frame.push(0);
+    }
+    assert!(matches!(
+        decompress(CompressionVersion::Zstd, &frame),
+        Err(PipelineError::Decompress)
+    ));
+}
+
 /// The ceiling is inclusive: an output of exactly the floor opens, and
 /// one byte more is refused.
 #[test]

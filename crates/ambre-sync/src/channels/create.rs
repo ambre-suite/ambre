@@ -31,7 +31,8 @@ impl SyncState {
                 } else {
                     None
                 };
-                let exchange_key = self.exchange_key.clone().ok_or(SyncError::SessionLocked)?;
+                let own =
+                    self.own_keys_with(self.exchange_key.clone().ok_or(SyncError::SessionLocked)?);
                 let author = self.author().ok_or(SyncError::SessionLocked)?;
                 // Both documents open a log under the one channel key, and the
                 // channel's members live in meta's. Each creator copy seals its
@@ -50,20 +51,16 @@ impl SyncState {
                 ]
                 .into_iter()
                 .map(|(document_id, name_enc)| {
-                    let (doc_key_enc, entry) = crate::sharing::creation(
-                        document_id,
-                        &channel_key,
-                        &exchange_key,
-                        &author,
-                    )?;
-                    Ok((document_id, doc_key_enc, entry, name_enc))
+                    let created =
+                        crate::sharing::creation(document_id, &channel_key, &own, &author)?;
+                    Ok((document_id, created, name_enc))
                 })
                 .collect::<Result<Vec<_>, SyncError>>()?;
                 let sealed = match space_key {
                     Some(space_key) => {
                         let meta_anchor = documents
                             .first()
-                            .and_then(|(_, _, entry, _)| digest_of(entry))
+                            .and_then(|(_, created, _)| digest_of(&created.entry))
                             .ok_or(SyncError::NoDigest)?;
                         Some(seal_channel_key(
                             channel_id,
@@ -86,13 +83,14 @@ impl SyncState {
         crate::spawn(async move {
             let base = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base);
             let result = async {
-                for (document_id, doc_key_enc, entry, name_enc) in documents {
+                for (document_id, created, name_enc) in documents {
                     let body = http::CreateDocumentRequest {
                         doc_type: DocType::Murmure,
                         name_enc,
-                        doc_key_enc,
+                        doc_key_enc: created.doc_key_enc,
                         document_id: Some(document_id),
-                        entry: Some(entry),
+                        entry: Some(created.entry),
+                        seal: Some(created.seal),
                         space: ambre_core::DocumentScope::Personal,
                     };
                     http::post_json_auth::<_, http::CreateDocumentResponse>(
@@ -196,7 +194,7 @@ impl SyncState {
         closing: Id<Segment>,
         successor: Id<Segment>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -215,7 +213,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own,
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),
@@ -240,7 +238,7 @@ impl SyncState {
         (
             ambre_bus::conduit::UnboundedSender<SyncEvent>,
             DocumentKey,
-            StaticSecret,
+            crate::sharing::OwnKeys,
             crate::sharing::Author,
         ),
         SyncError,
@@ -253,10 +251,11 @@ impl SyncState {
             .get(&meta.document_id())
             .ok_or(SyncError::NotOpen)?
             .sealing_key()?
-            .clone();
-        let exchange_key = self.exchange_key.clone().ok_or(SyncError::SessionLocked)?;
+            .clone()
+            .into_key();
+        let own = self.own_keys_with(self.exchange_key.clone().ok_or(SyncError::SessionLocked)?);
         let author = self.author().ok_or(SyncError::SessionLocked)?;
-        Ok((tx, meta_key, exchange_key, author))
+        Ok((tx, meta_key, own, author))
     }
 
     /// Create the amendments document of the locked `segment`, then link it
@@ -269,7 +268,7 @@ impl SyncState {
         segment: Id<Segment>,
         amendments: Id<Document>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -289,7 +288,7 @@ impl SyncState {
             author,
             url_scheme: self.url_scheme,
             api_base: self.api_base.clone(),
-            exchange_key,
+            own,
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),
@@ -315,7 +314,7 @@ impl SyncState {
         root: Id<Message>,
         thread: Id<Document>,
     ) {
-        let (tx, meta_key, exchange_key, author) = match self.channel_creation(meta) {
+        let (tx, meta_key, own, author) = match self.channel_creation(meta) {
             Ok(prepared) => prepared,
             Err(error) => {
                 crate::log::warning!("Sync: a channel step of {channel_id} failed: {error}");
@@ -331,7 +330,7 @@ impl SyncState {
         let step = crate::sharing::ThreadStep::Create {
             meta_key,
             author,
-            exchange_key,
+            own,
         };
         self.spawn_thread_task(tx, segment, (channel_id, root, thread), step);
     }

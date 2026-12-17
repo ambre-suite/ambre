@@ -3132,6 +3132,7 @@ fn member(user_id: Id<User>) -> MemberInfo {
         email: ambre_core::Email::from("bob@example.org"),
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
+        consent: ambre_bus::Consent::Accepted,
     }
 }
 
@@ -3895,7 +3896,9 @@ fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
 }
 
 /// A message the relay refused for the lock leaves again for the active
-/// segment, and the view moves it there (the Murmure segments spec).
+/// segment, and the view moves it there (the Murmure segments spec). It
+/// leaves the view under the identifier it held, and comes back under the one
+/// its new map derives.
 #[test]
 fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
     let (mut state, ui, sync) = harness();
@@ -3951,8 +3954,13 @@ fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
     assert!(
         matches!(
             moved.as_slice(),
-            [(_, MurmureEvent::Messages { segment, messages })]
-                if *segment == successor && messages[0].text == "one"
+            [
+                (_, MurmureEvent::Withdrawn { messages: gone }),
+                (_, MurmureEvent::Messages { segment, messages }),
+            ] if *segment == successor
+                && messages[0].text == "one"
+                && gone.len() == 1
+                && gone[0] != messages[0].id
         ),
         "the view was told {moved:?}"
     );
@@ -4487,40 +4495,23 @@ fn a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest() {
     assert_ne!(other, amendments, "the replay goes to new amendments");
 }
 
-/// Amendments the relay reports gone settle as a marked fold. `meta`
-/// marks them and the document closes. The edit it never sequenced is
-/// written again at the next tick. A gone document no channel holds as
-/// amendments changes nothing (the Murmure segments spec).
+/// Amendments the relay reports gone prove no fold. The segment this copy
+/// holds names none of them, so `meta` marks nothing and the document
+/// stays open. A gone document no channel holds as amendments changes
+/// nothing either. The mark of the member who confirmed the fold settles
+/// them (`a_settled_fold_marks_meta_closes_the_amendments_and_replays_the_rest`).
 #[test]
-fn amendments_reported_gone_settle_as_a_marked_fold() {
+fn amendments_reported_gone_with_no_fold_proof_mark_nothing() {
     let (mut state, _ui, sync) = harness();
     let (channel_id, segment, _, amendments) = amended_channel(&mut state, &sync);
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: Id::<Document>::mint(),
-    });
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: segment.document_id(),
-    });
+    for document_id in [Id::<Document>::mint(), segment.document_id(), amendments] {
+        state.handle_logic_event(LogicEvent::DocumentGone { document_id });
+    }
     assert!(drain(&sync).is_empty(), "nothing to settle");
-
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: amendments,
-    });
-    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
-    let sent = drain(&sync);
-    assert!(sent.iter().any(|c| matches!(c,
-        SyncCommand::SendUpdate { document_id, .. } if *document_id == meta)));
-    assert!(sent.iter().any(|c| matches!(c,
-        SyncCommand::CloseDocument { document_id } if *document_id == amendments)));
-    state.handle_logic_event(LogicEvent::DocumentGone {
-        document_id: amendments,
-    });
-    assert!(drain(&sync).is_empty(), "settled once");
-
-    command(&mut state, channel_id, MurmureCommand::Tick { now: at(3) });
-    let [(again, other)] = created_amendments(&sync).try_into().expect("a replay");
-    assert_eq!(again, segment);
-    assert_ne!(other, amendments, "the replay goes to new amendments");
+    assert!(
+        state.rt().channels()[&channel_id].holds(amendments),
+        "the amendments stay held"
+    );
 }
 
 /// An edit the lock refused is replayed as an amendment at the
@@ -4949,6 +4940,12 @@ fn a_first_reply_waits_for_the_thread_it_creates() {
         ],
         "the whole thread, the reply, its copy, then the link in the root"
     );
+    // The root shows its thread once a receipt vouched for it.
+    state.handle_logic_event(LogicEvent::ThreadVouched {
+        channel_id,
+        root,
+        thread,
+    });
     let shown = channel_events(&ui);
     assert!(
         shown.iter().any(|(_, event)| matches!(event,
@@ -5190,6 +5187,13 @@ fn a_change_on_a_reply_leaves_for_its_thread() {
         panic!("the thread is held");
     };
     let reply = messages[0].id;
+    // The root shows its thread once a receipt vouched for it.
+    state.handle_logic_event(LogicEvent::ThreadVouched {
+        channel_id,
+        root,
+        thread,
+    });
+    drain(&ui);
     for kind in ["react", "unreact", "edit", "delete"] {
         command(&mut state, channel_id, thread_change(root, reply, kind));
         let sent: Vec<Id<Document>> = drain(&sync)
@@ -6462,4 +6466,71 @@ fn who_is_in_a_call_reaches_the_view_and_writes_nothing() {
         [UiEvent::Channel { event: MurmureEvent::CallMembers { call: c, members: m }, .. }]
             if *c == call && *m == members
     ));
+}
+
+/// `SYNC-372`: a root shows no thread until the Sync worker vouched for a
+/// receipt of it. The view asks for the check with the
+/// receipt the link wrote, shows the root bare meanwhile, and shows the
+/// thread once the verdict comes. A thread no verdict vouched for stays in
+/// the document.
+#[test]
+fn a_root_shows_its_thread_only_once_a_receipt_vouched_for_it() {
+    let (mut state, ui, sync) = harness();
+    signed_in(&mut state, Id::<User>::mint());
+    let (channel_id, active, root) = rooted_channel(&mut state, &sync);
+    drain(&ui);
+    command(&mut state, channel_id, reply_to(root, "a reply", false));
+    let [(segment, _, thread)] = created_threads(&sync).try_into().expect("one create");
+    let receipt = ambre_core::FixedBytes::<ambre_core::Signature>::from_array([7; 64]);
+    state.handle_logic_event(LogicEvent::ThreadLinked {
+        channel_id,
+        segment,
+        root,
+        thread,
+        receipt: Some(receipt),
+    });
+    state.grant_identity(thread);
+    state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: thread,
+        role: ambre_bus::Role::Owner,
+    });
+    let asked = drain(&sync);
+    assert!(
+        asked.iter().any(|c| matches!(c,
+            SyncCommand::CheckThread { root: r, thread: t, receipts, .. }
+                if *r == root && *t == thread
+                    && receipts.iter().any(|held| held.signature == receipt))),
+        "the check carries the receipt of the link, {asked:?}"
+    );
+    let heads = |shown: &[(Id<Channel>, MurmureEvent)]| -> Vec<bool> {
+        shown
+            .iter()
+            .filter_map(|(_, event)| match event {
+                MurmureEvent::Messages { segment, messages } if *segment == active => messages
+                    .iter()
+                    .find(|m| m.id == root)
+                    .map(|m| m.thread.is_some()),
+                _ => None,
+            })
+            .collect()
+    };
+    let before = heads(&channel_events(&ui));
+    assert!(
+        !before.is_empty() && before.iter().all(|shown| !shown),
+        "{before:?}"
+    );
+    assert!(
+        state.rt().channels()[&channel_id]
+            .messages(active)
+            .expect("held")[0]
+            .thread
+            .is_some(),
+        "the document names the thread"
+    );
+    state.handle_logic_event(LogicEvent::ThreadVouched {
+        channel_id,
+        root,
+        thread,
+    });
+    assert_eq!(heads(&channel_events(&ui)), [true]);
 }

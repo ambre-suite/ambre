@@ -68,6 +68,7 @@ ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signa
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
@@ -246,6 +247,12 @@ ambre-docx | src/model.rs | crate::model | WordId<K>::new(value) | param | u32	n
 ambre-docx | src/model.rs | crate::model | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
 ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
 ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model.rs | crate::model | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
+ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.name | field | String	free-text	the display name of a style, which a person typed
 ambre-docx | src/read/state.rs | crate::read::state | Fields::in_instruction() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/read/package.rs | crate::read::package | PartContext::part(id) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -279,14 +286,19 @@ ambre-docx | src/read/styles.rs | crate::read::styles | list_level(format) | par
 ambre-docx | src/read/values.rs | crate::read::values | on_off() | ret | bool	generic	predicate
 ambre-docx | src/read/values.rs | crate::read::values | on_off(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
+ambre-docx | src/read/package.rs | crate::read::package | renamed_role() | ret | bool	generic	predicate result: whether a style is a role style the writer renamed
 ambre-docx | src/read/styles.rs | crate::read::styles | read_numbering() | ret | BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | read_styles() | ret | BTreeMap<String,StyleDef>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
+ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(styles) | param | &BTreeMap<String,StyleDef>	foreign-api	the styles of the part keyed by the style id the file spells
 ambre-docx | src/read/values.rs | crate::read::values | twips(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/values.rs | crate::read::values | unwrap_content(name) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.double_strike | field | Option<bool>	foreign-api	whether a run carries Word's w:dstrike, an on-off property the model approximates
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.small_caps | field | Option<bool>	foreign-api	whether a run carries Word's w:smallCaps, an on-off property the model has no form for
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.vanish | field | Option<bool>	foreign-api	whether a run carries Word's w:vanish, an on-off property the model approximates
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	free-text	the display name of a style as the file spells it, before its fold for the role parse
+ambre-docx | src/read/state.rs | crate::read::state | Reader.own | field | BTreeSet<String>	foreign-api	the style ids the file spells for the styles the writer gives a role
 ambre-docx | src/time.rs | crate::time | MS_PER_SECOND | const | i64	math	a scalar multiplier of the calendar arithmetic: milliseconds in one second
 ambre-docx | src/time.rs | crate::time | SECONDS_PER_DAY | const | i64	math	a scalar multiplier of the calendar arithmetic: seconds in one day
 ambre-docx | src/time.rs | crate::time | format() | ret | String	foreign-api	the text of an ST_DateTime attribute, around its parse into an authored instant
@@ -304,6 +316,7 @@ ambre-docx | src/write/context.rs | crate::write::context | Context::blocks_with
 ambre-docx | src/write/context.rs | crate::write::context | Context::paragraph(default_style) | param | Option<&str>	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/context.rs | crate::write::context | Context::relate_part(content_type) | param | &str	foreign-api	an extension or a content type of [Content_Types].xml, as the package spells it
 ambre-docx | src/write/context.rs | crate::write::context | Context::relate_part(name) | param | &str	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
+ambre-docx | src/write/context.rs | crate::write::context | Context.taken | field | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/values.rs | crate::write::values | EMU_PER_PT | const | f32	math	a scalar multiplier: the English Metric Units in one point
 ambre-docx | src/write/package.rs | crate::write::package | NS_A | const | &str	foreign-api	a namespace URI or a content type the OOXML specification fixes, written into a part
 ambre-docx | src/write/package.rs | crate::write::package | NS_MC | const | &str	foreign-api	a namespace URI or a content type the OOXML specification fixes, written into a part
@@ -336,6 +349,7 @@ ambre-docx | src/write/package.rs | crate::write::package | part(name) | param |
 ambre-docx | src/write/values.rs | crate::write::values | twips() | ret | String	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
+ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
 ambre-docx | src/write/package.rs | crate::write::package | namespaces() | ret | [(&'static str,&'static str);10]	foreign-api	the prefix and URI of each namespace the document part declares
 ambre-docx | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-docx | src/xml.rs | crate::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -386,6 +400,20 @@ ambre-docx | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-ap
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::label() | ret | &'static str	free-text	the words the user reads for one of the construct
 ambre-docx | src/construct.rs | crate::construct | WordConstruct::plural() | ret | &'static str	free-text	the words the user reads for several of the construct
 ambre-docx | src/report.rs | crate::report | WordReport::is_lossless() | ret | bool	generic	predicate
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::one(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_ids::walk(ids) | param | &mut BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style() | ret | Option<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | fallback_style(default_style) | param | Option<&str>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_style(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | RENAMED_ROLE | const | &str	foreign-api	the prefix of a style id the writer spells into the styles part
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id() | ret | String	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id(id) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_id(taken) | param | &BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | role_style(written) | param | &str	foreign-api	a style id as the file spells it, which the writer names back
+ambre-docx | src/write/styles.rs | crate::write::styles | taken_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji::as_str() | ret | &str	newtype-inner	newtype
@@ -442,6 +470,10 @@ ambre-odt | src/read/state.rs | crate::read::state | StyleDef.list_style | field
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.name | field | String	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.outline | field | Option<u8>	foreign-api	the w:outlineLvl the file spells, before its parse into a heading level
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.parent | field | Option<String>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
+ambre-odt | src/read/state.rs | crate::read::state | InlineState.style | field | Option<String>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | Reader.own | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | Reader.used | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	foreign-api	the name of a style as the file spells it, escapes and all
 ambre-odt | src/read/values.rs | crate::read::values | alignment(value) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | break_kind(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | decode_name() | ret | String	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
@@ -452,16 +484,18 @@ ambre-odt | src/read/values.rs | crate::read::values | is_bold(value) | param | 
 ambre-odt | src/read/inlines.rs | crate::read::inlines | is_field() | ret | bool	generic	predicate
 ambre-odt | src/read/inlines.rs | crate::read::inlines | is_field(name) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/styles.rs | crate::read::styles | number_level(format) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named() | ret | Option<String>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named(name) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/styles.rs | crate::read::styles | Reader::word_style(key) | param | &(Family,String)	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/values.rs | crate::read::values | odf_date(text) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | points(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | position(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/parts.rs | crate::read::parts | read_parts(macros) | param | bool	generic	a fact, selects no mode: whether the package carries a macro library, which the report names
+ambre-odt | src/read/parts.rs | crate::read::parts | own_styles() | ret | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/values.rs | crate::read::values | repeat() | ret | u32	foreign-api	a repeat or span attribute of ODF, before its clamp
 ambre-odt | src/read/values.rs | crate::read::values | repeat(value) | param | Option<&str>	foreign-api	a repeat or span attribute of ODF, before its clamp
 ambre-odt | src/write/parts.rs | crate::write::parts | HEADINGS | const | [&str;9]	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
-ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | &str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMESPACES | const | [(&str,&str);11]	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
-ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.paragraph_prefix | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.text_prefix | field | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::paragraph() | ret | String	foreign-api	an XML piece, a style name or an attribute value the writer spells into a part
@@ -489,7 +523,11 @@ ambre-odt | src/write/state.rs | crate::write::state | merged_below() | ret | us
 ambre-odt | src/write/state.rs | crate::write::state | merged_below(column) | param | usize	local	a position or a count of the walk over a table or a part, private to it
 ambre-odt | src/write/state.rs | crate::write::state | merged_below(row) | param | usize	local	a position or a count of the walk over a table or a part, private to it
 ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret | &'static str	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
+ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
 ambre-odt | src/write/state.rs | crate::write::state | same_deletion() | ret | bool	generic	predicate
 ambre-odt | src/write/inlines.rs | crate::write::inlines | write_text(text) | param | &str	free-text	the text of a run, which a person wrote
 ambre-odt | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -714,7 +752,7 @@ ambre-bus | src/conduit.rs | crate::conduit | backlog(factor) | param | u32	math
 ambre-bus | src/event/api_request.rs | crate::event::api_request | ApiRequest::as_str() | ret | &'static str	newtype-inner	the wire word of the ApiRequest enum
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken.0 | field | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::as_str() | ret | &str	newtype-inner	ViewportVersion/ClipToken newtype
-ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | u64	newtype-inner	the random draw the token text is formatted from, at page load
+ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::draw(random) | param | [u8;16]	foreign-api	the 128 bits crypto.getRandomValues fills for one copy, formatted into the token text
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken::new(text) | param | String	newtype-inner	ViewportVersion/ClipToken newtype
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.html | field | Option<String>	free-text	clipboard text/html halves
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipboardBlob.text | field | String	free-text	clipboard text/html halves
@@ -1258,7 +1296,6 @@ ambre-crypto | src/aead.rs | crate::aead | seal_under(plaintext) | param | &[u8]
 ambre-crypto | src/commitment.rs | crate::commitment | MEDIA_ADDRESS_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/commitment.rs | crate::commitment | TAG_LEN | const | usize	local	module-private array length of the HMAC subkey that commitment.rs derives; other crates frame a tag with CommitmentTag::SIZE, and a const assert holds the two equal
 ambre-crypto | src/commitment.rs | crate::commitment | keyed(key) | param | &[u8]	foreign-api	the key slice Hmac::new_from_slice takes; mac and media_address pass a typed key's bytes
-ambre-crypto | src/ecdh.rs | crate::ecdh | KEK_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | ENTRY_DIGEST_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_LEN | const | usize	generic	generic byte/text API or codec
@@ -1401,11 +1438,10 @@ ambre-logic | src/doc_state.rs | crate::doc_state | peer_unclaimed() | ret | boo
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_named() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
 ambre-logic | src/persistence/store.rs | crate::persistence::store | PersistenceStore::open_at() | ret | oneshot::Receiver<Result<Self,String>>	free-text	free text: message, label, name or report
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | session_of(row) | param | &[u8]	generic	generic byte/text API or codec
 ambre-logic | src/persistence/store.rs | crate::persistence::store | DbName.0 | field | &'a str	newtype-inner	DbName newtype
 ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey.0 | field | String	newtype-inner	IdbKey newtype
-ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::document_of(text) | param | &str	foreign-api	a key as IndexedDB hands it back, parsed here to its Id<Document>
 ambre-logic | src/persistence/schema.rs | crate::persistence::schema | IdbStore::name() | ret | &'static str	newtype-inner	the enum's own store name, unwrapped at the IndexedDB call
+ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::prefix() | ret | &'static str	generic	the text codec of a record key: the word it starts with, read only inside the IdbKey it builds and parses
 ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/residency.rs | crate::residency | LogicState::edits_paused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1463,6 +1499,7 @@ ambre-murmure | src/chrome/handler.rs | crate::chrome::handler | MurmureHandler:
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::has_members() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown is a public channel of a space
 ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | MurmureRelay::shows_space_channel() | ret | Signal<bool>	generic	a predicate as a signal: whether the channel shown lies in a space, which the header names after a #
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::in_channel() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::shown_awaiting() | ret | Signal<Option<String>>	free-text	the words the header shows for the members a direct message waits for, which a person reads
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | MurmureRelay::search_for(query) | param | String	free-text	the text of the search box as the DOM hands it, blank included; a SearchQuery parses from it inside
 ambre-murmure | src/chrome/relay/absorb.rs | crate::chrome::relay::absorb | Notice.title | field | String	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | PageVisibility::visible_if(visible) | param | bool	newtype-inner	the bool the one constructor of PageVisibility reads into its variant
@@ -1535,8 +1572,6 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | held_elsewhere() | ret | bool	generic	state flag/predicate: whether another message map holds an identifier
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.elsewhere | field | &'a dyn Fn(Id<Message>,&ContainerID)->bool	generic	a predicate the caller passes: whether another message map holds an identifier
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | SEPARATOR | const | char	generic	the char that parts the user, the channel and the thread root in the spelling of a DraftKey
@@ -1604,7 +1639,7 @@ ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | matches(query
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | offers(query) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | query_at() | ret | Option<(Pos<Byte>,&str)>	free-text	text, label or user content
 ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | query_at(text) | param | &str	free-text	the draft text an @ query is read from; the caret and the @ are ByteOffset
-ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | MentionList.entries | field | IdxVec<MentionEntry,String>	free-text	text, label or user content
+ambre-murmure | src/ui/mention_list.rs | crate::ui::mention_list | ShownEntry.written | field | String	free-text	the text a pick of the @ list writes: @ and a name a member chose
 ambre-murmure | src/ui/notices.rs | crate::ui::notices | warning_of() | ret | Option<&'static str>	free-text	the fixed UI text of a warning toast
 ambre-murmure | src/logic/opening.rs | crate::logic::opening | OpeningChannel::expects() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | PLACEHOLDER_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width-to-height aspect of a picture not decoded yet
@@ -1662,6 +1697,8 @@ ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | RowTable.0 | fi
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_direct() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_member() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_admin() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | awaiting_title() | ret | Option<String>	free-text	the words a direct message shows for the members it waits for, which a person reads
+ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | request_title() | ret | String	free-text	the words of a request row, made of a display name, which a person reads
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_owner() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::identified() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::peer_unclaimed() | ret | bool	generic	predicate result
@@ -1953,7 +1990,7 @@ ambre-prose | src/logic/text.rs | crate::logic::text | MarkedRun.text | field | 
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::insert_text(text) | param | &str	free-text	one committed run of text the user typed, inserted at one position
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::text_of() | ret | Option<String>	free-text	the text a live block carries, for a test and the view's own reads
 ambre-prose | src/logic/text.rs | crate::logic::text | whole_graphemes(text) | param | &str	free-text	one block's text, read for the grapheme clusters a range cuts
-ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::only_typed() | ret | bool	generic	whether every change since the last layout only typed body text
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_reshaped() | ret | bool	generic	whether a change since the last call moved the tree or a root in or out of the flow
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched::take_structural() | ret | bool	generic	whether anything but plain body text changed since the last call
 ambre-prose | src/logic/touched.rs | crate::logic::touched | plain_text() | ret | bool	generic	whether one container change only typed or erased text in a body
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_owned_anchor() | ret | bool	generic	whether a mark key belongs to an anchor its own command writes, so the style path refuses it
@@ -2019,6 +2056,7 @@ ambre-protocol | src/master_rotation.rs | crate::master_rotation | ROTATION_DOMA
 ambre-protocol | src/membership.rs | crate::membership | ENTRY_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-protocol | src/membership.rs | crate::membership | ENTRY_SIGNATURE_LEN | const | usize	generic	domain-separation tag or length constant
 ambre-protocol | src/membership.rs | crate::membership | MembershipEntry::well_formed() | ret | bool	generic	predicate
+ambre-protocol | src/membership.rs | crate::membership | MembershipEntry::seals() | ret | bool	generic	predicate
 ambre-protocol | src/membership.rs | crate::membership | place_after(length) | param | usize	generic	the entry count of a log, a std length, read as the place of its next entry
 ambre-protocol | src/membership.rs | crate::membership | LogHead::is_empty() | ret | bool	generic	named predicate of the log head: is the log empty
 ambre-protocol | src/membership.rs | crate::membership | LogHead::is_behind() | ret | bool	generic	predicate: does the other head name a log this head has not reached
@@ -2073,6 +2111,7 @@ ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::Raw | asso
 ambre-server | src/extract.rs | crate::extract | <Id<E> as PathPart>::part(raw) | param | String	newtype-inner	the identifier's own UUID text, read back from a route path
 ambre-server | src/error.rs | crate::error | AppError::BadRequest.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Conflict.detail | field | String	free-text	user text or error message
+ambre-server | src/error.rs | crate::error | AppError::TooManyRequests.detail | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Internal.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::Oidc.0 | field | String	free-text	user text or error message
 ambre-server | src/error.rs | crate::error | AppError::PayloadTooLarge.0 | field | String	free-text	user text or error message
@@ -2103,6 +2142,7 @@ ambre-server | src/payload.rs | crate::payload | StoredPayload::len() | ret | us
 ambre-server | src/payload.rs | crate::payload | StoredPayload::new(bytes) | param | Vec<u8>	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | CLOCK_AND_SEQ_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_WITH_TTL_LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | HASH_TAKE_LUA | const | &str	free-text	Lua script text
 ambre-server | src/redis_ops/clock.rs | crate::redis_ops::clock | DOCUMENT_GONE | const | &str	generic	refusal word shared with the Lua script text
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken.0 | field | String	newtype-inner	newtype inner, accessor or constructor
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | LockToken::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
@@ -2137,6 +2177,7 @@ ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | try_acquir
 ambre-server | src/redis_ops/pending.rs | crate::redis_ops::pending | ACQUIRE_LUA | const | &str	foreign-api	Lua script text sent to Redis
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_callback(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | oidc_login(Path(provider)) | param | Path<String>	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
+ambre-server | src/routes/auth.rs | crate::routes::auth | proven_address(verified) | param | Option<bool>	foreign-api	the email_verified claim, as the identity token of openidconnect gives it
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_client(word) | param | &str	foreign-api	the path segment axum extracts, parsed to OidcProvider at once
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(given_name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
 ambre-server | src/routes/auth.rs | crate::routes::auth | provider_display_name(name) | param | Option<&str>	foreign-api	claims of the identity provider, read as text
@@ -2270,6 +2311,7 @@ ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | Sy
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::close_quietly(reason) | param | &str	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::handle_ws_disconnected(reason) | param | String	free-text	free text: message, label, name or report
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | SyncState::jitter() | ret | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by
+ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks_for() | ret | bool	generic	predicate: does a signed head ask for the log again, by what its entry guards
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::asks() | ret | bool	generic	predicate: does a signed head ask for the log again
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::holds_edits() | ret | bool	generic	predicate: does an edit wait while a signed head is under check
 ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::settled() | ret | bool	generic	predicate: does no edit wait on the head check
@@ -2778,6 +2820,8 @@ ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass() | 
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | condition_pass(operand) | param | &str	free-text	the filter operand the user typed, compared as a number when it spells a finite one, else as text
 ambre-trame | src/logic/helpers.rs | crate::logic::helpers | filter_pass() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/interop.rs | crate::logic::interop | TrameState::export_cell_text() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert() | ret | String	free-text	the text of one CSV field, a cell as a person wrote it
+ambre-trame | src/logic/interop.rs | crate::logic::interop | csv_inert(field) | param | String	free-text	the text of one CSV field, a cell as a person wrote it
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::cell_has_raw() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | TrameState::delete_merge_at() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/merges.rs | crate::logic::merges | has_raw_value() | ret | bool	generic	predicate or did-it-change return
@@ -2993,7 +3037,6 @@ ambre-crypto | src/hash.rs | crate::hash | DEV_SEED_DOMAIN | const | &[u8]	gener
 ambre-crypto | src/hash.rs | crate::hash | length_prefixed() | ret | [u8;HASH_LEN]	generic	private hashing construction; chain_hash and dev_seed wrap the result, file_digest returns it
 ambre-crypto | src/hash.rs | crate::hash | Head.0 | field | &'a[u8]	newtype-inner	the length-bounded input of length_prefixed, typed apart from Tail so a swap does not compile
 ambre-crypto | src/hash.rs | crate::hash | Tail.0 | field | &'a[u8]	newtype-inner	the input after the bounded field of length_prefixed, typed apart from Head so a swap does not compile
-ambre-crypto | src/ecdh.rs | crate::ecdh | SharedSecret::as_bytes() | ret | &[u8;32]	newtype-inner	SharedSecret newtype
 ambre-server | src/state.rs | crate::state | LimitRefusal::TooLarge.0 | field | u64	generic	the refused environment value the error echoes
 ambre-core | src/envelope.rs | crate::envelope | Aad.0 | field | Vec<u8>	newtype-inner	Aad newtype
 ambre-core | src/envelope.rs | crate::envelope | Aad::as_bytes() | ret | &[u8]	newtype-inner	Aad newtype
@@ -3075,10 +3118,9 @@ ambre-core | src/secret.rs | crate::secret | Confidential<Passphrase>::present_o
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::object_address() | ret | &str	newtype-inner	the object address before the signed query, for a log or an error
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::present_link(send) | param | impl FnOnce(&str)->R	generic	lends the signed address to the one foreign call that fetches it (ARCH-049)
 ambre-core | src/secret.rs | crate::secret | Confidential<RecoveryWords>::word_matches() | ret | bool	generic	state flag/predicate: whether a typed word spells the word at a place
-ambre-crypto | src/ecdh.rs | crate::ecdh | SharedSecret.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
-ambre-crypto | src/ecdh.rs | crate::ecdh | WRAP_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
-ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a key wrap
-ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a key wrap a fieldless enum reads its version from
+ambre-crypto | src/wrap.rs | crate::wrap | WRAP_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/wrap.rs | crate::wrap | WrapVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a key wrap
+ambre-crypto | src/wrap.rs | crate::wrap | WrapVersion::from_byte(byte) | param | u8	newtype-inner	the first byte of a key wrap a fieldless enum reads its version from
 ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey.0 | field | Arc<Secret<[u8;32]>>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | DocumentKey::from_secret(key) | param | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | FileKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
@@ -3244,6 +3286,9 @@ ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::into_str
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_empty() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::is_formula() | ret | bool	generic	predicate result
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::new(text) | param | String	newtype-inner	CellText newtype, its text
+ambre-trame | src/message/text.rs | crate::message::text | CellText<StoredForm>::literal() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of() | ret | &str	free-text	the text a plain cell shows, past its quote prefix
+ambre-trame | src/message/text.rs | crate::message::text | literal_of(raw) | param | &str	foreign-api	the raw text a Loro map hands back for a cell
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::key() | ret | &'static str	newtype-inner	the mark key LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
@@ -3456,6 +3501,7 @@ ambre-server | src/s3/store.rs | crate::s3::store | <StoreText<K> as PartialEq>:
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText.text | field | String	newtype-inner	the text StoreText wraps: a bucket, a deployment prefix or a key prefix
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
 ambre-server | src/s3/store.rs | crate::s3::store | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
+ambre-server | src/s3/store.rs | crate::s3::store | SEALED_CONTENT_TYPE | const | &str	foreign-api	the Content-Type header value the S3 client signs into an upload link (SRV-394)
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
 ambre-server | src/retention.rs | crate::retention | Retention::from_setting(setting) | param | Option<&str>	generic	the DOCUMENT_RETENTION_DAYS text before its parse into a Retention: a whole count of days; no family types an environment text before its parse
 ambre-server | src/retention.rs | crate::retention | expires() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -3516,6 +3562,9 @@ ambre-core | src/lang.rs | crate::lang | is_lang_tag() | ret | bool	generic	whet
 ambre-core | src/lang.rs | crate::lang | is_lang_tag(text) | param | &str	generic	the raw text the LangTag rule checks
 ambre-core | src/lang.rs | crate::lang | primary_subtag() | ret | String	generic	the primary subtag of a tag, lowercased, which a caller matches against language codes
 ambre-murmure | src/message/space.rs | crate::message::space | <CatalogPosition as RankKind>::Repr | assoc | u32	newtype-inner	the number a rank of the catalogue holds, the inside of Rank
+ambre-murmure | src/message/space.rs | crate::message::space | CHANNEL_KEYWORD | const | &str	free-text	the keyword a mention of the whole channel writes after @, compared with a display name
+ambre-murmure | src/message/space.rs | crate::message::space | is_keyword() | ret | bool	generic	predicate result: whether a display name reads as the keyword of the whole channel
+ambre-murmure | src/message/space.rs | crate::message::space | same_name() | ret | bool	generic	predicate result: whether two display names read as one
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | <CondFormatPriority as RankKind>::Repr | assoc | i64	newtype-inner	the number a rank of the conditional formats holds, the inside of Rank, negative ranks first
 ambre-core | src/rank.rs | crate::rank | <Rank<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/rank.rs | crate::rank | Rank<K>::from_stored(stored) | param | u64	newtype-inner	the inside of a Rank from zero, as the Loro map stores it; the Loro call is at the caller
@@ -3578,6 +3627,7 @@ ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | do
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | tab_stops_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | char_style_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader
@@ -3604,6 +3654,9 @@ ambre-canvas | src/render/atlas.rs | crate::render::atlas | glyph_slot(normalize
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | rasterize(normalized_coords) | param | &[swash::NormalizedCoord]	foreign-api	the normalized variation coordinate of swash, an alias of i16 the scaler takes
 ambre-canvas | src/render/mipmap.rs | crate::render::mipmap | sampler() | ret | wgpu::SamplerDescriptor<'static>	foreign-api	the sampler descriptor of wgpu, whose label is the Option<&str> wgpu takes
 ambre-canvas | src/render/surface.rs | crate::render::surface | screen_vertex(p) | param | lyon_path::math::Point	foreign-api	the point of lyon, an alias of Point2D<f32> the tessellator hands out
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_ELEMENTS | const | usize	math	the element count of a kurbo path, which BezPath::elements reads as a slice length
+ambre-canvas | src/render/surface.rs | crate::render::surface | PATH_MAX_EXTENT | const | f64	math	a side of a screen box in kurbo coordinates, which Rect holds as f64
+ambre-canvas | src/render/surface.rs | crate::render::surface | drawable() | ret | bool	generic	predicate result: whether the tessellator may flatten a path
 ambre-canvas | src/theme.rs | crate::theme | ThemeControl.v | field | Arc<AtomicU8>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.defined | field | Vec<(String,String)>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
 ambre-canvas | src/shaders.rs | crate::shaders | Lines.read | field | BTreeSet<String>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
@@ -3834,11 +3887,19 @@ ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Defau
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <LineHeightKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <MetaKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <NodeKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <StyleKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <PageKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <RegionKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLE_DEPTH | const | usize	math	the bound of a walk up the parents of a style, a count of styles (PROSE-FEAT-365)
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLES | const | usize	math	a count of styles a sheet reads, the budgets row of PROSE-162
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::code() | ret | u8	newtype-inner	closed-set enum codec
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
 ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.structural | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-prose | src/logic/touched.rs | crate::logic::touched | Touched.reshaped | field | Arc<AtomicBool>	generic	a flag the document's subscription sets from its own thread of calls
+ambre-prose | src/logic/touched.rs | crate::logic::touched | reshapes() | ret | bool	generic	predicate result: whether a change may move a root in or out of the flow
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZone as TryFrom<String>>::try_from(name) | param | String	newtype-inner	the decoded IANA name of a time zone, checked by TimeZone::named
 ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw | assoc | String	newtype-inner	the refused zone name, whose length alone the refusal prints
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone.0 | field | std::borrow::Cow<'static,str>	newtype-inner	the IANA name the newtype holds, borrowed for the const UTC
@@ -4056,6 +4117,38 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | Walk::group(depth) | pa
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_drawn() | ret | bool	generic	whether a source element pairs with a node of the usvg tree
 ambre-convert | src/engine/svg.rs | crate::engine::svg | paint(opacity) | param | f32	foreign-api	the opacity usvg gives a fill or a stroke, from 0 to 1, copied into the drawing
 ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DEPTH | const | usize	local	the deepest group the private walk enters, compared with its own depth alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.copied | field | usize	local	the picture bytes one private read copied so far, compared with MAX_PICTURE_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget.decoded | field | usize	local	the pixel bytes one private read decoded so far, compared with MAX_DECODED_BYTES alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy() | ret | bool	generic	predicate: whether the copy just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::copy(len) | param | usize	foreign-api	the length of the picture bytes usvg holds, from Vec::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode() | ret | bool	generic	predicate: whether the decode just charged keeps the file within its budget
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode(len) | param | usize	foreign-api	the length of the decoded pixel bytes, from slice::len
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes() | ret | bool	generic	predicate: whether the budget still fits once the charge is marked
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes(over) | param | bool	generic	predicate the caller computes: whether the charge just made passed its bound
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | HashMap<Drawn,usize>	local	the node count of each state the private walk closed, summed and compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | HashMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges() | ret | (Vec<Drawn>,usize)	local	the states a private state expands into and the nodes it adds itself, summed alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of() | ret | Option<usize>	local	the node count of one state, compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(start) | param | Drawn	local	the private state the walk starts from
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Drawn | alias | (roxmltree::NodeId,bool)	local	the private state of the node walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DECODED_BYTES | const | usize	local	the pixel bytes one read may decode, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DRAWN_NODES | const | usize	local	the nodes one drawing may hold once copies expand, compared with a private count alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_EXPANSION | const | usize	local	the entity text one file may expand to, compared with a private bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_PICTURE_BYTES | const | usize	local	the picture bytes one read may copy, compared with a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_SOURCE_NODES | const | u32	foreign-api	the node limit roxmltree takes in ParsingOptions::nodes_limit
+ambre-convert | src/engine/svg.rs | crate::engine::svg | carries_marker() | ret | bool	generic	predicate: whether a node sets a marker property
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within() | ret | bool	generic	predicate: whether a drawing stays within its node bound
+ambre-convert | src/engine/svg.rs | crate::engine::svg | drawn_within(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound() | ret | usize	local	an upper bound on entity text, compared with MAX_EXPANSION alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | expansion_bound(src) | param | &str	foreign-api	the SVG text roxmltree parses
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined() | ret | bool	generic	predicate: whether a reference names an entity XML predefines
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined(rest) | param | &str	foreign-api	the SVG text after an ampersand, from str::get
+ambre-convert | src/engine/svg.rs | crate::engine::svg | is_shape() | ret | bool	generic	predicate: whether a node is a shape a marker sits on
+ambre-convert | src/engine/svg.rs | crate::engine::svg | vertices() | ret | usize	local	an upper bound on the vertices of a shape, multiplied into a private sum alone
 ambre-convert | src/images.rs | crate::images | SvgPaint::Solid.opacity | field | f32	foreign-api	the opacity usvg gives a paint, from 0 to 1: the drawing mirrors the usvg schema, and Toile clamps it into a Bounded<Opacity>
 ambre-convert | src/images.rs | crate::images | SvgPoint.x | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
 ambre-convert | src/images.rs | crate::images | SvgPoint.y | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
@@ -4107,6 +4200,9 @@ ambre-convert | src/engine/prose/html_read/values.rs | crate::engine::prose::htm
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | element(tag) | param | &str	generic	the HTML element name a copy writes, spelled from the block kind
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | is_own() | ret | bool	generic	whether the clipboard bytes hold a payload this application wrote
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Heading.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the heading, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Paragraph.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrStyles::is_empty() | ret | bool	generic	a predicate over the value
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | code_text() | ret | String	free-text	the text of a code paragraph or a comment, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | param | &str	free-text	the author a Word annotation names, text the parse checks
@@ -4115,6 +4211,7 @@ ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret 
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
+ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
 ambre-sync | src/converter.rs | crate::converter | digest_hex() | ret | Option<&'static str>	foreign-api	the hex digest the build script wrote, which FixedBytes::from_hex parses
 ambre-sync | build.rs | crate | FAMILIES | const | [&str;8]	generic	the name of each ConverterFamily as its digest file spells it
 ambre-pptx | src/error.rs | crate::error | PptxError::Xml.0 | field | String	free-text	foreign error message
@@ -4329,6 +4426,21 @@ ambre-xlsx | src/xml.rs | crate::xml | utf8() | ret | Result<&str,XmlError>	gene
 ambre-xlsx | src/xml.rs | crate::xml | utf8(bytes) | param | &[u8]	generic	the bytes of a part
 ambre-convert | src/bytes.rs | crate::bytes | is_webp() | ret | bool	generic	whether a file opens as a WebP picture
 ambre-opc | src/package/archive.rs | crate::package::archive | COMPOUND_FILE | const | [u8;8]	foreign-api	the eight bytes an OLE compound file opens on, which the format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | COMMENT_MAX | const | usize	foreign-api	the longest comment a ZIP end record carries, which its 16-bit length field fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_LOCATOR | const | [u8;4]	foreign-api	the signature of the ZIP64 end record locator, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END64_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP64 end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD | const | [u8;4]	foreign-api	the signature of the ZIP end of central directory record, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | END_RECORD_LEN | const | usize	foreign-api	the fixed length of a ZIP end record before its comment, which the ZIP format fixes
+ambre-opc | src/package/archive.rs | crate::package::archive | declared_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts() | ret | usize	foreign-api	the entry total a ZIP end record declares, raw, before it is counted as parts
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(at) | param | usize	foreign-api	the byte offset of an end record within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | record_parts(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at() | ret | Option<u16>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u16_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at() | ret | Option<u64>	foreign-api	a raw little-endian field of a ZIP record, read before it is counted
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(at) | param | usize	foreign-api	the byte offset of a little-endian field within the raw archive
+ambre-opc | src/package/archive.rs | crate::package::archive | u64_at(bytes) | param | &[u8]	foreign-api	the raw bytes of a ZIP archive, read before any type of the package holds them
 ambre-opc | src/package/reader.rs | crate::package::reader | CONTENT_TYPES | const | &str	generic	the zip entry name of the content types part, which ECMA-376 Part 2 fixes
 ambre-opc | src/error.rs | crate::error | OpcError::Malformed.0 | field | &'static str	free-text	the name of the unreadable package part in words the user reads, never a name from the file
 ambre-opc | src/error.rs | crate::error | OpcError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
@@ -4744,8 +4856,10 @@ ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_writ
 ambre-convert | src/request.rs | crate::request | Conversion::ReadHtmlDocument.html | field | String	free-text	the HTML an imported file holds
 ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::build | look_refused() | ret | bool	generic	whether the paste check refuses a look value a run carries, a fact the report names
 ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | read_look() | ret | bool	generic	whether a stored look mark read into the form, a fact that selects no mode
+ambre-prose | src/logic/interop/apply/walk.rs | crate::logic::interop::apply::walk | named_style() | ret | Option<ambre_core::Redacted<String>>	foreign-api	the style id the form carries for a file to name back
 ambre-prose-form | src/run.rs | crate::run | IrLook::is_plain() | ret | bool	generic	predicate
 ambre-prose-form | src/run.rs | crate::run | IrRun::carries_look() | ret | bool	generic	predicate
+ambre-prose-form | src/run.rs | crate::run | IrRun.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the character style id a file spells for the run, kept so the writer names it back
 ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	generic	predicate: whether the session behind a PeerID runs, a fact that selects no mode
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result
@@ -4850,7 +4964,7 @@ ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	t
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_by() | ret | bool	generic	predicate: did this key sign a valid entry of the anchored log
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -4956,10 +5070,11 @@ ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | item_id() | ret
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | length(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers() | ret | Vec<f32>	generic	the codec of a list of numbers the file spells, in the units of a view box, which the caller maps onto the box of the item
 ambre-pptx | src/read/odp/values.rs | crate::read::odp::values | numbers(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | String	free-text	the text of a paragraph, as the user typed it
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | OdpReader<'_,'_>::paragraphs_text() | ret | Result<String,PptxError>	free-text	the text of the paragraphs of a body, one line each, as the user typed it
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | paragraph_text() | ret | Result<String,PptxError>	free-text	the text of a paragraph, as the user typed it
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | path_tokens(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/read/odp/deck.rs | crate::read::odp::deck | read_odp(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
-ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Vec<(Option<&'a str>,String)>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
+ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Result<Vec<(Option<&'a str>,String)>,PptxError>	free-text	the runs of a paragraph: the name of the style each sits in, as the file spells it, and the text the user typed
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(map) | param | impl Fn(f32,f32)->SlidePoint	generic	the map from the view box of a path onto the slide, built by the caller from the box of the item; a point of a view box has no unit
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-toile | src/ui/interop.rs | crate::ui::interop | ODP_TYPE | const | &str	foreign-api	the media type a browser gives an OpenDocument presentation, which the drop gate matches
@@ -5049,7 +5164,6 @@ ambre-sync | src/log.rs | crate::log::console | style() | ret | &'static str	for
 ambre-sync | src/log.rs | crate::log::console | word() | ret | &'static str	free-text	the level word that opens a log line, for a person
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | key_held_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_delta() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_snapshot() | ret | bool	generic	predicate result
@@ -5152,10 +5266,8 @@ ambre-prose | src/chrome/panel.rs | crate::chrome::panel | SWATCHES | const | [(
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
 ambre-chrome | src/kit.rs | crate::kit | unreached_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for controls with no data-reach, which a test prints
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_space_signed() | ret | bool	generic	predicate result
-ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::keep_space_signed() | ret | bool	generic	predicate result
 ambre-protocol | src/membership.rs | crate::membership | <MembershipEntry as TryFrom<Wire>>::Error | assoc | &'static str	foreign-api	the error serde's try_from attribute formats with Display; a peer never reads it back
 ambre-protocol | src/membership.rs | crate::membership | CapSlot::into_caps() | ret | Result<Caps,&'static str>	foreign-api	the error of the serde try_from conversion it feeds, formatted with Display
-ambre-logic | src/persistence/schema.rs | crate::persistence::schema | pinned_keys(row) | param | &[u8]	foreign-api	a trusted_keys row as the store returns it; split into typed keys at once
 ambre-prose | src/ui/commands/ids.rs | crate::ui::commands::ids | formats_selection() | ret | bool	generic	predicate result
 ambre-sync | src/census.rs | crate::census | Census::awaits() | ret | bool	generic	predicate result
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(none_label) | param | &'static str	free-text	text, label or user content
@@ -5265,7 +5377,9 @@ ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping 
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
 ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
+ambre-protocol | src/catalogue_removal.rs | crate::catalogue_removal | REMOVAL_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
+ambre-sync | src/catalogue.rs | crate::catalogue | verifies() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
@@ -5300,6 +5414,8 @@ ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | MurmureRelay::sho
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | colour_label() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | head_name() | ret | String	free-text	the name of a space a person reads in the switcher, or the words of a space with none
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | space_mark_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | derived_ids_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/identity.rs | crate::logic::document::schema::identity | MESSAGE_ID_DOMAIN | const | &[u8]	generic	generic byte/text API or codec: the domain of the digest a message identifier derives from
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | HELD_FIELD | const | &str	generic	the field name of the fragment of a join that lists the spaces held, which join_fragment writes and held_in reads back
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.initials | field | Option<String>	free-text	the initials a person types, which parse into Validated<SpaceInitials> only at the create
 ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.link | field | String	free-text	the invite link a person pastes, read into a PinField by read_link
@@ -5320,6 +5436,18 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | face(name) | param |
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name() | ret | &str	free-text	the first word of a display name, a display label
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name(name) | param | &str	free-text	a display name
 ambre-murmure | src/ui/look.rs | crate::ui::look | chip() | ret | bool	generic	predicate result: whether a style draws its run on a chip
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.opens | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.reads | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | check(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_in(rest) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | host_of(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host() | ret | Option<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | read_host(text) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme() | ret | Option<&str>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/links.rs | crate::ui::links | strip_scheme(address) | param | &str	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
+ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | LinkHit.shown | field | String	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Above.day | field | Option<String>	free-text	the label of a day divider: today, yesterday or a date the page wrote
 ambre-murmure | src/ui/paint/painter.rs | crate::ui::paint::painter | Day.written | field | String	free-text	a date as the reader's language writes it, from the page
 ambre-murmure | src/ui/paint/place.rs | crate::ui::paint::place | Days<'a>::divider() | ret | Option<String>	free-text	the label of a day divider, a display label
@@ -5412,7 +5540,9 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | currency_
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at() | ret | Option<&'static str>	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
+ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
@@ -5423,3 +5553,122 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | cons
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
+ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::paragraph(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::sets() | ret | bool	generic	a predicate over the value
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | built_in_of(id) | param | &str	foreign-api	the style id Word gives a style, around its parse into a built-in
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored() | ret | bool	generic	predicate result
+ambre-trame | src/logic/formula/parser/entry.rs | crate::logic::formula::parser::entry | in_stored(c) | param | char	free-text	a character of the formula text the parser reads
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::untouched() | ret | bool	generic	predicate: whether every PeerID that wrote inside a container, a deletion included, is one the caller takes
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::untouched(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::writer(key) | param | &str	foreign-api	a map key as Loro hands it back, which LoroMap::get_last_editor takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by() | ret | bool	generic	predicate: whether every write to one key is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | key_written_by(key) | param | &str	foreign-api	the map key LoroMap::get and get_last_editor take
+ambre-crdt | src/authored.rs | crate::authored | value_written_by() | ret | bool	generic	predicate: whether every write inside a value is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | value_written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/authored.rs | crate::authored | written_by() | ret | bool	generic	predicate: whether every operation a container holds is of a PeerID the caller takes
+ambre-crdt | src/authored.rs | crate::authored | written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
+ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_writes_alone() | ret | bool	generic	predicate: whether a container holds the writes of this peer alone
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-core | src/public_key.rs | crate::public_key | <XWingPublicKey as FixedRole>::Array | assoc | [u8;1216]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.ct | field | Box<[u8;KEM_CT_LEN]>	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | Encapsulated.shared | field | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | KEM_WRAP_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | WRAP_DIGEST_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(ct) | param | &[u8;KEM_CT_LEN]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/kem_wrap.rs | crate::kem_wrap | wrapping_key(shared) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MLDSA_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | MlDsaKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWING_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate() | ret | Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::decapsulate(ct) | param | &[u8;x_wing::CIPHERTEXT_SIZE]	foreign-api	the X-Wing ciphertext bytes, as the x-wing crate takes them
+ambre-crypto | src/keys/post_quantum.rs | crate::keys::post_quantum | XWingKey::derive(seed) | param | &Secret<[u8;32]>	foreign-api	the 32-byte shared secret or seed the X-Wing and ML-DSA crates take, inside its Secret
+ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) | param | Option<Vec<u8>>	foreign-api	the nullable bytea column sqlx reads
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
+ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | Context::echo() | ret | bool	generic	predicate: whether the document holds an operation already
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | MERGEABLE | const | &str	foreign-api	the prefix Loro writes in the name of a map it merges by its key
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | has_active() | ret | bool	generic	predicate: whether a meta document lists an active segment
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | merged_under() | ret | bool	generic	predicate: whether a container is a merged map under a root
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | steps() | ret | bool	generic	predicate: whether one segment state may follow another
+ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | text() | ret | Option<&str>	foreign-api	the string a Loro value holds, read before the key it sits under parses it
+ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_signed() | ret | bool	generic	predicate result: whether a space, open or opening, holds the document
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its layout with, the first byte of a signed join and of a call wrap
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | CallFormat::from_byte(byte) | param | u8	newtype-inner	the first byte of a signed join or a call wrap a fieldless enum reads its layout from
+ambre-crypto | src/hash.rs | crate::hash | FINGERPRINT_V3_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-crypto | src/hash.rs | crate::hash | spell_fingerprint(digest) | param | &[u8;FINGERPRINT_LEN]	generic	the truncated digest the base32 encoder spells: bytes of a codec, typed by the Opaque<KeyFingerprints> it returns
+ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.host | field | &'a str	generic	a host sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
+ambre-sync | src/http/object_link.rs | crate::http::object_link | LinkParts.scheme | field | &'a str	generic	a scheme sliced from a presigned link while it is checked: text of the URL codec, never kept past the check
+ambre-sync | src/http/object_link.rs | crate::http::object_link | is_private() | ret | bool	generic	predicate result: whether a host names a private address
+ambre-sync | src/http/object_link.rs | crate::http::object_link | is_private(host) | param | &str	generic	a host sliced from a presigned link while it is checked: text of the URL codec
+ambre-sync | src/http/object_link.rs | crate::http::object_link | parts(link) | param | &str	foreign-api	the presigned link a Credential lends through present_link, a closure over &str
+ambre-sync | src/http/object_link.rs | crate::http::object_link | private_v4() | ret | bool	generic	predicate result: whether an IPv4 address is private
+ambre-sync | src/http/object_link.rs | crate::http::object_link | private_v6() | ret | bool	generic	predicate result: whether an IPv6 address is private
+ambre-sync | src/http/object_link.rs | crate::http::object_link | vet_object_link(link) | param | &str	foreign-api	the presigned link a Credential lends through present_link, a closure over &str
+ambre-sync | src/http/object_link.rs | crate::http::object_link | vet_object_link(page_host) | param | &str	foreign-api	the host WorkerLocation::host returns, a String of web-sys
+ambre-sync | src/http/rows.rs | crate::http::rows | page_host() | ret | String	foreign-api	the host WorkerLocation::host returns, a String of web-sys
+ambre-sync | src/log.rs | crate::log::console | MESSAGE_LIMIT | const | usize	math	a count of characters that char_indices().nth takes as usize
+ambre-sync | src/log.rs | crate::log::console | cut() | ret | &str	generic	a slice of a formatted log message, text of the console codec
+ambre-sync | src/log.rs | crate::log::console | cut(message) | param | &str	generic	a formatted log message, text of the console codec
+ambre-sync | src/log.rs | crate::log::console | kept() | ret | bool	generic	predicate result: whether a line is printed
+ambre-sync | src/log.rs | crate::log::console | performance_clear_marks(name) | param | &str	foreign-api	the mark name performance.clearMarks takes through wasm-bindgen
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::bound_by() | ret | bool	generic	predicate result: whether one key bound another along the chain
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs() | ret | bool	generic	predicate result: whether the chain of bindings meets a key
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
+ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
+ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
+ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
+ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | lands_whole() | ret | bool	generic	predicate: whether every operation a delta depends on is held
+ambre-murmure | src/logic/runtime/vouching.rs | crate::logic::runtime::vouching | Hidden.asked | field | usize	local	how many receipts the last check of a hidden thread carried, compared with the count the root holds now
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | LENGTH_BYTES | const | usize	foreign-api	the width of the u32 length u32::to_le_bytes writes and from_le_bytes reads
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of() | ret | Result<(CompressionVersion,&[u8]),PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | body_of(plaintext) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/pad.rs | crate::pipeline::pad | plaintext(body) | param | &[u8]	generic	generic byte/text API or codec
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | CompressionVersion::is_padded() | ret | bool	generic	predicate: whether a length and a padding follow the version byte
+ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | seal_padded(payload) | param | &[u8]	generic	generic byte/text API or codec
+ambre-core | src/name.rs | crate::name | shows_as_written() | ret | bool	generic	predicate: whether a character shows as it is written
+ambre-core | src/name.rs | crate::name | shows_as_written(c) | param | char	free-text	one character of a display name a member typed
+ambre-canvas | src/render/gpu.rs | crate::render::gpu | grow_buffer_if_needed() | ret | bool	generic	predicate result: whether the buffer holds the need
+ambre-prose | src/logic/document/page.rs | crate::logic::document::page | PageFormat::has_content_floor() | ret | bool	generic	predicate result
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex.hidden | field | ambre_core::hash::HashMap<TreeID,bool>	generic	whether each block climbed is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | HiddenIndex::resolve() | ret | bool	generic	predicate result: whether the block is hidden
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
+ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
+ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
+ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
+ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
+ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note
+ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | MAX_THREAD_NAMES_PER_DELTA | const | usize	math	a count of thread names, the bound of a budget row
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | thread_names() | ret | usize	math	a count of thread names, compared with the bound
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended() | ret | bool	generic	predicate result: whether each item lands at the end of its list
+ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
+ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_CHANNEL | const | usize	math	a count of erasures, the bound of a budget row
+ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
+ambre-core | src/authorship.rs | crate::authorship | <RowTag as FixedRole>::Array | assoc | [u8;16]	newtype-inner	the storage of FixedBytes<RowTag>, which states its width
+ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_TAG_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
+ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey::tag(label) | param | &[u8]	generic	the bytes an HMAC reads
+ambre-sync | src/local_store.rs | crate::local_store | label_bytes() | ret | Vec<u8>	generic	the bytes an HMAC reads
+ambre-core | src/public_key.rs | crate::public_key | <MlDsaSignature as FixedRole>::Array | assoc | [u8;3309]	generic	the byte array of a fixed-width role: an ML-DSA-65 signature
+ambre-core | src/public_key.rs | crate::public_key | <XWingCiphertext as FixedRole>::Array | assoc | [u8;1120]	generic	the byte array of a fixed-width role: an X-Wing ciphertext
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | ENCAPSULATION_LEN | const | usize	math	a byte length of the wire format of an encapsulation
+ambre-crypto | src/call/chunk.rs | crate::call::chunk | PAIR_DOMAIN | const | &[u8]	generic	a domain-separation label: the bytes HKDF reads
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | Secret<[u8;32]>	generic	a 32-byte shared secret, held in the wiping wrapper
+ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
+ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone

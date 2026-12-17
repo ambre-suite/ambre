@@ -17,7 +17,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-078` | `INV` | A message MUST carry the author who signed the delta that created it. | this spec section 3; `ambre-spec-op-authorship.md` | `ambre_murmure::logic::authorship_tests::a_message_carries_the_author_who_signed_it_and_no_other` -- the received message reads the signer's user | none | verified |
-| `MURMURE-079` | `CONC` | Two peers MUST accept and refuse the same deltas on a message. | this spec section 3; `AUTHOR-007` | `ambre_murmure::logic::authorship_tests::two_peers_accept_and_refuse_the_same_deltas` -- two receivers reach the same verdicts and the same messages | none | verified |
+| `MURMURE-079` | `CONC` | Two peers MUST accept and refuse the same deltas on a message. | this spec section 3; `AUTHOR-007` | `ambre_murmure::logic::authorship_tests::two_peers_accept_and_refuse_the_same_deltas` -- two receivers reach the same verdicts and the same messages; `ambre_murmure::logic::authorship_tests::a_message_identifier_claimed_first_by_another_member_reaches_every_peer` -- a claim on another member's identifier, given to one peer alone, leaves both peers with the same messages | none | verified |
 | `MURMURE-223` | `INV` | A delta of a segment, a thread or an amendments document MUST travel as a Loro JSON update. | this spec section 3; `ambre-spec-murmure-schema.md section 7` | `ambre_murmure::logic::authorship_tests::a_segment_delta_travels_as_a_json_update_of_the_pinned_version` -- a send and a first update both parse as JSON | none | verified |
 | `MURMURE-227` | `INV` | A JSON update MUST carry the Loro JSON schema version the schema register pins. | this spec section 3; `ambre-spec-murmure-schema.md section 7` | `ambre_murmure::logic::authorship_tests::a_segment_delta_travels_as_a_json_update_of_the_pinned_version` -- the update reads `JSON_SCHEMA_VERSION` | none | verified |
 | `MURMURE-683` | `INV` | A read of a root of a channel document MUST hold a bounded depth of the call stack, whatever tree a peer wrote under the name of that root. | this spec section 3; `MURMURE-226`; `ambre-spec-prose-pagination.md`, `PROSE-143` | `ambre_murmure::logic::document::schema::containers::tests::a_deep_tree_under_each_map_root_name_reads_on_a_small_stack` -- `header`, `meta`, `peers` and `threads`, each read on a stack of 1 MiB beside a tree ten thousand deep under its name; `::a_deep_tree_under_the_messages_name_reads_on_a_small_stack` -- the list `messages` so; `::a_blank_document_reads_no_root_and_attaches_none` | none | verified |
@@ -60,9 +60,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-255` | `POST` | The check MUST accept a delta that sets the absent `thread` field of another author's message, and nothing else of it but the link receipt of `MURMURE-733`. | this spec section 3; `MURMURE-107` | `ambre_murmure::logic::thread_tests::the_check_lets_another_member_set_an_absent_thread_field_alone` -- a second value, another field, or a field set on a reply are refused; `::a_reply_takes_no_thread_field_from_another_member` -- a reply of a thread takes no `thread` field | none | verified |
 | `MURMURE-228` | `FAIL` | Given a JSON update of a schema version the client does not compile, the client MUST refuse it and ask the user to update. | this spec section 3; `MURMURE-019` | `ambre_murmure::logic::authorship_tests::a_json_update_of_another_version_is_refused_and_asks_an_update`; `ambre_logic::channels::tests::a_delta_from_a_newer_build_asks_the_user_to_update` -- the view gets `UpdateRequired` | none | verified |
 | `MURMURE-226` | `FRAME` | Checking a delta MUST NOT copy its document. | this spec section 3; `ambre-spec-budgets.md section 1` | type-level -- `delta::check` takes the JSON update, a registry lookup and a reactions lookup, never a document | none | verified |
-| `MURMURE-678` | `FAIL` | Given a delta that gives a message an identifier another message of the document holds, or writes an identifier on a message it did not create, every client MUST refuse the delta. | this spec section 3; `MURMURE-002` | `ambre_murmure::logic::authorship_tests::a_message_identifier_another_message_holds_is_refused` -- a new message under a held identifier, an identifier rewritten later, and one identifier on two new messages are each refused, and the echo passes; `ambre_murmure::logic::delta::update::tests::an_identifier_held_twice_names_no_author` -- an identifier held twice names no author for an amendment | none | verified |
+| `MURMURE-678` | `FAIL` | Given a delta that gives a new message another identifier than the one the operation that creates its map derives, or writes an identifier on a message it did not create, every client MUST refuse the delta, reading the delta alone. | this spec section 3; `MURMURE-002` | `ambre_murmure::logic::authorship_tests::a_message_identifier_another_message_holds_is_refused` -- a new message under a held identifier, an identifier rewritten later, and one identifier on two new messages are each refused, and the echo passes; `ambre_murmure::logic::authorship_tests::a_message_identifier_claimed_first_by_another_member_reaches_every_peer` -- Mallory claims the identifier of Alice's next message first, at one peer alone, every peer refuses the claim, and Alice's message lands at both under its identifier; `ambre_murmure::logic::delta::update::tests::an_identifier_held_twice_names_no_author` -- an identifier held twice names no author for an amendment | none | verified |
 | `MURMURE-679` | `FAIL` | Given a delta that writes the header or the schema version of a document after the delta that created it, or writes a root its kind does not hold, every client MUST refuse the delta. | this spec section 3; `MURMURE-001`; `MURMURE-020` | `ambre_murmure::logic::authorship_tests::a_write_to_the_header_or_another_root_of_a_segment_is_refused`; `ambre_murmure::logic::amending_tests::a_write_to_the_header_of_amendments_is_refused` -- a changed channel, a deleted kind or segment, a new version and an unknown root are each refused and change nothing | none | verified |
 | `MURMURE-680` | `FAIL` | Given a delta the check accepts and Loro refuses, a client that opens the document MUST leave the delta out and open the rest. | this spec section 3; `MURMURE-030` | `ambre_murmure::logic::authorship_tests::a_delta_loro_refuses_is_left_out_of_an_opening_document` -- a container named inside a plain value is left out, and the document opens unchanged | none | verified |
+| `MURMURE-885` | `FAIL` | Given a delta that waits on an operation the document lacks, every client MUST refuse it before import. | this spec section 3; `MURMURE-079` | `ambre_murmure::logic::authorship_tests::a_delta_that_waits_on_an_operation_the_document_lacks_is_refused` -- a second message ahead of the first is refused and changes nothing, and both land in order | none | verified |
+| `MURMURE-890` | `FAIL` | Given a delta that inserts a message anywhere but at the end of the list as its change's dependencies hold it, every client MUST refuse it before import. | this spec section 3; `MURMURE-079`, `MURMURE-080`, `MURMURE-885` | `ambre_murmure::logic::authorship_tests::a_message_placed_before_the_end_its_writer_held_is_refused` -- a third message moved to the head of the list is refused and changes nothing, and the delta as sent lands; `ambre_murmure::logic::authorship_tests::a_first_message_after_its_entry_in_one_delta_is_appended` -- a change that depends on an earlier change of its delta counts the items that change inserted | none | verified |
+| `MURMURE-894` | `FAIL` | Given a delta that names more threads than `ambre-spec-budgets.md section 6` allows one delta, every client MUST refuse it before import. | this spec section 3; `MURMURE-079`; `ambre-spec-budgets.md section 6`, thread names per delta | `ambre_murmure::logic::authorship::tests::a_delta_that_names_two_threads_is_refused` -- two names in one delta are refused, one passes | none | verified |
+| `MURMURE-895` | `FAIL` | Given a delta that inserts a message past the end of the list and waits on an operation of another member, every client MUST refuse it before import, and that member's operation MUST then land. | this spec section 3; `MURMURE-885`, `MURMURE-890` | `ambre_murmure::logic::authorship::tests::a_change_planted_past_the_end_to_wait_on_another_member_is_refused` -- the planted change is refused, Alice's next message lands, and bare Loro is shown to roll it back | none | verified |
 | `MURMURE-681` | `FAIL` | Given a delta whose new message or new `reactions` map names a container its own operation does not create, every client MUST refuse the delta. | this spec section 3; `MURMURE-094` | `ambre_murmure::logic::authorship_tests::a_created_container_that_names_another_operation_is_refused` -- a message and a `reactions` map that name a held message are each refused | none | verified |
 
 ### 1.6 Open a link
@@ -71,12 +75,19 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-567` | `POST` | A click on a link in a message MUST open its address in a fresh tab, with no opener. | this spec section 3; `MURMURE-561` | `ambre_murmure::ui::view::state::tests::a_click_on_a_link_opens_its_address_and_sends_nothing` -- a click and a tap on it, after a click beside it, a drag over it and a click on a refused address; `ambre_app::host::murmure::tests::a_clicked_link_opens_in_a_fresh_tab_with_no_opener` -- the page's `open` reads `noopener,noreferrer` | none | verified |
 | `MURMURE-568` | `FRAME` | Opening a link MUST NOT send the Logic thread anything. | this spec section 3; `MURMURE-427` | `ambre_murmure::ui::view::state::tests::a_click_on_a_link_opens_its_address_and_sends_nothing` -- no command follows the opens | none | verified |
+| `MURMURE-898` | `FAIL` | Given a link whose text reads as an address on another host than its target, a click MUST ask before it opens, naming the host the target opens; a click on any other link MUST open it at once. | this spec section 3; `MURMURE-567` | `ambre_murmure::ui::links::tests::a_text_that_names_another_host_asks_first` -- a scheme, a bare name, a `www.` name and a user before `@` each ask, with both hosts; `ambre_murmure::ui::links::tests::an_ordinary_link_opens_at_once` -- a text that reads as no address, or as the host of the target, asks nothing; `ambre_murmure::ui::view::state::tests::a_link_shows_its_target_and_asks_before_another_host_opens` -- a click on the link that reads `bank.example` hands the page the question and opens nothing, and a tap on an ordinary link opens it | none | verified |
+
+### 1.7 The target of a link
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-899` | `OBS` | The target of a link MUST show while the pointer is over it, and after a long press on it, which opens nothing. | this spec section 3; `MURMURE-567` | `ambre_murmure::ui::view::state::tests::a_link_shows_its_target_and_asks_before_another_host_opens` -- the pointer over the link shows its target and off it hides it, and a long press shows the target and opens nothing | none | verified |
 
 * **Budget.** the authorship check reads each received delta with no document, a row of
   `ambre-spec-budgets.md section 1`. A delta weighs about 1.4 times its binary form on the wire.
 * **Boundary.** a message is sealed like any delta (`ZK-001`), and its kind rides in the sealed
   summary (`SYNC-113`). The relay never learns whether a delta is a message, an edit or a delete.
-* **Verification.** 31 `verified`. The send, the authorship check, the edit and the delete are
+* **Verification.** 37 `verified`. The send, the authorship check, the edit and the delete are
   built, live and as amendments. So is the `thread` field another member sets once. The list draws
   the styles of a body, and a click on a link opens it.
 
@@ -100,8 +111,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **Every rule reads the delta alone.** A Loro container identifier carries the PeerID that created
 it. The `author` of a message and the key of a reaction are values inside the operation. So the
-check needs the operations of the delta, and never a copy of the segment. Two rules also read
-lookups of the segment: whether it holds a header, and which map holds an `id`.
+check needs the operations of the delta, and never a copy of the segment. The `id` of a message
+derives from the operation that creates its map, so its check reads the delta too. One rule also
+reads a lookup of the segment: whether it holds a header.
 
 **A delta travels as a Loro JSON update** (`MURMURE-223`). A binary update opens only by an import
 into a document, and a copy of the segment costs 52 ms at 5000 messages. The JSON form reads with
@@ -113,6 +125,8 @@ no document, in microseconds.
    `MURMURE-228`).
 2. Read its operations: each carries its container and its value. Refuse the delta when its PeerID
    carries a registry entry that another session wrote (`ambre-spec-op-authorship.md`, `AUTHOR-033`).
+   Refuse it when it waits on an operation the document lacks (`MURMURE-885`). Loro would hold it
+   back, and apply it later with no check.
 3. Refuse the delta when it creates a message under another author (`MURMURE-082`).
 4. Refuse it when it changes a field, the `content` or the `attachments` of a message created by
    another author's PeerID (`MURMURE-085`, `MURMURE-089`). One field is open to all: the `thread`
@@ -125,8 +139,11 @@ no document, in microseconds.
 6. On an amendments document, read the message in its locked segment. Refuse the delta when the
    segment does not hold it, holds it twice, or when its `author` is another user (`MURMURE-013`,
    `MURMURE-253`, `MURMURE-678`).
-7. Refuse it when it writes an `id` on a map it did not create, or an `id` another message holds
-   (`MURMURE-678`). An amendment and a fold name a message by its `id`, so one map alone holds it.
+7. Refuse it when it writes an `id` on a map it did not create (`MURMURE-678`). Refuse it when the
+   `id` is not the one the operation that creates the map derives (`MURMURE-002`). An amendment, a fold, a
+   reply and a mention name a message by its `id`. No other map derives it, so one map alone holds
+   it, whatever order a peer reads the deltas in (audit `W408`). A copy of a reply names its reply
+   under `copy_of`, once, with its map (`MURMURE-538`).
 8. Refuse it when it writes the `header` or the `meta` root after the creating delta, or another
    root (`MURMURE-679`). The creating delta writes both roots once, on a document that holds
    neither. An operation the document holds already is an echo, and passes.
@@ -160,6 +177,18 @@ indent its lines start past (`MURMURE-570`).
 **A click opens a link** (`MURMURE-567`). The next paint looks for a link under a click or a tap
 that moved nothing. It checks the address again, and the page opens it as a Toile link opens. The
 open runs one frame after the gesture, inside the browser's window for a popup.
+
+**A link that names another host asks first** (`MURMURE-898`, audit `W475`). A member writes the
+text of a link and its target, so a text that reads `https://bank.example` may open another site.
+A text reads as an address when it holds a web address, or a name of dotted labels whose last label
+is alphabetic. When its host differs from the host of the target, the click asks first, and the
+question names the host the target opens. A user before `@` and a port do not count: the host is
+what the browser opens. A text that reads as no address, such as `here`, opens at once.
+
+**The target shows under the pointer** (`MURMURE-899`). Each paint keeps the boxes of the links on
+screen, so the view finds the link under the pointer with no paint. The page shows its target at its
+foot, as a browser does, and hides it off every link. On a touch screen a long press shows it, and
+opens nothing; a tap opens the link.
 
 **Code.** the send is `ChannelState::send`, in `crates/ambre-murmure/src/logic/channel/writing.rs`, beside
 `ChannelState::edit` and `ChannelState::delete`. The check is `delta::check`, in

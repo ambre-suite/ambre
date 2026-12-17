@@ -203,6 +203,14 @@ impl ReactionKey {
         Self::target_half(key) == Some(target.as_str())
     }
 
+    /// The user a stored key names, or `None` for a key whose user half does
+    /// not parse.
+    #[must_use]
+    pub(crate) fn user_of(key: &str) -> Option<Id<User>> {
+        key.split_once(REACTION_SEPARATOR)
+            .and_then(|(_, user)| Id::<User>::parse_str(user).ok())
+    }
+
     /// The target half of a stored key, as Loro hands the key back.
     fn target_half(key: &str) -> Option<&str> {
         key.split_once(REACTION_SEPARATOR).map(|(target, _)| target)

@@ -75,10 +75,10 @@ pub use activity::{
 };
 // The channel types of the service plane, which the Sync worker reads.
 pub use app::murmure::{
-    Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName, ChannelPlace,
-    ChannelTopic, ContentHash, DirectMember, DirectPeers, DocumentActivity, Emoji, InitialsRefused,
-    LinkReceipt, MediaType, MemberChannel, Mentions, Messages, Octets, SealedChannelKey,
-    SpaceColour, SpaceInitials, SpaceMark, Unread,
+    AnswerOutcome, Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName,
+    ChannelPlace, ChannelTopic, Consent, ContentHash, DirectAnswer, DirectMember, DirectPeers,
+    DirectRequest, DocumentActivity, Emoji, InitialsRefused, LinkReceipt, MediaType, MemberChannel,
+    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark, Unread,
 };
 // The grid coordinates Trame and Prose share.
 /// The head of a membership log, which a [`KeptLog`] holds.
@@ -99,9 +99,9 @@ pub use outbox::{Lane, Outbox, SendOutcome};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{
-    Confidential, DocumentSummary, DraftKey, InstanceLimits, KeySetup, MemberInfo, MemberStanding,
-    Plaintext, RecipientKeys, RecoveryWords, Request, RestCommand, RestEvent, RowPlace, SealedRow,
-    StorageUse, UserInfo, next_request,
+    Confidential, DocumentRow, DocumentSummary, DraftKey, InstanceLimits, KeySetup, MemberInfo,
+    MemberStanding, Plaintext, RecipientKeys, RecordRow, RecoveryWords, Request, RestCommand,
+    RestEvent, RowLabel, RowPlace, SealedRow, StorageUse, UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

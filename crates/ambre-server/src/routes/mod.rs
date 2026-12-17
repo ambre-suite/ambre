@@ -16,6 +16,8 @@ mod keys;
 mod limits;
 /// The routes of the media a document holds.
 mod media;
+/// The membership entry a route carries, and the checks it passes.
+mod membership_entry;
 /// The routes of an organization, its members and its recovery.
 mod orgs;
 /// The routes of the read cursors and the activity of a channel.
@@ -39,8 +41,9 @@ pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
 pub use calls::RosterQuery;
 pub use calls::call_roster;
 pub use channels::{
-    close_segment, create_channel, create_direct_message, delete_channel, erase_thread,
-    finalize_segment, fold_segment, join_channel, join_channel_head, list_channel_documents,
+    accept_direct_request, close_segment, create_channel, create_direct_message,
+    decline_direct_head, decline_direct_request, delete_channel, erase_thread, finalize_segment,
+    fold_segment, join_channel, join_channel_head, list_channel_documents, list_direct_requests,
     list_member_channels, list_space_channels, list_thread_erasures, register_amendments,
     register_thread, take_finalize_lease, take_fold_lease, thread_receipt,
 };
@@ -50,7 +53,7 @@ pub use documents::{
     create_document, delete_document, get_document, get_pubkeys, list_document_members,
     list_documents, logout, me, rename_document, search_users, update_document_member_role,
 };
-pub use keys::{get_master_keys, rotate_master_keys, store_master_keys};
+pub use keys::{get_master_keys, rotate_master_keys, store_master_keys, store_post_quantum_keys};
 pub use limits::get_limits;
 pub use media::{media_confirm_upload, media_download_url, media_erase, media_upload_url};
 pub use orgs::{

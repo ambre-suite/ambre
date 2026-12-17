@@ -300,6 +300,11 @@ impl ProseUiState {
                 focus,
                 kind,
             }),
+            TextValue::Named(style) => Some(ProseCommand::SetSelectionStyle {
+                anchor,
+                focus,
+                style,
+            }),
             TextValue::Indent(step) => Some(ProseCommand::IndentSelection {
                 anchor,
                 focus,

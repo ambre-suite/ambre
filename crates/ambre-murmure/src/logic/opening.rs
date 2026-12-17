@@ -177,9 +177,7 @@ impl OpeningChannel {
                 });
                 return Ok(());
             };
-            if !delta::peer_unclaimed(meta, signer) {
-                return Err(Refusal::PeerClaimed.into());
-            }
+            delta::check_binary(meta, delta::Binary::Meta, payload, signer)?;
             if let Err(e) = meta.import(payload.as_bytes()) {
                 tracing::warn!("[Murmure] delta for meta {document_id} refused: {e:?}");
             }
@@ -254,7 +252,7 @@ impl OpeningChannel {
         let meta_id = self.meta_id;
         let kept = &self.meta_kept;
         let meta = schema::admit_with(DocumentKind::Meta, self.channel_id, meta_id, |doc| {
-            delta::import_kept(doc, kept, meta_id)
+            delta::import_kept(doc, kept, meta_id, delta::Binary::Meta)
         })?;
         let live = live_segments(&meta, self.channel_id)?;
         let segments: Vec<Id<Segment>> = [Some(live.active), live.closing]
