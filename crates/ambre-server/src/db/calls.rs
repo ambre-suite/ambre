@@ -16,7 +16,7 @@ pub async fn is_channel_member(
     let found: Option<i32> = sqlx::query_scalar(
         "SELECT 1 FROM channel_documents d \
          JOIN document_members m ON m.document_id = d.document_id \
-         WHERE d.channel_id = $1 AND d.kind = 'meta' AND m.user_id = $2",
+         WHERE d.channel_id = $1 AND d.kind = 'meta' AND m.user_id = $2 AND NOT m.pending",
     )
     .bind(id_to_uuid(*channel))
     .bind(id_to_uuid(*user))

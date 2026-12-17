@@ -14,6 +14,8 @@ mod calls;
 mod channel_membership;
 /// The queries of a space, its channels, their segments and their threads.
 mod channels;
+/// The consent of a member added to a direct message, and the caps of an account.
+mod consent;
 /// The queries of the snapshots and the media of a document.
 mod content;
 /// The bridges between a stored column and the typed value a row holds.
@@ -59,6 +61,12 @@ pub use channels::{
     retired_unlocked_segments, segment_locked, space_members,
 };
 use channels::{decode_kind, insert_channel_document};
+#[cfg(test)]
+pub use consent::{CHANNELS_PER_ACCOUNT, DIRECT_MESSAGES_PER_DAY, PENDING_REQUESTS_PER_ACCOUNT};
+pub use consent::{
+    Consent, InvitePlace, accept_direct_request, decline_direct_request, list_direct_requests,
+    pending_direct_meta,
+};
 #[cfg(test)]
 pub(super) use content::vouched_by;
 pub use content::{
