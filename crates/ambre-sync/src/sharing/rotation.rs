@@ -82,28 +82,19 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
             .copied()
             .ok_or(SyncError::Malformed(Part::SigningKey))
             .and_then(|member_key| {
-                target
-                    .exchange_pub_key
-                    .key()
-                    .copied()
-                    .ok_or(SyncError::Malformed(Part::ExchangeKey))
-                    .map(|exchange| (member_key, exchange))
-            })
-            .and_then(|(member_key, exchange)| {
                 http::served_member_keys(
                     &target.exchange_pub_key,
                     &target.xwing_pub_key,
                     &target.mldsa_pub_key,
                 )
                 .ok_or(SyncError::NoPostQuantumKeys)
-                .map(|digest| (member_key, exchange, digest))
+                .map(|digest| (member_key, digest))
             });
-        let entry = keys.and_then(|(member_key, member_exchange_key, member_keys)| {
+        let entry = keys.and_then(|(member_key, member_keys)| {
             let draft = Draft {
                 document: p.document_id,
                 member: p.user_id,
                 member_key,
-                member_exchange_key,
                 member_keys,
                 wrap: None,
                 act: MembershipAct::ChangeRole,

@@ -39,25 +39,16 @@ pub(crate) struct SpaceWord {
     pub(crate) present: HashMap<Id<User>, MemberKeys>,
 }
 
-/// The signing key and the exchange key one entry named for a member.
+/// The signing key and the digest of the other keys one entry named for a
+/// member.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct MemberKeys {
     pub(crate) key: FixedBytes<PublicKey>,
-    pub(crate) exchange: FixedBytes<ExchangePublicKey>,
     /// The digest of the member's keys the entry named (`SYNC-369`).
     pub(crate) keys: FixedBytes<MemberKeysDigest>,
 }
 
 impl SpaceWord {
-    /// Whether `exchange` is the exchange key of a member the space holds
-    /// present with a writing role at its latest head. Only such a member
-    /// re-keys a channel it is no member of (audit `P57`).
-    pub(crate) fn writes_under(&self, exchange: &FixedBytes<ExchangePublicKey>) -> bool {
-        self.present
-            .values()
-            .any(|keys| keys.exchange == *exchange && self.writing.contains(&keys.key))
-    }
-
     /// What the walked log of a space says. An unanchored log verifies
     /// nobody, so it grants no writer.
     pub(crate) fn of(log: &Log) -> Self {
@@ -85,7 +76,6 @@ impl SpaceWord {
                 .map(|(member, held)| {
                     let keys = MemberKeys {
                         key: held.key,
-                        exchange: held.exchange,
                         keys: held.keys,
                     };
                     (*member, keys)
@@ -96,15 +86,13 @@ impl SpaceWord {
 
     /// Whether the space holds the member a self-join adds present, under
     /// the keys the self-join names (`SYNC-227`, `SYNC-369`). These are the
-    /// signing key, the exchange key and the digest of keys.
+    /// signing key and the digest of the other keys.
     /// The relay alone cannot sign a space entry, so it cannot add a member
     /// of its choice under a key of its own.
     pub(crate) fn admits_joiner(&self, entry: &MembershipEntry) -> bool {
-        self.present.get(&entry.member).is_some_and(|keys| {
-            keys.key == entry.member_key
-                && keys.exchange == entry.member_exchange_key
-                && keys.keys == entry.member_keys
-        })
+        self.present
+            .get(&entry.member)
+            .is_some_and(|keys| keys.key == entry.member_key && keys.keys == entry.member_keys)
     }
 }
 
@@ -264,9 +252,6 @@ pub(super) struct Held {
     /// The signing key the entry that added the member named. A revoke
     /// keeps it, so a later entry must name it again (`SYNC-325`).
     pub(super) key: FixedBytes<PublicKey>,
-    /// The exchange key the entry that added the member named: the one key
-    /// a rotation wraps the next key for (`SYNC-198`). A revoke keeps it too.
-    pub(super) exchange: FixedBytes<ExchangePublicKey>,
     /// The digest of the member's keys the entry that added them named: the
     /// X-Wing key a wrap goes to hashes into it (`SYNC-369`). A revoke keeps
     /// it too.
@@ -278,15 +263,14 @@ pub(super) struct Held {
 }
 
 impl Held {
-    /// Whether the member holds `key`, `exchange` and the digest `keys`,
-    /// the keys an entry names for them.
+    /// Whether the member holds `key` and the digest `keys`, the keys an
+    /// entry names for them. The digest covers the exchange key (`SYNC-197`).
     pub(super) fn names(
         &self,
         key: &FixedBytes<PublicKey>,
-        exchange: &FixedBytes<ExchangePublicKey>,
         keys: &FixedBytes<MemberKeysDigest>,
     ) -> bool {
-        self.key == *key && self.exchange == *exchange && self.keys == *keys
+        self.key == *key && self.keys == *keys
     }
 }
 
@@ -610,26 +594,6 @@ impl Log {
             .map(|held| held.keys)
     }
 
-    /// The exchange key a valid entry signed for `member` while the log keeps
-    /// them a member (`SYNC-198`). `None` for a member the walk never
-    /// reached, so a row the relay alone serves names no key to wrap for.
-    #[cfg(test)]
-    pub(crate) fn exchange_key(&self, member: Id<User>) -> Option<FixedBytes<ExchangePublicKey>> {
-        self.held
-            .get(&member)
-            .filter(|held| held.present)
-            .map(|held| held.exchange)
-    }
-
-    /// Whether a valid entry signed `key` as the exchange key of a member the
-    /// log keeps (`SYNC-201`). The relay serves the exchange key of each row
-    /// outside any signature, so a wrapper check reads this answer instead.
-    pub(crate) fn signs_exchange_key(&self, key: &FixedBytes<ExchangePublicKey>) -> bool {
-        self.held
-            .values()
-            .any(|held| held.present && held.exchange == *key)
-    }
-
     /// The key the entry that added `member` wraps, when the log reaches it.
     pub(crate) fn wraps(&self, member: Id<User>) -> Option<FixedBytes<KeyId>> {
         self.held
@@ -646,7 +610,7 @@ impl Log {
     }
 
     /// Whether the log last bound `member`, present or revoked since, under
-    /// other keys than `key`, `exchange` and the digest `keys`. Every key derives from the Master Seed, and the
+    /// other keys than `key` and the digest `keys`. Every key derives from the Master Seed, and the
     /// relay writes them once. So no honest answer serves other keys for a
     /// member the log bound (`SYNC-217`, `SYNC-324`, `SYNC-325`, `SYNC-326`,
     /// `SYNC-369`).
@@ -654,12 +618,11 @@ impl Log {
         &self,
         member: Id<User>,
         key: &FixedBytes<PublicKey>,
-        exchange: &FixedBytes<ExchangePublicKey>,
         keys: &FixedBytes<MemberKeysDigest>,
     ) -> bool {
         self.held
             .get(&member)
-            .is_some_and(|held| !held.names(key, exchange, keys))
+            .is_some_and(|held| !held.names(key, keys))
     }
 
     /// The anchor the walk started from.

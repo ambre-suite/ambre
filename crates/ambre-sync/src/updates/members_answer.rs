@@ -278,8 +278,8 @@ pub(crate) struct OpenedMembers {
     /// The key the entry that added us names, when the log verifies our row
     /// (`SYNC-123`).
     pub named_key: Option<FixedBytes<ambre_core::KeyId>>,
-    /// What the log says of the key and of its wrapper (`SYNC-200`,
-    /// `SYNC-201`).
+    /// What the log says of the key and of the copy (`SYNC-200`,
+    /// `SYNC-348`).
     pub vouch: crate::key_vouch::KeyVouch,
     /// What the log says a channel listed in this space must heed.
     pub word: membership_log::SpaceWord,

@@ -19,6 +19,7 @@ use super::style::write_paragraph_style;
 use super::style::{BuiltInStyle, StoredMarkValues, read_paragraph_fields};
 use super::values::{read_i64, read_string};
 use crate::logic::Roots;
+use crate::message::mark::MarkRoot;
 use crate::message::{MarkKey, ParagraphStyle, StyleId};
 use ambre_core::Opaque;
 use ambre_core::crdt::CrdtName as _;
@@ -34,6 +35,31 @@ pub type StyleMarks = BTreeMap<MarkKey, Opaque<StoredMarkValues>>;
 /// levels deep, so the bound costs nothing and ends a chain a peer made
 /// endless (`PROSE-FEAT-365`).
 pub const MAX_STYLE_DEPTH: usize = 16;
+
+/// The most named styles a sheet reads, the first by id, so every peer reads
+/// the same ones (`PROSE-162`). A Word file brings a few hundred at most.
+pub const MAX_STYLES: usize = 1024;
+
+/// The longest value of a character default a style carries, in bytes
+/// (`PROSE-162`). The longest a style needs is a font family name.
+pub const MAX_STYLE_MARK_BYTES: ambre_core::index::Len<ambre_core::Byte> =
+    ambre_core::index::Len::<ambre_core::Byte>::new(256);
+
+/// The marks a style may carry: the character formatting alone. An anchor, a
+/// link and a character style are no default of a style.
+const STYLE_MARK_ROOTS: [MarkRoot; 11] = [
+    MarkRoot::Bold,
+    MarkRoot::Italic,
+    MarkRoot::Underline,
+    MarkRoot::Strike,
+    MarkRoot::Superscript,
+    MarkRoot::Subscript,
+    MarkRoot::Code,
+    MarkRoot::Ink,
+    MarkRoot::Highlight,
+    MarkRoot::FontSize,
+    MarkRoot::FontFamily,
+];
 
 /// What a named style formats.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -259,18 +285,25 @@ pub fn read_sheet(doc: &LoroDoc, roots: &Roots) -> StyleSheet {
     let Some(styles) = root_map_read(doc, roots, Root::Styles) else {
         return StyleSheet::default();
     };
+    // The first ids alone, whatever order the engine lists them in, so a
+    // peer that writes many styles sizes no read (`PROSE-162`).
+    let mut keys: Vec<String> = styles.keys().map(|key| key.to_string()).collect();
+    if keys.len() > MAX_STYLES {
+        keys.select_nth_unstable(MAX_STYLES);
+        keys.truncate(MAX_STYLES);
+    }
     let mut out = BTreeMap::new();
-    styles.for_each(|key, value| {
-        let Some(entry) = fields_of::<StyleKey>(value) else {
-            return;
+    for key in keys {
+        let Some(entry) = styles.get(&key).and_then(fields_of::<StyleKey>) else {
+            continue;
         };
-        let id = StyleId::new(key.to_owned());
+        let id = StyleId::new(key);
         // A built-in name is never stored (`PROSE-093`), so one an older
         // build wrote is read as absent.
         if BuiltInStyle::of(&id).is_none() {
             out.insert(id, read_entry(&entry));
         }
-    });
+    }
     StyleSheet { styles: out }
 }
 
@@ -296,14 +329,26 @@ fn read_entry(entry: &Fields<StyleKey>) -> NamedStyle {
     }
 }
 
-/// The character defaults of an entry: each key that holds a text.
+/// The character defaults of an entry: each formatting key that holds a
+/// value its grammar accepts, within [`MAX_STYLE_MARK_BYTES`]. Any other key
+/// a peer wrote is read as absent, so a run copies a bounded set
+/// (`PROSE-162`).
 fn read_marks(map: &LoroMap) -> StyleMarks {
     let mut out = StyleMarks::new();
-    map.for_each(|key, value| {
-        if let Ok(LoroValue::String(text)) = value.into_value() {
-            out.insert(MarkKey::from(key), Opaque::new(text.to_string()));
+    for root in STYLE_MARK_ROOTS {
+        let Some(Ok(LoroValue::String(text))) = map
+            .get(root.as_str())
+            .map(loro::ValueOrContainer::into_value)
+        else {
+            continue;
+        };
+        let key = root.key();
+        if ambre_core::index::Len::<ambre_core::Byte>::of(text.len()) <= MAX_STYLE_MARK_BYTES
+            && crate::message::mark::validate_value(&key, Some(&text)).is_ok()
+        {
+            out.insert(key, Opaque::new(text.to_string()));
         }
-    });
+    }
     out
 }
 

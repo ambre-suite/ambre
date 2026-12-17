@@ -3889,6 +3889,7 @@ ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Regio
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/keys.rs | crate::logic::document::keys | <Root as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLE_DEPTH | const | usize	math	the bound of a walk up the parents of a style, a count of styles (PROSE-FEAT-365)
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | MAX_STYLES | const | usize	math	a count of styles a sheet reads, the budgets row of PROSE-162
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleKind::from_code(code) | param | i64	foreign-api	the stored byte as Loro reads an integer, decoded into the closed set
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | StyleSheet::is_empty() | ret | bool	generic	predicate result
@@ -4912,7 +4913,6 @@ ambre-sfu | src/metrics.rs | crate::metrics | ROUTE | const | &str	foreign-api	t
 ambre-sfu | src/metrics.rs | crate::metrics | TEXT_FORMAT | const | &str	foreign-api	the media type of the Prometheus text format, the header value axum answers
 ambre-sfu | src/metrics.rs | crate::metrics | SfuMetrics::exposition() | ret | String	free-text	the text of a scrape, a whole document of the Prometheus text format
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signs_exchange_key() | ret | bool	generic	predicate: did a valid entry sign the key as the exchange key of a member the log keeps; a match guard reads it, and it selects no mode
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -5111,7 +5111,6 @@ ambre-sync | src/log.rs | crate::log::console | style() | ret | &'static str	for
 ambre-sync | src/log.rs | crate::log::console | word() | ret | &'static str	free-text	the level word that opens a log line, for a person
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | ServedHeads::walked_through() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SpaceWord::writes_under() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | key_held_elsewhere() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_delta() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::admits_snapshot() | ret | bool	generic	predicate result

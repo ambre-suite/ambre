@@ -1,26 +1,27 @@
 //! Whether the key a members answer hands this client is one a writer chose
 //! (`ambre-spec-membership.md section 3`).
 //!
-//! The relay names the wrapper of each copy, so it can wrap a key of its own
-//! under an exchange key of its own. The unwrap then succeeds, and every
-//! delta this client seals after it opens for the relay. Before a key becomes
-//! current, the client checks seven things against the signed membership
-//! log, and not against the relay's word:
+//! A KEM authenticates no wrapper, so the relay can wrap a key of its own to
+//! this client under any wrapper it names. The unwrap then succeeds, and
+//! every delta this client seals after it opens for the relay. Before a key
+//! becomes current, the client checks seven things against the signed
+//! membership log, and not against the relay's word:
 //!
-//! 1. the wrapper is this client, or a member the log verifies (`SYNC-201`);
-//! 2. a writer the log verifies named the key: in a log entry, or as the key
+//! 1. a writer the log verifies named the key: in a log entry, or as the key
 //!    a link it signed starts from (`SYNC-200`);
-//! 3. no link a writer signed replaced the key (`SYNC-202`);
-//! 4. a key only a link names counts when no writer named another key at or
+//! 2. no link a writer signed replaced the key (`SYNC-202`);
+//! 3. a key only a link names counts when no writer named another key at or
 //!    past the head the link signs (`SYNC-221`);
-//! 5. a key in force before the latest departure counts only while the
+//! 4. a key in force before the latest departure counts only while the
 //!    members answer says the rotation is owed (`SYNC-222`);
-//! 6. a key counts only when it is the key the latest revoke installed, or
+//! 5. a key counts only when it is the key the latest revoke installed, or
 //!    the chain leads back from it to that key (`SYNC-225`);
-//! 7. the links a writer signed walk back from the key to the latest key the
+//! 6. the links a writer signed walk back from the key to the latest key the
 //!    log names (`SYNC-226`). A relay that serves a genuine copy from before
 //!    a revoke and withholds the link past it fails here, at a first open
-//!    too.
+//!    too;
+//! 7. a valid entry or a link a writer signed commits to the digest of this
+//!    client's copy (`SYNC-348`). The wrapper a row names proves nothing.
 //!
 //! A link counts only when its signer held a writing role at the log head it
 //! names (`SYNC-204`). A revoked writer can still name a head before its
@@ -31,8 +32,8 @@
 //! wrapped. So the seven checks read a log the relay could root at a creator
 //! of its own. An open that names a pinned inviter, from the invite link,
 //! first checks that the inviter signed an entry of that log (`SYNC-205`).
-//! An open with no link fails closed (`SYNC-210`). It passes only on a copy
-//! this client wrapped, or on a log it signed an entry of itself.
+//! An open with no link fails closed (`SYNC-210`). It passes only on a log it
+//! signed an entry of itself.
 //!
 //! A document of a Murmure channel takes its rows and its links from the
 //! channel's `meta`. Its open names that `meta`, read from the sealed state
@@ -70,13 +71,10 @@ pub(crate) enum KeyRefusal {
     /// The open names a pinned inviter, and no valid entry of the log is
     /// signed by the key the pin names.
     NotFromInviter,
-    /// The open names no pinned inviter, and this client did not wrap its own
-    /// copy. No valid entry of the log is signed by its own signing key or by
-    /// a root of the session. Nothing roots the log but the relay's word.
+    /// The open names no pinned inviter. No valid entry of the log is signed
+    /// by this client's own signing key or by a root of the session. Nothing
+    /// roots the log but the relay's word.
     Unpinned,
-    /// The copy was wrapped under an exchange key that neither this client
-    /// nor a member the log verifies holds.
-    WrapperUnverified,
     /// No writer the log verifies named the key, in an entry or in a link.
     Unvouched,
     /// Only a link vouches for the key, and a writer named another key at or
@@ -123,7 +121,6 @@ impl KeyRefusal {
             Self::RootOutsideSpace => ambre_bus::OpenFailure::RootOutsideSpace,
             Self::Unanchored
             | Self::Unpinned
-            | Self::WrapperUnverified
             | Self::Uncommitted
             | Self::Superseded
             | Self::Backdated
@@ -131,70 +128,6 @@ impl KeyRefusal {
             | Self::Unfollowed
             | Self::Behind
             | Self::OffCatalogue => ambre_bus::OpenFailure::KeyNotReceived,
-        }
-    }
-}
-
-/// Who wrapped the copy of this client, as the log sees it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Wrapper {
-    /// The row names this client as the wrapper of its own copy. A KEM
-    /// authenticates no wrapper, so this proves nothing of who wrapped: only
-    /// the commitment of a signed entry does (`SYNC-348`).
-    Holder,
-    /// A valid entry signs the wrapper's key as the exchange key of a member
-    /// the log keeps. The key the relay serves on a row counts for nothing.
-    Member,
-    /// No row carries the wrapper's key, and the log of a space governs this
-    /// one. The space holds the wrapper as a present writer at its head.
-    /// A space writer re-keys a channel without being a member of it (audit
-    /// `P57`).
-    Space,
-    /// Any other wrapper, this client's own row absent included.
-    Unverified,
-}
-
-impl Wrapper {
-    /// Who wrapped the copy of `own`, among `rows`: each row's exchange key and the key of
-    /// its wrapper, as one members answer serves them.
-    fn of<'a>(
-        log: &Log,
-        rule: &LogRule,
-        own: &FixedBytes<ExchangePublicKey>,
-        rows: impl Iterator<
-            Item = (
-                Option<&'a FixedBytes<ExchangePublicKey>>,
-                Option<&'a FixedBytes<ExchangePublicKey>>,
-            ),
-        > + Clone,
-    ) -> Self {
-        // The same wrapper the unwrap runs against (`SYNC-034`).
-        let wrapper_key = rows
-            .clone()
-            .find(|(exchange, _)| *exchange == Some(own))
-            .map(|(_, wrapper)| wrapper.unwrap_or(own));
-        match wrapper_key {
-            None => Self::Unverified,
-            Some(key) if key == own => Self::Holder,
-            // The exchange key a row serves carries no signature, so the
-            // relay can put its own on the row of a verified member. Only the
-            // key the log signs for a member vouches for the wrapper.
-            Some(key) if log.signs_exchange_key(key) => Self::Member,
-            Some(key) => {
-                let carried = rows.clone().any(|(exchange, _)| exchange == Some(key));
-                // A removed member of the space wraps no key of a channel
-                // again (audit `P57`).
-                if !carried
-                    && rule
-                        .space
-                        .as_ref()
-                        .is_some_and(|space| space.writes_under(key))
-                {
-                    Self::Space
-                } else {
-                    Self::Unverified
-                }
-            }
         }
     }
 }
@@ -251,7 +184,6 @@ pub(crate) struct KeyVouch {
     /// The keys a writer named in a valid entry, each at its place. `None`
     /// when the log carries no anchor.
     named: Option<Vec<NamedKey>>,
-    wrapper: Wrapper,
     inviter: Inviter,
     /// The place of the latest departure the log holds (`SYNC-222`).
     departed: Option<Seq<LogPlaces>>,
@@ -289,36 +221,20 @@ impl KeyVouch {
         roots: &Roots,
         debt: RotationDebt,
     ) -> Self {
-        let rows = members
-            .iter()
-            .map(|m| (m.exchange_pub_key.key(), m.wrapper_exchange_pub_key.key()));
         let copy = members
             .iter()
             .find(|m| m.exchange_pub_key.key() == Some(own))
             .map(|m| ambre_crypto::kem_wrap::wrap_digest(&m.doc_key_enc));
         Self {
             copy,
-            ..Self::of_rows(log, rule, own, rows, roots, debt)
+            ..Self::of_log(log, rule, roots, debt)
         }
     }
 
-    /// [`KeyVouch::of`], over `rows`: each row's exchange key and the key of its wrapper,
-    /// as any members answer serves them. The log of a call reads the members of its
-    /// channel through another answer than an open does (`CALL-134`).
-    pub(crate) fn of_rows<'a>(
-        log: &Log,
-        rule: &LogRule,
-        own: &FixedBytes<ExchangePublicKey>,
-        rows: impl Iterator<
-            Item = (
-                Option<&'a FixedBytes<ExchangePublicKey>>,
-                Option<&'a FixedBytes<ExchangePublicKey>>,
-            ),
-        > + Clone,
-        roots: &Roots,
-        debt: RotationDebt,
-    ) -> Self {
-        let wrapper = Wrapper::of(log, rule, own, rows);
+    /// [`KeyVouch::of`], for the log alone, with no copy to commit to. The log of a call
+    /// reads the members of its channel through another answer than an open does
+    /// (`CALL-134`).
+    pub(crate) fn of_log(log: &Log, rule: &LogRule, roots: &Roots, debt: RotationDebt) -> Self {
         let inviter = match &roots.pin {
             Some(pin) if log.signed_under(pin) => Inviter::Signed(*pin),
             Some(_) => Inviter::Absent,
@@ -338,7 +254,6 @@ impl KeyVouch {
         let root = rule.root_of(log);
         Self {
             named: log.named_at().map(<[NamedKey]>::to_vec),
-            wrapper,
             inviter,
             departed: log.departed_at(),
             revoked: log.revoked_at(),
@@ -408,13 +323,12 @@ impl KeyVouch {
     }
 
     /// The keys a writer named, once the log stands on what the relay cannot forge. That is
-    /// an anchor, the pinned inviter or a root of this client, and a wrapper the log
-    /// verifies.
+    /// an anchor, and the pinned inviter or a root of this client.
     ///
     /// # Errors
     ///
-    /// The first of [`KeyRefusal::Unanchored`], [`KeyRefusal::NotFromInviter`],
-    /// [`KeyRefusal::Unpinned`] and [`KeyRefusal::WrapperUnverified`] that applies.
+    /// The first of [`KeyRefusal::Unanchored`], [`KeyRefusal::NotFromInviter`] and
+    /// [`KeyRefusal::Unpinned`] that applies.
     fn trusted(&self) -> Result<&[NamedKey], KeyRefusal> {
         let named = self.named.as_deref().ok_or(KeyRefusal::Unanchored)?;
         if self.inviter == Inviter::Absent {
@@ -427,15 +341,12 @@ impl KeyVouch {
         if self.inviter == Inviter::Unpinned {
             return Err(KeyRefusal::Unpinned);
         }
-        if self.wrapper == Wrapper::Unverified {
-            return Err(KeyRefusal::WrapperUnverified);
-        }
         Ok(named)
     }
 
     /// Whether the log stands on what an open checks before any key. That is the anchor,
-    /// the pinned inviter or a root of this client, and a wrapper the log verifies. A
-    /// writer of the space signed its creation. A call admits its joiners against such a log
+    /// and the pinned inviter or a root of this client. A writer of the space signed its
+    /// creation. A call admits its joiners against such a log
     /// alone, and reads no key from it (`CALL-134`, audit `N27`).
     ///
     /// # Errors
@@ -985,7 +896,6 @@ mod tests {
                 document: self.document_id,
                 member: member.id(),
                 member_key: member.person.public(),
-                member_exchange_key: member.exchange(),
                 member_keys: crate::sharing::test_member_keys(&member.exchange()),
                 // An invite or a self-join commits to the copy its author
                 // wraps of its key (`SYNC-371`). In a document of
@@ -1199,7 +1109,7 @@ mod tests {
             (KeyRefusal::NotFromInviter, OpenFailure::KeyUnsigned),
             (KeyRefusal::Unanchored, OpenFailure::KeyNotReceived),
             (KeyRefusal::Unpinned, OpenFailure::KeyNotReceived),
-            (KeyRefusal::WrapperUnverified, OpenFailure::KeyNotReceived),
+            (KeyRefusal::Uncommitted, OpenFailure::KeyNotReceived),
             (KeyRefusal::Superseded, OpenFailure::KeyNotReceived),
             (KeyRefusal::Backdated, OpenFailure::KeyNotReceived),
             (KeyRefusal::Departed, OpenFailure::KeyNotReceived),
@@ -1257,15 +1167,14 @@ mod tests {
             Err(KeyRefusal::Unvouched)
         );
 
-        // The relay re-wraps a key of its own for Bob. Under a space, a
-        // wrapper the space does not hold as a present writer is refused
-        // (audit `P57`).
+        // The relay re-wraps a key of its own for Bob, under a space too
+        // (audit `P57`). No writer named that key.
         let relay_xk = ambre_crypto::MasterSeed::from_array([0x66; 32]).derive_exchange_key();
         let chosen = fresh_key();
         let forged = doc.rows(&chosen, &relay_xk);
         assert_eq!(
             doc.bob_checks_under_space(&log, &forged, &chosen, std::slice::from_ref(&link)),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Unvouched)
         );
         // A link the relay seals from its own key and signs itself counts for
         // nothing: no writer of the log holds its signing key.
@@ -1275,37 +1184,37 @@ mod tests {
         let kept = crate::chain::signed_by_writers(vec![own_link], &log.link_signers());
         assert_eq!(
             doc.bob_checks_under_space(&log, &forged, &chosen, &kept),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Unvouched)
         );
     }
 
-    /// Holds `SYNC-201` against a swap. The relay wraps Bob's copy under its
-    /// own exchange key, and serves that key on the row of a verified member.
-    /// The check reads the key the log signs, so the swap is refused, and a
-    /// withheld row takes no vouch away.
+    /// Holds `SYNC-348` against a swap. The relay wraps Bob's copy under its
+    /// own key, and serves that key on the row of a verified member. No entry
+    /// commits to that copy, so the swap is refused, and a withheld row takes
+    /// no vouch away.
     #[test]
     fn a_wrapper_key_the_relay_swaps_on_a_row_is_refused() {
         let doc = Shared::new();
         let log = doc.log();
         let relay_xk = ambre_crypto::MasterSeed::from_array([0x66; 32]).derive_exchange_key();
-        // The relay wraps Bob's copy under its own exchange key, and serves
-        // that key on Alice's row. Alice is a verified member, but the log
-        // signs her own key: the swap is refused, even for a named key.
+        // The relay wraps Bob's copy under its own key, and serves that key
+        // on Alice's row. Alice is a verified member, but no entry commits to
+        // that copy: the swap is refused, even for a named key.
         let mut swapped = doc.rows(&doc.k0, &relay_xk);
         swapped[0].exchange_pub_key =
             http::ServedKey::of(crate::sharing::own_exchange_key(&relay_xk));
         assert_eq!(
             doc.bob_checks(&log, &swapped, &doc.k0, &[]),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Uncommitted)
         );
         assert_eq!(
             doc.bob_checks_under_space(&log, &swapped, &doc.k0, &[]),
-            Err(KeyRefusal::WrapperUnverified),
+            Err(KeyRefusal::Uncommitted),
             "a key a row carries is no space writer's"
         );
 
-        // A verified member whose row the relay withholds still vouches:
-        // the log signs her key, and the row was never the evidence.
+        // A copy Alice's invite commits to still opens with her row withheld:
+        // the commitment, never the row, is the evidence.
         let alice_wraps = doc.rows(&doc.k0, &doc.alice.xk);
         assert_eq!(
             doc.bob_checks(&log, &alice_wraps[1..], &doc.k0, &[]),
@@ -1464,12 +1373,13 @@ mod tests {
         );
     }
 
-    /// Holds `SYNC-201`. A copy Bob wrapped himself, or one wrapped under the
-    /// exchange key the log signs for a verified member, passes. A copy under
-    /// any other exchange key is refused, whatever key it carries and
-    /// whichever row the relay serves that exchange key on.
+    /// Holds `SYNC-348`. The copy an entry commits to opens. A copy under
+    /// any other wrapper is refused, whichever row the relay serves that
+    /// wrapper on, a row the log never verified included. Under a space, a
+    /// copy a present writer of the space wrapped counts only under a
+    /// commitment too.
     #[test]
-    fn a_wrapper_the_log_does_not_verify_is_refused() {
+    fn no_wrapper_a_row_names_vouches_for_a_copy() {
         let doc = Shared::own_copies();
         let log = doc.log();
         let own = doc.rows(&doc.k0, &doc.bob.xk);
@@ -1479,21 +1389,20 @@ mod tests {
         let stranger = doc.rows(&doc.k0, &relay_xk);
         assert_eq!(
             doc.bob_checks(&log, &stranger, &doc.k0, &[]),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Uncommitted)
         );
 
-        // A row the log never verified carries the wrapper's key.
+        // A row the log never verified carries the wrapper.
         let carol = Member::new(0x23);
         let mut with_carol = doc.rows(&doc.k0, &carol.xk);
         with_carol.push(row(&carol, &doc.k0, &carol.xk));
         assert_eq!(
             doc.bob_checks(&log, &with_carol, &doc.k0, &[]),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Uncommitted)
         );
 
-        // Under a space, a wrapper no row carries counts only as a present
-        // writer of the space (audit `P57`). A space that holds it not, or
-        // holds it as a reader, refuses it.
+        // Under a space, a wrapper no row carries is refused whatever the
+        // space holds it as (audit `P57`).
         let pin = doc.alice_pin();
         let under = |word: crate::membership_log::SpaceWord| {
             let mut rule = LogRule::document();
@@ -1510,27 +1419,25 @@ mod tests {
         };
         assert_eq!(
             under(crate::membership_log::SpaceWord::default()),
-            Err(KeyRefusal::WrapperUnverified),
+            Err(KeyRefusal::Uncommitted),
             "no writer of the space"
         );
         let space_writer = Person::new(0x66).public();
         let keys = crate::membership_log::MemberKeys {
             key: space_writer,
-            exchange: crate::sharing::own_exchange_key(&relay_xk),
             keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(&relay_xk))),
         };
         let mut reader = crate::membership_log::SpaceWord::default();
         reader.present.insert(Id::<User>::mint(), keys.clone());
         assert_eq!(
             under(reader.clone()),
-            Err(KeyRefusal::WrapperUnverified),
+            Err(KeyRefusal::Uncommitted),
             "a reader of the space"
         );
         let mut writer = reader;
         writer.writing.insert(space_writer);
-        // The space writer's copy passes every check of the wrapper. No
-        // entry and no link commits to it, so the last check refuses it: a
-        // re-key commits to its copies in its link (`SYNC-348`).
+        // No entry and no link commits to the space writer's copy either: a
+        // re-key commits to its copies in its link.
         assert_eq!(
             under(writer.clone()),
             Err(KeyRefusal::Uncommitted),
@@ -1548,7 +1455,7 @@ mod tests {
         );
         assert_eq!(
             vouch.check(doc.document_id, &doc.k0, &[]),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Uncommitted)
         );
     }
 
@@ -1998,7 +1905,7 @@ mod tests {
         let stranger = doc.rows(&doc.k0, &relay_xk);
         assert_eq!(
             rooted(&doc, &stranger, &doc.k0, roots.clone()),
-            Err(KeyRefusal::WrapperUnverified)
+            Err(KeyRefusal::Uncommitted)
         );
         let chosen = fresh_key();
         let own = doc.rows(&chosen, &doc.bob.xk);

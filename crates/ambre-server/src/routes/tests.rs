@@ -1207,10 +1207,6 @@ pub(super) mod handler_tests {
             member_key: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
                 member.1.verifying_key().to_bytes(),
             ),
-            member_exchange_key:
-                ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array(
-                    [member.1.to_bytes()[0]; 32],
-                ),
             member_keys: crate::test_helpers::fixture_member_keys([member.1.to_bytes()[0]; 32]),
             // A seal commits to a copy of the key it names (`SYNC-376`).
             wrap: (act == ambre_protocol::MembershipAct::Seal)
@@ -1648,11 +1644,11 @@ pub(super) mod handler_tests {
     }
 
     /// Holds `SRV-311` and `SRV-427`. The relay refuses an entry whose
-    /// exchange key is not the one its member registered. That holds at the
-    /// creation, the invite, the role change and the revoke, and the log keeps
-    /// nothing of it. An invite under the registered exchange key and the
-    /// digest of other post-quantum keys is refused too. The same entries
-    /// under the registered keys land.
+    /// digest of keys covers another exchange key than the one its member
+    /// registered. That holds at the creation, the invite, the role change and
+    /// the revoke, and the log keeps nothing of it. An invite under the digest
+    /// of other post-quantum keys is refused too. The same entries under the
+    /// registered keys land.
     #[sqlx::test]
     #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
     async fn an_entry_naming_another_exchange_key_than_the_registered_one_is_refused(
@@ -1668,10 +1664,10 @@ pub(super) mod handler_tests {
         let doc_id = doc.to_string();
         let me = (owner_id, &owner_key);
         let bob = (bob_id, &bob_key);
-        // The relay's own key, or any key but the registered one.
+        // The digest of the relay's own exchange key, or of any key but the
+        // registered one.
         let swapped = |mut entry: ambre_protocol::MembershipEntry| {
-            entry.member_exchange_key =
-                ambre_core::FixedBytes::<ambre_core::ExchangePublicKey>::from_array([99; 32]);
+            entry.member_keys = crate::test_helpers::fixture_member_keys([99; 32]);
             entry
         };
 

@@ -20,11 +20,10 @@ pub(crate) struct Expected {
     pub key: Option<Option<ambre_core::FixedBytes<ambre_core::KeyId>>>,
 }
 
-/// The two keys a member registered, which every entry about that member
-/// must name (`SRV-311`).
+/// The keys a member registered, which every entry about that member must
+/// name (`SRV-311`): the signing key, and the digest of the others.
 struct Registered {
     signing: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
-    exchange: Option<ambre_core::FixedBytes<ambre_core::ExchangePublicKey>>,
     /// The digest of the exchange key and the two post-quantum keys, or
     /// none for an account that registered no post-quantum key yet.
     keys: Option<ambre_core::FixedBytes<ambre_core::MemberKeysDigest>>,
@@ -51,17 +50,15 @@ impl Registered {
                 };
                 Self {
                     signing: user.signing_pubkey,
-                    // A rotation wraps for the exchange key the log signs
-                    // (`SYNC-198`). An entry under another key than the
-                    // registered one would leave the member without a copy
+                    // A rotation wraps for the keys the log signs
+                    // (`SYNC-198`). An entry under other keys than the
+                    // registered ones would leave the member without a copy
                     // at the next rotation, and nobody would see why.
-                    exchange: user.exchange_pubkey,
                     keys,
                 }
             }
             None => Self {
                 signing: None,
-                exchange: None,
                 keys: None,
             },
         })
@@ -96,11 +93,6 @@ fn verified_entry(
             .as_ref()
             .map(ambre_core::FixedBytes::as_slice)
             == Some(entry.member_key.as_slice())
-        && registered
-            .exchange
-            .as_ref()
-            .map(ambre_core::FixedBytes::as_slice)
-            == Some(entry.member_exchange_key.as_slice())
         && registered.keys.as_ref() == Some(&entry.member_keys);
     if !records {
         return Err(AppError::BadRequest(

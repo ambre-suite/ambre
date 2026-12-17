@@ -45,11 +45,9 @@ impl SyncState {
                 // meta the relay names wrongly opens nothing for anyone else.
                 let doc_key_enc =
                     wrap_join_key(head.meta_id.document_id(), &unsealed, &own, author.public())?;
-                let exchange = crate::sharing::own_exchange_key(own.exchange());
                 // The entry commits to the copy (`SYNC-371`).
                 let wrap = ambre_crypto::kem_wrap::wrap_digest(&doc_key_enc);
-                let entry =
-                    self_join_entry(&author, exchange, &head, (unsealed.0.id(), Some(wrap)))?;
+                let entry = self_join_entry(&author, &head, (unsealed.0.id(), Some(wrap)))?;
                 let body = http::JoinChannelRequest { doc_key_enc, entry };
                 http::post_json_auth_ok(&url, &body, auth).await?;
                 Ok::<_, http::HttpError>(())
@@ -269,7 +267,6 @@ pub(super) fn wrap_join_key(
 /// and commits to the digest of the copy that carries it (`SYNC-371`).
 pub(crate) fn self_join_entry(
     author: &crate::sharing::Author,
-    exchange: FixedBytes<ambre_core::ExchangePublicKey>,
     head: &http::JoinHeadResponse,
     (key, wrap): (
         FixedBytes<KeyId>,
@@ -289,7 +286,6 @@ pub(crate) fn self_join_entry(
         document: meta,
         member: author.user_id,
         member_key: author.public(),
-        member_exchange_key: exchange,
         member_keys: author.member_keys,
         wrap,
         act: ambre_protocol::MembershipAct::SelfJoin,
@@ -339,7 +335,6 @@ pub(crate) fn direct_message_request(
     let document = meta.document_id();
     let own_key = author.public();
     let others: Vec<Id<User>> = members.iter().map(|(m, _)| m.user_id).collect();
-    let own_pub = crate::sharing::own_exchange_key(own_keys.exchange());
     let own_recipient = own_keys.recipient().ok_or(SyncError::NoPostQuantumKeys)?;
     // One encapsulation per member for the whole request (`SYNC-346`).
     let mut wrapper = ambre_crypto::kem_wrap::KemWrapper::new(own_key);
@@ -351,19 +346,18 @@ pub(crate) fn direct_message_request(
         keys: author.member_keys,
         xwing: own_recipient.xwing,
     };
-    let member_keys: HashMap<Id<User>, (InvitedKeys, FixedBytes<ambre_core::ExchangePublicKey>)> =
-        members
-            .iter()
-            .map(|(m, keys)| (m.user_id, (*keys, m.exchange_pub_key)))
-            .chain([(author.user_id, (own, own_pub))])
-            .collect();
+    let member_keys: HashMap<Id<User>, InvitedKeys> = members
+        .iter()
+        .map(|(m, keys)| (m.user_id, *keys))
+        .chain([(author.user_id, own)])
+        .collect();
     let mut next = membership_log::LogHead::EMPTY;
     let mut root = None;
     let mut entries = Vec::with_capacity(others.len().saturating_add(2));
     let mut copies = HashMap::with_capacity(others.len());
     let mut own_copy = None;
     for (member, act, role) in ambre_protocol::ownerless_log(author.user_id, &others) {
-        let (named, member_exchange_key) = member_keys
+        let named = member_keys
             .get(&member)
             .copied()
             .ok_or(SyncError::MemberUnsigned)?;
@@ -401,7 +395,6 @@ pub(crate) fn direct_message_request(
             document,
             member,
             member_key: named.signing,
-            member_exchange_key,
             member_keys: named.keys,
             wrap,
             act,
