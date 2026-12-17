@@ -127,12 +127,10 @@ pub(crate) async fn invite_task<H: ShareHttp>(
         // They derive from the Master Seed, and the relay writes them once.
         // Another pair is a key of the relay's choice, which the next rotation
         // would wrap for (`SYNC-324`, `SYNC-326`).
-        if log.log().holds_other_keys(
-            invitee_id,
-            &invitee_key,
-            &invitee.exchange_pubkey,
-            &member_keys,
-        ) {
+        if log
+            .log()
+            .holds_other_keys(invitee_id, &invitee_key, &member_keys)
+        {
             crate::log::warning!(
                 "Sync: the relay served other keys for a member the log bound; invite refused"
             );
@@ -146,8 +144,6 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             document: p.document_id,
             member: invitee_id,
             member_key: invitee_key,
-            // The key the user confirmed: the invite wraps for it alone.
-            member_exchange_key: invitee.exchange_pubkey,
             member_keys,
             wrap: None,
             act: MembershipAct::Invite,

@@ -896,7 +896,6 @@ mod tests {
                 document: self.document_id,
                 member: member.id(),
                 member_key: member.person.public(),
-                member_exchange_key: member.exchange(),
                 member_keys: crate::sharing::test_member_keys(&member.exchange()),
                 // An invite or a self-join commits to the copy its author
                 // wraps of its key (`SYNC-371`). In a document of
@@ -1426,7 +1425,6 @@ mod tests {
         let space_writer = Person::new(0x66).public();
         let keys = crate::membership_log::MemberKeys {
             key: space_writer,
-            exchange: crate::sharing::own_exchange_key(&relay_xk),
             keys: crate::sharing::test_member_keys(&(crate::sharing::own_exchange_key(&relay_xk))),
         };
         let mut reader = crate::membership_log::SpaceWord::default();

@@ -111,11 +111,6 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                 .key()
                 .copied()
                 .ok_or(SyncError::Malformed(Part::SigningKey))?;
-            let member_exchange_key = m
-                .exchange_pub_key
-                .key()
-                .copied()
-                .ok_or(SyncError::Malformed(Part::ExchangeKey))?;
             let member_keys =
                 http::served_member_keys(&m.exchange_pub_key, &m.xwing_pub_key, &m.mldsa_pub_key)
                     .ok_or(SyncError::NoPostQuantumKeys)?;
@@ -123,7 +118,6 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                 document: p.document_id,
                 member: p.user_id,
                 member_key,
-                member_exchange_key,
                 member_keys,
                 // The link commits to the wraps of the new key (`SYNC-371`).
                 wrap: None,
@@ -325,7 +319,6 @@ async fn leave_document<H: ShareHttp>(
             document: document_id,
             member: me,
             member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
-            member_exchange_key: own_exchange_key(own.exchange()),
             member_keys: author.member_keys,
             wrap: None,
             act: MembershipAct::Revoke,
