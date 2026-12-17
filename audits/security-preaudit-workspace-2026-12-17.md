@@ -44,13 +44,13 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 | `W704` | medium | keys | A zstd frame that names a large window passes the decompression ceiling | fixed, `SYNC-009` |
 | `W705` | medium | server | A channel registers on a `meta` whose rows hold users outside the space | fixed, `SRV-448` |
 | `W706` | medium | server | Unasked channel memberships fill the channel cap of a victim | fixed, `SRV-446` |
-| `W707` | medium | parsers | An SVG import expands with no bound | open |
+| `W707` | medium | parsers | An SVG import expands with no bound | fixed, `INTEROP-027` |
 | `W708` | medium | parsers | The space marks of ODS and ODP are charged after the text is built | fixed, `TRAME-IO-098`, `TOILE-IO-194` |
 | `W709` | medium | parsers | A pasted table grid is minted whole in the module before the cap | fixed, `PROSE-163` |
 | `W710` | low | keys | The kept session record leaves freed copies of the recovery words and the refresh token | fixed, `ZK-011` |
 | `W711` | low | keys | The client never checks that the settings document the relay names is the user's alone | fixed, `SETTINGS-067` |
 | `W712` | low | keys | The relay stores the kind of a document, and the boundary table does not list it | answered -- the relay needs the kind for its checks, and the boundary table lists it, `ZK-068` |
-| `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | fixed, `INTEROP-027`, `INTEROP-028` |
+| `W713` | low | parsers | Toile and Trame imports take no byte cap, and the ZIP directory is read whole first | fixed, `INTEROP-028`, `INTEROP-029` |
 | `W714` | low | parsers | A Word and an OpenDocument export write any link scheme a peer stored | fixed, `PROSE-IO-148` |
 | `W715` | low | server | Two creation routes tell whether a document identifier exists | answered -- by design. The client mints the identifier, since the signed creation entry of the log names it before the relay sees it, and a free identifier is created: no answer to a taken one can match that success. The caller must already hold the random identifier, and a foreign one reads not-found, as `SRV-005` asks |
 
@@ -167,7 +167,9 @@ that an earlier fix closed the path its test drove and left a twin open: `W700` 
 - **Facts:** the parser admits a DTD, and entity references at depth zero have no limit. A `use`
   fans out with no node bound. Each embedded picture is decoded alone, with no budget for the file.
 - **Impact:** a small file exhausts the memory of the images module, whose thread is never ended.
-- **Fix:** see the status.
+- **Fix:** see the status. The reader parses once, with a node limit. Before that, it bounds what the
+  entities could expand to. It counts the nodes each `<use>` would copy, and charges every picture
+  to one budget per file. A marker still copies its content at each vertex of its path, unbounded.
 
 ### W708 -- medium -- The space marks of ODS and ODP are charged late
 

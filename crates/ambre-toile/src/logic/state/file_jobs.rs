@@ -127,7 +127,7 @@ impl ToileState {
     pub fn conversion_family(cmd: &ToileCommand) -> Option<ambre_core::ConverterFamily> {
         match cmd {
             // A file past the bound loads no module: the import arm refuses
-            // it (`INTEROP-028`).
+            // it (`INTEROP-029`).
             ToileCommand::Interop(InteropRequest::Import(ToileImport { data, .. }))
                 if data.len() > ambre_convert::FILE_MAX_SIZE =>
             {

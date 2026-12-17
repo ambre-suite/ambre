@@ -126,7 +126,7 @@ impl TrameState {
         self.seal_history();
         let outcome = match cmd {
             // A workbook past the bound of a file is refused before its
-            // bytes cross to the module (`INTEROP-028`).
+            // bytes cross to the module (`INTEROP-029`).
             TrameCommand::Interop(InteropRequest::Import(
                 TrameImport::Xlsx(ref import) | TrameImport::Ods(ref import),
             )) if import.data.len() > ambre_convert::FILE_MAX_SIZE => {
