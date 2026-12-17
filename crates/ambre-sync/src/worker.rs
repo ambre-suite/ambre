@@ -83,14 +83,19 @@ pub fn start() {
     let call_ports = crate::call_link::CallPorts::default();
     let ports = call_ports.clone();
     let onmessage = Closure::<dyn FnMut(MessageEvent)>::new(move |e: MessageEvent| {
-        // A join of a call brings the port of the call worker in its transfer list. The port
-        // is held before the command queues, so the command finds it (`CALL-064`).
-        if let Ok(port) = e.ports().get(0).dyn_into::<web_sys::MessagePort>() {
-            ports.offer(crate::call_link::CallPort::over(port));
-        }
         let post = array_buffer_to_post(&e.data());
         match postcard::from_bytes::<SyncCommand>(post.as_bytes()) {
             Ok(cmd) => {
+                // A join of a call brings the port of the call worker in its transfer list.
+                // The port is held before the command queues, so the command finds it
+                // (`CALL-064`). The port of any other command is dropped (`CALL-182`).
+                if let Ok(port) = e.ports().get(0).dyn_into::<web_sys::MessagePort>() {
+                    if crate::call_port::brings_port(&cmd) {
+                        ports.offer(crate::call_link::CallPort::over(port));
+                    } else {
+                        crate::log::warning!("[Sync] a port came with no call command; dropped");
+                    }
+                }
                 let _ = cmd_tx.send(cmd);
             }
             Err(err) => crate::log::error!("[Sync] failed to decode SyncCommand: {err}"),

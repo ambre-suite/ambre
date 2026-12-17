@@ -48,6 +48,21 @@ impl CallPort {
     }
 }
 
+/// Whether `cmd` may bring the port of the call worker: a join or a start of a call alone.
+/// The port of any other message is dropped, so it never takes the keys of the next call
+/// (`CALL-182`, audit `W727`).
+#[must_use]
+#[cfg_attr(
+    all(not(test), not(target_arch = "wasm32")),
+    expect(dead_code, reason = "only the wasm transport and the tests read it")
+)]
+pub(crate) const fn brings_port(cmd: &ambre_bus::SyncCommand) -> bool {
+    matches!(
+        cmd,
+        ambre_bus::SyncCommand::JoinCall { .. } | ambre_bus::SyncCommand::StartCall { .. }
+    )
+}
+
 /// The ports the join commands brought, in arrival order, until each command takes one. The
 /// worker entry reads the port of a message before it queues the command of that message. It
 /// shares this queue with the state of the worker.
