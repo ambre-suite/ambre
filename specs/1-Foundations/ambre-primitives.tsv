@@ -5685,3 +5685,8 @@ ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | con
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone
 ambre-app | src/call_stage.rs | crate::call_stage | EAR_WINDOW | const | u32	foreign-api	the fftSize of the analyser of each received audio slot, a power of two that set_fft_size alone reads
 ambre-app | src/call_stage.rs | crate::call_stage | Ear.track | field | String	foreign-api	the identifier the browser draws per MediaStreamTrack, compared with MediaStreamTrack::id alone
+ambre-app | src/call/share.rs | crate::call::share | down_by() | ret | f64	foreign-api	the scaleResolutionDownBy of an RTCRtpEncodingParameters, a factor the browser reads as a double
+ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f64	foreign-api	the height a MediaTrackSettings reports, a double of the browser
+ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
+ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read

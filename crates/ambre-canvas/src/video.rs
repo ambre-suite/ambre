@@ -78,9 +78,12 @@ pub fn cover(frame: Size<Px<Image>>, dest: Rect) -> Option<UvBox> {
     })
 }
 
-/// The most pixels one received picture may hold. A screen of 1 920 by 1 080 is the largest an
-/// honest sender sends (`CALL-178`, `ambre-spec-budgets.md section 6`, received video textures).
-pub const VIDEO_MAX_PIXELS: u64 = 1_920 * 1_080;
+/// The most pixels one received picture may hold: the screen a sender captures and sends at
+/// most, [`ambre_core::SCREEN_MAX_WIDTH`] by [`ambre_core::SCREEN_MAX_HEIGHT`]. One constant
+/// binds both sides, so an honest presentation always takes a texture (`CALL-178`,
+/// `ambre-spec-budgets.md section 6`, received video textures).
+pub const VIDEO_MAX_PIXELS: u64 =
+    ambre_core::SCREEN_MAX_WIDTH as u64 * ambre_core::SCREEN_MAX_HEIGHT as u64;
 
 /// Whether a picture of `frame` may take a texture on a device whose textures hold at most
 /// `device_side` on a side. A peer sets the size of what it sends. So a picture of no size,
