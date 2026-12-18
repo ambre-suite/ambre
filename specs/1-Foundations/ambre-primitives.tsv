@@ -4130,14 +4130,16 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode() | ret 
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode(len) | param | usize	foreign-api	the length of the decoded pixel bytes, from slice::len
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes() | ret | bool	generic	predicate: whether the budget still fits once the charge is marked
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes(over) | param | bool	generic	predicate the caller computes: whether the charge just made passed its bound
-ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | HashMap<Drawn,usize>	local	the node count of each state the private walk closed, summed and compared with a bound alone
-ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | HashMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | BTreeMap<(u32,bool),usize>	local	the node count of each state the private walk closed, keyed by the index of its node, summed and compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | BTreeMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges() | ret | (Vec<Drawn>,usize)	local	the states a private state expands into and the nodes it adds itself, summed alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of() | ret | Option<usize>	local	the node count of one state, compared with a bound alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | key((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | key() | ret | (u32,bool)	foreign-api	the index roxmltree gives a node, and the marker flag, as the key of a private ordered table
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(start) | param | Drawn	local	the private state the walk starts from
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Drawn | alias | (roxmltree::NodeId,bool)	local	the private state of the node walk: a roxmltree node and whether a marker is in force
 ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DECODED_BYTES | const | usize	local	the pixel bytes one read may decode, compared with a private sum alone
