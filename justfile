@@ -1001,6 +1001,11 @@ proverif model="":
         fi
     done
 
+# The fuzz lockfile holds each crate it shares with the workspace at the
+# version the workspace ships (`scripts/fuzz_lock.py`).
+fuzz-lock:
+    python3 scripts/fuzz_lock.py
+
 # cargo-fuzz: each untrusted reader, for `seconds` apiece (`ambre-spec-testing.md
 # section 2`). The targets live in `fuzz/`, a workspace of its own, so the
 # sanitizer flags never reach the main build. A crash stops the run and leaves
@@ -1011,7 +1016,7 @@ proverif model="":
 # The prebuilt binary CI installs is a musl one, and a musl target links libc
 # statically, which the address sanitizer refuses when `build-std` rebuilds
 # `core`.
-fuzz seconds="60":
+fuzz seconds="60": fuzz-lock
     cd fuzz && host="$(rustc -vV | sed -n 's/^host: //p')" && for target in wire_decode docfile formula markdown sealed trame_file toile_file prose_import word excel opendocument powerpoint peer_state; do cargo fuzz run --target "$host" "$target" -- -max_total_time={{seconds}} -rss_limit_mb=2048 -timeout=10 || exit 1; done
 
 # The Docker daemon, started when it is down (`scripts/docker_up.py`), then the
