@@ -45,11 +45,10 @@ const CAMERA_ENCODINGS: [(&str, f64, Count<BitsPerSecond>); 3] = [
     ("h", 1.0, Count::new(1_500_000)),
 ];
 
-/// The widest screen the capture asks for: the call screen row of `ambre-spec-budgets.md
-/// section 1`.
-pub(super) const SCREEN_WIDTH: u32 = 1920;
-/// The tallest screen the capture asks for, from the same row.
-pub(super) const SCREEN_HEIGHT: u32 = 1080;
+/// The widest screen the capture asks for: the bound a receiver holds too (`CALL-178`).
+pub(super) const SCREEN_WIDTH: u32 = ambre_core::SCREEN_MAX_WIDTH;
+/// The tallest screen the capture asks for, from the same bound.
+pub(super) const SCREEN_HEIGHT: u32 = ambre_core::SCREEN_MAX_HEIGHT;
 /// The frame rate the capture of the screen asks for at most, from the same row.
 pub(super) const SCREEN_CAPTURE_RATE: u32 = 30;
 /// The one encoding of the screen: its frame rate cap and its bitrate cap, from the same row
@@ -225,7 +224,7 @@ pub(super) async fn send_screen(track: web_sys::MediaStreamTrack) {
     SHARE.with(|share| share.set(Share::On));
     // A sender not made yet takes the screen from the session when the peer connection opens.
     if let Some(sender) = sender {
-        activate(&sender, Encoding::Active).await;
+        activate(&sender, Encoding::Active, Some(&track)).await;
         let _ = JsFuture::from(sender.replace_track(Some(&track))).await;
         mark_share();
     }
@@ -338,7 +337,7 @@ fn connect(
     if let (Some(screen), Some(transceiver)) = (screen, screen_sender) {
         let sender = transceiver.sender();
         wasm_bindgen_futures::spawn_local(async move {
-            activate(&sender, Encoding::Active).await;
+            activate(&sender, Encoding::Active, Some(&screen)).await;
             let _ = JsFuture::from(sender.replace_track(Some(&screen))).await;
             mark_share();
         });
