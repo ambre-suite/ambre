@@ -56,16 +56,24 @@ pub(crate) fn ellipse_path(b: Rect) -> BezPath {
 /// `sincos` per corner even at radius zero, which was half of a busy board's
 /// frame (`CANVAS-005`).
 pub(crate) fn roundrect_path(b: Rect, radius: f64) -> BezPath {
+    let mut p = BezPath::with_capacity(10);
+    roundrect_into(&mut p, b, radius);
+    p
+}
+
+/// [`roundrect_path`] written into `p` in place of what it held. A walk that draws many such
+/// paths in a row so reuses one allocation: the six layers of a note shadow.
+pub(crate) fn roundrect_into(p: &mut BezPath, b: Rect, radius: f64) {
+    p.truncate(0);
     let r = radius.min(b.width() / 2.0).min(b.height() / 2.0).max(0.0);
     let (x0, y0, x1, y1) = (b.x0, b.y0, b.x1, b.y1);
-    let mut p = BezPath::with_capacity(10);
     if r <= 0.0 {
         p.move_to((x0, y0));
         p.line_to((x1, y0));
         p.line_to((x1, y1));
         p.line_to((x0, y1));
         p.close_path();
-        return p;
+        return;
     }
     let k = r * (1.0 - KAPPA);
     p.move_to((x0 + r, y0));
@@ -78,7 +86,6 @@ pub(crate) fn roundrect_path(b: Rect, radius: f64) -> BezPath {
     p.line_to((x0, y0 + r));
     p.curve_to((x0, y0 + k), (x0 + k, y0), (x0 + r, y0));
     p.close_path();
-    p
 }
 
 /// A freehand-stroke polyline as an open path.

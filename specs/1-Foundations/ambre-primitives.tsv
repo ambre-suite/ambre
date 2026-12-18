@@ -2628,6 +2628,7 @@ ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | LINEAR | static | Lazy
 ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
 ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
 ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | paint_text(text) | param | &str	free-text	label, message or user text
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_into(radius) | param | f64	generic	the corner radius roundrect_path passes on, in the space of the kurbo rect it rounds
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
