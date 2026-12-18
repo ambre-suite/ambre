@@ -305,6 +305,14 @@ came of it; the version risk stands in writing here.
 - An access token cannot be revoked within its 15 minutes, and no route signs every session out.
 - The depth of 256 the Word, OpenDocument and PowerPoint readers recurse to was not measured
   against the stack of the module.
+- A root named empty, or holding `/` or `\0`, after the fuzz failure of `peer_state` (checked
+  2026-12-17). Loro 1.13.6, which the workspace ships, writes and imports such a root without a
+  panic, and so does a snapshot under Loro 1.16. A delta under Loro 1.16 panics at `loro-common`
+  `lib.rs:1001` during the import, in the receiver. The decoder refuses nothing first, so one
+  delta from any member would end the Logic thread of every reader. Today `AUTHOR-044` holds:
+  three such deltas, signed, reach the import and end nothing. Its test fails the day the
+  workspace takes a Loro that panics there, so that upgrade needs a refusal before the import.
+  Trame also escaped its sheet roots (`TRAME-343`), which a peer names through a sheet id.
 
 ## Checked and found sound
 
