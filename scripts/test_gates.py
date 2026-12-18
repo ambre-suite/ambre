@@ -41,6 +41,7 @@ import chart  # noqa: E402
 import crate_table  # noqa: E402
 import feature_inventory  # noqa: E402
 import fixture_provenance  # noqa: E402
+import fuzz_lock  # noqa: E402
 import image_provenance  # noqa: E402
 import link_key  # noqa: E402
 import host_reach  # noqa: E402
@@ -89,13 +90,13 @@ SCRIPTS = {
     "feature_inventory": GENERATOR,
     "fixture_provenance": GATE,
     "freeze_provenance": GATE,
+    "fuzz_lock": GATE,
     "garage_init": TOOL,
     "glossary": TOOL,
-    "image_provenance": GATE,
-    "link_key": GATE,
     "host_reach": GATE,
-    "store_origin": GATE,
+    "image_provenance": GATE,
     "instructions": GATE,
+    "link_key": GATE,
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
     "module_layout": GATE,
@@ -112,6 +113,7 @@ SCRIPTS = {
     "spec_read": TOOL,
     "spec_refs": GATE,
     "spec_shape": GATE,
+    "store_origin": GATE,
     "story": TOOL,
     "template_vocabulary": TOOL,
     "term_drift": TOOL,
@@ -244,6 +246,11 @@ class GatesFailWithNoFlag(unittest.TestCase):
                 "workspace_members": ["ambre-ghost"],
             }),
         ])
+
+    def test_fuzz_lock(self) -> None:
+        drifted = self.dir / "Cargo.lock"
+        drifted.write_text('version = 4\n\n[[package]]\nname = "loro"\nversion = "0.0.1"\n')
+        self.fails("fuzz_lock", [mock.patch.object(fuzz_lock, "FUZZ_LOCK", drifted)])
 
     def test_module_layout(self) -> None:
         self.fails("module_layout", [
