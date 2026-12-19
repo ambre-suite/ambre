@@ -5,6 +5,7 @@ use crate::ui::annotate::{
     AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
 };
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
+use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
 use crate::ui::state::ProseUiState;
 use crate::ui::toolbar::ToolbarState;
@@ -83,6 +84,12 @@ pub struct ProseSignals {
     pub page_breaks: RwSignal<crate::ui::column::PageBreaks>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
+    /// The scroll bar of the canvas, `None` while the column fits it
+    /// (`PROSE-UI-399`).
+    pub scroll_bar: RwSignal<Option<ScrollBar>>,
+    /// A move of the column the scroll bar asked for, until the view drains
+    /// it (`PROSE-UI-401`, `PROSE-UI-402`).
+    pub bar_jump: RwSignal<Option<BarJump>>,
     /// Whether the local history holds a step to undo, and one to redo, as
     /// the Logic thread last reported it. The chrome counts nothing
     /// (`UNDO-006`).
@@ -162,6 +169,8 @@ impl ProseSignals {
             ruler_shown: RwSignal::new(RulerShown::default()),
             page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
+            scroll_bar: RwSignal::new(None),
+            bar_jump: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
             page_write: RwSignal::new(None),

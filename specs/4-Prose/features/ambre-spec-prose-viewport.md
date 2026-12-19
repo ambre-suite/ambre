@@ -73,15 +73,32 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-297` | `FRAME` | The page breaks toggle of the status bar MUST write nothing; hidden page breaks MUST close the gap between two sheets for that user alone. | this spec section 3; `CHROME-275`; `CHROME-149` | `ambre_prose::ui::zoom::tests::hidden_page_breaks_close_the_gutter_between_the_sheets` -- the gutter, the column height, the top of the second sheet and the toggle back; `ambre_app::host::prose::view::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, the toggle after the ruler, pressed, a press hiding the breaks, and the view taking them with nothing sent | none | verified |
 
+### 1.7 The scroll bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-399` | `INV` | The scroll bar MUST show at the right edge of the canvas while the column is taller than the canvas. It MUST NOT show before a layout, nor while the column fits. | this spec section 2, the scroll bar | `ambre_prose::ui::scroll_bar::tests::the_bar_shows_only_while_the_column_is_taller_than_the_canvas` -- no layout, no page, a column that fits, and the same column zoomed | none | verified |
+| `PROSE-UI-400` | `INV` | The thumb MUST stand for the part of the column the canvas shows. Its length MUST be the canvas share of the track, never under 32 px. Its top MUST sit at the fraction of its travel the offset sits at in the scroll range. | this spec section 2, the scroll bar | `ambre_prose::ui::scroll_bar::tests::the_thumb_stands_for_the_part_of_the_column_shown` -- the length, the floor and the top, at every page count, height, zoom and offset | none | verified |
+| `PROSE-UI-405` | `OBS` | The page MUST draw the scroll bar over the right edge of the canvas, its thumb where the view places it, and a drag of the thumb MUST move the column. | this spec section 3; `PROSE-UI-399`; `PROSE-UI-401` | `ambre_prose::chrome_ui::the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move` -- wasm tier, the bar on the right edge, the thumb at its top, one element through a drag, the jump of a drag and of a press on the track | none | verified |
+
+### 1.8 Jump with the scroll bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-401` | `POST` | A drag of the thumb MUST move the column so the thumb follows the pointer, up to either end of the column. | this spec section 3 | `ambre_prose::ui::scroll_bar::tests::a_dragged_thumb_moves_the_column_and_the_thumb_follows` -- any top asked, past either end included; `ambre_prose::ui::scroll_bar::tests::a_thumb_dragged_past_an_end_stops_at_it` | none | verified |
+| `PROSE-UI-402` | `POST` | A press on the track outside the thumb MUST bring the top of the next page toward the press to the top of the canvas, up to the clamp of `PROSE-UI-025`. Above the thumb, a page whose top lies above the canvas MUST be that next page. | this spec section 3 | `ambre_prose::ui::scroll_bar::tests::a_press_on_the_track_turns_to_the_next_page_toward_it` -- both sides, a page cut by the canvas, and both ends; `ambre_prose::chrome_ui::the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move` -- wasm tier, a press below the thumb | none | verified |
+| `PROSE-UI-403` | `POST` | While the thumb is dragged, a label beside it MUST name the page at the top of the canvas and the page count. | this spec section 3 | `ambre_prose::ui::scroll_bar::tests::the_bar_names_the_page_at_the_top_of_the_canvas` -- the page the status bar counts; `ambre_prose::chrome_ui::the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move` -- wasm tier, the label shows under a drag alone | none | verified |
+| `PROSE-UI-404` | `FRAME` | The scroll bar MUST NOT change the zoom or the horizontal offset, and MUST NOT write to the document. A page it reveals MUST be asked for as a scroll asks for it (`PROSE-UI-211`). | derived; `PROSE-UI-127` | `ambre_prose::ui::scroll_bar::tests::a_dragged_thumb_moves_the_column_and_the_thumb_follows` -- the zoom, the horizontal offset and the column; `ambre_prose::ui::scroll_bar::tests::a_jump_writes_nothing_and_asks_for_the_pages_it_reveals` | none | verified |
+
 * **Budget.** the scroll of one page, a row of `ambre-spec-budgets.md section 1`. The culling costs
   nothing worth a row: the visible range is arithmetic over a uniform page height, not a search.
 * **Boundary.** none: the scroll offset and the zoom are view state on the UI thread, where
   `UI-THREAD-004` bans a network, crypto or persistence path. `PROSE-UI-010`
   (`features/ambre-spec-prose-engine.md section 1`) keeps both out of the document.
-* **Verification.** 27 `verified`. The state rows are property tests over the column in
+* **Verification.** 34 `verified`. The state rows are property tests over the column in
   `crates/ambre-prose`, being arithmetic over a few numbers; the others are host tests of the view.
-  The zoom about the pointer is also held at the wasm tier. The flick rows drive the ticks by hand,
-  as the host does once a frame.
+  The zoom about the pointer and the scroll bar on the page are also held at the wasm tier. The
+  flick rows drive the ticks by hand, as the host does once a frame.
 
 ---
 
@@ -206,13 +223,46 @@ impl ProseUiState {
 }
 ```
 
+**The scroll bar.** A DOM bar lies over the right edge of the canvas. It shows where the canvas
+sits in the column, and one drag takes the reader to any page. The view publishes its geometry in
+pixels of the view, as it publishes the ruler. The bar shows only while the column is taller than
+the canvas (`PROSE-UI-399`).
+
+The track is the height of the canvas. The thumb is as long as the
+canvas share of the column, and never under 32 px. A long document then keeps a thumb a finger
+can hold (`PROSE-UI-400`).
+
+The thumb travels the track less its own length, and the offset travels the scroll range. The
+thumb top and the offset sit at the same fraction of their two ranges, so the mapping inverts
+exactly. A drag hands the view the thumb top the pointer asks for, and the view sets the offset
+from it, clamped (`PROSE-UI-401`). While the thumb moves, a label names the page at the top of
+the canvas and the page count. It counts the page as the status bar does (`PROSE-UI-403`).
+
+A press on the track turns to the next page toward it, its top at the top of the canvas
+(`PROSE-UI-402`). A page cut by the top of the canvas is the next page above: the reader sees its
+start first.
+
+A drag and a press set the offset as a reveal does. Each is a position, not a pan, so no kinetic
+step carries it (`KINETIC-001`). The pages it reveals are asked for on the next frame
+(`PROSE-UI-211`).
+
+```rust
+impl ProseUiState {
+    /// The scroll bar of the canvas, or `None` while the column fits it (`PROSE-UI-399`).
+    pub fn scroll_bar(&self) -> Option<ScrollBar>;
+    /// Move the column to where a drag of the thumb or a press on the track asks.
+    pub fn scroll_bar_jump(&mut self, jump: BarJump);
+}
+```
+
 **Scroll.** Every path that moves the scroll offset clamps it to the column's own range afterwards
 (`PROSE-UI-025`). Those paths are the wheel, a drag past the viewport edge, a caret the keyboard
 has to reveal, and a relayout that shortened the document. A relayout is the case that matters.
 Deleting the last twenty pages leaves an offset past the end of a column that no longer has one.
 
-**Code:** `crates/ambre-prose/src/ui/column.rs` holds the column and the viewport;
-`ui/mod.rs` the scroll, the resize and the layout that rebuilds the column. `ui/zoom.rs` holds
+**Code:** `crates/ambre-prose/src/ui/column.rs` holds the column and the viewport. The scroll
+bar and its jumps live in `ui/scroll_bar.rs`, and its element in `chrome/scroll_bar.rs`.
+`ui/mod.rs` holds the scroll, the resize and the layout that rebuilds the column. `ui/zoom.rs` holds
 the ladder, the clamp and the step.
 
 **The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
@@ -241,6 +291,8 @@ it names cites the reason the table gives.
 | the first layout on a canvas narrower than the page | keeps the zoom; the canvas reads a flow (`PROSE-UI-299`, `PROSE-UI-354`) |
 | a canvas whose width changes, under a flow | lays the flow out again at the new width, the line at the top kept (`PROSE-UI-359`) |
 | the Page breaks toggle of the status bar | closes or opens the gutter between two sheets, for this user alone (`PROSE-UI-297`) |
+| a drag of the thumb of the scroll bar | moves the column with the thumb, and names the page at the top of the canvas (`PROSE-UI-401`, `PROSE-UI-403`) |
+| a press on the track of the scroll bar | brings the top of the next page toward the press to the top of the canvas (`PROSE-UI-402`) |
 
 The zoom control itself is chrome, not canvas, and lives with the rest of the application chrome.
 
@@ -262,6 +314,8 @@ exclamation mark, so the board alone takes that chord.
 | The zoom range is a quarter to four | an open-ended zoom | it produces two unusable states with no affordance to leave them: below a quarter a page of body text is unreadable and the reader is looking at a thumbnail we do not draw, and above four a line no longer fits the width, which is where zoom stops helping and reflow would be needed instead |
 | The camera is applied locally and the culling follows | routing the scroll through the engine | it puts a round trip inside every scroll. Scrolling is direct manipulation and the content already on screen only needs a different offset to be correct; a virtually scrolled grid routes it because its content is fetched by index |
 | Only what is on screen is built | painting the whole document each frame | it makes a long document unusable rather than slow: a hundred pages rebuilt per frame is the frame budget spent many times over, and the reader is looking at one of them. Culling by page also makes the cost of a document independent of its length |
+| The scroll bar is a DOM element over the canvas | the native scroll bar of a tall element under the canvas | it moves a DOM box the size of the whole column, and the browser then owns an offset the view also holds. Two owners of one offset drift apart on every clamp, zoom and relayout. The bar renders what the view publishes, as the ruler does |
+| The thumb has a floor of 32 px | a thumb in exact proportion | a three-hundred-page document leaves a thumb of a few pixels, which no finger and few pointers can hold |
 | One page of overscan on each side | building only the visible pages | it flashes on a fast scroll. A scroll reveals at most a page before the next frame, so one page of overscan covers the reveal, and two doubles the build cost for a case that does not occur |
 
 ---
@@ -275,7 +329,7 @@ exclamation mark, so the board alone takes that chord.
 * **The zoom does not survive a reload.** It is view state and nothing writes it anywhere. A
   reader who zooms to a hundred and fifty per cent does it again on the next visit.
 * **No scroll bar shows the horizontal offset.** The wheel reaches a wide page edge to edge, and
-  nothing on screen says how much of it lies out of view.
+  nothing on screen says how much of it lies out of view. The bar of section 2 is vertical alone.
 * **A pageless mode would replace this column.** `meta/pageless` is a container the schema carries
   as deferred. With it set, the layout is linear, the gutters go and the width follows the
   viewport. The flow of a narrow canvas is that geometry for one reader, with no gutter and its

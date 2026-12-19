@@ -37,3 +37,6 @@ pub use slash::{ProseSlashMenu, ProseSlashMenuProps};
 /// The ruler above the page and its handles.
 mod ruler;
 pub use ruler::{ProseRuler, ProseRulerProps};
+/// The scroll bar over the right edge of the canvas.
+mod scroll_bar;
+pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};

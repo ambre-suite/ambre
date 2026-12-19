@@ -1251,6 +1251,45 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The scroll bar over the right edge of a Prose canvas
+   (`features/ambre-spec-prose-viewport.md section 2`, the scroll bar). The
+   component places the bar and its thumb; this sheet draws them from the
+   tokens. The thumb widens under the pointer and while it is dragged, and
+   the label of a drag sits left of it. */
+.ambre-prose-scrollbar {
+    z-index: 58;
+    user-select: none;
+}
+
+.ambre-prose-scrollbar-thumb {
+    right: 2px;
+    width: 6px;
+    border-radius: var(--radius-full);
+    background: var(--text-faint);
+    transition: width 120ms ease, background 120ms ease;
+}
+
+.ambre-prose-scrollbar:hover .ambre-prose-scrollbar-thumb,
+.ambre-prose-scrollbar[data-dragging="true"] .ambre-prose-scrollbar-thumb {
+    width: 8px;
+    background: var(--text-dim);
+}
+
+.ambre-prose-scrollbar-label {
+    position: absolute;
+    right: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
    wider window shows the ruler, and gives the canvas the band's room above

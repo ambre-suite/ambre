@@ -46,6 +46,8 @@ pub mod probe;
 pub mod provisional;
 /// The state of the ruler, published to the chrome.
 pub mod ruler;
+/// The scroll bar of the canvas, published to the chrome.
+pub mod scroll_bar;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
 /// The UI thread state and its send path, with no document data.
