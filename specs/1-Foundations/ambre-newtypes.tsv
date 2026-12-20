@@ -55,6 +55,8 @@ ambre-opc | src/package/rel.rs | crate::package::rel | RelId | String	the Id of 
 ambre-opc | src/xml.rs | crate::xml | XmlWriter | String	a writer under construction, not a value: the field is the buffer each call appends escaped XML to, and finish hands it out as the bytes of a package part
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineCount | usize	the gate depends on no workspace crate: a number of allowlist lines per category, for its summary
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineNo | usize	the gate depends on no workspace crate: a 1-based line number of the allowlist, for its messages
+ambre-primitives | src/cache.rs | crate::cache | Digest | u64	the gate depends on no workspace crate: the digest of one file, written in a seal and compared with one the gate computes
+ambre-primitives | src/cache.rs | crate::cache | Seal | String	the gate depends on no workspace crate: the text of one seal, compared whole with the seal computed again
 ambre-primitives | src/records.rs | crate::records | SiteKey | String	the gate depends on no workspace crate: one site as one line of six fields
 ambre-primitives | src/unwraps.rs | crate::unwraps | SiteCount | usize	the gate depends on no workspace crate: a number of sites the report counts
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey | String	a container name, a tag and a tree id joined by a colon, built from the tree id alone

@@ -3177,6 +3177,22 @@ ambre-sync | src/http/url.rs | crate::http::url | Url<K>::at(text) | param | Str
 ambre-sync | src/http/url.rs | crate::http::url | Url<RelayHost>::is_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/url.rs | crate::http::url | Url<RelayHost>::new(host) | param | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<Route>::query(value) | param | &str	free-text	the text a query parameter carries, a user's search among them, percent-encoded whole before it joins the address
+ambre-primitives | src/cache.rs | crate::cache | Cache::drop_stale() | ret | usize	generic	the number of units whose seal no longer holds, printed once
+ambre-primitives | src/cache.rs | crate::cache | Cache::forget(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::holds() | ret | Option<String>	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::holds(stems) | param | &[String]	generic	the file stems of one unit, compared with the names of the record files
+ambre-primitives | src/cache.rs | crate::cache | Cache::publish() | ret | Result<PathBuf,String>	free-text	the records directory, or an error message printed to the terminal
+ambre-primitives | src/cache.rs | crate::cache | Cache::publish(named) | param | &BTreeSet<String>	generic	the stems of the records of the units the lines named
+ambre-primitives | src/cache.rs | crate::cache | Cache::record(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::seal(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::take() | ret | Option<String>	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::take(stems) | param | &[String]	generic	the file stems of one unit, compared with the names of the record files
+ambre-primitives | src/cache.rs | crate::cache | Digest.0 | field | u64	newtype-inner	the inside of Digest, printed in hexadecimal in a seal
+ambre-primitives | src/cache.rs | crate::cache | Seal.text | field | String	newtype-inner	the inside of Seal, the text the gate writes and compares
+ambre-primitives | src/run.rs | crate::run | run_line() | ret | Vec<String>	free-text	the names of the units read again, printed in a message
+ambre-primitives | src/run.rs | crate::run | run_line(errors) | param | &mut Vec<String>	free-text	the errors of the compiles, each a message
+ambre-primitives | src/run.rs | crate::run | run_line(named) | param | &mut BTreeSet<String>	generic	the stems of the records of the units the lines named
+ambre-primitives | src/run.rs | crate::run | run_lines() | ret | Result<Compiled,Vec<String>>	free-text	the errors of the compiles, each a message
 ambre-primitives | src/features.rs | crate::features | EXCLUSIONS | const | &str	generic	the path of the feature exclusions file, below the root; the gate links no ambre-core, so no family holds it
 ambre-primitives | src/features.rs | crate::features | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the exclusions file
 ambre-primitives | src/features.rs | crate::features | check() | ret | Vec<String>	free-text	error messages printed to the terminal

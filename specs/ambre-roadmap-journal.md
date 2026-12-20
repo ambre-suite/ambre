@@ -1325,6 +1325,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[x]` Sync keeps room under its ceiling for the next stories | V1 | the JSON cut left Sync about 21 KB under its ceiling of 1,350,000, and each sync story adds about 7 KB. Two cuts are measured roughly: a base64 codec of `ambre-core` in place of the crate, about 5 KB, and one flavor of the postcard writer, about 2 KB. Done when each is measured, the codec is held against the crate by a property test, and `scripts/wasm_size.py` records the figure |
+| `[x]` The primitive gate reads again only the units a change touches | V1 | `just primitives` compiles every workspace unit again on each run, 25 lines in 277 s on 2026-12-19, even for a change to two crates. Done when the gate reads again only a unit whose seal no longer holds and the units that depend on it, `ARCH-137` to `ARCH-140` read `verified`, and a budget row of `ambre-spec-budgets.md` section 7 holds the run after a change to one leaf crate |
 
 ### Toile
 

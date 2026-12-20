@@ -47,6 +47,8 @@
 mod aliases;
 mod allowlist;
 mod boundaries;
+/// The units an earlier run read, and the seal of each record.
+mod cache;
 mod features;
 mod files;
 mod newtypes;
