@@ -22,6 +22,8 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use crate::scope::Scope;
+
 /// The nested workspaces under the root, each built apart: the fuzz targets,
 /// which `cargo fuzz` builds on its own, and the rustc driver of the gate.
 pub const NESTED_WORKSPACES: &[&str] = &["fuzz", "crates/ambre-primitives/driver"];
@@ -100,8 +102,9 @@ fn under(root: &Path, path: &Path, dirs: &[&str]) -> bool {
 }
 
 /// Each refusal of the file checks. `files` holds every file a compile read,
-/// absolute, each `..` undone.
-pub fn check(root: &Path, files: &BTreeSet<PathBuf>) -> Vec<String> {
+/// absolute, each `..` undone. A `.rs` file no compile read is refused in a
+/// crate `scope` reads alone (`ARCH-142`).
+pub fn check(root: &Path, files: &BTreeSet<PathBuf>, scope: &Scope) -> Vec<String> {
     let mut refusals = Vec::new();
     let all = listing(root);
     for path in &all {
@@ -111,7 +114,12 @@ pub fn check(root: &Path, files: &BTreeSet<PathBuf>) -> Vec<String> {
             .display()
             .to_string();
         let skipped = under(root, path, NESTED_WORKSPACES) || under(root, path, VENDORED);
-        if path.extension().is_some_and(|ext| ext == "rs") && !skipped && !files.contains(path) {
+        let read = scope.owns(path.strip_prefix(root).unwrap_or(path));
+        if path.extension().is_some_and(|ext| ext == "rs")
+            && !skipped
+            && read
+            && !files.contains(path)
+        {
             refusals.push(format!(
                 "{shown}: no compile of the lint reads this file, so no gate checks it (ARCH-033). \
                  Declare it in a module of a crate, or remove it"

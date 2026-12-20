@@ -153,6 +153,19 @@ crate, the file, the module, the item, the kind and the type as written, and no 
     its own target directory alone.
   * The judge reads the record of each unit a line names, a sealed one included, and no other. So
     a stale allowlist line still fails.
+* **A local run and a pull request read the crates of the change** (`ARCH-141` to `ARCH-143`).
+  `just primitives` reads each crate that owns a file changed since the merge base with
+  `origin/main`, and each crate a changed allowlist line names. It runs each lint line as `-p` of
+  those crates, with the features the whole line turns on them. It judges their sites and their
+  lines alone. A change to the root manifest, the lock file, the toolchain, the lint lines or the
+  gate reads the whole workspace.
+  * A crate that depends on a changed crate is not read again. So a site whose meaning changes
+    through an upstream crate passes the pull request: an alias turned into a primitive, or a
+    newtype removed.
+  * The checks that join every crate wait too: the features turned on, the wire, the wiring, the
+    open-time create and the views.
+  * `just primitives-full` reads the whole workspace with every check. CI runs it once a day on
+    `main`, which refuses what the pull request let pass.
 * **The primitive allowlist is `specs/1-Foundations/ambre-primitives.tsv`.** One line per site:
   the key, a category and a note. The categories are a closed set: `free-text`, `foreign-api`,
   `newtype-inner`, `trait`, `generic`, `math` and `local`. No category means "to type later",

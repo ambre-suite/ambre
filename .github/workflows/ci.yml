@@ -136,7 +136,14 @@ jobs:
       # on its last line, and fails on either. The same run holds the crate
       # boundaries: each resolved path against the part of the workspace that
       # may reach it, and the graph `cargo metadata` resolves.
-      - run: just primitives
+      # A push and a pull request read the crates of the change alone
+      # (`ARCH-141`, `ARCH-142`). The schedule and a manual dispatch read the
+      # whole workspace, which catches a site an upstream change broke
+      # (`ARCH-143`). The checkout holds `origin/main` (`fetch-depth: 0`).
+      - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        run: just primitives
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: just primitives-full
       # What a spec quotes: no function body in a spec (template §0).
       - run: just spec-code
       # How a spec is built: prose share, production markers in a feature

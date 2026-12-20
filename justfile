@@ -665,6 +665,14 @@ index-write:
 # prints both verdicts whatever the first says. CI runs this recipe alone,
 # since it holds both.
 #
+# This recipe reads the crates of the change alone: each crate that owns a
+# file changed since the merge base with `origin/main`, committed or not, and
+# each crate a changed allowlist line names (`ARCH-141`). It judges their
+# sites and their lines, and no other crate's. A crate that depends on a
+# changed one is not read again, and the checks that join every crate wait
+# (`ARCH-142`). `primitives-full` reads the whole workspace; CI runs it once a
+# day on `main`, and catches a site an upstream change broke (`ARCH-143`).
+#
 # The same run holds the crate boundaries (`ambre-spec-architecture.md`
 # section 2). The driver refuses a resolved path that reaches what its part of
 # the workspace must not, and the judge reads the graph `cargo metadata`
@@ -673,6 +681,11 @@ index-write:
 # payload in a relay log. The judge counts the launcher's wiring over every
 # unit: one engine start, a relay that drains, a fatal latch per failure.
 primitives:
+    cargo run -q -p ambre-primitives -- check --unwrap-strict --changed
+
+# The primitive gate over the whole workspace, every check, every line: the
+# daily CI run, and a run by hand before a change to the gate lands.
+primitives-full:
     cargo run -q -p ambre-primitives -- check --unwrap-strict
 
 # The unwrap report (`ARCH-073`). It refuses a newtype unwrapped early inside

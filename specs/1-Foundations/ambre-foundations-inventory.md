@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `architecture` | How the client is split, and why. | implemented | 140 | 9 |
+| `architecture` | How the client is split, and why. | implemented | 143 | 9 |
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 32 |  |
 | `call-media` | The audio and video of a call, encrypted end to end. | implemented | 170 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 26 implemented, 22 partial, 2 design-only. 2590 contract rows, 18 loose.**
+**50 features: 26 implemented, 22 partial, 2 design-only. 2593 contract rows, 18 loose.**
