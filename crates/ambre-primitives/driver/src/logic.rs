@@ -107,7 +107,7 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     (
         "crates/ambre-toile/src/logic/state/sharp.rs",
         "ambre_toile::ui::walk::board",
-        "the picture the walk paints: a stored file decodes at the sharp edge into the type the screen draws (TOILE-IO-208)",
+        "the picture the walk paints: a stored file decodes at the sharp edge into the type the screen draws",
     ),
     (
         "crates/ambre-toile/src/logic/state/presentation.rs",
