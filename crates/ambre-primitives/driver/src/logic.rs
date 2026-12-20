@@ -105,6 +105,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the decoded image the board walk draws, which the image export decodes once per picture (CANVAS-074)",
     ),
     (
+        "crates/ambre-toile/src/logic/state/sharp.rs",
+        "ambre_toile::ui::walk::board",
+        "the picture the walk paints: a stored file decodes at the sharp edge into the type the screen draws (TOILE-IO-208)",
+    ),
+    (
         "crates/ambre-toile/src/logic/state/presentation.rs",
         "ambre_toile::ui::viewport",
         "a slide frame fits the page with the padding and the transform of the present glide on screen",

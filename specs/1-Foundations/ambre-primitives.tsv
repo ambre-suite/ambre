@@ -2346,11 +2346,9 @@ ambre-toile | src/logic/index.rs | crate::logic::index | <ElementBounds as RTree
 ambre-toile | src/logic/index.rs | crate::logic::index | SpatialIndex::is_empty() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/index.rs | crate::logic::index | SpatialIndex::seen_by() | ret | bool	generic	predicate: whether a camera sees the leaf
 ambre-toile | src/logic/interop/board_import.rs | crate::logic::interop::board_import | ROUND_CORNER_SHARE | const | f64	math	the share of its shorter side a rounded rectangle takes as its corner radius: a ratio
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | Entry.pixels | field | Option<Vec<u8>>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::is_empty() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::pixels() | ret | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::resolve() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::resolve(pixels) | param | Vec<u8>	generic	opaque bytes handed to a parser/encoder/decoder
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::is_empty() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::resolve() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::is_busy() | ret | bool	generic	predicate: whether every slot holds an address
 ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCacheCapacity::is_exceeded_by() | ret | bool	generic	predicate result: whether a held count is past the bound
 ambre-toile | src/logic/interop/export_element.rs | crate::logic::interop::export_element | ExportElement.text | field | Option<String>	free-text	label, message or user text
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportError::Decode.0 | field | String	free-text	foreign error message
@@ -5512,6 +5510,9 @@ ambre-toile | src/ui/panel.rs | crate::ui::panel | elements() | ret | String	fre
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::bar_style() | ret | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens_text() | ret | bool	generic	a predicate: whether the text section of the kind ends on the row that opens the text
 ambre-toile | src/ui/panel.rs | crate::ui::panel | shown_on_its_own() | ret | bool	generic	a predicate: whether the panel shows the command in a row of its own
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | DENSITY_ALLOWANCE | const | f64	math	a ratio: the physical pixels a logical pixel may fill on a dense screen
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | SharpPictures::full_arrived() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | linear_scale() | ret | f64	math	a scalar multiplier: the length scale of a transform, the root of its determinant
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | OPEN_ZOOM | const | f64	math	a zoom scale: the screen pixels per board unit a board opens at
 ambre-chrome | src/color.rs | crate::color | INLINE | const | [InlineColour;7]	free-text	the name and the CSS text of each inline swatch a person reads and picks
 ambre-chrome | src/color.rs | crate::color | InlineColour | alias | (ambre_commands::TitleWords,&'static str,Rgb)	free-text	one inline swatch: the name a person reads, and the CSS text of its colour
@@ -5592,6 +5593,8 @@ ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_wr
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_decode() | ret | bool	generic	predicate: whether a decode ticket belongs to a full picture
+ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_fetch() | ret | bool	generic	predicate: whether a download ticket belongs to a full picture
 ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
 ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width

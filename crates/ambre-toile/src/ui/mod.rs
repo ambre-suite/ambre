@@ -61,6 +61,8 @@ pub mod presenter;
 pub mod reactions;
 /// The screen passes of the board.
 pub mod render;
+/// Which pictures on screen paint their stored file.
+pub mod sharp;
 /// The pure model of the selection status bar.
 pub mod status;
 /// The pure model of the style inspector.

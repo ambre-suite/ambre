@@ -21,6 +21,7 @@ use crate::logic::command::{
     SelectionStats, StatsRequestKind, ToileCommand, ToileError, ToileEvent, ToileOutcome,
 };
 use crate::logic::document::values::ElementKind;
+use crate::message::MediaResolution;
 use crate::message::{Elements, ToileExport, ToileImport, ToileImportFormat};
 
 impl ToileState {
@@ -159,7 +160,10 @@ impl ToileState {
             // One answer per address the document resolves. An address it does
             // not carry earns no answer, so the element keeps the placeholder it
             // already paints (`toile-media`).
-            ToileCommand::RequestMedia { hashes } => ToileOutcome::display_only(
+            ToileCommand::RequestMedia {
+                hashes,
+                resolution: MediaResolution::Thumbnail,
+            } => ToileOutcome::display_only(
                 hashes
                     .iter()
                     .filter_map(|h| {
@@ -168,10 +172,17 @@ impl ToileState {
                                 hash: h.clone(),
                                 size: decoded.size,
                                 pixels: decoded.pixels,
+                                resolution: MediaResolution::Thumbnail,
                             })
                     })
                     .collect(),
             ),
+            // The stored file, fetched and decoded off this thread
+            // (`TOILE-IO-208`).
+            ToileCommand::RequestMedia {
+                hashes,
+                resolution: MediaResolution::Full,
+            } => self.request_full(&hashes),
             ToileCommand::Undo => self.apply_history(HistoryStep::Undo),
             ToileCommand::Redo => self.apply_history(HistoryStep::Redo),
             ToileCommand::CreateConnector {

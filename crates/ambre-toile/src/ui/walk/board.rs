@@ -24,12 +24,8 @@ use ambre_draw::{
 /// absent from the map means the pixels have not arrived. The element paints a
 /// placeholder box instead until a later frame carries them.
 ///
-/// **Only the PDF export fills this today**, from the thumbnail each entry
-/// carries in the `media` LoroMap (`toile-media`). The screen path builds it in
-/// `AppView::new` and never inserts, so every picture on every board paints the
-/// placeholder. `WgpuSurface` implements no `draw_image` either, so a resident
-/// entry would paint nothing at all. Both halves land together
-/// (`ambre-roadmap.md` E6).
+/// The screen holds the thumbnail first, then the stored file decoded at the
+/// sharp edge while the frame wants it (`TOILE-IO-035`, `TOILE-IO-208`).
 pub struct DecodedImage {
     pub pixels: ambre_core::Payload<ambre_core::RgbaPixels>,
     pub size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,

@@ -583,8 +583,14 @@ fn a_jpeg_waits_for_its_thumbnail_then_lands_where_it_was_dropped() {
     );
     assert_eq!(ToileState::conversion_family(&cmd), None);
     let out = st.handle_command(cmd);
-    let [ToileRequest::DecodePicture { id, request }] = &out.requests[..] else {
-        panic!("one decode leaves: {:?}", out.display);
+    let [
+        ToileRequest::DecodePicture {
+            id,
+            request: ambre_convert::Conversion::DecodeJpeg(request),
+        },
+    ] = &out.requests[..]
+    else {
+        panic!("one JPEG decode leaves: {:?}", out.display);
     };
     assert_eq!(st.element_count(), Count::<Elements>::ZERO);
     assert_eq!(

@@ -103,9 +103,12 @@ pub enum ToileCommand {
     ///
     /// The command only reads, and the board answers it per address with
     /// `MediaDecoded`. It answers an address the document does not carry with
-    /// nothing, and the element keeps the placeholder it already paints.
+    /// nothing, and the element keeps the placeholder it already paints. A
+    /// thumbnail answers at once; a full picture answers once its stored file
+    /// is fetched and decoded (`TOILE-IO-208`).
     RequestMedia {
         hashes: Vec<ambre_core::Validated<ambre_core::ContentHash>>,
+        resolution: super::MediaResolution,
     },
     RestyleElements {
         ids: Vec<Id<Element>>,
@@ -502,7 +505,9 @@ impl fmt::Debug for ToileCommand {
             Self::AlignElements { ids, op } => fields!("AlignElements", ids, op),
             Self::ResizeElement { id, new } => fields!("ResizeElement", id, new),
             Self::RotateElement { id, radians } => fields!("RotateElement", id, radians),
-            Self::RequestMedia { hashes } => fields!("RequestMedia", hashes),
+            Self::RequestMedia { hashes, resolution } => {
+                fields!("RequestMedia", hashes, resolution)
+            }
             Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
             Self::DeleteElements { ids } => fields!("DeleteElements", ids),
             Self::SetText { id, base, text } => f

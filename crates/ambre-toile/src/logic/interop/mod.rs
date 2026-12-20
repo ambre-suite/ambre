@@ -56,6 +56,7 @@ pub use export_element::ExportElement;
 pub use limits::{CoordBound, ImportDepth, Limits};
 pub use media::{
     CachedBlobs, ContentHash, MediaCache, MediaCacheCapacity, MediaState, RequestOutcome,
+    SHARP_EDGE, SHARP_SLOTS,
 };
 #[cfg(feature = "pdf")]
 pub(crate) use pdf_export::DeckPages;
