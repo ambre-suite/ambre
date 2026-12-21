@@ -1406,8 +1406,6 @@ ambre-draw | src/image.rs | crate::image | ImageKey.0 | field | u64	newtype-inne
 ambre-draw | src/image.rs | crate::image | ImageKey::get() | ret | u64	newtype-inner	the ImageKey newtype unwrapped, for a caller outside its module
 ambre-draw | src/image.rs | crate::image | ImageKey::new(value) | param | u64	newtype-inner	the constructor of the ImageKey newtype
 ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
-ambre-draw | src/text.rs | crate::text | BundledFamily::line_factor() | ret | f32	math	a scalar multiplier: the height of a line of the family over its font size
-ambre-draw | src/text.rs | crate::text | BundledFamily::tracking() | ret | f32	math	a scalar multiplier: the room set after each character over the font size
 ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::for_char(c) | param | char	generic	generic parser/reader/formatter over text
 ambre-draw | src/text.rs | crate::text | LazyFont::is_held() | ret | bool	generic	predicate result
