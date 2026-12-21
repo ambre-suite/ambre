@@ -559,6 +559,10 @@
   ceilings before it sat a few thousand bytes above their measure, and each story that grew Main
   needed a raise or a cut. The row is the Main ceiling holds the margin of its rule
   (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Main is 11 730 000 by a ruling of the owner of 2026-12-21.** Main read
+  11 725 352 raw bytes after the Word layout, the scroll bar, the full pictures and the call fixes. The owner raised the ceiling by 165 KB, rounded up to 10 000.
+  The row is the Main ceiling has room for the Word layout and the call fixes
+  (`ambre-roadmap-journal.md`, shipped under MVP).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
