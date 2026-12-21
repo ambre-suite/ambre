@@ -322,7 +322,7 @@ impl Reader {
                 {
                     rows.push(IrTableRow {
                         min_height: None,
-                        cant_split: false,
+                        cant_split: ambre_prose_form::RowSplit::Splits,
                         cells,
                     });
                 }

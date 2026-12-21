@@ -66,7 +66,7 @@ pub(in crate::logic) enum ImportOp {
         /// The height each row keeps at least, row for row (`PROSE-IO-171`).
         heights: Vec<Option<ambre_core::PrintLength<ambre_core::Pt>>>,
         /// Whether each row moves to the next page whole (`PROSE-IO-172`).
-        whole: Vec<bool>,
+        whole: Vec<ambre_prose_form::RowSplit>,
         /// The border each cell of the source draws, cell for cell.
         borders: Vec<Vec<Option<ambre_prose_form::CellBorder>>>,
     },
@@ -453,9 +453,13 @@ impl Builder<'_, '_> {
 /// A cell stores a look of its own: a fill, a border, a padding or a
 /// vertical alignment (`PROSE-IO-004`).
 /// In a table that draws no lines, the borders of no width are the table's
-/// rules, which leave with it. So `unruled` leaves the edges out
+/// rules, which leave with it. So hidden `rules` leave the edges out
 /// (`PROSE-IO-154`).
-pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID, unruled: bool) -> bool {
+pub(super) fn cell_styled(
+    tree: &loro::LoroTree,
+    cell: &TreeID,
+    rules: ambre_prose_form::TableRules,
+) -> bool {
     const EDGES: [document::AttrKey; 4] = [
         document::AttrKey::EdgeTop,
         document::AttrKey::EdgeBottom,
@@ -469,7 +473,11 @@ pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID, unruled: bool) -
             document::AttrKey::VAlign,
         ]
         .iter()
-        .chain(if unruled { &[][..] } else { &EDGES[..] })
+        .chain(if rules == ambre_prose_form::TableRules::Hidden {
+            &[][..]
+        } else {
+            &EDGES[..]
+        })
         .any(|key| attrs.contains(*key))
     })
 }

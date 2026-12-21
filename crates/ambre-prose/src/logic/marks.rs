@@ -219,11 +219,7 @@ impl ProseState {
             if runs.is_empty() {
                 let look = document::read_mark_look(&document::blocks(&self.doc), &tree_id(block));
                 if !look.is_empty() {
-                    let mut marks = BTreeMap::new();
-                    for (key, value) in look {
-                        marks.insert(MarkKey::new(key), Opaque::<StoredMarkValues>::new(value));
-                    }
-                    fold.take(&marks);
+                    fold.take(&look);
                 }
                 continue;
             }

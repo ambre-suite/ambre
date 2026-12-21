@@ -287,7 +287,7 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
                 .map(|(role, min_height, cant_split, cells)| TableRow {
                     role,
                     min_height,
-                    cant_split,
+                    cant_split: ambre_docx::model::RowSplit::from_bool(cant_split),
                     cells: cells
                         .into_iter()
                         .map(|(span, merge, fill, border, blocks)| TableCell {

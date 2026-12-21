@@ -559,6 +559,12 @@
   ceilings before it sat a few thousand bytes above their measure, and each story that grew Main
   needed a raise or a cut. The row is the Main ceiling holds the margin of its rule
   (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Main is 11 960 000 by a ruling of the owner of 2026-12-21.** It sits 2 % above
+  the measure of 11 719 856, rounded up to 10 000. The `size` CI job read it on `e53fa1c17`,
+  against 11 595 323 before that commit, 35 323 over the ceiling already. The
+  commit adds 124 533: the Word layout of Prose, the colour picker of the text and the marker
+  menus of the lists. No cut was tried first. The row is the Main ceiling has room for the Word
+  layout of Prose (`ambre-roadmap-journal.md`, shipped under MVP).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher

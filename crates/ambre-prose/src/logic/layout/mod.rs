@@ -31,6 +31,10 @@ mod band_heights;
 /// The source bans no single call site can hold.
 #[cfg(test)]
 mod belts;
+/// Measured blocks laid down one continuous column, cut into slices.
+mod column;
+/// The window of lines an edit shapes again, between the lines that stand.
+mod edit_window;
 /// The effective style one block is measured in.
 pub(crate) mod effective;
 /// The inline marks of a block's text, as byte ranges the shaper reads.
@@ -39,6 +43,8 @@ pub(crate) mod marked;
 pub(crate) mod markers;
 /// The footnotes each page carries, planned before the body is placed.
 mod note_plan;
+/// The shaping of one paragraph, and the line breaks of a justified one.
+mod paragraph_build;
 /// The hit test, the caret boxes and the caret motion over a shaped run.
 mod run_navigation;
 /// The build of a shaped run from the layouts the shaper returned.
@@ -49,3 +55,5 @@ mod shaped;
 mod table;
 /// The advance of each tab of a paragraph, out to the stop it reaches.
 mod tabs;
+/// The pages of a layout the view or a print asks for, and the runs held.
+mod window;

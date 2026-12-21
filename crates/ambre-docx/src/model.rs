@@ -11,7 +11,6 @@
 //! through `Redacted`, and a log carries none of it (`INTEROP-004`).
 
 use std::fmt;
-use std::marker::PhantomData;
 
 use ambre_core::{
     Authored, Bounded, Bounds, FontSize, Instant, LinkUrl, Payload, PayloadKind, PrintLength, Pt,
@@ -19,8 +18,12 @@ use ambre_core::{
 };
 use serde::{Deserialize, Serialize};
 
+pub use crate::word_id::{CommentMarker, ListInstance, NoteMarker, RevisionMarker, WordId};
 pub use crate::word_style::{
     KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
+};
+pub use crate::word_table::{
+    CellBorder, GridSpan, RowRole, RowSplit, Table, TableCell, TableRow, TableRules, VerticalMerge,
 };
 
 /// The date of a comment or a tracked change. Word writes `w:date` as the
@@ -302,14 +305,14 @@ impl MarkerText {
 
     /// The Word `w:lvlText` of the marker at level `level`, zero-based.
     #[must_use]
-    pub fn level_text(self, kind: ListKind, level: u8) -> String {
+    pub fn level_text(self, kind: ListKind, level: Bounded<ListDepth>) -> String {
         match kind {
             ListKind::Bullet => self.before.unwrap_or('\u{2022}').to_string(),
             ListKind::Numbered(_) => {
                 let mut text = String::new();
                 text.extend(self.before);
                 text.push('%');
-                text.push_str(&(level + 1).to_string());
+                text.push_str(&(level.get() + 1).to_string());
                 text.extend(self.after);
                 text
             }
@@ -418,110 +421,6 @@ pub enum TabLeader {
     Dashed,
     /// A line on the baseline.
     Line,
-}
-
-/// A table: its column widths and its rows.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Table {
-    /// The width of each grid column. Empty when the file gives none.
-    pub columns: Vec<PrintLength<Pt>>,
-    pub rows: Vec<TableRow>,
-    /// Whether the table draws lines between its cells.
-    pub rules: TableRules,
-}
-
-/// Whether a table draws lines between its cells.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TableRules {
-    /// The file gives the table a border, or a style that may draw one.
-    #[default]
-    Drawn,
-    /// The file gives the table no border and no style: Word draws none.
-    Hidden,
-}
-
-/// One row of a table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct TableRow {
-    pub role: RowRole,
-    /// The height the row keeps at least, from `w:trHeight`; the text of a
-    /// taller cell grows it (`ambre-spec-prose-import-export.md section 3`).
-    #[serde(default)]
-    pub min_height: Option<PrintLength<Pt>>,
-    /// The row moves to the next page whole rather than break across two,
-    /// from `w:cantSplit` (`ambre-spec-prose-import-export.md section 3`).
-    #[serde(default)]
-    pub cant_split: bool,
-    pub cells: Vec<TableCell>,
-}
-
-/// The line drawn around a cell: the widest of its four edges, and its
-/// colour, `None` for the automatic one (`ambre-spec-prose-import-export.md section 3`).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CellBorder {
-    pub width: PrintLength<Pt>,
-    pub color: Option<Rgb>,
-}
-
-/// Whether a row repeats as the table's header.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RowRole {
-    #[default]
-    Body,
-    Header,
-}
-
-/// One cell of a row.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct TableCell {
-    /// The grid columns the cell spans, 1 for a plain cell.
-    pub span: Bounded<GridSpan>,
-    pub merge: VerticalMerge,
-    pub fill: Option<Rgb>,
-    /// The cell's own border, from `w:tcBorders`.
-    #[serde(default)]
-    pub border: Option<CellBorder>,
-    pub blocks: Vec<Block>,
-}
-
-impl Default for TableCell {
-    fn default() -> Self {
-        Self {
-            // The lowest span is one column, a plain cell.
-            span: Bounded::<GridSpan>::MIN,
-            merge: VerticalMerge::default(),
-            fill: None,
-            border: None,
-            blocks: Vec::new(),
-        }
-    }
-}
-
-/// The grid columns one cell spans: 1 to 63, the columns of a Word table.
-pub enum GridSpan {}
-
-impl Bounds for GridSpan {
-    type Repr = u8;
-    const MIN: u8 = 1;
-    const MAX: u8 = 63;
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("GridSpan");
-    const REFUSAL: Refusal = Refusal::new("a cell span of ", " is outside 1 to 63");
-}
-
-// A span past the grid reads as the widest one, as Word clamps it.
-impl Saturates for GridSpan {}
-
-/// How a cell joins the cell above it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum VerticalMerge {
-    /// The cell stands alone.
-    #[default]
-    None,
-    /// The cell starts a merge the cells below continue.
-    Restart,
-    /// The cell continues the merge of the cell above.
-    Continue,
 }
 
 /// One piece of a paragraph.
@@ -872,98 +771,3 @@ pub enum CommentState {
     Open,
     Resolved,
 }
-
-/// A decimal id of WordprocessingML, `ST_DecimalNumber`: the `w:id` that
-/// pairs a comment with its markers, a note with its call, and names a
-/// tracked change. The marker says which of the four it pairs.
-///
-/// The file fixes the meaning and the width, so the value is no count and no
-/// order: it only matches. The writer numbers every id again, in the order of
-/// the model (`WordDocument::renumbered`).
-pub struct WordId<K>(u32, PhantomData<fn() -> K>);
-
-impl<K> WordId<K> {
-    /// The id the file spells as `value`.
-    #[must_use]
-    pub const fn new(value: u32) -> Self {
-        Self(value, PhantomData)
-    }
-
-    /// The number the file spells.
-    #[must_use]
-    pub const fn get(self) -> u32 {
-        self.0
-    }
-
-    /// The same number under the marker `J`. A file numbers its comments
-    /// and its tracked changes in one space of ids. So the first id of one
-    /// kind can follow the last of the other.
-    #[must_use]
-    pub const fn shared_with<J>(self) -> WordId<J> {
-        WordId::new(self.0)
-    }
-}
-
-impl<K> Clone for WordId<K> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<K> Copy for WordId<K> {}
-
-impl<K> PartialEq for WordId<K> {
-    fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
-    }
-}
-
-impl<K> Eq for WordId<K> {}
-
-impl<K> PartialOrd for WordId<K> {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<K> Ord for WordId<K> {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.cmp(&other.0)
-    }
-}
-
-impl<K> std::hash::Hash for WordId<K> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.0.hash(state);
-    }
-}
-
-impl<K> fmt::Debug for WordId<K> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "WordId({})", self.0)
-    }
-}
-
-impl<K> Serialize for WordId<K> {
-    fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(out)
-    }
-}
-
-impl<'de, K> Deserialize<'de> for WordId<K> {
-    fn deserialize<D: serde::Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
-        u32::deserialize(input).map(Self::new)
-    }
-}
-
-/// The marker of a comment's id.
-pub enum CommentMarker {}
-
-/// The marker of a footnote's or an endnote's id.
-pub enum NoteMarker {}
-
-/// The marker of a tracked change's id.
-pub enum RevisionMarker {}
-
-/// The marker of a list's id, the `w:numId` of its paragraphs.
-pub enum ListInstance {}

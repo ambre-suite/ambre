@@ -40,6 +40,16 @@ fn a_narrowed_line_names_the_kept_crates_and_their_features_and_keeps_the_rest()
 }
 
 #[test]
+fn a_narrowed_line_of_packages_keeps_their_own_unification() {
+    let line = Compile {
+        rustflags: None,
+        args: words("-p a -p b --lib --tests --target w"),
+    };
+    let out = narrowed(&line, &set(&["a"]), &[]);
+    assert_eq!(out.args, words("--lib --tests --target w -p a"));
+}
+
+#[test]
 fn the_tree_of_a_line_reads_its_packages_features_and_target_and_dev_edges_for_tests() {
     let lib = Compile {
         rustflags: None,

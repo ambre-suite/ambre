@@ -1,5 +1,8 @@
 use super::*;
-use crate::logic::layout::run::RunChar;
+use crate::logic::layout::run::{RunChar, RunSegment};
+use crate::message::Align;
+use ambre_core::Byte;
+use ambre_core::index::Span;
 use ambre_core::{PrintLength, Pt};
 use parley::BoundingBox;
 

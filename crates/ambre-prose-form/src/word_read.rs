@@ -12,7 +12,6 @@
 //! A tracked change becomes a suggestion and a comment becomes a thread,
 //! each on the runs it covers, never plain text (`PROSE-IO-060`).
 
-use crate::{IrBand, IrBandPart};
 use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Bounded;
@@ -26,16 +25,18 @@ use ambre_docx::model::WordDate;
 use ambre_docx::model::{
     Alignment, Block, BreakKind, CommentMarker, CommentState, Inline, LinkTarget, ListDepth,
     ListKind, NoteKind, NoteMarker, NumberFormat, Paragraph, ParagraphRole, RevisionKind,
-    RevisionMarker, Run, Table, VerticalPosition, WordId,
+    RevisionMarker, Run, VerticalPosition, WordId,
 };
 use ambre_docx::{WordDocument, WordReport};
 
+use crate::word_band::band;
+use crate::word_format::{empty_line, style_formats};
 use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
     IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
-    IrReply, IrRun, IrStyles, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle,
-    Paging, ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr, StoredLevel,
+    Subscript, SuggestionKind, Superscript, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -142,7 +143,8 @@ struct NoteRef {
     kind: NoteKind,
 }
 
-struct Reader<'a> {
+/// The walk of one document into the form, and what it has met so far.
+pub(super) struct Reader<'a> {
     zone: &'a Zone,
     /// The document read, for what a paragraph inherits of its styles.
     document: &'a WordDocument,
@@ -160,53 +162,13 @@ struct Reader<'a> {
     open: Vec<Pos<IrThread>>,
     /// The line spacing of `w:docDefaults`, which a paragraph of no style
     /// and no spacing of its own takes.
-    default_line: Option<ambre_docx::model::LineSpacing>,
+    pub(super) default_line: Option<ambre_docx::model::LineSpacing>,
     /// The format each paragraph style gives, each field its own or its
     /// nearest parent's.
-    style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
+    pub(super) style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
     /// The width between the margins of the page, which a table wider than
     /// it is fitted to.
-    text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
-}
-
-/// The format each paragraph style gives: each field its own, or its
-/// nearest parent's.
-fn style_formats(
-    styles: &[ambre_docx::model::WordStyle],
-) -> BTreeMap<String, ambre_docx::model::ParagraphFormat> {
-    let by_id: BTreeMap<&str, &ambre_docx::model::WordStyle> = styles
-        .iter()
-        .map(|style| (style.id.as_str(), style))
-        .collect();
-    let mut out = BTreeMap::new();
-    for style in styles {
-        let mut format = ambre_docx::model::ParagraphFormat::default();
-        let mut at = Some(style);
-        let mut steps = 0;
-        while let Some(current) = at {
-            let set = current.paragraph;
-            format.align = format.align.or(set.align);
-            format.indent_left = format.indent_left.or(set.indent_left);
-            format.indent_right = format.indent_right.or(set.indent_right);
-            format.indent_first = format.indent_first.or(set.indent_first);
-            format.space_before = format.space_before.or(set.space_before);
-            format.space_after = format.space_after.or(set.space_after);
-            format.keep_next = format.keep_next.or(set.keep_next);
-            format.keep_lines = format.keep_lines.or(set.keep_lines);
-            format.widow_control = format.widow_control.or(set.widow_control);
-            format.line = format.line.or(set.line);
-            steps += 1;
-            if steps > 16 {
-                break;
-            }
-            at = current
-                .based_on
-                .as_deref()
-                .and_then(|parent| by_id.get(parent).copied());
-        }
-        out.insert(style.id.clone(), format);
-    }
-    out
+    pub(super) text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 /// The first ancestor of `id`, each comment on the way remembered in
@@ -330,7 +292,7 @@ impl Reader<'_> {
         threads
     }
 
-    fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
+    pub(super) fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
         let mut out = Vec::new();
         // The items of the list being read, each with its level.
         let mut items: Vec<(Bounded<ListDepth>, IrBlock)> = Vec::new();
@@ -353,101 +315,6 @@ impl Reader<'_> {
         }
         out.extend(nest(items));
         out
-    }
-
-    /// The paragraph's own format. A paragraph of no style and no line
-    /// spacing of its own takes the document's when Prose does not keep it.
-    fn word_lines(&self, paragraph: &Paragraph) -> ambre_docx::model::ParagraphFormat {
-        // The alignment is the paragraph's own field in the model; the form
-        // carries it with the rest of the format.
-        // A field its style gives already is no format of the paragraph's.
-        // A file that spells its style out reads as one that leaves it
-        // implicit. An alignment no style gives is the start.
-        let inherited = paragraph
-            .style
-            .as_ref()
-            .and_then(|style| self.style_formats.get(style.as_str()))
-            .copied()
-            .unwrap_or_default();
-        fn own<T: PartialEq>(field: Option<T>, inherited: Option<T>) -> Option<T> {
-            field.filter(|value| Some(value) != inherited.as_ref())
-        }
-        let own_format = paragraph.format;
-        let zero = ambre_core::PrintLength::<ambre_core::Pt>::ZERO;
-        let mut format = ambre_docx::model::ParagraphFormat {
-            align: own(
-                paragraph.align,
-                Some(
-                    inherited
-                        .align
-                        .unwrap_or(ambre_docx::model::Alignment::Start),
-                ),
-            ),
-            // An indent no style gives is none: an own indent of zero sets
-            // nothing.
-            indent_left: own(own_format.indent_left, inherited.indent_left.or(Some(zero))),
-            indent_right: own(
-                own_format.indent_right,
-                inherited.indent_right.or(Some(zero)),
-            ),
-            indent_first: own(
-                own_format.indent_first,
-                inherited.indent_first.or(Some(zero)),
-            ),
-            space_before: own(own_format.space_before, inherited.space_before),
-            space_after: own(own_format.space_after, inherited.space_after),
-            keep_next: own(own_format.keep_next, inherited.keep_next),
-            keep_lines: own(own_format.keep_lines, inherited.keep_lines),
-            // Widow control is on where no level of the file sets it.
-            widow_control: own(
-                own_format.widow_control,
-                Some(
-                    inherited
-                        .widow_control
-                        .unwrap_or(ambre_docx::model::WidowControl::On),
-                ),
-            ),
-            line: own(own_format.line, inherited.line),
-        };
-        // Prose keeps a document line spacing that is a multiple of the
-        // line (`PROSE-IO-170`). It keeps an exact or a least height on the
-        // paragraph alone.
-        if format.line.is_none()
-            && paragraph.style.is_none()
-            && !matches!(
-                self.default_line,
-                Some(ambre_docx::model::LineSpacing::Auto(_))
-            )
-        {
-            format.line = self.default_line;
-        }
-        format
-    }
-
-    /// The whole format of a note's paragraph: its own fields over its
-    /// style's, over the document's. No named style of the document carries
-    /// a note, so the note holds them all, as Word lays a note out
-    /// (`PROSE-IO-169`).
-    fn note_format(&self, paragraph: &Paragraph) -> ambre_docx::model::ParagraphFormat {
-        let style = paragraph
-            .style
-            .as_ref()
-            .and_then(|style| self.style_formats.get(style.as_str()))
-            .copied()
-            .unwrap_or_default();
-        let own = paragraph.format;
-        ambre_docx::model::ParagraphFormat {
-            align: paragraph.align.or(style.align),
-            indent_left: own.indent_left.or(style.indent_left),
-            indent_right: own.indent_right.or(style.indent_right),
-            indent_first: own.indent_first.or(style.indent_first),
-            space_before: own.space_before.or(style.space_before),
-            space_after: own.space_after.or(style.space_after),
-            keep_next: own.keep_next.or(style.keep_next),
-            keep_lines: own.keep_lines.or(style.keep_lines),
-            widow_control: own.widow_control.or(style.widow_control),
-            line: own.line.or(style.line).or(self.default_line),
-        }
     }
 
     fn list_item(&mut self, paragraph: &Paragraph) -> Option<(Bounded<ListDepth>, IrBlock)> {
@@ -595,65 +462,6 @@ impl Reader<'_> {
             }
             out.extend(images);
         }
-    }
-
-    fn table(&mut self, table: &Table) -> IrBlock {
-        let merged = table.rows.iter().flat_map(|row| &row.cells).any(|cell| {
-            cell.span.get() > 1 || cell.merge != ambre_docx::model::VerticalMerge::None
-        });
-        IrBlock::Table {
-            merged: Merging::from_bool(merged),
-            rows: table
-                .rows
-                .iter()
-                .map(|row| IrTableRow {
-                    min_height: row.min_height,
-                    cant_split: row.cant_split,
-                    cells: row
-                        .cells
-                        .iter()
-                        .map(|cell| IrTableCell {
-                            styled: OwnStyle::from_bool(cell.fill.is_some()),
-                            border: cell.border,
-                            blocks: self.blocks(&cell.blocks),
-                        })
-                        .collect(),
-                })
-                .collect(),
-            columns: self.columns(table),
-            rules: table.rules,
-        }
-    }
-
-    /// The width of each column of `table`. The widths scale down as a whole
-    /// when the grid is wider than the text, as Word fits a table to its page. A
-    /// grid with no width, or one that does not cover every cell, gives
-    /// none.
-    fn columns(&self, table: &Table) -> Vec<ambre_core::PrintLength<ambre_core::Pt>> {
-        let cols = table
-            .rows
-            .iter()
-            .map(|row| {
-                row.cells
-                    .iter()
-                    .map(|cell| cell.span.get() as usize)
-                    .sum::<usize>()
-            })
-            .max()
-            .unwrap_or(0);
-        let usable = table.columns.len() == cols
-            && table
-                .columns
-                .iter()
-                .all(|width| width.is_finite() && *width > ambre_core::PrintLength::ZERO);
-        if !usable {
-            return Vec::new();
-        }
-        let total: f32 = table.columns.iter().map(|width| width.get()).sum();
-        let scale = self
-            .text_width
-            .map_or(1.0, |room| (room.get() / total).min(1.0));
-        table.columns.iter().map(|width| *width * scale).collect()
     }
 
     /// The runs of `inlines`. A picture in the line is moved to `images`.
@@ -909,42 +717,6 @@ fn nest(items: Vec<(Bounded<ListDepth>, IrBlock)>) -> Vec<IrBlock> {
     out
 }
 
-/// The height of a single Word line over the size of its font: the face's
-/// ascent and descent over its em. A family no metric face stands in for
-/// takes the common figure.
-fn word_leading(face: Option<&str>) -> f32 {
-    face.and_then(ambre_core::MetricFace::for_label)
-        .map_or(1.17, ambre_core::MetricFace::line_factor)
-}
-
-/// The format of a paragraph, with the floor Word gives the line of an empty
-/// one. The floor is the size of its mark times its line, as
-/// [`Reader::word_lines`] gave it. Prose sizes an empty line by the document defaults alone.
-fn empty_line(
-    paragraph: &Paragraph,
-    mut format: ambre_docx::model::ParagraphFormat,
-    runs: &[IrRun],
-) -> ambre_docx::model::ParagraphFormat {
-    use ambre_docx::model::LineSpacing;
-    let empty = runs.iter().all(|run| run.text.is_empty());
-    let share = match format.line {
-        None => Some(word_leading(paragraph.mark.font.as_deref())),
-        Some(LineSpacing::Auto(share)) => {
-            Some(share.get() / 12.0 * word_leading(paragraph.mark.font.as_deref()))
-        }
-        Some(LineSpacing::Exact(_) | LineSpacing::AtLeast(_)) => None,
-    };
-    if empty
-        && let Some(size) = paragraph.mark.size
-        && let Some(share) = share
-    {
-        format.line = Some(LineSpacing::AtLeast(ambre_core::PrintLength::<
-            ambre_core::Pt,
-        >::new(size.points() * share)));
-    }
-    format
-}
-
 fn paragraph_has_page_break(paragraph: &Paragraph) -> bool {
     paragraph
         .inlines
@@ -982,62 +754,3 @@ fn display_name(author: &str) -> Option<Validated<ambre_core::DisplayName>> {
 #[cfg(test)]
 #[path = "word_read_tests.rs"]
 mod tests;
-
-/// The line of a header or a footer: the first paragraph of the band that
-/// shows anything, its text and its page fields (`PROSE-IO-165`). A band
-/// holds one line, so a second line, a table or a picture is named
-/// approximated.
-fn band(blocks: &[Block], warnings: &mut FormReport) -> IrBand {
-    let shows = |paragraph: &&Paragraph| {
-        paragraph.inlines.iter().any(|inline| match inline {
-            Inline::Run(run) => !run.text.trim().is_empty(),
-            Inline::Field(_) | Inline::Image(_) => true,
-            Inline::Link(link) => link.runs.iter().any(|run| !run.text.trim().is_empty()),
-            _ => false,
-        })
-    };
-    let mut lines = blocks.iter().filter_map(|block| match block {
-        Block::Paragraph(paragraph) => Some(paragraph),
-        _ => None,
-    });
-    let first = lines.by_ref().find(shows);
-    let mut lost = lines.any(|paragraph| shows(&paragraph))
-        || blocks
-            .iter()
-            .any(|block| !matches!(block, Block::Paragraph(_)));
-    let mut parts: Vec<IrBandPart> = Vec::new();
-    let push_text = |parts: &mut Vec<IrBandPart>, text: &str| match parts.last_mut() {
-        Some(IrBandPart::Text(held)) => held.push_str(text),
-        _ => parts.push(IrBandPart::Text(text.to_owned())),
-    };
-    for inline in first.map_or(&[][..], |paragraph| &paragraph.inlines) {
-        match inline {
-            Inline::Run(run) => push_text(&mut parts, &run.text),
-            Inline::Link(link) => {
-                for run in &link.runs {
-                    push_text(&mut parts, &run.text);
-                }
-            }
-            Inline::Tab => push_text(&mut parts, "\t"),
-            Inline::Field(field) => parts.push(IrBandPart::Field(field.kind)),
-            Inline::Image(_) => lost = true,
-            _ => {}
-        }
-    }
-    if lost {
-        warnings.approximated(UnsupportedFeature::HeaderAndFooter);
-    }
-    // The space at either end of the line shows nothing.
-    if let Some(IrBandPart::Text(text)) = parts.last_mut() {
-        text.truncate(text.trim_end().len());
-    }
-    if let Some(IrBandPart::Text(text)) = parts.first_mut() {
-        *text = text.trim_start().to_owned();
-    }
-    parts.retain(|part| !matches!(part, IrBandPart::Text(text) if text.is_empty()));
-    IrBand {
-        align: first.and_then(|paragraph| paragraph.align),
-        parts,
-        height: ambre_core::PrintLength::ZERO,
-    }
-}
