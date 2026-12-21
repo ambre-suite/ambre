@@ -344,8 +344,13 @@ impl ProseState {
     /// The line of a band as the form carries it, with the height Prose
     /// draws it at. A Word export gives that height back to the margin
     /// (`PROSE-IO-166`).
-    fn walked_band(&self, shown: bool, band: &document::Band) -> Option<ambre_prose_form::IrBand> {
-        let mut ir = document::band::ir_band(&self.doc, &self.roots, band).filter(|_| shown)?;
+    fn walked_band(
+        &self,
+        shown: crate::message::BandState,
+        band: &document::Band,
+    ) -> Option<ambre_prose_form::IrBand> {
+        let mut ir = document::band::ir_band(&self.doc, &self.roots, band)
+            .filter(|_| shown == crate::message::BandState::On)?;
         if let Some(id) = &band.block {
             ir.height = self.band_line(id);
         }
@@ -389,8 +394,8 @@ impl ProseState {
                         &self.roots,
                     ))),
                     // The line of each side that shows (`PROSE-IO-165`).
-                    header: self.walked_band(bands.header_enabled.is_on(), &bands.header),
-                    footer: self.walked_band(bands.footer_enabled.is_on(), &bands.footer),
+                    header: self.walked_band(bands.header_enabled, &bands.header),
+                    footer: self.walked_band(bands.footer_enabled, &bands.footer),
                 },
                 blocks: Vec::with_capacity(roots.len()),
                 footnotes,
@@ -559,13 +564,14 @@ impl ProseState {
                                 .all(|edge| edge.get() == 0.0)
                         })
                 });
+                let rules = if bare {
+                    ambre_prose_form::TableRules::Hidden
+                } else {
+                    ambre_prose_form::TableRules::Drawn
+                };
                 IrBlock::Table {
                     columns: document::col_widths(tree, &id),
-                    rules: if bare {
-                        ambre_prose_form::TableRules::Hidden
-                    } else {
-                        ambre_prose_form::TableRules::Drawn
-                    },
+                    rules,
                     merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
@@ -577,7 +583,7 @@ impl ProseState {
                             cells: cells
                                 .iter()
                                 .map(|cell| IrTableCell {
-                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, bare)),
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, rules)),
                                     border: None,
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })

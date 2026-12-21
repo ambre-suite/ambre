@@ -6,23 +6,160 @@
 
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
 use super::styles::ImportStyles;
-use super::writer::{ImportAnnotations, ImportWriter, author_text};
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::comment;
-use crate::logic::interop::{ProseIr, Warnings};
+use crate::logic::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::ProseEvent;
-use crate::message::{BlockInit, ConversionReport, DocChar, ImportFormat, InteropError};
+use crate::message::{BlockType, ConversionReport, DocChar, ImportFormat, InteropError};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Comment, Id, Reply, Suggestion};
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, StoredAsI64};
-use loro::TreeID;
+use loro::{LoroValue, TreeID};
 use std::collections::HashMap;
+
+/// Where the write of an import list stands between two slices
+/// (`PROSE-IO-048`). Each operation names its parent by its place in the
+/// list, so the writer keeps the block each one minted.
+pub(in crate::logic) struct ImportWriter {
+    /// The block each operation written so far minted, in list order.
+    pub(super) minted: Vec<Option<TreeID>>,
+    /// The grid of each table written so far, by the place of its operation.
+    pub(super) grids: HashMap<Pos<Op>, Grid>,
+    /// The last block each parent holds, so the next lands after it. A cell
+    /// starts at the empty paragraph the table minted in it.
+    pub(super) last: HashMap<Parent, TreeID>,
+    /// The document's lone empty paragraph, which the file replaces.
+    pub(super) blank: Option<TreeID>,
+    /// The top-level blocks written so far, each with the blocks it nests.
+    /// A take-back hides them (`PROSE-IO-113`).
+    pub(super) roots: Vec<TreeID>,
+    /// The empty paragraph the write hid, once it hid it.
+    hidden: Option<TreeID>,
+    /// Where each thread's mark lands: the first block written that carries
+    /// it, over the runs of that block that carry it. The writer reads it off
+    /// each operation as it lands, before the operation gives up its text.
+    anchors: HashMap<Id<Comment>, comment::Span>,
+    /// The named styles the file brings that the document lacks, and its
+    /// defaults. The last slice writes them, beside the annotations
+    /// (`PROSE-IO-136`).
+    pub(super) styles: ImportStyles,
+    /// Whether the last slice wrote them, so a take-back removes them.
+    styles_written: bool,
+    /// Whether the last slice wrote the notes of the file, so a take-back
+    /// removes them (`PROSE-IO-169`).
+    notes_written: bool,
+    /// The document defaults the last slice replaced, so a take-back puts
+    /// them back (`PROSE-IO-113`).
+    defaults_before: Option<document::HeldDefaults>,
+}
+
+impl ImportWriter {
+    /// A write after the last block of `state`, read once: nothing writes
+    /// the document between two slices (`PROSE-IO-100`).
+    pub(in crate::logic) fn start(state: &ProseState, styles: ImportStyles) -> Self {
+        let tree = document::blocks(&state.doc);
+        let roots = document::roots(&tree);
+        let blank = match roots.as_slice() {
+            [only]
+                if document::block_type_of(&tree, only) == Some(BlockType::Paragraph)
+                    && document::get_block_text(&state.doc, only).is_empty()
+                    && document::children_of(&tree, Some(*only)).is_empty() =>
+            {
+                Some(*only)
+            }
+            _ => None,
+        };
+        let mut last = HashMap::new();
+        if let Some(root) = roots.last() {
+            last.insert(Parent::Root, *root);
+        }
+        Self {
+            minted: Vec::new(),
+            grids: HashMap::new(),
+            last,
+            blank,
+            roots: Vec::new(),
+            hidden: None,
+            anchors: HashMap::new(),
+            styles,
+            styles_written: false,
+            notes_written: false,
+            defaults_before: None,
+        }
+    }
+
+    /// How many operations the writer wrote.
+    pub(in crate::logic) fn written(&self) -> Count<Steps> {
+        Count::<Steps>::of(self.minted.len())
+    }
+}
+
+/// The threads and the suggestions an import writes beside its blocks, each
+/// with the id the builder marked its runs with. The running import keeps
+/// them until its last slice, which writes them.
+pub(in crate::logic) struct ImportAnnotations {
+    ids: ImportIds,
+    comments: Vec<IrComment>,
+    suggestions: Vec<IrSuggestion>,
+    now: ambre_core::Instant<ambre_core::Authored>,
+}
+
+impl ImportAnnotations {
+    /// Whether the file brought no thread and no suggestion.
+    pub(in crate::logic) fn is_empty(&self) -> bool {
+        self.comments.is_empty() && self.suggestions.is_empty()
+    }
+}
+
+fn author_text(name: Option<&ambre_core::Validated<ambre_core::DisplayName>>) -> String {
+    name.map(|name| name.as_str().to_owned())
+        .unwrap_or_default()
+}
+
+impl ImportWriter {
+    /// Fold the thread marks of `op`, the operation written last, into the
+    /// anchors.
+    fn anchor(&mut self, op: &ImportOp) {
+        let (ImportOp::Block { runs, .. }, Some(Some(block))) = (op, self.minted.last()) else {
+            return;
+        };
+        let block = *block;
+        let mut at = Pos::<DocChar>::ZERO;
+        for run in runs {
+            let end = at + Len::<DocChar>::of(run.text.chars().count());
+            for (key, value) in &run.marks {
+                if key.root() != crate::logic::document::mark::MarkRoot::Comment.as_str() {
+                    continue;
+                }
+                let LoroValue::String(id) = value else {
+                    continue;
+                };
+                let Ok(id) = Id::<Comment>::parse_str(id) else {
+                    continue;
+                };
+                self.anchors
+                    .entry(id)
+                    .and_modify(|span| {
+                        if span.block == block {
+                            span.end = end;
+                        }
+                    })
+                    .or_insert(comment::Span {
+                        block,
+                        start: at,
+                        end,
+                    });
+            }
+            at = end;
+        }
+    }
+}
 
 impl ProseState {
     /// Bring a file in after the last block (`PROSE-IO-027`). A file that
@@ -268,279 +405,6 @@ impl ProseState {
         Ok(Count::<Steps>::of(end - start))
     }
 
-    /// Write one operation, uncommitted, after what `writer` wrote last.
-    fn write_op(&mut self, writer: &mut ImportWriter, op: &ImportOp) -> Result<(), ProseOutcome> {
-        let ImportWriter {
-            minted,
-            grids,
-            last,
-            roots,
-            blank,
-            styles,
-            ..
-        } = writer;
-        // A file that gives its page states the spacing of each paragraph
-        // itself, so the empty paragraph carries none (`PROSE-IO-158`).
-        let blank = if styles.page.is_some() { None } else { *blank };
-        let parent = op.parent();
-        let parent_id = match parent {
-            Parent::Root => None,
-            Parent::Op(index) => minted.get(index.to_usize()).copied().flatten(),
-            Parent::Cell { table, at } => {
-                let cell = grids.get(&table).and_then(|grid| grid.cell(at));
-                if cell.is_none() {
-                    minted.push(None);
-                    return Ok(());
-                }
-                cell
-            }
-        };
-        if !matches!(parent, Parent::Root) && parent_id.is_none() {
-            minted.push(None);
-            return Ok(());
-        }
-        // The first paragraph of a cell fills the one the table minted.
-        if let Parent::Cell { .. } = parent
-            && let ImportOp::Block {
-                init: BlockInit::Paragraph,
-                runs,
-                tabs,
-                style,
-                paragraph,
-                ..
-            } = op
-            && !last.contains_key(&parent)
-            && let Some(cell) = parent_id
-            && let Some(first) = document::children_of(&document::blocks(&self.doc), Some(cell))
-                .first()
-                .copied()
-        {
-            if let Err(e) = write_runs(
-                &document::get_block_text(&self.doc, &first),
-                Pos::<DocChar>::ZERO,
-                runs,
-            ) {
-                return Err(Self::err_write(e));
-            }
-            if let Some(style) = style
-                && let Err(e) = self.write_block_style(&first, style)
-            {
-                return Err(Self::err_write(e));
-            }
-            if let Err(e) = self.write_tab_stops(&first, tabs) {
-                return Err(Self::err_write(e));
-            }
-            if let Err(e) = self.write_own_paragraph(&first, paragraph) {
-                return Err(Self::err_write(e));
-            }
-            last.insert(parent, first);
-            minted.push(Some(first));
-            return Ok(());
-        }
-        let after = last.get(&parent).copied();
-        let id = match op {
-            ImportOp::Block {
-                init,
-                runs,
-                tabs,
-                style,
-                paragraph,
-                ..
-            } => {
-                let id = self.mint_placed(parent_id, after, init.block_type())?;
-                if let Err(e) = self.write_init(&id, init) {
-                    return Err(Self::err_write(e));
-                }
-                if let Some(style) = style
-                    && let Err(e) = self.write_block_style(&id, style)
-                {
-                    return Err(Self::err_write(e));
-                }
-                if let Err(e) = self.write_tab_stops(&id, tabs) {
-                    return Err(Self::err_write(e));
-                }
-                // A file that replaces the empty paragraph gives each of its
-                // top-level paragraphs that paragraph's style, as a split
-                // would. A new document so keeps its spacing (`PROSE-UI-303`).
-                // A paragraph under a style of the file takes that style's
-                // spacing instead.
-                if parent == Parent::Root
-                    && matches!(init, BlockInit::Paragraph)
-                    && style.is_none()
-                    && let Some(blank) = blank
-                    && let Err(e) = self.carry_paragraph_style(&blank, &id)
-                {
-                    return Err(Self::err_write(e));
-                }
-                // The paragraph's own properties win over the carried ones.
-                if let Err(e) = self.write_own_paragraph(&id, paragraph) {
-                    return Err(Self::err_write(e));
-                }
-                // An empty paragraph keeps the look of its mark.
-                if runs.iter().all(|run| run.text.is_empty())
-                    && let Some(mark) = runs.first()
-                    && let Some(node) = document::node_of(&document::blocks(&self.doc), &id)
-                    && let Err(e) = document::write_mark_look(&node, &mark.marks)
-                {
-                    return Err(Self::err_write(e));
-                }
-                if init.block_type().has_body()
-                    && let Err(e) = write_runs(
-                        &document::get_block_text(&self.doc, &id),
-                        Pos::<DocChar>::ZERO,
-                        runs,
-                    )
-                {
-                    return Err(Self::err_write(e));
-                }
-                id
-            }
-            ImportOp::Table {
-                rows,
-                cols,
-                widths,
-                rules,
-                heights,
-                whole,
-                borders,
-                ..
-            } => {
-                let id = self.mint_table(parent_id, after, *rows, *cols)?;
-                // The widths of the source replace the default ones, column
-                // for column (`PROSE-IO-151`).
-                if let Some(list) = document::col_widths_read(&document::blocks(&self.doc), &id) {
-                    for (index, width) in widths.iter().enumerate() {
-                        if let Err(e) = list.set(index, f64::from(width.get())) {
-                            return Err(Self::err_write(e));
-                        }
-                    }
-                }
-                if let Some(grid) = Grid::read(&document::blocks(&self.doc), &id) {
-                    // A table of no lines lands with cells of no border,
-                    // which draw no hairline (`PROSE-IO-154`).
-                    if *rules == ambre_prose_form::TableRules::Hidden {
-                        let tree = document::blocks(&self.doc);
-                        for cell in grid.cells.iter().flatten() {
-                            let Some(attrs) =
-                                document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
-                            else {
-                                continue;
-                            };
-                            for key in [
-                                document::AttrKey::EdgeTop,
-                                document::AttrKey::EdgeBottom,
-                                document::AttrKey::EdgeLeft,
-                                document::AttrKey::EdgeRight,
-                            ] {
-                                if let Err(e) = attrs.insert(key, 0.0) {
-                                    return Err(Self::err_write(e));
-                                }
-                            }
-                        }
-                    }
-                    // A row keeps its height, and a cell its border
-                    // (`PROSE-IO-171`).
-                    let tree = document::blocks(&self.doc);
-                    for (row, height) in grid.rows.iter().zip(heights) {
-                        let Some(height) = height else { continue };
-                        let Some(attrs) =
-                            document::node_of(&tree, row).and_then(|n| document::attrs_at(&n))
-                        else {
-                            continue;
-                        };
-                        if let Err(e) =
-                            attrs.insert(document::AttrKey::RowHeight, f64::from(height.get()))
-                        {
-                            return Err(Self::err_write(e));
-                        }
-                    }
-                    for (row, whole) in grid.rows.iter().zip(whole) {
-                        if !whole {
-                            continue;
-                        }
-                        let Some(attrs) =
-                            document::node_of(&tree, row).and_then(|n| document::attrs_at(&n))
-                        else {
-                            continue;
-                        };
-                        if let Err(e) = attrs.insert(document::AttrKey::RowWhole, true) {
-                            return Err(Self::err_write(e));
-                        }
-                    }
-                    for (cells, row_borders) in grid.cells.iter().zip(borders) {
-                        for (cell, border) in cells.iter().zip(row_borders) {
-                            let Some(border) = border else { continue };
-                            let Some(attrs) =
-                                document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
-                            else {
-                                continue;
-                            };
-                            let width = f64::from(border.width.get());
-                            for key in [
-                                document::AttrKey::EdgeTop,
-                                document::AttrKey::EdgeBottom,
-                                document::AttrKey::EdgeLeft,
-                                document::AttrKey::EdgeRight,
-                            ] {
-                                if let Err(e) = attrs.insert(key, width) {
-                                    return Err(Self::err_write(e));
-                                }
-                            }
-                            if let Some(color) = border.color
-                                && let Err(e) = attrs.insert(
-                                    document::AttrKey::EdgeColor,
-                                    format!("#{:06x}", color.bits()),
-                                )
-                            {
-                                return Err(Self::err_write(e));
-                            }
-                        }
-                    }
-                    grids.insert(Pos::<Op>::from_usize(minted.len()), grid);
-                }
-                id
-            }
-            ImportOp::Image {
-                address,
-                alt,
-                caption,
-                size,
-                align,
-                indent,
-                room,
-                ..
-            } => {
-                let id = self.write_imported_image(
-                    parent_id,
-                    after,
-                    address,
-                    (alt, caption),
-                    *size,
-                    *align,
-                )?;
-                if indent.get() > 0.0 || room.get() > 0.0 {
-                    // The room of its line stands above the picture
-                    // (`PROSE-IO-163`).
-                    let paragraph = crate::message::ParagraphStyle {
-                        indent_left: (indent.get() > 0.0).then_some(*indent),
-                        space_before: (room.get() > 0.0).then_some(*room),
-                        ..crate::message::ParagraphStyle::default()
-                    };
-                    if let Err(e) = self.write_own_paragraph(&id, &paragraph) {
-                        return Err(Self::err_write(e));
-                    }
-                }
-                id
-            }
-        };
-        if parent == Parent::Root {
-            roots.push(id);
-        }
-        last.insert(parent, id);
-        minted.push(Some(id));
-        Ok(())
-    }
-
     /// Close a write that reached the end of its list: the document's lone
     /// empty paragraph gives way to the file. Answers where each thread the
     /// file marked anchors.
@@ -698,21 +562,6 @@ impl ProseState {
 }
 
 impl ProseState {
-    /// Name the style `style` on the block `id` (`PROSE-FEAT-020`).
-    fn write_block_style(
-        &self,
-        id: &TreeID,
-        style: &crate::message::StyleId,
-    ) -> Result<(), document::WriteError> {
-        let tree = document::blocks(&self.doc);
-        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
-            document::RefusalCause::NewBlockVanished,
-        ))?;
-        node.insert(document::NodeKey::Style, style.as_str())?;
-        Ok(())
-    }
-
-    /// Write the paragraph properties an imported block sets of its own.
     /// The entry and the block of an imported note, its text written with
     /// its marks and its paragraph with its own properties (`PROSE-IO-169`).
     fn write_imported_note(
@@ -726,40 +575,6 @@ impl ProseState {
             &note.runs,
         )?;
         self.write_own_paragraph(&block, &note.paragraph)
-    }
-
-    fn write_own_paragraph(
-        &self,
-        id: &TreeID,
-        paragraph: &crate::message::ParagraphStyle,
-    ) -> Result<(), document::WriteError> {
-        if paragraph.is_empty() {
-            return Ok(());
-        }
-        let tree = document::blocks(&self.doc);
-        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
-            document::RefusalCause::NewBlockVanished,
-        ))?;
-        document::write_paragraph_style(&node, paragraph)
-    }
-
-    /// Write the stops an imported block carries (`PROSE-FEAT-353`).
-    fn write_tab_stops(
-        &self,
-        id: &TreeID,
-        tabs: &[crate::message::TabStop],
-    ) -> Result<(), document::WriteError> {
-        if tabs.is_empty() {
-            return Ok(());
-        }
-        let tree = document::blocks(&self.doc);
-        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
-            document::RefusalCause::BlockVanished,
-        ))?;
-        for &stop in tabs {
-            document::write_tab_stop(&node, None, Some(stop))?;
-        }
-        Ok(())
     }
 }
 

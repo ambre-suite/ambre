@@ -70,14 +70,13 @@ BUDGET = 4_000_000
 # ruling of 2026-12-11, for the limits of an instance and the MVP product
 # choices merged together. It held 11,360,000 by the owner's ruling of
 # 2026-12-15, for the tab stops and the ruler, after a cut of the ruler's
-# views. Two cuts then took Main to 11,331,847 on 2026-12-15. It now holds
+# views. Two cuts then took Main to 11,331,847 on 2026-12-15. It held
 # 11,560,000 by the owner's ruling of that day: the rule of section 5, 2 %
-# above that measure, rounded up to 10,000 (`ambre-spec-budgets.md`
-# section 5). It holds 11,730,000 by the owner's ruling of 2026-12-21,
-# which raised it by 165 KB for the Word layout, the scroll bar, the full
-# pictures and the call-path fixes, rounded up to 10,000.
+# above that measure, rounded up to 10,000. The Word layout of Prose took
+# Main to 11,719,856, and it now holds 11,960,000 by the owner's ruling of
+# 2026-12-21, by the same rule (`ambre-spec-budgets.md` section 5).
 CEILINGS = {
-    "Main": 11_730_000,
+    "Main": 11_960_000,
     "Sync": 1_550_000,
 }
 

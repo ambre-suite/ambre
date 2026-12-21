@@ -1,13 +1,30 @@
-//! The blocks of a Word document: the document and its page, paragraphs and
-//! their roles, lists, tab stops and tables.
+//! The model of a Word document, as the format holds it
+//! (`ambre-spec-prose-import-export.md section 3`).
+//!
+//! The model names the constructs of WordprocessingML that the codec reads
+//! and writes, and nothing of Prose. A Word comment anchors on two markers
+//! that may sit in two paragraphs, so the model keeps the two markers. A
+//! tracked change wraps runs, so a run carries its revision. The mapping to
+//! an application's form lives with that application.
+//!
+//! Every text a person wrote is content. So `Debug` prints its length alone,
+//! through `Redacted`, and a log carries none of it (`INTEROP-004`).
 
-use super::{Comment, Inline, ListInstance, Note, RunFormat, WordId};
-use crate::word_style::{ParagraphFormat, WordStyle};
+use std::fmt;
+
 use ambre_core::{
-    Authored, Bounded, Bounds, Instant, PrintLength, Pt, Redacted, Refusal, Rgb, Saturates,
+    Authored, Bounded, Bounds, FontSize, Instant, LinkUrl, Payload, PayloadKind, PrintLength, Pt,
+    Redacted, Refusal, Rgb, Saturates, Slant, Strikethrough, Underline, Weight,
 };
 use serde::{Deserialize, Serialize};
-use std::fmt;
+
+pub use crate::word_id::{CommentMarker, ListInstance, NoteMarker, RevisionMarker, WordId};
+pub use crate::word_style::{
+    KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
+};
+pub use crate::word_table::{
+    CellBorder, GridSpan, RowRole, RowSplit, Table, TableCell, TableRow, TableRules, VerticalMerge,
+};
 
 /// The date of a comment or a tracked change. Word writes `w:date` as the
 /// author's wall time with a `Z` it does not mean, so that text alone names
@@ -288,14 +305,14 @@ impl MarkerText {
 
     /// The Word `w:lvlText` of the marker at level `level`, zero-based.
     #[must_use]
-    pub fn level_text(self, kind: ListKind, level: u8) -> String {
+    pub fn level_text(self, kind: ListKind, level: Bounded<ListDepth>) -> String {
         match kind {
             ListKind::Bullet => self.before.unwrap_or('\u{2022}').to_string(),
             ListKind::Numbered(_) => {
                 let mut text = String::new();
                 text.extend(self.before);
                 text.push('%');
-                text.push_str(&(level + 1).to_string());
+                text.push_str(&(level.get() + 1).to_string());
                 text.extend(self.after);
                 text
             }
@@ -406,106 +423,351 @@ pub enum TabLeader {
     Line,
 }
 
-/// A table: its column widths and its rows.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Table {
-    /// The width of each grid column. Empty when the file gives none.
-    pub columns: Vec<PrintLength<Pt>>,
-    pub rows: Vec<TableRow>,
-    /// Whether the table draws lines between its cells.
-    pub rules: TableRules,
-}
-
-/// Whether a table draws lines between its cells.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TableRules {
-    /// The file gives the table a border, or a style that may draw one.
-    #[default]
-    Drawn,
-    /// The file gives the table no border and no style: Word draws none.
-    Hidden,
-}
-
-/// One row of a table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct TableRow {
-    pub role: RowRole,
-    /// The height the row keeps at least, from `w:trHeight`; the text of a
-    /// taller cell grows it (`ambre-spec-prose-import-export.md section 3`).
-    #[serde(default)]
-    pub min_height: Option<PrintLength<Pt>>,
-    /// The row moves to the next page whole rather than break across two,
-    /// from `w:cantSplit` (`ambre-spec-prose-import-export.md section 3`).
-    #[serde(default)]
-    pub cant_split: bool,
-    pub cells: Vec<TableCell>,
-}
-
-/// The line drawn around a cell: the widest of its four edges, and its
-/// colour, `None` for the automatic one (`ambre-spec-prose-import-export.md section 3`).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CellBorder {
-    pub width: PrintLength<Pt>,
-    pub color: Option<Rgb>,
-}
-
-/// Whether a row repeats as the table's header.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RowRole {
-    #[default]
-    Body,
-    Header,
-}
-
-/// One cell of a row.
+/// One piece of a paragraph.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct TableCell {
-    /// The grid columns the cell spans, 1 for a plain cell.
-    pub span: Bounded<GridSpan>,
-    pub merge: VerticalMerge,
-    pub fill: Option<Rgb>,
-    /// The cell's own border, from `w:tcBorders`.
-    #[serde(default)]
-    pub border: Option<CellBorder>,
-    pub blocks: Vec<Block>,
+pub enum Inline {
+    Run(Run),
+    Break(BreakKind),
+    Tab,
+    /// The call of a footnote or an endnote.
+    NoteCall(NoteKind, WordId<NoteMarker>),
+    /// The start of a comment's anchor. The anchor may end in another
+    /// paragraph.
+    CommentStart(WordId<CommentMarker>),
+    /// The end of a comment's anchor.
+    CommentEnd(WordId<CommentMarker>),
+    Link(Link),
+    Image(Image),
+    /// A field the model resolves as it draws: the page number or the page
+    /// count, set in the format of its result (`ambre-spec-prose-import-export.md section 3`).
+    Field(Field),
 }
 
-impl Default for TableCell {
-    fn default() -> Self {
-        Self {
-            // The lowest span is one column, a plain cell.
-            span: Bounded::<GridSpan>::MIN,
-            merge: VerticalMerge::default(),
-            fill: None,
-            border: None,
-            blocks: Vec::new(),
+/// A field the model holds, with the value it showed when the file was
+/// written: a reader that cannot resolve it draws that value.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Field {
+    pub kind: FieldKind,
+    pub format: RunFormat,
+    pub shown: String,
+}
+
+impl fmt::Debug for Field {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Field")
+            .field("kind", &self.kind)
+            .field("format", &self.format)
+            .field("shown", &Redacted::new(&self.shown))
+            .finish()
+    }
+}
+
+/// What a field the model holds shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FieldKind {
+    /// The number of the page it is drawn on: `PAGE`.
+    Page,
+    /// The number of pages of the document: `NUMPAGES`.
+    Pages,
+}
+
+impl FieldKind {
+    /// The field an instruction names, from its first word, or `None` for
+    /// one the model does not hold.
+    #[must_use]
+    pub fn of_instruction(instruction: &str) -> Option<Self> {
+        match instruction.split_whitespace().next()? {
+            word if word.eq_ignore_ascii_case("PAGE") => Some(Self::Page),
+            word if word.eq_ignore_ascii_case("NUMPAGES") => Some(Self::Pages),
+            _ => None,
+        }
+    }
+
+    /// The instruction a writer writes.
+    #[must_use]
+    pub const fn instruction(self) -> &'static str {
+        match self {
+            Self::Page => "PAGE",
+            Self::Pages => "NUMPAGES",
         }
     }
 }
 
-/// The grid columns one cell spans: 1 to 63, the columns of a Word table.
-pub enum GridSpan {}
-
-impl Bounds for GridSpan {
-    type Repr = u8;
-    const MIN: u8 = 1;
-    const MAX: u8 = 63;
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("GridSpan");
-    const REFUSAL: Refusal = Refusal::new("a cell span of ", " is outside 1 to 63");
+/// What a break ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BreakKind {
+    Line,
+    Page,
+    Column,
 }
 
-// A span past the grid reads as the widest one, as Word clamps it.
-impl Saturates for GridSpan {}
+/// Which kind of note a call names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NoteKind {
+    Footnote,
+    Endnote,
+}
 
-/// How a cell joins the cell above it.
+/// A run of text with one format and one revision.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Run {
+    pub text: String,
+    pub format: RunFormat,
+    /// The `w:styleId` of the run's character style, as the file names it.
+    pub style: Option<Redacted<String>>,
+    /// The tracked change the run belongs to.
+    pub revision: Option<Revision>,
+}
+
+impl Run {
+    /// A run of plain text, settled and with no format.
+    #[must_use]
+    pub fn plain(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl fmt::Debug for Run {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Run")
+            .field("text", &Redacted::new(&self.text))
+            .field("format", &self.format)
+            .field("style", &self.style)
+            .field("revision", &self.revision)
+            .finish()
+    }
+}
+
+/// The look of a run.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RunFormat {
+    /// Bold, regular, or `None` when the run says nothing and takes the
+    /// weight of its style. A regular weight turns off a bold style
+    /// (`ambre-spec-prose-import-export.md section 3`).
+    pub bold: Option<Weight>,
+    pub italic: Slant,
+    pub underline: Underline,
+    pub strike: Strikethrough,
+    /// Capitals drawn over the text as typed: `w:caps`.
+    pub casing: ambre_core::Casing,
+    pub position: VerticalPosition,
+    pub size: Option<FontSize>,
+    pub color: Option<Rgb>,
+    /// The fill behind the text: a highlight or a shading.
+    pub fill: Option<Rgb>,
+    /// The family the run names, as the file spells it.
+    pub font: Option<String>,
+}
+
+impl fmt::Debug for RunFormat {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RunFormat")
+            .field("bold", &self.bold)
+            .field("italic", &self.italic)
+            .field("underline", &self.underline)
+            .field("strike", &self.strike)
+            .field("casing", &self.casing)
+            .field("position", &self.position)
+            .field("size", &self.size)
+            .field("color", &self.color)
+            .field("fill", &self.fill)
+            .field("font", &self.font.as_ref().map(Redacted::new))
+            .finish()
+    }
+}
+
+/// Where a run sits against the baseline.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum VerticalMerge {
-    /// The cell stands alone.
+pub enum VerticalPosition {
     #[default]
-    None,
-    /// The cell starts a merge the cells below continue.
-    Restart,
-    /// The cell continues the merge of the cell above.
-    Continue,
+    Baseline,
+    Superscript,
+    Subscript,
+}
+
+/// A tracked change: what it does, who made it and when.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Revision {
+    pub kind: RevisionKind,
+    pub id: WordId<RevisionMarker>,
+    /// The author's name, as the file spells it.
+    pub author: String,
+    pub date: Option<WordDate>,
+}
+
+impl fmt::Debug for Revision {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Revision")
+            .field("kind", &self.kind)
+            .field("id", &self.id)
+            .field("author", &Redacted::new(&self.author))
+            .field("date", &self.date)
+            .finish()
+    }
+}
+
+/// Whether a tracked change adds its runs or removes them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RevisionKind {
+    Insertion,
+    Deletion,
+}
+
+/// A hyperlink: its target and the runs it shows.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Link {
+    pub target: LinkTarget,
+    pub runs: Vec<Run>,
+}
+
+/// Where a hyperlink leads.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LinkTarget {
+    /// An address outside the document. The reader keeps it and fetches
+    /// nothing.
+    External(LinkUrl),
+    /// A bookmark inside the document, by name.
+    Anchor(String),
+}
+
+impl fmt::Debug for LinkTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::External(url) => f.debug_tuple("External").field(url).finish(),
+            Self::Anchor(name) => f.debug_tuple("Anchor").field(&Redacted::new(name)).finish(),
+        }
+    }
+}
+
+/// A picture in the text, with its bytes.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Image {
+    /// The alternative text.
+    pub description: ambre_core::Validated<ambre_core::AltText>,
+    pub width: PrintLength<Pt>,
+    pub height: PrintLength<Pt>,
+    pub format: ImageFormat,
+    pub bytes: Payload<ImageBytes>,
+}
+
+impl fmt::Debug for Image {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Image")
+            .field("description", &self.description)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("format", &self.format)
+            .field("bytes", &self.bytes)
+            .finish()
+    }
+}
+
+/// The bytes of a picture part. `Payload<ImageBytes>`.
+pub enum ImageBytes {}
+
+impl PayloadKind for ImageBytes {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ImageBytes");
+}
+
+/// A picture a package carries is the plaintext the media flow stores, and
+/// the bytes it answers are the picture an export writes back.
+impl ambre_core::Becomes<ambre_core::MediaBytes> for ImageBytes {}
+impl ambre_core::Becomes<ImageBytes> for ambre_core::MediaBytes {}
+
+/// The encoding of a picture part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ImageFormat {
+    Png,
+    Jpeg,
+    Gif,
+    Bmp,
+    Tiff,
+    Svg,
+}
+
+impl ImageFormat {
+    /// The extension of the part's name.
+    #[must_use]
+    pub const fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpeg",
+            Self::Gif => "gif",
+            Self::Bmp => "bmp",
+            Self::Tiff => "tiff",
+            Self::Svg => "svg",
+        }
+    }
+
+    /// The media type `[Content_Types].xml` gives the extension.
+    #[must_use]
+    pub const fn media_type(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+            Self::Gif => "image/gif",
+            Self::Bmp => "image/bmp",
+            Self::Tiff => "image/tiff",
+            Self::Svg => "image/svg+xml",
+        }
+    }
+
+    /// The format an extension names, in any case.
+    #[must_use]
+    pub fn from_extension(extension: &str) -> Option<Self> {
+        match extension.to_ascii_lowercase().as_str() {
+            "png" => Some(Self::Png),
+            "jpg" | "jpeg" | "jpe" => Some(Self::Jpeg),
+            "gif" => Some(Self::Gif),
+            "bmp" => Some(Self::Bmp),
+            "tif" | "tiff" => Some(Self::Tiff),
+            "svg" => Some(Self::Svg),
+            _ => None,
+        }
+    }
+}
+
+/// A footnote or an endnote body. A call names it by its id.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Note {
+    pub id: WordId<NoteMarker>,
+    pub blocks: Vec<Block>,
+}
+
+/// A comment: who wrote it, when, its body, its parent and its state.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Comment {
+    pub id: WordId<CommentMarker>,
+    /// The author's name, as the file spells it.
+    pub author: String,
+    pub date: Option<WordDate>,
+    pub paragraphs: Vec<Paragraph>,
+    /// The comment this one answers. A comment with none opens a thread.
+    pub parent: Option<WordId<CommentMarker>>,
+    pub state: CommentState,
+}
+
+impl fmt::Debug for Comment {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Comment")
+            .field("id", &self.id)
+            .field("author", &Redacted::new(&self.author))
+            .field("date", &self.date)
+            .field("paragraphs", &self.paragraphs)
+            .field("parent", &self.parent)
+            .field("state", &self.state)
+            .finish()
+    }
+}
+
+/// Whether a comment's thread awaits an answer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CommentState {
+    #[default]
+    Open,
+    Resolved,
 }

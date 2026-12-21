@@ -1,10 +1,12 @@
-//! The bullet and numbering menu of the panel. It offers the markers a list
-//! may take, each drawn as the list shows it, and picks one.
+//! The marker menus of the lists row of the context panel. Each opens from the
+//! arrow beside a list button. It offers a library of bullets or numberings,
+//! the markers the document already draws, and the entry that ends the list.
+
+use ambre_chrome::commands::{Reach, Reading};
+use leptos::prelude::*;
 
 use crate::message::{ParagraphKind, SelectionValues};
-use crate::ui::panel::TextValue;
-use ambre_chrome::commands::Reading;
-use leptos::prelude::*;
+use crate::ui::panel::{self, TextValue};
 
 /// Which marker menu of the lists row.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -21,21 +23,94 @@ const BULLETS: [char; 15] = [
 
 /// The numberings the numbering menu offers: the style of the number, and
 /// the characters before and after it.
-const NUMBERINGS: [(crate::message::OrderedStyle, Option<char>, Option<char>); 12] = {
+const NUMBERINGS: [(crate::message::OrderedStyle, crate::message::ListMarker); 12] = {
+    use crate::message::ListMarker as M;
     use crate::message::OrderedStyle::{Decimal, LowerAlpha, LowerRoman, UpperAlpha, UpperRoman};
     [
-        (Decimal, None, Some('.')),
-        (Decimal, None, Some(')')),
-        (Decimal, Some('('), Some(')')),
-        (Decimal, None, Some('-')),
-        (UpperRoman, None, Some('.')),
-        (UpperAlpha, None, Some('.')),
-        (LowerAlpha, None, Some('.')),
-        (LowerAlpha, None, Some(')')),
-        (LowerRoman, None, Some('.')),
-        (UpperAlpha, None, Some(')')),
-        (LowerAlpha, Some('('), Some(')')),
-        (LowerRoman, Some('('), Some(')')),
+        (
+            Decimal,
+            M {
+                before: None,
+                after: Some('.'),
+            },
+        ),
+        (
+            Decimal,
+            M {
+                before: None,
+                after: Some(')'),
+            },
+        ),
+        (
+            Decimal,
+            M {
+                before: Some('('),
+                after: Some(')'),
+            },
+        ),
+        (
+            Decimal,
+            M {
+                before: None,
+                after: Some('-'),
+            },
+        ),
+        (
+            UpperRoman,
+            M {
+                before: None,
+                after: Some('.'),
+            },
+        ),
+        (
+            UpperAlpha,
+            M {
+                before: None,
+                after: Some('.'),
+            },
+        ),
+        (
+            LowerAlpha,
+            M {
+                before: None,
+                after: Some('.'),
+            },
+        ),
+        (
+            LowerAlpha,
+            M {
+                before: None,
+                after: Some(')'),
+            },
+        ),
+        (
+            LowerRoman,
+            M {
+                before: None,
+                after: Some('.'),
+            },
+        ),
+        (
+            UpperAlpha,
+            M {
+                before: None,
+                after: Some(')'),
+            },
+        ),
+        (
+            LowerAlpha,
+            M {
+                before: Some('('),
+                after: Some(')'),
+            },
+        ),
+        (
+            LowerRoman,
+            M {
+                before: Some('('),
+                after: Some(')'),
+            },
+        ),
     ]
 };
 
@@ -103,17 +178,12 @@ pub(super) fn marker_menu(
             >{glyph.to_string()}</button>
         }
     };
-    let number_tile = move |(style, before, after): (
-        crate::message::OrderedStyle,
-        Option<char>,
-        Option<char>,
-    )| {
-        let marker = ListMarker { before, after };
+    let number_tile = move |(style, marker): (crate::message::OrderedStyle, ListMarker)| {
         let spell = move |n: usize| {
             let mut text = String::new();
-            text.extend(before);
+            text.extend(marker.before);
             text.push_str(spelled_small(style, n));
-            text.extend(after);
+            text.extend(marker.after);
             text
         };
         let on = move || match current() {
@@ -152,10 +222,7 @@ pub(super) fn marker_menu(
             let library = NUMBERINGS.into_iter().map(number_tile).collect_view();
             let used = values.with(|v| v.used_numberings.clone());
             let held = (!used.is_empty()).then(|| {
-                let tiles = used
-                    .into_iter()
-                    .map(|(style, m)| number_tile((style, m.before, m.after)))
-                    .collect_view();
+                let tiles = used.into_iter().map(number_tile).collect_view();
                 view! {
                     <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
                     <div class="tiles numbers">{tiles}</div>
@@ -221,6 +288,7 @@ pub(super) fn marker_menu(
                 icon=icondata::LuChevronDown
                 label=label.to_string()
                 expanded=Some(Signal::from(open))
+                reach=Some(Reach::Property(panel::KIND))
                 class="ambre-list-arrow"
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             />

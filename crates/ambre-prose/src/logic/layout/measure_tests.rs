@@ -1,5 +1,8 @@
 use super::*;
-use crate::logic::layout::run::RunChar;
+use crate::logic::layout::run::{RunChar, RunSegment};
+use crate::message::Align;
+use ambre_core::Byte;
+use ambre_core::index::Span;
 use ambre_core::{PrintLength, Pt};
 use parley::BoundingBox;
 
@@ -120,7 +123,7 @@ fn read_back(run: &ShapedRun) -> String {
     });
     let mut tables = RecorderTables::default();
     let mut recorder = ListRecorder::new(&mut document, &mut tables);
-    crate::ui::walk::draw_shape(
+    crate::ui::walk_run::draw_shape(
         &mut recorder,
         run,
         ambre_draw::Point::new(10.0, 10.0),

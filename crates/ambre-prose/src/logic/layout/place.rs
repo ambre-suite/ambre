@@ -14,10 +14,10 @@ use ambre_core::{Doc, Ordinal, Px};
 use loro::TreeID;
 use std::sync::Arc;
 
+pub use super::column::flow;
+
 /// The lines a break leaves behind, and the lines it carries over
 /// (`PROSE-072`, `PROSE-073`).
-pub use super::flow::flow;
-
 const MIN_LINES_AT_BREAK: Len<BlockLine> = Len::<BlockLine>::new(2);
 
 /// The band drawn once above the notes of a page, rule and gap together,

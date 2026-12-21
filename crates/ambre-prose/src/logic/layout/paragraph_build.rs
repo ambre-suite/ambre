@@ -1,19 +1,53 @@
-//! Shaping one paragraph broken to a width. A justified one breaks as Word
-//! breaks it (`PROSE-FEAT-371`). It is shaped with its spaces whole, then again
-//! with the spaces of each line that keeps a word tightened.
+//! The shaping of one paragraph (`PROSE-UI-207`). Its marks, its indents and
+//! its tabs are set on the builder of the shaper, then its lines are broken to
+//! the width. A justified paragraph is broken as Word breaks it
+//! (`PROSE-FEAT-371`).
 
-use super::effective::EffectiveStyle;
-use super::marked::MarkedSpan;
-use super::measure::drawn_text;
+use crate::logic::layout::measure::{EffectiveStyle, MarkedSpan, drawn_text};
 use crate::logic::layout::tabs;
 use crate::message::Align;
 use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Byte, Weight};
-use ambre_core::{Doc, Px};
+use ambre_core::{Byte, Doc, Px, Weight};
 use ambre_draw::{BundledFamily, ParleyBrush};
 use parley::{
-    FontContext, FontStyle, FontWeight, Layout, LayoutContext, LineHeight, StyleProperty,
+    Alignment, AlignmentOptions, FontContext, FontStyle, FontWeight, Layout, LayoutContext,
+    LineHeight, StyleProperty,
 };
+
+/// `text` comes with the spans of it that carry a mark (`PROSE-UI-207`).
+///
+/// A paragraph that holds a tab is shaped again until each tab ends on its
+/// stop (`PROSE-FEAT-340`).
+pub(super) fn build(
+    font_cx: &mut FontContext,
+    layout_cx: &mut LayoutContext<ParleyBrush>,
+    (text, marks): (&str, &[MarkedSpan]),
+    style: &EffectiveStyle,
+    family: BundledFamily,
+    line_height: LineHeight,
+    width: Option<Px<Doc>>,
+) -> Layout<ParleyBrush> {
+    let first_box = if width.is_some() {
+        style.indent_first.max(Px::<Doc>::ZERO)
+    } else {
+        Px::<Doc>::ZERO
+    };
+    let stops = tabs::LaidStop::of(&style.tab_stops, style.indent_left);
+    let mut layout = tabs::shape(text, first_box, &stops, &mut |text, tabbed| {
+        build_once(
+            font_cx,
+            layout_cx,
+            (text, marks),
+            style,
+            family,
+            line_height,
+            width,
+            tabbed,
+        )
+    });
+    layout.align(alignment_of(style.align), AlignmentOptions::default());
+    layout
+}
 
 /// One shaping of `text`, broken to `width` and not yet aligned.
 ///
@@ -25,7 +59,7 @@ use parley::{
     clippy::too_many_arguments,
     reason = "the seven inputs of one shaping, each a different concern of the paragraph"
 )]
-pub(super) fn build_once(
+fn build_once(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<ParleyBrush>,
     (text, marks): (&str, &[MarkedSpan]),
@@ -51,9 +85,9 @@ pub(super) fn build_once(
     };
     let tight = word_lines(
         &natural,
-        width.get(),
-        style.indent_first.get(),
-        style.font_size.get() * WORD_SLACK,
+        width,
+        style.indent_first,
+        style.font_size * WORD_SLACK,
     );
     if tight.is_empty() {
         return natural;
@@ -89,19 +123,25 @@ const WORD_SLACK: f32 = 1.0 / 12.0;
 /// of a word.
 const PIECE_OVER: f32 = 0.33;
 
+/// What each space of a tightened line gives back beyond its share of the
+/// overrun, so that the word it keeps fits past rounding.
+const TIGHTEN_MARGIN: Px<Doc> = Px::<Doc>::new(0.01);
+
 /// The stretch of one line whose spaces tighten, and by how much each.
 #[derive(Debug, Clone, PartialEq)]
 struct Tightened {
     /// The bytes of the line, its last word's trailing spaces left out.
-    range: std::ops::Range<usize>,
-    /// What each space of the stretch gives back, in pixels.
-    by: f32,
+    range: Span<Byte>,
+    /// What each space of the stretch gives back.
+    by: Px<Doc>,
 }
 
 /// One cluster of a shaped paragraph, as [`word_lines`] reads it.
 struct Piece {
-    end: usize,
-    advance: f32,
+    /// The first byte past the cluster.
+    end: Pos<Byte>,
+    /// The width the cluster takes on its line.
+    advance: Px<Doc>,
     /// A space a line may break after, U+0020.
     space: bool,
     /// A space a justification stretches or tightens, a no-break one too.
@@ -120,23 +160,23 @@ struct Piece {
 /// comes back with what its spaces give back.
 fn word_lines(
     natural: &Layout<ParleyBrush>,
-    width: f32,
-    indent_first: f32,
-    slack: f32,
+    width: Px<Doc>,
+    indent_first: Px<Doc>,
+    slack: Px<Doc>,
 ) -> Vec<Tightened> {
-    let mut pieces: Vec<(usize, Piece)> = Vec::new();
+    let mut pieces: Vec<(Pos<Byte>, Piece)> = Vec::new();
     // Each run once: a run a colour splits into several glyph runs hands
     // each of them all its clusters.
     for line in natural.lines() {
         for run in line.runs() {
             for cluster in run.clusters() {
-                let range = cluster.text_range();
+                let range = Span::<Byte>::from_usize_range(cluster.text_range());
                 let ch = cluster.source_char();
                 pieces.push((
                     range.start,
                     Piece {
                         end: range.end,
-                        advance: cluster.advance(),
+                        advance: Px::<Doc>::new(cluster.advance()),
                         space: ch == ' ',
                         spread: cluster.is_space_or_nbsp(),
                         hard: cluster.is_hard_line_break(),
@@ -153,8 +193,10 @@ fn word_lines(
     while at < pieces.len() {
         let room = if first { width - indent_first } else { width };
         first = false;
-        let line_start = pieces.get(at).map_or(0, |(start, _)| *start);
-        let (mut x, mut spaces, mut words) = (0.0_f32, 0.0_f32, 0_usize);
+        let line_start = pieces
+            .get(at)
+            .map_or(Pos::<Byte>::ZERO, |(start, _)| *start);
+        let (mut x, mut spaces, mut words) = (Px::<Doc>::ZERO, Px::<Doc>::ZERO, 0_usize);
         loop {
             // The next word: its body, then the spaces that end it. A hyphen
             // ends a word too, which a line may break after.
@@ -163,7 +205,7 @@ fn word_lines(
                 .and_then(|before| pieces.get(before))
                 .is_some_and(|(_, piece)| piece.hyphen);
             let mut next = at;
-            let mut body = 0.0;
+            let mut body = Px::<Doc>::ZERO;
             while let Some((_, piece)) = pieces.get(next) {
                 if piece.space || piece.hard {
                     break;
@@ -179,7 +221,7 @@ fn word_lines(
                 }
             }
             let body_end = next;
-            let mut trail = 0.0;
+            let mut trail = Px::<Doc>::ZERO;
             while let Some((_, piece)) = pieces.get(next) {
                 if !piece.space {
                     break;
@@ -189,13 +231,13 @@ fn word_lines(
             }
             let hard = pieces.get(next).is_some_and(|(_, piece)| piece.hard);
             let over = x + body - room;
-            if words > 0 && over > 0.0 {
+            if words > 0 && over > Px::<Doc>::ZERO {
                 let stands = if after_hyphen {
-                    PIECE_OVER * body
+                    body * PIECE_OVER
                 } else {
-                    WORD_OVER * body + slack
+                    body * WORD_OVER + slack
                 };
-                let kept = over <= SPACE_SHRINK * spaces && over <= stands;
+                let kept = over <= spaces * SPACE_SHRINK && over <= stands;
                 if kept {
                     let end = body_end
                         .checked_sub(1)
@@ -209,8 +251,8 @@ fn word_lines(
                         .count();
                     if count > 0 {
                         out.push(Tightened {
-                            range: line_start..end,
-                            by: over / count as f32 + 0.01,
+                            range: Span::<Byte>::new(line_start, end),
+                            by: over / count as f32 + TIGHTEN_MARGIN,
                         });
                     }
                     at = next;
@@ -345,13 +387,7 @@ fn build_pass(
         }
     }
     for line in tight {
-        builder.push(
-            StyleProperty::WordSpacing(-line.by),
-            Span::<Byte>::new(
-                Pos::<Byte>::from_usize(line.range.start),
-                Pos::<Byte>::from_usize(line.range.end),
-            ),
-        );
+        builder.push(StyleProperty::WordSpacing(-line.by.get()), line.range);
     }
     // The first-line indent is an empty box ahead of the text, so the line
     // breaks, aligns and hit-tests around it (`PROSE-FEAT-309`). Only a whole
@@ -385,4 +421,14 @@ fn build_pass(
     }
     layout.break_all_lines(width.map(Px::<Doc>::get));
     layout
+}
+
+/// The parley alignment one document alignment asks for.
+fn alignment_of(align: Align) -> Alignment {
+    match align {
+        Align::Left => Alignment::Left,
+        Align::Center => Alignment::Center,
+        Align::Right => Alignment::Right,
+        Align::Justify => Alignment::Justify,
+    }
 }

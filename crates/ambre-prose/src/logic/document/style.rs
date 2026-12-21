@@ -426,21 +426,21 @@ pub(crate) fn write_mark_look(
 /// The marks of the paragraph mark of a block, as a run stores them: empty
 /// for a block that holds none.
 #[must_use]
-pub(crate) fn read_mark_look(tree: &LoroTree, id: &impl BlockRef) -> Vec<(String, String)> {
+pub(crate) fn read_mark_look(tree: &LoroTree, id: &impl BlockRef) -> super::sheet::StyleMarks {
     let Some(node) = block_fields(tree, id) else {
-        return Vec::new();
+        return super::sheet::StyleMarks::new();
     };
     let Some(map) = node
         .get(NodeKey::MarkLook)
         .and_then(|found| found.into_container().ok())
         .and_then(|container| container.into_map().ok())
     else {
-        return Vec::new();
+        return super::sheet::StyleMarks::new();
     };
-    let mut marks = Vec::new();
+    let mut marks = super::sheet::StyleMarks::new();
     map.for_each(|key, value| {
         if let Ok(loro::LoroValue::String(text)) = value.into_value() {
-            marks.push((key.to_owned(), text.to_string()));
+            marks.insert(MarkKey::new(key.to_owned()), Opaque::new(text.to_string()));
         }
     });
     marks

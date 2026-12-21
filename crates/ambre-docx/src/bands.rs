@@ -56,10 +56,10 @@ fn chain(document: &WordDocument, id: Option<&str>) -> (RunFormat, crate::model:
 /// mark when it holds no text, before any line spacing.
 #[must_use]
 pub fn single_line(document: &WordDocument, paragraph: &Paragraph) -> PrintLength<Pt> {
-    PrintLength::new(single(document, paragraph))
+    single(document, paragraph)
 }
 
-fn single(document: &WordDocument, paragraph: &Paragraph) -> f32 {
+fn single(document: &WordDocument, paragraph: &Paragraph) -> PrintLength<Pt> {
     let (styled, _) = chain(document, paragraph.style.as_ref().map(|s| s.as_str()));
     let size_of = |run: &RunFormat| {
         run.size
@@ -88,16 +88,16 @@ fn single(document: &WordDocument, paragraph: &Paragraph) -> f32 {
             _ => None,
         })
         .collect();
-    if runs.is_empty() {
+    PrintLength::new(if runs.is_empty() {
         natural(&paragraph.mark)
     } else {
         runs.into_iter().map(natural).fold(0.0, f32::max)
-    }
+    })
 }
 
 fn paragraph_height(document: &WordDocument, paragraph: &Paragraph) -> PrintLength<Pt> {
     let (_, format) = chain(document, paragraph.style.as_ref().map(|s| s.as_str()));
-    let single = single(document, paragraph);
+    let single = single(document, paragraph).get();
     let line = paragraph
         .format
         .line

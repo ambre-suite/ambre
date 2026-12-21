@@ -398,7 +398,7 @@ pub const LONE_CHOICES: [(crate::message::LoneLines, ambre_commands::TitleWords)
 pub const LINE_SPACINGS: [(
     Option<crate::message::LineHeight>,
     ambre_commands::TitleWords,
-); 5] = {
+); 6] = {
     use crate::message::{LineHeight, LineSpacingMultiple};
     [
         (
@@ -411,6 +411,13 @@ pub const LINE_SPACINGS: [(
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SINGLE)),
             ambre_commands::TitleWords { en: "1", fr: "1" },
+        ),
+        (
+            Some(LineHeight::Multiple(LineSpacingMultiple::SEEDED)),
+            ambre_commands::TitleWords {
+                en: "1.1",
+                fr: "1,1",
+            },
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_FIFTEEN)),

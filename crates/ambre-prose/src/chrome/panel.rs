@@ -9,7 +9,6 @@
 // and no path of its own into the document (`PROSE-UI-098`).
 // ============================================================================
 
-use super::panel_markers::{MarkerMenu, marker_menu};
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, Choice, ColourField, CommandButton, Field, FontField,
@@ -20,6 +19,8 @@ use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
 use super::ProseSignals;
+use super::panel_lengths::{Centimetres, Inches};
+use super::panel_markers::{MarkerMenu, marker_menu};
 use crate::logic::document::{Orientation, PageFormat};
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
@@ -65,11 +66,7 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
-        let selected = if signals.toolbar.with(|bar| bar.held) {
-            TextSelected::Held
-        } else {
-            TextSelected::Empty
-        };
+        let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
         PanelKind::of(selected, signals.caret.get(), signals.page_setup.get())
     });
     // Page setup... moves the keyboard focus to the first control of the
@@ -94,10 +91,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <span class="ambre-prose-mini-label">{label}</span>
                     <LengthField
                         property=prop(id)
-                        value=Signal::derive(move || Reading::Uniform(Centimetres(get(&page()))))
+                        value=Signal::derive(move || Reading::Uniform(Centimetres::new(get(&page()))))
                         on_write=Callback::new(move |cm: Centimetres| {
                             let mut format = page();
-                            set(&mut format, cm.0);
+                            set(&mut format, cm.get());
                             write(format);
                         })
                     />
@@ -327,10 +324,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <LengthField
                         property=prop(id)
                         value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Centimetres(pt.in_unit::<Mm>())),
+                            Reading::Uniform(pt) => Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>())),
                             Reading::Mixed => Reading::Mixed,
                         })
-                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.0.in_unit::<Pt>())))
+                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.get().in_unit::<Pt>())))
                     />
                 }
                 .into_any(),
@@ -338,10 +335,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <LengthField
                         property=prop(id)
                         value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Inches(pt)),
+                            Reading::Uniform(pt) => Reading::Uniform(Inches::new(pt)),
                             Reading::Mixed => Reading::Mixed,
                         })
-                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.0)))
+                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.get())))
                     />
                 }
                 .into_any(),
@@ -489,12 +486,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     value=Signal::derive(move || {
                         // A paragraph that names no spacing reads the
                         // document's (`PROSE-UI-300`).
+                        // One that matches no choice reads as the default,
+                        // never as a mixed selection.
                         let own = values.with(|v| v.line_height);
-                        let document = signals.fonts.get().unwrap_or_default().line_height;
+                        let document = Some(crate::message::LineHeight::Multiple(
+                            signals.fonts.get().unwrap_or_default().line_height,
+                        ))
+                        .filter(|h| panel::LINE_SPACINGS.iter().any(|(c, _)| *c == Some(*h)));
                         match own {
-                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(
-                                h.or(Some(crate::message::LineHeight::Multiple(document))),
-                            )),
+                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(h.or(document))),
                             Reading::Mixed => Reading::Mixed,
                         }
                     })
@@ -712,50 +712,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 .subtitle(signals.selection_words.get(), signals.caret.get())
         }),
         sections,
-    }
-}
-
-/// A length of the panel in centimetres: a margin or an indent, stored in
-/// millimetres (`PROSE-UI-291`).
-#[derive(Clone, Copy, PartialEq)]
-struct Centimetres(PrintLength<Mm>);
-
-impl ambre_chrome::FieldLength for Centimetres {
-    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
-        suffix: "cm",
-        step: 0.1,
-        floor: Some(0.0),
-        scale: 0.1,
-    };
-
-    fn to_field(self) -> f64 {
-        f64::from(self.0.get())
-    }
-
-    fn of_field(value: f64) -> Self {
-        Self(PrintLength::<Mm>::narrowed(value))
-    }
-}
-
-/// An indent of the panel in inches, under a locale that measures in US
-/// units (`PROSE-UI-293`). A point is a 72nd of an inch.
-#[derive(Clone, Copy, PartialEq)]
-struct Inches(PrintLength<Pt>);
-
-impl ambre_chrome::FieldLength for Inches {
-    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
-        suffix: "in",
-        step: 0.1,
-        floor: Some(0.0),
-        scale: 1.0 / 72.0,
-    };
-
-    fn to_field(self) -> f64 {
-        f64::from(self.0.get())
-    }
-
-    fn of_field(value: f64) -> Self {
-        Self(PrintLength::<Pt>::narrowed(value))
     }
 }
 

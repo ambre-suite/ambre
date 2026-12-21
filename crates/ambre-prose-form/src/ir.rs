@@ -504,7 +504,7 @@ pub struct IrTableRow {
     pub min_height: Option<ambre_core::PrintLength<ambre_core::Pt>>,
     /// The row moves to the next page whole (`PROSE-IO-172`).
     #[serde(default)]
-    pub cant_split: bool,
+    pub cant_split: ambre_docx::model::RowSplit,
     pub cells: Vec<IrTableCell>,
 }
 

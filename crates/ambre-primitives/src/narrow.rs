@@ -5,8 +5,9 @@
 //! them. A member alone would build with fewer features than the whole line
 //! turns on it: `ambre-logic/fixtures` turns on `ambre-trame/fixtures`. So
 //! the gate asks `cargo tree` which features the whole line turns on each
-//! crate it keeps, and names them. Cargo then unifies the features of the
-//! dependencies over the whole workspace, as the full line does.
+//! crate it keeps, and names them. On a line of `--workspace`, cargo then
+//! unifies the features of the dependencies over the whole workspace, as the
+//! full line does.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -95,8 +96,15 @@ pub fn packages(args: &[String], members: &BTreeSet<CrateName>) -> Option<BTreeS
 }
 
 /// The line with `keep` in place of its packages, `features` in place of
-/// its own, and [`UNIFY`]. Every other argument stays.
+/// its own, and [`UNIFY`] when the line compiles every member. A line of
+/// `-p` unifies over its own packages alone, and so does its narrowed line.
+/// Unified over the workspace, a Wasm line turns on the features of a
+/// native member: the `net` of Tokio, which Mio refuses on Wasm.
+/// Every other argument stays.
 pub fn narrowed(line: &Compile, keep: &BTreeSet<CrateName>, features: &[String]) -> Compile {
+    let every = pairs(&line.args)
+        .iter()
+        .any(|(name, _)| EVERY.contains(name));
     let mut args: Vec<String> = pairs(&line.args)
         .into_iter()
         .filter(|(name, _)| !SELECTORS.contains(name) && !EVERY.contains(name))
@@ -110,7 +118,9 @@ pub fn narrowed(line: &Compile, keep: &BTreeSet<CrateName>, features: &[String])
         args.push("--features".to_owned());
         args.push(features.join(","));
     }
-    args.extend(UNIFY.iter().map(|word| (*word).to_owned()));
+    if every {
+        args.extend(UNIFY.iter().map(|word| (*word).to_owned()));
+    }
     Compile {
         rustflags: line.rustflags.clone(),
         args,

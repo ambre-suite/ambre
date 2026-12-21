@@ -7,10 +7,12 @@
 //! on the line that would break the rule wherever it lands.
 
 /// Every source file of this module, with its name.
-const SOURCES: [(&str, &str); 11] = [
+const SOURCES: [(&str, &str); 15] = [
     ("geometry.rs", include_str!("geometry.rs")),
     ("fonts.rs", include_str!("fonts.rs")),
     ("measure.rs", include_str!("measure.rs")),
+    ("edit_window.rs", include_str!("edit_window.rs")),
+    ("paragraph_build.rs", include_str!("paragraph_build.rs")),
     ("marked.rs", include_str!("marked.rs")),
     ("effective.rs", include_str!("effective.rs")),
     ("pass.rs", include_str!("pass.rs")),
@@ -18,7 +20,9 @@ const SOURCES: [(&str, &str); 11] = [
     ("band_heights.rs", include_str!("band_heights.rs")),
     ("table.rs", include_str!("table.rs")),
     ("place.rs", include_str!("place.rs")),
+    ("column.rs", include_str!("column.rs")),
     ("reflow.rs", include_str!("reflow.rs")),
+    ("window.rs", include_str!("window.rs")),
 ];
 
 /// The lines of a source, tests and comments dropped.

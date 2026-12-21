@@ -245,7 +245,7 @@ impl<'a> Writer<'a> {
         let ruled = table.rules == ambre_docx::model::TableRules::Drawn;
         self.styles
             .tables
-            .push((table.columns.clone(), fills.clone(), ruled));
+            .push((table.columns.clone(), fills.clone(), table.rules));
         let name = format!("Table{}", self.styles.tables.len());
         let mut xml = XmlWriter::fragment();
         xml.open("table:table", &[("table:name", &name)]);

@@ -114,12 +114,12 @@ fn table() -> IrBlock {
         rows: vec![
             IrTableRow {
                 min_height: None,
-                cant_split: false,
+                cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("a"), cell("b")],
             },
             IrTableRow {
                 min_height: None,
-                cant_split: false,
+                cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("1"), cell("2")],
             },
         ],

@@ -19,7 +19,7 @@ use loro::TreeID;
 
 use crate::logic::layout::run::{RunChar, ShapedLayout, ShapedRun};
 use crate::message::{Page, ProseEvent};
-use crate::ui::cache::{RunCache, RunKey};
+use crate::ui::cache::RunKey;
 use crate::ui::column::PageColumn;
 use crate::ui::paint::Frame;
 use crate::ui::state::ProseUiState;
@@ -85,13 +85,9 @@ impl ProseUiState {
     /// Print from `shaped` from now on, whatever its version. A print takes
     /// the windows of one layout in turn, and each carries the same version.
     /// The screen's rule that drops an older layout does not apply.
-    ///
-    /// The drawing state of the runs of the last window is dropped, so a
-    /// print holds the pages of one window at a time.
     pub(crate) fn take_print_window(&mut self, shaped: ShapedLayout) {
         self.column = PageColumn::of(&shaped.layout);
         self.shaped = Arc::new(shaped);
-        self.runs = RunCache::default();
     }
 
     /// Draw `page` alone onto `surface`, from its top-left corner, with the
@@ -114,7 +110,7 @@ impl ProseUiState {
             underlays: Underlays::Walked,
         };
         let mut walk = PageWalk {
-            runs: &mut self.runs,
+            runs: None,
             highlights_walked: Count::<Highlights>::ZERO,
         };
         walk.walk(

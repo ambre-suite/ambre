@@ -9,14 +9,13 @@
 //! composition after it.
 
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Count, Px, Surface};
+use ambre_core::{Count, Doc, Px, Surface};
 use ambre_draw::list::color_of;
-use ambre_draw::{
-    Affine, Brush, Color, DocumentWalk, DrawSurface, LayoutText, Point, PositionedLayoutItem, Rect,
-};
+use ambre_draw::{Affine, Color, DocumentWalk, DrawSurface, Point, Rect};
 
-use crate::logic::layout::run::{CellStyle, ParleyRunData, RunLine, ShapedRun};
+use crate::logic::layout::run::{CellStyle, RunLine, ShapedRun};
 use crate::ui::cache::{RunCache, RunKey};
+use crate::ui::walk_run::{draw_once, draw_run, draw_shape};
 use crate::ui::{Highlight, HighlightKind};
 
 /// The colours a page is painted with, filled by the host from the generated
@@ -137,6 +136,24 @@ impl PagePalette {
 pub(crate) struct Placed {
     pub origin: Point,
     pub clip: Rect,
+}
+
+/// How much of a line its page shows before the line belongs to it. The clip
+/// of a table reaches a pixel past its page's part (`PROSE-UI-411`), and so
+/// may touch a line of the next page.
+const SHOWN_LEAST: Px<Surface> = Px::<Surface>::new(1.5);
+
+impl Placed {
+    /// Whether the page shows some of the line from `top` to `bottom` of the
+    /// run. A line of a broken block that stands on another page shows
+    /// nothing here (`PROSE-IO-131`).
+    pub(crate) fn shows_line(&self, top: Px<Doc>, bottom: Px<Doc>) -> bool {
+        let top = self.origin.y + f64::from(top.get());
+        let bottom = self.origin.y + f64::from(bottom.get());
+        // A line lower than the least shows as soon as the clip holds it.
+        let least = SHOWN_LEAST.get().min((bottom - top) / 2.0);
+        bottom.min(self.clip.y1) - top.max(self.clip.y0) >= least
+    }
 }
 
 /// A box of a run, moved to where the run is drawn.
@@ -296,7 +313,8 @@ pub(crate) type PictureStore = std::collections::HashMap<
 
 /// The pages' walk: the drawing state of the runs it keeps between calls.
 pub struct PageWalk<'t> {
-    pub(crate) runs: &'t mut RunCache,
+    /// `None` for a print, which draws each page once.
+    pub(crate) runs: Option<&'t mut RunCache>,
     /// The highlights the last call drew.
     pub(crate) highlights_walked: Count<Highlights>,
 }
@@ -377,15 +395,18 @@ impl PageWalk<'_> {
         if view.underlays == Underlays::Walked {
             fill_marks(surface, &block.run, placed);
         }
-        draw_run(
-            surface,
-            self.runs,
-            block.key,
-            &block.run,
-            placed,
-            palette.text,
-            block.insertion.as_slice(),
-        );
+        match self.runs.as_deref_mut() {
+            Some(runs) => draw_run(
+                surface,
+                runs,
+                block.key,
+                &block.run,
+                placed,
+                palette.text,
+                block.insertion.as_slice(),
+            ),
+            None => draw_once(surface, &block.run, placed, palette.text),
+        }
         for mark in &block.highlights {
             self.highlights_walked = self.highlights_walked.incremented();
             for rect in data.range_boxes(mark.span) {
@@ -545,210 +566,6 @@ fn draw_alt<S: DrawSurface>(surface: &mut S, palette: &PagePalette, picture: &Pi
         surface.push_clip(placed.clip.intersect(picture.frame));
         draw_shape(surface, run, placed.origin, palette.text);
         surface.pop_clip();
-    }
-}
-
-/// Far enough past any page that a clip band never cuts a glyph vertically.
-const BAND: Px<Surface> = Px::<Surface>::new(1.0e7);
-
-/// Draw the glyphs of a run, building its drawing state on its first paint.
-///
-/// A line that carries insertions is drawn in slices, each clipped at an
-/// insertion point and moved right by the widths before it (`PROSE-UI-199`).
-fn draw_run<S: DrawSurface>(
-    surface: &mut S,
-    cache: &mut RunCache,
-    key: RunKey,
-    run: &ShapedRun,
-    placed: &Placed,
-    color: Color,
-    insertions: &[Insertion],
-) {
-    let data: &ParleyRunData = run.data();
-    draw_leaders(surface, data, placed.origin, color);
-    // The glyph runs of a line follow each other in the order of its items,
-    // so one walk of the items reaches them all. Parley walks a line from
-    // its start to reach any item. A reach per glyph run then costs the
-    // square of the style changes on the line.
-    for on_line in cache
-        .draw_state(key, run)
-        .glyph_runs
-        .chunk_by(|a, b| a.line == b.line)
-    {
-        let Some(first) = on_line.first() else {
-            continue;
-        };
-        let Some((line, shift)) = data.line(first.line) else {
-            continue;
-        };
-        let text = data.line_text(first.line).unwrap_or(LayoutText::none());
-        // A line shaped in a later segment is moved down to its place
-        // (`PROSE-128`).
-        let origin = placed.origin + (0.0, f64::from(shift.get()));
-        let mut items = line.items().enumerate();
-        for at in on_line {
-            let Some((_, PositionedLayoutItem::GlyphRun(glyphs))) =
-                items.find(|(index, _)| *index == at.item.to_usize())
-            else {
-                continue;
-            };
-            let mut cuts = insertions
-                .iter()
-                .filter(|cut| cut.line == at.line)
-                .peekable();
-            let (brush, color) = ink(&glyphs, color);
-            if cuts.peek().is_none() {
-                surface.draw_glyphs(&glyphs, text, &brush, run_at(&glyphs, origin));
-                draw_lines(surface, &glyphs, origin, color);
-                continue;
-            }
-            let band = BAND.get();
-            let (mut from, mut shift) = (-band, 0.0);
-            let slice = |surface: &mut S, from: f64, to: f64, shift: f64| {
-                let left = origin.x + from + shift;
-                let right = origin.x + to + shift;
-                surface.push_clip(Rect::new(left, -band, right, band));
-                let moved = origin + (shift, 0.0);
-                surface.draw_glyphs(&glyphs, text, &brush, run_at(&glyphs, moved));
-                draw_lines(surface, &glyphs, moved, color);
-                surface.pop_clip();
-            };
-            for cut in cuts {
-                let x = cut.x.get();
-                if x > from {
-                    slice(surface, from, x, shift);
-                    from = x;
-                }
-                shift += cut.width.get();
-            }
-            slice(surface, from, band, shift);
-        }
-    }
-}
-
-/// Draw the leaders the tabs of a run carry, on the baseline of their line
-/// (`PROSE-FEAT-347`). A leader is a row of dots, a row of dashes or a line.
-fn draw_leaders<S: DrawSurface>(
-    surface: &mut S,
-    data: &ParleyRunData,
-    origin: Point,
-    color: Color,
-) {
-    use crate::message::TabLeader;
-    let width = ambre_core::Px::<ambre_core::Surface>::new(LEADER_STROKE);
-    for mark in data.tab_leaders() {
-        let Some((line, shift)) = data.line(mark.line) else {
-            continue;
-        };
-        let y = origin.y + f64::from(shift.get() + line.metrics().baseline) - LEADER_STROKE;
-        let (from, to) = (
-            origin.x + f64::from(mark.from.get()),
-            origin.x + f64::from(mark.to.get()),
-        );
-        // A dot and a dash each take a step of the row, the gap the rest.
-        let (step, ink) = match mark.leader {
-            TabLeader::None => continue,
-            TabLeader::Line => (to - from, to - from),
-            TabLeader::Dotted => (LEADER_DOT_STEP, LEADER_STROKE),
-            TabLeader::Dashed => (LEADER_DASH_STEP, LEADER_DASH),
-        };
-        let mut x = from + (to - from).rem_euclid(step) / 2.0;
-        while step > 0.0 && x + ink <= to + 0.01 {
-            surface.stroke_line(ambre_draw::Line::new((x, y), (x + ink, y)), color, width);
-            x += step;
-        }
-    }
-}
-
-/// The thickness of a leader, in pixels of the page.
-const LEADER_STROKE: f64 = 1.0;
-/// The pitch of a dotted leader.
-const LEADER_DOT_STEP: f64 = 3.5;
-/// The pitch and the length of a dash of a dashed leader.
-const LEADER_DASH_STEP: f64 = 6.0;
-const LEADER_DASH: f64 = 3.5;
-
-/// The brush and the colour a glyph run is drawn in: the ink its mark set
-/// on it (`PROSE-UI-210`), or `page` when none did. An unmarked run holds
-/// the default brush, which is transparent.
-fn ink(glyphs: &parley::GlyphRun<'_, ambre_draw::ParleyBrush>, page: Color) -> (Brush, Color) {
-    match &glyphs.style().brush {
-        Brush::Solid(marked) if glyphs.style().brush != Brush::default() => {
-            (Brush::Solid(*marked), *marked)
-        }
-        _ => (Brush::Solid(page), page),
-    }
-}
-
-/// Where a glyph run is drawn from: its line's `origin`, moved along the line
-/// to the run and down to its baseline. `draw_glyphs` places each glyph from
-/// that point, so a line top would draw the glyphs above their line.
-fn run_at(glyphs: &parley::GlyphRun<'_, ambre_draw::ParleyBrush>, origin: Point) -> Affine {
-    let at = origin + (f64::from(glyphs.offset()), f64::from(glyphs.baseline()));
-    Affine::translate(at.to_vec2())
-}
-
-/// Draw the underline and the strike-through a glyph run carries, at the
-/// offsets and thicknesses its font gives (`PROSE-UI-209`). The run's line
-/// is drawn from `origin`.
-fn draw_lines<S: DrawSurface>(
-    surface: &mut S,
-    glyphs: &parley::GlyphRun<'_, ambre_draw::ParleyBrush>,
-    origin: Point,
-    color: Color,
-) {
-    let style = glyphs.style();
-    let metrics = glyphs.run().metrics();
-    let lines = [
-        (
-            style.underline.as_ref(),
-            metrics.underline_offset,
-            metrics.underline_size,
-        ),
-        (
-            style.strikethrough.as_ref(),
-            metrics.strikethrough_offset,
-            metrics.strikethrough_size,
-        ),
-    ];
-    let left = origin.x + f64::from(glyphs.offset());
-    let right = left + f64::from(glyphs.advance());
-    for (line, offset, size) in lines {
-        let Some(line) = line else {
-            continue;
-        };
-        let size = line.size.unwrap_or(size);
-        let offset = line.offset.unwrap_or(offset);
-        let at = origin.y + f64::from(glyphs.baseline() - offset + size / 2.0);
-        surface.stroke_line(
-            ambre_draw::Line::new((left, at), (right, at)),
-            color,
-            ambre_core::Px::<ambre_core::Surface>::new(f64::from(size)),
-        );
-    }
-}
-
-/// Draw every glyph of a shaped text from `at`, its top-left corner.
-pub(crate) fn draw_shape<S: DrawSurface>(
-    surface: &mut S,
-    shape: &ShapedRun,
-    at: Point,
-    color: Color,
-) {
-    let data = shape.data();
-    for index in Span::from_len(Pos::<RunLine>::ZERO, data.line_count()) {
-        let Some((line, shift)) = data.line(index) else {
-            continue;
-        };
-        let text = data.line_text(index).unwrap_or(LayoutText::none());
-        let origin = at + (0.0, f64::from(shift.get()));
-        for item in line.items() {
-            if let PositionedLayoutItem::GlyphRun(glyphs) = item {
-                let (brush, color) = ink(&glyphs, color);
-                surface.draw_glyphs(&glyphs, text, &brush, run_at(&glyphs, origin));
-                draw_lines(surface, &glyphs, origin, color);
-            }
-        }
     }
 }
 

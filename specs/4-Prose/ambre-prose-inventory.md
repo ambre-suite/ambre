@@ -26,6 +26,7 @@
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 18 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 67 |  |
+| `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 29 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
@@ -38,11 +39,10 @@
 | `prose-clipboard` | Copy, cut and paste. | partial | 32 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 51 |  |
-| `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 20 implemented, 8 partial, 1 design-only. 1061 contract rows, 0 loose.**
+**29 features: 21 implemented, 7 partial, 1 design-only. 1061 contract rows, 0 loose.**

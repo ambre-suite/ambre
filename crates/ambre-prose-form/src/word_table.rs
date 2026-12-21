@@ -1,10 +1,14 @@
-//! The Word reader's tables: a table read into a grid of the form, and the
-//! widths of its columns, fitted to the page.
+//! A Word table read into the form
+//! (`4-Prose/features/ambre-spec-prose-import-export.md section 3`).
+//!
+//! Each cell's blocks are read as the body's are. The grid widths are
+//! fitted to the width between the page margins.
+
+use ambre_core::Flag as _;
+use ambre_docx::model::Table;
 
 use crate::word_read::Reader;
 use crate::{IrBlock, IrTableCell, IrTableRow, Merging, OwnStyle};
-use ambre_core::Flag as _;
-use ambre_docx::model::Table;
 
 impl Reader<'_> {
     pub(super) fn table(&mut self, table: &Table) -> IrBlock {
@@ -39,7 +43,7 @@ impl Reader<'_> {
     /// when the grid is wider than the text, as Word fits a table to its page. A
     /// grid with no width, or one that does not cover every cell, gives
     /// none.
-    pub(super) fn columns(&self, table: &Table) -> Vec<ambre_core::PrintLength<ambre_core::Pt>> {
+    fn columns(&self, table: &Table) -> Vec<ambre_core::PrintLength<ambre_core::Pt>> {
         let cols = table
             .rows
             .iter()

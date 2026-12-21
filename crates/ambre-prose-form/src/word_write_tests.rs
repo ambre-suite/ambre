@@ -120,7 +120,7 @@ fn representable() -> ProseIr {
                 merged: Merging::Unmerged,
                 rows: vec![IrTableRow {
                     min_height: None,
-                    cant_split: false,
+                    cant_split: crate::RowSplit::Splits,
                     cells: vec![
                         IrTableCell {
                             border: None,
@@ -365,7 +365,7 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
                 merged: Merging::Merged,
                 rows: vec![IrTableRow {
                     min_height: None,
-                    cant_split: false,
+                    cant_split: crate::RowSplit::Splits,
                     cells: vec![IrTableCell::default()],
                 }],
             },

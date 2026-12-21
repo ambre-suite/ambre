@@ -1,9 +1,10 @@
-//! The continuous flow a reflow view shows (`PROSE-125`). Every block follows
-//! the one before, cut into slices only for the window the view asks for. Each
-//! note sits below the block that calls it (`PROSE-UI-362`).
+//! The flow: measured blocks laid down one continuous column, the layout of
+//! a canvas narrower than the page (`PROSE-UI-355`). It has no page, so no
+//! constraint of placement holds in it. Its slices exist for the window the
+//! view asks for (`PROSE-125`).
 
-use super::place::{BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::logic::layout::measure::BlockLine;
+use crate::logic::layout::place::{BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::message::{BlockType, Page};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px};

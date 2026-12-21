@@ -197,7 +197,8 @@ pub(super) fn table_metrics(
         height += *row_height;
         row_tops.push(height);
     }
-    let whole: Vec<bool> = grid.rows.iter().map(|row| row_whole(tree, row)).collect();
+    let whole: Vec<ambre_prose_form::RowSplit> =
+        grid.rows.iter().map(|row| row_whole(tree, row)).collect();
     let break_tops = break_tops(&cells, &heights, &cuts, &row_tops, &whole);
     let metrics = TextMetrics {
         text_height: height,
@@ -229,14 +230,14 @@ fn break_tops(
     heights: &[Px<Doc>],
     cuts: &[Vec<Px<Doc>>],
     row_tops: &IdxVec<Row, Px<Doc>>,
-    whole: &[bool],
+    whole: &[ambre_prose_form::RowSplit],
 ) -> Vec<Px<Doc>> {
     let tops = row_tops.as_slice();
     let mut out = Vec::with_capacity(tops.len());
     for (row, (&row_top, &row_bottom)) in tops.iter().zip(tops.iter().skip(1)).enumerate() {
         out.push(row_top);
         // A row that may not split is cut at its top alone (`PROSE-IO-172`).
-        if whole.get(row).copied().unwrap_or(false) {
+        if whole.get(row) == Some(&ambre_prose_form::RowSplit::Whole) {
             continue;
         }
         let row = Pos::<Row>::from_usize(row);
@@ -420,15 +421,16 @@ pub(crate) fn row_min_height(tree: &LoroTree, row: &TreeID) -> Option<PrintLengt
 }
 
 /// Whether `row` moves to the next page whole (`PROSE-IO-172`).
-pub(crate) fn row_whole(tree: &LoroTree, row: &TreeID) -> bool {
-    document::attrs_read(tree, row).is_some_and(|attrs| {
+pub(crate) fn row_whole(tree: &LoroTree, row: &TreeID) -> ambre_prose_form::RowSplit {
+    use ambre_core::Flag as _;
+    ambre_prose_form::RowSplit::from_bool(document::attrs_read(tree, row).is_some_and(|attrs| {
         matches!(
             attrs
                 .get(document::AttrKey::RowWhole)
                 .and_then(|value| value.into_value().ok()),
             Some(LoroValue::Bool(true))
         )
-    })
+    }))
 }
 
 /// A string an attribute holds.

@@ -20,14 +20,13 @@ use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
 use crate::logic::layout::pass::{self, PageLayout};
 use crate::logic::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
 use crate::logic::layout::run::LayoutVersion;
-use crate::logic::layout::run::{Flow, ShapedLayout, ShapedRun, TextEnds, Window, text_ends};
+use crate::logic::layout::run::{Flow, ShapedLayout, TextEnds, text_ends};
 use crate::message::{BlockType, Page};
 use ambre_core::Ordinal;
-use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Count, Doc, Px};
 use loro::{LoroDoc, TreeID};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// The most layouts one settling of the tables of contents runs
@@ -82,20 +81,20 @@ pub struct Paginator {
     /// last measured. Only [`Paginator::settle_toc`] moves it.
     pub(super) toc_pages: HashMap<TreeID, Ordinal<Page>>,
     /// The bands the last layout was placed under (`PROSE-076`).
-    bands: pass::BandHeights,
+    pub(super) bands: pass::BandHeights,
     /// The footnotes the last layout was placed with (`PROSE-117`).
     pub(super) notes: pass::NotePlan,
     /// Stamped on each layout this paginator hands over, so the view can
     /// tell a late one from a new one (`PROSE-UI-016`).
-    version: ambre_core::Seq<LayoutVersion>,
+    pub(super) version: ambre_core::Seq<LayoutVersion>,
     /// Every block of the layout, by its place in the flow. Shared by every
     /// window handed over, and built again only when the blocks change.
-    order: Arc<HashMap<TreeID, Pos<Flow>>>,
+    pub(super) order: Arc<HashMap<TreeID, Pos<Flow>>>,
     /// The first and the last block holding text.
-    ends: Option<TextEnds>,
+    pub(super) ends: Option<TextEnds>,
     /// The pages the view last asked for. A full recomputation keeps the
     /// runs near them alone as it measures (`PROSE-139`).
-    near: Span<Page>,
+    pub(super) near: Span<Page>,
 }
 
 impl Default for Paginator {
@@ -232,174 +231,10 @@ impl Paginator {
         self.window(Pos::<Page>::ZERO.through(Pos::<Page>::MAX))
     }
 
-    /// The layout of the pages `pages`, with the runs the view draws on them
-    /// (`PROSE-125`). An empty span asks for its start page.
-    ///
-    /// The page geometry and the page count stay the document's. The blocks,
-    /// runs, tables and notes are the window's. A layout handed over costs
-    /// what the pages shown hold, not the document. Nothing is shaped here
-    /// (`PROSE-UI-006`).
-    ///
-    /// A block whose run was dropped comes without one, so the caller holds
-    /// the same pages first ([`Paginator::hold`]).
-    #[must_use]
-    pub fn window(&self, pages: Span<Page>) -> ShapedLayout {
-        self.window_with(pages, Vec::new())
-    }
-
     /// The version stamped on the layout in force.
     #[must_use]
     pub fn version(&self) -> ambre_core::Seq<LayoutVersion> {
         self.version
-    }
-
-    /// [`Paginator::window`], with `extra` runs beside the ones held.
-    pub(super) fn window_with(
-        &self,
-        pages: Span<Page>,
-        extra: Vec<(TreeID, ShapedRun)>,
-    ) -> ShapedLayout {
-        let pages = self.clamp(pages);
-        let range = self.blocks_between(pages).to_usize_range();
-        let start = range.start;
-        let markers = super::markers::markers(&self.measured, range.clone());
-        let all = &self.layout.blocks;
-        let blocks = all.get(range.clone()).unwrap_or_default();
-        let measured = self.measured.get(range).unwrap_or_default();
-        let called: HashSet<Id<Footnote>> = blocks
-            .iter()
-            .flat_map(|block| block.notes.iter().map(|note| note.footnote_id))
-            .collect();
-        let note_blocks: HashSet<TreeID> = blocks
-            .iter()
-            .flat_map(|block| block.notes.iter().map(|note| note.block_id))
-            .collect();
-        let runs = measured
-            .iter()
-            .filter_map(|block| Some((block.block_id, block.run.clone()?)))
-            .chain(extra)
-            .chain(self.bands.runs.iter().cloned())
-            .chain(
-                self.notes
-                    .texts
-                    .iter()
-                    .filter(|(block, _)| note_blocks.contains(block))
-                    .cloned(),
-            )
-            .collect();
-        let numbers = self
-            .notes
-            .numbers
-            .iter()
-            .filter(|(id, _)| called.contains(id))
-            .map(|(id, run)| (*id, run.clone()))
-            .collect();
-        let tables = measured
-            .iter()
-            .filter_map(|block| Some((block.block_id, Arc::clone(block.table.as_ref()?))))
-            .collect();
-        let pictures = measured
-            .iter()
-            .filter_map(|block| Some((block.block_id, Arc::clone(block.picture.as_ref()?))))
-            .collect();
-        ShapedLayout::new(
-            self.version,
-            Arc::new(self.layout.with_blocks(blocks.to_vec())),
-            runs,
-            numbers,
-            tables,
-        )
-        .with_pictures(pictures)
-        .with_markers(markers)
-        .with_window(Window {
-            first_index: Pos::<Flow>::from_usize(start),
-            pages,
-            order: Arc::clone(&self.order),
-            ends: self.ends,
-        })
-    }
-
-    /// Hold the runs of the blocks the pages `pages` show, and of those
-    /// [`HELD_MARGIN`] pages around them, and drop every other run
-    /// (`PROSE-136`).
-    ///
-    /// A block on `pages` whose run was dropped is shaped again (`PROSE-137`).
-    /// One in the margin keeps its run when it holds one, and is never shaped
-    /// for it, so a short scroll back shapes nothing (`PROSE-138`). Answers
-    /// how many runs it shaped again.
-    pub fn hold(&mut self, document: &LoroDoc, pages: Span<Page>) -> Count<ShapedRuns> {
-        let pages = self.clamp(pages);
-        self.near = pages;
-        let shown = self.blocks_between(pages).to_usize_range();
-        let held = self.blocks_between(widened(pages)).to_usize_range();
-        for (index, block) in self.measured.iter_mut().enumerate() {
-            if !held.contains(&index) {
-                block.run = None;
-            }
-        }
-        let wanted: Vec<TreeID> = self
-            .measured
-            .get(shown)
-            .unwrap_or_default()
-            .iter()
-            .filter(|block| block.run.is_none() && block.text_len.is_some())
-            .map(|block| block.block_id)
-            .collect();
-        let before = self.measurer.shaped();
-        let runs = pass::reshape(
-            &mut self.measurer,
-            document,
-            (self.page_box.content_width, &self.defaults),
-            &self.toc_pages,
-            &self.notes,
-            &wanted,
-        );
-        for (id, run) in runs {
-            let index = self.order.get(&id).map(|index| index.to_usize());
-            if let Some(block) = index.and_then(|index| self.measured.get_mut(index)) {
-                block.run = Some(run);
-            }
-        }
-        self.measurer.shaped().minus(before)
-    }
-
-    /// Take `pages` as the pages the view shows, before any layout is held
-    /// for them. The first full recomputation then keeps the runs near them
-    /// alone (`PROSE-139`).
-    pub fn aim(&mut self, pages: Span<Page>) {
-        self.near = pages;
-    }
-
-    /// How many blocks hold their run now.
-    #[must_use]
-    pub fn runs_held(&self) -> Count<ShapedRuns> {
-        Count::<ShapedRuns>::of(
-            self.measured
-                .iter()
-                .filter(|block| block.run.is_some())
-                .count(),
-        )
-    }
-
-    /// The pages of `pages` the layout has, never empty: an empty span names
-    /// its start page.
-    pub(super) fn clamp(&self, pages: Span<Page>) -> Span<Page> {
-        let last = pages
-            .last()
-            .unwrap_or(pages.start)
-            .min(self.layout.page_count.last().unwrap_or(Pos::<Page>::ZERO));
-        pages.start.min(last).through(last)
-    }
-
-    /// The blocks a page of `pages` shows, a continuation included, by their
-    /// place in the flow.
-    pub(super) fn blocks_between(&self, pages: Span<Page>) -> Span<Flow> {
-        let first = pages.start;
-        let last = pages.last().unwrap_or(pages.start);
-        let all = &self.layout.blocks;
-        let start = all.partition_point(|block| block.last_page() < first);
-        let end = all.partition_point(|block| block.page_start <= last);
-        Span::<Flow>::from_usize_range(start..end.max(start))
     }
 
     /// The page a block starts on, when the layout holds it.
@@ -411,7 +246,10 @@ impl Paginator {
 
     /// The text of the note held in `block`, as the plan shaped it.
     #[cfg(test)]
-    pub(crate) fn note_text(&self, block: &TreeID) -> Option<&ShapedRun> {
+    pub(crate) fn note_text(
+        &self,
+        block: &TreeID,
+    ) -> Option<&crate::logic::layout::run::ShapedRun> {
         self.notes
             .texts
             .iter()
@@ -709,7 +547,7 @@ impl Paginator {
 }
 
 /// `pages` and the [`HELD_MARGIN`] pages on each side of them (`PROSE-136`).
-fn widened(pages: Span<Page>) -> Span<Page> {
+pub(super) fn widened(pages: Span<Page>) -> Span<Page> {
     let last = pages.last().unwrap_or(pages.start) + HELD_MARGIN;
     (pages.start - HELD_MARGIN).through(last)
 }
