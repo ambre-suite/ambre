@@ -886,6 +886,9 @@ ambre-canvas | src/render/surface.rs | crate::render::surface | WgpuSurface<'r>:
 ambre-canvas | src/video.rs | crate::video::page | holds() | ret | bool	generic	predicate result: whether the page holds a video under the slot
 ambre-canvas | src/video.rs | crate::video::page | is_live() | ret | bool	generic	predicate result: whether the video of a slot holds a picture and its track carries media
 ambre-canvas | src/video.rs | crate::video::page | still_ended() | ret | bool	generic	predicate result: whether the sender of a slot stopped and sent no picture since
+ambre-canvas | src/video.rs | crate::video | VIDEO_MAX_PIXELS | const | u64	math	the pixel count of a picture, width times height, the budget of a received video texture
+ambre-canvas | src/video.rs | crate::video | fits() | ret | bool	generic	predicate result: whether a received picture may take a texture
+ambre-canvas | src/video.rs | crate::video | fits(device_side) | param | u32	foreign-api	wgpu::Limits::max_texture_dimension_2d, as the device reports it
 ambre-canvas | src/render/surface.rs | crate::render::surface | affine_scale() | ret | f64	math	a scalar multiplier: the uniform scale of a transform, the square root of the determinant of its linear part
 ambre-canvas | src/render/surface.rs | crate::render::surface | fill_mesh() | ret | Option<Mesh>	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
 ambre-canvas | src/render/surface.rs | crate::render::surface | split_linear() | ret | Option<(f64,Affine)>	math	a scalar multiplier: the uniform scale of a transform, beside the linear part it divides
@@ -2264,6 +2267,7 @@ ambre-server | src/redis_keys.rs | crate::redis_keys | ChannelCallKey::as_str() 
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey.0 | field | String	newtype-inner	the key text of one sliding window of the rate limiter
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey::of(tier) | param | &str	newtype-inner	the word of the rate tier, RateLimitCategory::prefix, which the constructor writes into the key
 ambre-server | src/redis_keys.rs | crate::redis_keys | RateKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-sync | src/call_port.rs | crate::call_port | brings_port() | ret | bool	generic	predicate: may this command bring the port of the call worker
 ambre-sync | src/call.rs | crate::call | CallKeys::switch_pending() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/call.rs | crate::call | RemovalMark::clears() | ret | bool	generic	predicate result
 ambre-sync | src/fuzz.rs | crate::fuzz | open_authenticated() | ret | Result<Vec<u8>,PipelineError>	generic	generic byte/text API or codec
@@ -2674,6 +2678,7 @@ ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | LINEAR | static | Lazy
 ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
 ambre-toile | src/ui/walk/ink.rs | crate::ui::walk::ink | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
 ambre-toile | src/ui/walk/board.rs | crate::ui::walk::board | paint_text(text) | param | &str	free-text	label, message or user text
+ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_into(radius) | param | f64	generic	the corner radius roundrect_path passes on, in the space of the kurbo rect it rounds
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
@@ -4146,6 +4151,7 @@ ambre-sfu | src/secrets/door.rs | crate::secrets::door | TurnSecret::new(text) |
 ambre-draw | src/cluster.rs | crate::cluster | LayoutText.text | field | &'a str	free-text	the text a layout was shaped from, or its tail, the user's words with no rule
 ambre-draw | src/cluster.rs | crate::cluster | LayoutText<'a>::whole(text) | param | &'a str	free-text	the whole text a layout was shaped from, the user's words with no rule
 ambre-draw | src/cluster.rs | crate::cluster | LayoutText<'a>::from_byte(text) | param | &'a str	free-text	the tail of the text a layout was shaped from, the user's words with no rule
+ambre-draw | src/cluster.rs | crate::cluster | SliceText.text | field | String	free-text	the characters a run of glyphs draws, the user's words with no rule
 ambre-draw | src/cluster.rs | crate::cluster | LayoutText<'a>::get() | ret | Option<&'a str>	free-text	the characters of one cluster, cut from the user's words
 ambre-draw | src/cluster.rs | crate::cluster | RunText.text | field | String	free-text	the characters one glyph run draws, cut from the user's words
 ambre-draw | src/list.rs | crate::list | DrawOp::Glyphs.text | field | String	free-text	the characters a recorded glyph run draws, which the PDF writer maps each glyph to
@@ -4244,14 +4250,16 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode() | ret 
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::decode(len) | param | usize	foreign-api	the length of the decoded pixel bytes, from slice::len
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes() | ret | bool	generic	predicate: whether the budget still fits once the charge is marked
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::passes(over) | param | bool	generic	predicate the caller computes: whether the charge just made passed its bound
-ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | HashMap<Drawn,usize>	local	the node count of each state the private walk closed, summed and compared with a bound alone
-ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | HashMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.counted | field | BTreeMap<(u32,bool),usize>	local	the node count of each state the private walk closed, keyed by the index of its node, summed and compared with a bound alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts.ids | field | BTreeMap<&'a str,roxmltree::NodeId>	foreign-api	the id attributes roxmltree reads, mapped to the node roxmltree names
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges() | ret | (Vec<Drawn>,usize)	local	the states a private state expands into and the nodes it adds itself, summed alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::edges(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of() | ret | Option<usize>	local	the node count of one state, compared with a bound alone
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(limit) | param | usize	local	the node bound of the private walk, MAX_DRAWN_NODES
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(marker) | param | usize	local	the node count of the largest marker, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | key((id,marked)) | param | Drawn	local	the private state of the walk: a roxmltree node and whether a marker is in force
+ambre-convert | src/engine/svg.rs | crate::engine::svg | key() | ret | (u32,bool)	foreign-api	the index roxmltree gives a node, and the marker flag, as the key of a private ordered table
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Counts<'a,'input>::of(start) | param | Drawn	local	the private state the walk starts from
 ambre-convert | src/engine/svg.rs | crate::engine::svg | Drawn | alias | (roxmltree::NodeId,bool)	local	the private state of the node walk: a roxmltree node and whether a marker is in force
 ambre-convert | src/engine/svg.rs | crate::engine::svg | MAX_DECODED_BYTES | const | usize	local	the pixel bytes one read may decode, compared with a private sum alone
@@ -4900,6 +4908,7 @@ ambre-core | src/call.rs | crate::call | PictureKind::from_word(word) | param | 
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HANDOFF_LEN | const | usize	generic	module-private length of a handoff on the port, a fixed layout this module writes and reads itself
 ambre-crypto | src/call/handoff.rs | crate::call::handoff | HandoffKind::from_byte(byte) | param | u8	newtype-inner	the kind byte of a handoff, the spelling of a fieldless enum this module writes and reads back
 ambre-crypto | src/call/receive.rs | crate::call::receive | ReceiveKeys::is_empty() | ret | bool	generic	predicate
+ambre-crypto | src/call/receive.rs | crate::call::receive | KEYS_PER_SENDER | const | usize	local	the most wrapped keys a receiver holds per sender, compared with BTreeMap::len alone
 ambre-crypto | src/call/chunk.rs | crate::call::chunk | DEPARTURE_SLOTS | const | usize	generic	wrap byte-layout constant: the departure slots a call key wrap carries
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::names_any() | ret | bool	generic	predicate result
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | Departures::read(bytes) | param | &[u8]	newtype-inner	the opened plaintext of a wrap the departures are parsed from
@@ -5210,6 +5219,9 @@ ambre-sfu | src/forward/member.rs | crate::forward::member | names_its_seat() | 
 ambre-sfu | src/serve/process.rs | crate::serve::process | Session::renewed_by() | ret | bool	generic	predicate
 ambre-sfu | src/serve/process.rs | crate::serve::process | send_wire() | ret | bool	generic	predicate result
 ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	generic	predicate result
+ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | Sfu::keyframe_due() | ret | bool	generic	predicate result: whether a keyframe of a layer may be asked now
+ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | screen_carries() | ret | bool	generic	predicate result: whether a screen track has carried a packet
+ambre-sfu | src/serve/limits.rs | crate::serve::limits | SIGNAL_QUEUE | const | usize	foreign-api	the capacity tokio's bounded channel takes
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
@@ -5679,6 +5691,8 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape() | ret | String	foreign-api	the sheet id text Id::from_text takes, read back from a Loro root name
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape(sheet) | param | &str	foreign-api	the sheet part of a Loro root name, from str::strip_prefix
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
 ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
@@ -5812,3 +5826,10 @@ ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | 
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone
+ambre-app | src/call_stage.rs | crate::call_stage | EAR_WINDOW | const | u32	foreign-api	the fftSize of the analyser of each received audio slot, a power of two that set_fft_size alone reads
+ambre-app | src/call_stage.rs | crate::call_stage | Ear.track | field | String	foreign-api	the identifier the browser draws per MediaStreamTrack, compared with MediaStreamTrack::id alone
+ambre-app | src/call/share.rs | crate::call::share | down_by() | ret | f64	foreign-api	the scaleResolutionDownBy of an RTCRtpEncodingParameters, a factor the browser reads as a double
+ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f64	foreign-api	the height a MediaTrackSettings reports, a double of the browser
+ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
+ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
