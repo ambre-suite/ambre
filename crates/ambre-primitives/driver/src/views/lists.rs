@@ -193,6 +193,11 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-prose",
+        "crate::ui::walk_run",
+        "the glyphs of one run, drawn from the run and its place on the page alone",
+    ),
+    (
+        "ambre-prose",
         "crate::ui::highlight",
         "the highlight types the block paints carry",
     ),

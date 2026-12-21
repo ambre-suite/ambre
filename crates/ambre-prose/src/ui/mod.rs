@@ -58,6 +58,8 @@ pub(crate) mod status;
 pub mod toolbar;
 /// The document walk of the pages.
 pub mod walk;
+/// The glyphs of one run, as the walk draws them.
+pub(crate) mod walk_run;
 /// The page zoom, through the one zoom engine.
 pub mod zoom;
 pub(crate) use highlight::answered_span;

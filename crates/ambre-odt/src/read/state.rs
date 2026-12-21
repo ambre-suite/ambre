@@ -68,7 +68,7 @@ pub(super) struct StyleDef {
     pub(super) fill: Option<Rgb>,
     /// Whether a cell of the style draws a border, or `None` when the
     /// style names none.
-    pub(super) ruled: Option<bool>,
+    pub(super) rules: Option<ambre_docx::model::TableRules>,
     /// The display name as the file spells it, decoded.
     pub(super) spelled: String,
     /// The paragraph fields a named style carries into the model.
@@ -244,8 +244,8 @@ pub(super) struct Reader {
 #[derive(Default)]
 pub(super) struct Grid {
     pub(super) below: BTreeMap<usize, (u32, u32)>,
-    /// Whether a cell met so far draws a border.
-    pub(super) ruled: bool,
+    /// Drawn once a cell met so far draws a border.
+    pub(super) rules: Option<ambre_docx::model::TableRules>,
     /// The share of each column of no width, in the order of the columns.
     pub(super) shares: Vec<Option<f32>>,
 }

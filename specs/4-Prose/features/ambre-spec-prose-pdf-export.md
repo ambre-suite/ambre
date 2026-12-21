@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 | `PROSE-IO-032` | `IO` | The language the file carries MUST come from the request, or from the document when the request names none. | this spec section 3 | `ambre_prose::logic::print::tests::the_file_takes_its_language_from_the_request_then_the_document` -- the catalog's `/Lang` reads the request's tag, then the document's once the request names none | none | verified |
 | `PROSE-IO-035` | `INV` | The writer MUST NOT carry a locale of its own: when neither the request nor the document names a language, the file MUST carry none. | this spec section 3 | `ambre_prose::logic::print::tests::a_file_with_no_language_named_declares_none`; `ambre_pdf::document::tests::the_file_carries_the_language_it_is_given_and_none_of_its_own` -- the writer alone, given an empty meta, writes no `/Lang` and no information dictionary | none | verified |
 | `PROSE-IO-103` | `INV` | Each slice of a PDF export MUST hold the `Prose PDF export, one slice` row, for a page near the view and for a page far from it. | this spec section 3; `ambre-spec-budgets.md section 1`; `PROSE-IO-048` | `callgrind` -- the `print_slice` operation of `crates/ambre-prose/benches/instructions.rs`, each slice of a page near the view and of a page past the middle of a file of 2 000 paragraphs counted apart, the dearest under its ceiling in the CI `instructions` job; `callgrind` -- the `print_slice_picture` operation, the same slices with pictures on the first pages, and the `print_slice_dense` operation, the same slices over pages of short paragraphs that change style every few words with a picture after every third block, each under its own ceiling in the same job; `ambre_prose::logic::print::tests::a_far_page_is_shaped_over_slices_then_drawn_alone` -- a slice shapes within its room or one block alone, and the slice that draws a page shapes nothing | none | verified |
-| `PROSE-IO-131` | `IO` | The text of a PDF page MUST hold the lines of a broken block that the page shows, and none of its other lines. | this spec section 3; `features/ambre-spec-prose-pagination.md` (`PROSE-075`) | not built | unbuilt -- lands with the `Prose takes the behaviours its choice study settled` Story (`ambre-roadmap.md` V1). The page draws the whole block, clipped, so a reader who copies or searches the file meets its other lines twice | unimplemented |
+| `PROSE-IO-131` | `IO` | The text of a PDF page MUST hold the lines of a broken block that the page shows, and none of its other lines. | this spec section 3; `features/ambre-spec-prose-pagination.md` (`PROSE-075`) | `ambre_prose::logic::print::tests::a_paragraph_cut_at_a_page_foot_reads_once_in_the_file` -- each word of a paragraph over several pages reads once in the file; `ambre_prose::logic::print::tests::a_pdf_page_carries_the_pages_the_screen_shows` | none | verified |
 
 ### 1.2 Export the document as a PDF
 
@@ -46,7 +46,7 @@ paginated document adds is the layout it must not compute twice.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-017`, `PDF-015`). A link a reader may not open is no link in the
   file (`PROSE-UI-153`).
-* **Verification.** 11 `verified`, 1 `unimplemented`. The shared rules and their coverage are
+* **Verification.** 12 `verified`. The shared rules and their coverage are
   `ambre-spec-pdf-export.md`; what is counted here is the pagination, the links, the language and
   the export's own run. `PROSE-IO-037` and `PROSE-IO-039` lean on a structure as much as on a test.
   No reading of the file tells a second pagination that agrees from the first.
@@ -100,6 +100,11 @@ pub struct PdfExport {
    of a table of contents (`PROSE-IO-031`). Each is cut to the part of its block the page shows;
 6. hand the recorded pages, the title and the language to the PDF module, which writes the file
    on the converter thread (`PROSE-IO-032`, `ARCH-124`).
+
+**A broken block draws the lines its page shows.** The walk leaves out each line that stands on
+another page, so a reader who copies or searches the file meets it once (`PROSE-IO-131`). The screen
+draws through the same walk. The print keeps no drawing state of a run, since it draws each page
+once.
 
 **The pagination is not recomputed.** Step 2 reads the layout the engine already holds, which is
 what makes the file match the screen page for page (`PROSE-IO-037`).

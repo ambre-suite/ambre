@@ -389,7 +389,7 @@ impl ProseUiState {
             underlays: Underlays::Underlaid,
         };
         let mut walk = PageWalk {
-            runs: &mut self.runs,
+            runs: Some(&mut self.runs),
             highlights_walked: Count::<Highlights>::ZERO,
         };
         walk.walk(&view, region, surface);
