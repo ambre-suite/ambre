@@ -389,6 +389,11 @@ pub enum ProseCommand {
     StampModified {
         now: Instant<Authored>,
     },
+    /// Keep the history the document holds now as the history of the file
+    /// this reader opened it from (`AUTHOR-045`). The view sends it once,
+    /// for a document it landed from a file. A document still empty keeps
+    /// the ask until its content lands.
+    KeepFileHistory,
     /// Set the document's locale, the `meta` register the date field reads
     /// (`LOCALE-001`). No block moves with it (`LOCALE-009`). An edit, so a
     /// viewer's is dropped (`LOCALE-007`).

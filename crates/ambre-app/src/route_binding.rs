@@ -34,6 +34,10 @@ pub(crate) struct RouteBinding {
     owed: Vec<LogicCommand>,
     chrome_status: RwSignal<ChromeStatus>,
     prev: Option<Route>,
+    /// The document the page landed from a file, until it asks the
+    /// document to keep that history. The ask waits for the document to
+    /// load (`AUTHOR-045`).
+    landed: Option<Id<Document>>,
 }
 
 impl RouteBinding {
@@ -55,6 +59,7 @@ impl RouteBinding {
             owed: Vec::new(),
             chrome_status,
             prev: None,
+            landed: None,
         }
     }
 
@@ -128,6 +133,8 @@ impl RouteBinding {
                     document_id,
                     doc_type,
                 });
+                self.landed = route::landed_from_file().then_some(document_id);
+                route::forget_landing();
             }
             if step.close.is_some() || step.open.is_some() {
                 self.current_doc.set(step.show);
@@ -160,6 +167,26 @@ impl RouteBinding {
             self.raf.set_cover(route::cover(&cur_route));
             self.prev = Some(cur_route);
         }
+        self.keep_file_history();
         cur_doc
+    }
+
+    /// Once the Prose document the page landed from a file has loaded, ask
+    /// it to keep the history of that file (`AUTHOR-045`). A page that left
+    /// it first asks nothing: the authors of the file then stay hidden.
+    fn keep_file_history(&mut self) {
+        let Some(document_id) = self.landed else {
+            return;
+        };
+        if self.current_doc.get_untracked() != Some(document_id) {
+            self.landed = None;
+            return;
+        }
+        if self.chrome_status.with_untracked(|s| s.hydrating) != Hydration::Idle {
+            return;
+        }
+        self.landed = None;
+        self.to_logic
+            .send(LogicCommand::LandedFromFile { document_id });
     }
 }

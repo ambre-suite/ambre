@@ -78,6 +78,31 @@ pub(crate) fn owner(
     binder.author(entry, &keys).filter(|user| *user == stored)
 }
 
+/// The user an entry shows under, and whether a signer vouches for it. An
+/// entry of the file this reader opened shows under the user it names,
+/// marked as not verified, and stays no one's to delete (`AUTHOR-045`).
+fn shown_owner(
+    entry: &document::Fields<document::AnnotKey>,
+    binder: &Binder<'_>,
+) -> Option<(Id<User>, crate::message::AuthorStanding)> {
+    let stored =
+        Id::<User>::parse_str(&document::read_string(entry, document::AnnotKey::User)?).ok()?;
+    let keys = [
+        document::AnnotKey::Kind,
+        document::AnnotKey::Author,
+        document::AnnotKey::User,
+    ];
+    match binder.bound(entry, &keys) {
+        ambre_crdt::authored::Bound::Verified(user) if user == stored => {
+            Some((user, crate::message::AuthorStanding::Verified))
+        }
+        ambre_crdt::authored::Bound::Unverified => {
+            Some((stored, crate::message::AuthorStanding::Unverified))
+        }
+        ambre_crdt::authored::Bound::Verified(_) | ambre_crdt::authored::Bound::Nobody => None,
+    }
+}
+
 /// One run of text under the marks it carries, in its block's own offsets.
 #[derive(Clone, Debug)]
 pub(crate) struct Run {
@@ -227,7 +252,7 @@ pub fn pending(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Su
         let Some(entry) = entry(document, roots, &id) else {
             continue;
         };
-        let Some(user_id) = owner(&entry, binder) else {
+        let Some((user_id, standing)) = shown_owner(&entry, binder) else {
             continue;
         };
         out.push(Suggestion {
@@ -237,6 +262,7 @@ pub fn pending(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Su
                 ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()
             }),
             user_id,
+            standing,
             spans: vec![span],
         });
     }
