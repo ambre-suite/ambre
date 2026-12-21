@@ -55,8 +55,11 @@ ambre-opc | src/package/rel.rs | crate::package::rel | RelId | String	the Id of 
 ambre-opc | src/xml.rs | crate::xml | XmlWriter | String	a writer under construction, not a value: the field is the buffer each call appends escaped XML to, and finish hands it out as the bytes of a package part
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineCount | usize	the gate depends on no workspace crate: a number of allowlist lines per category, for its summary
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineNo | usize	the gate depends on no workspace crate: a 1-based line number of the allowlist, for its messages
+ambre-primitives | src/cache.rs | crate::cache | Digest | u64	the gate depends on no workspace crate: the digest of one file, written in a seal and compared with one the gate computes
+ambre-primitives | src/cache.rs | crate::cache | Seal | String	the gate depends on no workspace crate: the text of one seal, compared whole with the seal computed again
 ambre-primitives | src/records.rs | crate::records | SiteKey | String	the gate depends on no workspace crate: one site as one line of six fields
 ambre-primitives | src/unwraps.rs | crate::unwraps | SiteCount | usize	the gate depends on no workspace crate: a number of sites the report counts
+ambre-primitives | src/scope.rs | crate::scope | CrateName | String	the gate depends on no workspace crate: the package name of a member, the first field of every key, compared by the scope of a run
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey | String	a container name, a tag and a tree id joined by a colon, built from the tree id alone
 ambre-prose | src/logic/ids.rs | crate::logic::ids | IdSequence | u64	the 62 bits of a pinned id, a sequence that ends rather than wraps, private to the fixture ids
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple | f32	a ratio that is finite and above zero. Bounded holds it with the least positive f32 as MIN, but a crate outside core names no float constant of Bounded, and SINGLE and ONE_AND_HALF are const
@@ -113,7 +116,7 @@ ambre-convert | src/delimiter.rs | crate::delimiter | CsvDelimiter | u8	an ASCII
 ambre-trame | src/message/style.rs | crate::message::style | DecimalsStep | i8	a signed step of decimal places, what one press of a control asks for. It moves a Bounded<Decimals> held at its bounds, an operation no family carries
 ambre-trame | src/logic/document/sheet_index.rs | crate::logic::document::sheet_index | CellKey | String	the 51-character key of the cell maps, a row and a column joined in one place (trame-schema)
 ambre-xlsx | src/xml.rs | crate::xml | XmlError | String	the words of the foreign XML parser, which a log may print: Validated and Opaque both mask or check a text this error neither checks nor hides
-ambre-docx | src/model.rs | crate::model | WordId | u32	the decimal w:id of WordprocessingML, ST_DecimalNumber: the file fixes its width and its meaning, and it only matches a marker to its comment, its note or its tracked change. One generic over four markers, no count and no order
+ambre-docx | src/word_id.rs | crate::word_id | WordId | u32	the decimal w:id of WordprocessingML, ST_DecimalNumber: the file fixes its width and its meaning, and it only matches a marker to its comment, its note or its tracked change. One generic over four markers, no count and no order
 ambre-docx | src/xml.rs | crate::xml | XmlWriter | String	a writer under construction, not a value: the field is the buffer each call appends escaped XML to, and finish hands it out as the bytes of a part
 ambre-odt | src/write/inlines.rs | crate::write::inlines | TextState | bool	the state of the writer's walk through one paragraph, not a value: whether the last character written was white space, which ODF collapses
 ambre-odt | src/xml.rs | crate::xml | XmlWriter | String	a writer under construction, not a value: the field is the buffer each call appends escaped XML to, and finish hands it out as the bytes of a part

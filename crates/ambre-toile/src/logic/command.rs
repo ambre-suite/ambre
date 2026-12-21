@@ -46,12 +46,14 @@ pub enum ToileRequest {
         id: Seq<Request>,
         content_hash: ambre_core::Validated<ambre_core::ContentHash>,
     },
-    /// The thumbnail of a JPEG picture, which the images module decodes on
-    /// the converter thread: Main links no JPEG decoder (`TOILE-IO-131`).
-    /// Answered through `ToileState::handle_decoded`, never by the relay.
+    /// A picture the images module decodes on the converter thread. It is the
+    /// thumbnail of a JPEG dropped on the board, since Main links no JPEG
+    /// decoder (`TOILE-IO-131`). Or it is a stored file shown at full
+    /// resolution (`TOILE-IO-208`). Answered through
+    /// `ToileState::handle_decoded`, never by the relay.
     DecodePicture {
         id: Seq<Request>,
-        request: ambre_convert::jpeg::JpegDecode,
+        request: ambre_convert::Conversion,
     },
 }
 

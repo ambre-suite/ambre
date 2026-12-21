@@ -195,6 +195,18 @@ impl ProseState {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     ) -> ProseOutcome {
+        self.set_selection_list(anchor, focus, kind, None)
+    }
+
+    /// Make every block a selection covers the kind `kind`, and give each
+    /// the list marker `marker` when it names one, in one commit.
+    pub(super) fn set_selection_list(
+        &mut self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        kind: ParagraphKind,
+        marker: Option<crate::message::ListMarker>,
+    ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let targets: Vec<TreeID> = self
             .block_spans(anchor, focus)
@@ -226,6 +238,18 @@ impl ProseState {
             let written = Self::release_children(&tree, id, kind)
                 .and_then(|()| Self::write_kind(&tree, id, kind));
             if let Err(e) = written {
+                return Self::err_write(e);
+            }
+            if let Some(marker) = marker
+                && let Some(node) = document::node_of(&tree, id)
+                && let Err(e) = document::write_paragraph_style(
+                    &node,
+                    &ParagraphStyle {
+                        list_marker: Some(marker),
+                        ..ParagraphStyle::default()
+                    },
+                )
+            {
                 return Self::err_write(e);
             }
         }

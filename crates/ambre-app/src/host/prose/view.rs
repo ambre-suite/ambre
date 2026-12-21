@@ -246,6 +246,7 @@ impl ProseView {
         self.take_page();
         self.take_text_write();
         self.take_ruler();
+        self.take_bar_jump();
         self.take_slash_pick();
         self.sync_page_breaks();
         self.sync_ruler_shown();
@@ -420,6 +421,29 @@ impl ProseView {
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
     }
 
+    /// Move the column where the scroll bar asked: view state alone,
+    /// nothing is sent (`PROSE-UI-401`, `PROSE-UI-402`, `PROSE-UI-404`).
+    fn take_bar_jump(&mut self) {
+        let Some(jump) = self.annotations.bar_jump.get_untracked() else {
+            return;
+        };
+        self.annotations.bar_jump.set(None);
+        self.state.scroll_bar_jump(jump);
+        self.dirty = true;
+    }
+
+    /// Publish the scroll bar in pixels of the view (`PROSE-UI-399`).
+    fn publish_scroll_bar(&self) {
+        let bar = self.state.scroll_bar();
+        if self
+            .annotations
+            .scroll_bar
+            .with_untracked(|shown| *shown != bar)
+        {
+            self.annotations.scroll_bar.set(bar);
+        }
+    }
+
     /// Publish the ruler in pixels of the view. The release comes back in
     /// points, so the pixels it was measured in never reach the view.
     fn publish_ruler(&self) {
@@ -544,6 +568,7 @@ impl ProseView {
         // The slash menu sits at the caret, and moves when the bar does.
         self.publish_slash();
         self.publish_ruler();
+        self.publish_scroll_bar();
     }
 
     /// Publish where the popover goes: the hovered suggestion, else the one

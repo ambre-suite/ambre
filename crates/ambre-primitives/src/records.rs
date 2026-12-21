@@ -305,6 +305,16 @@ impl Records {
     pub fn keys(&self) -> BTreeSet<SiteKey> {
         self.sites.keys().cloned().collect()
     }
+
+    /// Keeps the sites, the unwraps and the newtypes of the crates `scope`
+    /// judges, and drops the rest. A run on a change reads a dependency of
+    /// its crates as a library alone. Its keys would then read as half read
+    /// (`ARCH-142`).
+    pub fn retain(&mut self, scope: &crate::scope::Scope) {
+        self.sites.retain(|key, _| scope.judges_key(&key.0));
+        self.unwraps.retain(|(key, _)| scope.judges_key(key));
+        self.newtypes.retain(|key, _| scope.judges_key(key));
+    }
 }
 
 #[cfg(test)]

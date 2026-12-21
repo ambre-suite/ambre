@@ -154,6 +154,7 @@ pub fn read_parts(
         }
     }
     document.styles = reader.word_styles();
+    document.default_paragraph.line = reader.default_line;
     document.footnotes = std::mem::take(&mut reader.footnotes);
     document.endnotes = std::mem::take(&mut reader.endnotes);
     document.comments = std::mem::take(&mut reader.comments);

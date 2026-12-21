@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use ambre_core::Flag as _;
 use ambre_core::{Alpha, FontFamily, Opaque};
 use ambre_prose_form::style_model::{
-    Alignment, KeepLines, KeepNext, ParagraphFormat, RunFormat, VerticalPosition, WordStyle,
-    WordStyleKind,
+    Alignment, KeepLines, KeepNext, ParagraphFormat, RunFormat, VerticalPosition, WidowControl,
+    WordStyle, WordStyleKind,
 };
 use loro::LoroValue;
 
@@ -23,9 +23,10 @@ use crate::logic::document::{BuiltInStyle, WriteError};
 use crate::logic::interop::{IrLook, IrRun, Warnings};
 use crate::logic::text::MarkedRun;
 use crate::message::{
-    Align, HeadingLevel, KeepTogether, KeepWithNext, MarkKey, ParagraphStyle, StyleId,
-    UnsupportedFeature,
+    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, LoneLines,
+    MarkKey, ParagraphStyle, StyleId, UnsupportedFeature,
 };
+use ambre_prose_form::style_model::LineSpacing;
 use ambre_prose_form::{IrStyles, Subscript, Superscript};
 
 /// The styles an import writes, and the ids its blocks and its runs name.
@@ -36,11 +37,37 @@ pub(in crate::logic) struct ImportStyles {
     /// The family and the size of the text of the file that sets none.
     family: Option<FontFamily>,
     size: Option<ambre_core::FontSize>,
+    /// The line height of the text of the file that sets none
+    /// (`PROSE-IO-170`).
+    pub(super) line: Option<LineSpacingMultiple>,
     /// Each style of the file a block or a run may name: one the import
     /// writes, or one the document held already. A character style carries
     /// its marks with those of its parents, so a run sheds the marks it
     /// repeats.
     named: BTreeMap<StyleId, Named>,
+    /// The page of the file, which becomes the document's beside its
+    /// defaults.
+    pub(super) page: Option<ambre_prose_form::style_model::PageSetup>,
+    /// The header and the footer of the file, which become the document's
+    /// with its page (`PROSE-IO-165`).
+    pub(super) bands: (
+        Option<ambre_prose_form::IrBand>,
+        Option<ambre_prose_form::IrBand>,
+    ),
+    /// Each footnote of the file: the number its calls name, the id the
+    /// import minted for it, and its text (`PROSE-IO-169`).
+    pub(super) notes: Vec<ImportNote>,
+}
+
+/// One footnote of a file, as the import writes it.
+#[derive(Debug)]
+pub(in crate::logic) struct ImportNote {
+    pub(super) ordinal: ambre_core::Ordinal<crate::message::FootnoteCall>,
+    pub(super) id: ambre_core::id::Id<ambre_core::id::Footnote>,
+    /// The text of the note, with its marks.
+    pub(super) runs: Vec<crate::logic::text::MarkedRun>,
+    /// The paragraph properties the note sets of its own.
+    pub(super) paragraph: ParagraphStyle,
 }
 
 /// What a block or a run of the file needs of a style it names.
@@ -102,7 +129,20 @@ impl ImportStyles {
                 .as_deref()
                 .map(FontFamily::from_label),
             size: styles.default_run.size,
+            // The spacing of a paragraph that sets none, as the file's
+            // defaults give it (`PROSE-IO-170`).
+            line: styles
+                .default_paragraph
+                .line
+                .and_then(line_height_of)
+                .and_then(|line| match line {
+                    LineHeight::Multiple(multiple) => Some(multiple),
+                    LineHeight::Exact(_) | LineHeight::AtLeast(_) => None,
+                }),
             named,
+            page: None,
+            bands: (None, None),
+            notes: Vec::new(),
         }
     }
 
@@ -117,6 +157,9 @@ impl ImportStyles {
         }
         if let Some(size) = self.size {
             crate::logic::document::write_default_size(doc, size)?;
+        }
+        if let Some(line) = self.line {
+            crate::logic::document::write_default_line(doc, line)?;
         }
         Ok(())
     }
@@ -136,7 +179,7 @@ impl ImportStyles {
                 .run
                 .font
                 .as_deref()
-                .is_some_and(|font| matches!(FontFamily::from_label(font), FontFamily::Other(_)))
+                .is_some_and(|font| FontFamily::from_label(font).is_approximated())
             {
                 warnings.approximated(UnsupportedFeature::FontFamily);
             }
@@ -249,7 +292,7 @@ fn built_in_of(id: &str) -> Option<BuiltInStyle> {
 }
 
 /// The paragraph fields of a Word paragraph format.
-fn paragraph_of(format: &ParagraphFormat) -> ParagraphStyle {
+pub(super) fn paragraph_of(format: &ParagraphFormat) -> ParagraphStyle {
     ParagraphStyle {
         align: format.align.map(|align| match align {
             Alignment::Start => Align::Left,
@@ -262,13 +305,30 @@ fn paragraph_of(format: &ParagraphFormat) -> ParagraphStyle {
         indent_right: format.indent_right,
         space_before: format.space_before,
         space_after: format.space_after,
-        line_height: None,
+        line_height: format.line.and_then(line_height_of),
         keep_together: format
             .keep_lines
             .map(|keep| KeepTogether::from_bool(keep.as_bool())),
         keep_with_next: format
             .keep_next
             .map(|keep| KeepWithNext::from_bool(keep.as_bool())),
+        lone_lines: format.widow_control.map(|control| match control {
+            WidowControl::On => LoneLines::Guarded,
+            WidowControl::Off => LoneLines::Allowed,
+        }),
+        list_marker: None,
+    }
+}
+
+/// The line height of a Word line spacing. Word counts a single line as
+/// 12 pt of its share, so the multiple is that share over 12 pt.
+fn line_height_of(line: LineSpacing) -> Option<LineHeight> {
+    match line {
+        LineSpacing::Auto(share) => {
+            LineSpacingMultiple::new(share.get() / 12.0).map(LineHeight::Multiple)
+        }
+        LineSpacing::Exact(height) => Some(LineHeight::Exact(height)),
+        LineSpacing::AtLeast(height) => Some(LineHeight::AtLeast(height)),
     }
 }
 
@@ -280,6 +340,7 @@ fn marks_of(format: &RunFormat) -> StyleMarks {
         italic: format.italic,
         underline: format.underline,
         strikethrough: format.strike,
+        casing: format.casing,
         superscript: Superscript::from_bool(format.position == VerticalPosition::Superscript),
         subscript: Subscript::from_bool(format.position == VerticalPosition::Subscript),
         look: IrLook {
@@ -326,9 +387,9 @@ pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
         .collect()
 }
 
-/// The Word paragraph format of the paragraph fields of a style. Word holds
-/// no line height of Prose's kind, so it is left out.
-fn format_of(paragraph: &ParagraphStyle) -> ParagraphFormat {
+/// The Word paragraph format of the paragraph fields of a style or of a
+/// paragraph: the inverse of [`paragraph_of`].
+pub(super) fn format_of(paragraph: &ParagraphStyle) -> ParagraphFormat {
     ParagraphFormat {
         align: paragraph.align.map(|align| match align {
             Align::Left => Alignment::Start,
@@ -347,6 +408,23 @@ fn format_of(paragraph: &ParagraphStyle) -> ParagraphFormat {
         keep_lines: paragraph
             .keep_together
             .map(|keep| KeepLines::from_bool(keep.as_bool())),
+        widow_control: paragraph.lone_lines.map(|lone| match lone {
+            LoneLines::Guarded => WidowControl::On,
+            LoneLines::Allowed => WidowControl::Off,
+        }),
+        line: paragraph.line_height.map(line_spacing_of),
+    }
+}
+
+/// The Word line spacing of a line height: the inverse of
+/// [`line_height_of`].
+pub(super) fn line_spacing_of(line: LineHeight) -> LineSpacing {
+    match line {
+        LineHeight::Multiple(multiple) => LineSpacing::Auto(ambre_core::PrintLength::<
+            ambre_core::Pt,
+        >::new(multiple.get() * 12.0)),
+        LineHeight::Exact(height) => LineSpacing::Exact(height),
+        LineHeight::AtLeast(height) => LineSpacing::AtLeast(height),
     }
 }
 
@@ -369,6 +447,7 @@ fn run_format_of(marks: &StyleMarks) -> RunFormat {
         italic: run.italic,
         underline: run.underline,
         strike: run.strikethrough,
+        casing: run.casing,
         position: if run.superscript.as_bool() {
             VerticalPosition::Superscript
         } else if run.subscript.as_bool() {

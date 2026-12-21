@@ -29,14 +29,10 @@ pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, 
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
+#[cfg(test)]
+pub(crate) use super::paint_sheet::shadow_ring;
+use super::paint_sheet::{SHADOW_REACH, paint_flow_slice, paint_sheet};
 
-/// How far the shadow falls below the sheet.
-const SHADOW_DROP: Px<Surface> = Px::<Surface>::new(2.0);
-/// How far the shadow spreads past the sheet, in rings of one pixel. The
-/// rings overlap, so the shadow is darkest at the sheet's edge and fades out.
-const SHADOW_SPREAD: Px<Surface> = Px::<Surface>::new(6.0);
-/// How far the shadow reaches past the sheet, on any side.
-const SHADOW_REACH: Px<Surface> = Px::<Surface>::new(SHADOW_SPREAD.get() + SHADOW_DROP.get());
 /// The width of the local caret and of a remote one.
 pub(super) const CARET_WIDTH: Px<Surface> = Px::<Surface>::new(1.5);
 
@@ -212,6 +208,7 @@ impl ProseUiState {
         layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
     ) {
         self.shape_provisional(font_cx, layout_cx);
+        self.shape_markers(font_cx, layout_cx);
         // The composition is shaped apart: it sits at the caret, wherever the
         // draft is (`PROSE-UI-142`).
         let compose = self
@@ -223,6 +220,64 @@ impl ProseUiState {
             });
         let kept = self.compose_shape.take();
         self.compose_shape = self.reshape(kept, compose, font_cx, layout_cx);
+    }
+
+    /// Shape the marker of every list item the layout carries, in the style
+    /// of its item and the look of its first character. That look is its
+    /// face, its size and its colour, never a line or a highlight. A shape made for the same
+    /// text, style and look is kept.
+    fn shape_markers(
+        &mut self,
+        font_cx: &mut parley::FontContext,
+        layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
+    ) {
+        let mut kept = std::mem::take(&mut self.marker_shapes);
+        let mut shapes = std::collections::HashMap::with_capacity(self.shaped.markers.len());
+        for (id, (text, at)) in &self.shaped.markers {
+            let Some(run) = self.shaped.blocks.get(id) else {
+                continue;
+            };
+            let data = run.data();
+            let Some(style) = data.style().cloned() else {
+                continue;
+            };
+            let first = if data.len().is_zero() {
+                Pos::<RunChar>::ZERO
+            } else {
+                Pos::<RunChar>::from_usize(1)
+            };
+            let marks = [crate::logic::layout::measure::MarkedSpan {
+                start: Pos::<Byte>::ZERO,
+                end: Len::<Byte>::of(text.len()).as_end(),
+                underline: ambre_core::Underline::default(),
+                strike: ambre_core::Strikethrough::default(),
+                highlight: None,
+                ..data.marks_before(first)
+            }];
+            // A shape is kept while its item keeps its own: an item shaped
+            // again, as a face that arrives shapes it, takes its marker along.
+            if let Some(old) = kept.remove(id)
+                && old.text == *text
+                && old.source.is_same(run)
+                && old.run.data().style() == Some(&style)
+                && old.run.data().marks() == marks
+            {
+                shapes.insert(*id, super::state::MarkerShape { at: *at, ..old });
+                continue;
+            }
+            let layout = shape_draft(font_cx, layout_cx, (text, &marks), &style);
+            let shaped = ShapedRun::marked(text, layout, &style, &marks);
+            shapes.insert(
+                *id,
+                super::state::MarkerShape {
+                    text: text.clone(),
+                    run: shaped,
+                    at: *at,
+                    source: run.clone(),
+                },
+            );
+        }
+        self.marker_shapes = shapes;
     }
 
     /// Shape a text typed at `at` in the style of its block and the marks
@@ -439,9 +494,12 @@ impl ProseUiState {
                     .iter()
                     .map(|cell| f64::from((cell.x + cell.width).get()))
                     .fold(content_width, f64::max);
+                // A hairline stands half outside its cell. So the clip reaches
+                // a pixel past each side, and the top and the left show whole
+                // as the right and the bottom do (`PROSE-UI-411`).
                 let clip = Rect::new(
-                    left,
-                    clip_top,
+                    left - 1.0,
+                    clip_top - 1.0,
                     left + table_right + 1.0,
                     clip_top + f64::from(fragment.height.get()) + 1.0,
                 );
@@ -461,6 +519,23 @@ impl ProseUiState {
             };
             let id = block_id(block.block_id);
             let placed = place(content, &run, fragment);
+            // A list item draws its marker in the step before its text, on
+            // its first line alone.
+            if fragment.run_top.get() <= 0.0
+                && let Some(marker) = self.marker_shapes.get(&block.block_id)
+            {
+                let step = -f64::from(marker.at.get());
+                items.push(PageItem::Block(BlockPaint {
+                    key: RunKey::Marker(block.block_id),
+                    run: marker.run.clone(),
+                    placed: Placed {
+                        origin: Point::new(placed.origin.x - step, placed.origin.y),
+                        clip: placed.clip,
+                    },
+                    insertion: None,
+                    highlights: Vec::new(),
+                }));
+            }
             items.push(PageItem::Block(self.block_paint(
                 frame,
                 id,
@@ -509,7 +584,10 @@ impl ProseUiState {
             LocalCaret::Hidden
         };
         for slot in self.band_slots(page) {
-            let Some(run) = self.drawn_of(slot.block).cloned() else {
+            // A band that holds a field draws its text as this page resolves
+            // it (`PROSE-UI-047`).
+            let page_run = self.shaped.band_pages.get(&(slot.block, page));
+            let Some(run) = page_run.or_else(|| self.drawn_of(slot.block)).cloned() else {
                 continue;
             };
             let (from, to) = (f64::from(slot.top.get()), f64::from(slot.bottom.get()));
@@ -549,9 +627,11 @@ impl ProseUiState {
             if let Some(number) = self.shaped.notes.get(&slot.footnote_id).cloned() {
                 items.push(PageItem::Block(BlockPaint {
                     key: RunKey::Note(slot.footnote_id),
-                    run: number,
+                    run: number.clone(),
                     placed: Placed {
-                        origin: Point::new(left, from),
+                        // The number opens the note's first line
+                        // (`PROSE-166`).
+                        origin: Point::new(left + f64::from(number.data().indent().get()), from),
                         clip,
                     },
                     insertion: None,
@@ -668,70 +748,6 @@ impl ProseUiState {
             highlights: self.highlights.get(&id).cloned().unwrap_or_default(),
         }
     }
-}
-
-/// The colour of one ring of a sheet's shadow.
-pub(crate) fn shadow_ring(palette: &PagePalette) -> ambre_draw::Color {
-    // One ring at three hundredths: six of them reach about a sixth.
-    palette.shadow.multiply_alpha(0.03)
-}
-
-/// A sheet and its soft shadow, at `top` down the column. The page itself is
-/// the sheet, so the walk never draws one. The sheet is paper on the ground:
-/// the shadow alone sets it off, with no outline.
-fn paint_sheet<S: DrawSurface>(
-    surface: &mut S,
-    palette: &PagePalette,
-    top: Px<Surface>,
-    width: Px<Surface>,
-    height: Px<Surface>,
-) {
-    let sheet = Rect::new(0.0, 0.0, width.get(), height.get());
-    surface.push_transform(Affine::translate((0.0, top.get())));
-    let ring = shadow_ring(palette);
-    let drop = SHADOW_DROP.get();
-    let mut spread = 1.0;
-    while spread <= SHADOW_SPREAD.get() {
-        surface.fill_rect(
-            Rect::new(
-                -spread,
-                drop - spread,
-                width.get() + spread,
-                height.get() + drop + spread,
-            ),
-            ring,
-        );
-        spread += 1.0;
-    }
-    surface.fill_rect(sheet, palette.sheet);
-    surface.pop_transform();
-}
-
-/// One slice of the sheet of a flow, at `top` down the column
-/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
-/// falls on its two sides alone, and no margin is outlined.
-fn paint_flow_slice<S: DrawSurface>(
-    surface: &mut S,
-    palette: &PagePalette,
-    top: Px<Surface>,
-    width: Px<Surface>,
-    height: Px<Surface>,
-) {
-    surface.push_transform(Affine::translate((0.0, top.get())));
-    let ring = shadow_ring(palette);
-    let mut spread = 1.0;
-    while spread <= SHADOW_SPREAD.get() {
-        surface.fill_rect(
-            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
-            ring,
-        );
-        spread += 1.0;
-    }
-    surface.fill_rect(
-        Rect::new(0.0, 0.0, width.get(), height.get()),
-        palette.sheet,
-    );
-    surface.pop_transform();
 }
 
 /// The paint tests: what a frame draws.

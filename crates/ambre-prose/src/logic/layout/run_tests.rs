@@ -76,6 +76,65 @@ fn the_first_line_starts_at_its_indent() {
     );
 }
 
+/// `PROSE-FEAT-310`: a negative first-line indent starts the first line
+/// that far left of the left indent, and every later line at the left
+/// indent. The first line breaks over the room it gains.
+#[test]
+fn a_hanging_first_line_starts_left_of_the_others() {
+    let mut measurer = shipped_measurer();
+    let mut hanging = style();
+    hanging.indent_first = Px::<Doc>::new(-30.0);
+    let text = "one two three four five six seven eight nine ten eleven";
+    let (_, run) = measurer.measure_run(text, &hanging, Px::<Doc>::new(120.0));
+    let run = run.data();
+    let lines = run.range_boxes(Span::<RunChar>::from_len(Pos::<RunChar>::ZERO, run.len()));
+    assert!(lines.len() > 1, "the text takes several lines");
+    assert!(
+        (lines[0].x0 + 30.0).abs() < 1e-3,
+        "the first line starts 30 px left: {}",
+        lines[0].x0
+    );
+    assert!(lines[1..].iter().all(|line| line.x0.abs() < 1e-3));
+    assert!(
+        lines[0].x1 - lines[0].x0 > 120.0,
+        "the first line breaks over 150 px: {}",
+        lines[0].x1 - lines[0].x0
+    );
+    assert!((run.caret_box(Pos::<RunChar>::ZERO).x0 + 30.0).abs() < 1e-3);
+}
+
+/// `PROSE-FEAT-368`: EB Garamond stands in for Garamond with Garamond's
+/// width. Each character is set out by the tracking of the face, so a line
+/// is as long as the source drew it. The oracle is the face's own advance
+/// table: "minimum minimum minimum" is 12.037 em wide in EB Garamond.
+#[test]
+fn garamond_is_set_to_the_width_of_the_source_face() {
+    let mut measurer = shipped_measurer();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-app/fonts/EBGaramond-Regular.ttf"
+    ))
+    .expect("the face ships");
+    measurer.register_faces(&ambre_draw::FontFace::new(ambre_core::Payload::<
+        ambre_core::FontBytes,
+    >::new(bytes)));
+    let mut garamond = style();
+    garamond.font_family = ambre_core::FontFamily::from_label("Garamond");
+    garamond.font_size = Px::<Doc>::new(20.0);
+    let text = "minimum minimum minimum";
+    let (_, run) = measurer.measure_run(text, &garamond, Px::<Doc>::new(2000.0));
+    let run = run.data();
+    let line = run.range_boxes(Span::<RunChar>::from_len(Pos::<RunChar>::ZERO, run.len()))[0];
+    let tracking = ambre_core::MetricFace::EbGaramond.tracking();
+    assert!(tracking > 0.0, "the face is set out");
+    let expected = (12.037 + 23.0 * f64::from(tracking)) * 20.0;
+    let drawn = line.x1 - line.x0;
+    assert!(
+        (drawn - expected).abs() < 1.0,
+        "drawn {drawn}, expected {expected}"
+    );
+}
+
 #[test]
 fn a_range_covers_one_box_per_line_it_crosses() {
     let mut measurer = shipped_measurer();
@@ -110,4 +169,23 @@ fn a_shaped_layout_moves_to_another_thread_and_draws_there() {
     .join()
     .expect("the drawing thread returns");
     assert!(lines >= 3);
+}
+
+/// `PROSE-FEAT-370`: an empty paragraph with a first-line indent stands one
+/// line high, as it does without the indent. The indent is room before the
+/// text, not a line of no height.
+#[test]
+fn an_empty_paragraph_with_a_first_line_indent_keeps_its_line() {
+    let mut measurer = shipped_measurer();
+    let plain = measurer.measure("", &style(), Px::<Doc>::new(600.0));
+    let mut indented = style();
+    indented.indent_first = Px::<Doc>::new(300.0);
+    let with_indent = measurer.measure("", &indented, Px::<Doc>::new(600.0));
+    assert!(plain.text_height > Px::<Doc>::ZERO);
+    assert!(
+        (with_indent.text_height - plain.text_height).abs() < Px::<Doc>::new(0.5),
+        "the line stands {:?} high with the indent, {:?} without",
+        with_indent.text_height,
+        plain.text_height
+    );
 }

@@ -29,6 +29,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-179` | `OBS` | A cell MUST be painted with its stored fill, its four border widths and its border colour. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::ui::paint::tests::a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline` | none | verified |
 | `PROSE-UI-180` | `OBS` | A cell's text MUST sit inside its stored padding and at its stored vertical alignment, and the row height MUST count the padding. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::ui::paint::tests::the_padding_insets_the_text_and_the_alignment_places_it` | none | verified |
 | `PROSE-UI-181` | `OBS` | A cell that stores no border MUST be drawn with the theme's hairline, so the grid never vanishes. | this spec section 3 | `ambre_prose::ui::paint::tests::a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline` | none | verified |
+| `PROSE-UI-411` | `OBS` | A cell's border MUST be drawn whole on its four sides: the clip of a table MUST reach past its top and its left edge as it does past its right and its bottom. | this spec section 3; `PROSE-UI-181` | `ambre_prose::ui::paint::tests::a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip` | none | verified |
+| `PROSE-FEAT-369` | `OBS` | A row taller than the room left on its page MUST be cut between two lines, at a height that cuts no line of any of its cells, and run on to the next page. A note called from a row MUST land on the page the row starts on. A row a merged cell spans is cut at its top alone. | this spec section 3 | `ambre_prose::ui::paint::tests::a_row_taller_than_a_page_runs_on_to_the_next`; `::a_note_in_a_row_after_a_cut_one_lands_on_its_rows_page` | none | verified |
 | `PROSE-156` | `INV` | A region MUST resolve to no rectangle when a row of it holds no cell at its right edge. | this spec section 3; `PROSE-FEAT-253` | `ambre_prose::logic::tables::tests::a_region_over_a_ragged_table_resolves_to_nothing` -- a ragged table of five thousand rows, and a region every row backs | none | verified |
 | `PROSE-159` | `INV` | The resolution of the regions of a table MUST cost each region the rows it covers, not the regions resolved before it. | this spec section 3; `PROSE-FEAT-254`; `PROSE-156` | `ambre_prose::logic::tables::tests::many_regions_resolve_as_the_pairwise_rule` -- twenty thousand regions over two hundred rows: the diagonal stands, and each region over it drops | none | verified |
 
@@ -122,7 +124,7 @@ status values are normative in `ambre-spec-template.md`.
   measurement, and `features/ambre-spec-prose-pagination.md section 2` owns it.
 * **Boundary.** none of its own: a cell is a block like any other, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 49 `verified`: every command and the painter are built and tested in
+* **Verification.** 51 `verified`: every command and the painter are built and tested in
   `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their
   deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a stored span
   would be a key in its table, and it has none.

@@ -46,6 +46,8 @@ pub mod probe;
 pub mod provisional;
 /// The state of the ruler, published to the chrome.
 pub mod ruler;
+/// The scroll bar of the canvas, published to the chrome.
+pub mod scroll_bar;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
 /// The UI thread state and its send path, with no document data.
@@ -64,6 +66,8 @@ pub use highlight::{Highlight, HighlightKind};
 mod paint_caret;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
+/// The sheets of the pages and their soft shadow.
+mod paint_sheet;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;
 pub use scroll::WINDOW_SLACK;

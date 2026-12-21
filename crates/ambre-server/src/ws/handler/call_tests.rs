@@ -1535,6 +1535,7 @@ async fn closes_within(socket: &mut Socket, within: Duration) -> bool {
 /// and no admission it signs outlives that token. A fresh token of the same member keeps
 /// the seat; a token of another member keeps nothing.
 #[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_call_seat_ends_with_its_token_unless_the_member_refreshes_it(pool: sqlx::PgPool) {
     let state = with_call_clock(&test_app_state(pool.clone()).await, 30, 1);
     let alice = Member::new(&pool, "alice", 1).await;

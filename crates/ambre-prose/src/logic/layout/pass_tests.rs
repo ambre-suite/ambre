@@ -9,6 +9,7 @@ fn a_note_key_prints_its_text_by_length_alone() {
         ordinal: Ordinal::<FootnoteCall>::FIRST,
         text: "private note".into(),
         marks: Vec::new(),
+        style: None,
     };
     assert!(crate::logic::redact::tests::hides(&key, "private note"));
 }
@@ -109,6 +110,33 @@ fn a_table_is_one_block_and_each_of_its_rows_is_a_break() {
     assert_eq!(metrics.line_count.get(), 3);
     assert_eq!(metrics.line_tops.len(), 4);
     assert!(metrics.text_height > Px::<Doc>::new(0.0));
+}
+
+/// `PROSE-168`: a row is not a line. A table may leave one row at the foot of
+/// a page or at the head of the next, as Word lets it.
+#[test]
+fn a_table_may_leave_one_row_alone_on_a_page() {
+    let document = LoroDoc::new();
+    let Some(table) = document::create_block(&document, None, BlockType::Table) else {
+        return;
+    };
+    for _ in 0..3 {
+        let Some(row) = document::create_block(&document, Some(table), BlockType::TableRow) else {
+            return;
+        };
+        let Some(cell) = document::create_block(&document, Some(row), BlockType::TableCell) else {
+            return;
+        };
+        let Some(paragraph) = document::create_block(&document, Some(cell), BlockType::Paragraph)
+        else {
+            return;
+        };
+        write_text(&document, &paragraph, "a cell of one short line");
+    }
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
+    let roots = crate::logic::Roots::watch(&document);
+    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    assert_eq!(measured[0].lone_lines, LoneLines::Allowed);
 }
 
 #[test]

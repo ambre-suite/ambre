@@ -36,14 +36,20 @@ mod write;
 #[cfg(feature = "codec")]
 mod xml;
 
+/// How far a header or a footer reaches into the page.
+pub mod bands;
 /// Why a package produced no document.
 mod error;
 /// The ids of a document numbered again.
 mod renumber;
 /// The document without the styles of its file.
 mod unstyle;
+/// The ids that pair comments, notes, tracked changes and lists, which the model re-exports.
+mod word_id;
 /// The named styles of `styles.xml`, which the model re-exports.
 mod word_style;
+/// The tables of a document, which the model re-exports.
+mod word_table;
 
 pub use construct::WordConstruct;
 pub use error::DocxError;

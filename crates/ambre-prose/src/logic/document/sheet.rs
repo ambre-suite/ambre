@@ -47,11 +47,13 @@ pub const MAX_STYLE_MARK_BYTES: ambre_core::index::Len<ambre_core::Byte> =
 
 /// The marks a style may carry: the character formatting alone. An anchor, a
 /// link and a character style are no default of a style.
-const STYLE_MARK_ROOTS: [MarkRoot; 11] = [
+const STYLE_MARK_ROOTS: [MarkRoot; 13] = [
     MarkRoot::Bold,
+    MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,
     MarkRoot::Code,
@@ -226,6 +228,8 @@ pub fn overlay(nearer: ParagraphStyle, further: ParagraphStyle) -> ParagraphStyl
         line_height: nearer.line_height.or(further.line_height),
         keep_together: nearer.keep_together.or(further.keep_together),
         keep_with_next: nearer.keep_with_next.or(further.keep_with_next),
+        lone_lines: nearer.lone_lines.or(further.lone_lines),
+        list_marker: nearer.list_marker.or(further.list_marker),
     }
 }
 

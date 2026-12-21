@@ -75,13 +75,13 @@ impl LogicState {
         // as well, so the answering `RestEvent` / `ApiError` is fed back into the
         // engine instead of forwarded to the UI (`toile-media`).
         for request in requests {
-            // A JPEG thumbnail leaves for the converter thread, never the
+            // A picture to decode leaves for the converter thread, never the
             // relay (`ARCH-097`).
             if let ToileRequest::DecodePicture { id, request } = request {
                 self.offload(crate::converter_thread::Job {
                     ticket: id,
                     owner: crate::converter_thread::JobOwner::Toile(document_id),
-                    conversion: ambre_convert::Conversion::DecodeJpeg(request),
+                    conversion: request,
                 });
                 continue;
             }

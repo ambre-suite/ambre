@@ -14,7 +14,7 @@ use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::ProseEvent;
-use crate::message::{BlockInit, BlockType, ConversionReport, DocChar, ImportFormat, InteropError};
+use crate::message::{BlockType, ConversionReport, DocChar, ImportFormat, InteropError};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Comment, Id, Reply, Suggestion};
@@ -28,17 +28,17 @@ use std::collections::HashMap;
 /// list, so the writer keeps the block each one minted.
 pub(in crate::logic) struct ImportWriter {
     /// The block each operation written so far minted, in list order.
-    minted: Vec<Option<TreeID>>,
+    pub(super) minted: Vec<Option<TreeID>>,
     /// The grid of each table written so far, by the place of its operation.
-    grids: HashMap<Pos<Op>, Grid>,
+    pub(super) grids: HashMap<Pos<Op>, Grid>,
     /// The last block each parent holds, so the next lands after it. A cell
     /// starts at the empty paragraph the table minted in it.
-    last: HashMap<Parent, TreeID>,
+    pub(super) last: HashMap<Parent, TreeID>,
     /// The document's lone empty paragraph, which the file replaces.
-    blank: Option<TreeID>,
+    pub(super) blank: Option<TreeID>,
     /// The top-level blocks written so far, each with the blocks it nests.
     /// A take-back hides them (`PROSE-IO-113`).
-    roots: Vec<TreeID>,
+    pub(super) roots: Vec<TreeID>,
     /// The empty paragraph the write hid, once it hid it.
     hidden: Option<TreeID>,
     /// Where each thread's mark lands: the first block written that carries
@@ -48,9 +48,12 @@ pub(in crate::logic) struct ImportWriter {
     /// The named styles the file brings that the document lacks, and its
     /// defaults. The last slice writes them, beside the annotations
     /// (`PROSE-IO-136`).
-    styles: ImportStyles,
+    pub(super) styles: ImportStyles,
     /// Whether the last slice wrote them, so a take-back removes them.
     styles_written: bool,
+    /// Whether the last slice wrote the notes of the file, so a take-back
+    /// removes them (`PROSE-IO-169`).
+    notes_written: bool,
     /// The document defaults the last slice replaced, so a take-back puts
     /// them back (`PROSE-IO-113`).
     defaults_before: Option<document::HeldDefaults>,
@@ -86,6 +89,7 @@ impl ImportWriter {
             anchors: HashMap::new(),
             styles,
             styles_written: false,
+            notes_written: false,
             defaults_before: None,
         }
     }
@@ -212,10 +216,30 @@ impl ProseState {
                 warnings.unsupported(crate::message::UnsupportedFeature::SuggestionDate);
             }
         }
-        let styles = ImportStyles::of(
+        let mut styles = ImportStyles::of(
             &ir.styles,
             &document::sheet::read_sheet(&self.doc, &self.roots),
         );
+        styles.page = ir.meta.page;
+        // A file that gives its page lays its lines out as an office suite
+        // does. Where its defaults say nothing, a paragraph that sets no
+        // spacing is spaced single (`PROSE-IO-170`).
+        if styles.page.is_some() && styles.line.is_none() {
+            styles.line = crate::message::LineSpacingMultiple::new(1.0);
+        }
+        styles.bands = (ir.meta.header.clone(), ir.meta.footer.clone());
+        // A footnote needs no identity: the import mints its id, and its
+        // calls carry it (`PROSE-IO-169`).
+        styles.notes = ir
+            .footnotes
+            .iter()
+            .map(|note| super::styles::ImportNote {
+                ordinal: note.ordinal,
+                id: self.ids.mint(),
+                runs: note_runs(&note.runs),
+                paragraph: super::styles::paragraph_of(&note.format),
+            })
+            .collect();
         let ops = build(&ir, ids.as_ref(), &styles, &mut warnings);
         styles.report(&ir.styles, &mut warnings);
         // The list now carries the text of the blocks, so the form gives up
@@ -381,139 +405,6 @@ impl ProseState {
         Ok(Count::<Steps>::of(end - start))
     }
 
-    /// Write one operation, uncommitted, after what `writer` wrote last.
-    fn write_op(&mut self, writer: &mut ImportWriter, op: &ImportOp) -> Result<(), ProseOutcome> {
-        let ImportWriter {
-            minted,
-            grids,
-            last,
-            roots,
-            blank,
-            ..
-        } = writer;
-        let blank = *blank;
-        let parent = op.parent();
-        let parent_id = match parent {
-            Parent::Root => None,
-            Parent::Op(index) => minted.get(index.to_usize()).copied().flatten(),
-            Parent::Cell { table, at } => {
-                let cell = grids.get(&table).and_then(|grid| grid.cell(at));
-                if cell.is_none() {
-                    minted.push(None);
-                    return Ok(());
-                }
-                cell
-            }
-        };
-        if !matches!(parent, Parent::Root) && parent_id.is_none() {
-            minted.push(None);
-            return Ok(());
-        }
-        // The first paragraph of a cell fills the one the table minted.
-        if let Parent::Cell { .. } = parent
-            && let ImportOp::Block {
-                init: BlockInit::Paragraph,
-                runs,
-                tabs,
-                style,
-                ..
-            } = op
-            && !last.contains_key(&parent)
-            && let Some(cell) = parent_id
-            && let Some(first) = document::children_of(&document::blocks(&self.doc), Some(cell))
-                .first()
-                .copied()
-        {
-            if let Err(e) = write_runs(
-                &document::get_block_text(&self.doc, &first),
-                Pos::<DocChar>::ZERO,
-                runs,
-            ) {
-                return Err(Self::err_write(e));
-            }
-            if let Some(style) = style
-                && let Err(e) = self.write_block_style(&first, style)
-            {
-                return Err(Self::err_write(e));
-            }
-            if let Err(e) = self.write_tab_stops(&first, tabs) {
-                return Err(Self::err_write(e));
-            }
-            last.insert(parent, first);
-            minted.push(Some(first));
-            return Ok(());
-        }
-        let after = last.get(&parent).copied();
-        let id = match op {
-            ImportOp::Block {
-                init,
-                runs,
-                tabs,
-                style,
-                ..
-            } => {
-                let id = self.mint_placed(parent_id, after, init.block_type())?;
-                if let Err(e) = self.write_init(&id, init) {
-                    return Err(Self::err_write(e));
-                }
-                if let Some(style) = style
-                    && let Err(e) = self.write_block_style(&id, style)
-                {
-                    return Err(Self::err_write(e));
-                }
-                if let Err(e) = self.write_tab_stops(&id, tabs) {
-                    return Err(Self::err_write(e));
-                }
-                // A file that replaces the empty paragraph gives each of its
-                // top-level paragraphs that paragraph's style, as a split
-                // would. A new document so keeps its spacing (`PROSE-UI-303`).
-                // A paragraph under a style of the file takes that style's
-                // spacing instead.
-                if parent == Parent::Root
-                    && matches!(init, BlockInit::Paragraph)
-                    && style.is_none()
-                    && let Some(blank) = blank
-                    && let Err(e) = self.carry_paragraph_style(&blank, &id)
-                {
-                    return Err(Self::err_write(e));
-                }
-                if init.block_type().has_body()
-                    && let Err(e) = write_runs(
-                        &document::get_block_text(&self.doc, &id),
-                        Pos::<DocChar>::ZERO,
-                        runs,
-                    )
-                {
-                    return Err(Self::err_write(e));
-                }
-                id
-            }
-            ImportOp::Table { rows, cols, .. } => {
-                let id = self.mint_table(parent_id, after, *rows, *cols)?;
-                if let Some(grid) = Grid::read(&document::blocks(&self.doc), &id) {
-                    grids.insert(Pos::<Op>::from_usize(minted.len()), grid);
-                }
-                id
-            }
-            ImportOp::Image {
-                address,
-                alt,
-                caption,
-                size,
-                align,
-                ..
-            } => {
-                self.write_imported_image(parent_id, after, address, (alt, caption), *size, *align)?
-            }
-        };
-        if parent == Parent::Root {
-            roots.push(id);
-        }
-        last.insert(parent, id);
-        minted.push(Some(id));
-        Ok(())
-    }
-
     /// Close a write that reached the end of its list: the document's lone
     /// empty paragraph gives way to the file. Answers where each thread the
     /// file marked anchors.
@@ -536,6 +427,14 @@ impl ProseState {
             }
             writer.styles_written = true;
         }
+        // Each footnote of the file lands as a note, which its calls in the
+        // blocks already name (`PROSE-IO-169`).
+        for note in &writer.styles.notes {
+            if let Err(e) = self.write_imported_note(note) {
+                return Err(Self::err_write(e));
+            }
+            writer.notes_written = true;
+        }
         // A file that replaces the lone empty paragraph is the document: its
         // defaults become the document's (`PROSE-IO-140`). A file brought
         // into a document of its own leaves the document's.
@@ -543,6 +442,57 @@ impl ProseState {
             writer.defaults_before = Some(document::hold_defaults(&self.doc));
             if let Err(e) = writer.styles.write_defaults(&self.doc) {
                 return Err(Self::err_write(e));
+            }
+            // The page of the file becomes the document's. A page the
+            // register refuses, under the content floor, keeps the document's.
+            // So do its header and its footer (`PROSE-IO-165`).
+            let (header, footer) = &writer.styles.bands;
+            for (side, band) in [
+                (crate::logic::bands::Side::Header, header),
+                (crate::logic::bands::Side::Footer, footer),
+            ] {
+                if let Some(band) = band
+                    && let Err(e) = self.write_imported_band(side, band)
+                {
+                    return Err(Self::err_write(e));
+                }
+            }
+            let bands = document::read_bands(&self.doc, &self.roots);
+            let line = |shown: bool, band: document::Band| {
+                band.block.filter(|_| shown).map(|id| self.band_line(&id))
+            };
+            let lines = (
+                line(header.is_some(), bands.header),
+                line(footer.is_some(), bands.footer),
+            );
+            if let Some(mut page) = writer.styles.page {
+                let mm = |length: ambre_core::PrintLength<ambre_core::Pt>| {
+                    length.in_unit::<ambre_core::Mm>()
+                };
+                // The margin of a file holds its band, which a Prose band
+                // takes inside the margins. So the margin gives the band's
+                // height back, kept to the twip (`PROSE-IO-166`).
+                let less =
+                    |margin: ambre_core::PrintLength<ambre_core::Pt>,
+                     line: Option<ambre_core::PrintLength<ambre_core::Pt>>| {
+                        line.map_or(margin, |line| {
+                            let left = (margin.get() - line.get()).max(0.0);
+                            ambre_core::PrintLength::new((left * 20.0).round() / 20.0)
+                        })
+                    };
+                page.margins.top = less(page.margins.top, lines.0);
+                page.margins.bottom = less(page.margins.bottom, lines.1);
+                let _ = document::write_whole_page_format(
+                    &self.doc,
+                    document::PageFormat {
+                        width: mm(page.width),
+                        height: mm(page.height),
+                        margin_top: mm(page.margins.top),
+                        margin_bottom: mm(page.margins.bottom),
+                        margin_left: mm(page.margins.left),
+                        margin_right: mm(page.margins.right),
+                    },
+                );
             }
         }
         Ok(std::mem::take(&mut writer.anchors))
@@ -581,6 +531,17 @@ impl ProseState {
                 document::sheet::remove_named_style(&self.doc, id)?;
             }
         }
+        // The import minted each note's id, so no other entry holds one.
+        if writer.notes_written {
+            for note in &writer.styles.notes {
+                if let Some(block) = document::note::block(&self.doc, &self.roots, &note.id) {
+                    document::blocks(&self.doc).delete(block)?;
+                }
+                if document::note::entry(&self.doc, &self.roots, &note.id).is_some() {
+                    document::annots(&self.doc).delete(&note.id.to_hyphenated())?;
+                }
+            }
+        }
         let Some(annotations) = annotations else {
             return Ok(());
         };
@@ -601,36 +562,35 @@ impl ProseState {
 }
 
 impl ProseState {
-    /// Name the style `style` on the block `id` (`PROSE-FEAT-020`).
-    fn write_block_style(
+    /// The entry and the block of an imported note, its text written with
+    /// its marks and its paragraph with its own properties (`PROSE-IO-169`).
+    fn write_imported_note(
         &self,
-        id: &TreeID,
-        style: &crate::message::StyleId,
+        note: &super::styles::ImportNote,
     ) -> Result<(), document::WriteError> {
-        let tree = document::blocks(&self.doc);
-        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
-            document::RefusalCause::NewBlockVanished,
-        ))?;
-        node.insert(document::NodeKey::Style, style.as_str())?;
-        Ok(())
+        let block = self.write_note(&note.id, "")?;
+        write_runs(
+            &document::get_block_text(&self.doc, &block),
+            Pos::<DocChar>::ZERO,
+            &note.runs,
+        )?;
+        self.write_own_paragraph(&block, &note.paragraph)
     }
+}
 
-    /// Write the stops an imported block carries (`PROSE-FEAT-353`).
-    fn write_tab_stops(
-        &self,
-        id: &TreeID,
-        tabs: &[crate::message::TabStop],
-    ) -> Result<(), document::WriteError> {
-        if tabs.is_empty() {
-            return Ok(());
-        }
-        let tree = document::blocks(&self.doc);
-        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
-            document::RefusalCause::BlockVanished,
-        ))?;
-        for &stop in tabs {
-            document::write_tab_stop(&node, None, Some(stop))?;
-        }
-        Ok(())
-    }
+/// The runs of a note as the document writes them. Word sets a space after
+/// the number of a note, LibreOffice a tab. The note's own number stands in
+/// for them here, so the text loses them (`PROSE-IO-169`).
+fn note_runs(runs: &[ambre_prose_form::IrRun]) -> Vec<crate::logic::text::MarkedRun> {
+    let mut leading = true;
+    runs.iter()
+        .filter_map(|run| {
+            let mut marked = super::build::marked_of(run);
+            if leading {
+                marked.text = marked.text.trim_start_matches([' ', '\t']).to_owned();
+                leading = marked.text.is_empty();
+            }
+            (!marked.text.is_empty()).then_some(marked)
+        })
+        .collect()
 }

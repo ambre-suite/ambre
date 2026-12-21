@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(5);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(6);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -104,7 +104,12 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
     SchemaMigration {
         from: Version::new(4),
         to: Version::new(5),
-        apply: file_history_v5,
+        apply: list_marker_v5,
+    },
+    SchemaMigration {
+        from: Version::new(5),
+        to: Version::new(6),
+        apply: file_history_v6,
     },
 ];
 
@@ -143,13 +148,27 @@ fn char_style_v4(doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 
-/// Version 4 to 5: `meta` may carry the history of the file its reader
+/// Version 4 to 5: a paragraph may carry its list marker and the look of
+/// its paragraph mark. A new document seeds single line spacing.
+///
+/// The step rewrites nothing but the register. A version 4 document holds
+/// no marker, and an absent one draws the list's default, the version 4
+/// rule. It holds no mark look, and an empty line with none takes the look
+/// of its paragraph, as it did. Its seeded spacing is stored in
+/// `meta/defaults`, so it reads as written. So no block moves.
+fn list_marker_v5(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 5 to 6: `meta` may carry the history of the file its reader
 /// opened the document from (`AUTHOR-045`).
 ///
-/// The step rewrites nothing but the register. A version 4 document holds no
+/// The step rewrites nothing but the register. A version 5 document holds no
 /// history, and an absent register leaves every author of a file hidden,
-/// which is the version 4 rule. So no annotation changes hands (`PROSE-169`).
-fn file_history_v5(doc: &LoroDoc) -> Result<(), String> {
+/// which is the version 5 rule. So no annotation changes hands (`PROSE-169`).
+fn file_history_v6(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

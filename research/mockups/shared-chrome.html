@@ -42,7 +42,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,[contenteditable]:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.wrap{max-width:1280px;margin:0 auto;display:grid;gap:18px}
+.wrap{max-width:1600px;margin:0 auto;display:grid;gap:18px}
 header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
 header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .banner{margin:10px 0 6px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;color:var(--ink);font-size:13px;max-width:100ch}
@@ -68,7 +68,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 /* ---------- desktop mock ---------- */
 /* minmax(0,1fr): the status bar of Trame is wider than 1fr at 980 px; a bare 1fr pushes the panel out of the clipped mock */
 /* min-width 960 px: at a 1012 px window, a vertical scroll bar of 15 px leaves the stage 965 px, so 980 px scrolls it sideways */
-.mock{min-width:960px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
+.mock{min-width:960px;height:780px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px auto 1fr 32px;position:relative;box-shadow:var(--shadow)}
 .topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line);position:relative;background:var(--surface)}
 .logo{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-weight:700;position:relative}
@@ -126,7 +126,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .tab{padding:4px 10px;border-radius:6px}
 .tab.on{background:var(--sunken);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 
-.panel{grid-column:2;grid-row:2/5;width:284px;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;position:relative;transition:width .18s}
+.panel{grid-column:2;grid-row:2/5;width:330px;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;position:relative;transition:width .18s}
 .panel.closed{width:46px}
 .panel-head{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 14px;border-bottom:1px solid var(--line)}
 .panel-head h3{margin:0;font-size:13px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -180,6 +180,42 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .ppop .it:hover{background:var(--sunken)}
 .gprev{width:16px;height:16px;flex:none;border-radius:4px;border:1px solid var(--line-strong);background-color:var(--surface);background-image:radial-gradient(var(--muted) 1px,transparent 1.3px);background-size:5px 5px}
 .sw{width:18px;height:18px;border-radius:6px;border:1px solid #0002}
+/* the colour picker of the text colour and of the highlight: one button each shows the glyph over a strip of the colour it reads; the popover offers the colours of the document, a palette of tints and shades, the recent picks and any colour by its hex */
+.sw.cur{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
+.cbtn{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:26px}
+.cbtn svg.i{width:15px;height:15px}
+.cbtn .strip{width:16px;height:3px;border-radius:1px;margin-top:1px}
+.cpop{position:fixed;width:248px;padding:8px;left:0;top:0;z-index:70;max-height:calc(100vh - 16px);overflow:auto}
+.cpop .auto{display:flex;align-items:center;gap:8px;width:100%;padding:6px 6px;border-radius:6px;font-size:13px;text-align:left}
+.cpop .auto:hover{background:var(--sunken)}
+.cpop .auto .sw{width:16px;height:16px}
+.cpop .auto.on{background:var(--accent-soft);color:var(--accent)}
+.lpop{width:260px}
+.lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 2px}
+.lgrid.num{grid-template-columns:repeat(4,1fr)}
+.lt{display:grid;place-items:center;height:40px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:18px;line-height:1;color:var(--ink)}
+.lt:hover{background:var(--sunken)}
+.lt.cur{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent);border-color:transparent}
+.lgrid.num .lt{height:56px;place-items:stretch;padding:6px 7px;font-size:10.5px;font-family:var(--serif,Georgia,serif)}
+.lt .ln{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lt .ln i{flex:1;height:1px;background:var(--faint)}
+.lpop .other{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;font-size:12px;color:var(--muted)}
+.lpop .other input{width:44px;text-align:center;font-size:16px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.lpop .none{display:block;width:100%;margin-top:8px;padding:6px;border-top:1px solid var(--line);text-align:left;font-size:13px;border-radius:0 0 6px 6px}
+.lpop .none:hover{background:var(--sunken)}
+.cpop h6{margin:10px 2px 5px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cgrid{display:grid;grid-template-columns:repeat(10,18px);gap:5px 4px;padding:0 2px}
+.cgrid.tones{gap:0 4px}
+.cgrid.tones .sw{border-radius:0}
+.cgrid.tones .sw.top{border-radius:4px 4px 0 0}
+.cgrid.tones .sw.bot{border-radius:0 0 4px 4px}
+.cgrid.tones .first{margin-bottom:5px;border-radius:4px}
+.cgrid button.sw{padding:0;cursor:pointer}
+.cgrid button.sw:hover{transform:scale(1.15);position:relative;z-index:1}
+.ccustom{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ccustom .prev{width:28px;height:28px;border-radius:7px;border:1px solid var(--line-strong);flex:none}
+.ccustom .hex{flex:1;height:28px;display:flex;align-items:center;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--sunken);font:12px ui-monospace,monospace;color:var(--ink)}
+.ccustom .wheel{width:28px;height:28px;border-radius:7px;border:1px solid var(--line-strong);background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);flex:none}
 .act{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px;border-radius:8px;font-size:13px;text-align:left}
 .act:hover{background:var(--sunken)}
 .act .kbd{margin-left:auto}
@@ -508,7 +544,7 @@ const P={
  strike:"M4 12h16 M16.5 7A4 3.5 0 0 0 12 4.5c-2.5 0-4.5 1.3-4.5 3.2 M7.5 16.5A4.5 3.5 0 0 0 12 19.5c2.5 0 4.5-1.4 4.5-3.3",code:"M8 7l-5 5 5 5 M16 7l5 5-5 5",
  olist:"M10 6h11 M10 12h11 M10 18h11 M4 4h1v5 M3.5 14h2.5l-2.5 4h2.5",check:"M3 6l1.5 1.5L7 4.5 M3 12l1.5 1.5L7 10.5 M3 18l1.5 1.5L7 16.5 M11 6h10 M11 12h10 M11 18h10",
  outdent:"M21 6H11 M21 12H11 M21 18H3 M3 6h4 M7 9 4 12l3 3",indent:"M21 6H11 M21 12H11 M21 18H3 M3 9l3 3-3 3",
- tcolor:"M5 16 10 4h4l5 12 M7.5 11h9 M3 21h18",hl:"M9 11l-6 6v3h9l3-3 M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4",
+ tcolor:"M5 16 10 4h4l5 12 M7.5 11h9 M3 21h18",eyedrop:"M2 22l1-1h3l9-9 M3 21v-3l9-9 M15 6l3-3a2.1 2.1 0 0 1 3 3l-3 3 M12 9l3 3",hl:"M9 11l-6 6v3h9l3-3 M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4",
  wrap:"M3 6h18 M3 12h15a3 3 0 1 1 0 6h-4 M16 16l-2 2 2 2 M3 18h7",check2:"M5 12l5 5L20 7",
  alh:"M4 3v18 M8 8h12 M8 16h7",alc:"M12 3v18 M6 8h12 M8 16h8",alr:"M20 3v18 M4 8h12 M9 16h7",alt:"M3 4h18 M8 8v12 M16 8v7",alm:"M3 12h18 M8 5v14 M16 8v8",alb:"M3 20h18 M8 4v12 M16 9v7",
  disth:"M4 3v18 M20 3v18 M10 8h4v8h-4z",distv:"M3 4h18 M3 20h18 M8 10h8v4H8z",
@@ -562,7 +598,7 @@ def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","I
  ["lock","lock","Lock","Ctrl+Shift+L","Stops the shape from being moved or edited"]]);
 def("Context panel","doc",[["strike","strike","Strikethrough","Ctrl+Shift+X"],["code","code","Inline code","Ctrl+E"],["bul","list","Bulleted list","Ctrl+Shift+8"],["num","olist","Numbered list","Ctrl+Shift+7"],["todo","check","Checklist","Ctrl+Shift+9"],
  ["outdent","outdent","Decrease indent","Shift+Tab"],["indent","indent","Increase indent","Tab"],["accept","check2","Accept the suggestion"],["reject","x","Reject the suggestion"],
- ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrapov","Text wrapping","","Overflow, wrap or clip"],["wrapov","wrapov","Overflow"],["wrapwr","wrapwr","Wrap"],["wrapcl","wrapcl","Clip"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","funnelx","Clear the filter"],["colins2","colinr","Insert a column to the right"],
+ ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["eyedrop","eyedrop","Pick a colour on the page"],["wrap","wrapov","Text wrapping","","Overflow, wrap or clip"],["wrapov","wrapov","Overflow"],["wrapwr","wrapwr","Wrap"],["wrapcl","wrapcl","Clip"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","funnelx","Clear the filter"],["colins2","colinr","Insert a column to the right"],
  ["al","alh","Align left edges"],["ac","alc","Align centres"],["ar","alr","Align right edges"],["at","alt","Align top edges"],["am","alm","Align middles"],["ab","alb","Align bottom edges"],["dh","disth","Distribute horizontally"],["dv","distv","Distribute vertically"],
  ["unlock","lockopen","Unlock","Ctrl+Shift+L"],["ungroup","ungroup","Ungroup","Ctrl+Shift+G"],["edtext","type","Edit the text","Enter"]]);
 /* the form of a control: the icons of rule 1 and the dropdowns of rules 2 and 3 */
@@ -571,7 +607,7 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
  ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
  ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
- ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
+ ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
@@ -620,8 +656,8 @@ const APP={
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
    +sec("Paragraph style",field("Body ▾"))
-   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#000"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
-   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
+   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",colourRow()))
+   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
   caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
@@ -693,6 +729,77 @@ const tactIco=id=>`<button class="chip tact ico" ${tipAttrs(id)}>${ic("trash")}<
 const tgroup=(label,body)=>`<div class="tgroup" role="group" aria-label="${label}"><span class="tg-l" aria-hidden="true">${label}</span><div class="chips tacts">${body}</div></div>`;
 const rowsCols=()=>tgroup(tr("row"),tactLbl("rowup",tr("above"))+tactLbl("rowdn",tr("below"))+tactIco("rowdel"))
   +tgroup(tr("col"),tactLbl("colins",tr("left"))+tactLbl("colins2",tr("right"))+tactIco("coldel"));
+/* the text colour and the highlight of Prose: each a button over a strip of its colour, opening one picker.
+   The picker: the reset entry, the colours this document already uses, a palette of ten hues with five tints and shades each, the ten standard colours, the last picks, then any colour by its hex, the system wheel or the eyedropper.
+   The colour the selection reads wears the ring wherever it shows. */
+const TONES=["#000000","#ffffff","#44546a","#e7e6e6","#4472c4","#ed7d31","#a5a5a5","#ffc000","#5b9bd5","#70ad47"];
+const SHADES={"#000000":["#7f7f7f","#595959","#3f3f3f","#262626","#0d0d0d"],"#ffffff":["#f2f2f2","#d9d9d9","#bfbfbf","#a6a6a6","#7f7f7f"],
+ "#44546a":["#d6dce4","#adb9ca","#8496b0","#333f4f","#222a35"],"#e7e6e6":["#d0cece","#aeabab","#757171","#3a3838","#171616"],
+ "#4472c4":["#d9e2f3","#b4c6e7","#8eaadb","#2f5496","#1f3864"],"#ed7d31":["#fbe5d5","#f7cbac","#f4b183","#c55a11","#833c0b"],
+ "#a5a5a5":["#ededed","#dbdbdb","#c9c9c9","#7b7b7b","#525252"],"#ffc000":["#fff2cc","#fee599","#ffd965","#bf9000","#7f6000"],
+ "#5b9bd5":["#deebf6","#bdd7ee","#9cc3e5","#2e75b5","#1e4e79"],"#70ad47":["#e2efd9","#c5e0b3","#a8d08d","#538135","#375623"]};
+const STANDARD=["#c00000","#ff0000","#ffc000","#ffff00","#92d050","#00b050","#00b0f0","#0070c0","#002060","#7030a0"];
+const HIGHLIGHTS=["#ffff00","#00ff00","#00ffff","#ff00ff","#0000ff","#ff0000","#000080","#008080","#008000","#800080","#800000","#808000","#808080","#c0c0c0","#000000"];
+function colourPop(kind){
+  const text=kind==="tcolor",cur=text?"#e00000":"#ffff00";
+  const sw=(c,cls="")=>`<button class="sw${c===cur?" cur":""}${cls}" style="background:${c}" title="${c}" aria-label="${c}"></button>`;
+  const grid=(cs,cls="")=>`<div class="cgrid${cls}">${cs.map(c=>sw(c)).join("")}</div>`;
+  const tones=`<div class="cgrid tones">${TONES.map(c=>sw(c," first")).join("")}${[0,1,2,3,4].map(r=>TONES.map(c=>sw(SHADES[c][r],r===0?" top":r===4?" bot":"")).join("")).join("")}</div>`;
+  const body=text
+    ?`<button class="auto"><span class="sw" style="background:#000"></span>Automatic</button>
+      <h6>In this document</h6>${grid(["#e00000","#0b2a6b","#000000"])}
+      <h6>Palette</h6>${tones}
+      <h6>Standard</h6>${grid(STANDARD)}
+      <h6>Recent</h6>${grid(["#b4530b","#2f6fd6"])}`
+    :`<button class="auto"><span class="sw" style="background:linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)"></span>No highlight</button>
+      <h6>Highlights</h6>${grid(HIGHLIGHTS)}
+      <h6>Recent</h6>${grid(["#ffc000"])}`;
+  return `<div class="ppop cpop" role="dialog" aria-label="${text?"Text colour":"Highlight"}">${body}
+    <div class="ccustom"><span class="prev" style="background:${cur}"></span><span class="hex">${cur.toUpperCase()}</span>
+    <button class="wheel" title="More colours…" aria-label="More colours…"></button>${iconBtn("eyedrop","")}</div></div>`;
+}
+/* the picker opens under its button, outside the scroll of the panel: its left at the button, pulled left to stay inside the panel, and above the button when the window has no room below */
+function placeCpop(){
+  const pop=document.querySelector(".cpop"),btn=pop&&document.querySelector(`[data-pop="${S.pop}"]`),panel=btn&&btn.closest(".panel");
+  if(!pop||!btn)return;
+  const b=btn.getBoundingClientRect(),r=panel?panel.getBoundingClientRect():{right:innerWidth},w=pop.offsetWidth,h=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(b.left,r.right-w-8,innerWidth-w-8))+"px";
+  const below=b.bottom+4,above=b.top-4-h;
+  pop.style.top=(below+h<=innerHeight-8||above<8?Math.max(8,Math.min(below,innerHeight-h-8)):above)+"px";
+}
+/* the lists: each split button sets its list, and its arrow opens the library of its markers.
+   The bullet library: the common characters, those this document already draws, then any other character.
+   The numbering library: the number, its case and the text around it, each as three lines of a list.
+   The marker the selection reads wears the ring. */
+const BULLETS=["•","◦","▪","▫","–","➢","➔","✓","✗","❖","◆","◇","★","☐","❯"];
+const NUMBERINGS=[["1",".",""],["1",")",""],["1",")","("],["1","-",""],["I",".",""],["A",".",""],["a",".",""],["a",")",""],["i",".",""],["A",")",""],["a",")","("],["i",")","("]];
+function spell(kind,n){const r=["i","ii","iii"];return kind==="1"?String(n):kind==="a"?"abc"[n-1]:kind==="A"?"ABC"[n-1]:kind==="i"?r[n-1]:r[n-1].toUpperCase();}
+function listPop(kind){
+  if(kind==="bulfmt"){
+    const tile=(c,cur)=>`<button class="lt${cur?" cur":""}" title="${c}" aria-label="${c}" aria-pressed="${!!cur}">${c}</button>`;
+    return `<div class="ppop cpop lpop" role="dialog" aria-label="Bullet">
+      <h6>Library</h6><div class="lgrid">${BULLETS.map(c=>tile(c,c==="•")).join("")}</div>
+      <h6>In this document</h6><div class="lgrid">${["•","–","◦"].map(c=>tile(c,c==="•")).join("")}</div>
+      <label class="other">Another character <input value="" maxlength="2" placeholder="✱" aria-label="Another character"></label>
+      <button class="none">No bullet</button></div>`;
+  }
+  const tile=([k,after,before],cur)=>`<button class="lt${cur?" cur":""}" aria-pressed="${!!cur}" aria-label="${before}${spell(k,1)}${after}">${[1,2,3].map(n=>`<span class="ln">${before}${spell(k,n)}${after}<i></i></span>`).join("")}</button>`;
+  return `<div class="ppop cpop lpop" role="dialog" aria-label="Numbering">
+    <h6>Library</h6><div class="lgrid num">${NUMBERINGS.map(f=>tile(f,f.join()==="1,-,")).join("")}</div>
+    <h6>In this document</h6><div class="lgrid num">${[["1","-",""],["a",".",""]].map(f=>tile(f,f.join()==="1,-,")).join("")}</div>
+    <button class="none">No numbering</button></div>`;
+}
+function listsRow(){
+  const chev=`<svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg>`;
+  const split=(id,pop)=>`<div class="split">${iconBtn(id,"")}<button ${tipAttrs(pop)} aria-haspopup="dialog" data-act="pop" data-pop="${pop}" aria-expanded="${S.pop===pop}">${chev}</button></div>`;
+  const pop=S.pop==="bulfmt"||S.pop==="numfmt2"?listPop(S.pop):"";
+  return `<div class="chips" style="gap:6px;flex-wrap:nowrap">${split("bul","bulfmt")}${split("num","numfmt2")}${iconBtn("todo","")}${segIcons("Indent steps",["outdent","indent"])}</div>${pop}`;
+}
+function colourRow(){
+  const btn=(id,colour)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${colour}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+  const pop=S.pop==="tcolor"||S.pop==="hlite"?colourPop(S.pop):"";
+  return `<div class="chips" style="flex-wrap:nowrap">${btn("tcolor","#e00000")}${btn("hlite","#ffff00")}</div>${pop}`;
+}
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
@@ -1282,6 +1389,8 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest?.(".phone-frame 
 function flash(msg){const d=document.createElement("div");d.textContent=msg;d.setAttribute("role","status");
   Object.assign(d.style,{position:"absolute",left:"50%",top:"62px",transform:"translateX(-50%)",background:"var(--ink)",color:"var(--bg)",padding:"8px 14px",borderRadius:"8px",fontSize:"13px",zIndex:60,boxShadow:"var(--shadow)",maxWidth:"80%"});
   const m=document.getElementById("mock");m.appendChild(d);setTimeout(()=>d.remove(),2200);}
+{const base=render;render=function(){base();placeCpop();};addEventListener("resize",()=>placeCpop());addEventListener("scroll",()=>placeCpop(),true);}
 render();
 })();
+
 </script>

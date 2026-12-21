@@ -39,12 +39,38 @@ pub(in crate::logic) const fn image_align(
     }
 }
 
+/// The Word page of the document's page format (`PROSE-IO-155`), to the
+/// twentieth of a point Word counts in. A page read from a file leaves as the
+/// file gave it, not as its millimetres round back.
+fn page_setup(page: &document::PageFormat) -> ambre_prose_form::style_model::PageSetup {
+    let pt = |length: ambre_core::PrintLength<ambre_core::Mm>| {
+        let twips = (length.in_unit::<ambre_core::Pt>().get() * 20.0).round();
+        ambre_core::PrintLength::<ambre_core::Pt>::new(twips / 20.0)
+    };
+    ambre_prose_form::style_model::PageSetup {
+        width: pt(page.width),
+        height: pt(page.height),
+        margins: ambre_prose_form::style_model::Margins {
+            top: pt(page.margin_top),
+            bottom: pt(page.margin_bottom),
+            left: pt(page.margin_left),
+            right: pt(page.margin_right),
+        },
+        orientation: if page.width > page.height {
+            ambre_prose_form::style_model::Orientation::Landscape
+        } else {
+            ambre_prose_form::style_model::Orientation::Portrait
+        },
+    }
+}
+
 /// A picture of the document as the form holds it, with the bytes the
 /// export fetched. One the media flow did not answer goes out without, and
 /// the writer puts a placeholder in its place (`PROSE-IO-008`).
 fn ir_image(
     record: &crate::logic::document::picture::ImageRecord,
     maps: &WalkMaps,
+    paragraph: &crate::message::ParagraphStyle,
 ) -> ambre_prose_form::IrImage {
     let pt = |px: ambre_core::Px<ambre_core::Doc>| {
         ambre_core::PrintLength::<ambre_core::Pt>::new(px.get() * 72.0 / 96.0)
@@ -72,6 +98,9 @@ fn ir_image(
         height: pt(record.size.height),
         address: record.address.clone(),
         bytes,
+        indent: paragraph.indent_left.unwrap_or_default(),
+        // The room above the picture, which its line set (`PROSE-IO-163`).
+        room: paragraph.space_before.unwrap_or_default(),
     }
 }
 
@@ -183,6 +212,21 @@ fn named_style(
         .map(|style| ambre_core::Redacted::new(style.as_str().to_owned()))
 }
 
+/// The paragraph defaults of the document as a Word file sets them: its
+/// line spacing. A file that sets none reads as single (`PROSE-IO-170`), so
+/// a single line is left unwritten.
+fn default_paragraph(
+    doc: &loro::LoroDoc,
+    roots: &crate::logic::Roots,
+) -> ambre_prose_form::style_model::ParagraphFormat {
+    let line = document::read_defaults(doc, roots).line_height;
+    ambre_prose_form::style_model::ParagraphFormat {
+        line: (line.get() != 1.0)
+            .then(|| super::styles::line_spacing_of(crate::message::LineHeight::Multiple(line))),
+        ..Default::default()
+    }
+}
+
 /// A run of the document as the form holds it.
 pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     let MarkedRun { text, mut marks } = run;
@@ -204,6 +248,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
+            MarkRoot::Caps,
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
@@ -229,10 +274,15 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             continue;
         }
         match key.root() {
-            "b" => out.bold = ambre_core::Weight::Bold,
+            "b" => out.bold = Some(ambre_core::Weight::Bold),
+            // A bold mark on the same text wins (`PROSE-IO-161`).
+            "rg" => {
+                out.bold = out.bold.or(Some(ambre_core::Weight::Regular));
+            }
             "i" => out.italic = ambre_core::Slant::Italic,
             "u" => out.underline = ambre_core::Underline::Underlined,
             "s" => out.strikethrough = ambre_core::Strikethrough::Struck,
+            "cp" => out.casing = ambre_core::Casing::Capitals,
             "sup" => out.superscript = crate::logic::document::mark::Superscript::Raised,
             "sub" => out.subscript = crate::logic::document::mark::Subscript::Lowered,
             "c" => out.code = crate::logic::document::mark::InlineCode::Code,
@@ -268,6 +318,11 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             _ => {}
         }
     }
+    // The carrier of a footnote call is the call alone: a writer writes the
+    // call, never the carrier as text (`PROSE-IO-169`).
+    if out.footnote_ref.is_some() {
+        out.text.retain(|c| c != document::CARRIER);
+    }
     out
 }
 
@@ -286,6 +341,22 @@ impl ProseState {
 
     /// Start the walk: the annotations, the footnotes and the meta, then the
     /// top-level blocks left to walk.
+    /// The line of a band as the form carries it, with the height Prose
+    /// draws it at. A Word export gives that height back to the margin
+    /// (`PROSE-IO-166`).
+    fn walked_band(
+        &self,
+        shown: crate::message::BandState,
+        band: &document::Band,
+    ) -> Option<ambre_prose_form::IrBand> {
+        let mut ir = document::band::ir_band(&self.doc, &self.roots, band)
+            .filter(|_| shown == crate::message::BandState::On)?;
+        if let Some(id) = &band.block {
+            ir.height = self.band_line(id);
+        }
+        Some(ir)
+    }
+
     pub(in crate::logic) fn walk_start(&self) -> Walk {
         let tree = document::blocks(&self.doc);
         let (comments, suggestions, mut maps) = self.walk_annotations();
@@ -301,7 +372,11 @@ impl ProseState {
                     .into_iter()
                     .map(|run| ir_run(run, &maps))
                     .collect();
-                footnotes.push(IrFootnote { ordinal, runs });
+                footnotes.push(IrFootnote {
+                    ordinal,
+                    runs,
+                    format: ambre_prose_form::style_model::ParagraphFormat::default(),
+                });
             }
         }
         let title = document::read_title(&self.doc, &self.roots);
@@ -314,6 +389,13 @@ impl ProseState {
                     bands: Banding::from_bool(
                         bands.header_enabled.is_on() || bands.footer_enabled.is_on(),
                     ),
+                    page: Some(page_setup(&document::read_page_format(
+                        &self.doc,
+                        &self.roots,
+                    ))),
+                    // The line of each side that shows (`PROSE-IO-165`).
+                    header: self.walked_band(bands.header_enabled, &bands.header),
+                    footer: self.walked_band(bands.footer_enabled, &bands.footer),
                 },
                 blocks: Vec::with_capacity(roots.len()),
                 footnotes,
@@ -321,6 +403,7 @@ impl ProseState {
                 suggestions,
                 styles: ambre_prose_form::IrStyles {
                     named: super::styles::word_styles(&maps.sheet),
+                    default_paragraph: default_paragraph(&self.doc, &self.roots),
                     ..ambre_prose_form::IrStyles::default()
                 },
             },
@@ -434,17 +517,18 @@ impl ProseState {
         };
         Some(match document::block_type_of(tree, &id)? {
             // A stored style leaves named; a built-in one other than the
-            // body is a look the form flags.
+            // body is a look the form flags. The paragraph's own properties
+            // leave as its format.
             BlockType::Paragraph => IrBlock::Paragraph {
                 style: named_style(tree, &id, maps),
                 styled: OwnStyle::from_bool(
-                    !document::read_paragraph_style(tree, &id).is_empty()
-                        || document::style_of(tree, &id)
-                            .and_then(|style| document::BuiltInStyle::of(&style))
-                            .is_some_and(|style| style != document::BuiltInStyle::Body),
+                    document::style_of(tree, &id)
+                        .and_then(|style| document::BuiltInStyle::of(&style))
+                        .is_some_and(|style| style != document::BuiltInStyle::Body),
                 ),
                 runs: runs(),
                 tabs: document::read_tab_stops(tree, &id),
+                format: super::styles::format_of(&document::read_paragraph_style(tree, &id)),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
@@ -452,6 +536,7 @@ impl ProseState {
                 level: document::heading_level_of(tree, &id)
                     .unwrap_or(StoredLevel::of(HeadingLevel::H1)),
                 runs: runs(),
+                format: super::styles::format_of(&document::read_paragraph_style(tree, &id)),
             },
             BlockType::ListItem => IrBlock::ListItem {
                 style: ir_list_style(
@@ -459,6 +544,8 @@ impl ProseState {
                 ),
                 runs: runs(),
                 children: self.walk_children(tree, Some(id), maps, depth),
+                format: Default::default(),
+                marker: document::read_paragraph_style(tree, &id).list_marker,
             },
             BlockType::CodeBlock => IrBlock::CodeBlock {
                 lang: self.code_lang_of(&crate::logic::outcome::block_id(id)),
@@ -466,16 +553,38 @@ impl ProseState {
             },
             BlockType::Table => {
                 let grid = Grid::read(tree, &id)?;
+                // A table whose every cell stores a border of no width draws
+                // no lines, and leaves as such (`PROSE-IO-154`).
+                let bare = grid.cells.iter().flatten().all(|cell| {
+                    crate::logic::layout::pass::cell_style(tree, cell)
+                        .border
+                        .is_some_and(|border| {
+                            [border.top, border.bottom, border.left, border.right]
+                                .iter()
+                                .all(|edge| edge.get() == 0.0)
+                        })
+                });
+                let rules = if bare {
+                    ambre_prose_form::TableRules::Hidden
+                } else {
+                    ambre_prose_form::TableRules::Drawn
+                };
                 IrBlock::Table {
+                    columns: document::col_widths(tree, &id),
+                    rules,
                     merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
                         .iter()
-                        .map(|cells| IrTableRow {
+                        .zip(&grid.rows)
+                        .map(|(cells, row)| IrTableRow {
+                            min_height: crate::logic::layout::pass::row_min_height(tree, row),
+                            cant_split: crate::logic::layout::pass::row_whole(tree, row),
                             cells: cells
                                 .iter()
                                 .map(|cell| IrTableCell {
-                                    styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, rules)),
+                                    border: None,
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })
                                 .collect(),
@@ -487,6 +596,7 @@ impl ProseState {
             BlockType::Image => IrBlock::Image(Box::new(ir_image(
                 &crate::logic::document::picture::read_image(tree, &id)?,
                 maps,
+                &document::read_paragraph_style(tree, &id),
             ))),
             BlockType::PageBreak => IrBlock::PageBreak,
             BlockType::HRule => IrBlock::HRule,

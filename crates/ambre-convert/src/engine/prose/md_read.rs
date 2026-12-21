@@ -266,6 +266,7 @@ impl Reader {
                         style: None,
                         level: StoredLevel::of(level),
                         runs,
+                        format: Default::default(),
                     });
                 }
             }
@@ -290,6 +291,8 @@ impl Reader {
                         style,
                         runs: runs.unwrap_or_default(),
                         children,
+                        format: Default::default(),
+                        marker: Default::default(),
                     });
                     for item in trailing {
                         self.place(item);
@@ -302,11 +305,13 @@ impl Reader {
                 if let Some(Frame::Row { cells }) = self.frames.last_mut() {
                     cells.push(IrTableCell {
                         styled: OwnStyle::Plain,
+                        border: None,
                         blocks: vec![IrBlock::Paragraph {
                             style: None,
                             styled: OwnStyle::Plain,
                             runs,
                             tabs: Vec::new(),
+                            format: Default::default(),
                         }],
                     });
                 }
@@ -315,7 +320,11 @@ impl Reader {
                 if let Some(Frame::Row { cells }) = self.frames.pop()
                     && let Some(Frame::Table { rows }) = self.frames.last_mut()
                 {
-                    rows.push(IrTableRow { cells });
+                    rows.push(IrTableRow {
+                        min_height: None,
+                        cant_split: ambre_prose_form::RowSplit::Splits,
+                        cells,
+                    });
                 }
             }
             MdTagEnd::Table => {
@@ -323,6 +332,8 @@ impl Reader {
                     self.place(IrBlock::Table {
                         merged: Merging::Unmerged,
                         rows,
+                        columns: Vec::new(),
+                        rules: ambre_prose_form::TableRules::Drawn,
                     });
                 }
             }
@@ -354,7 +365,7 @@ impl Reader {
         }
         let run = IrRun {
             text: text.to_owned(),
-            bold: Weight::from_bool(self.bold > 0),
+            bold: (self.bold > 0).then_some(Weight::Bold),
             italic: Slant::from_bool(self.italic > 0),
             strikethrough: Strikethrough::from_bool(self.strike > 0),
             code: InlineCode::from_bool(inline == Inline::Code),
@@ -394,6 +405,7 @@ impl Reader {
             styled: OwnStyle::Plain,
             runs,
             tabs: Vec::new(),
+            format: Default::default(),
         });
     }
 

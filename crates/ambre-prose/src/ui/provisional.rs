@@ -374,7 +374,7 @@ impl ProseUiState {
                 continue;
             };
             if let Some(table) = self.shaped.tables.get(&block.block_id) {
-                let Some(mut piece) = fragment(block, page, table.row_tops.as_slice()) else {
+                let Some(mut piece) = fragment(block, page, &table.break_tops) else {
                     continue;
                 };
                 piece.top += shift;

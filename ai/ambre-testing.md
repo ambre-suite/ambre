@@ -14,7 +14,7 @@ Read this section at session start. Each line points to the section below that d
 * Pick the mechanism by the shape of the code you wrote ([What you just wrote, and what proves it](#what-you-just-wrote-and-what-proves-it)).
 * Name a test after the behaviour it proves, and cite its full path ([Rules](#rules)).
 * Freeze a bug into a named regression test, never into a property ([Rules](#rules)).
-* Write the test that reproduces a bug before the fix ([Rules](#rules)).
+* Fix a bug in three steps: a test that reproduces it and fails, the fix, the same test passing ([Rules](#rules)).
 * Put a test in a sibling file, as the module layout in the Core of `ai/ambre-rust-style.md` states.
 * Run the tier that matches the code: `just test-native`, `just test-db`, `just test-wasm` ([Rules](#rules)).
 * Gate a database test by the Cargo feature `db`, never by a bare `#[ignore]` ([Rules](#rules)).
@@ -60,8 +60,15 @@ normative in `specs/ambre-spec-template.md`, section 1.
   also name a type-level construction or a lint instead of a test, or state that no mechanism
   exists. See the template, section 1.
 * **A bug found freezes into a named regression test**, never into a property.
-* **Bug-fix workflow.** Write the test that reproduces the bug first, when feasible. Then fix the
-  bug. Then confirm the test passes.
+* **Bug-fix workflow.** Every bug fix takes three steps, in this order:
+  1. Write the test that reproduces the bug, and run it. It must fail, and for the reason of the
+     bug: an assertion that names the wrong behaviour, not a compile error or a setup panic.
+  2. Fix the bug.
+  3. Run the same test again. It must pass.
+
+  A fix written before its test still goes through step 1. Take the fix out and watch the test
+  fail, then put the fix back and watch it pass. A bug no test can reach says so in the commit message, with
+  the reason.
 * **Three tiers:** `just test-native` on host, `just test-db` for the server, `just test-wasm` for
   every `cfg(target_arch = "wasm32")` surface.
 * **DB and Redis tests are gated by the Cargo feature `db`, never by a bare `#[ignore]`.** Pattern:

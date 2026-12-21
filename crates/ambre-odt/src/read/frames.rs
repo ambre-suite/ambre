@@ -3,8 +3,8 @@
 use ambre_core::{Bounded, PrintLength};
 use ambre_docx::WordConstruct;
 use ambre_docx::model::{
-    GridSpan, Image, ImageFormat, Inline, RowRole, Table, TableCell, TableRow, VerticalMerge,
-    WordDocument,
+    GridSpan, Image, ImageFormat, Inline, RowRole, Table, TableCell, TableRow, TableRules,
+    VerticalMerge, WordDocument,
 };
 use ambre_docx::report::Outcome;
 
@@ -13,6 +13,9 @@ use crate::read::parts::MAX_REPEAT;
 use crate::read::state::{Family, Grid, Reader, Scope};
 use crate::read::values::{page_setup, repeat};
 use crate::read::{Pictures, points};
+
+/// A width past any page, in points: 200 inches.
+const WIDER_THAN_A_PAGE: f32 = 14_400.0;
 use crate::xml::{Element, Ns};
 
 impl Reader {
@@ -115,6 +118,36 @@ impl Reader {
         let mut table = Table::default();
         let mut grid = Grid::default();
         self.table_parts(element, RowRole::Body, &mut table, &mut grid, pictures)?;
+        // Columns of shares alone split the width of the table. For a table
+        // of no width, they split a width past any page. The form fits that
+        // width to the text width, as LibreOffice spans a table over the
+        // margins. Columns
+        // of no share at all take equal ones, as LibreOffice lays them.
+        let shares: Option<Vec<f32>> = if grid.shares.iter().all(Option::is_none) {
+            Some(vec![1.0; grid.shares.len()])
+        } else {
+            grid.shares.iter().copied().collect()
+        };
+        if let Some(shares) = shares
+            && !shares.is_empty()
+            && table
+                .columns
+                .iter()
+                .all(|width| *width == PrintLength::ZERO)
+        {
+            let total: f32 = shares.iter().sum();
+            let width = self
+                .chain(Family::Table, element.attr(Ns::Table, "style-name"))
+                .iter()
+                .find_map(|def| def.table_width)
+                .unwrap_or(PrintLength::new(WIDER_THAN_A_PAGE));
+            table.columns = shares.iter().map(|share| width * (share / total)).collect();
+        }
+        table.rules = if grid.ruled {
+            TableRules::Drawn
+        } else {
+            TableRules::Hidden
+        };
         Ok(table)
     }
 
@@ -130,14 +163,16 @@ impl Reader {
             self.built.step()?;
             match (part.ns, part.name()) {
                 (Ns::Table, "table-column") => {
-                    let width = self
-                        .chain(Family::TableColumn, part.attr(Ns::Table, "style-name"))
-                        .into_iter()
+                    let chain = self.chain(Family::TableColumn, part.attr(Ns::Table, "style-name"));
+                    let width = chain
+                        .iter()
                         .find_map(|def| def.column_width)
                         .unwrap_or(PrintLength::ZERO);
+                    let share = chain.iter().find_map(|def| def.column_share);
                     for _ in 0..repeat(part.attr(Ns::Table, "number-columns-repeated")) {
                         if table.columns.len() < usize::try_from(MAX_REPEAT).unwrap_or(0) {
                             table.columns.push(width);
+                            grid.shares.push(share);
                         }
                     }
                 }
@@ -181,7 +216,7 @@ impl Reader {
     ) -> Result<TableRow, OdtError> {
         let mut row = TableRow {
             role,
-            cells: Vec::new(),
+            ..TableRow::default()
         };
         // The grid column the walk stands at, and the columns left of a
         // horizontal span.
@@ -225,16 +260,20 @@ impl Reader {
                 } else {
                     VerticalMerge::None
                 };
-                let fill = self
-                    .chain(Family::TableCell, cell.attr(Ns::Table, "style-name"))
-                    .into_iter()
-                    .find_map(|def| def.fill);
+                let chain = self.chain(Family::TableCell, cell.attr(Ns::Table, "style-name"));
+                let fill = chain.iter().find_map(|def| def.fill);
+                // A table draws its lines when one of its cells does, as a
+                // Word table of one bordered cell does (`ambre-spec-prose-import-export.md section 3`).
+                if chain.iter().find_map(|def| def.ruled) == Some(true) {
+                    grid.ruled = true;
+                }
                 let blocks = self.blocks(cell, &mut Scope::default(), pictures)?;
                 row.cells.push(TableCell {
                     span: Bounded::<GridSpan>::saturating_from(i64::from(span)),
                     merge,
                     fill,
                     blocks,
+                    ..TableCell::default()
                 });
                 skip = span.saturating_sub(1);
                 column += 1;
@@ -270,6 +309,38 @@ impl Reader {
         document.page = layout
             .and_then(|l| l.child(Ns::Style, "page-layout-properties"))
             .and_then(page_setup);
+        // The body stands inside the header and the footer: Word counts them
+        // in the page margin, OpenDocument beside it. A band the master page
+        // shows adds its height to its margin, so a page reads as its Word
+        // twin does.
+        let shown = |name: &str| {
+            master.elements().any(|band| {
+                band.is(Ns::Style, name) && band.attr(Ns::Style, "display") != Some("false")
+            })
+        };
+        let band_height = |name: &str| {
+            layout
+                .and_then(|l| l.child(Ns::Style, name))
+                .and_then(|band| band.child(Ns::Style, "header-footer-properties"))
+                .and_then(|p| {
+                    p.attr(Ns::Fo, "min-height")
+                        .or_else(|| p.attr(Ns::Svg, "height"))
+                })
+                .and_then(points)
+                .map(|height| PrintLength::new((height.get() * 20.0).round() / 20.0))
+        };
+        if let Some(page) = document.page.as_mut() {
+            if shown("header")
+                && let Some(height) = band_height("header-style")
+            {
+                page.margins.top += height;
+            }
+            if shown("footer")
+                && let Some(height) = band_height("footer-style")
+            {
+                page.margins.bottom += height;
+            }
+        }
         for band in master.elements() {
             let shown = band.attr(Ns::Style, "display") != Some("false");
             match band.name() {

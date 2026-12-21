@@ -17,23 +17,26 @@ use std::collections::{BTreeMap, BTreeSet};
 use ambre_core::Bounded;
 use ambre_core::index::Pos;
 use ambre_core::{
-    Authored, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline, Validated, Weight,
+    Alpha, Authored, FontFamily, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline,
+    Validated,
 };
 use ambre_docx::WordConstruct;
 use ambre_docx::model::WordDate;
 use ambre_docx::model::{
     Alignment, Block, BreakKind, CommentMarker, CommentState, Inline, LinkTarget, ListDepth,
     ListKind, NoteKind, NoteMarker, NumberFormat, Paragraph, ParagraphRole, RevisionKind,
-    RevisionMarker, Run, Table, VerticalPosition, WordId,
+    RevisionMarker, Run, VerticalPosition, WordId,
 };
 use ambre_docx::{WordDocument, WordReport};
 
+use crate::word_band::band;
+use crate::word_format::{empty_line, style_formats};
 use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
-    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrMeta, IrOrderedStyle, IrReply,
-    IrRun, IrStyles, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
-    ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
+    IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr, StoredLevel,
+    Subscript, SuggestionKind, Superscript, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -79,13 +82,19 @@ pub fn read_document(
     }
     let mut reader = Reader {
         zone,
-        styles: &document.styles,
+        document,
         warnings,
         threads: BTreeMap::new(),
         suggestions: BTreeMap::new(),
         notes: BTreeMap::new(),
         ir_suggestions: Vec::new(),
         open: Vec::new(),
+        default_line: document.default_paragraph.line,
+        style_formats: style_formats(&document.styles),
+        text_width: document
+            .page
+            .map(|page| page.width - page.margins.left - page.margins.right)
+            .filter(|width| width.is_finite() && *width > ambre_core::PrintLength::ZERO),
     };
     reader.number_notes(document);
     let comments = reader.threads(document);
@@ -104,6 +113,15 @@ pub fn read_document(
             } else {
                 Banding::Bare
             },
+            page: document.page,
+            header: document
+                .header
+                .as_deref()
+                .map(|blocks| band(blocks, &mut reader.warnings)),
+            footer: document
+                .footer
+                .as_deref()
+                .map(|blocks| band(blocks, &mut reader.warnings)),
         },
         blocks,
         footnotes,
@@ -125,10 +143,11 @@ struct NoteRef {
     kind: NoteKind,
 }
 
-struct Reader<'a> {
+/// The walk of one document into the form, and what it has met so far.
+pub(super) struct Reader<'a> {
     zone: &'a Zone,
-    /// The named styles of the file, sorted by id.
-    styles: &'a [ambre_docx::model::WordStyle],
+    /// The document read, for what a paragraph inherits of its styles.
+    document: &'a WordDocument,
     warnings: FormReport,
     /// The thread each comment marker names: a reply's marker names its
     /// thread's.
@@ -141,6 +160,15 @@ struct Reader<'a> {
     /// The threads open at the point the walk stands. A Word comment may
     /// span paragraphs, so the set outlives one paragraph.
     open: Vec<Pos<IrThread>>,
+    /// The line spacing of `w:docDefaults`, which a paragraph of no style
+    /// and no spacing of its own takes.
+    pub(super) default_line: Option<ambre_docx::model::LineSpacing>,
+    /// The format each paragraph style gives, each field its own or its
+    /// nearest parent's.
+    pub(super) style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
+    /// The width between the margins of the page, which a table wider than
+    /// it is fitted to.
+    pub(super) text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 /// The first ancestor of `id`, each comment on the way remembered in
@@ -264,7 +292,7 @@ impl Reader<'_> {
         threads
     }
 
-    fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
+    pub(super) fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
         let mut out = Vec::new();
         // The items of the list being read, each with its level.
         let mut items: Vec<(Bounded<ListDepth>, IrBlock)> = Vec::new();
@@ -313,6 +341,8 @@ impl Reader<'_> {
                 style,
                 runs,
                 children: images,
+                format: self.word_lines(paragraph),
+                marker: list.marker,
             },
         ))
     }
@@ -344,81 +374,93 @@ impl Reader<'_> {
                     level: StoredLevel::from_stored(depth.get()),
                     style: paragraph.style.clone(),
                     runs: self.runs(piece, &mut images),
+                    // The heading's own format, as a paragraph carries it
+                    // (`PROSE-IO-162`).
+                    format: self.word_lines(paragraph),
                 },
                 ParagraphRole::Body | ParagraphRole::Title | ParagraphRole::Quote => {
-                    // A named style of the file carries its alignment: only
-                    // an alignment of the paragraph's own is a look the form
-                    // flags. A title and a quote stay flagged, as a format
-                    // with no named style reads them.
-                    let named = paragraph.style.is_some();
-                    let plain = paragraph.role == ParagraphRole::Body
-                        && (matches!(paragraph.align, None | Some(Alignment::Start))
-                            || (named && paragraph.align == self.style_align(paragraph)));
+                    // The form carries the paragraph's own format as values.
+                    // A title and a quote stay flagged, as a format with no
+                    // named style reads them.
+                    let mut runs = self.runs(piece, &mut images);
+                    // An empty paragraph carries the look of its mark as one
+                    // empty run, which Prose keeps on the block.
+                    if runs.iter().all(|run| run.text.is_empty()) && images.is_empty() {
+                        runs = vec![self.run(
+                            &Run {
+                                format: paragraph.mark.clone(),
+                                ..Run::plain("")
+                            },
+                            None,
+                        )];
+                    }
                     IrBlock::Paragraph {
-                        styled: OwnStyle::from_bool(!plain),
+                        styled: OwnStyle::from_bool(paragraph.role != ParagraphRole::Body),
                         style: paragraph.style.clone(),
-                        runs: self.runs(piece, &mut images),
+                        format: empty_line(paragraph, self.word_lines(paragraph), &runs),
+                        runs,
                         tabs: paragraph.tabs.clone(),
                     }
                 }
             };
             // A paragraph that held nothing but its pictures is those pictures,
             // so a round trip adds no empty paragraph before each one.
-            let bare = matches!(&block, IrBlock::Paragraph { runs, .. } if runs.is_empty());
+            let bare = matches!(&block, IrBlock::Paragraph { runs, .. }
+                if runs.iter().all(|run| run.text.trim().is_empty()));
             if !(bare && !images.is_empty()) {
                 out.push(block);
             }
             // A picture alone in a centred paragraph is a centred picture.
-            if paragraph.align == Some(Alignment::Center) {
-                for image in &mut images {
-                    if let IrBlock::Image(image) = image {
+            // Any other starts where the paragraph's first line starts.
+            let start = paragraph.format.indent_left.map_or(0.0, |left| left.get())
+                + paragraph
+                    .format
+                    .indent_first
+                    .map_or(0.0, |first| first.get());
+            // Word draws the line of a picture at its height plus what the
+            // line spacing adds to one line of the paragraph's text. The room
+            // stands above the picture (`PROSE-IO-163`).
+            let single = ambre_docx::bands::single_line(self.document, paragraph).get();
+            let line = paragraph
+                .format
+                .line
+                .or_else(|| {
+                    paragraph
+                        .style
+                        .as_ref()
+                        .and_then(|style| self.style_formats.get(style.as_str()))
+                        .and_then(|format| format.line)
+                })
+                .or(self.default_line);
+            for image in &mut images {
+                if let IrBlock::Image(image) = image {
+                    let height = image.height.get();
+                    let room = match line {
+                        Some(ambre_docx::model::LineSpacing::Auto(share)) => {
+                            single * (share.get() / 12.0 - 1.0)
+                        }
+                        Some(ambre_docx::model::LineSpacing::AtLeast(floor)) => {
+                            floor.get() - height
+                        }
+                        Some(ambre_docx::model::LineSpacing::Exact(_)) | None => 0.0,
+                    };
+                    // The paragraph's own space before stands there too, and
+                    // the sum keeps to the twip a file can write back.
+                    let before = paragraph
+                        .format
+                        .space_before
+                        .map_or(0.0, |space| space.get());
+                    let room = ((room.max(0.0) + before.max(0.0)) * 20.0).round() / 20.0;
+                    image.room = ambre_core::PrintLength::<ambre_core::Pt>::new(room);
+                    if paragraph.align == Some(Alignment::Center) {
                         image.align = IrImageAlign::Center;
+                    } else {
+                        image.indent =
+                            ambre_core::PrintLength::<ambre_core::Pt>::new(start.max(0.0));
                     }
                 }
             }
             out.extend(images);
-        }
-    }
-
-    /// The alignment the named style of `paragraph` gives it, its parents
-    /// read up to the chain bound.
-    fn style_align(&self, paragraph: &Paragraph) -> Option<Alignment> {
-        let mut next = paragraph.style.as_ref().map(|id| id.as_str().to_owned());
-        for _ in 0..16 {
-            let id = next.take()?;
-            let style = self
-                .styles
-                .binary_search_by(|style| style.id.as_str().cmp(&id))
-                .ok()
-                .and_then(|at| self.styles.get(at))?;
-            if style.paragraph.align.is_some() {
-                return style.paragraph.align;
-            }
-            next.clone_from(&style.based_on);
-        }
-        None
-    }
-
-    fn table(&mut self, table: &Table) -> IrBlock {
-        let merged = table.rows.iter().flat_map(|row| &row.cells).any(|cell| {
-            cell.span.get() > 1 || cell.merge != ambre_docx::model::VerticalMerge::None
-        });
-        IrBlock::Table {
-            merged: Merging::from_bool(merged),
-            rows: table
-                .rows
-                .iter()
-                .map(|row| IrTableRow {
-                    cells: row
-                        .cells
-                        .iter()
-                        .map(|cell| IrTableCell {
-                            styled: OwnStyle::from_bool(cell.fill.is_some()),
-                            blocks: self.blocks(&cell.blocks),
-                        })
-                        .collect(),
-                })
-                .collect(),
         }
     }
 
@@ -428,6 +470,16 @@ impl Reader<'_> {
         for inline in inlines {
             match inline {
                 Inline::Run(run) => out.push(self.run(run, None)),
+                // A page field in the text keeps the value it showed: the
+                // body has no field (`PROSE-IO-165`).
+                Inline::Field(field) => out.push(self.run(
+                    &Run {
+                        text: field.shown.clone(),
+                        format: field.format.clone(),
+                        ..Run::default()
+                    },
+                    None,
+                )),
                 Inline::Link(link) => {
                     let url = match &link.target {
                         LinkTarget::External(url) => Some(url.clone()),
@@ -518,11 +570,7 @@ impl Reader<'_> {
     fn run(&mut self, run: &Run, link: Option<ambre_core::LinkUrl>) -> IrRun {
         let format = &run.format;
         let mut out = IrRun {
-            bold: if format.bold == Weight::Bold {
-                Weight::Bold
-            } else {
-                Weight::Regular
-            },
+            bold: format.bold,
             italic: if format.italic == Slant::Italic {
                 Slant::Italic
             } else {
@@ -538,6 +586,7 @@ impl Reader<'_> {
             } else {
                 Strikethrough::Plain
             },
+            casing: format.casing,
             superscript: if format.position == VerticalPosition::Superscript {
                 Superscript::Raised
             } else {
@@ -550,12 +599,14 @@ impl Reader<'_> {
             },
             link,
             style: run.style.clone(),
-            styled: OwnStyle::from_bool(
-                format.size.is_some()
-                    || format.color.is_some()
-                    || format.fill.is_some()
-                    || format.font.is_some(),
-            ),
+            // The form carries each of the four as a value, so a Word run
+            // never sets `styled` (`PROSE-IO-149`).
+            look: IrLook {
+                color: format.color.map(|rgb| rgb.to_rgba(Alpha::OPAQUE)),
+                background: format.fill.map(|rgb| rgb.to_rgba(Alpha::OPAQUE)),
+                font_size: format.size,
+                font_family: format.font.as_deref().map(FontFamily::from_label),
+            },
             ..self.plain(&run.text)
         };
         if let Some(revision) = &run.revision {
@@ -581,7 +632,7 @@ impl Reader<'_> {
     }
 
     /// The footnote bodies, the endnotes after them, each flattened into
-    /// one run of paragraphs.
+    /// one run of paragraphs, in the format of the first.
     fn footnotes(&mut self, document: &WordDocument) -> Vec<IrFootnote> {
         let notes = document
             .footnotes
@@ -600,14 +651,43 @@ impl Reader<'_> {
             };
             let mut images = Vec::new();
             let mut runs = Vec::new();
+            let mut format: Option<ambre_docx::model::ParagraphFormat> = None;
+            // The lines the empty paragraphs after the text stand, in points.
+            let mut below = 0.0_f32;
             for block in &note.blocks {
-                if let Block::Paragraph(paragraph) = block {
-                    runs.extend(self.runs(&paragraph.inlines, &mut images));
+                let Block::Paragraph(paragraph) = block else {
+                    continue;
+                };
+                let text = self.runs(&paragraph.inlines, &mut images);
+                if format.is_none() {
+                    format = Some(self.note_format(paragraph));
+                    runs.extend(text);
+                    continue;
                 }
+                // A text holds no line break, so a later paragraph follows
+                // the text after a space. An empty one stands below it as
+                // the line Word draws (`PROSE-IO-169`).
+                if text.iter().all(|run| run.text.is_empty()) {
+                    let share = match self.note_format(paragraph).line {
+                        Some(ambre_docx::model::LineSpacing::Auto(share)) => share.get() / 12.0,
+                        _ => 1.0,
+                    };
+                    below += ambre_docx::bands::single_line(document, paragraph).get() * share;
+                } else {
+                    below = 0.0;
+                    runs.push(self.plain(" "));
+                    runs.extend(text);
+                }
+            }
+            let mut format = format.unwrap_or_default();
+            if below > 0.0 {
+                let after = format.space_after.map_or(0.0, |after| after.get());
+                format.space_after = Some(ambre_core::PrintLength::new(after + below));
             }
             out.push(IrFootnote {
                 ordinal: reference.ordinal,
                 runs,
+                format,
             });
         }
         out

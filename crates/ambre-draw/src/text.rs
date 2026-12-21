@@ -58,6 +58,28 @@ impl BundledFamily {
         }
     }
 
+    /// The height of a line of this family over its font size. It is the
+    /// ascent and the descent of the face, or of the family a metric face stands in
+    /// for. A line spacing of one is this height.
+    #[must_use]
+    pub fn line_factor(self) -> f32 {
+        match self {
+            BundledFamily::Sans | BundledFamily::PageSerif => 1.362,
+            BundledFamily::Serif | BundledFamily::Mono => 1.1641,
+            BundledFamily::Metric(face) => face.line_factor(),
+        }
+    }
+
+    /// The room set after each character, over the font size. A metric face
+    /// narrower than the family it stands in for is set out to its width.
+    #[must_use]
+    pub fn tracking(self) -> f32 {
+        match self {
+            BundledFamily::Metric(face) => face.tracking(),
+            _ => 0.0,
+        }
+    }
+
     /// The lazy face a run of this family in `style` is drawn in, or `None`
     /// for a base family (`CANVAS-102`). A metric face is fetched per style.
     #[must_use]
@@ -185,7 +207,7 @@ pub enum LazyFont {
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 30] = [
+    pub const ALL: [LazyFont; 34] = [
         LazyFont::Cjk,
         LazyFont::Arabic,
         LazyFont::Devanagari,
@@ -215,6 +237,10 @@ impl LazyFont {
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::Bold),
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::Italic),
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::EbGaramond, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::EbGaramond, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::EbGaramond, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::EbGaramond, MetricStyle::BoldItalic),
         LazyFont::SansMedium,
     ];
 
@@ -390,14 +416,14 @@ impl LazyFont {
             LazyFont::Devanagari => Flags::of::<4>(),
             LazyFont::Emoji => Flags::of::<8>(),
             LazyFont::PageSerif => Flags::of::<16>(),
-            // Bit 29, after the 24 bits of the metric faces.
-            LazyFont::SansMedium => Flags::of::<{ 1 << 29 }>(),
-            // Bits 5 to 28: four per face, one per style, in the order of
+            // Bit 33, after the 28 bits of the metric faces.
+            LazyFont::SansMedium => Flags::of::<{ 1 << 33 }>(),
+            // Bits 5 to 32: four per face, one per style, in the order of
             // `MetricFace::ALL` and `MetricStyle::ALL`.
             LazyFont::Metric(face, style) => {
                 // Each bit lies inside `LazyScripts::ALL`, so `new` never
                 // refuses one (`each_lazy_face_holds_its_own_bit`).
-                match Flags::new(1 << (5 + (face as u32) * 4 + (style as u32))) {
+                match Flags::new(1 << (5 + (face as u64) * 4 + (style as u64))) {
                     Some(set) => set,
                     None => Flags::EMPTY,
                 }
@@ -418,10 +444,10 @@ impl LazyFont {
 pub enum LazyScripts {}
 
 impl FlagsKind for LazyScripts {
-    type Repr = u32;
+    type Repr = u64;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("ScriptSet");
-    const ALL: u32 = (1 << 30) - 1;
+    const ALL: u64 = (1 << 34) - 1;
 }
 
 /// The four styles of a metric face, in the order of [`MetricStyle::ALL`],
@@ -445,6 +471,7 @@ fn metric_files(face: MetricFace) -> &'static [StaticKey<AssetPaths>] {
         MetricFace::Arimo => styles!("Arimo"),
         MetricFace::Tinos => styles!("Tinos"),
         MetricFace::Cousine => styles!("Cousine"),
+        MetricFace::EbGaramond => styles!("EBGaramond"),
     }
 }
 

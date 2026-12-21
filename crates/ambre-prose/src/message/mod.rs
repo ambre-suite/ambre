@@ -61,7 +61,8 @@ pub use interop::{
 pub use mark::MarkValue;
 pub use paragraph::{
     Align, AspectLock, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, LineSpacingMultiple,
-    LineSpacingRatio, MAX_TAB_STOPS, ParagraphStyle, TabAlignment, TabLeader, TabStop,
+    LineSpacingRatio, ListMarker, LoneLines, MAX_TAB_STOPS, ParagraphStyle, TabAlignment,
+    TabLeader, TabStop,
 };
 pub use picture::{
     DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest, Orientation, PictureShown,

@@ -473,12 +473,27 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         document::NodeKey::SpaceBefore => format!("{} px above", style.space_before.get()),
         document::NodeKey::SpaceAfter => format!("{} px below", style.space_after.get()),
         document::NodeKey::LineHeight => format!("lines {:?}", style.line_height),
+        document::NodeKey::MarkLook => {
+            let marks = document::read_mark_look(&tree, &id);
+            let look: Vec<(&str, &str)> = marks
+                .iter()
+                .map(|(key, value)| (key.as_str(), value.as_str()))
+                .collect();
+            format!("its mark looks {look:?}")
+        }
         document::NodeKey::KeepTogether => {
             format!("kept together {}", style.keep_together.as_bool())
         }
         document::NodeKey::KeepWithNext => {
             format!("kept with the next {}", style.keep_with_next.as_bool())
         }
+        document::NodeKey::LoneLines => {
+            format!("lets a line stand alone {}", style.lone_lines.as_bool())
+        }
+        document::NodeKey::ListMarker => format!(
+            "its list marker is {:?}",
+            document::read_paragraph_style(&tree, &id).list_marker
+        ),
         document::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
         document::NodeKey::TabStops => {
             let key = stored.key(2)?;
@@ -557,6 +572,14 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
         document::AttrKey::EdgeColor => format!("edged {}", colour(cell().border?.color?)),
         document::AttrKey::Padding => format!("padded {} px", cell().padding.get()),
         document::AttrKey::VAlign => format!("set {:?}", cell().valign),
+        document::AttrKey::RowWhole => format!(
+            "moves whole {}",
+            ambre_core::Flag::as_bool(crate::logic::layout::pass::row_whole(&tree, id))
+        ),
+        document::AttrKey::RowHeight => format!(
+            "at least {} pt high",
+            crate::logic::layout::pass::row_min_height(&tree, id)?.get()
+        ),
         document::AttrKey::ImageWidth => format!("{} px wide", picture()?.size.width.get()),
         document::AttrKey::ImageHeight => format!("{} px high", picture()?.size.height.get()),
         document::AttrKey::ImageAlt => format!("described {:?}", picture()?.alt.as_str()),
@@ -697,6 +720,30 @@ fn mark_reading(
                 pages
             )
         )
+    } else if mark == crate::logic::document::mark::MarkRoot::Caps.as_str()
+        || mark == crate::logic::document::mark::MarkRoot::Regular.as_str()
+    {
+        // The layout reads both: capitals drawn over the text as typed
+        // (`PROSE-IO-164`), and the regular weight over a bold style
+        // (`PROSE-IO-161`).
+        let text = crate::logic::document::get_block_text(&reader.doc, block);
+        let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);
+        let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet);
+        if mark == crate::logic::document::mark::MarkRoot::Caps.as_str() {
+            format!(
+                "drawn in capitals {}",
+                spans
+                    .iter()
+                    .any(|span| span.casing == ambre_core::Casing::Capitals)
+            )
+        } else {
+            format!(
+                "set regular {}",
+                spans
+                    .iter()
+                    .any(|span| span.bold == Some(ambre_core::Weight::Regular))
+            )
+        }
     } else if mark == crate::logic::document::mark::MarkRoot::CharStyle.as_str() {
         // The run takes the marks of the character style its value names.
         let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);

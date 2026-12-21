@@ -122,8 +122,7 @@ crate, the file, the module, the item, the kind and the type as written, and no 
 * **rustc holds the files** (`ARCH-050`). The gate reads the compile lines of the `lint` and
   `lint-wasm` recipes from the `justfile`. It runs each as `cargo check`, with its flags and its
   arguments. A line the gate cannot run as written fails closed: a shell expansion, or an argument
-  that changes what the gate reads. Clippy holds the wrapper slot of the lint, so the gate drops
-  the fingerprints of the workspace units first, and the dependencies stay fresh.
+  that changes what the gate reads.
 
   The driver writes one record file per unit. A unit cargo builds without a record, through a cache
   or a wrapper, fails the gate. So does a failed compile.
@@ -140,6 +139,33 @@ crate, the file, the module, the item, the kind and the type as written, and no 
   reason. A feature no compile turns on fails, and so does a line that names no declared feature,
   or one a compile turns on. A build none of these compiles makes is a reviewer's (`ARCH-077`).
 
+* **The gate reads again only what changed** (`ARCH-137` to `ARCH-140`). The lines build into a
+  target directory of their own, `target/gate/build`. So no other recipe compiles the workspace
+  again after the gate, and clippy writes no unit there. Cargo can still call a unit fresh that the
+  driver never read: an edit that keeps the time of its file, or a new driver. The gate therefore
+  seals each record it takes. The seal names the driver, the record, the content of each file the
+  record names, and the size and time of each output.
+  * A unit whose seal no longer holds loses its outputs before the lines run. Cargo then compiles
+    it again through the driver, and each unit that depends on it after it.
+  * A unit cargo calls fresh with no seal that holds loses its outputs, and its line runs again
+    once. A unit still fresh after that fails closed.
+  * A new driver drops every seal, and the gate drops the fingerprints of the workspace units in
+    its own target directory alone.
+  * The judge reads the record of each unit a line names, a sealed one included, and no other. So
+    a stale allowlist line still fails.
+* **A local run and a pull request read the crates of the change** (`ARCH-141` to `ARCH-143`).
+  `just primitives` reads each crate that owns a file changed since the merge base with
+  `origin/main`, and each crate a changed allowlist line names. It runs each lint line as `-p` of
+  those crates, with the features the whole line turns on them. It judges their sites and their
+  lines alone. A change to the root manifest, the lock file, the toolchain, the lint lines or the
+  gate reads the whole workspace.
+  * A crate that depends on a changed crate is not read again. So a site whose meaning changes
+    through an upstream crate passes the pull request: an alias turned into a primitive, or a
+    newtype removed.
+  * The checks that join every crate wait too: the features turned on, the wire, the wiring, the
+    open-time create and the views.
+  * `just primitives-full` reads the whole workspace with every check. CI runs it once a day on
+    `main`, which refuses what the pull request let pass.
 * **The primitive allowlist is `specs/1-Foundations/ambre-primitives.tsv`.** One line per site:
   the key, a category and a note. The categories are a closed set: `free-text`, `foreign-api`,
   `newtype-inner`, `trait`, `generic`, `math` and `local`. No category means "to type later",

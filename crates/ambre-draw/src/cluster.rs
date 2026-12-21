@@ -118,18 +118,58 @@ struct Shaped {
 /// falls past its end or inside a character. The run then draws shapes alone,
 /// as it did before the mapping existed. It never panics.
 pub fn run_text(run: &GlyphRun<'_, ParleyBrush>, source: LayoutText<'_>) -> Option<RunText> {
-    let drawn: Vec<Glyph> = run.glyphs().collect();
-    run_text_of(run, &drawn, source)
+    let mapped = mapped_glyphs(run);
+    let SliceText { text, low } = slice_text(&mapped, source)?;
+    let clusters = mapped
+        .iter()
+        .map(|(_, bytes)| relative(*bytes, low))
+        .collect();
+    Some(RunText { text, clusters })
 }
 
-/// [`run_text`], for a run whose glyphs the caller already holds as `drawn`.
-/// A recorder walks the glyphs of a run once for both the mapping and the
-/// op it records.
-pub(crate) fn run_text_of(
-    run: &GlyphRun<'_, ParleyBrush>,
-    drawn: &[Glyph],
+/// The cluster a glyph draws, as bytes of the text that starts at `low`.
+pub(crate) fn relative(bytes: Span<Byte>, low: Pos<Byte>) -> GlyphCluster {
+    GlyphCluster {
+        start: Pos::from_usize(bytes.start.to_usize().saturating_sub(low.to_usize())),
+        len: bytes.len(),
+    }
+}
+
+/// The text a run of glyphs draws.
+pub(crate) struct SliceText {
+    /// The characters, read from the source.
+    pub(crate) text: String,
+    /// The byte of the layout's text that `text` starts at.
+    pub(crate) low: Pos<Byte>,
+}
+
+/// The text the glyphs of `mapped` draw, read from `source`.
+///
+/// `None` when a cluster range falls past the end of `source` or inside a
+/// character. `source` is then not the text the layout was built from.
+pub(crate) fn slice_text(
+    mapped: &[(Glyph, Span<Byte>)],
     source: LayoutText<'_>,
-) -> Option<RunText> {
+) -> Option<SliceText> {
+    let low = mapped.iter().map(|(_, b)| b.start).min()?;
+    let high = mapped.iter().map(|(_, b)| b.end).max()?;
+    // Every span must cut `source` at character boundaries, or the text is
+    // not the one the layout was built from.
+    if mapped.iter().any(|(_, b)| source.get(*b).is_none()) {
+        return None;
+    }
+    let text = source.get(Span::new(low, high))?.to_owned();
+    Some(SliceText { text, low })
+}
+
+/// The glyphs of a glyph run in the order it draws them, each with the bytes
+/// of the layout's text its cluster stands for. Empty for a run with no
+/// glyph, or one whose glyphs the shaped run does not hold.
+///
+/// One walk of the shaped run serves both the glyphs and their clusters.
+/// The walk parley does to hand out [`GlyphRun::glyphs`] is spent only to
+/// tell apart two slices of one style.
+pub(crate) fn mapped_glyphs(run: &GlyphRun<'_, ParleyBrush>) -> Vec<(Glyph, Span<Byte>)> {
     let shaped = run.run();
     // Parley's cluster iterator tells no length, so a collect would grow the
     // list by doubling. The run knows its cluster count.
@@ -142,81 +182,106 @@ pub(crate) fn run_text_of(
             Draws::Nothing
         },
     }));
-    let owned = own_glyphless_clusters(&logical);
+    own_glyphless_clusters(&mut logical);
     // Visual order is logical order, reversed for a right-to-left run: the
     // order `GlyphRun::glyphs` walks its clusters in. A cluster draws one
     // glyph most of the time, so the logical count sizes the list.
     let mut visual: Vec<(Glyph, Span<Byte>)> = Vec::with_capacity(logical.len());
-    let mut place = |(cluster, bytes): (parley::Cluster<'_, ParleyBrush>, &Span<Byte>)| {
-        visual.extend(cluster.glyphs().map(|glyph| (glyph, *bytes)));
+    let mut place = |(cluster, owner): (parley::Cluster<'_, ParleyBrush>, &Shaped)| {
+        visual.extend(cluster.glyphs().map(|glyph| (glyph, owner.bytes)));
     };
     if shaped.is_rtl() {
         shaped
             .visual_clusters()
-            .zip(owned.iter().rev())
+            .zip(logical.iter().rev())
             .for_each(&mut place);
     } else {
-        shaped.visual_clusters().zip(&owned).for_each(&mut place);
+        shaped.visual_clusters().zip(&logical).for_each(&mut place);
     }
-    // A glyph run is a slice of its shaped run: the glyphs of one style. The
-    // slice's first glyph is private to parley, so find it by its glyphs. The
-    // first match serves. Two slices that draw the same glyphs differ in
-    // characters only where two spellings share a glyph.
-    let first = (0..=visual.len().saturating_sub(drawn.len())).find(|&at| {
-        visual
-            .get(at..at + drawn.len())
-            .is_some_and(|slice| slice.iter().map(|(g, _)| g).eq(drawn.iter()))
-    })?;
-    let spans = visual.get(first..first + drawn.len())?;
-    let low = spans.iter().map(|(_, b)| b.start).min()?;
-    let high = spans.iter().map(|(_, b)| b.end).max()?;
-    // Every span must cut `source` at character boundaries, or the text is
-    // not the one the layout was built from.
-    if spans.iter().any(|(_, b)| source.get(*b).is_none()) {
-        return None;
-    }
-    let text = source.get(Span::new(low, high))?.to_owned();
-    let clusters = spans
-        .iter()
-        .map(|(_, b)| GlyphCluster {
-            start: Pos::from_usize(b.start.to_usize().saturating_sub(low.to_usize())),
-            len: b.len(),
-        })
-        .collect();
-    Some(RunText { text, clusters })
+    slice_of(run, visual)
 }
 
-/// The bytes each cluster stands for, once each glyphless cluster has joined
-/// its owner. `logical` holds the clusters in logical order.
+/// The glyphs of `run` among `visual`, the glyphs of its shaped run in
+/// visual order. Empty when no slice of `visual` draws them.
+///
+/// A glyph run is a slice of its shaped run: the longest stretch of glyphs of
+/// one style. The slice's first glyph is private to parley. When one stretch
+/// alone holds the run's style, it is the slice. Otherwise the glyphs tell
+/// the slice, and the first match serves. Two stretches that draw the same
+/// glyphs differ in characters only where two spellings share a glyph.
+fn slice_of(
+    run: &GlyphRun<'_, ParleyBrush>,
+    mut visual: Vec<(Glyph, Span<Byte>)>,
+) -> Vec<(Glyph, Span<Byte>)> {
+    let Some(style) = run.glyphs().next().map(|g| g.style_index()) else {
+        return Vec::new();
+    };
+    let mut stretches = visual
+        .chunk_by(|(a, _), (b, _)| a.style_index() == b.style_index())
+        .scan(0, |at, stretch| {
+            let start = *at;
+            *at += stretch.len();
+            Some(start..*at)
+        })
+        .filter(|range| {
+            visual
+                .get(range.start)
+                .is_some_and(|(g, _)| g.style_index() == style)
+        });
+    let only = stretches.next();
+    let range = match (only, stretches.next()) {
+        (Some(only), None) => only,
+        (None, _) => return Vec::new(),
+        (Some(_), Some(_)) => {
+            let drawn: Vec<Glyph> = run.glyphs().collect();
+            let first = (0..=visual.len().saturating_sub(drawn.len())).find(|&at| {
+                visual
+                    .get(at..at + drawn.len())
+                    .is_some_and(|slice| slice.iter().map(|(g, _)| g).eq(drawn.iter()))
+            });
+            match first {
+                Some(first) => first..first + drawn.len(),
+                None => return Vec::new(),
+            }
+        }
+    };
+    visual.truncate(range.end);
+    visual.drain(..range.start);
+    visual
+}
+
+/// Make each glyphless cluster of `logical` join its owner. `logical` holds
+/// the clusters in logical order. An owner's bytes grow to hold those of the
+/// glyphless clusters it owns.
 ///
 /// The owner is the last cluster before it that draws a glyph. A glyphless
 /// cluster at the head of the run has none, so it joins the first cluster
 /// after it that draws one. Adjacent spans stay contiguous, so a merge is a
-/// union.
-fn own_glyphless_clusters(logical: &[Shaped]) -> Vec<Span<Byte>> {
-    let mut owned: Vec<Span<Byte>> = logical.iter().map(|c| c.bytes).collect();
+/// union. A glyphless cluster keeps its own bytes: it draws nothing.
+fn own_glyphless_clusters(logical: &mut [Shaped]) {
     let mut owner: Option<usize> = None;
     let mut orphan_start: Option<Pos<Byte>> = None;
-    for (index, cluster) in logical.iter().enumerate() {
-        if cluster.draws == Draws::Glyphs {
-            if let (Some(start), Some(own)) = (orphan_start.take(), owned.get_mut(index)) {
-                own.start = own.start.min(start);
+    for index in 0..logical.len() {
+        let Some(&Shaped { bytes, draws }) = logical.get(index) else {
+            continue;
+        };
+        if draws == Draws::Glyphs {
+            if let (Some(start), Some(own)) = (orphan_start.take(), logical.get_mut(index)) {
+                own.bytes.start = own.bytes.start.min(start);
             }
             owner = Some(index);
             continue;
         }
-        let bytes = cluster.bytes;
-        match owner.and_then(|at| owned.get_mut(at)) {
+        match owner.and_then(|at| logical.get_mut(at)) {
             Some(own) => {
-                own.start = own.start.min(bytes.start);
-                own.end = own.end.max(bytes.end);
+                own.bytes.start = own.bytes.start.min(bytes.start);
+                own.bytes.end = own.bytes.end.max(bytes.end);
             }
             None => {
                 orphan_start = Some(orphan_start.map_or(bytes.start, |s| s.min(bytes.start)));
             }
         }
     }
-    owned
 }
 
 /// The unit tests of this module.

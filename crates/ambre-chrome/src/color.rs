@@ -26,26 +26,10 @@ use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
-/// Curated swatch palette for the colour picker popover.
-/// A small office-style set: greys, then a saturated row and a muted row.
-const PALETTE: &[Rgb] = &[
-    Rgb::from_bits(0x00_0000),
-    Rgb::from_bits(0x40_4040),
-    Rgb::from_bits(0x80_8080),
-    Rgb::from_bits(0xb0_b0b0),
-    Rgb::from_bits(0xd9_d9d9),
-    Rgb::from_bits(0xff_ffff),
-    Rgb::from_bits(0xc0_0000),
-    Rgb::from_bits(0xff_0000),
-    Rgb::from_bits(0xff_c000),
-    Rgb::from_bits(0xff_ff00),
-    Rgb::from_bits(0x92_d050),
-    Rgb::from_bits(0x00_b050),
-    Rgb::from_bits(0x00_b0f0),
-    Rgb::from_bits(0x00_70c0),
-    Rgb::from_bits(0x00_2060),
-    Rgb::from_bits(0x70_30a0),
-];
+/// The hues of the colour wheel. No theme sets them, so the wheel carries
+/// them rather than the stylesheet. They go in as one property, because the
+/// page policy drops a whole `style` attribute.
+const WHEEL: &str = "conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red)";
 
 /// The colours a field lays out inline, before its custom-colour button
 /// (`CHROME-252`). They are black, a light grey and the saturated hues of the
@@ -204,6 +188,149 @@ pub enum ColourFace {
     /// A dot of the current colour, then an arrow: a list among visual
     /// values (`CHROME-399`), as the border colour and the stroke draw it.
     Dot,
+    /// The icon over a strip of the current colour, then an arrow: the text
+    /// colour and the highlight of a word processor.
+    Strip,
+}
+
+/// The swatches a [`ColorPopover`] offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SwatchSet {
+    /// A palette of ten hues in tints and shades, then ten standard colours:
+    /// the colour of text, a fill, a stroke.
+    #[default]
+    Palette,
+    /// The colours of a highlighter.
+    Highlight,
+}
+
+/// The ten hues of the palette, each heading its column.
+const HUES: [Rgb; 10] = [
+    Rgb::from_bits(0x00_0000),
+    Rgb::from_bits(0xff_ffff),
+    Rgb::from_bits(0x44_546a),
+    Rgb::from_bits(0xe7_e6e6),
+    Rgb::from_bits(0x44_72c4),
+    Rgb::from_bits(0xed_7d31),
+    Rgb::from_bits(0xa5_a5a5),
+    Rgb::from_bits(0xff_c000),
+    Rgb::from_bits(0x5b_9bd5),
+    Rgb::from_bits(0x70_ad47),
+];
+
+/// The five tones of each hue, a row each, from the lightest to the darkest.
+const TONES: [[Rgb; 10]; 5] = [
+    [
+        Rgb::from_bits(0x7f_7f7f),
+        Rgb::from_bits(0xf2_f2f2),
+        Rgb::from_bits(0xd6_dce4),
+        Rgb::from_bits(0xd0_cece),
+        Rgb::from_bits(0xd9_e2f3),
+        Rgb::from_bits(0xfb_e5d5),
+        Rgb::from_bits(0xed_eded),
+        Rgb::from_bits(0xff_f2cc),
+        Rgb::from_bits(0xde_ebf6),
+        Rgb::from_bits(0xe2_efd9),
+    ],
+    [
+        Rgb::from_bits(0x59_5959),
+        Rgb::from_bits(0xd9_d9d9),
+        Rgb::from_bits(0xad_b9ca),
+        Rgb::from_bits(0xae_abab),
+        Rgb::from_bits(0xb4_c6e7),
+        Rgb::from_bits(0xf7_cbac),
+        Rgb::from_bits(0xdb_dbdb),
+        Rgb::from_bits(0xfe_e599),
+        Rgb::from_bits(0xbd_d7ee),
+        Rgb::from_bits(0xc5_e0b3),
+    ],
+    [
+        Rgb::from_bits(0x3f_3f3f),
+        Rgb::from_bits(0xbf_bfbf),
+        Rgb::from_bits(0x84_96b0),
+        Rgb::from_bits(0x75_7171),
+        Rgb::from_bits(0x8e_aadb),
+        Rgb::from_bits(0xf4_b183),
+        Rgb::from_bits(0xc9_c9c9),
+        Rgb::from_bits(0xff_d965),
+        Rgb::from_bits(0x9c_c3e5),
+        Rgb::from_bits(0xa8_d08d),
+    ],
+    [
+        Rgb::from_bits(0x26_2626),
+        Rgb::from_bits(0xa6_a6a6),
+        Rgb::from_bits(0x33_3f4f),
+        Rgb::from_bits(0x3a_3838),
+        Rgb::from_bits(0x2f_5496),
+        Rgb::from_bits(0xc5_5a11),
+        Rgb::from_bits(0x7b_7b7b),
+        Rgb::from_bits(0xbf_9000),
+        Rgb::from_bits(0x2e_75b5),
+        Rgb::from_bits(0x53_8135),
+    ],
+    [
+        Rgb::from_bits(0x0d_0d0d),
+        Rgb::from_bits(0x7f_7f7f),
+        Rgb::from_bits(0x22_2a35),
+        Rgb::from_bits(0x17_1616),
+        Rgb::from_bits(0x1f_3864),
+        Rgb::from_bits(0x83_3c0b),
+        Rgb::from_bits(0x52_5252),
+        Rgb::from_bits(0x7f_6000),
+        Rgb::from_bits(0x1e_4e79),
+        Rgb::from_bits(0x37_5623),
+    ],
+];
+
+/// The ten standard colours, under the palette.
+const STANDARD: [Rgb; 10] = [
+    Rgb::from_bits(0xc0_0000),
+    Rgb::from_bits(0xff_0000),
+    Rgb::from_bits(0xff_c000),
+    Rgb::from_bits(0xff_ff00),
+    Rgb::from_bits(0x92_d050),
+    Rgb::from_bits(0x00_b050),
+    Rgb::from_bits(0x00_b0f0),
+    Rgb::from_bits(0x00_70c0),
+    Rgb::from_bits(0x00_2060),
+    Rgb::from_bits(0x70_30a0),
+];
+
+/// The colours of a highlighter, as a word processor offers them.
+const HIGHLIGHTS: [Rgb; 15] = [
+    Rgb::from_bits(0xff_ff00),
+    Rgb::from_bits(0x00_ff00),
+    Rgb::from_bits(0x00_ffff),
+    Rgb::from_bits(0xff_00ff),
+    Rgb::from_bits(0x00_00ff),
+    Rgb::from_bits(0xff_0000),
+    Rgb::from_bits(0x00_0080),
+    Rgb::from_bits(0x00_8080),
+    Rgb::from_bits(0x00_8000),
+    Rgb::from_bits(0x80_0080),
+    Rgb::from_bits(0x80_0000),
+    Rgb::from_bits(0x80_8000),
+    Rgb::from_bits(0x80_8080),
+    Rgb::from_bits(0xc0_c0c0),
+    Rgb::from_bits(0x00_0000),
+];
+
+/// The most colours the recent row keeps.
+const RECENT_ROW: usize = 10;
+
+thread_local! {
+    /// The colours picked in this tab, the latest first. They live as long
+    /// as the tab and are never written anywhere.
+    static RECENT: std::cell::RefCell<Vec<Rgb>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Put `rgb` first in the recent row.
+fn remember(rgb: Rgb) {
+    RECENT.with_borrow_mut(|recent| {
+        recent.retain(|kept| *kept != rgb);
+        recent.insert(0, rgb);
+        recent.truncate(RECENT_ROW);
+    });
 }
 
 /// A composed colour control. `on_pick` receives `Some(colour)` for a chosen
@@ -221,26 +348,204 @@ pub fn ColorPopover<C: PickedColour>(
     reset_label: &'static str,
     on_pick: Callback<Option<C>>,
     #[prop(optional)] face: ColourFace,
+    /// The colours the document already holds, offered first.
+    #[prop(optional, into)]
+    used: Signal<Vec<Rgba>>,
+    /// The swatches the popover offers.
+    #[prop(optional)]
+    swatches: SwatchSet,
+    /// Whether the popover shows the opacity slider. Unset, the packing
+    /// decides; a caller hides it for a colour that has no opacity to set.
+    #[prop(optional_no_strip)]
+    alpha_edit: Option<AlphaEdit>,
 ) -> impl IntoView {
     color_popover(
         title,
-        (icon, face),
+        (icon, face, swatches),
         Signal::derive(move || current.get().map(C::as_rgba)),
         Signal::derive(move || default.get().as_rgba()),
-        C::ALPHA,
+        used,
+        alpha_edit.unwrap_or(C::ALPHA),
         reset_label,
         Callback::new(move |picked: Option<Rgba>| on_pick.run(picked.map(C::from_rgba))),
     )
 }
 
+/// A row of swatches in a grid of ten columns. The colour `current` reads
+/// wears the ring.
+fn swatch_grid(
+    class: &'static str,
+    colours: Vec<Rgb>,
+    current: Signal<Option<Rgba>>,
+    pick: Callback<Rgb>,
+) -> AnyView {
+    let swatches = colours
+        .into_iter()
+        .map(|rgb| {
+            let name = rgb.to_string();
+            let on = move || {
+                if current.get().is_some_and(|c| c.rgb() == rgb) {
+                    "true"
+                } else {
+                    "false"
+                }
+            };
+            view! {
+                <button
+                    aria-label=name.clone()
+                    title=name.clone()
+                    aria-pressed=on
+                    style:background-color=name
+                    on:mousedown=move |ev| ev.prevent_default()
+                    on:click=move |_| pick.run(rgb)
+                ></button>
+            }
+        })
+        .collect_view();
+    view! { <div class=class>{swatches}</div> }.into_any()
+}
+
+/// Ask the browser's eyedropper for a colour on the screen, and hand it to
+/// `on_pick`. A browser without one shows no button, so this does nothing.
+fn eyedrop(on_pick: impl FnOnce(Rgb) + 'static) {
+    use js_sys::Reflect;
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(class) = Reflect::get(&window, &"EyeDropper".into())
+        .ok()
+        .filter(wasm_bindgen::JsValue::is_function)
+    else {
+        return;
+    };
+    let class: js_sys::Function = class.unchecked_into();
+    let Ok(dropper) = Reflect::construct(&class, &js_sys::Array::new()) else {
+        return;
+    };
+    let Some(open) = Reflect::get(&dropper, &"open".into())
+        .ok()
+        .filter(wasm_bindgen::JsValue::is_function)
+    else {
+        return;
+    };
+    let open: js_sys::Function = open.unchecked_into();
+    let Ok(promise) = open.call0(&dropper) else {
+        return;
+    };
+    let done =
+        wasm_bindgen::closure::Closure::once_into_js(move |result: wasm_bindgen::JsValue| {
+            if let Some(pick) = Reflect::get(&result, &"sRGBHex".into())
+                .ok()
+                .and_then(|hex| hex.as_string())
+                .and_then(|hex| parse_hex_color(&hex))
+            {
+                on_pick(pick.rgb);
+            }
+        });
+    // A refusal, an Escape, rejects the promise: nothing is picked.
+    let refused = wasm_bindgen::closure::Closure::once_into_js(|_: wasm_bindgen::JsValue| {});
+    if let Some(then) = Reflect::get(&promise, &"then".into())
+        .ok()
+        .filter(wasm_bindgen::JsValue::is_function)
+    {
+        let then: js_sys::Function = then.unchecked_into();
+        let _ = then.call2(&promise, &done, &refused);
+    }
+}
+
+/// Whether the browser offers an eyedropper.
+fn has_eyedropper() -> bool {
+    web_sys::window()
+        .and_then(|w| js_sys::Reflect::get(&w, &"EyeDropper".into()).ok())
+        .is_some_and(|class| class.is_function())
+}
+
+/// Place the popover under its trigger, outside any scroll that would clip
+/// it. Its left stands at the trigger, pulled left to stay in the window. It
+/// stands above the trigger when the window has no room below.
+pub fn place_popover(root: &web_sys::Element, popover: &web_sys::HtmlElement) {
+    const GAP: f64 = 4.0;
+    const EDGE: f64 = 8.0;
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let width_of = |v: Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue>| {
+        v.ok().and_then(|v| v.as_f64()).unwrap_or(0.0)
+    };
+    let (view_w, view_h) = (
+        width_of(window.inner_width()),
+        width_of(window.inner_height()),
+    );
+    let trigger = root.get_bounding_client_rect();
+    let bounds = root
+        .closest(".ambre-ctx-panel, .ambre-context-panel")
+        .ok()
+        .flatten()
+        .map_or(view_w, |panel| panel.get_bounding_client_rect().right());
+    let (w, h) = (
+        f64::from(popover.offset_width()),
+        f64::from(popover.offset_height()),
+    );
+    let left = trigger
+        .left()
+        .min(bounds - w - EDGE)
+        .min(view_w - w - EDGE)
+        .max(EDGE);
+    let below = trigger.bottom() + GAP;
+    let above = trigger.top() - GAP - h;
+    let top = if below + h <= view_h - EDGE || above < EDGE {
+        below.min(view_h - h - EDGE).max(EDGE)
+    } else {
+        above
+    };
+    let style = popover.style();
+    let _ = style.set_property("position", "fixed");
+    let _ = style.set_property("left", &format!("{left}px"));
+    let _ = style.set_property("top", &format!("{top}px"));
+    let _ = style.set_property("margin-top", "0");
+}
+
+/// Keep a popover under its trigger: close it on a pointer-down outside
+/// `root`, and place it under the trigger each time it opens.
+pub fn popover_behaviour(
+    open: RwSignal<crate::Openness>,
+    root_ref: NodeRef<html::Span>,
+    popover_ref: NodeRef<html::Div>,
+) {
+    let handle = window_event_listener(leptos::ev::pointerdown, move |ev| {
+        if open.get_untracked() == crate::Openness::Closed {
+            return;
+        }
+        let inside = root_ref
+            .get_untracked()
+            .zip(ev.target())
+            .and_then(|(root, target)| target.dyn_into::<web_sys::Node>().ok().map(|n| (root, n)))
+            .is_some_and(|(root, node)| root.contains(Some(&node)));
+        if !inside {
+            open.set(crate::Openness::Closed);
+        }
+    });
+    on_cleanup(move || handle.remove());
+    Effect::new(move |_| {
+        if let (Some(root), Some(popover)) = (root_ref.get(), popover_ref.get()) {
+            place_popover(&root, &popover);
+        }
+    });
+}
+
 /// The popover of [`ColorPopover`], over the four channels of an [`Rgba`].
 /// A write leaves through `on_pick`, which puts it back in the caller's
 /// packing.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one view, each argument a distinct input of the picker"
+)]
 fn color_popover(
     title: String,
-    (icon, face): (icondata::Icon, ColourFace),
+    (icon, face, swatches): (icondata::Icon, ColourFace, SwatchSet),
     current: Signal<Option<Rgba>>,
     default: Signal<Rgba>,
+    used: Signal<Vec<Rgba>>,
     alpha_edit: AlphaEdit,
     reset_label: &'static str,
     on_pick: Callback<Option<Rgba>>,
@@ -250,6 +555,7 @@ fn color_popover(
     // The wrapper node, so a global pointerdown can tell clicks inside the popover
     // apart from clicks elsewhere (another cell, the canvas, a sibling control).
     let root_ref = NodeRef::<html::Span>::new();
+    let popover_ref = NodeRef::<html::Div>::new();
     // Close on any pointer-down outside the control: selecting another cell hits
     // the canvas, which is outside this node, so the popover dismisses.
     let handle = window_event_listener(leptos::ev::pointerdown, move |ev| {
@@ -266,6 +572,23 @@ fn color_popover(
         }
     });
     on_cleanup(move || handle.remove());
+    // An open popover floats under its trigger once it is laid out.
+    Effect::new(move |_| {
+        if let (Some(root), Some(popover)) = (root_ref.get(), popover_ref.get()) {
+            place_popover(&root, &popover);
+        }
+    });
+    // A swatch, the hex field and the eyedropper pick an RGB and keep the
+    // alpha; each pick joins the recent row.
+    let pick_rgb = Callback::new(move |rgb: Rgb| {
+        remember(rgb);
+        on_pick.run(Some(repaint_rgba(
+            current.get_untracked(),
+            Pick::keeping_alpha(rgb),
+        )));
+        open.set(crate::Openness::Closed);
+    });
+    let hex_of = move || current.get().unwrap_or(default.get()).rgb().to_string();
     view! {
         <span class="ambre-color" node_ref=root_ref>
             // The icon button names the trigger in a tooltip under the pointer,
@@ -278,6 +601,7 @@ fn color_popover(
                 class=match face {
                     ColourFace::Icon => "ambre-colour-icon",
                     ColourFace::Dot => "ambre-preview-list ambre-colour-dot",
+                    ColourFace::Strip => "ambre-preview-list ambre-colour-strip",
                 }
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             >
@@ -289,61 +613,116 @@ fn color_popover(
                         current.get().unwrap_or(default.get()).to_string()
                     }
                 ></span>
-                {(face == ColourFace::Dot).then(|| view! {
+                {(face != ColourFace::Icon).then(|| view! {
                     <span class="ambre-preview-arrow" aria-hidden="true">
                         <leptos_icons::Icon icon=icondata::LuChevronDown />
                     </span>
                 })}
             </crate::IconButton>
             <Show when=move || open.get() == crate::Openness::Open fallback=|| ()>
-                <div class="ambre-color-popover">
+                <div class="ambre-color-popover" node_ref=popover_ref>
                     // Reset entry: "Automatic" (text) / "No fill (transparent)" (fill).
                     <button
                         class="reset"
+                        aria-pressed=move || if current.get().is_none() { "true" } else { "false" }
                         on:mousedown=move |ev| ev.prevent_default()
                         on:click=move |_| {
                             on_pick.run(None);
                             open.set(crate::Openness::Closed);
                         }
                     >
+                        <span class="reset-swatch" aria-hidden="true"></span>
                         {reset_label}
                     </button>
-                    // Swatch palette. Each swatch is RGB, and keeps the current
-                    // alpha (fully opaque when the value is unset).
-                    <div class="swatches">
-                        {PALETTE
-                            .iter()
-                            .map(|&rgb| {
-                                view! {
-                                    <button
-                                        aria-label=rgb.to_string()
-                                        style:background-color=rgb.to_string()
-                                        on:mousedown=move |ev| ev.prevent_default()
-                                        on:click=move |_| {
-                                            on_pick.run(Some(repaint_rgba(current.get_untracked(), Pick::keeping_alpha(rgb))));
-                                            open.set(crate::Openness::Closed);
-                                        }
-                                    ></button>
-                                }
-                            })
-                            .collect_view()}
-                    </div>
-                    // Custom colour: the standard native widget, kept for arbitrary picks.
-                    <label class="custom">
-                        <input
-                            type="color"
-                            prop:value=move || {
-                                current.get().unwrap_or(default.get()).rgb().to_string()
+                    {move || {
+                        let held: Vec<Rgb> = used.get().into_iter().map(Rgba::rgb).collect();
+                        (!held.is_empty()).then(|| view! {
+                            <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                            {swatch_grid("swatches", held, current, pick_rgb)}
+                        })
+                    }}
+                    {match swatches {
+                        SwatchSet::Palette => view! {
+                            <h6>{ambre_commands::tr!("Palette", "Palette")}</h6>
+                            {swatch_grid("swatches hues", HUES.to_vec(), current, pick_rgb)}
+                            {swatch_grid("swatches tones", TONES.concat(), current, pick_rgb)}
+                            <h6>{ambre_commands::tr!("Standard", "Standard")}</h6>
+                            {swatch_grid("swatches", STANDARD.to_vec(), current, pick_rgb)}
+                        }
+                        .into_any(),
+                        SwatchSet::Highlight => view! {
+                            <h6>{ambre_commands::tr!("Highlights", "Surlignages")}</h6>
+                            {swatch_grid("swatches", HIGHLIGHTS.to_vec(), current, pick_rgb)}
+                        }
+                        .into_any(),
+                    }}
+                    {
+                        let recent = RECENT.with_borrow(Clone::clone);
+                        (!recent.is_empty()).then(|| view! {
+                            <h6>{ambre_commands::tr!("Recent", "R\u{e9}centes")}</h6>
+                            {swatch_grid("swatches", recent, current, pick_rgb)}
+                        })
+                    }
+                    // Any colour: its preview, its hex to type, the system's
+                    // wheel and, where the browser has one, the eyedropper.
+                    <div class="custom">
+                        <span
+                            class="preview"
+                            aria-hidden="true"
+                            style:background-color=move || {
+                                current.get().unwrap_or(default.get()).to_string()
                             }
-                            on:input=move |ev| {
-                                if let Some(pick) = parse_hex_color(&event_target_value(&ev)) {
-                                    let picked = repaint_rgba(current.get_untracked(), pick);
-                                    rgb_drag.call(DRAG_DEBOUNCE, move || on_pick.run(Some(picked)));
+                        ></span>
+                        <input
+                            class="hex"
+                            type="text"
+                            spellcheck="false"
+                            maxlength="7"
+                            aria-label=ambre_commands::tr!("Hex colour", "Couleur hexad\u{e9}cimale")
+                            prop:value=hex_of
+                            on:change=move |ev| {
+                                let typed = event_target_value(&ev);
+                                let typed = typed.trim();
+                                let spelled = if typed.starts_with('#') {
+                                    typed.to_owned()
+                                } else {
+                                    format!("#{typed}")
+                                };
+                                if let Some(pick) = parse_hex_color(&spelled) {
+                                    pick_rgb.run(pick.rgb);
                                 }
                             }
                         />
-                        {ambre_commands::tr!("Custom...", "Personnalis\u{e9}e...")}
-                    </label>
+                        <label
+                            class="wheel"
+                            style:background=WHEEL
+                            title=ambre_commands::tr!("More colours...", "Plus de couleurs...")
+                        >
+                            <input
+                                type="color"
+                                aria-label=ambre_commands::tr!("More colours...", "Plus de couleurs...")
+                                prop:value=hex_of
+                                on:input=move |ev| {
+                                    if let Some(pick) = parse_hex_color(&event_target_value(&ev)) {
+                                        let picked = repaint_rgba(current.get_untracked(), pick);
+                                        rgb_drag.call(DRAG_DEBOUNCE, move || {
+                                            remember(picked.rgb());
+                                            on_pick.run(Some(picked));
+                                        });
+                                    }
+                                }
+                            />
+                        </label>
+                        {has_eyedropper().then(|| view! {
+                            <crate::IconButton
+                                icon=icondata::LuPipette
+                                label=ambre_commands::tr!("Pick a colour on the page", "Prendre une couleur sur la page").to_owned()
+                                on_press=Callback::new(move |()| {
+                                    eyedrop(move |rgb| pick_rgb.run(rgb));
+                                })
+                            />
+                        })}
+                    </div>
                     // Opacity slider, for a packing with an alpha: drives the
                     // alpha channel while preserving the current RGB channels.
                     {(alpha_edit == AlphaEdit::Slider)

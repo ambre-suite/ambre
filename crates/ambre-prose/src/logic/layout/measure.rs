@@ -6,30 +6,22 @@
 //! document it read (`PROSE-079`).
 
 use ambre_core::Count;
-use ambre_core::index::{Axis, Delta, Len, MeasuresAs, Pos, Span};
-use parley::{
-    Alignment, AlignmentOptions, FontContext, FontStyle, FontWeight, Layout, LayoutContext,
-    LineHeight, StyleProperty,
-};
+use ambre_core::index::{Axis, Len, MeasuresAs, Pos};
+use parley::{FontContext, Layout, LayoutContext, LineHeight};
 
+use super::edit_window::reshape_window;
 pub use super::effective::EffectiveStyle;
 pub use super::marked::{MarkedSpan, marked_text};
+use super::paragraph_build::build;
 use crate::logic::document;
 use crate::logic::layout::fonts;
-use crate::logic::layout::run::{LocalLine, ParleyRunData, Resume, RunLine, RunSegment, ShapedRun};
-use crate::logic::layout::tabs;
-use crate::message::{Align, DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
+use crate::logic::layout::run::{ParleyRunData, ShapedRun};
+use crate::message::{DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
 use ambre_bus::app::grid::Row;
-use ambre_core::{Byte, Weight, char_to_byte};
 use ambre_core::{Doc, Flags, Px};
+use ambre_core::{Weight, char_to_byte};
 use ambre_draw::{BundledFamily, LazyScripts, ParleyBrush};
 use loro::{LoroDoc, TreeID};
-
-/// How many shaped stretches a run may hold before an edit shapes it whole
-/// again (`PROSE-128`). Typing at the end of a paragraph adds one per line,
-/// and an edit inside it at most two. Each holds a layout alive, so the cap
-/// bounds the memory a run keeps.
-const MAX_SEGMENTS: Len<RunSegment> = Len::<RunSegment>::new(16);
 
 /// A block of the document in reading order, as the paginator measures
 /// and places it. The first is zero.
@@ -63,6 +55,10 @@ pub struct TextMetrics {
     /// The top of each line, relative to the top of the text. A break is only
     /// ever taken at one of these (`PROSE-071`).
     pub line_tops: Vec<Px<Doc>>,
+    /// What a cut before the end adds under the fragment it ends: a table's
+    /// bottom edge, which the page draws under its last row (`PROSE-IO-171`).
+    /// Zero for text.
+    pub cut_foot: Px<Doc>,
 }
 
 impl TextMetrics {
@@ -73,9 +69,25 @@ impl TextMetrics {
         if lines.is_zero() {
             return Px::<Doc>::ZERO;
         }
+        if lines >= self.line_count {
+            return self.text_height;
+        }
         match self.line_tops.get(lines.to_usize()) {
-            Some(top) => *top,
+            Some(top) => *top + self.cut_foot,
             None => self.text_height,
+        }
+    }
+
+    /// Where line `lines` starts, from the top of the text: the height of the
+    /// lines above it with nothing under them.
+    #[must_use]
+    pub fn top_of(&self, lines: Len<BlockLine>) -> Px<Doc> {
+        if lines.is_zero() {
+            return Px::<Doc>::ZERO;
+        }
+        match self.line_tops.get(lines.to_usize()) {
+            Some(top) if lines < self.line_count => *top,
+            _ => self.text_height,
         }
     }
 
@@ -335,6 +347,46 @@ impl Measurer {
     }
 }
 
+/// The text as the shaper draws it: each letter of a span, or of a block,
+/// in capitals drawn as its capital (`PROSE-IO-164`).
+#[must_use]
+pub(crate) fn drawn_text<'a>(
+    text: &'a str,
+    marks: &[MarkedSpan],
+    block: ambre_core::Casing,
+) -> std::borrow::Cow<'a, str> {
+    use ambre_core::Casing::Capitals;
+    let capitals = |at: usize| {
+        block == Capitals
+            || marks.iter().any(|span| {
+                span.casing == Capitals && span.start.to_usize() <= at && at < span.end.to_usize()
+            })
+    };
+    if block != Capitals && !marks.iter().any(|span| span.casing == Capitals) {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    // A letter is drawn as its capital when that capital is one character of
+    // the same byte length. Each byte offset of the layout stays the caret's. A
+    // letter whose capital is longer (ß) is drawn as typed.
+    let mut out = String::with_capacity(text.len());
+    for (at, letter) in text.char_indices() {
+        let mut upper = letter.to_uppercase();
+        match (upper.next(), upper.next()) {
+            (Some(capital), None) if capitals(at) && capital.len_utf8() == letter.len_utf8() => {
+                out.push(capital);
+            }
+            _ => out.push(letter),
+        }
+    }
+    std::borrow::Cow::Owned(out)
+}
+
+/// The weight a span is set in: its own, or its block's (`PROSE-IO-161`).
+#[must_use]
+pub(crate) fn span_weight(block: Weight, span: &MarkedSpan) -> Weight {
+    span.bold.unwrap_or(block)
+}
+
 /// The faces a run asks for: its own family in its own style, and each span
 /// in its family and style. A span inherits what it does not set, as the
 /// shaper applies it.
@@ -345,11 +397,7 @@ fn families_of<'a>(
     let family = fonts::resolve(&style.font_family);
     let (weight, slant) = (style.weight, style.slant);
     let spans = marks.iter().map(move |span| {
-        let bold = if span.bold == Weight::Bold {
-            Weight::Bold
-        } else {
-            weight
-        };
+        let bold = span_weight(weight, span);
         let italic = if span.italic == ambre_core::Slant::Italic {
             ambre_core::Slant::Italic
         } else {
@@ -427,161 +475,6 @@ pub fn reshape_paragraph(
     }
 }
 
-/// How far the window an edit is shaped in reaches, as an index into the
-/// lines after the edit that it may meet again. A key moves a word or two,
-/// which one of the next three lines most often takes back. A window that
-/// meets none is followed by the rest of the text, shaped once. A second,
-/// longer window would cost more than it saves when it misses too.
-const REACH: usize = 3;
-
-/// The share of the text after the edit a window may cover, as a divisor.
-/// A window that misses is shaped for nothing, so a wider one is not tried.
-/// The rest is shaped at once, and a miss costs a quarter more at most.
-const WINDOW_SHARE: usize = 4;
-
-/// What shapes one stretch of text with its marks, in a style, at the width
-/// of the paragraph. The Logic thread counts what it shapes, and the view
-/// does not.
-type ShapeFn<'a> = dyn FnMut(&str, &[MarkedSpan], &EffectiveStyle) -> Layout<ParleyBrush> + 'a;
-
-/// Shape a window of `text` from the line before an edit, and keep the
-/// lines of `previous` on both sides of it (`PROSE-128`, `PROSE-UI-215`).
-///
-/// Lines are broken greedily, so a line ends where it would have ended
-/// whatever follows the next one. Above the window, the lines of
-/// `previous` stand. Once a line of the window starts where a line of
-/// `previous` started after the edit, every line after it breaks as before.
-/// The window stops there, and the old lines follow, moved by the bytes
-/// the edit added. A window that meets none is followed by the rest of the
-/// text, shaped once.
-///
-/// `None` when the shortcut does not hold. A new width, style or mark ahead
-/// of the edit breaks it. So do a floor on the line height, justified or
-/// right-to-left text, and too many segments already. A mark changed after
-/// the edit only keeps the window from stopping early.
-pub(crate) fn reshape_window(
-    previous: &ParleyRunData,
-    (text, marks): (&str, &[MarkedSpan]),
-    style: &EffectiveStyle,
-    width: Px<Doc>,
-    shape: &mut ShapeFn<'_>,
-) -> Option<ParleyRunData> {
-    let alike = previous.width() == Some(width)
-        && previous.style() == Some(style)
-        && style.at_least_floor.is_none()
-        && style.align != Align::Justify
-        && previous.segment_count() < MAX_SEGMENTS;
-    if !alike || text.chars().any(right_to_left) {
-        return None;
-    }
-    let old = previous.text();
-    let prefix: usize = old
-        .chars()
-        .zip(text.chars())
-        .take_while(|(old, new)| old == new)
-        .map(|(c, _)| c.len_utf8())
-        .sum();
-    // Counted in whole characters from the end, and never into the prefix,
-    // so both ends fall on a character boundary of both texts.
-    let suffix = old
-        .chars()
-        .rev()
-        .zip(text.chars().rev())
-        .take_while(|(old, new)| old == new)
-        .map(|(c, _)| c.len_utf8())
-        .sum::<usize>()
-        .min(old.len() - prefix)
-        .min(text.len() - prefix);
-    let delta =
-        Delta::<Byte>::new(i64::try_from(text.len()).ok()? - i64::try_from(old.len()).ok()?);
-    let (old_suffix, new_suffix) = (old.len() - suffix, text.len() - suffix);
-    let cut = previous
-        .line_at_byte(Pos::<Byte>::from_usize(prefix.saturating_sub(1)))
-        .saturating_sub(Len::<RunLine>::ONE);
-    let start = previous.line_start(cut)?.to_usize();
-    if start > prefix || !text.is_char_boundary(start) {
-        return None;
-    }
-    if clip(previous.marks(), Span::<Byte>::from_usize_range(0..start))
-        != clip(marks, Span::<Byte>::from_usize_range(0..start))
-    {
-        return None;
-    }
-    // The lines of `previous` a window may meet again: past the edit, and
-    // with the same marks after it. Each with where it starts now.
-    let same_after = clip(
-        previous.marks(),
-        Span::<Byte>::from_usize_range(old_suffix..old.len()),
-    ) == clip(
-        marks,
-        Span::<Byte>::from_usize_range(new_suffix..text.len()),
-    );
-    let meets: Vec<(Pos<RunLine>, usize)> = if same_after {
-        Span::<RunLine>::new(cut.next(), previous.line_count().as_end())
-            .into_iter()
-            .filter_map(|line| {
-                let at = previous
-                    .line_start(line)
-                    .filter(|at| at.to_usize() >= old_suffix)?;
-                Some((line, at.checked_offset(delta)?.to_usize()))
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
-    // Only the paragraph's first line is indented, and it is kept unless
-    // the window starts there.
-    let mut window_style = style.clone();
-    if cut > Pos::<RunLine>::ZERO {
-        window_style.indent_first = Px::<Doc>::ZERO;
-    }
-    if let Some(&(_, end)) = meets
-        .get(REACH)
-        .filter(|&&(_, end)| (end - start) * WINDOW_SHARE <= text.len() - start)
-    {
-        let window = shape(
-            text.get(start..end)?,
-            &clip(marks, Span::<Byte>::from_usize_range(start..end)),
-            &window_style,
-        );
-        // The window's last line ends where its text ends, not where the
-        // paragraph would break it, so it never answers.
-        let met = (1..window.len().saturating_sub(1)).find_map(|local| {
-            let at = start + window.get(local)?.text_range().start;
-            let found = meets.binary_search_by_key(&at, |&(_, now)| now).ok()?;
-            let &(line, _) = meets.get(found)?;
-            Some(Resume {
-                kept: Len::<LocalLine>::of(local),
-                line,
-                delta,
-            })
-        });
-        if met.is_some() {
-            return ParleyRunData::with_window(previous, cut, (text, marks), window, met);
-        }
-    }
-    let window = shape(
-        text.get(start..)?,
-        &clip(marks, Span::<Byte>::from_usize_range(start..text.len())),
-        &window_style,
-    );
-    ParleyRunData::with_window(previous, cut, (text, marks), window, None)
-}
-
-/// The spans of `spans` over `bytes`, cut to them and counted from its
-/// start.
-fn clip(spans: &[MarkedSpan], bytes: Span<Byte>) -> Vec<MarkedSpan> {
-    spans
-        .iter()
-        .filter(|span| span.start < bytes.end && span.end > bytes.start)
-        .map(|span| MarkedSpan {
-            start: Pos::<Byte>::ZERO + span.start.max(bytes.start).len_from(bytes.start),
-            end: Pos::<Byte>::ZERO + span.end.min(bytes.end).len_from(bytes.start),
-            ..*span
-        })
-        .collect()
-}
-
 /// Shape a draft the way the block it is typed into was shaped
 /// (`PROSE-UI-134`), on the contexts the thread that paints holds.
 ///
@@ -603,122 +496,6 @@ pub fn shape_draft(
         style.line_height,
         None,
     )
-}
-
-/// `text` comes with the spans of it that carry a mark (`PROSE-UI-207`).
-///
-/// A paragraph that holds a tab is shaped again until each tab ends on its
-/// stop (`PROSE-FEAT-340`).
-fn build(
-    font_cx: &mut FontContext,
-    layout_cx: &mut LayoutContext<ParleyBrush>,
-    (text, marks): (&str, &[MarkedSpan]),
-    style: &EffectiveStyle,
-    family: BundledFamily,
-    line_height: LineHeight,
-    width: Option<Px<Doc>>,
-) -> Layout<ParleyBrush> {
-    let first_box = if width.is_some() {
-        style.indent_first.max(Px::<Doc>::ZERO)
-    } else {
-        Px::<Doc>::ZERO
-    };
-    let stops = tabs::LaidStop::of(&style.tab_stops, style.indent_left);
-    let mut layout = tabs::shape(text, first_box, &stops, &mut |text, tabbed| {
-        build_once(
-            font_cx,
-            layout_cx,
-            (text, marks),
-            style,
-            family,
-            line_height,
-            width,
-            tabbed,
-        )
-    });
-    layout.align(alignment_of(style.align), AlignmentOptions::default());
-    layout
-}
-
-/// One shaping of `text`, broken to `width` and not yet aligned.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the seven inputs of one shaping, each a different concern of the paragraph"
-)]
-fn build_once(
-    font_cx: &mut FontContext,
-    layout_cx: &mut LayoutContext<ParleyBrush>,
-    (text, marks): (&str, &[MarkedSpan]),
-    style: &EffectiveStyle,
-    family: BundledFamily,
-    line_height: LineHeight,
-    width: Option<Px<Doc>>,
-    tabbed: &tabs::Tabbed<'_>,
-) -> Layout<ParleyBrush> {
-    let mut builder = ambre_draw::text_builder(layout_cx, font_cx, text, family);
-    builder.push_default(StyleProperty::FontSize(style.font_size.get()));
-    builder.push_default(StyleProperty::LineHeight(line_height));
-    if style.weight == Weight::Bold {
-        builder.push_default(StyleProperty::FontWeight(FontWeight::BOLD));
-    }
-    if style.slant == ambre_core::Slant::Italic {
-        builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
-    }
-    for span in marks {
-        let range = Span::<Byte>::new(span.start, span.end);
-        if span.bold == Weight::Bold {
-            builder.push(StyleProperty::FontWeight(FontWeight::BOLD), range);
-        }
-        if span.italic == ambre_core::Slant::Italic {
-            builder.push(StyleProperty::FontStyle(FontStyle::Italic), range);
-        }
-        if span.underline == ambre_core::Underline::Underlined {
-            builder.push(StyleProperty::Underline(true), range);
-        }
-        if span.strike == ambre_core::Strikethrough::Struck {
-            builder.push(StyleProperty::Strikethrough(true), range);
-        }
-        if let Some(size) = span.size {
-            builder.push(StyleProperty::FontSize(size.to_px().get()), range);
-        }
-        if let Some(family) = span.family {
-            builder.push_family(family, range);
-        }
-        // The glyph run carries its ink as its brush, and the painter draws
-        // it in that colour (`PROSE-UI-210`).
-        if let Some(ink) = span.ink {
-            builder.push(
-                StyleProperty::Brush(ambre_draw::Brush::Solid(ambre_draw::list::color_of(ink))),
-                range,
-            );
-        }
-    }
-    // The first-line indent is an empty box ahead of the text, so the line
-    // breaks, aligns and hit-tests around it (`PROSE-FEAT-309`). Only a whole
-    // paragraph takes it: a draft is a piece typed inside one. A hanging
-    // indent has no box that could express it (`PROSE-FEAT-310`).
-    if width.is_some() && style.indent_first > Px::<Doc>::ZERO {
-        builder.push_inline_box(parley::InlineBox {
-            id: 0,
-            kind: parley::InlineBoxKind::InFlow,
-            index: 0,
-            width: style.indent_first.get(),
-            height: 0.0,
-        });
-    }
-    // Each tab, shaped as a space, takes the spacing that carries it to its
-    // stop (`PROSE-FEAT-340`).
-    for (&at, &spacing) in tabbed.tabs.iter().zip(tabbed.spacing) {
-        if spacing != Px::<Doc>::ZERO {
-            builder.push(
-                StyleProperty::LetterSpacing(spacing.get()),
-                Span::<Byte>::new(at, at + Len::<Byte>::ONE),
-            );
-        }
-    }
-    let mut layout: Layout<ParleyBrush> = builder.build();
-    layout.break_all_lines(width.map(Px::<Doc>::get));
-    layout
 }
 
 /// The floor an `AtLeast` line height sets, in pixels.
@@ -743,6 +520,7 @@ fn metrics_of(layout: &Layout<ParleyBrush>) -> TextMetrics {
 
         line_count: Len::<BlockLine>::of(layout.len()),
         line_tops,
+        cut_foot: Px::<Doc>::ZERO,
     }
 }
 
@@ -753,6 +531,7 @@ fn run_metrics(run: &ParleyRunData) -> TextMetrics {
         text_height: run.height(),
         line_count: Len::<BlockLine>::of(line_tops.len().saturating_sub(1)),
         line_tops,
+        cut_foot: Px::<Doc>::ZERO,
     }
 }
 
@@ -764,17 +543,6 @@ pub(super) fn right_to_left(c: char) -> bool {
         0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x1_0800..=0x1_0FFF | 0x1_E800..=0x1_EFFF
     ) || matches!(c, '\u{200F}' | '\u{202B}' | '\u{202E}' | '\u{2067}')
 }
-
-/// The parley alignment one document alignment asks for.
-fn alignment_of(align: Align) -> Alignment {
-    match align {
-        Align::Left => Alignment::Left,
-        Align::Center => Alignment::Center,
-        Align::Right => Alignment::Right,
-        Align::Justify => Alignment::Justify,
-    }
-}
-
 /// The tests of the measure module.
 #[cfg(test)]
 #[path = "measure_tests.rs"]

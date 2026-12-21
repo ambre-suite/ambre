@@ -1262,6 +1262,45 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The scroll bar over the right edge of a Prose canvas
+   (`features/ambre-spec-prose-viewport.md section 2`, the scroll bar). The
+   component places the bar and its thumb; this sheet draws them from the
+   tokens. The thumb widens under the pointer and while it is dragged, and
+   the label of a drag sits left of it. */
+.ambre-prose-scrollbar {
+    z-index: 58;
+    user-select: none;
+}
+
+.ambre-prose-scrollbar-thumb {
+    right: 2px;
+    width: 6px;
+    border-radius: var(--radius-full);
+    background: var(--text-faint);
+    transition: width 120ms ease, background 120ms ease;
+}
+
+.ambre-prose-scrollbar:hover .ambre-prose-scrollbar-thumb,
+.ambre-prose-scrollbar[data-dragging="true"] .ambre-prose-scrollbar-thumb {
+    width: 8px;
+    background: var(--text-dim);
+}
+
+.ambre-prose-scrollbar-label {
+    position: absolute;
+    right: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
    wider window shows the ruler, and gives the canvas the band's room above
@@ -4976,8 +5015,7 @@ body {
 }
 
 .ambre-swatch[aria-pressed="true"] {
-    outline: var(--focus-width) solid var(--accent);
-    outline-offset: var(--focus-offset);
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
 }
 
 /* A slider: the track fills with the accent up to the thumb. */
@@ -9324,51 +9362,272 @@ body {
     color: var(--text);
 }
 
+.ambre-color-popover {
+    width: 248px;
+    box-sizing: border-box;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    padding: var(--space-3);
+}
+
+/* The reset entry: a swatch of the automatic colour, then its name. */
 .ambre-color-popover .reset {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     width: 100%;
-    margin-bottom: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border);
+    padding: var(--space-2) var(--space-2);
+    border: 0;
     border-radius: var(--radius);
     background: transparent;
     color: var(--text);
+    font: inherit;
+    font-size: var(--font-small);
     cursor: pointer;
     text-align: left;
 }
 
 .ambre-color-popover .reset:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--surface-hover);
 }
 
+.ambre-color-popover .reset[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.ambre-color-popover .reset-swatch {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--text);
+}
+
+/* The marker menus of the lists row: a grid of tiles, the marker the
+   selection reads ringed as the current colour is. */
+.ambre-list-menu {
+    position: relative;
+    display: inline-flex;
+}
+.ambre-list-popover {
+    width: 264px;
+}
+.ambre-list-popover .tiles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-3);
+    margin: 0 var(--space-1);
+}
+.ambre-list-popover .tiles.numbers {
+    grid-template-columns: repeat(4, 1fr);
+}
+.ambre-list-popover .tile {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--font-large);
+    line-height: 1;
+    cursor: pointer;
+}
+.ambre-list-popover .tile:hover {
+    background: var(--surface-hover);
+}
+.ambre-list-popover .tile[aria-pressed="true"] {
+    border-color: transparent;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
+}
+.ambre-list-popover .numbers .tile {
+    height: 56px;
+    place-items: stretch;
+    align-content: center;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-xs);
+    font-family: var(--font-sans);
+}
+.ambre-list-popover .tile .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+}
+.ambre-list-popover .tile .line i {
+    flex: 1;
+    height: 1px;
+    background: var(--text-dim);
+    opacity: 0.5;
+}
+.ambre-list-popover .other {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: var(--space-4) var(--space-1) var(--space-1);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+.ambre-list-popover .other input {
+    width: 44px;
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--font-large);
+    text-align: center;
+}
+.ambre-list-popover .none {
+    display: block;
+    width: 100%;
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    color: var(--text);
+    font-size: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+.ambre-list-popover .none:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-color-popover h6 {
+    margin: var(--space-4) var(--space-1) var(--space-2);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* Ten columns of swatches. The tones of a hue touch, so a column reads as
+   one scale under its hue. */
 .ambre-color-popover .swatches {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: var(--space-2);
+    grid-template-columns: repeat(10, 18px);
+    gap: var(--space-2) var(--space-2);
+    padding: 0 var(--space-1);
+}
+
+.ambre-color-popover .swatches.hues {
+    margin-bottom: var(--space-2);
+}
+
+.ambre-color-popover .swatches.tones {
+    row-gap: 0;
 }
 
 .ambre-color-popover .swatches button {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.ambre-color-popover .swatches button:hover {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+.ambre-color-popover .swatches.tones button {
+    border-radius: 0;
 }
 
+.ambre-color-popover .swatches.tones button:nth-child(-n + 10) {
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.ambre-color-popover .swatches.tones button:nth-last-child(-n + 10) {
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.ambre-color-popover .swatches button:hover {
+    position: relative;
+    z-index: 1;
+    transform: scale(1.15);
+}
+
+/* The colour the selection reads wears the ring of the accent. */
+.ambre-color-popover .swatches button[aria-pressed="true"] {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
+}
+
+/* Any colour: a preview, the hex to type, the wheel of the system and the
+   eyedropper. */
 .ambre-color-popover .custom {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.ambre-color-popover .custom .preview {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+
+.ambre-color-popover .custom .hex {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    box-sizing: border-box;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: var(--font-small) ui-monospace, monospace;
+    text-transform: uppercase;
+}
+
+.ambre-color-popover .custom .wheel {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     cursor: pointer;
+    overflow: hidden;
+}
+
+.ambre-color-popover .custom .wheel input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* The strip face: the icon over a strip of the colour, then an arrow, as
+   the text colour and the highlight of Prose draw it. */
+.ambre-color .ambre-colour-strip {
+    flex-direction: row;
+}
+
+.ambre-color .ambre-colour-strip > svg {
+    position: relative;
+    top: -2px;
+}
+
+.ambre-color .ambre-colour-strip .swatch-strip {
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 14px;
+    margin-left: calc(-1 * var(--space-6));
 }
 
 .ambre-filter-modes {

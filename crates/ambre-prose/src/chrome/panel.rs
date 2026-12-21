@@ -19,6 +19,8 @@ use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
 use super::ProseSignals;
+use super::panel_lengths::{Centimetres, Inches};
+use super::panel_markers::{MarkerMenu, marker_menu};
 use crate::logic::document::{Orientation, PageFormat};
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
@@ -38,6 +40,7 @@ enum Pick {
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
+    Lone(crate::message::LoneLines),
 }
 
 /// A reading of one property, as the value the panel's controls take.
@@ -63,11 +66,7 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
-        let selected = if signals.toolbar.with(|bar| bar.anchor.is_some()) {
-            TextSelected::Held
-        } else {
-            TextSelected::Empty
-        };
+        let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
         PanelKind::of(selected, signals.caret.get(), signals.page_setup.get())
     });
     // Page setup... moves the keyboard focus to the first control of the
@@ -92,10 +91,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <span class="ambre-prose-mini-label">{label}</span>
                     <LengthField
                         property=prop(id)
-                        value=Signal::derive(move || Reading::Uniform(Centimetres(get(&page()))))
+                        value=Signal::derive(move || Reading::Uniform(Centimetres::new(get(&page()))))
                         on_write=Callback::new(move |cm: Centimetres| {
                             let mut format = page();
-                            set(&mut format, cm.0);
+                            set(&mut format, cm.get());
                             write(format);
                         })
                     />
@@ -173,15 +172,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         .into_any()
     };
 
-    // What the Logic thread read for this selection; the defaults before
-    // its answer arrives (`PROSE-UI-258`).
+    // What the Logic thread read for this selection. While its answer is on
+    // its way, what it read last (`PROSE-UI-409`). Before any answer, the
+    // defaults (`PROSE-UI-258`).
     let values = Memo::new(move |_| {
-        signals.toolbar.with(|bar| {
-            bar.active
-                .as_ref()
-                .map(|m| m.values.clone())
-                .unwrap_or_default()
-        })
+        signals
+            .toolbar
+            .with(|bar| bar.values.clone().unwrap_or_default())
     });
     let text_write = move |value: TextValue| signals.pick_text_write(value);
     let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
@@ -284,10 +281,18 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             // (`PROSE-UI-301`, `PROSE-UI-316`).
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
                 <div class="ambre-prose-chips">
-                    {colour_swatches(
-                        Signal::derive(move || values.with(|v| v.color.uniform().flatten())),
-                        Callback::new(move |c| text_write(TextValue::Colour(c))),
-                    )}
+                    <ColourField
+                        property=prop(panel::COLOUR)
+                        icon=icondata::LuBaseline
+                        value=Signal::derive(move || values.with(|v| v.color))
+                        default=Signal::stored(Rgba::from_bits(0x0000_00ff))
+                        reset_label=ambre_commands::tr!("Automatic", "Automatique")
+                        on_write=Callback::new(move |c| text_write(TextValue::Colour(c)))
+                        // The colour of text has no opacity to set.
+                        alpha_edit=ambre_chrome::AlphaEdit::Absent
+                        face=ambre_chrome::ColourFace::Strip
+                        used=Signal::derive(move || values.with(|v| v.used_inks.clone()))
+                    />
                     <ColourField
                         property=prop(panel::HIGHLIGHT)
                         icon=icondata::LuHighlighter
@@ -295,6 +300,9 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         default=Signal::stored(Rgba::from_bits(0xffff_00ff))
                         reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
                         on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
+                        face=ambre_chrome::ColourFace::Strip
+                        used=Signal::derive(move || values.with(|v| v.used_highlights.clone()))
+                        swatches=ambre_chrome::SwatchSet::Highlight
                     />
                 </div>
             </Field>
@@ -316,10 +324,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <LengthField
                         property=prop(id)
                         value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Centimetres(pt.in_unit::<Mm>())),
+                            Reading::Uniform(pt) => Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>())),
                             Reading::Mixed => Reading::Mixed,
                         })
-                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.0.in_unit::<Pt>())))
+                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.get().in_unit::<Pt>())))
                     />
                 }
                 .into_any(),
@@ -327,10 +335,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     <LengthField
                         property=prop(id)
                         value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Inches(pt)),
+                            Reading::Uniform(pt) => Reading::Uniform(Inches::new(pt)),
                             Reading::Mixed => Reading::Mixed,
                         })
-                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.0)))
+                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.get())))
                     />
                 }
                 .into_any(),
@@ -343,6 +351,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 </span>
             }
         };
+        let lone_choices = panel::LONE_CHOICES
+            .into_iter()
+            .map(|(value, label)| Choice {
+                value: Pick::Lone(value),
+                label: ambre_commands::shown(&label),
+                icon: None,
+            })
+            .collect::<Vec<_>>();
         let spacings = panel::LINE_SPACINGS
             .into_iter()
             .map(|(value, label)| Choice {
@@ -400,13 +416,35 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     label=ambre_commands::shown(&label)
                     pressed=Some(pressed)
                     reach=Some(Reach::Property(panel::KIND))
-                    on_press=Callback::new(move |()| text_write(TextValue::Kind(ParagraphKind::List(style))))
+                    // A press on the list the selection already is takes
+                    // the list off, back to a body paragraph.
+                    on_press=Callback::new(move |()| {
+                        let kind = if pressed.get_untracked() == Pressed::On {
+                            ParagraphKind::Body
+                        } else {
+                            ParagraphKind::List(style)
+                        };
+                        text_write(TextValue::Kind(kind));
+                    })
                 />
             }
         };
+        // The bulleted and the numbered list each carry the arrow of their
+        // marker menu.
         let lists = panel::LISTS
             .into_iter()
-            .map(|(style, label)| list(style, label))
+            .map(|(style, label)| {
+                let menu = match style {
+                    crate::message::ListStyle::Bullet => {
+                        Some(marker_menu(MarkerMenu::Bullets, values, text_write))
+                    }
+                    crate::message::ListStyle::Ordered(_) => {
+                        Some(marker_menu(MarkerMenu::Numbers, values, text_write))
+                    }
+                    crate::message::ListStyle::Todo(_) => None,
+                };
+                view! { {list(style, label)}{menu} }
+            })
             .collect_view();
         view! {
             // One joined group, the chosen side on the soft accent
@@ -448,12 +486,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     value=Signal::derive(move || {
                         // A paragraph that names no spacing reads the
                         // document's (`PROSE-UI-300`).
+                        // One that matches no choice reads as the default,
+                        // never as a mixed selection.
                         let own = values.with(|v| v.line_height);
-                        let document = signals.fonts.get().unwrap_or_default().line_height;
+                        let document = Some(crate::message::LineHeight::Multiple(
+                            signals.fonts.get().unwrap_or_default().line_height,
+                        ))
+                        .filter(|h| panel::LINE_SPACINGS.iter().any(|(c, _)| *c == Some(*h)));
                         match own {
-                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(
-                                h.or(Some(crate::message::LineHeight::Multiple(document))),
-                            )),
+                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(h.or(document))),
                             Reading::Mixed => Reading::Mixed,
                         }
                     })
@@ -473,6 +514,19 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left", "Gauche"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line", "Premi\u{e8}re ligne"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
                 </div>
+            </Field>
+            // Whether a page break may leave one line of a paragraph alone,
+            // as Word's widow and orphan control (`PROSE-UI-410`).
+            <Field label=ambre_commands::tr!("Widows and orphans", "Veuves et orphelines")>
+                <SelectField
+                    property=prop(panel::LONE_LINES)
+                    choices=lone_choices
+                    value=Signal::derive(move || picked(values.with(|v| v.lone_lines), Pick::Lone))
+                    on_write=Callback::new(move |pick: Pick| {
+                        let Pick::Lone(lone) = pick else { return };
+                        paragraph(ParagraphStyle { lone_lines: Some(lone), ..ParagraphStyle::default() });
+                    })
+                />
             </Field>
         }
         .into_any()
@@ -659,104 +713,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         }),
         sections,
     }
-}
-
-/// A length of the panel in centimetres: a margin or an indent, stored in
-/// millimetres (`PROSE-UI-291`).
-#[derive(Clone, Copy, PartialEq)]
-struct Centimetres(PrintLength<Mm>);
-
-impl ambre_chrome::FieldLength for Centimetres {
-    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
-        suffix: "cm",
-        step: 0.1,
-        floor: Some(0.0),
-        scale: 0.1,
-    };
-
-    fn to_field(self) -> f64 {
-        f64::from(self.0.get())
-    }
-
-    fn of_field(value: f64) -> Self {
-        Self(PrintLength::<Mm>::narrowed(value))
-    }
-}
-
-/// An indent of the panel in inches, under a locale that measures in US
-/// units (`PROSE-UI-293`). A point is a 72nd of an inch.
-#[derive(Clone, Copy, PartialEq)]
-struct Inches(PrintLength<Pt>);
-
-impl ambre_chrome::FieldLength for Inches {
-    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
-        suffix: "in",
-        step: 0.1,
-        floor: Some(0.0),
-        scale: 1.0 / 72.0,
-    };
-
-    fn to_field(self) -> f64 {
-        f64::from(self.0.get())
-    }
-
-    fn of_field(value: f64) -> Self {
-        Self(PrintLength::<Pt>::narrowed(value))
-    }
-}
-
-/// The four colours of the colour row, as the mockup draws them: the ink of
-/// the page first, which writes no colour, then three
-/// (`PROSE-UI-292`).
-const SWATCHES: [(Option<Rgba>, &str, ambre_commands::TitleWords); 4] = [
-    (
-        None,
-        "#000000",
-        ambre_commands::words!("Automatic", "Automatique"),
-    ),
-    (
-        Some(Rgba::from_bits(0xb453_0bff)),
-        "#b4530b",
-        ambre_commands::words!("Amber", "Ambre"),
-    ),
-    (
-        Some(Rgba::from_bits(0x2f6f_d6ff)),
-        "#2f6fd6",
-        ambre_commands::words!("Blue", "Bleu"),
-    ),
-    (
-        Some(Rgba::from_bits(0x2f8f_5bff)),
-        "#2f8f5b",
-        ambre_commands::words!("Green", "Vert"),
-    ),
-];
-
-/// The colour row: one swatch per colour, the chosen one pressed.
-fn colour_swatches(current: Signal<Option<Rgba>>, on_pick: Callback<Option<Rgba>>) -> AnyView {
-    let swatches = SWATCHES
-        .into_iter()
-        .map(|(colour, css, name)| {
-            let label = ambre_commands::shown(&name);
-            let pressed = move || Pressed::from_bool(current.get() == colour).aria();
-            view! {
-                <button
-                    class="ambre-swatch"
-                    aria-label=label
-                    title=label
-                    aria-pressed=pressed
-                    style:background-color=css
-                    on:mousedown=|ev| ev.prevent_default()
-                    on:click=move |_| on_pick.run(colour)
-                ></button>
-            }
-        })
-        .collect_view();
-    view! {
-        <div class="ambre-prose-chips" data-reach=Reach::Property(panel::COLOUR).marker()>
-            {swatches}
-        </div>
-    }
-    .into_any()
 }
 
 /// Move the keyboard focus to the first control of the page section

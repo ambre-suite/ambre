@@ -35,6 +35,29 @@ impl<'a> Writer<'a> {
                     self.revision_mark(run.revision.as_ref());
                     self.run(run, text);
                 }
+                // A page field, with the value it showed (`ambre-spec-prose-import-export.md section 3`).
+                Inline::Field(field) => {
+                    let style = self.styles.text(&field.format, None);
+                    let mut xml = XmlWriter::fragment();
+                    if let Some(style) = &style {
+                        xml.open("text:span", &[("text:style-name", style)]);
+                    }
+                    let tag = match field.kind {
+                        ambre_docx::model::FieldKind::Page => "text:page-number",
+                        ambre_docx::model::FieldKind::Pages => "text:page-count",
+                    };
+                    xml.open(tag, &[]);
+                    xml.text(if field.shown.is_empty() {
+                        "1"
+                    } else {
+                        &field.shown
+                    });
+                    xml.close(tag);
+                    if style.is_some() {
+                        xml.close("text:span");
+                    }
+                    self.emit(xml);
+                }
                 Inline::Link(link) => {
                     let href = match &link.target {
                         LinkTarget::External(url) => url.as_str().to_owned(),

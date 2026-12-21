@@ -22,6 +22,7 @@ use crate::xml::{Element, Ns};
 pub(super) enum Family {
     Paragraph,
     Text,
+    Table,
     TableColumn,
     TableCell,
     Other,
@@ -32,6 +33,7 @@ impl Family {
         match name {
             Some("paragraph") => Self::Paragraph,
             Some("text") => Self::Text,
+            Some("table") => Self::Table,
             Some("table-column") => Self::TableColumn,
             Some("table-cell") => Self::TableCell,
             _ => Self::Other,
@@ -59,7 +61,14 @@ pub(super) struct StyleDef {
     pub(super) break_after: Option<BreakKind>,
     pub(super) run: RunProps,
     pub(super) column_width: Option<PrintLength<Pt>>,
+    /// The share of a column whose style gives no width: `style:rel-column-width`.
+    pub(super) column_share: Option<f32>,
+    /// The width of a table style: `style:width`.
+    pub(super) table_width: Option<PrintLength<Pt>>,
     pub(super) fill: Option<Rgb>,
+    /// Whether a cell of the style draws a border, or `None` when the
+    /// style names none.
+    pub(super) ruled: Option<bool>,
     /// The display name as the file spells it, decoded.
     pub(super) spelled: String,
     /// The paragraph fields a named style carries into the model.
@@ -134,10 +143,11 @@ impl RunProps {
 
     pub(super) fn format(&self) -> RunFormat {
         RunFormat {
-            bold: self.bold.unwrap_or_default(),
+            bold: self.bold,
             italic: self.italic.unwrap_or_default(),
             underline: self.underline.unwrap_or_default(),
             strike: self.strike.unwrap_or_default(),
+            casing: ambre_core::Casing::from_bool(self.caps == Some(true)),
             position: self.position.unwrap_or_default(),
             size: self.size,
             color: self.color,
@@ -153,6 +163,12 @@ pub(super) struct ListLevel {
     /// `None` for a level that shows nothing, which makes no list.
     pub(super) kind: Option<ListKind>,
     pub(super) exact: bool,
+    /// The text around the number, or the bullet: `None` for the plain
+    /// marker, a number and a full stop or a round bullet.
+    pub(super) marker: Option<ambre_docx::model::MarkerText>,
+    /// The indents of the level's label alignment.
+    pub(super) indent_left: Option<PrintLength<Pt>>,
+    pub(super) indent_first: Option<PrintLength<Pt>>,
 }
 
 /// A tracked change of `text:tracked-changes`.
@@ -194,6 +210,9 @@ pub(super) struct Scope {
 #[derive(Default)]
 pub(super) struct Reader {
     pub(super) report: WordReport,
+    /// The line spacing of the paragraph default style, which every
+    /// paragraph that sets none takes (`ambre-spec-prose-import-export.md section 3`).
+    pub(super) default_line: Option<ambre_docx::model::LineSpacing>,
     pub(super) styles: BTreeMap<(Family, String), StyleDef>,
     pub(super) lists: BTreeMap<String, Vec<ListLevel>>,
     pub(super) changes: BTreeMap<String, Change>,
@@ -225,6 +244,10 @@ pub(super) struct Reader {
 #[derive(Default)]
 pub(super) struct Grid {
     pub(super) below: BTreeMap<usize, (u32, u32)>,
+    /// Whether a cell met so far draws a border.
+    pub(super) ruled: bool,
+    /// The share of each column of no width, in the order of the columns.
+    pub(super) shares: Vec<Option<f32>>,
 }
 
 /// The state of the walk through one paragraph.

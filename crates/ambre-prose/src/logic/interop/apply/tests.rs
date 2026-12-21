@@ -254,6 +254,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
         }],
         tabs: Vec::new(),
         style: None,
+        paragraph: crate::message::ParagraphStyle::default(),
     };
     let ops = [
         paragraph(Parent::Root, "first"),
@@ -346,6 +347,7 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
         style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
+        format: Default::default(),
     }));
 }
 
@@ -449,6 +451,7 @@ mod word {
                 zone: crate::message::TimeZone::UTC,
             }),
         ));
+        let shown = format!("{:?}", outcome.display);
         outcome
             .display
             .into_iter()
@@ -456,7 +459,7 @@ mod word {
                 ProseEvent::Interop(InteropAnswer::ImportCompleted { report }) => Some(report),
                 _ => None,
             })
-            .unwrap_or_else(|| panic!("the import completes"))
+            .unwrap_or_else(|| panic!("the import completes: {shown}"))
     }
 
     /// `PROSE-IO-060`: a Word comment lands as a thread with its reply,
@@ -673,11 +676,17 @@ mod word {
                         ..IrRun::plain("red")
                     }],
                     tabs: Vec::new(),
+                    format: Default::default(),
                 },
                 IrBlock::Table {
+                    columns: Vec::new(),
+                    rules: ambre_docx::model::TableRules::Drawn,
                     merged: Merging::Unmerged,
                     rows: vec![IrTableRow {
+                        min_height: None,
+                        cant_split: ambre_prose_form::RowSplit::Splits,
                         cells: vec![IrTableCell {
+                            border: None,
                             styled: OwnStyle::Styled,
                             blocks: Vec::new(),
                         }],
@@ -705,6 +714,1165 @@ mod word {
                     .get(),
                 1,
                 "{feature:?}"
+            );
+        }
+    }
+
+    /// `PROSE-IO-153`: two Word lines of 10 pt sit in a body of 12 pt, spaced
+    /// at 1.15 with no space between them. They stand 1.15 lines of their own
+    /// size apart, as Word sets them.
+    #[test]
+    fn small_lines_in_a_larger_body_stand_at_their_own_spacing() {
+        use ambre_core::{PrintLength, Pt};
+        let line = |text: &str| {
+            Block::Paragraph(Paragraph {
+                format: ambre_docx::model::ParagraphFormat {
+                    line: Some(ambre_docx::model::LineSpacing::Auto(
+                        PrintLength::<Pt>::new(13.8),
+                    )),
+                    indent_first: Some(PrintLength::<Pt>::new(78.0)),
+                    ..ambre_docx::model::ParagraphFormat::default()
+                },
+                inlines: vec![Inline::Run(Run {
+                    format: ambre_docx::model::RunFormat {
+                        size: ambre_core::FontSize::new(10.0),
+                        ..ambre_docx::model::RunFormat::default()
+                    },
+                    ..Run::plain(text)
+                })],
+                ..Paragraph::default()
+            })
+        };
+        let model = WordDocument {
+            default_run: ambre_docx::model::RunFormat {
+                size: ambre_core::FontSize::new(12.0),
+                font: Some("Times New Roman".to_owned()),
+                ..ambre_docx::model::RunFormat::default()
+            },
+            body: vec![line("first line"), line("second line")],
+            // A file that names a style writes its defaults.
+            styles: vec![ambre_docx::model::WordStyle {
+                id: "Strong".to_owned(),
+                name: "Strong".to_owned(),
+                kind: ambre_docx::model::WordStyleKind::Character,
+                based_on: None,
+                linked: None,
+                paragraph: ambre_docx::model::ParagraphFormat::default(),
+                run: ambre_docx::model::RunFormat::default(),
+            }],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let layout = state.shaped_layout();
+        let tops: Vec<f32> = layout
+            .layout
+            .blocks
+            .iter()
+            .map(|block| block.y_in_page.get())
+            .collect();
+        let gap = tops[tops.len() - 1] - tops[tops.len() - 2];
+        // 10 pt x 1.15 x the height of Times New Roman, in pixels.
+        let expected = 10.0 * 1.15 * ambre_core::MetricFace::Tinos.line_factor() * 96.0 / 72.0;
+        assert!(
+            (gap - expected).abs() < 0.5,
+            "the lines stand {gap} px apart, not {expected}"
+        );
+    }
+
+    /// `PROSE-IO-162`: a Word heading keeps the alignment and the indents it
+    /// sets of its own, as a paragraph does, and leaves with them.
+    #[test]
+    fn a_word_heading_keeps_its_own_alignment_and_indent() {
+        use ambre_core::{PrintLength, Pt};
+        let model = WordDocument {
+            body: vec![Block::Paragraph(Paragraph {
+                role: ambre_docx::model::ParagraphRole::Heading(
+                    ambre_core::Bounded::new(3).expect("a level"),
+                ),
+                align: Some(ambre_docx::model::Alignment::Justified),
+                format: ambre_docx::model::ParagraphFormat {
+                    indent_first: Some(PrintLength::<Pt>::new(28.35)),
+                    ..ambre_docx::model::ParagraphFormat::default()
+                },
+                inlines: vec![Inline::Run(Run::plain("Le calme revint"))],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let heading = *state.root_blocks().last().expect("the heading lands");
+        let style = state.paragraph_style_of(&heading);
+        assert_eq!(style.align, Some(crate::message::Align::Justify));
+        assert_eq!(style.indent_first, Some(PrintLength::<Pt>::new(28.35)));
+        // The walk hands the format to the export.
+        let ir = state.walk();
+        let Some(ambre_prose_form::IrBlock::Heading { format, .. }) = ir.blocks.last() else {
+            panic!("a heading leaves");
+        };
+        assert_eq!(format.indent_first, Some(PrintLength::<Pt>::new(28.35)));
+        assert_eq!(format.align, Some(ambre_docx::model::Alignment::Justified));
+    }
+
+    /// `PROSE-IO-164`: a Word run in all capitals, and a paragraph whose
+    /// style sets them, are drawn in capitals over the text as typed. A
+    /// Word export writes the capitals back.
+    #[test]
+    fn a_word_run_in_capitals_is_drawn_in_capitals_over_its_text() {
+        use ambre_docx::opc::{PackageWriter, PartName, RelKind, RelTarget};
+        let w = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+        let styles = format!(
+            "<w:styles {w}><w:style w:type=\"paragraph\" w:styleId=\"Shout\"><w:name w:val=\"Shout\"/>\
+             <w:rPr><w:caps/></w:rPr></w:style></w:styles>"
+        );
+        let document = format!(
+            "<w:document {w}><w:body>\
+             <w:p><w:r><w:rPr><w:caps/></w:rPr><w:t>un tr\u{c9}sor</w:t></w:r><w:r><w:t> ici</w:t></w:r></w:p>\
+             <w:p><w:pPr><w:pStyle w:val=\"Shout\"/></w:pPr><w:r><w:t>loud</w:t></w:r></w:p>\
+             </w:body></w:document>"
+        );
+        let part = |name: &str| PartName::new(name).expect("a valid name");
+        let mut writer = PackageWriter::new();
+        writer.relate(
+            &ambre_docx::opc::root(),
+            RelKind::OFFICE_DOCUMENT,
+            RelTarget::Part(part("word/document.xml")),
+        );
+        writer.part(
+            part("word/document.xml"),
+            Some(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+            ),
+            ambre_core::Payload::new(document.into_bytes()),
+        );
+        writer.relate(
+            &part("word/document.xml"),
+            ambre_docx::rel::STYLES,
+            RelTarget::Part(part("word/styles.xml")),
+        );
+        writer.part(
+            part("word/styles.xml"),
+            None,
+            ambre_core::Payload::new(styles.into_bytes()),
+        );
+        let bytes = writer.finish().expect("writes").as_ref().to_vec();
+        let mut state = signed_in();
+        import(&mut state, bytes);
+        let roots = state.root_blocks();
+        let tree = crate::logic::document::blocks(&state.doc);
+        let defaults = crate::logic::document::read_defaults(&state.doc, &state.roots);
+        let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
+        let drawn = |at: usize| {
+            let block = crate::logic::outcome::tree_id(roots[roots.len() - 2 + at]);
+            let style = crate::logic::layout::effective::EffectiveStyle::resolve(
+                &defaults,
+                &tree,
+                &block,
+                ambre_core::Weight::Regular,
+            );
+            let text = crate::logic::document::get_block_text(&state.doc, &block);
+            let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet);
+            let drawn =
+                crate::logic::layout::measure::drawn_text(&body, &spans, style.casing).into_owned();
+            (body, drawn)
+        };
+        assert_eq!(
+            drawn(0),
+            (
+                "un tr\u{c9}sor ici".to_owned(),
+                "UN TR\u{c9}SOR ici".to_owned()
+            ),
+            "the run is drawn in capitals, its text kept as typed"
+        );
+        assert_eq!(
+            drawn(1),
+            ("loud".to_owned(), "LOUD".to_owned()),
+            "the style sets capitals"
+        );
+        // The Word export writes the capitals back.
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let decoded = ambre_docx::read(file.data.as_bytes()).expect("the package reads");
+        let capitals: Vec<(String, ambre_core::Casing)> = decoded
+            .document
+            .body
+            .iter()
+            .filter_map(|block| match block {
+                Block::Paragraph(paragraph) => Some(paragraph),
+                _ => None,
+            })
+            .flat_map(|paragraph| &paragraph.inlines)
+            .filter_map(|inline| match inline {
+                Inline::Run(run) if !run.text.is_empty() => {
+                    Some((run.text.clone(), run.format.casing))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            capitals[..2],
+            [
+                ("un tr\u{c9}sor".to_owned(), ambre_core::Casing::Capitals),
+                (" ici".to_owned(), ambre_core::Casing::AsTyped),
+            ]
+        );
+    }
+
+    /// `PROSE-IO-161`: a run that turns off the bold of its paragraph's style
+    /// is set in the regular weight, as Word draws it. It leaves as such in
+    /// a Word export.
+    #[test]
+    fn a_run_that_turns_off_the_bold_of_its_style_is_set_regular() {
+        use ambre_docx::opc::{PackageWriter, PartName, RelKind, RelTarget};
+        let w = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+        let styles = format!(
+            "<w:styles {w}><w:style w:type=\"paragraph\" w:styleId=\"Loud\"><w:name w:val=\"Loud\"/>\
+             <w:rPr><w:b/></w:rPr></w:style></w:styles>"
+        );
+        let document = format!(
+            "<w:document {w}><w:body><w:p><w:pPr><w:pStyle w:val=\"Loud\"/></w:pPr>\
+             <w:r><w:rPr><w:b w:val=\"0\"/></w:rPr><w:t>quiet</w:t></w:r>\
+             <w:r><w:t>loud</w:t></w:r></w:p></w:body></w:document>"
+        );
+        let part = |name: &str| PartName::new(name).expect("a valid name");
+        let mut writer = PackageWriter::new();
+        writer.relate(
+            &ambre_docx::opc::root(),
+            RelKind::OFFICE_DOCUMENT,
+            RelTarget::Part(part("word/document.xml")),
+        );
+        writer.part(
+            part("word/document.xml"),
+            Some(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+            ),
+            ambre_core::Payload::new(document.into_bytes()),
+        );
+        writer.relate(
+            &part("word/document.xml"),
+            ambre_docx::rel::STYLES,
+            RelTarget::Part(part("word/styles.xml")),
+        );
+        writer.part(
+            part("word/styles.xml"),
+            None,
+            ambre_core::Payload::new(styles.into_bytes()),
+        );
+        let bytes = writer.finish().expect("writes").as_ref().to_vec();
+        let mut state = signed_in();
+        import(&mut state, bytes);
+        let block = crate::logic::outcome::tree_id(
+            *state.root_blocks().last().expect("the paragraph lands"),
+        );
+        let tree = crate::logic::document::blocks(&state.doc);
+        let defaults = crate::logic::document::read_defaults(&state.doc, &state.roots);
+        let style = crate::logic::layout::effective::EffectiveStyle::resolve(
+            &defaults,
+            &tree,
+            &block,
+            ambre_core::Weight::Regular,
+        );
+        assert_eq!(style.weight, ambre_core::Weight::Bold, "the style is bold");
+        let text = crate::logic::document::get_block_text(&state.doc, &block);
+        let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
+        let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet);
+        let weight_at = |at: usize| {
+            spans
+                .iter()
+                .find(|span| span.start.to_usize() <= at && at < span.end.to_usize())
+                .map_or(style.weight, |span| {
+                    crate::logic::layout::measure::span_weight(style.weight, span)
+                })
+        };
+        assert_eq!(body, "quietloud");
+        assert_eq!(
+            weight_at(0),
+            ambre_core::Weight::Regular,
+            "quiet is regular"
+        );
+        assert_eq!(
+            weight_at(5),
+            ambre_core::Weight::Bold,
+            "loud keeps the style"
+        );
+        // The Word export writes the regular weight back.
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let decoded = ambre_docx::read(file.data.as_bytes()).expect("the package reads");
+        let weights: Vec<(String, Option<ambre_core::Weight>)> = decoded
+            .document
+            .body
+            .iter()
+            .filter_map(|block| match block {
+                Block::Paragraph(paragraph) => Some(paragraph),
+                _ => None,
+            })
+            .flat_map(|paragraph| &paragraph.inlines)
+            .filter_map(|inline| match inline {
+                Inline::Run(run) if !run.text.is_empty() => {
+                    Some((run.text.clone(), run.format.bold))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            weights,
+            [
+                ("quiet".to_owned(), Some(ambre_core::Weight::Regular)),
+                ("loud".to_owned(), None),
+            ]
+        );
+    }
+
+    /// `PROSE-IO-158`: a Word file that replaces the empty paragraph of a new
+    /// document lands its paragraphs at the spacing the file gives them. The
+    /// space after the empty paragraph held is for a file that states none.
+    #[test]
+    fn a_word_file_in_a_new_document_keeps_its_own_spacing() {
+        let mut state = signed_in();
+        state.handle_command(crate::message::ProseCommand::SeedNewDocument);
+        let blank = state.root_blocks()[0];
+        assert!(state.paragraph_style_of(&blank).space_after.is_some());
+        let pt = ambre_core::PrintLength::<ambre_core::Pt>::new;
+        // Every Word file gives its page.
+        let model = WordDocument {
+            page: Some(ambre_docx::model::PageSetup {
+                width: pt(612.0),
+                height: pt(792.0),
+                margins: ambre_docx::model::Margins {
+                    top: pt(72.0),
+                    bottom: pt(72.0),
+                    left: pt(72.0),
+                    right: pt(72.0),
+                },
+                orientation: ambre_docx::model::Orientation::Portrait,
+            }),
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("plain"))],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let landed = *state.root_blocks().last().expect("the paragraph lands");
+        assert_eq!(state.paragraph_style_of(&landed).space_after, None);
+    }
+
+    /// `PROSE-IO-165`: the footer of a Word file lands as the document's
+    /// footer, its page field drawn as the number of each page. A Word
+    /// export writes it back.
+    #[test]
+    fn a_word_footer_lands_with_its_page_number() {
+        let mut state = signed_in();
+        state.handle_command(crate::message::ProseCommand::SeedNewDocument);
+        let pt = ambre_core::PrintLength::<ambre_core::Pt>::new;
+        let model = WordDocument {
+            page: Some(ambre_docx::model::PageSetup {
+                width: pt(612.0),
+                height: pt(792.0),
+                margins: ambre_docx::model::Margins {
+                    top: pt(72.0),
+                    bottom: pt(72.0),
+                    left: pt(72.0),
+                    right: pt(72.0),
+                },
+                orientation: ambre_docx::model::Orientation::Portrait,
+            }),
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("body"))],
+                ..Paragraph::default()
+            })],
+            footer: Some(vec![Block::Paragraph(Paragraph {
+                align: Some(ambre_docx::model::Alignment::End),
+                inlines: vec![
+                    Inline::Run(Run::plain("page ")),
+                    Inline::Field(ambre_docx::model::Field {
+                        kind: ambre_docx::model::FieldKind::Page,
+                        format: ambre_docx::model::RunFormat::default(),
+                        shown: "334".to_owned(),
+                    }),
+                ],
+                ..Paragraph::default()
+            })]),
+            ..WordDocument::default()
+        };
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let bands = crate::logic::document::read_bands(&state.doc, &state.roots);
+        assert!(bands.footer_enabled.is_on(), "the footer shows");
+        let footer = bands.footer.block.expect("the footer has its block");
+        let drawn = |page: usize| {
+            crate::logic::document::band::resolve(
+                &state.doc,
+                &state.roots,
+                &footer,
+                Pos::<crate::message::Page>::from_usize(page),
+                ambre_core::index::Len::<crate::message::Page>::new(3),
+            )
+        };
+        assert_eq!(drawn(0), "page 1", "page one draws its number, never 334");
+        assert_eq!(drawn(1), "page 2");
+        assert_eq!(bands.footer.align, crate::message::Align::Right);
+        // The margin of the file holds the footer, and the Prose band stands
+        // inside the margins. So the margin gives the line's height back, and
+        // the body ends where Word ends it (`PROSE-IO-166`).
+        let line = state.band_line(&footer).get();
+        assert!(line > 10.0, "a line of text stands {line} pt");
+        let bottom = crate::logic::document::read_page_format(&state.doc, &state.roots)
+            .margin_bottom
+            .in_unit::<ambre_core::Pt>()
+            .get();
+        assert!(
+            (bottom - (72.0 - line)).abs() < 0.2,
+            "the bottom margin is {bottom} pt, the line {line} pt"
+        );
+        // The view draws each page's own number, at the band's alignment
+        // (`PROSE-UI-047`).
+        let layout = state.shaped_layout();
+        let first = layout
+            .band_pages
+            .get(&(footer, Pos::<crate::message::Page>::ZERO))
+            .expect("the first page draws its footer");
+        assert_eq!(first.data().text(), "page 1");
+        assert_eq!(
+            first.data().style().map(|style| style.align),
+            Some(crate::message::Align::Right)
+        );
+        // The Word export writes the footer back, its field a field.
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let decoded = ambre_docx::read(file.data.as_bytes()).expect("the package reads");
+        let Some([Block::Paragraph(line)]) = decoded.document.footer.as_deref() else {
+            panic!("the export writes the footer's line");
+        };
+        assert!(matches!(
+            line.inlines.as_slice(),
+            [Inline::Run(run), Inline::Field(field)]
+                if run.text == "page " && field.kind == ambre_docx::model::FieldKind::Page
+        ));
+    }
+
+    /// `PROSE-IO-167`: a Word paragraph whose style turns its widow control
+    /// off lands as a block that lets a line stand alone. The Word
+    /// export writes the setting back.
+    #[test]
+    fn a_word_paragraph_without_widow_control_lets_a_line_stand_alone() {
+        let model = WordDocument {
+            styles: vec![ambre_docx::model::WordStyle {
+                id: "Normal".to_owned(),
+                name: "Normal".to_owned(),
+                kind: ambre_docx::model::WordStyleKind::Paragraph,
+                paragraph: ambre_docx::model::ParagraphFormat {
+                    widow_control: Some(ambre_docx::model::WidowControl::Off),
+                    ..ambre_docx::model::ParagraphFormat::default()
+                },
+                ..ambre_docx::model::WordStyle::default()
+            }],
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("Ils s'engagèrent ensuite."))],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let block = state
+            .shaped_layout()
+            .layout
+            .blocks
+            .last()
+            .expect("a block")
+            .block_id;
+        let style = crate::logic::layout::effective::EffectiveStyle::resolve(
+            &crate::logic::document::read_defaults(&state.doc, &state.roots),
+            &crate::logic::document::blocks(&state.doc),
+            &block,
+            ambre_core::Weight::Regular,
+        );
+        assert_eq!(style.lone_lines, crate::message::LoneLines::Allowed);
+        let outcome = state.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Export(ExportFormat::Word(crate::message::WordExport {
+                review: crate::message::ReviewExport::Included,
+                zone: crate::message::TimeZone::UTC,
+            })),
+        ));
+        let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+            outcome.display.into_iter().next()
+        else {
+            panic!("an export answers with a file");
+        };
+        let xml = String::from_utf8_lossy(file.data.as_bytes()).into_owned();
+        let decoded = ambre_docx::read(file.data.as_bytes()).expect("the package reads");
+        let off = |format: &ambre_docx::model::ParagraphFormat| {
+            format.widow_control == Some(ambre_docx::model::WidowControl::Off)
+        };
+        let written = decoded
+            .document
+            .styles
+            .iter()
+            .any(|style| off(&style.paragraph))
+            || decoded.document.body.iter().any(
+                |block| matches!(block, Block::Paragraph(paragraph) if off(&paragraph.format)),
+            );
+        assert!(
+            written,
+            "the export writes the widow control back ({} bytes)",
+            xml.len()
+        );
+    }
+
+    /// `PROSE-IO-170`: a Word file that sets no line spacing spaces its
+    /// lines single, so the document it replaces takes single as its default.
+    #[test]
+    fn a_word_file_without_a_line_spacing_spaces_its_lines_single() {
+        let pt = ambre_core::PrintLength::<ambre_core::Pt>::new;
+        // Every Word file gives its page.
+        let model = WordDocument {
+            page: Some(ambre_docx::model::PageSetup {
+                width: pt(612.0),
+                height: pt(792.0),
+                margins: ambre_docx::model::Margins {
+                    top: pt(72.0),
+                    bottom: pt(72.0),
+                    left: pt(72.0),
+                    right: pt(72.0),
+                },
+                orientation: ambre_docx::model::Orientation::Portrait,
+            }),
+            styles: vec![ambre_docx::model::WordStyle {
+                id: "Normal".to_owned(),
+                name: "Normal".to_owned(),
+                kind: ambre_docx::model::WordStyleKind::Paragraph,
+                ..ambre_docx::model::WordStyle::default()
+            }],
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("Une ligne."))],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let defaults = crate::logic::document::read_defaults(&state.doc, &state.roots);
+        assert_eq!(defaults.line_height.get(), 1.0);
+    }
+
+    /// `PROSE-IO-169`: a Word footnote lands as a note of the document, its
+    /// call where the file set it. So the page that holds the call holds its
+    /// text, as Word lays it out.
+    #[test]
+    fn a_word_footnote_lands_as_a_note_with_its_call() {
+        let id = ambre_docx::model::WordId::new(1);
+        let model = WordDocument {
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![
+                    Inline::Run(Run::plain("Les chevaux.")),
+                    Inline::NoteCall(ambre_docx::model::NoteKind::Footnote, id),
+                ],
+                ..Paragraph::default()
+            })],
+            footnotes: vec![ambre_docx::model::Note {
+                id,
+                blocks: vec![Block::Paragraph(Paragraph {
+                    inlines: vec![Inline::Run(Run::plain("Une race unique."))],
+                    ..Paragraph::default()
+                })],
+            }],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let notes = state.footnotes();
+        assert_eq!(notes.len(), 1, "the footnote lands as a note");
+        let note = notes.first().expect("a note");
+        assert!(note.ordinal.is_some(), "a call reaches the note");
+        assert!(
+            note.text.contains("Une race unique."),
+            "the note keeps its text"
+        );
+    }
+
+    /// `PROSE-IO-157`: an empty Word paragraph stands as high as a line set
+    /// in the look of its paragraph mark, as Word lays it out.
+    #[test]
+    fn an_empty_paragraph_stands_at_the_height_of_its_mark() {
+        use ambre_core::{PrintLength, Pt};
+        let model = WordDocument {
+            default_run: ambre_docx::model::RunFormat {
+                size: ambre_core::FontSize::new(12.0),
+                font: Some("Times New Roman".to_owned()),
+                ..ambre_docx::model::RunFormat::default()
+            },
+            body: vec![
+                Block::Paragraph(Paragraph {
+                    format: ambre_docx::model::ParagraphFormat {
+                        line: Some(ambre_docx::model::LineSpacing::Auto(
+                            PrintLength::<Pt>::new(13.8),
+                        )),
+                        ..ambre_docx::model::ParagraphFormat::default()
+                    },
+                    mark: ambre_docx::model::RunFormat {
+                        size: ambre_core::FontSize::new(8.0),
+                        font: Some("Calibri".to_owned()),
+                        ..ambre_docx::model::RunFormat::default()
+                    },
+                    ..Paragraph::default()
+                }),
+                Block::Paragraph(Paragraph {
+                    inlines: vec![Inline::Run(Run::plain("after"))],
+                    ..Paragraph::default()
+                }),
+            ],
+            // A file that names a style writes its defaults.
+            styles: vec![ambre_docx::model::WordStyle {
+                id: "Strong".to_owned(),
+                name: "Strong".to_owned(),
+                kind: ambre_docx::model::WordStyleKind::Character,
+                based_on: None,
+                linked: None,
+                paragraph: ambre_docx::model::ParagraphFormat::default(),
+                run: ambre_docx::model::RunFormat::default(),
+            }],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        let mut faces = crate::logic::layout::fonts::shipped_faces();
+        let carlito = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../ambre-app/fonts/Carlito-Regular.ttf"
+        );
+        faces.push(ambre_draw::FontFace::new(ambre_core::Payload::new(
+            std::fs::read(carlito).expect("the face ships"),
+        )));
+        state.load_faces(&faces);
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let layout = state.shaped_layout();
+        let blocks = &layout.layout.blocks;
+        let empty = blocks[blocks.len() - 2].height.get();
+        // 8 pt x 1.15 x the height of Calibri, in pixels.
+        let expected = 8.0 * 1.15 * ambre_core::MetricFace::Carlito.line_factor() * 96.0 / 72.0;
+        assert!(
+            (empty - expected).abs() < 0.5,
+            "the empty line is {empty} px high, not {expected}"
+        );
+    }
+
+    /// `PROSE-IO-154`: a Word table that draws no lines lands with cells of
+    /// no border, which draw no hairline.
+    #[test]
+    fn a_word_table_of_no_lines_lands_with_no_border() {
+        use ambre_docx::model::{Table, TableCell, TableRow, TableRules};
+        let cell = TableCell {
+            blocks: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("a"))],
+                ..Paragraph::default()
+            })],
+            ..TableCell::default()
+        };
+        let model = WordDocument {
+            body: vec![Block::Table(Table {
+                columns: Vec::new(),
+                rows: vec![TableRow {
+                    cells: vec![cell],
+                    ..TableRow::default()
+                }],
+                rules: TableRules::Hidden,
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let tree = document::blocks(&state.doc);
+        let table = document::flow(&tree)
+            .into_iter()
+            .find(|id| document::block_type_of(&tree, id) == Some(crate::message::BlockType::Table))
+            .expect("the table lands");
+        let grid = crate::logic::tables::Grid::read(&tree, &table).expect("a grid");
+        for cell in grid.cells.iter().flatten() {
+            let border = crate::logic::layout::pass::cell_style(&tree, cell)
+                .border
+                .expect("the cell stores a border");
+            assert!(
+                border.top.get() == 0.0
+                    && border.bottom.get() == 0.0
+                    && border.left.get() == 0.0
+                    && border.right.get() == 0.0,
+                "no edge is drawn: {border:?}"
+            );
+        }
+        // And it leaves for Word as a table of no lines.
+        let walked = state.walk();
+        let rules = walked.blocks.iter().find_map(|block| match block {
+            IrBlock::Table { rules, .. } => Some(*rules),
+            _ => None,
+        });
+        assert_eq!(rules, Some(TableRules::Hidden));
+    }
+
+    /// `PROSE-IO-171`: a Word row keeps the height it gives as a minimum.
+    /// A cell keeps its border, whose width the row counts below its
+    /// text, as Word does.
+    #[test]
+    fn a_word_row_keeps_its_height_and_a_cell_its_border() {
+        use ambre_core::{PrintLength, Pt};
+        use ambre_docx::model::{CellBorder, Table, TableCell, TableRow, TableRules};
+        let border = CellBorder {
+            width: PrintLength::<Pt>::new(1.0),
+            color: Some(ambre_core::Rgb::from_bits(0x00cc_cccc)),
+        };
+        let cell = |text: &str| TableCell {
+            blocks: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain(text))],
+                ..Paragraph::default()
+            })],
+            border: Some(border),
+            ..TableCell::default()
+        };
+        let model = WordDocument {
+            body: vec![Block::Table(Table {
+                columns: Vec::new(),
+                rows: vec![
+                    TableRow {
+                        min_height: Some(PrintLength::<Pt>::new(100.0)),
+                        cells: vec![cell("a")],
+                        ..TableRow::default()
+                    },
+                    TableRow {
+                        cells: vec![cell("b")],
+                        ..TableRow::default()
+                    },
+                ],
+                rules: TableRules::Drawn,
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let tree = document::blocks(&state.doc);
+        let table = document::flow(&tree)
+            .into_iter()
+            .find(|id| document::block_type_of(&tree, id) == Some(crate::message::BlockType::Table))
+            .expect("the table lands");
+        let grid = crate::logic::tables::Grid::read(&tree, &table).expect("a grid");
+        let pt = |pt: f32| PrintLength::<Pt>::new(pt).to_doc_px().get();
+        for cell in grid.cells.iter().flatten() {
+            let stored = crate::logic::layout::pass::cell_style(&tree, cell)
+                .border
+                .expect("the cell stores its border");
+            assert!((stored.top.get() - pt(1.0)).abs() < 0.01, "{stored:?}");
+            assert_eq!(
+                stored.color.map(ambre_core::Rgba::rgb),
+                border.color,
+                "and its colour"
+            );
+        }
+        let shape = state
+            .shaped_layout()
+            .tables
+            .get(&table)
+            .cloned()
+            .expect("the table is laid out");
+        let tops = shape.row_tops.as_slice();
+        let first = tops[1].get() - tops[0].get();
+        let second = tops[2].get() - tops[1].get();
+        assert!(
+            (first - pt(101.0)).abs() < 0.05,
+            "the first row is its height and its border, {} pt",
+            first * 0.75
+        );
+        assert!(
+            second < pt(30.0),
+            "the second row is its text, {} pt",
+            second * 0.75
+        );
+    }
+
+    /// `PROSE-IO-171`: a cell's text stands inside its border. The left edge
+    /// and half the right one narrow the room a line takes, as Word sets it.
+    #[test]
+    fn a_cell_border_narrows_the_room_of_its_text() {
+        use ambre_core::{PrintLength, Pt};
+        use ambre_docx::model::{CellBorder, Table, TableCell, TableRow, TableRules};
+        const TEXT: &str = "Une ville de pecheurs au bord de la mer";
+        let lines = |column: f32, border: Option<f32>| {
+            let model = WordDocument {
+                body: vec![Block::Table(Table {
+                    columns: vec![PrintLength::<Pt>::new(column)],
+                    rows: vec![TableRow {
+                        cells: vec![TableCell {
+                            blocks: vec![Block::Paragraph(Paragraph {
+                                inlines: vec![Inline::Run(Run::plain(TEXT))],
+                                ..Paragraph::default()
+                            })],
+                            border: border.map(|width| CellBorder {
+                                width: PrintLength::<Pt>::new(width),
+                                color: None,
+                            }),
+                            ..TableCell::default()
+                        }],
+                        ..TableRow::default()
+                    }],
+                    rules: TableRules::Drawn,
+                })],
+                ..WordDocument::default()
+            };
+            let mut state = signed_in();
+            state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+            import(
+                &mut state,
+                ambre_docx::write(&model)
+                    .expect("the model writes")
+                    .into_bytes(),
+            );
+            let shape = state
+                .shaped_layout()
+                .tables
+                .values()
+                .next()
+                .cloned()
+                .expect("the table is laid out");
+            let cell = shape.cells.iter().next().expect("a cell");
+            let (_, _, run) = cell.blocks.iter().next().expect("its text");
+            run.data()
+                .lines()
+                .map(|(line, _)| line.metrics().advance * 0.75)
+                .collect::<Vec<f32>>()
+        };
+        let natural = lines(400.0, None);
+        assert_eq!(natural.len(), 1, "a wide cell holds the text on one line");
+        let width = natural[0];
+        assert_eq!(lines(width + 0.5, None).len(), 1, "with no border it fits");
+        assert_eq!(
+            lines(width + 0.5, Some(1.0)).len(),
+            2,
+            "a border of a point narrows the room below the text"
+        );
+        assert_eq!(
+            lines(width + 1.6, Some(1.0)).len(),
+            1,
+            "a point and a half holds it"
+        );
+    }
+
+    /// `PROSE-IO-172`: a Word row that may not split is cut at its top
+    /// alone: it moves to the next page whole, as Word moves it.
+    #[test]
+    fn a_word_row_that_may_not_split_is_cut_at_its_top_alone() {
+        use ambre_docx::model::{Table, TableCell, TableRow, TableRules};
+        let lines = |count: usize| TableCell {
+            blocks: (0..count)
+                .map(|at| {
+                    Block::Paragraph(Paragraph {
+                        inlines: vec![Inline::Run(Run::plain(format!("line {at}")))],
+                        ..Paragraph::default()
+                    })
+                })
+                .collect(),
+            ..TableCell::default()
+        };
+        let row = |cant_split: ambre_prose_form::RowSplit| TableRow {
+            cant_split,
+            cells: vec![lines(3)],
+            ..TableRow::default()
+        };
+        let model = WordDocument {
+            body: vec![Block::Table(Table {
+                columns: Vec::new(),
+                rows: vec![
+                    row(ambre_prose_form::RowSplit::Whole),
+                    row(ambre_prose_form::RowSplit::Splits),
+                ],
+                rules: TableRules::Drawn,
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let tree = document::blocks(&state.doc);
+        let table = document::flow(&tree)
+            .into_iter()
+            .find(|id| document::block_type_of(&tree, id) == Some(crate::message::BlockType::Table))
+            .expect("the table lands");
+        let shape = state
+            .shaped_layout()
+            .tables
+            .get(&table)
+            .cloned()
+            .expect("the table is laid out");
+        let tops = shape.row_tops.as_slice();
+        let inside = |row: usize| {
+            shape
+                .break_tops
+                .iter()
+                .filter(|cut| **cut > tops[row] && **cut < tops[row + 1])
+                .count()
+        };
+        assert_eq!(inside(0), 0, "the first row is cut at its top alone");
+        assert_eq!(inside(1), 2, "the second is cut between its lines");
+    }
+
+    /// `PROSE-IO-151`: a Word table keeps the widths of its grid. When the
+    /// grid is wider than the text of the page, they scale down as a whole.
+    #[test]
+    fn a_word_table_keeps_its_column_widths_fitted_to_the_page() {
+        use ambre_core::{PrintLength, Pt};
+        use ambre_docx::model::{Margins, PageSetup, Table, TableCell, TableRow};
+        let cell = |text: &str| TableCell {
+            blocks: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain(text))],
+                ..Paragraph::default()
+            })],
+            ..TableCell::default()
+        };
+        let pt = PrintLength::<Pt>::new;
+        // A text 400 pt wide, a grid of 600 pt in two columns, 2 to 1.
+        let model = WordDocument {
+            page: Some(PageSetup {
+                width: pt(600.0),
+                height: pt(800.0),
+                margins: Margins {
+                    top: pt(50.0),
+                    bottom: pt(50.0),
+                    left: pt(120.0),
+                    right: pt(80.0),
+                },
+                orientation: ambre_docx::model::Orientation::Portrait,
+            }),
+            body: vec![Block::Table(Table {
+                rules: ambre_docx::model::TableRules::Drawn,
+                columns: vec![pt(400.0), pt(200.0)],
+                rows: vec![TableRow {
+                    cells: vec![cell("a"), cell("b")],
+                    ..TableRow::default()
+                }],
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let tree = document::blocks(&state.doc);
+        let table = document::flow(&tree)
+            .into_iter()
+            .find(|id| document::block_type_of(&tree, id) == Some(crate::message::BlockType::Table))
+            .expect("the table lands");
+        let widths = document::col_widths(&tree, &table);
+        assert_eq!(widths.len(), 2);
+        assert!(
+            (widths[0].get() - 400.0 * 2.0 / 3.0).abs() < 0.5
+                && (widths[1].get() - 400.0 / 3.0).abs() < 0.5,
+            "the grid is scaled to the text: {widths:?}"
+        );
+    }
+
+    /// `PROSE-IO-149`: the colour, the size and the family a Word run sets
+    /// land as its look. `PROSE-IO-150`: the report names the family as
+    /// approximated, and no look as lost.
+    #[test]
+    fn a_word_run_keeps_its_colour_size_and_family() {
+        let model = WordDocument {
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run {
+                    format: ambre_docx::model::RunFormat {
+                        bold: Some(ambre_core::Weight::Bold),
+                        color: Some(ambre_core::Rgb::from_bits(0x00ff_0000)),
+                        size: ambre_core::FontSize::new(24.0),
+                        font: Some("Garamond".to_owned()),
+                        ..ambre_docx::model::RunFormat::default()
+                    },
+                    ..Run::plain("Title")
+                })],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        let mut state = signed_in();
+        let report = import(
+            &mut state,
+            ambre_docx::write(&model)
+                .expect("the model writes")
+                .into_bytes(),
+        );
+        let tree = document::blocks(&state.doc);
+        let first = document::flow(&tree)
+            .into_iter()
+            .next()
+            .expect("a block lands");
+        let body = state.body_of(&first).expect("a body");
+        let runs = crate::logic::text::marked_runs(&body, crate::logic::text::body_span(&body));
+        let run = runs
+            .iter()
+            .find(|run| run.text == "Title")
+            .expect("the run lands");
+        let mark = |root: crate::message::mark::MarkRoot| {
+            run.marks
+                .iter()
+                .find(|(key, _)| *key == root.key())
+                .map(|(_, value)| value.clone())
+        };
+        let red = crate::message::mark::canonical_color(ambre_core::Rgba::from_channels(
+            0xff, 0, 0, 0xff,
+        ));
+        assert_eq!(
+            mark(crate::message::mark::MarkRoot::Ink),
+            Some(loro::LoroValue::from(red.as_str())),
+            "{runs:?}"
+        );
+        assert_eq!(
+            mark(crate::message::mark::MarkRoot::FontSize),
+            Some(loro::LoroValue::from("24")),
+            "{runs:?}"
+        );
+        assert_eq!(
+            mark(crate::message::mark::MarkRoot::FontFamily),
+            Some(loro::LoroValue::from("Garamond")),
+            "{runs:?}"
+        );
+        assert!(
+            mark(crate::message::mark::MarkRoot::Bold).is_some(),
+            "{runs:?}"
+        );
+        let named = |feature: UnsupportedFeature, outcome: Outcome| {
+            report
+                .count(ProseConstruct::Feature(feature), outcome)
+                .get()
+        };
+        assert_eq!(
+            named(UnsupportedFeature::FontFamily, Outcome::Approximated),
+            1,
+            "{report:?}"
+        );
+        assert_eq!(
+            named(UnsupportedFeature::Styling, Outcome::Dropped),
+            0,
+            "{report:?}"
+        );
+    }
+
+    /// `PROSE-IO-150`: Carlito and Arimo hold the widths of Calibri and
+    /// Arial. Each line then breaks where it broke, so the report names no
+    /// approximation.
+    #[test]
+    fn a_family_a_face_of_the_same_widths_stands_in_for_is_not_approximated() {
+        for family in ["Calibri", "Arial"] {
+            let model = WordDocument {
+                body: vec![Block::Paragraph(Paragraph {
+                    inlines: vec![Inline::Run(Run {
+                        format: ambre_docx::model::RunFormat {
+                            font: Some(family.to_owned()),
+                            ..ambre_docx::model::RunFormat::default()
+                        },
+                        ..Run::plain("Body")
+                    })],
+                    ..Paragraph::default()
+                })],
+                ..WordDocument::default()
+            };
+            let mut state = signed_in();
+            let report = import(
+                &mut state,
+                ambre_docx::write(&model)
+                    .expect("the model writes")
+                    .into_bytes(),
+            );
+            assert_eq!(
+                report
+                    .count(
+                        ProseConstruct::Feature(UnsupportedFeature::FontFamily),
+                        Outcome::Approximated
+                    )
+                    .get(),
+                0,
+                "{family}: {report:?}"
             );
         }
     }
@@ -835,7 +2003,7 @@ mod word {
                     name: "Strong".to_owned(),
                     kind: WordStyleKind::Character,
                     run: RunFormat {
-                        bold: ambre_core::Weight::Bold,
+                        bold: Some(ambre_core::Weight::Bold),
                         ..RunFormat::default()
                     },
                     ..WordStyle::default()
@@ -849,7 +2017,7 @@ mod word {
                     Inline::Run(Run {
                         style: named("Strong"),
                         format: ambre_docx::model::RunFormat {
-                            bold: ambre_core::Weight::Bold,
+                            bold: Some(ambre_core::Weight::Bold),
                             ..ambre_docx::model::RunFormat::default()
                         },
                         ..Run::plain("strong")
@@ -1138,8 +2306,9 @@ mod word {
             .unwrap_or_else(|| panic!("the import completes"))
     }
 
-    /// The runs of a walk, two neighbours of the same marks joined.
-    /// Where a file cuts its runs is no data the user reads.
+    /// The runs of a walk, two neighbours of the same marks joined, and the
+    /// widths of its columns to the point. Where a file cuts its runs is no
+    /// data the user reads.
     fn joined(blocks: &mut [IrBlock]) {
         for block in blocks {
             match block {
@@ -1150,7 +2319,13 @@ mod word {
                     join(runs);
                     joined(children);
                 }
-                IrBlock::Table { rows, .. } => {
+                IrBlock::Table { rows, columns, .. } => {
+                    // A width to the point: each format counts a column in its
+                    // own unit, which rounds a hair apart.
+                    for width in columns.iter_mut() {
+                        *width =
+                            ambre_core::PrintLength::<ambre_core::Pt>::new(width.get().round());
+                    }
                     for cell in rows.iter_mut().flat_map(|row| row.cells.iter_mut()) {
                         joined(&mut cell.blocks);
                     }
@@ -1200,6 +2375,25 @@ mod word {
             );
             joined(&mut odt.blocks);
             joined(&mut docx.blocks);
+            // A band's line stands in the default style of its document,
+            // which each format gives apart. The margin and the band's line
+            // together put the end of the body where the twin's is
+            // (`PROSE-IO-166`).
+            for ir in [&mut odt, &mut docx] {
+                let (header, footer) = (ir.meta.header.as_mut(), ir.meta.footer.as_mut());
+                if let Some(page) = ir.meta.page.as_mut() {
+                    for (margin, band) in [
+                        (&mut page.margins.top, header),
+                        (&mut page.margins.bottom, footer),
+                    ] {
+                        if let Some(band) = band {
+                            let end = ((margin.get() + band.height.get()) * 10.0).round() / 10.0;
+                            *margin = ambre_core::PrintLength::new(end);
+                            band.height = ambre_core::PrintLength::ZERO;
+                        }
+                    }
+                }
+            }
             assert!(!odt.blocks.is_empty(), "{pair}");
             assert_eq!(odt, docx, "{pair}");
             // What the styles of each lose is the styles' own.

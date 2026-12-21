@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::model::{
-    KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat, RunFormat, WordStyle,
-    WordStyleKind,
+    KeepLines, KeepNext, LineSpacing, ListKind, NumberFormat, ParagraphFormat, RunFormat,
+    WidowControl, WordStyle, WordStyleKind,
 };
 use crate::read::state::{Exactness, ListLevel, RunProps, StyleDef};
 use crate::read::values::{alignment, on_off, twips};
@@ -64,6 +64,7 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .and_then(|jc| jc.w_attr("val"))
                     .and_then(alignment),
                 tabs: crate::read::tabs::read_tabs(paragraph),
+                contextual: contextual(paragraph),
                 kind,
                 linked: style
                     .child(Ns::W, "link")
@@ -81,6 +82,14 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
             Some((id, def))
         })
         .collect()
+}
+
+/// Whether a `w:pPr` turns contextual spacing on or off, `None` when it
+/// says nothing (`ambre-spec-prose-import-export.md section 3`).
+pub(super) fn contextual(properties: Option<&Element>) -> Option<bool> {
+    properties
+        .and_then(|p| p.child(Ns::W, "contextualSpacing"))
+        .map(|e| on_off(e.w_attr("val")))
 }
 
 /// The paragraph properties a `w:pPr` sets: each one read, or left unset.
@@ -114,24 +123,49 @@ pub(super) fn paragraph_format(properties: Option<&Element>) -> ParagraphFormat 
         space_after: spacing.and_then(|s| twips(s.w_attr("after"))),
         keep_next: toggle("keepNext").map(KeepNext::from_bool),
         keep_lines: toggle("keepLines").map(KeepLines::from_bool),
+        widow_control: toggle("widowControl").map(WidowControl::from_bool),
+        line: spacing.and_then(line_spacing),
     }
 }
 
-/// The run and the paragraph defaults of `w:docDefaults`.
+/// The line spacing `w:spacing` sets: `w:line` read by its `w:lineRule`,
+/// `auto` when the rule is absent.
+fn line_spacing(spacing: &Element) -> Option<LineSpacing> {
+    let height = twips(spacing.w_attr("line"))?;
+    Some(match spacing.w_attr("lineRule") {
+        Some("exact") => LineSpacing::Exact(height),
+        Some("atLeast") => LineSpacing::AtLeast(height),
+        _ => LineSpacing::Auto(height),
+    })
+}
+
+/// The run and the paragraph defaults of `w:docDefaults`. The run takes
+/// over them the run properties of the default paragraph style. Word sets
+/// the text of a paragraph of no style that way (`ambre-spec-prose-import-export.md section 3`).
+/// The style's paragraph format stays with the style, which carries it.
 pub(super) fn read_defaults(root: &Element) -> (RunFormat, ParagraphFormat) {
     let defaults = root.child(Ns::W, "docDefaults");
-    let run = defaults
+    let mut run = defaults
         .and_then(|d| d.child(Ns::W, "rPrDefault"))
         .and_then(|d| d.child(Ns::W, "rPr"))
         .map(RunProps::read)
-        .unwrap_or_default()
-        .into_format();
+        .unwrap_or_default();
     let paragraph = paragraph_format(
         defaults
             .and_then(|d| d.child(Ns::W, "pPrDefault"))
             .and_then(|d| d.child(Ns::W, "pPr")),
     );
-    (run, paragraph)
+    let normal = root.elements().find(|style| {
+        style.is(Ns::W, "style")
+            && matches!(style.w_attr("type"), None | Some("paragraph"))
+            && style
+                .w_attr("default")
+                .is_some_and(|value| on_off(Some(value)))
+    });
+    if let Some(props) = normal.and_then(|normal| normal.child(Ns::W, "rPr")) {
+        run.overlay(&RunProps::read(props));
+    }
+    (run.into_format(), paragraph)
 }
 
 /// The paragraph and character styles of the model: each style of a kind it
@@ -177,7 +211,24 @@ pub(super) fn read_numbering(root: &Element) -> BTreeMap<String, [Option<ListLev
                     .child(Ns::W, "numFmt")
                     .and_then(|f| f.w_attr("val"))
                     .unwrap_or("decimal");
-                *slot = Some(list_level(format));
+                let mut read = list_level(format);
+                // A text of one number between two characters at most is
+                // carried. Another, as `%1.%2.`, draws as approximated.
+                let text = level.child(Ns::W, "lvlText").and_then(|t| t.w_attr("val"));
+                if let Some(text) = text {
+                    read.marker = match read.kind {
+                        Some(ListKind::Numbered(_)) => crate::model::MarkerText::of_numbered(text),
+                        Some(ListKind::Bullet) => crate::model::MarkerText::of_bullet(text),
+                        None => None,
+                    };
+                    if read.marker.is_none() && read.kind.is_some() {
+                        read.exact = Exactness::Approximated;
+                    }
+                }
+                let indents = paragraph_format(level.child(Ns::W, "pPr"));
+                read.indent_left = indents.indent_left;
+                read.indent_first = indents.indent_first;
+                *slot = Some(read);
             }
             Some((id, levels))
         })
@@ -198,6 +249,9 @@ fn list_level(format: &str) -> ListLevel {
     let exact = |kind| ListLevel {
         kind: Some(kind),
         exact: Exactness::Exact,
+        marker: None,
+        indent_left: None,
+        indent_first: None,
     };
     match format {
         "bullet" => exact(ListKind::Bullet),
@@ -209,10 +263,16 @@ fn list_level(format: &str) -> ListLevel {
         "none" => ListLevel {
             kind: None,
             exact: Exactness::Exact,
+            marker: None,
+            indent_left: None,
+            indent_first: None,
         },
         _ => ListLevel {
             kind: Some(ListKind::Numbered(NumberFormat::Decimal)),
             exact: Exactness::Approximated,
+            marker: None,
+            indent_left: None,
+            indent_first: None,
         },
     }
 }

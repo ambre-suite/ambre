@@ -40,6 +40,17 @@ pub struct SelectionStats {
     pub kind: StatsRequestKind,
 }
 
+/// Which pixels of a picture a `RequestMedia` asks for, and a `MediaDecoded`
+/// carries (`toile-media`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaResolution {
+    /// The thumbnail the document carries inline, at most 256 px a side.
+    Thumbnail,
+    /// The stored file, fetched from the relay and decoded at most at the sharp
+    /// edge (`TOILE-IO-208`).
+    Full,
+}
+
 /// `Debug` prints the length alone of the speaker notes and of an import
 /// failure, which may quote the foreign file. Every other text is the engine's.
 #[derive(Clone)]
@@ -48,14 +59,14 @@ pub enum ToileEvent {
     /// Decoded pixels for one media address (`toile-media`), answering a
     /// `RequestMedia`. RGBA8, row-major, `width * height * 4` bytes.
     ///
-    /// These are the *thumbnail's* pixels: it is what the document carries, and
-    /// the full blob is ciphertext on the relay that nothing here fetches. So a
-    /// picture reaches the screen at thumbnail resolution -- readable, not
-    /// printable (`TOILE-IO-100`).
+    /// The thumbnail answers at once, from the document. The stored file
+    /// answers later, once fetched and decoded at most at the sharp edge
+    /// (`TOILE-IO-035`, `TOILE-IO-208`).
     MediaDecoded {
         hash: ambre_core::Validated<ambre_core::ContentHash>,
         size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
         pixels: ambre_core::Payload<ambre_core::RgbaPixels>,
+        resolution: MediaResolution,
     },
     /// A freshly-created element, with the `correlate` token its `CreateElement`
     /// carried (`TOILE-UI-194`). `None` when the create requested no deferred
@@ -197,11 +208,17 @@ impl fmt::Debug for ToileEvent {
         }
         match self {
             Self::ViewportData(viewport) => tuple!("ViewportData", viewport),
-            Self::MediaDecoded { hash, size, pixels } => f
+            Self::MediaDecoded {
+                hash,
+                size,
+                pixels,
+                resolution,
+            } => f
                 .debug_struct("MediaDecoded")
                 .field("hash", hash)
                 .field("size", size)
                 .field("pixels", pixels)
+                .field("resolution", resolution)
                 .finish(),
             Self::ElementCreated { id, correlate } => f
                 .debug_struct("ElementCreated")

@@ -347,12 +347,12 @@ impl ToileState {
             ephemeral: None,
             requests: vec![ToileRequest::DecodePicture {
                 id,
-                request: ambre_convert::jpeg::JpegDecode {
+                request: ambre_convert::Conversion::DecodeJpeg(ambre_convert::jpeg::JpegDecode {
                     data: bytes.clone(),
                     bound: limits.max_image,
                     size: ambre_convert::images::thumb_size(size),
                     turn: ambre_convert::jpeg::JpegTurn::Stored,
-                },
+                }),
             }],
         }
     }
@@ -367,6 +367,10 @@ impl ToileState {
         id: Seq<Request>,
         thumb: Result<ambre_convert::images::Pixels, ambre_convert::JobFailure>,
     ) -> ToileOutcome {
+        // A stored file decoded for the screen (`TOILE-IO-208`).
+        if self.owes_full_decode(id) {
+            return self.full_decoded(id, thumb);
+        }
         let Some(PendingPicture { data, size, at }) = self.decoding.remove(&id) else {
             return ToileOutcome::display_only(Vec::new());
         };
@@ -581,6 +585,10 @@ impl ToileState {
     /// When the outstanding upload it just matched is absent from the pending
     /// import. The position lookup above establishes it.
     pub fn handle_service_event(&mut self, id: Seq<Request>, evt: RestEvent) -> ToileOutcome {
+        // A stored file fetched for the screen (`TOILE-IO-208`).
+        if self.owes_full_fetch(id) {
+            return self.full_fetched(id, evt);
+        }
         let RestEvent::MediaUploaded { content_hash, .. } = evt else {
             // Only upload confirmations concern an import; ignore anything else.
             return ToileOutcome::display_only(Vec::new());
@@ -616,6 +624,11 @@ impl ToileState {
         id: Seq<Request>,
         failure: ambre_core::ApiFailure,
     ) -> ToileOutcome {
+        // A stored file the screen asked for and the relay did not serve
+        // (`TOILE-IO-211`).
+        if self.owes_full_fetch(id) {
+            return self.full_fetch_failed(id);
+        }
         let Some(pos) = self
             .pending_imports
             .iter()

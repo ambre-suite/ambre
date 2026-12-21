@@ -59,6 +59,9 @@ pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
 /// The first-line indent of the paragraphs of the selection.
 pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_first");
+/// Whether a break may leave one line of the paragraphs of the selection
+/// alone on a page (`PROSE-UI-410`).
+pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
 /// One step out for the paragraphs of the selection (`PROSE-UI-267`).
 pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
 /// One step in for the paragraphs of the selection (`PROSE-UI-267`).
@@ -110,6 +113,7 @@ properties! {
     LINE_SPACING: LINE_SPACING, "Line spacing", "Interligne";
     INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
     INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
+    LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
     INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
     INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
     KIND: KIND, "Paragraph style", "Style de paragraphe";
@@ -358,6 +362,9 @@ pub enum TextValue {
     Paragraph(crate::message::ParagraphStyle),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
+    /// A list item of one style, drawing one marker, for every paragraph of
+    /// the selection.
+    List(crate::message::ListStyle, crate::message::ListMarker),
     /// The named style of the document every paragraph of the selection
     /// takes (`PROSE-UI-398`).
     Named(crate::message::StyleId),
@@ -370,10 +377,28 @@ pub enum TextValue {
 
 /// The line spacings the paragraph section offers. `None` is the
 /// document's own.
+/// The two choices of the widow and orphan control (`PROSE-UI-410`).
+pub const LONE_CHOICES: [(crate::message::LoneLines, ambre_commands::TitleWords); 2] = [
+    (
+        crate::message::LoneLines::Guarded,
+        ambre_commands::TitleWords {
+            en: "Avoided",
+            fr: "\u{c9}vit\u{e9}es",
+        },
+    ),
+    (
+        crate::message::LoneLines::Allowed,
+        ambre_commands::TitleWords {
+            en: "Allowed",
+            fr: "Permises",
+        },
+    ),
+];
+
 pub const LINE_SPACINGS: [(
     Option<crate::message::LineHeight>,
     ambre_commands::TitleWords,
-); 5] = {
+); 6] = {
     use crate::message::{LineHeight, LineSpacingMultiple};
     [
         (
@@ -386,6 +411,13 @@ pub const LINE_SPACINGS: [(
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SINGLE)),
             ambre_commands::TitleWords { en: "1", fr: "1" },
+        ),
+        (
+            Some(LineHeight::Multiple(LineSpacingMultiple::SEEDED)),
+            ambre_commands::TitleWords {
+                en: "1.1",
+                fr: "1,1",
+            },
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_FIFTEEN)),

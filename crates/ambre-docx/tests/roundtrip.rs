@@ -58,7 +58,17 @@ fn color() -> impl Strategy<Value = Option<Rgb>> {
 
 fn format() -> impl Strategy<Value = RunFormat> {
     (
-        (any::<bool>(), any::<bool>(), any::<bool>(), any::<bool>()),
+        (
+            // Bold, regular over a bold style, or nothing said.
+            option::of(prop::sample::select(vec![
+                ambre_core::Weight::Bold,
+                ambre_core::Weight::Regular,
+            ])),
+            any::<bool>(),
+            any::<bool>(),
+            any::<bool>(),
+            any::<bool>(),
+        ),
         prop::sample::select(vec![
             VerticalPosition::Baseline,
             VerticalPosition::Superscript,
@@ -74,11 +84,12 @@ fn format() -> impl Strategy<Value = RunFormat> {
         ])),
     )
         .prop_map(
-            |((b, i, u, s), position, size, color, fill, font)| RunFormat {
-                bold: ambre_core::Weight::from_bool(b),
+            |((b, i, u, s, c), position, size, color, fill, font)| RunFormat {
+                bold: b,
                 italic: ambre_core::Slant::from_bool(i),
                 underline: ambre_core::Underline::from_bool(u),
                 strike: ambre_core::Strikethrough::from_bool(s),
+                casing: ambre_core::Casing::from_bool(c),
                 position,
                 size,
                 color,
@@ -193,10 +204,16 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
                 list: WordId::new(list),
                 level: Bounded::<ListDepth>::new(level).expect("a level"),
                 kind: list_kind(list, level),
+                marker: None,
             }),
             align,
             tabs,
             inlines,
+            // The writer sets no paragraph in a frame: a frame is read for
+            // the height of a band alone.
+            placement: ambre_docx::model::Placement::InFlow,
+            format: Default::default(),
+            mark: Default::default(),
         })
 }
 
@@ -242,6 +259,8 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
         vec(
             (
                 prop::sample::select(vec![RowRole::Body, RowRole::Header]),
+                prop::option::of((1_i32..20_000).prop_map(|t| PrintLength::new(t as f32 / 20.0))),
+                any::<bool>(),
                 vec(
                     (
                         1_u8..4,
@@ -251,6 +270,7 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
                             VerticalMerge::Continue,
                         ]),
                         color(),
+                        prop::option::of((1_u8..13, color())),
                         cell,
                     ),
                     1..3,
@@ -260,17 +280,25 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
         ),
     )
         .prop_map(|(columns, rows)| Table {
+            rules: ambre_docx::model::TableRules::Drawn,
             columns,
             rows: rows
                 .into_iter()
-                .map(|(role, cells)| TableRow {
+                .map(|(role, min_height, cant_split, cells)| TableRow {
                     role,
+                    min_height,
+                    cant_split: ambre_docx::model::RowSplit::from_bool(cant_split),
                     cells: cells
                         .into_iter()
-                        .map(|(span, merge, fill, blocks)| TableCell {
+                        .map(|(span, merge, fill, border, blocks)| TableCell {
                             span: Bounded::<GridSpan>::new(span).expect("a span"),
                             merge,
                             fill,
+                            // Word spells a width in eighths of a point.
+                            border: border.map(|(eighths, color)| ambre_docx::model::CellBorder {
+                                width: PrintLength::<Pt>::new(f32::from(eighths) / 8.0),
+                                color,
+                            }),
                             blocks,
                         })
                         .collect(),
@@ -440,12 +468,23 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(96))]
 
     /// `PROSE-IO-073`: a document written then read is the document, ids
-    /// numbered again.
+    /// numbered again. A margin too narrow for its band reads back wide
+    /// enough to hold it, as Word ends the body short of the band. A
+    /// second trip keeps it (`PROSE-IO-159`).
     #[test]
     fn a_written_document_reads_back_whole(document in document()) {
         let bytes = write(&document).expect("writes");
         let decoded = read(bytes.as_ref()).expect("reads");
-        prop_assert_eq!(support::styleless(decoded.document), support::styleless(document.renumbered()));
+        let mut expected = document.renumbered();
+        if let (Some(read), Some(written)) = (decoded.document.page, expected.page.as_mut()) {
+            prop_assert!(read.margins.top >= written.margins.top);
+            prop_assert!(read.margins.bottom >= written.margins.bottom);
+            written.margins.top = read.margins.top;
+            written.margins.bottom = read.margins.bottom;
+        }
+        let again = read(write(&decoded.document).expect("writes").as_ref()).expect("reads");
+        prop_assert_eq!(again.document.page, decoded.document.page);
+        prop_assert_eq!(support::styleless(decoded.document), support::styleless(expected));
         // The reader names a loss of nothing the writer writes.
         let carried_alone = decoded
             .report
@@ -564,6 +603,8 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             space_after: Some(pt(12.0)),
             keep_next: Some(KeepNext::WithNext),
             keep_lines: Some(KeepLines::Split),
+            widow_control: Some(ambre_docx::model::WidowControl::Off),
+            line: None,
         },
         run: RunFormat {
             size: FontSize::new(14.0),
@@ -589,7 +630,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             ..ParagraphFormat::default()
         },
         run: RunFormat {
-            bold: ambre_core::Weight::Bold,
+            bold: Some(ambre_core::Weight::Bold),
             size: FontSize::new(16.0),
             ..RunFormat::default()
         },
@@ -597,7 +638,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     };
     let strong = WordStyle {
         run: RunFormat {
-            bold: ambre_core::Weight::Bold,
+            bold: Some(ambre_core::Weight::Bold),
             ..RunFormat::default()
         },
         ..style("Strong", "Strong", WordStyleKind::Character)
@@ -646,7 +687,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
                     Inline::Run(Run {
                         style: named("Strong"),
                         format: RunFormat {
-                            bold: ambre_core::Weight::Bold,
+                            bold: Some(ambre_core::Weight::Bold),
                             ..RunFormat::default()
                         },
                         ..Run::plain(" strong")

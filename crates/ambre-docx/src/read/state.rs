@@ -21,6 +21,23 @@ enum FieldPhase {
     Result,
 }
 
+/// How many open fields keep their instruction: deeper ones are read as
+/// fields the model does not hold.
+const MAX_NAMED_FIELDS: usize = 16;
+/// How long an instruction is read: the field's name is its first word.
+const MAX_INSTRUCTION: ambre_core::Count<ambre_core::Octets> = ambre_core::Count::new(256);
+
+/// An open field the reader keeps the instruction of.
+#[derive(Default)]
+struct OpenField {
+    /// The instruction, as far as it is read.
+    instruction: String,
+    /// The field the model holds that the instruction names, once it ends.
+    kind: Option<crate::model::FieldKind>,
+    /// The value the field showed, as far as it is read.
+    shown: String,
+}
+
 /// The fields open in an instruction, counted.
 enum InstructionFields {}
 
@@ -36,12 +53,30 @@ impl ambre_core::NarrowCount for InstructionFields {
 pub(super) struct Fields {
     stack: Vec<FieldPhase>,
     instructions: ambre_core::Count<InstructionFields>,
+    /// The instruction of each open field, as far as it is read, and the
+    /// field the model holds it names once its instruction ends.
+    named: Vec<OpenField>,
 }
 
 impl Fields {
     pub(super) fn begin(&mut self) {
         self.stack.push(FieldPhase::Instruction);
         self.instructions = self.instructions.incremented();
+        // The instruction of a field nested past the bound is not read.
+        if self.named.len() < MAX_NAMED_FIELDS {
+            self.named.push(OpenField::default());
+        }
+    }
+
+    /// Add to the instruction of the innermost open field.
+    pub(super) fn instruction(&mut self, text: &str) {
+        if self.named.len() == self.stack.len()
+            && let Some(field) = self.named.last_mut()
+            && ambre_core::Count::<ambre_core::Octets>::of(field.instruction.len())
+                < MAX_INSTRUCTION
+        {
+            field.instruction.push_str(text);
+        }
     }
 
     pub(super) fn separate(&mut self) {
@@ -50,18 +85,60 @@ impl Fields {
         {
             *top = FieldPhase::Result;
             self.instructions = self.instructions.minus(ambre_core::Count::new(1));
+            if self.named.len() == self.stack.len()
+                && let Some(field) = self.named.last_mut()
+            {
+                field.kind = crate::model::FieldKind::of_instruction(&field.instruction);
+            }
         }
     }
 
-    pub(super) fn end(&mut self) {
-        if self.stack.pop() == Some(FieldPhase::Instruction) {
+    /// Close the innermost field. Answers the field the model holds it
+    /// names, which stands where its result stood (`ambre-spec-prose-import-export.md section 3`).
+    pub(super) fn end(&mut self) -> Option<(crate::model::FieldKind, String)> {
+        let named = if self.named.len() == self.stack.len() {
+            self.named.pop()
+        } else {
+            None
+        };
+        let phase = self.stack.pop();
+        if phase == Some(FieldPhase::Instruction) {
             self.instructions = self.instructions.minus(ambre_core::Count::new(1));
+        }
+        let field = named?;
+        let kind = match phase {
+            Some(FieldPhase::Instruction) => {
+                crate::model::FieldKind::of_instruction(&field.instruction)
+            }
+            Some(FieldPhase::Result) => field.kind,
+            None => None,
+        };
+        kind.map(|kind| (kind, field.shown))
+    }
+
+    /// Add to the value the innermost held field showed.
+    pub(super) fn shown(&mut self, text: &str) {
+        if let Some(field) = self
+            .named
+            .iter_mut()
+            .rev()
+            .find(|field| field.kind.is_some())
+            && ambre_core::Count::<ambre_core::Octets>::of(field.shown.len()) < MAX_INSTRUCTION
+        {
+            field.shown.push_str(text);
         }
     }
 
     pub(super) fn clear(&mut self) {
         self.stack.clear();
+        self.named.clear();
         self.instructions = ambre_core::Count::ZERO;
+    }
+
+    /// Whether the walk stands in the result of a field the model holds:
+    /// its text is the value it showed last, which the field replaces.
+    pub(super) fn in_held_result(&self) -> bool {
+        self.named.iter().any(|field| field.kind.is_some())
     }
 
     /// Whether the walk stands in the instruction of an open field.
@@ -95,6 +172,12 @@ pub(super) struct ListLevel {
     /// the outline numbering LibreOffice gives its headings.
     pub(super) kind: Option<ListKind>,
     pub(super) exact: Exactness,
+    /// The text the level draws, `None` for the plain one.
+    pub(super) marker: Option<crate::model::MarkerText>,
+    /// The indents the level sets, which a paragraph of no indent of its
+    /// own takes.
+    pub(super) indent_left: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    pub(super) indent_first: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -206,10 +289,11 @@ impl RunProps {
 
     pub(super) fn into_format(self) -> RunFormat {
         RunFormat {
-            bold: self.bold.unwrap_or_default(),
+            bold: self.bold,
             italic: self.italic.unwrap_or_default(),
             underline: self.underline.unwrap_or_default(),
             strike: self.strike.unwrap_or_default(),
+            casing: ambre_core::Casing::from_bool(self.caps == Some(true)),
             position: self.position.unwrap_or_default(),
             size: self.size,
             color: self.color,
@@ -240,6 +324,9 @@ pub(super) struct StyleDef {
     pub(super) align: Option<Alignment>,
     /// The `w:tabs` entries of the style's paragraph properties.
     pub(super) tabs: Vec<crate::read::tabs::TabEntry>,
+    /// Whether the style's `w:contextualSpacing` drops the space between
+    /// two paragraphs of one style (`ambre-spec-prose-import-export.md section 3`).
+    pub(super) contextual: Option<bool>,
     pub(super) run: RunProps,
     /// A character style that draws a structure the model already holds: a
     /// link, a note call, a comment mark. Its look stays off the run.

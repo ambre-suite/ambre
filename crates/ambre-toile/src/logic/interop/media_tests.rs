@@ -7,7 +7,8 @@ fn h(s: &str) -> Validated<ContentHash> {
 
 #[test]
 fn first_request_fetches_then_dedups() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
     assert_eq!(cache.request(&h("a")), RequestOutcome::Fetch);
     // Second request for the same content does not re-fetch (dedup,).
     assert_eq!(
@@ -23,14 +24,15 @@ fn first_request_fetches_then_dedups() {
 
 #[test]
 fn loading_to_ready_carries_pixels() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
     cache.request(&h("a"));
     assert!(
         cache.resolve(&h("a"), vec![1, 2, 3]),
         "a Loading slot was filled"
     );
     assert_eq!(cache.state(&h("a")), Some(MediaState::Ready));
-    assert_eq!(cache.pixels(&h("a")), Some(&[1, 2, 3][..]));
+    assert_eq!(cache.pixels(&h("a")), Some(&vec![1, 2, 3]));
     // Cache hit on a Ready blob is the 0-refetch path.
     assert_eq!(
         cache.request(&h("a")),
@@ -40,7 +42,8 @@ fn loading_to_ready_carries_pixels() {
 
 #[test]
 fn loading_to_failed() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(8)));
     cache.request(&h("a"));
     cache.fail(&h("a"));
     assert_eq!(cache.state(&h("a")), Some(MediaState::Failed));
@@ -53,7 +56,8 @@ fn loading_to_failed() {
 
 #[test]
 fn lru_evicts_least_recently_used_ready_entry() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(2)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(2)));
     cache.resolve(&h("a"), vec![0]);
     cache.resolve(&h("b"), vec![0]);
     // Touch "a" so "b" becomes least-recently-used.
@@ -68,7 +72,8 @@ fn lru_evicts_least_recently_used_ready_entry() {
 
 #[test]
 fn loading_entries_are_never_evicted() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(2)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(2)));
     cache.request(&h("a")); // in-flight
     cache.resolve(&h("b"), vec![0]);
     cache.resolve(&h("c"), vec![0]); // over capacity: "b" goes, never "a"
@@ -82,7 +87,8 @@ fn loading_entries_are_never_evicted() {
 /// fetches.
 #[test]
 fn the_loads_in_flight_stop_at_the_capacity() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(1)));
+    let mut cache =
+        MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::new(1)));
     assert_eq!(cache.request(&h("a")), RequestOutcome::Fetch);
     assert_eq!(cache.request(&h("b")), RequestOutcome::Busy);
     assert_eq!(cache.len(), Count::<CachedBlobs>::new(1));
@@ -92,7 +98,7 @@ fn the_loads_in_flight_stop_at_the_capacity() {
 
 #[test]
 fn capacity_zero_coerced_to_one() {
-    let mut cache = MediaCache::new(MediaCacheCapacity::new(Count::<CachedBlobs>::ZERO));
+    let mut cache = MediaCache::<Vec<u8>>::new(MediaCacheCapacity::new(Count::<CachedBlobs>::ZERO));
     cache.resolve(&h("a"), vec![0]);
     assert_eq!(cache.len(), Count::<CachedBlobs>::new(1));
 }

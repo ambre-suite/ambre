@@ -32,7 +32,7 @@ pub const FIELD_CHAR: char = document::CARRIER;
 
 /// One side of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Side {
+pub(in crate::logic) enum Side {
     Header,
     Footer,
 }
@@ -273,6 +273,95 @@ impl ProseState {
     /// The band register a key names, opened once and never replaced.
     fn register(&self, key: document::MetaKey) -> Option<document::Fields<document::BandKey>> {
         document::map_at(&document::meta(&self.doc), key).map(document::Fields::new)
+    }
+
+    /// Write the line of a band a file brought, and show its side
+    /// (`PROSE-IO-165`). The band's block takes the line in place of its
+    /// text; a page field becomes the document's own field.
+    pub(in crate::logic) fn write_imported_band(
+        &self,
+        side: Side,
+        band: &ambre_prose_form::IrBand,
+    ) -> Result<(), document::WriteError> {
+        let refused = |cause| document::WriteError::Refused(cause);
+        let (regular, first) = side.registers();
+        let block = self
+            .band_block(regular)
+            .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
+        self.band_block(first)
+            .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
+        let body = self
+            .body_of(&block)
+            .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
+        if body.len_unicode() > 0 {
+            body.delete(0, body.len_unicode())?;
+        }
+        let mut buffer = [0_u8; 4];
+        for part in &band.parts {
+            let at = body.len_unicode();
+            match part {
+                ambre_prose_form::IrBandPart::Text(text) => body.insert(at, text)?,
+                ambre_prose_form::IrBandPart::Field(kind) => {
+                    let mark = document::band::FieldMark::of(match kind {
+                        ambre_prose_form::FieldKind::Page => HeaderField::PageNumber,
+                        ambre_prose_form::FieldKind::Pages => HeaderField::PageCount,
+                    });
+                    body.insert(at, FIELD_CHAR.encode_utf8(&mut buffer))?;
+                    body.mark(at..at + 1, mark.key(), mark.value())?;
+                }
+            }
+        }
+        let register = self
+            .register(regular)
+            .ok_or(refused(document::RefusalCause::BandSettingRefused))?;
+        register.insert(document::BandKey::Enabled, true)?;
+        let align = match band.align {
+            Some(ambre_prose_form::style_model::Alignment::Center) => Align::Center,
+            Some(ambre_prose_form::style_model::Alignment::End) => Align::Right,
+            _ => Align::Left,
+        };
+        if let Some(align) = document::BandAlign::of(align) {
+            register.insert(document::BandKey::Align, align.as_str())?;
+        }
+        Ok(())
+    }
+
+    /// How tall the line of the band whose block is `id` stands, in points
+    /// (`PROSE-IO-166`).
+    pub(in crate::logic) fn band_line(
+        &self,
+        id: &TreeID,
+    ) -> ambre_core::PrintLength<ambre_core::Pt> {
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        let tree = document::blocks(&self.doc);
+        let style = crate::logic::layout::effective::EffectiveStyle::resolve(
+            &defaults,
+            &tree,
+            id,
+            ambre_core::Weight::Regular,
+        );
+        ambre_core::PrintLength::new(style.line_px().get() * 72.0 / 96.0)
+    }
+
+    /// The block of a band register, created when it has none.
+    fn band_block(&self, register: document::MetaKey) -> Option<TreeID> {
+        let bands = document::read_bands(&self.doc, &self.roots);
+        let named = match register {
+            document::MetaKey::Header => bands.header.block,
+            document::MetaKey::Footer => bands.footer.block,
+            document::MetaKey::HeaderFirst => bands.header_first.block,
+            _ => bands.footer_first.block,
+        };
+        if named.is_some() {
+            return named;
+        }
+        let id = document::create_block(&self.doc, None, BlockType::Paragraph)?;
+        let tree = document::blocks(&self.doc);
+        document::node_of(&tree, &id)
+            .and_then(|node| node.insert(document::NodeKey::Band, true).ok())?;
+        self.register(register)
+            .and_then(|map| map.insert(document::BandKey::Block, id.to_string()).ok())?;
+        Some(id)
     }
 
     /// Commit a band write and tell the view the bands as they now stand.

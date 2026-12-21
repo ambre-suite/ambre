@@ -1762,7 +1762,15 @@ fn the_bar_shows_over_a_selection_and_goes_with_it() {
     let block = rig.blocks()[0];
     rig.ui.set_caret((block, Pos::<DocChar>::new(3)));
     assert!(!rig.ui.toolbar().visible());
-    assert_eq!(rig.ui.marks_query(), None);
+    // A caret shows no bar; the panel reads the marks at the caret alone.
+    let caret = (block, Pos::<DocChar>::new(3));
+    assert_eq!(
+        rig.ui.marks_query(),
+        Some(ProseCommand::ReadMarks {
+            anchor: caret,
+            focus: caret
+        })
+    );
     rig.key(ProseKey::Right, true, false);
     assert!(rig.ui.toolbar().visible());
     rig.key(ProseKey::Left, false, false);
@@ -1896,10 +1904,37 @@ fn the_marks_shown_are_the_ones_read_for_this_selection() {
     // The same selection again, after it was cancelled: asked afresh.
     rig.select(block, 0, 5);
     rig.key(ProseKey::Left, false, false);
-    assert_eq!(rig.ui.marks_query(), None);
+    // The selection cancelled leaves a caret, read as a caret.
+    assert!(matches!(
+        rig.ui.marks_query(),
+        Some(ProseCommand::ReadMarks { anchor, focus }) if anchor == focus
+    ));
     rig.select(block, 0, 5);
     assert_eq!(rig.ui.toolbar().active, None);
     assert!(rig.ui.marks_query().is_some());
+}
+
+/// `PROSE-UI-409`: while the read of a new caret is on its way, the panel
+/// keeps the values it shows. So the caret moving down a page never flashes
+/// the document's defaults. The bar's controls show nothing of the old read.
+#[test]
+fn the_panel_keeps_its_values_until_the_next_read_arrives() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    marked(&mut rig, block, (0, 5), "b");
+    rig.ui.set_caret((block, Pos::<DocChar>::new(2)));
+    rig.read_marks();
+    let shown = rig.ui.panel_values();
+    assert!(shown.is_some(), "the first read is shown");
+    // The caret moves: its read is asked, and not answered yet.
+    rig.ui.set_caret((block, Pos::<DocChar>::new(8)));
+    assert!(rig.ui.marks_query().is_some());
+    assert_eq!(rig.ui.toolbar().active, None, "the bar shows nothing old");
+    assert_eq!(
+        rig.ui.panel_values(),
+        shown,
+        "the panel keeps what it showed"
+    );
 }
 
 /// `PROSE-UI-102`, `PROSE-UI-103`, `PROSE-UI-098`: a mixed control applies
@@ -4072,10 +4107,10 @@ fn a_panel_write_waiting_on_the_outbox_keeps_the_selection_of_its_pick() {
         offset: Pos::<DocChar>::new(3),
         anchor: None,
     });
-    assert_eq!(
+    assert_ne!(
         rig.ui.picked_selection(),
-        None,
-        "the view holds no selection now"
+        write.selection,
+        "the view picks another span now: the word at the caret"
     );
     // The Logic thread reads the queue, and the outbox frees.
     while rx.try_recv().is_ok() {

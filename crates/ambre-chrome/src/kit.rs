@@ -212,6 +212,16 @@ pub fn ColourField<C: PickedColour>(
     /// The face of the button of the picker.
     #[prop(optional)]
     face: crate::ColourFace,
+    /// The colours the document already holds, which the picker offers first.
+    #[prop(optional, into)]
+    used: Signal<Vec<ambre_core::Rgba>>,
+    /// The swatches the picker offers.
+    #[prop(optional)]
+    swatches: crate::SwatchSet,
+    /// Whether the picker shows the opacity slider; the packing decides when
+    /// unset.
+    #[prop(optional)]
+    alpha_edit: Option<crate::AlphaEdit>,
 ) -> impl IntoView {
     // The picker edits a signal of its own; a reading seeds it.
     let current = RwSignal::new(value.get_untracked().uniform().flatten());
@@ -249,6 +259,9 @@ pub fn ColourField<C: PickedColour>(
                 reset_label=reset_label
                 on_pick=on_write
                 face=face
+                used=used
+                swatches=swatches
+                alpha_edit=alpha_edit
             />
             {move || mixed_hint(value.get().is_mixed())}
         </span>

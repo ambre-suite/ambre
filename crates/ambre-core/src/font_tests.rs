@@ -11,6 +11,7 @@ fn each_named_family_maps_to_its_metric_face() {
         ("Times", MetricFace::Tinos),
         ("Courier New", MetricFace::Cousine),
         ("Courier", MetricFace::Cousine),
+        ("Garamond", MetricFace::EbGaramond),
     ];
     for (label, face) in map {
         assert_eq!(
@@ -178,4 +179,26 @@ fn a_word_break_record_reads_as_its_wrapping() {
         Wrapping::Clip
     );
     assert_eq!(Wrapping::Clip.word_break(), WordBreak::Whole);
+}
+
+/// A face of the same widths keeps a family exact. A face of other widths,
+/// or no face, approximates it (`ambre-spec-prose-import-export.md section 3`).
+#[test]
+fn only_a_face_of_other_widths_or_none_approximates_a_family() {
+    for label in ["Calibri", "Arial", "Times New Roman", "Georgia"] {
+        assert!(!FontFamily::from_label(label).is_approximated(), "{label}");
+    }
+    for label in ["Garamond", "Comic Sans MS"] {
+        assert!(FontFamily::from_label(label).is_approximated(), "{label}");
+    }
+    for family in [FontFamily::Sans, FontFamily::Serif, FontFamily::Mono] {
+        assert!(!family.is_approximated());
+    }
+}
+
+/// Word for Windows sets Helvetica in Arial, which Arimo stands in for. A
+/// line of Helvetica is as high and as long as a line of Arial.
+#[test]
+fn helvetica_is_set_in_the_face_that_stands_in_for_arial() {
+    assert_eq!(MetricFace::for_label("Helvetica"), Some(MetricFace::Arimo));
 }

@@ -27,8 +27,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-037` | `INV` | A decoded picture MUST NOT outlive the session: no decoded pixel MUST reach local storage. | this spec section 3; `ZK-004` | `ambre_toile::logic::state::export::media_request_tests::a_decoded_picture_never_enters_the_persisted_document`; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a browser storage name outside the three persistence paths (`UI-THREAD-004`), so `ambre-toile` opens no storage handle | none | verified |
 | `TOILE-IO-050` | `OBS` | A picture whose pixels are resident MUST paint them scaled to its box and rotated with it. | this spec section 4 | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- one image draw at the element box | none | verified |
 | `TOILE-IO-051` | `OBS` | A picture whose pixels are not resident MUST paint a placeholder box, never a hole. | this spec section 4 | `ambre_toile::ui::render::tests::image_paints_pixels_when_resolved_else_placeholder` -- the fallback fill for the unresolved address in the same walk | none | verified |
-| `TOILE-IO-034` | `OBS` | A picture the board names MUST reach the screen: an address MUST resolve to pixels. | this spec section 3; section 4 | `ambre_toile::logic::state::export::media_request_tests::a_media_request_answers_with_decoded_pixels` -- the Logic half; `ambre_toile::ui::render::tests::only_the_unresolved_pictures_are_asked_for` -- the UI half. The pixels are the thumbnail's, which is every pixel this side holds (`TOILE-IO-035`, `TOILE-IO-100`) | none | verified |
-| `TOILE-IO-035` | `OBS` | A picture MUST show its thumbnail while the full blob loads, so the first paint waits on nothing. | this spec section 3; section 4 | not built | unbuilt -- lands with the `A board shows a picture at full resolution` Story (`ambre-roadmap.md` E6): the thumbnail is what reaches the screen now (`TOILE-IO-034`), and no paint fetches a full blob to wait on, section 6 | unimplemented |
+| `TOILE-IO-034` | `OBS` | A picture the board names MUST reach the screen: an address MUST resolve to pixels. | this spec section 3; section 4 | `ambre_toile::logic::state::export::media_request_tests::a_media_request_answers_with_decoded_pixels` -- the Logic half; `ambre_toile::ui::render::tests::only_the_unresolved_pictures_are_asked_for` -- the UI half. The pixels are the thumbnail's first, then the stored file's (`TOILE-IO-035`) | none | verified |
+| `TOILE-IO-035` | `OBS` | A picture MUST show its thumbnail while the full blob loads, so the first paint waits on nothing. | this spec section 3; section 4 | `ambre_toile::logic::state::sharp::tests::a_full_request_orders_a_download_and_answers_nothing_yet` -- the Logic half: the request orders the download and answers no pixel; `ambre_toile::ui::sharp::tests::the_thumbnail_paints_until_the_full_picture_arrives` -- the UI half: the store keeps the thumbnail until the answer replaces it | none | verified |
+| `TOILE-IO-209` | `INV` | The full-resolution pictures one frame draws MUST fit the sharp frame budget. Past it, a picture MUST paint its thumbnail. | this spec section 4; `ambre-spec-budgets.md section 6` | `ambre_toile::ui::sharp::tests::the_sharp_pictures_of_one_frame_fit_the_budget_largest_first` | none | verified |
 
 ### 1.2 Bring a picture in
 
@@ -69,21 +70,32 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-066` | `POST` | A cache over capacity MUST drop the least recently used resolved slot. | this spec section 3 | `ambre_toile::logic::interop::media::tests::lru_evicts_least_recently_used_ready_entry` -- it touches one of two ready slots and watches the other leave | none | verified |
 | `TOILE-IO-067` | `POST` | A cache MUST have room for one blob however it was sized: a capacity of zero MUST be raised to one. | this spec section 3 | `ambre_toile::logic::interop::media::tests::capacity_zero_coerced_to_one` | none | verified |
 | `TOILE-IO-007` | `FRAME` | Eviction MUST NOT take a slot whose download is in flight. | this spec section 3 | `ambre_toile::logic::interop::media::tests::loading_entries_are_never_evicted` -- it fills a cache of one with two in-flight slots and reads both back | none | verified |
-| `TOILE-IO-103` | `FAIL` | Given a picture address the board does not carry, a request MUST answer nothing. | this spec section 3 | `ambre_toile::logic::state::export::media_request_tests::an_unknown_address_is_answered_with_nothing` -- the request answers no display event | none | verified |
+| `TOILE-IO-103` | `FAIL` | Given a picture address the board does not carry, a request MUST answer nothing. | this spec section 3 | `ambre_toile::logic::state::export::media_request_tests::an_unknown_address_is_answered_with_nothing` -- the request answers no display event; `ambre_toile::logic::state::sharp::tests::an_unknown_address_orders_no_download` -- the request at full resolution orders no download | none | verified |
 | `TOILE-307` | `FAIL` | Given a stored thumbnail whose header declares a side past the thumbnail edge, a request MUST answer nothing and MUST NOT decode its pixels. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::export::media_request_tests::a_thumbnail_past_the_edge_decodes_nothing` -- one past the edge answers nothing, one at the edge decodes; `::a_thumbnail_header_declaring_a_huge_picture_decodes_nothing` -- a PNG of a few bytes that declares 11 000 by 11 000 pixels | none | verified |
 | `TOILE-IO-105` | `POST` | A picture already asked for and still pending MUST NOT be asked for again on a later frame. | this spec section 4 | `ambre_toile::ui::render::tests::a_pending_request_is_not_repeated` -- a hash in the pending set yields no request, and the same list with nothing pending asks for it | none | verified |
 
+### 1.5 Show a picture at full resolution
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-IO-207` | `POST` | A picture whose box on screen is larger than its thumbnail MUST be asked for at full resolution. | this spec section 4 | `ambre_toile::ui::sharp::tests::a_picture_drawn_larger_than_its_thumbnail_is_wanted_sharp`; `::a_picture_drawn_at_its_thumbnail_size_is_not_wanted_sharp`; `::a_picture_no_larger_than_its_thumbnail_is_never_wanted_sharp` | none | verified |
+| `TOILE-IO-208` | `POST` | A request at full resolution MUST fetch the stored file and decode it on the converter thread, at most 1 024 px on its longer side. | this spec section 3; `ambre-spec-budgets.md section 6`; `ARCH-097` | `ambre_toile::logic::state::sharp::tests::a_downloaded_file_is_decoded_at_the_sharp_edge`; `::a_decoded_file_reaches_the_view_at_full_resolution` | none | verified |
+| `TOILE-IO-210` | `POST` | A full-resolution picture the frame no longer wants MUST give way to its thumbnail on screen. | this spec section 4 | `ambre_toile::ui::sharp::tests::a_full_picture_gives_way_to_its_thumbnail_when_no_longer_wanted` | none | verified |
+| `TOILE-IO-211` | `FAIL` | Given a stored file that does not arrive or does not decode, the picture MUST keep its thumbnail, and the file MUST NOT be asked for again. | this spec section 3; section 4 | `ambre_toile::logic::state::sharp::tests::a_file_that_does_not_arrive_is_not_asked_again`; `::a_file_that_does_not_decode_is_not_asked_again`; `ambre_toile::ui::sharp::tests::a_full_request_is_not_repeated_while_pending` | none | verified |
+| `TOILE-IO-212` | `POST` | A full-resolution picture asked for again MUST be answered from the cache of the board, with no download. | this spec section 3; `ambre-spec-budgets.md section 1` | `ambre_toile::logic::state::sharp::tests::a_full_picture_asked_again_is_answered_from_the_cache` | none | verified |
+| `TOILE-IO-213` | `FRAME` | Showing a picture at full resolution MUST NOT write to the document. | this spec section 3; `TOILE-IO-101` | `ambre_toile::logic::state::sharp::tests::a_full_picture_never_enters_the_document` -- no step owes a delta, and the snapshot is unchanged byte for byte | none | verified |
+
 * **Budget.** the first paint of a picture under 15 ms and no refetch on a revisit, two rows of
-  `ambre-spec-budgets.md section 1`. The first is the budget the thumbnail exists to meet, and
-  nothing reads the thumbnail (`TOILE-IO-035`). Neither row bounds memory, and three quantities here
-  are unbounded, section 6.
+  `ambre-spec-budgets.md section 1`. The first is the budget the thumbnail exists to meet
+  (`TOILE-IO-035`). Three rows of section 6 bound the full-resolution path: the sharp edge, the
+  sharp frame budget and the cache of the board.
 * **Boundary.** this document owns Toile's only outbound flow of user content: media blobs, sealed
   by the Sync thread before they leave (`TOILE-IO-013`). No board geometry and no pixel leaves in
   plaintext.
-* **Verification.** 36 `verified`, 1 `unimplemented`. The upload half holds: the address dedups, and
-  a failed upload takes the import with it. An undo takes the entry back, and no placeholder becomes
-  a key. A decoded picture stays out of the document. The thumbnail shown during a download is not
-  built (`TOILE-IO-035`), because no paint downloads yet.
+* **Verification.** 44 `verified`. The upload half holds: the address dedups, and a failed upload
+  takes the import with it. An undo takes the entry back, and no placeholder becomes a key. A decoded
+  picture stays out of the document. The display half holds too: the thumbnail paints first, and the
+  stored file replaces it within the frame budget (`TOILE-IO-035`, `TOILE-IO-209`).
 
 ---
 
@@ -149,15 +161,22 @@ pub enum RequestOutcome { Fetch, CacheHit(MediaState) }
 
 **Steps, when a picture is displayed:**
 
-1. ask the cache for the address; a first ask creates the slot and orders a download, a repeat asks
-   for nothing (`TOILE-IO-006`);
-2. paint the thumbnail meanwhile, and the placeholder box when there is not even one
-   (`TOILE-IO-035`, `TOILE-UI-013`). A peer writes the thumbnail, so its header is read first,
-   and a side past the thumbnail edge decodes nothing: the placeholder stays (`TOILE-307`);
-3. resolve the slot with the decoded pixels when the download lands, and repaint;
-4. mark the slot failed on an error, so the request is not re-issued in a loop;
-5. evict the least recently used resolved slot when the cache is over capacity, and never a slot in
+1. paint the thumbnail, and the placeholder box when there is not even one (`TOILE-IO-035`,
+   `TOILE-UI-013`). A peer writes the thumbnail, so its header is read first, and a side past the
+   thumbnail edge decodes nothing: the placeholder stays (`TOILE-307`);
+2. when the box on screen is larger than the thumbnail, ask the cache of the board for the address
+   at full resolution (`TOILE-IO-207`). A first ask creates the slot and orders a download, and a
+   repeat asks for nothing (`TOILE-IO-006`). A slot already resolved answers its pixels
+   (`TOILE-IO-212`);
+3. hand the downloaded file to the converter thread, which decodes it at most 1 024 px a side
+   (`TOILE-IO-208`, `ARCH-097`);
+4. resolve the slot with the decoded pixels, send them to the view, and repaint;
+5. mark the slot failed on an error, so the request is not re-issued in a loop (`TOILE-IO-211`);
+6. evict the least recently used resolved slot when the cache is over capacity, and never a slot in
    flight (`TOILE-IO-007`).
+
+The cache of the board is a `MediaCache` the engine owns, eight slots wide. The Logic thread holds
+the decoded pixels, so a picture that leaves the screen and comes back costs a copy and no download.
 
 **The Sync thread owns the address.** It compresses, encrypts and hashes; the hash of the plaintext
 becomes the key. Toile never hashes and never encrypts (`TOILE-IO-013`), which is why an import has
@@ -186,10 +205,13 @@ picture looks like before its pixels arrive.
 | there is no thumbnail either | a placeholder box in the element's own style (`TOILE-UI-013`) |
 | the download failed | the same box, and no further request |
 
-**Two of the four rows are the same box today** (`TOILE-IO-034`). The first two have become one: a picture
-paints its thumbnail, which is every pixel this side holds. That makes "resident" and "loading" the same
-image, and the painter still has two states rather than four (`TOILE-IO-050`, `TOILE-IO-051`). What draws no
-distinction is the pair below: nothing orders a download, so no fetch is ever in flight and none can fail.
+**The view chooses which pictures to sharpen.** At each viewport reply it measures the box of each picture on
+screen. A box larger than half the thumbnail wants the stored file. The view lays out in logical pixels, and
+a dense screen fills twice as many (`CANVAS-044`).
+
+The largest boxes come first, until the sharp frame budget
+is spent (`TOILE-IO-209`). The rest paint their thumbnail. A full picture the frame no longer wants gives way
+to its thumbnail, so the texture budget of the renderer holds (`TOILE-IO-210`, `CANVAS-066`).
 
 **The view asks, the board answers.** The store the painter consults lives on the UI thread and the pixels
 live on the Logic one, so the crossing is a command. A viewport reply names the addresses it carries, and the
@@ -210,19 +232,19 @@ picture the document cannot resolve would be re-requested on every frame that fa
 | An import waits for every upload | applying the elements first | the picture converges before the pixels do, so an element naming an address that does not exist yet is a broken picture on every other peer, and the failure arrives after the undo item closed |
 | The cache never evicts a load in flight | evicting strictly by recency | it loses in-flight work under pressure: the answer resolves into a slot that is gone, and the request is re-issued on the next paint |
 | A failure is a cache state, not a retry | leaving the slot empty | it turns one failure into a request loop, and a picture the relay cannot serve is re-requested on every frame of a pan |
+| The stored file is decoded at most 1 024 px a side | decoding it at the size it was stored at | a photograph of 4032 by 3024 pixels decodes to 46 MiB, about twice the texture budget of every picture together (`ambre-spec-budgets.md section 6`). Each frame would evict it and upload it again |
+| The view sharpens the largest boxes first, within a budget | sharpening every picture on screen | a board of thirty photographs would ask for thirty files, and their textures would evict one another on every frame |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No paint downloads** (`TOILE-IO-035`). An address resolves to the thumbnail's pixels, which the
-  document already holds (`TOILE-IO-034`). The cache is complete, tested and exported, with no
-  caller outside its own tests. The deck export asks the Sync worker for the stored file of each
-  picture it draws, and draws it whole (`TOILE-IO-100`). The paint takes no such path yet.
-* **A picture on screen never gets sharper than its thumbnail** (`TOILE-IO-035`). The screen reads
-  the 256 px inline preview, because that is what crosses the bus. The state the rule names -- the
-  thumbnail shown *while* the real pixels arrive -- has no second half to give way to. So
-  `TOILE-IO-035` stays `unimplemented` for want of a distinction to assert.
+* **A picture zoomed past the sharp edge blurs again.** The stored file is decoded once, at most
+  1 024 px a side (`TOILE-IO-208`). A picture that fills a dense screen needs more, and the texture
+  budget of the renderer holds about three such pictures (`ambre-spec-budgets.md section 6`). A
+  decode at the size the box needs, refreshed as the zoom moves, is not ruled.
+* **A picture without a thumbnail never sharpens.** The view measures the thumbnail to choose
+  (`TOILE-IO-207`). A picture whose thumbnail did not decode keeps the placeholder (`TOILE-307`).
 * **Every picture crosses the bus as raw pixels.** A `MediaDecoded` carries `width * height * 4` bytes. The
   queue is shared memory and the vector moves rather than copies. The cost is the decode and the peak, not a
   memcpy per frame. But nothing bounds how many answers one viewport reply can produce, and a board opening on
@@ -231,8 +253,6 @@ picture the document cannot resolve would be re-requested on every frame that fa
   drops the element and leaves the entry in `media` for good. Eager removal is wrong -- a delete is
   undoable, and another element may share the address -- and no reference count exists. The document
   therefore grows by one entry per picture ever imported, and nothing bounds it.
-* **The cache has no owner.** It is a type with a capacity and no instance: no engine field holds one. Its
-  capacity is never chosen, and its eviction never runs outside tests.
 * **A local blob is never re-used across documents.** Content addressing would let two boards share
   one fetch, and the cache would have to leave the engine to do it.
 * **The thumbnail persists in plaintext on the device** (`TOILE-IO-037`). It rides in the document,

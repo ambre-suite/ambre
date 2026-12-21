@@ -420,8 +420,27 @@ pub(super) fn document_of_every_key() -> ProseState {
             line_height: Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_HALF)),
             keep_together: Some(crate::message::KeepTogether::Together),
             keep_with_next: Some(crate::message::KeepWithNext::WithNext),
+            // Version 5: a break may leave one line alone.
+            lone_lines: Some(crate::message::LoneLines::Allowed),
+            // Version 5: the text a list item draws around its number.
+            list_marker: Some(crate::message::ListMarker {
+                before: Some('('),
+                after: Some(')'),
+            }),
         },
     });
+    // Version 5: the look of a paragraph mark, as an import of an empty
+    // paragraph stores it.
+    let _ = document::node_of(&document::blocks(&state.doc), &tree_id(root)).map(|node| {
+        document::write_mark_look(
+            &node,
+            &[(
+                crate::message::mark::MarkRoot::Bold.key(),
+                loro::LoroValue::from(""),
+            )],
+        )
+    });
+    state.doc.commit();
     // Version 3: a tab stop, one entry of the mergeable stop map.
     state.handle_command(ProseCommand::SetTabStop {
         block_id: root,
@@ -677,7 +696,7 @@ fn mark_roots_to_apply() -> Vec<MarkKey> {
 /// a number. Every other key takes any text.
 fn mark_value_for(key: &str) -> Option<crate::logic::document::mark::MarkValue> {
     match key {
-        "b" | "i" | "u" | "s" | "sup" | "sub" | "c" => None,
+        "b" | "rg" | "i" | "u" | "s" | "cp" | "sup" | "sub" | "c" => None,
         "fg" | "bg" => Some(crate::logic::document::mark::test_value("#ff8800")),
         "fs" => Some(crate::logic::document::mark::test_value("11")),
         _ => Some(crate::logic::document::mark::test_value("x")),
@@ -760,14 +779,26 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
-        // Version 4: a document with no file history. The step to 5 rewrites
-        // nothing but the register.
+        // Version 4: a document with no list marker and no mark look, whose
+        // defaults the seed wrote. The step to 5 rewrites nothing but the
+        // register.
         4 => {
             let doc = LoroDoc::new();
             doc.set_peer_id(1).expect("a fixed peer");
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
+            doc.commit();
+            doc
+        }
+        // Version 5: a document with no file history. The step to 6 rewrites
+        // nothing but the register.
+        5 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
             doc.commit();
             doc
         }

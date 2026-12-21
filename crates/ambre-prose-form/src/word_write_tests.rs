@@ -22,6 +22,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
+        format: Default::default(),
     }
 }
 
@@ -39,23 +40,29 @@ fn representable() -> ProseIr {
         style,
         runs: vec![IrRun::plain(text)],
         children,
+        format: Default::default(),
+        marker: Default::default(),
     };
     ProseIr {
         meta: IrMeta {
             title: Some("Report".to_owned()),
             paged: Paging::Paged,
             bands: Banding::Bare,
+            page: None,
+            header: None,
+            footer: None,
         },
         blocks: vec![
             IrBlock::Heading {
                 style: None,
                 level: StoredLevel::of(HeadingLevel::H1),
                 runs: vec![IrRun::plain("Title")],
+                format: Default::default(),
             },
             para(vec![
                 IrRun::plain("plain "),
                 IrRun {
-                    bold: Weight::Bold,
+                    bold: Some(ambre_core::Weight::Bold),
                     italic: Slant::Italic,
                     ..IrRun::plain("strong")
                 },
@@ -108,14 +115,20 @@ fn representable() -> ProseIr {
             ),
             item(IrListStyle::Bullet, "two", Vec::new()),
             IrBlock::Table {
+                columns: Vec::new(),
+                rules: ambre_docx::model::TableRules::Drawn,
                 merged: Merging::Unmerged,
                 rows: vec![IrTableRow {
+                    min_height: None,
+                    cant_split: crate::RowSplit::Splits,
                     cells: vec![
                         IrTableCell {
+                            border: None,
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("a")])],
                         },
                         IrTableCell {
+                            border: None,
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("b")])],
                         },
@@ -131,11 +144,13 @@ fn representable() -> ProseIr {
                 style: None,
                 level: StoredLevel::from_stored(9),
                 runs: vec![IrRun::plain("Deep")],
+                format: Default::default(),
             },
         ],
         footnotes: vec![IrFootnote {
             ordinal: Ordinal::<FootnoteCall>::FIRST,
             runs: vec![IrRun::plain("The note.")],
+            format: ambre_docx::model::ParagraphFormat::default(),
         }],
         comments: vec![
             IrComment {
@@ -196,7 +211,10 @@ fn round_trip(ir: &ProseIr) -> (ProseIr, FormReport) {
 #[test]
 fn a_word_round_trip_keeps_every_structure_word_holds() {
     let ir = representable();
-    let (back, report) = round_trip(&ir);
+    let (mut back, report) = round_trip(&ir);
+    // The page comes back as the A4 Word was given.
+    let page = back.meta.page.take().expect("the page comes back");
+    assert!((page.width.get() - 595.3).abs() < 0.1 && (page.height.get() - 841.9).abs() < 0.1);
     assert_eq!(back, ir);
     assert_eq!(report.entries().len(), 1, "{report:?}");
     assert_eq!(
@@ -220,6 +238,8 @@ fn two_lists_of_two_kinds_side_by_side_keep_their_kinds() {
         style,
         runs: vec![IrRun::plain(text)],
         children,
+        format: Default::default(),
+        marker: Default::default(),
     };
     let decimal = IrListStyle::Ordered(IrOrderedStyle::Decimal);
     let ir = ProseIr {
@@ -243,6 +263,9 @@ fn what_word_lacks_is_reported_once_each() {
             title: None,
             paged: Paging::Flow,
             bands: Banding::Banded,
+            page: None,
+            header: None,
+            footer: None,
         },
         blocks: vec![
             IrBlock::Paragraph {
@@ -254,6 +277,7 @@ fn what_word_lacks_is_reported_once_each() {
                     cross_ref: Referencing::Reference,
                     ..IrRun::plain("x")
                 }],
+                format: Default::default(),
             },
             IrBlock::CodeBlock {
                 lang: Some(
@@ -311,12 +335,16 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
         style: IrListStyle::Bullet,
         runs: vec![IrRun::plain("deepest")],
         children: Vec::new(),
+        format: Default::default(),
+        marker: Default::default(),
     };
     for _ in 0..10 {
         deep = IrBlock::ListItem {
             style: IrListStyle::Bullet,
             runs: vec![IrRun::plain("level")],
             children: vec![deep],
+            format: Default::default(),
+            marker: Default::default(),
         };
     }
     let ir = ProseIr {
@@ -328,10 +356,16 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
                     ..IrRun::plain("ship")
                 }],
                 children: Vec::new(),
+                format: Default::default(),
+                marker: Default::default(),
             },
             IrBlock::Table {
+                columns: Vec::new(),
+                rules: ambre_docx::model::TableRules::Drawn,
                 merged: Merging::Merged,
                 rows: vec![IrTableRow {
+                    min_height: None,
+                    cant_split: crate::RowSplit::Splits,
                     cells: vec![IrTableCell::default()],
                 }],
             },
@@ -493,6 +527,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
                 style: named("Chapter"),
                 level: StoredLevel::of(HeadingLevel::H1),
                 runs: vec![IrRun::plain("Title")],
+                format: Default::default(),
             },
             IrBlock::Paragraph {
                 style: named("Fancy"),
@@ -503,6 +538,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
                     italic: Slant::Italic,
                     ..IrRun::plain("aside")
                 }],
+                format: Default::default(),
             },
         ],
         styles: crate::IrStyles {
@@ -572,4 +608,34 @@ fn a_link_the_host_would_not_open_leaves_as_its_text() {
         .filter(|inline| matches!(inline, Inline::Run(_)))
         .count();
     assert_eq!(texts, 3, "the three refused links stay as their text");
+}
+
+/// `PROSE-IO-155`: the page a document holds leaves for Word as itself, and
+/// the report names no page lost.
+#[test]
+fn the_page_of_the_document_leaves_as_itself() {
+    let mut ir = representable();
+    let page = PageSetup {
+        width: PrintLength::<Pt>::new(612.0),
+        height: PrintLength::<Pt>::new(792.0),
+        margins: Margins {
+            top: PrintLength::<Pt>::new(56.7),
+            bottom: PrintLength::<Pt>::new(56.7),
+            left: PrintLength::<Pt>::new(56.7),
+            right: PrintLength::<Pt>::new(56.7),
+        },
+        orientation: Orientation::Portrait,
+    };
+    ir.meta.page = Some(page);
+    let (back, report) = round_trip(&ir);
+    assert_eq!(back.meta.page, Some(page));
+    assert_eq!(
+        report
+            .count(
+                ProseConstruct::Feature(UnsupportedFeature::PageFormat),
+                Outcome::Approximated
+            )
+            .get(),
+        0
+    );
 }

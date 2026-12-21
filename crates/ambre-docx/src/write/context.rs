@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use ambre_core::Payload;
 
 use crate::model::{
-    Alignment, Block, Comment, CommentState, ListInstance, ListKind, ListMembership, Note,
-    NoteKind, Paragraph, ParagraphRole, RowRole, Table, VerticalMerge, WordId,
+    Block, Comment, CommentState, ListInstance, ListKind, ListMembership, Note, NoteKind,
+    Paragraph, ParagraphRole, RowRole, Table, VerticalMerge, WordId,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::rel;
@@ -26,10 +26,14 @@ pub(super) struct Context {
     /// The paragraph ids handed out, for `w14:paraId`.
     pub(super) paragraphs: u32,
     /// The kind of each level of each list, as its paragraphs first gave it.
-    pub(super) lists: BTreeMap<WordId<ListInstance>, [Option<ListKind>; 9]>,
+    pub(super) lists: BTreeMap<WordId<ListInstance>, ListLevels>,
     /// The ids the styles of the document hold, which a role style yields.
     pub(super) taken: BTreeSet<String>,
 }
+
+/// The kind and the marker of each of the nine levels of a list, as its
+/// paragraphs first gave them.
+pub(super) type ListLevels = [Option<(ListKind, Option<crate::model::MarkerText>)>; 9];
 
 impl Context {
     pub(super) fn relate_part(
@@ -250,32 +254,46 @@ impl Context {
         let style = named.or_else(|| {
             fallback_style(paragraph.role, default_style).map(|id| role_id(&id, &self.taken))
         });
+        // The paragraph's own spacing and indents. Its alignment is the
+        // paragraph's own field, which the reader fills and `format` leaves
+        // empty.
+        let align = paragraph.align;
+        let format = crate::word_style::ParagraphFormat {
+            align: None,
+            ..paragraph.format
+        };
+        let formatted = format != crate::word_style::ParagraphFormat::default();
+        let marked = paragraph.mark != crate::model::RunFormat::default();
         if style.is_some()
             || paragraph.list.is_some()
-            || paragraph.align.is_some()
+            || align.is_some()
             || !paragraph.tabs.is_empty()
+            || formatted
+            || marked
         {
             xml.open("w:pPr", &[]);
             if let Some(style) = &style {
                 xml.empty("w:pStyle", &[("w:val", style)]);
             }
+            super::styles::keeps(xml, &format);
+            super::styles::widow_control(xml, &format);
             if let Some(list) = &paragraph.list {
                 self.list(xml, list);
             }
             // The schema orders `w:tabs` after the numbering and before the
-            // alignment.
+            // spacing, the indents and the alignment.
             write_tabs(xml, &paragraph.tabs);
-            if let Some(align) = paragraph.align {
-                let value = match align {
-                    Alignment::Start => "left",
-                    Alignment::Center => "center",
-                    Alignment::End => "right",
-                    Alignment::Justified => "both",
-                };
-                xml.empty("w:jc", &[("w:val", value)]);
+            super::styles::spacing_and_indent(xml, &format);
+            if let Some(align) = align {
+                xml.empty("w:jc", &[("w:val", super::styles::alignment_value(align))]);
             }
             if let Some(outline) = outline {
                 xml.empty("w:outlineLvl", &[("w:val", &outline.to_string())]);
+            }
+            // The look of the paragraph mark, which sizes an empty line
+            // (`ambre-spec-prose-import-export.md section 3`). The schema orders it last.
+            if marked {
+                super::inlines::run_properties(xml, &paragraph.mark, None);
             }
             xml.close("w:pPr");
         }
@@ -289,7 +307,7 @@ impl Context {
     fn list(&mut self, xml: &mut XmlWriter, list: &ListMembership) {
         let levels = self.lists.entry(list.list).or_default();
         if let Some(slot) = levels.get_mut(usize::from(list.level.get())) {
-            slot.get_or_insert(list.kind);
+            slot.get_or_insert((list.kind, list.marker));
         }
         xml.open("w:numPr", &[]);
         xml.empty("w:ilvl", &[("w:val", &list.level.get().to_string())]);
@@ -300,7 +318,10 @@ impl Context {
     fn table(&mut self, xml: &mut XmlWriter, table: &Table) {
         xml.open("w:tbl", &[]);
         xml.open("w:tblPr", &[]);
-        xml.empty("w:tblStyle", &[("w:val", "TableGrid")]);
+        // A table of no lines names no style, which reads back as one.
+        if table.rules == crate::model::TableRules::Drawn {
+            xml.empty("w:tblStyle", &[("w:val", "TableGrid")]);
+        }
         xml.empty("w:tblW", &[("w:w", "0"), ("w:type", "auto")]);
         xml.close("w:tblPr");
         xml.open("w:tblGrid", &[]);
@@ -310,9 +331,21 @@ impl Context {
         xml.close("w:tblGrid");
         for row in &table.rows {
             xml.open("w:tr", &[]);
-            if row.role == RowRole::Header {
+            let whole = row.cant_split == crate::model::RowSplit::Whole;
+            if row.role == RowRole::Header || row.min_height.is_some() || whole {
                 xml.open("w:trPr", &[]);
-                xml.empty("w:tblHeader", &[]);
+                if whole {
+                    xml.empty("w:cantSplit", &[]);
+                }
+                if let Some(height) = row.min_height {
+                    xml.empty(
+                        "w:trHeight",
+                        &[("w:val", &twips(height)), ("w:hRule", "atLeast")],
+                    );
+                }
+                if row.role == RowRole::Header {
+                    xml.empty("w:tblHeader", &[]);
+                }
                 xml.close("w:trPr");
             }
             // A row holds at least one cell, as Word requires.
@@ -325,7 +358,11 @@ impl Context {
             for cell in cells {
                 xml.open("w:tc", &[]);
                 let span = cell.span.get();
-                if span > 1 || cell.merge != VerticalMerge::None || cell.fill.is_some() {
+                if span > 1
+                    || cell.merge != VerticalMerge::None
+                    || cell.fill.is_some()
+                    || cell.border.is_some()
+                {
                     xml.open("w:tcPr", &[]);
                     if span > 1 {
                         xml.empty("w:gridSpan", &[("w:val", &span.to_string())]);
@@ -334,6 +371,28 @@ impl Context {
                         VerticalMerge::None => {}
                         VerticalMerge::Restart => xml.empty("w:vMerge", &[("w:val", "restart")]),
                         VerticalMerge::Continue => xml.empty("w:vMerge", &[]),
+                    }
+                    if let Some(border) = cell.border {
+                        #[expect(
+                            clippy::cast_possible_truncation,
+                            reason = "a border width in eighths of a point fits"
+                        )]
+                        let eighths = (border.width.get() * 8.0).round() as i64;
+                        let size = eighths.to_string();
+                        let color = border.color.map_or_else(|| "auto".to_owned(), hex);
+                        xml.open("w:tcBorders", &[]);
+                        for edge in ["w:top", "w:left", "w:bottom", "w:right"] {
+                            xml.empty(
+                                edge,
+                                &[
+                                    ("w:val", "single"),
+                                    ("w:sz", &size),
+                                    ("w:space", "0"),
+                                    ("w:color", &color),
+                                ],
+                            );
+                        }
+                        xml.close("w:tcBorders");
                     }
                     if let Some(fill) = cell.fill {
                         xml.empty(

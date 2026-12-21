@@ -18,6 +18,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
+        format: Default::default(),
     }
 }
 
@@ -32,12 +33,13 @@ fn blocks_and_marks_read_into_the_form() {
             IrBlock::Heading {
                 style: None,
                 level: StoredLevel::of(HeadingLevel::H1),
-                runs: vec![IrRun::plain("Title")]
+                runs: vec![IrRun::plain("Title")],
+                format: Default::default(),
             },
             para(vec![
                 IrRun::plain("Some "),
                 IrRun {
-                    bold: Weight::Bold,
+                    bold: Some(Weight::Bold),
                     ..IrRun::plain("bold")
                 },
                 IrRun::plain(" and "),
@@ -62,6 +64,8 @@ fn a_nested_list_nests_and_a_task_is_a_todo() {
         style,
         runs: vec![IrRun::plain(text)],
         children,
+        format: Default::default(),
+        marker: Default::default(),
     };
     let decimal = IrListStyle::Ordered(IrOrderedStyle::Decimal);
     assert_eq!(

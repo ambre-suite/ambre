@@ -73,7 +73,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-152` | `CONC` | Two peers placing a stop at one position MUST converge on one stop, the same on both. | this spec section 3 | `ambre_prose::logic::convergence_tests::two_peers_placing_at_one_position_converge_on_one_stop` | none | verified |
 | `PROSE-153` | `INV` | The step from version 2 to version 3 MUST NOT set a tab stop on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_tab_stop_on_any_block` | none | verified |
 | `PROSE-161` | `INV` | The step from version 3 to version 4 MUST NOT set a character style on any run. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_character_style_on_any_run` | none | verified |
-| `PROSE-169` | `INV` | The step from version 4 to version 5 MUST NOT write a file history. | this spec section 7; `AUTHOR-045` | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_file_history` | none | verified |
+| `PROSE-169` | `INV` | The step from version 5 to version 6 MUST NOT write a file history. | this spec section 7; `AUTHOR-045` | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_file_history` | none | verified |
 | `PROSE-162` | `INV` | A read of the `styles` root MUST take at most the named-styles row of `ambre-spec-budgets.md` section 6, the first ids alone, and only the formatting keys of a style whose value its grammar accepts within that row. | this spec section 3; `ambre-spec-budgets.md` section 6 | `ambre_prose::logic::document::sheet::tests::a_sheet_reads_a_bounded_set_of_styles_and_marks` -- past the count, an unknown key, an anchor, a bad colour and a long family all read as absent | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::a_version_1_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
@@ -187,7 +187,7 @@ attribute carries no `a` map.
 | Heading | 1 | `level` (`u8`, `1..=6`) |
 | ListItem | 2 | `ls` (`u8`: 0 bullet, 1 ordered, 2 todo), `lo` (`u8` when `ls` is 1: 0 decimal, 1 lower alpha, 2 upper alpha, 3 lower roman, 4 upper roman), `tc` (`bool` when `ls` is 2) |
 | Table | 3 | `col_widths` (a list of `f32`, one per column), `merged` (a map keyed on the anchor `TreeID`, each entry a map of `e`, the extent `TreeID`, and `n`, the Lamport stamp of the merge) |
-| TableRow | 4 | -- |
+| TableRow | 4 | `rh` (`f32`, the height the row keeps at least, in points), `rw` (`bool`, the row moves to the next page whole); only an import writes them (`PROSE-IO-171`, `PROSE-IO-172`) |
 | TableCell | 5 | `bg` (`"#rrggbb"`), `bt`, `bb`, `bl`, `br` (`f32`, the four border widths), `bc` (`"#rrggbb"`, the border colour), `pad` (`f32`), `va` (`u8`: 0 top, 1 middle, 2 bottom) |
 | CodeBlock | 6 | `lang` (String) |
 | Image | 7 | `content_hash` (String, the media address), `alt` (String), `w`, `h` (`i64`, the display size in page pixels, never the native one), `align` (`i64`: 0 block, 1 left, 2 right, 3 centre), `caption` (String) |
@@ -202,6 +202,8 @@ function is total (`PROSE-007`).
 | Mark key | Value | `ExpandType` | Owning feature |
 |---|---|---|---|
 | `b`, `i`, `u`, `s`, `sup`, `sub`, `c` | none: the key's presence is the value | `After` | inline-styles |
+| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`) | `After` | import-export |
+| `cp` | none: the key's presence is the value -- capitals drawn over the text as typed, which stays as typed (`PROSE-IO-164`) | `After` | import-export |
 | `a` | the URL | `None` | inline-styles |
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |
 | `fs` | the size in points: base 10, `.` separator, no exponent, no trailing zero, no unit -- `"11"` and `"11.5"`, never `"11.0pt"` (`PROSE-008`) | `After` | inline-styles |
@@ -334,7 +336,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 4 to 5 rewrites the register alone, because an absent file history leaves the authors of a file hidden (`PROSE-169`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because an absent file history leaves the authors of a file hidden (`PROSE-169`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

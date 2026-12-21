@@ -1,5 +1,6 @@
 use crate::logic::command::{ToileCommand, ToileEvent};
 use crate::logic::interop::{ContentHash, ImportBatch, MediaBlob};
+use crate::message::MediaResolution;
 
 use super::super::ToileState;
 use ambre_core::Validated;
@@ -47,14 +48,18 @@ fn a_media_request_answers_with_decoded_pixels() {
     let mut st = board_with_media(IMG, 4, 2);
     let out = st.handle_command(ToileCommand::RequestMedia {
         hashes: vec![Validated::<ContentHash>::parse(IMG).expect("a hash")],
+        resolution: MediaResolution::Thumbnail,
     });
     let answer = out
         .display
         .iter()
         .find_map(|e| match e {
-            ToileEvent::MediaDecoded { hash, size, pixels } => {
-                Some((hash.clone(), *size, pixels.len()))
-            }
+            ToileEvent::MediaDecoded {
+                hash,
+                size,
+                pixels,
+                resolution: MediaResolution::Thumbnail,
+            } => Some((hash.clone(), *size, pixels.len())),
             _ => None,
         })
         .expect("the request is answered");
@@ -79,6 +84,7 @@ fn a_thumbnail_past_the_edge_decodes_nothing() {
     let ask = |st: &mut ToileState| {
         st.handle_command(ToileCommand::RequestMedia {
             hashes: vec![Validated::<ContentHash>::parse(IMG).expect("a hash")],
+            resolution: MediaResolution::Thumbnail,
         })
     };
     let mut over = board_with_media(IMG, edge + 1, 2);
@@ -141,6 +147,7 @@ fn an_unknown_address_is_answered_with_nothing() {
     let mut st = board_with_media(IMG, 2, 2);
     let out = st.handle_command(ToileCommand::RequestMedia {
         hashes: vec![Validated::<ContentHash>::parse("2".repeat(64)).expect("a hash")],
+        resolution: MediaResolution::Thumbnail,
     });
     assert!(out.display.is_empty());
 }
@@ -152,9 +159,16 @@ fn a_media_request_writes_nothing() {
     let mut st = board_with_media(IMG, 2, 2);
     let out = st.handle_command(ToileCommand::RequestMedia {
         hashes: vec![Validated::<ContentHash>::parse(IMG).expect("a hash")],
+        resolution: MediaResolution::Thumbnail,
     });
     assert!(out.update.is_none(), "a read-only command exports no delta");
-    assert!(!ToileCommand::RequestMedia { hashes: Vec::new() }.is_mutating());
+    assert!(
+        !ToileCommand::RequestMedia {
+            hashes: Vec::new(),
+            resolution: MediaResolution::Full,
+        }
+        .is_mutating()
+    );
 }
 
 /// `TOILE-IO-037`: a decoded picture never enters what local persistence
@@ -166,6 +180,7 @@ fn a_decoded_picture_never_enters_the_persisted_document() {
     let before = st.export_snapshot();
     let out = st.handle_command(ToileCommand::RequestMedia {
         hashes: vec![Validated::<ContentHash>::parse(IMG).expect("a hash")],
+        resolution: MediaResolution::Thumbnail,
     });
     assert!(
         out.display

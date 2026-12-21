@@ -6,7 +6,7 @@ use ambre_docx::model::WordDocument;
 use ambre_opc::PartBytes;
 
 use crate::write::state::Writer;
-use crate::write::styles::{named_styles, page_layout};
+use crate::write::styles::{default_style, named_styles, page_layout};
 use crate::xml::XmlWriter;
 
 /// The namespaces every part declares on its root.
@@ -107,6 +107,7 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
             styles.raw(xml);
         }
     }
+    default_style(&mut styles, &document);
     named_styles(&mut styles, &document);
     styles.close("office:styles");
     styles.open("office:automatic-styles", &[]);
