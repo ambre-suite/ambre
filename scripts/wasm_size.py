@@ -73,9 +73,11 @@ BUDGET = 4_000_000
 # views. Two cuts then took Main to 11,331,847 on 2026-12-15. It now holds
 # 11,560,000 by the owner's ruling of that day: the rule of section 5, 2 %
 # above that measure, rounded up to 10,000 (`ambre-spec-budgets.md`
-# section 5).
+# section 5). It holds 11,730,000 by the owner's ruling of 2026-12-21,
+# which raised it by 165 KB for the Word layout, the scroll bar, the full
+# pictures and the call-path fixes, rounded up to 10,000.
 CEILINGS = {
-    "Main": 11_560_000,
+    "Main": 11_730_000,
     "Sync": 1_550_000,
 }
 
