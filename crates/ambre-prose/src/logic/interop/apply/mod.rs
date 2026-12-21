@@ -12,6 +12,8 @@ mod styles;
 mod walk;
 /// The writes of an import, checked first and taken back as one step.
 mod write;
+/// The write of one operation of an import, and the properties of its block.
+mod write_op;
 
 pub(in crate::logic) use build::ImportOp;
 pub(in crate::logic) use styles::ImportStyles;

@@ -102,24 +102,19 @@ impl EffectiveStyle {
         // of a file holds one.
         let look = document::read_mark_look(tree, id);
         if !look.is_empty() {
-            let marks: document::sheet::StyleMarks = look
-                .into_iter()
-                .map(|(key, value)| {
-                    (
-                        crate::message::MarkKey::new(key),
-                        ambre_core::Opaque::new(value),
-                    )
-                })
-                .collect();
-            style.take_named(&marks);
+            style.take_named(&look);
         }
         // A list item is set in one step per level, its marker hanging in
         // the step before its text.
         if let Some(mark) = super::markers::ListMark::of(tree, &document::block_id(id)) {
-            let own = paragraph.indent_left.is_some() || paragraph.indent_first.is_some();
+            let indent = if paragraph.indent_left.is_some() || paragraph.indent_first.is_some() {
+                super::markers::ItemIndent::Own
+            } else {
+                super::markers::ItemIndent::Steps
+            };
             style.marker_at = super::markers::place_item(
                 &mark,
-                own,
+                indent,
                 style.font_size,
                 &mut style.indent_left,
                 &mut style.indent_first,

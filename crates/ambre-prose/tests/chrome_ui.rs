@@ -205,7 +205,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
         anchor: Some(at(200.0, 100.0)),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     leptos::task::tick().await;
     assert!(one(&root, ".ambre-format-bar").is_some());
@@ -219,7 +219,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
             ..ActiveMarks::default()
         }),
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     leptos::task::tick().await;
     assert_eq!(pressed(&root), ["true", "mixed", "false", "false"]);
@@ -240,7 +240,7 @@ async fn a_control_press_hands_its_command_back_and_keeps_the_focus() {
         anchor: Some(at(200.0, 100.0)),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -655,7 +655,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         anchor: Some(at(200.0, 100.0)),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let root = mount_in_container(move || {
         view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -824,7 +824,7 @@ fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
         anchor: Some(at(200.0, 100.0)),
         active,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     }
 }
 

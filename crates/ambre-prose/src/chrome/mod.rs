@@ -10,6 +10,10 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The lengths the context panel's fields take, in centimetres or inches.
+mod panel_lengths;
+/// The marker menus of the lists row of the context panel.
+mod panel_markers;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use handler::ProseHandler;

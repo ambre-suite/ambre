@@ -25,7 +25,18 @@ enum FieldPhase {
 /// fields the model does not hold.
 const MAX_NAMED_FIELDS: usize = 16;
 /// How long an instruction is read: the field's name is its first word.
-const MAX_INSTRUCTION: usize = 256;
+const MAX_INSTRUCTION: ambre_core::Count<ambre_core::Octets> = ambre_core::Count::new(256);
+
+/// An open field the reader keeps the instruction of.
+#[derive(Default)]
+struct OpenField {
+    /// The instruction, as far as it is read.
+    instruction: String,
+    /// The field the model holds that the instruction names, once it ends.
+    kind: Option<crate::model::FieldKind>,
+    /// The value the field showed, as far as it is read.
+    shown: String,
+}
 
 /// The fields open in an instruction, counted.
 enum InstructionFields {}
@@ -44,7 +55,7 @@ pub(super) struct Fields {
     instructions: ambre_core::Count<InstructionFields>,
     /// The instruction of each open field, as far as it is read, and the
     /// field the model holds it names once its instruction ends.
-    named: Vec<(String, Option<crate::model::FieldKind>, String)>,
+    named: Vec<OpenField>,
 }
 
 impl Fields {
@@ -53,17 +64,18 @@ impl Fields {
         self.instructions = self.instructions.incremented();
         // The instruction of a field nested past the bound is not read.
         if self.named.len() < MAX_NAMED_FIELDS {
-            self.named.push((String::new(), None, String::new()));
+            self.named.push(OpenField::default());
         }
     }
 
     /// Add to the instruction of the innermost open field.
     pub(super) fn instruction(&mut self, text: &str) {
         if self.named.len() == self.stack.len()
-            && let Some((instruction, _, _)) = self.named.last_mut()
-            && instruction.len() < MAX_INSTRUCTION
+            && let Some(field) = self.named.last_mut()
+            && ambre_core::Count::<ambre_core::Octets>::of(field.instruction.len())
+                < MAX_INSTRUCTION
         {
-            instruction.push_str(text);
+            field.instruction.push_str(text);
         }
     }
 
@@ -74,9 +86,9 @@ impl Fields {
             *top = FieldPhase::Result;
             self.instructions = self.instructions.minus(ambre_core::Count::new(1));
             if self.named.len() == self.stack.len()
-                && let Some((instruction, kind, _)) = self.named.last_mut()
+                && let Some(field) = self.named.last_mut()
             {
-                *kind = crate::model::FieldKind::of_instruction(instruction);
+                field.kind = crate::model::FieldKind::of_instruction(&field.instruction);
             }
         }
     }
@@ -93,25 +105,27 @@ impl Fields {
         if phase == Some(FieldPhase::Instruction) {
             self.instructions = self.instructions.minus(ambre_core::Count::new(1));
         }
-        let (instruction, kind, shown) = named?;
+        let field = named?;
         let kind = match phase {
-            Some(FieldPhase::Instruction) => crate::model::FieldKind::of_instruction(&instruction),
-            Some(FieldPhase::Result) => kind,
+            Some(FieldPhase::Instruction) => {
+                crate::model::FieldKind::of_instruction(&field.instruction)
+            }
+            Some(FieldPhase::Result) => field.kind,
             None => None,
         };
-        kind.map(|kind| (kind, shown))
+        kind.map(|kind| (kind, field.shown))
     }
 
     /// Add to the value the innermost held field showed.
     pub(super) fn shown(&mut self, text: &str) {
-        if let Some((_, Some(_), shown)) = self
+        if let Some(field) = self
             .named
             .iter_mut()
             .rev()
-            .find(|(_, kind, _)| kind.is_some())
-            && shown.len() < MAX_INSTRUCTION
+            .find(|field| field.kind.is_some())
+            && ambre_core::Count::<ambre_core::Octets>::of(field.shown.len()) < MAX_INSTRUCTION
         {
-            shown.push_str(text);
+            field.shown.push_str(text);
         }
     }
 
@@ -124,7 +138,7 @@ impl Fields {
     /// Whether the walk stands in the result of a field the model holds:
     /// its text is the value it showed last, which the field replaces.
     pub(super) fn in_held_result(&self) -> bool {
-        self.named.iter().any(|(_, kind, _)| kind.is_some())
+        self.named.iter().any(|field| field.kind.is_some())
     }
 
     /// Whether the walk stands in the instruction of an open field.

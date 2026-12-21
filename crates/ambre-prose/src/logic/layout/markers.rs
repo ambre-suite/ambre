@@ -7,13 +7,15 @@
 //! in the order of the flow (`PROSE-FEAT-002`).
 
 use std::collections::HashMap;
-use std::ops::Range;
 
-use ambre_core::{Doc, PrintLength, Pt, Px};
+use ambre_core::index::{Pos, Span};
+use ambre_core::{Count, Doc, Ordinal, PrintLength, Pt, Px};
 use loro::{LoroTree, TreeID};
 
 use super::place::MeasuredBlock;
+use super::run::Flow;
 use crate::logic::document;
+use crate::logic::document::numbering::{ListDepth, ListItem};
 use crate::message::{ListMarker, ListStyle, OrderedStyle, TodoMark};
 
 /// The width of one level of a list: the room of the marker, before the
@@ -25,7 +27,7 @@ pub(crate) const LIST_STEP: PrintLength<Pt> = PrintLength::<Pt>::new(22.0);
 pub struct ListMark {
     pub style: ListStyle,
     /// How many list items the item nests inside: zero for a top item.
-    pub depth: u32,
+    pub depth: Count<ListDepth>,
     /// The text around the number, or the bullet, the item names. `None`
     /// for the plain marker of its level.
     pub marker: Option<ListMarker>,
@@ -37,7 +39,7 @@ impl ListMark {
     /// The marker of block `id`, `None` for a block that is no list item.
     pub(crate) fn of(tree: &LoroTree, id: &TreeID) -> Option<Self> {
         let style = document::list_style_of(tree, id)?;
-        let depth = document::numbering::list_depth(tree, id).get();
+        let depth = document::numbering::list_depth(tree, id);
         Some(Self {
             style,
             depth,
@@ -45,6 +47,15 @@ impl ListMark {
             at: -LIST_STEP.to_doc_px(),
         })
     }
+}
+
+/// Where the indents of a list item come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ItemIndent {
+    /// The item names no indent: it takes one step per level.
+    Steps,
+    /// The item names its own indents, which place it as Word places it.
+    Own,
 }
 
 /// The step of Word's default tab stops: half an inch. The text of a list
@@ -62,12 +73,12 @@ const DEFAULT_TAB: PrintLength<Pt> = PrintLength::<Pt>::new(36.0);
 /// so its width is reckoned from its characters.
 pub(crate) fn place_item(
     mark: &ListMark,
-    own_indent: bool,
+    indent: ItemIndent,
     font_size: Px<Doc>,
     indent_left: &mut Px<Doc>,
     indent_first: &mut Px<Doc>,
 ) -> Px<Doc> {
-    if !own_indent {
+    if indent == ItemIndent::Steps {
         *indent_left += step_before(mark.depth);
         return -LIST_STEP.to_doc_px();
     }
@@ -94,8 +105,8 @@ pub(crate) fn place_item(
 
 /// The indent a list item at `depth` takes before its text: one step per
 /// level, its own included.
-pub(crate) fn step_before(depth: u32) -> Px<Doc> {
-    let steps = f32::from(u16::try_from(depth.saturating_add(1)).unwrap_or(u16::MAX));
+pub(crate) fn step_before(depth: Count<ListDepth>) -> Px<Doc> {
+    let steps = f32::from(u16::try_from(depth.get().saturating_add(1)).unwrap_or(u16::MAX));
     PrintLength::<Pt>::new(LIST_STEP.get() * steps).to_doc_px()
 }
 
@@ -109,33 +120,33 @@ pub(crate) fn step_before(depth: u32) -> Px<Doc> {
 /// they draw the same numbers (`PROSE-FEAT-137`).
 pub(crate) fn markers(
     measured: &[MeasuredBlock],
-    shown: Range<usize>,
+    shown: Span<Flow>,
 ) -> HashMap<TreeID, (String, Px<Doc>)> {
-    let mut runs: Vec<Option<(ListStyle, u32)>> = Vec::new();
+    let mut runs: Vec<Option<(ListStyle, Ordinal<ListItem>)>> = Vec::new();
     let mut out = HashMap::new();
-    for (index, block) in measured.iter().enumerate().take(shown.end) {
+    for (index, block) in measured.iter().enumerate().take(shown.end.to_usize()) {
         let Some(mark) = block.list else {
             runs.clear();
             continue;
         };
-        let depth = usize::try_from(mark.depth).unwrap_or(usize::MAX);
-        if depth >= MAX_DEPTH {
+        if mark.depth >= MAX_DEPTH {
             continue;
         }
+        let depth = usize::try_from(mark.depth.get()).unwrap_or(usize::MAX);
         runs.truncate(depth + 1);
         runs.resize(depth + 1, None);
         let number = match (mark.style, runs.get(depth).copied().flatten()) {
             (ListStyle::Ordered(style), Some((ListStyle::Ordered(before), n)))
                 if before == style =>
             {
-                n.saturating_add(1)
+                n.next()
             }
-            _ => 1,
+            _ => Ordinal::<ListItem>::FIRST,
         };
         if let Some(slot) = runs.get_mut(depth) {
             *slot = Some((mark.style, number));
         }
-        if shown.contains(&index) {
+        if shown.contains(Pos::<Flow>::from_usize(index)) {
             out.insert(block.block_id, (marker_text(mark, number), mark.at));
         }
     }
@@ -144,11 +155,11 @@ pub(crate) fn markers(
 
 /// The deepest level a marker is drawn at. A peer writes the tree, and
 /// nothing else bounds its depth.
-const MAX_DEPTH: usize = 64;
+const MAX_DEPTH: Count<ListDepth> = Count::<ListDepth>::new(64);
 
 /// The text of a marker: a bullet that changes with the level, a number in
 /// its ordered style, or a box.
-fn marker_text(mark: ListMark, number: u32) -> String {
+fn marker_text(mark: ListMark, number: Ordinal<ListItem>) -> String {
     match (mark.style, mark.marker) {
         (
             ListStyle::Bullet,
@@ -170,9 +181,9 @@ fn marker_text(mark: ListMark, number: u32) -> String {
 
 /// The plain marker of a level: a bullet that changes with the level, a
 /// number followed by a full stop, or a box.
-fn marker_plain(mark: ListMark, number: u32) -> String {
+fn marker_plain(mark: ListMark, number: Ordinal<ListItem>) -> String {
     match mark.style {
-        ListStyle::Bullet => match mark.depth % 3 {
+        ListStyle::Bullet => match mark.depth.get() % 3 {
             0 => "\u{2022}",
             1 => "\u{25e6}",
             _ => "\u{25aa}",
@@ -185,9 +196,9 @@ fn marker_plain(mark: ListMark, number: u32) -> String {
 }
 
 /// `number` in an ordered style.
-fn spelled(style: OrderedStyle, number: u32) -> String {
+fn spelled(style: OrderedStyle, number: Ordinal<ListItem>) -> String {
     match style {
-        OrderedStyle::Decimal => number.to_string(),
+        OrderedStyle::Decimal => number.get().to_string(),
         OrderedStyle::LowerAlpha => alpha(number),
         OrderedStyle::UpperAlpha => alpha(number).to_uppercase(),
         OrderedStyle::LowerRoman => roman(number),
@@ -196,8 +207,8 @@ fn spelled(style: OrderedStyle, number: u32) -> String {
 }
 
 /// `a` to `z`, then `aa`, `ab`, as a spreadsheet names its columns.
-fn alpha(number: u32) -> String {
-    let mut n = number.max(1);
+fn alpha(number: Ordinal<ListItem>) -> String {
+    let mut n = number.get();
     let mut out = Vec::new();
     while n > 0 {
         n -= 1;
@@ -209,7 +220,7 @@ fn alpha(number: u32) -> String {
 
 /// A roman numeral, in lower case. Past 3999 the number is spelled in
 /// digits, as no numeral writes it.
-fn roman(number: u32) -> String {
+fn roman(number: Ordinal<ListItem>) -> String {
     const NUMERALS: [(u32, &str); 13] = [
         (1000, "m"),
         (900, "cm"),
@@ -225,10 +236,10 @@ fn roman(number: u32) -> String {
         (4, "iv"),
         (1, "i"),
     ];
-    if number == 0 || number > 3999 {
-        return number.to_string();
+    let mut n = number.get();
+    if n > 3999 {
+        return n.to_string();
     }
-    let mut n = number;
     let mut out = String::new();
     for (value, numeral) in NUMERALS {
         while n >= value {
