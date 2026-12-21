@@ -159,6 +159,7 @@ impl ProseState {
             &self.signers,
             &self.container_writers,
         )
+        .with_file_history(self.file_history())
     }
 
     /// Take in a whole document (`PROSE-055`).

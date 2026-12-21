@@ -5692,3 +5692,8 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-app | src/route.rs | crate::route | FROM_FILE | const | &str	foreign-api	the fragment of a URL, which location.hash reads as text
+ambre-app | src/route.rs | crate::route | landed_from_file() | ret | bool	generic	state flag/predicate: whether the address carries the fragment of a landed file
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::of_file() | ret | bool	generic	state flag/predicate: whether a PeerID wrote inside the history of the opened file alone and resolves to nobody
+ambre-crdt | src/authored.rs | crate::authored | Binder<'a>::written_by_reader() | ret | bool	generic	state flag/predicate: whether the reader's own user alone wrote a container
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | file_history_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed

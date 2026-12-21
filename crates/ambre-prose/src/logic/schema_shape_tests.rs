@@ -482,6 +482,20 @@ pub(super) fn document_of_every_key() -> ProseState {
     {
         panic!("the scenario could not write the locale");
     }
+    // The history of a file its reader opened (`AUTHOR-045`), as the command
+    // writes it for a file another session wrote.
+    let history = document::meta(&state.doc)
+        .insert_container(document::MetaKey::FileHistory, loro::LoroMap::new())
+        .unwrap_or_else(|_| panic!("the scenario could not write the file history"));
+    if history
+        .insert(
+            ambre_core::PeerKey::of(ambre_core::PeerId::new(7)).as_str(),
+            3_i64,
+        )
+        .is_err()
+    {
+        panic!("the scenario could not write the file history");
+    }
     state.doc.commit();
     for key in mark_roots_to_apply() {
         // The style path refuses an anchor its own command owns
@@ -743,6 +757,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
+            doc.commit();
+            doc
+        }
+        // Version 4: a document with no file history. The step to 5 rewrites
+        // nothing but the register.
+        4 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
             doc.commit();
             doc
         }

@@ -328,6 +328,16 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             || "in no well-formed language".to_owned(),
             |tag| format!("in {:?}", tag.as_str()),
         )),
+        document::MetaKey::FileHistory => {
+            // The history counts for the reader who wrote it alone
+            // (`AUTHOR-045`): the scenario's own session.
+            let held = reader.file_history();
+            Some(format!(
+                "a file history of {} peers, read by its writer: {}",
+                held.as_ref().map_or(0, |h| h.len()),
+                held.is_some()
+            ))
+        }
         document::MetaKey::UpdatedAt => {
             let date = crate::logic::document::band::civil_date(document::read_updated_at(
                 document, roots,
