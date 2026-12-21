@@ -931,7 +931,7 @@ async fn the_self_hosted_stack_serves_two_members_one_document() {
     click_page(&bob).await;
     press(&bob, &[END]).await;
     type_text(&bob, " here").await;
-    wait_counted(&alice, "10 characters").await;
+    wait_counted(&alice, "11 characters").await;
     let ours = wait_markdown(&alice, &["Hosted here"]).await;
     assert_eq!(ours.trim(), "Hosted here", "{ours}");
 }
