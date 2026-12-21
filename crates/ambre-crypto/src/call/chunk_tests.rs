@@ -1714,8 +1714,8 @@ fn the_debug_form_of_a_pair_secret_shows_no_byte() {
     assert_eq!(format!("{key:?}"), "PairKey([REDACTED])");
 }
 
-/// `CALL-179`: the keys a receiver derived hold no generation at or below its oldest held
-/// key once newer wraps push the older ones out (audit `W724`).
+/// `CALL-179`: newer wraps push the older held keys out. The keys a receiver derived then
+/// hold no generation at or below its oldest held key (audit `W724`).
 #[test]
 fn the_derived_keys_drop_below_the_oldest_held_key() {
     let mut keys = receiver(1, 0, &SenderKey::generate());
@@ -1747,8 +1747,8 @@ fn a_fresh_epoch_keeps_its_derived_keys_and_drops_the_older_ones() {
     assert_eq!(keys.chained(Seq::new(1)), [epoch + 1, epoch + 2]);
 }
 
-/// `CALL-179`: a key wrapped at a generation the receiver already ratcheted to opens its
-/// chunks: a held key comes before a derived one of the same generation.
+/// `CALL-179`: a key wraps at a generation the receiver already ratcheted to. It opens its
+/// chunks, since a held key comes before a derived one of the same generation.
 #[test]
 fn a_wrapped_key_comes_before_a_derived_key_of_its_generation() {
     let mut keys = receiver(1, 0, &SenderKey::generate());
