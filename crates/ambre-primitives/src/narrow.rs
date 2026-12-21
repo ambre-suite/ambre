@@ -97,9 +97,9 @@ pub fn packages(args: &[String], members: &BTreeSet<CrateName>) -> Option<BTreeS
 
 /// The line with `keep` in place of its packages, `features` in place of
 /// its own, and [`UNIFY`] when the line compiles every member. A line of
-/// `-p` unifies over its own packages alone, so its narrowed line does too:
-/// unified over the workspace, a Wasm line would turn on the features of a
-/// native member, such as the `net` of Tokio that Mio refuses on Wasm.
+/// `-p` unifies over its own packages alone, and so does its narrowed line.
+/// Unified over the workspace, a Wasm line turns on the features of a
+/// native member: the `net` of Tokio, which Mio refuses on Wasm.
 /// Every other argument stays.
 pub fn narrowed(line: &Compile, keep: &BTreeSet<CrateName>, features: &[String]) -> Compile {
     let every = pairs(&line.args)
