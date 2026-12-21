@@ -66,6 +66,8 @@ pub use highlight::{Highlight, HighlightKind};
 mod paint_caret;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
+/// Shaping what a frame draws: the changed paragraphs, the markers, the runs.
+mod paint_shape;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;
 pub use scroll::WINDOW_SLACK;

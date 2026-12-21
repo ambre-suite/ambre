@@ -25,6 +25,12 @@ mod run;
 /// The Word reader: a document read into the form.
 #[cfg(feature = "word")]
 pub mod word_read;
+/// The Word reader's runs: inline content, marks, changes, and the notes called.
+#[cfg(feature = "word")]
+mod word_read_runs;
+/// The Word reader's tables: the grid and the widths of its columns.
+#[cfg(feature = "word")]
+mod word_read_table;
 /// The Word writer: the form written as a document.
 #[cfg(feature = "word")]
 pub mod word_write;

@@ -10,6 +10,8 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The bullet and numbering menu of the panel.
+mod panel_markers;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use handler::ProseHandler;

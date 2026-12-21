@@ -17,31 +17,24 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Bounded;
 use ambre_core::index::Pos;
-use ambre_core::{
-    Alpha, Authored, FontFamily, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline,
-    Validated,
-};
-use ambre_docx::WordConstruct;
-use ambre_docx::model::WordDate;
+use ambre_core::{Ordinal, ThreadState, Validated};
 use ambre_docx::model::{
-    Alignment, Block, BreakKind, CommentMarker, CommentState, Inline, LinkTarget, ListDepth,
-    ListKind, NoteKind, NoteMarker, NumberFormat, Paragraph, ParagraphRole, RevisionKind,
-    RevisionMarker, Run, Table, VerticalPosition, WordId,
+    Alignment, Block, BreakKind, CommentMarker, CommentState, Inline, ListDepth, ListKind,
+    NoteKind, NoteMarker, NumberFormat, Paragraph, ParagraphRole, RevisionMarker, Run, WordId,
 };
 use ambre_docx::{WordDocument, WordReport};
 
 use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
-    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
-    IrReply, IrRun, IrStyles, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle,
-    Paging, ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrImageAlign, IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrRun, IrStyles, IrSuggestion,
+    IrThread, OwnStyle, Paging, ProseIr, StoredLevel, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
 
 /// The comment threads open at one place of the walk, counted.
-enum OpenThreads {}
+pub(super) enum OpenThreads {}
 
 impl NarrowCount for OpenThreads {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
@@ -52,7 +45,7 @@ impl NarrowCount for OpenThreads {
 /// it. A file that opens many threads and closes none would copy them all
 /// into every run (`W304`). Word nests a handful. A start past the bound
 /// leaves its thread without an anchor, and the report names it.
-const MAX_OPEN_THREADS: Count<OpenThreads> = Count::new(16);
+pub(super) const MAX_OPEN_THREADS: Count<OpenThreads> = Count::new(16);
 
 /// Map a Word model onto the form, and report what the reader and the
 /// mapping lost.
@@ -137,36 +130,36 @@ pub fn read_document(
 
 /// The note a call names: its ordinal, and whether Word calls it an endnote.
 #[derive(Clone, Copy)]
-struct NoteRef {
-    ordinal: Ordinal<FootnoteCall>,
-    kind: NoteKind,
+pub(super) struct NoteRef {
+    pub(super) ordinal: Ordinal<FootnoteCall>,
+    pub(super) kind: NoteKind,
 }
 
-struct Reader<'a> {
-    zone: &'a Zone,
+pub(super) struct Reader<'a> {
+    pub(super) zone: &'a Zone,
     /// The document read, for what a paragraph inherits of its styles.
-    document: &'a WordDocument,
-    warnings: FormReport,
+    pub(super) document: &'a WordDocument,
+    pub(super) warnings: FormReport,
     /// The thread each comment marker names: a reply's marker names its
     /// thread's.
-    threads: BTreeMap<WordId<CommentMarker>, Pos<IrThread>>,
+    pub(super) threads: BTreeMap<WordId<CommentMarker>, Pos<IrThread>>,
     /// The suggestion each tracked change becomes, by its Word id.
-    suggestions: BTreeMap<WordId<RevisionMarker>, Pos<IrChange>>,
+    pub(super) suggestions: BTreeMap<WordId<RevisionMarker>, Pos<IrChange>>,
     /// The ordinal of each note, the footnotes first, then the endnotes.
-    notes: BTreeMap<(NoteKindKey, WordId<NoteMarker>), NoteRef>,
-    ir_suggestions: Vec<IrSuggestion>,
+    pub(super) notes: BTreeMap<(NoteKindKey, WordId<NoteMarker>), NoteRef>,
+    pub(super) ir_suggestions: Vec<IrSuggestion>,
     /// The threads open at the point the walk stands. A Word comment may
     /// span paragraphs, so the set outlives one paragraph.
-    open: Vec<Pos<IrThread>>,
+    pub(super) open: Vec<Pos<IrThread>>,
     /// The line spacing of `w:docDefaults`, which a paragraph of no style
     /// and no spacing of its own takes.
-    default_line: Option<ambre_docx::model::LineSpacing>,
+    pub(super) default_line: Option<ambre_docx::model::LineSpacing>,
     /// The format each paragraph style gives, each field its own or its
     /// nearest parent's.
-    style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
+    pub(super) style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
     /// The width between the margins of the page, which a table wider than
     /// it is fitted to.
-    text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    pub(super) text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 /// The format each paragraph style gives: each field its own, or its
@@ -241,12 +234,12 @@ fn climb(
 
 /// A note kind as a map key: the model's kind derives no order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum NoteKindKey {
+pub(super) enum NoteKindKey {
     Footnote,
     Endnote,
 }
 
-const fn note_key(kind: NoteKind) -> NoteKindKey {
+pub(super) const fn note_key(kind: NoteKind) -> NoteKindKey {
     match kind {
         NoteKind::Footnote => NoteKindKey::Footnote,
         NoteKind::Endnote => NoteKindKey::Endnote,
@@ -330,7 +323,7 @@ impl Reader<'_> {
         threads
     }
 
-    fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
+    pub(super) fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
         let mut out = Vec::new();
         // The items of the list being read, each with its level.
         let mut items: Vec<(Bounded<ListDepth>, IrBlock)> = Vec::new();
@@ -428,7 +421,7 @@ impl Reader<'_> {
     /// style's, over the document's. No named style of the document carries
     /// a note, so the note holds them all, as Word lays a note out
     /// (`PROSE-IO-169`).
-    fn note_format(&self, paragraph: &Paragraph) -> ambre_docx::model::ParagraphFormat {
+    pub(super) fn note_format(&self, paragraph: &Paragraph) -> ambre_docx::model::ParagraphFormat {
         let style = paragraph
             .style
             .as_ref()
@@ -596,294 +589,6 @@ impl Reader<'_> {
             out.extend(images);
         }
     }
-
-    fn table(&mut self, table: &Table) -> IrBlock {
-        let merged = table.rows.iter().flat_map(|row| &row.cells).any(|cell| {
-            cell.span.get() > 1 || cell.merge != ambre_docx::model::VerticalMerge::None
-        });
-        IrBlock::Table {
-            merged: Merging::from_bool(merged),
-            rows: table
-                .rows
-                .iter()
-                .map(|row| IrTableRow {
-                    min_height: row.min_height,
-                    cant_split: row.cant_split,
-                    cells: row
-                        .cells
-                        .iter()
-                        .map(|cell| IrTableCell {
-                            styled: OwnStyle::from_bool(cell.fill.is_some()),
-                            border: cell.border,
-                            blocks: self.blocks(&cell.blocks),
-                        })
-                        .collect(),
-                })
-                .collect(),
-            columns: self.columns(table),
-            rules: table.rules,
-        }
-    }
-
-    /// The width of each column of `table`. The widths scale down as a whole
-    /// when the grid is wider than the text, as Word fits a table to its page. A
-    /// grid with no width, or one that does not cover every cell, gives
-    /// none.
-    fn columns(&self, table: &Table) -> Vec<ambre_core::PrintLength<ambre_core::Pt>> {
-        let cols = table
-            .rows
-            .iter()
-            .map(|row| {
-                row.cells
-                    .iter()
-                    .map(|cell| cell.span.get() as usize)
-                    .sum::<usize>()
-            })
-            .max()
-            .unwrap_or(0);
-        let usable = table.columns.len() == cols
-            && table
-                .columns
-                .iter()
-                .all(|width| width.is_finite() && *width > ambre_core::PrintLength::ZERO);
-        if !usable {
-            return Vec::new();
-        }
-        let total: f32 = table.columns.iter().map(|width| width.get()).sum();
-        let scale = self
-            .text_width
-            .map_or(1.0, |room| (room.get() / total).min(1.0));
-        table.columns.iter().map(|width| *width * scale).collect()
-    }
-
-    /// The runs of `inlines`. A picture in the line is moved to `images`.
-    fn runs(&mut self, inlines: &[Inline], images: &mut Vec<IrBlock>) -> Vec<IrRun> {
-        let mut out: Vec<IrRun> = Vec::new();
-        for inline in inlines {
-            match inline {
-                Inline::Run(run) => out.push(self.run(run, None)),
-                // A page field in the text keeps the value it showed: the
-                // body has no field (`PROSE-IO-165`).
-                Inline::Field(field) => out.push(self.run(
-                    &Run {
-                        text: field.shown.clone(),
-                        format: field.format.clone(),
-                        ..Run::default()
-                    },
-                    None,
-                )),
-                Inline::Link(link) => {
-                    let url = match &link.target {
-                        LinkTarget::External(url) => Some(url.clone()),
-                        LinkTarget::Anchor(_) => {
-                            self.warnings
-                                .unsupported(UnsupportedFeature::CrossReference);
-                            None
-                        }
-                    };
-                    for run in &link.runs {
-                        out.push(self.run(run, url.clone()));
-                    }
-                }
-                Inline::Tab => out.push(self.plain("\t")),
-                Inline::Break(_) => out.push(self.plain("\n")),
-                Inline::NoteCall(kind, id) => {
-                    let Some(note) = self.notes.get(&(note_key(*kind), *id)).copied() else {
-                        continue;
-                    };
-                    if note.kind == NoteKind::Endnote {
-                        self.warnings.approximated(UnsupportedFeature::Endnote);
-                    }
-                    // The call follows the text it ends, as the form keeps it.
-                    match out.last_mut().filter(|run| run.footnote_ref.is_none()) {
-                        Some(run) => run.footnote_ref = Some(note.ordinal),
-                        None => {
-                            let mut run = self.plain("");
-                            run.footnote_ref = Some(note.ordinal);
-                            out.push(run);
-                        }
-                    }
-                }
-                Inline::CommentStart(id) => {
-                    if let Some(at) = self.threads.get(id).copied()
-                        && !self.open.contains(&at)
-                    {
-                        if Count::<OpenThreads>::of(self.open.len()) < MAX_OPEN_THREADS {
-                            self.open.push(at);
-                        } else {
-                            self.warnings.approximated(UnsupportedFeature::Comment);
-                        }
-                    }
-                }
-                Inline::CommentEnd(id) => {
-                    if let Some(at) = self.threads.get(id).copied() {
-                        self.open.retain(|open| *open != at);
-                    }
-                }
-                Inline::Image(image) => images.push(IrBlock::Image(Box::new(IrImage {
-                    alt: image.description.clone(),
-                    width: image.width,
-                    height: image.height,
-                    bytes: Some(IrImageBytes {
-                        format: image.format,
-                        data: image.bytes.clone(),
-                    }),
-                    ..IrImage::default()
-                }))),
-            }
-        }
-        out
-    }
-
-    /// The instant of a Word date: its UTC instant when the file gives one,
-    /// else its wall time read in the session's zone, reported.
-    fn date(&mut self, date: Option<WordDate>) -> Option<Instant<Authored>> {
-        match date? {
-            WordDate::Zoned { utc, .. } => Some(utc),
-            WordDate::Floating(wall) => {
-                self.warnings.record(
-                    FormConstruct::Word(WordConstruct::LocalDate),
-                    FormOutcome::Approximated,
-                    crate::report::ONE,
-                );
-                self.zone.instant_of(wall)
-            }
-        }
-    }
-
-    /// A run of text under the threads open here, with no format.
-    fn plain(&self, text: &str) -> IrRun {
-        IrRun {
-            comments: self.open.clone(),
-            ..IrRun::plain(text)
-        }
-    }
-
-    fn run(&mut self, run: &Run, link: Option<ambre_core::LinkUrl>) -> IrRun {
-        let format = &run.format;
-        let mut out = IrRun {
-            bold: format.bold,
-            italic: if format.italic == Slant::Italic {
-                Slant::Italic
-            } else {
-                Slant::Upright
-            },
-            underline: if format.underline == Underline::Underlined {
-                Underline::Underlined
-            } else {
-                Underline::Plain
-            },
-            strikethrough: if format.strike == Strikethrough::Struck {
-                Strikethrough::Struck
-            } else {
-                Strikethrough::Plain
-            },
-            casing: format.casing,
-            superscript: if format.position == VerticalPosition::Superscript {
-                Superscript::Raised
-            } else {
-                Superscript::Level
-            },
-            subscript: if format.position == VerticalPosition::Subscript {
-                Subscript::Lowered
-            } else {
-                Subscript::Level
-            },
-            link,
-            style: run.style.clone(),
-            // The form carries each of the four as a value, so a Word run
-            // never sets `styled` (`PROSE-IO-149`).
-            look: IrLook {
-                color: format.color.map(|rgb| rgb.to_rgba(Alpha::OPAQUE)),
-                background: format.fill.map(|rgb| rgb.to_rgba(Alpha::OPAQUE)),
-                font_size: format.size,
-                font_family: format.font.as_deref().map(FontFamily::from_label),
-            },
-            ..self.plain(&run.text)
-        };
-        if let Some(revision) = &run.revision {
-            let next = Pos::<IrChange>::from_usize(self.ir_suggestions.len());
-            let at = *self.suggestions.entry(revision.id).or_insert(next);
-            if at == next {
-                let date = self.date(revision.date);
-                self.ir_suggestions.push(IrSuggestion {
-                    kind: match revision.kind {
-                        RevisionKind::Insertion => SuggestionKind::Insertion,
-                        RevisionKind::Deletion => SuggestionKind::Deletion,
-                    },
-                    author: display_name(&revision.author),
-                    date,
-                });
-            }
-            match revision.kind {
-                RevisionKind::Insertion => out.insertion = Some(at),
-                RevisionKind::Deletion => out.deletion = Some(at),
-            }
-        }
-        out
-    }
-
-    /// The footnote bodies, the endnotes after them, each flattened into
-    /// one run of paragraphs, in the format of the first.
-    fn footnotes(&mut self, document: &WordDocument) -> Vec<IrFootnote> {
-        let notes = document
-            .footnotes
-            .iter()
-            .map(|note| (NoteKind::Footnote, note))
-            .chain(
-                document
-                    .endnotes
-                    .iter()
-                    .map(|note| (NoteKind::Endnote, note)),
-            );
-        let mut out = Vec::new();
-        for (kind, note) in notes {
-            let Some(reference) = self.notes.get(&(note_key(kind), note.id)).copied() else {
-                continue;
-            };
-            let mut images = Vec::new();
-            let mut runs = Vec::new();
-            let mut format: Option<ambre_docx::model::ParagraphFormat> = None;
-            // The lines the empty paragraphs after the text stand, in points.
-            let mut below = 0.0_f32;
-            for block in &note.blocks {
-                let Block::Paragraph(paragraph) = block else {
-                    continue;
-                };
-                let text = self.runs(&paragraph.inlines, &mut images);
-                if format.is_none() {
-                    format = Some(self.note_format(paragraph));
-                    runs.extend(text);
-                    continue;
-                }
-                // A text holds no line break, so a later paragraph follows
-                // the text after a space. An empty one stands below it as
-                // the line Word draws (`PROSE-IO-169`).
-                if text.iter().all(|run| run.text.is_empty()) {
-                    let share = match self.note_format(paragraph).line {
-                        Some(ambre_docx::model::LineSpacing::Auto(share)) => share.get() / 12.0,
-                        _ => 1.0,
-                    };
-                    below += ambre_docx::bands::single_line(document, paragraph).get() * share;
-                } else {
-                    below = 0.0;
-                    runs.push(self.plain(" "));
-                    runs.extend(text);
-                }
-            }
-            let mut format = format.unwrap_or_default();
-            if below > 0.0 {
-                let after = format.space_after.map_or(0.0, |after| after.get());
-                format.space_after = Some(ambre_core::PrintLength::new(after + below));
-            }
-            out.push(IrFootnote {
-                ordinal: reference.ordinal,
-                runs,
-                format,
-            });
-        }
-        out
-    }
 }
 
 /// The items of one list, each nested under the last item of a lower level
@@ -974,7 +679,7 @@ fn paragraph_text(paragraph: &Paragraph) -> String {
 
 /// The name a Word annotation gives, as a display name. An empty name, or
 /// one past the rule, is no name.
-fn display_name(author: &str) -> Option<Validated<ambre_core::DisplayName>> {
+pub(super) fn display_name(author: &str) -> Option<Validated<ambre_core::DisplayName>> {
     Validated::<ambre_core::DisplayName>::parse(author).ok()
 }
 

@@ -33,12 +33,18 @@ mod band_heights;
 mod belts;
 /// The effective style one block is measured in.
 pub(crate) mod effective;
+/// The continuous flow a reflow view shows, cut into slices for its window.
+mod flow;
+/// Shaping one paragraph, and breaking a justified one as Word does.
+mod justify;
 /// The inline marks of a block's text, as byte ranges the shaper reads.
 pub(crate) mod marked;
 /// The markers of list items: the bullet or the number, and the indent.
 pub(crate) mod markers;
 /// The footnotes each page carries, planned before the body is placed.
 mod note_plan;
+/// What a print asks of the paginator: the runs it dropped and their window.
+mod reflow_print;
 /// The hit test, the caret boxes and the caret motion over a shaped run.
 mod run_navigation;
 /// The build of a shaped run from the layouts the shaper returned.

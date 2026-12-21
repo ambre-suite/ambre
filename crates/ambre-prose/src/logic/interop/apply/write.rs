@@ -6,160 +6,23 @@
 
 use super::build::{ImportIds, ImportOp, Op, Parent, accepts, build, op_type};
 use super::styles::ImportStyles;
+use super::writer::{ImportAnnotations, ImportWriter, author_text};
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::comment;
-use crate::logic::interop::{IrComment, IrSuggestion, ProseIr, Warnings};
+use crate::logic::interop::{ProseIr, Warnings};
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::ProseEvent;
-use crate::message::{BlockInit, BlockType, ConversionReport, DocChar, ImportFormat, InteropError};
+use crate::message::{BlockInit, ConversionReport, DocChar, ImportFormat, InteropError};
 use ambre_bus::interop::{Direction, InteropAnswer, Steps};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Comment, Id, Reply, Suggestion};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Pos;
 use ambre_core::{Count, StoredAsI64};
-use loro::{LoroValue, TreeID};
+use loro::TreeID;
 use std::collections::HashMap;
-
-/// Where the write of an import list stands between two slices
-/// (`PROSE-IO-048`). Each operation names its parent by its place in the
-/// list, so the writer keeps the block each one minted.
-pub(in crate::logic) struct ImportWriter {
-    /// The block each operation written so far minted, in list order.
-    minted: Vec<Option<TreeID>>,
-    /// The grid of each table written so far, by the place of its operation.
-    grids: HashMap<Pos<Op>, Grid>,
-    /// The last block each parent holds, so the next lands after it. A cell
-    /// starts at the empty paragraph the table minted in it.
-    last: HashMap<Parent, TreeID>,
-    /// The document's lone empty paragraph, which the file replaces.
-    blank: Option<TreeID>,
-    /// The top-level blocks written so far, each with the blocks it nests.
-    /// A take-back hides them (`PROSE-IO-113`).
-    roots: Vec<TreeID>,
-    /// The empty paragraph the write hid, once it hid it.
-    hidden: Option<TreeID>,
-    /// Where each thread's mark lands: the first block written that carries
-    /// it, over the runs of that block that carry it. The writer reads it off
-    /// each operation as it lands, before the operation gives up its text.
-    anchors: HashMap<Id<Comment>, comment::Span>,
-    /// The named styles the file brings that the document lacks, and its
-    /// defaults. The last slice writes them, beside the annotations
-    /// (`PROSE-IO-136`).
-    styles: ImportStyles,
-    /// Whether the last slice wrote them, so a take-back removes them.
-    styles_written: bool,
-    /// Whether the last slice wrote the notes of the file, so a take-back
-    /// removes them (`PROSE-IO-169`).
-    notes_written: bool,
-    /// The document defaults the last slice replaced, so a take-back puts
-    /// them back (`PROSE-IO-113`).
-    defaults_before: Option<document::HeldDefaults>,
-}
-
-impl ImportWriter {
-    /// A write after the last block of `state`, read once: nothing writes
-    /// the document between two slices (`PROSE-IO-100`).
-    pub(in crate::logic) fn start(state: &ProseState, styles: ImportStyles) -> Self {
-        let tree = document::blocks(&state.doc);
-        let roots = document::roots(&tree);
-        let blank = match roots.as_slice() {
-            [only]
-                if document::block_type_of(&tree, only) == Some(BlockType::Paragraph)
-                    && document::get_block_text(&state.doc, only).is_empty()
-                    && document::children_of(&tree, Some(*only)).is_empty() =>
-            {
-                Some(*only)
-            }
-            _ => None,
-        };
-        let mut last = HashMap::new();
-        if let Some(root) = roots.last() {
-            last.insert(Parent::Root, *root);
-        }
-        Self {
-            minted: Vec::new(),
-            grids: HashMap::new(),
-            last,
-            blank,
-            roots: Vec::new(),
-            hidden: None,
-            anchors: HashMap::new(),
-            styles,
-            styles_written: false,
-            notes_written: false,
-            defaults_before: None,
-        }
-    }
-
-    /// How many operations the writer wrote.
-    pub(in crate::logic) fn written(&self) -> Count<Steps> {
-        Count::<Steps>::of(self.minted.len())
-    }
-}
-
-/// The threads and the suggestions an import writes beside its blocks, each
-/// with the id the builder marked its runs with. The running import keeps
-/// them until its last slice, which writes them.
-pub(in crate::logic) struct ImportAnnotations {
-    ids: ImportIds,
-    comments: Vec<IrComment>,
-    suggestions: Vec<IrSuggestion>,
-    now: ambre_core::Instant<ambre_core::Authored>,
-}
-
-impl ImportAnnotations {
-    /// Whether the file brought no thread and no suggestion.
-    pub(in crate::logic) fn is_empty(&self) -> bool {
-        self.comments.is_empty() && self.suggestions.is_empty()
-    }
-}
-
-fn author_text(name: Option<&ambre_core::Validated<ambre_core::DisplayName>>) -> String {
-    name.map(|name| name.as_str().to_owned())
-        .unwrap_or_default()
-}
-
-impl ImportWriter {
-    /// Fold the thread marks of `op`, the operation written last, into the
-    /// anchors.
-    fn anchor(&mut self, op: &ImportOp) {
-        let (ImportOp::Block { runs, .. }, Some(Some(block))) = (op, self.minted.last()) else {
-            return;
-        };
-        let block = *block;
-        let mut at = Pos::<DocChar>::ZERO;
-        for run in runs {
-            let end = at + Len::<DocChar>::of(run.text.chars().count());
-            for (key, value) in &run.marks {
-                if key.root() != crate::logic::document::mark::MarkRoot::Comment.as_str() {
-                    continue;
-                }
-                let LoroValue::String(id) = value else {
-                    continue;
-                };
-                let Ok(id) = Id::<Comment>::parse_str(id) else {
-                    continue;
-                };
-                self.anchors
-                    .entry(id)
-                    .and_modify(|span| {
-                        if span.block == block {
-                            span.end = end;
-                        }
-                    })
-                    .or_insert(comment::Span {
-                        block,
-                        start: at,
-                        end,
-                    });
-            }
-            at = end;
-        }
-    }
-}
 
 impl ProseState {
     /// Bring a file in after the last block (`PROSE-IO-027`). A file that

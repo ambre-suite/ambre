@@ -20,9 +20,7 @@ use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
 use crate::logic::layout::pass::{self, PageLayout};
 use crate::logic::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
 use crate::logic::layout::run::LayoutVersion;
-use crate::logic::layout::run::{
-    Flow, RunChar, ShapedLayout, ShapedRun, TextEnds, Window, text_ends,
-};
+use crate::logic::layout::run::{Flow, ShapedLayout, ShapedRun, TextEnds, Window, text_ends};
 use crate::message::{BlockType, Page};
 use ambre_core::Ordinal;
 use ambre_core::id::{Footnote, Id};
@@ -72,21 +70,21 @@ impl ambre_core::NarrowCount for Passes {
 /// One per open document, held by the Logic thread (`PROSE-010`). Nothing it
 /// holds is written back to the document (`PROSE-079`).
 pub struct Paginator {
-    measurer: Measurer,
+    pub(super) measurer: Measurer,
     sheet: Sheet,
-    page_box: PageBox,
+    pub(super) page_box: PageBox,
     /// What the last layout inherited from the document. A change to any of
     /// it re-styles every block, so no tail can be reused (`PROSE-082`).
-    defaults: document::DocDefaults,
-    measured: Vec<MeasuredBlock>,
-    layout: PageLayout,
+    pub(super) defaults: document::DocDefaults,
+    pub(super) measured: Vec<MeasuredBlock>,
+    pub(super) layout: PageLayout,
     /// The page each heading started on when the tables of contents were
     /// last measured. Only [`Paginator::settle_toc`] moves it.
-    toc_pages: HashMap<TreeID, Ordinal<Page>>,
+    pub(super) toc_pages: HashMap<TreeID, Ordinal<Page>>,
     /// The bands the last layout was placed under (`PROSE-076`).
     bands: pass::BandHeights,
     /// The footnotes the last layout was placed with (`PROSE-117`).
-    notes: pass::NotePlan,
+    pub(super) notes: pass::NotePlan,
     /// Stamped on each layout this paginator hands over, so the view can
     /// tell a late one from a new one (`PROSE-UI-016`).
     version: ambre_core::Seq<LayoutVersion>,
@@ -249,100 +247,6 @@ impl Paginator {
         self.window_with(pages, Vec::new())
     }
 
-    /// The blocks the pages `pages` show whose run was dropped, each with
-    /// the characters it holds, in the order of the flow. A print shapes
-    /// them before it draws the pages (`PROSE-IO-037`).
-    #[must_use]
-    pub fn print_dropped(&self, pages: Span<Page>) -> Vec<(TreeID, Len<RunChar>)> {
-        let shown = self.blocks_between(self.clamp(pages)).to_usize_range();
-        self.measured
-            .get(shown)
-            .unwrap_or_default()
-            .iter()
-            .filter(|block| block.run.is_none())
-            .filter_map(|block| Some((block.block_id, block.text_len?)))
-            .collect()
-    }
-
-    /// The runs of `ids`, shaped again for a print (`PROSE-IO-037`).
-    ///
-    /// Each block is shaped on the measurer the layout was measured on, as
-    /// [`Paginator::hold`] shapes it. The runs go to the caller alone: the
-    /// runs the paginator holds for the view stay as they are (`PROSE-136`,
-    /// `PROSE-IO-039`).
-    pub fn print_reshape(
-        &mut self,
-        document: &LoroDoc,
-        ids: &[TreeID],
-    ) -> Vec<(TreeID, ShapedRun)> {
-        pass::reshape(
-            &mut self.measurer,
-            document,
-            (self.page_box.content_width, &self.defaults),
-            &self.toc_pages,
-            &self.notes,
-            ids,
-        )
-    }
-
-    /// The layout of the pages `pages` for a print, with the runs the
-    /// paginator holds and the runs `shaped` beside them
-    /// (`PROSE-IO-037`). The caller shaped every run
-    /// [`Paginator::print_dropped`] names. Nothing is placed again, so the
-    /// page of every block is the layout's.
-    #[must_use]
-    pub fn print_window(
-        &self,
-        pages: Span<Page>,
-        shaped: Vec<(TreeID, ShapedRun)>,
-    ) -> ShapedLayout {
-        self.window_with(pages, shaped)
-    }
-
-    /// The text of each band that holds a field, shaped for each page of
-    /// `pages` in the band's alignment (`PROSE-UI-047`). Its fields take the
-    /// values of that page. A band of plain text draws its own run.
-    /// The fields resolve to text, so the marks of such a band are not
-    /// drawn.
-    pub fn band_pages(
-        &mut self,
-        document: &LoroDoc,
-        roots: &Roots,
-        pages: Span<Page>,
-    ) -> HashMap<(TreeID, Pos<Page>), ShapedRun> {
-        let mut out = HashMap::new();
-        let Some(tree) = document::blocks_read(document, roots) else {
-            return out;
-        };
-        let count = self.layout.page_count;
-        let holds_field = |id: &TreeID| {
-            document::get_block_text(document, id)
-                .to_string()
-                .contains(document::CARRIER)
-        };
-        for page in self.clamp(pages) {
-            let (header, footer) = self.layout.bands_on_page(page);
-            for band in [header, footer].into_iter().flatten() {
-                let Some(id) = band.block.filter(|id| holds_field(id)) else {
-                    continue;
-                };
-                let text = document::band::resolve(document, roots, &id, page, count);
-                let mut style = crate::logic::layout::effective::EffectiveStyle::resolve(
-                    &self.defaults,
-                    &tree,
-                    &id,
-                    ambre_core::Weight::Regular,
-                );
-                style.align = band.align;
-                let (_, run) =
-                    self.measurer
-                        .measure_run(&text, &style, self.page_box.content_width);
-                out.insert((id, page), run);
-            }
-        }
-        out
-    }
-
     /// The version stamped on the layout in force.
     #[must_use]
     pub fn version(&self) -> ambre_core::Seq<LayoutVersion> {
@@ -350,7 +254,11 @@ impl Paginator {
     }
 
     /// [`Paginator::window`], with `extra` runs beside the ones held.
-    fn window_with(&self, pages: Span<Page>, extra: Vec<(TreeID, ShapedRun)>) -> ShapedLayout {
+    pub(super) fn window_with(
+        &self,
+        pages: Span<Page>,
+        extra: Vec<(TreeID, ShapedRun)>,
+    ) -> ShapedLayout {
         let pages = self.clamp(pages);
         let range = self.blocks_between(pages).to_usize_range();
         let start = range.start;
@@ -475,7 +383,7 @@ impl Paginator {
 
     /// The pages of `pages` the layout has, never empty: an empty span names
     /// its start page.
-    fn clamp(&self, pages: Span<Page>) -> Span<Page> {
+    pub(super) fn clamp(&self, pages: Span<Page>) -> Span<Page> {
         let last = pages
             .last()
             .unwrap_or(pages.start)
@@ -485,7 +393,7 @@ impl Paginator {
 
     /// The blocks a page of `pages` shows, a continuation included, by their
     /// place in the flow.
-    fn blocks_between(&self, pages: Span<Page>) -> Span<Flow> {
+    pub(super) fn blocks_between(&self, pages: Span<Page>) -> Span<Flow> {
         let first = pages.start;
         let last = pages.last().unwrap_or(pages.start);
         let all = &self.layout.blocks;

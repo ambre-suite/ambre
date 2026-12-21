@@ -220,35 +220,35 @@ ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale:
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | EURO | const | &str	free-text	the euro sign a reader reads beside an amount when the locale names no region
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | US_MEASURE_REGIONS | const | [&str;3]	foreign-api	the region subtags CLDR's measurementData names US, compared with the region of a BCP 47 tag
-ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-docx | src/model.rs | crate::model | <ListDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <ListDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
-ambre-docx | src/model.rs | crate::model | <ListDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-docx | src/model.rs | crate::model | <WordId<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
-ambre-docx | src/model.rs | crate::model | Comment.author | field | String	free-text	the author name the file spells, which a person typed
-ambre-docx | src/model.rs | crate::model | ImageFormat::extension() | ret | &'static str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
-ambre-docx | src/model.rs | crate::model | ImageFormat::from_extension(extension) | param | &str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
-ambre-docx | src/model.rs | crate::model | ImageFormat::media_type() | ret | &'static str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
-ambre-docx | src/model.rs | crate::model | LinkTarget::Anchor.0 | field | String	free-text	the bookmark name a link targets, as the file spells it
-ambre-docx | src/model.rs | crate::model | ParagraphRole::from_style_name(name) | param | &str	foreign-api	a style name, as Word and LibreOffice spell it, around its parse into a role
-ambre-docx | src/model.rs | crate::model | Revision.author | field | String	free-text	the author name the file spells, which a person typed
-ambre-docx | src/model.rs | crate::model | Run.text | field | String	free-text	the text of a run, which a person wrote
-ambre-docx | src/model.rs | crate::model | Run::plain(text) | param | impl Into<String>	free-text	the text of a run, which a person wrote
-ambre-docx | src/model.rs | crate::model | RunFormat.font | field | Option<String>	free-text	the font family name the file spells, kept as written
-ambre-docx | src/model.rs | crate::model | WordDocument.title | field | Option<String>	free-text	the title a person gave the document
-ambre-docx | src/model.rs | crate::model | WordId.0 | field | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
-ambre-docx | src/model.rs | crate::model | WordId<K>::get() | ret | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
-ambre-docx | src/model.rs | crate::model | WordId<K>::new(value) | param | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
-ambre-docx | src/model.rs | crate::model | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
-ambre-docx | src/model.rs | crate::model | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
-ambre-docx | src/model.rs | crate::model | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
-ambre-docx | src/model.rs | crate::model | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
-ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
+ambre-docx | src/model/document.rs | crate::model::document | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/model/document.rs | crate::model::document | <HeadingDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <HeadingDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <HeadingDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/model/document.rs | crate::model::document | <ListDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <ListDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model/document.rs | crate::model::document | <ListDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/model/inline.rs | crate::model::inline | <WordId<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-docx | src/model/inline.rs | crate::model::inline | Comment.author | field | String	free-text	the author name the file spells, which a person typed
+ambre-docx | src/model/inline.rs | crate::model::inline | ImageFormat::extension() | ret | &'static str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
+ambre-docx | src/model/inline.rs | crate::model::inline | ImageFormat::from_extension(extension) | param | &str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
+ambre-docx | src/model/inline.rs | crate::model::inline | ImageFormat::media_type() | ret | &'static str	newtype-inner	the extension or media type a fieldless enum spells, its own representation in the package
+ambre-docx | src/model/inline.rs | crate::model::inline | LinkTarget::Anchor.0 | field | String	free-text	the bookmark name a link targets, as the file spells it
+ambre-docx | src/model/document.rs | crate::model::document | ParagraphRole::from_style_name(name) | param | &str	foreign-api	a style name, as Word and LibreOffice spell it, around its parse into a role
+ambre-docx | src/model/inline.rs | crate::model::inline | Revision.author | field | String	free-text	the author name the file spells, which a person typed
+ambre-docx | src/model/inline.rs | crate::model::inline | Run.text | field | String	free-text	the text of a run, which a person wrote
+ambre-docx | src/model/inline.rs | crate::model::inline | Run::plain(text) | param | impl Into<String>	free-text	the text of a run, which a person wrote
+ambre-docx | src/model/inline.rs | crate::model::inline | RunFormat.font | field | Option<String>	free-text	the font family name the file spells, kept as written
+ambre-docx | src/model/document.rs | crate::model::document | WordDocument.title | field | Option<String>	free-text	the title a person gave the document
+ambre-docx | src/model/inline.rs | crate::model::inline | WordId.0 | field | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
+ambre-docx | src/model/inline.rs | crate::model::inline | WordId<K>::get() | ret | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
+ambre-docx | src/model/inline.rs | crate::model::inline | WordId<K>::new(value) | param | u32	newtype-inner	the decimal w:id of WordprocessingML a Word id wraps
+ambre-docx | src/model/document.rs | crate::model::document | MAX_TAB_STOPS | const | usize	generic	a bound of the reader and the register, compared against the count of the stops of one paragraph
+ambre-docx | src/model/document.rs | crate::model::document | TabStop::key() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model/document.rs | crate::model::document | TabStop::key_of() | ret | i64	foreign-api	the position of a stop in twentieths of a point, the integer a Word file spells as w:pos and the Prose register keys a stop by
+ambre-docx | src/model/document.rs | crate::model::document | Paragraph.style | field | Option<Redacted<String>>	foreign-api	the style id the file names for the paragraph, kept as spelled so the writer names it back
+ambre-docx | src/model/inline.rs | crate::model::inline | Run.style | field | Option<Redacted<String>>	foreign-api	the character style id the file names for the run, kept as spelled so the writer names it back
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
@@ -598,7 +598,7 @@ ambre-prose-form | src/kinds.rs | crate::kinds | OrderedStyle::code() | ret | u8
 ambre-prose-form | src/kinds.rs | crate::kinds | OrderedStyle::from_code(code) | param | u8	newtype-inner	closed-set enum codec
 ambre-prose-form | src/kinds.rs | crate::kinds | <OrderedStyle as TryFrom<u8>>::try_from(code) | param | u8	newtype-inner	the code the fallible constructor of OrderedStyle reads, as a clipboard payload carries it
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | ParagraphStyle::is_empty() | ret | bool	generic	predicate
-ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportAnnotations::is_empty() | ret | bool	generic	predicate: whether the file brought no thread and no suggestion
+ambre-prose | src/logic/interop/apply/writer.rs | crate::logic::interop::apply::writer | ImportAnnotations::is_empty() | ret | bool	generic	predicate: whether the file brought no thread and no suggestion
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::AddComment.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditCommentReply.new_text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditFootnote.new_text | field | String	free-text	user content
@@ -1874,7 +1874,7 @@ ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | righ
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | right_to_left(c) | param | char	free-text	one character of a paragraph's text, tested for its script's direction
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_draft((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the text the user typed ahead of the layout, with its marked spans
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
-ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | build_once((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
+ambre-prose | src/logic/layout/justify.rs | crate::logic::layout::justify | build_once((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
 ambre-prose | src/logic/layout/band_heights.rs | crate::logic::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
 ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
@@ -2038,9 +2038,9 @@ ambre-prose | src/ui/fling.rs | crate::ui::fling | ProseUiState::tick_fling() | 
 ambre-prose | src/ui/fling.rs | crate::ui::fling | ProseUiState::touch_move() | ret | bool	generic	whether a finger's move scrolled the view past the tap slop
 ambre-prose | src/ui/hit.rs | crate::ui::hit | ProseUiState::is_band() | ret | bool	generic	whether a block is drawn apart from the flow: a header, a footer or a note
 ambre-prose | src/ui/scroll.rs | crate::ui::scroll | ProseUiState::apply_layout() | ret | bool	generic	whether the view took the layout; an older one is dropped
-ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape() | ret | Option<(String,ShapedRun)>	free-text	text the user typed ahead of the layout, with the run it was shaped into
-ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape(kept) | param | Option<(String,ShapedRun)>	free-text	the typed text a past frame shaped, with its run, kept while the text is the same
-ambre-prose | src/ui/paint.rs | crate::ui::paint | ProseUiState::reshape(wanted) | param | Option<(BlockId,Pos<RunChar>,String)>	free-text	text, label or user content
+ambre-prose | src/ui/paint_shape.rs | crate::ui::paint_shape | ProseUiState::reshape() | ret | Option<(String,ShapedRun)>	free-text	text the user typed ahead of the layout, with the run it was shaped into
+ambre-prose | src/ui/paint_shape.rs | crate::ui::paint_shape | ProseUiState::reshape(kept) | param | Option<(String,ShapedRun)>	free-text	the typed text a past frame shaped, with its run, kept while the text is the same
+ambre-prose | src/ui/paint_shape.rs | crate::ui::paint_shape | ProseUiState::reshape(wanted) | param | Option<(BlockId,Pos<RunChar>,String)>	free-text	text, label or user content
 ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::held_text() | ret | String	free-text	the text the user typed behind a structural command, not yet sent
 ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::provisional_drawn() | ret | bool	generic	whether the provisional runs were shaped over the layout in force
 ambre-prose | src/ui/provisional.rs | crate::ui::provisional | ProseUiState::provisional_fresh() | ret | bool	generic	whether the provisional runs read what the view shows now
@@ -4267,15 +4267,15 @@ ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-te
 ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Heading.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the heading, kept so the writer names it back
 ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Paragraph.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph, kept so the writer names it back
 ambre-prose-form | src/ir.rs | crate::ir | IrStyles::is_empty() | ret | bool	generic	a predicate over the value
-ambre-prose-form | src/word_read.rs | crate::word_read | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text
+ambre-prose-form | src/word_read_runs.rs | crate::word_read_runs | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | code_text() | ret | String	free-text	the text of a code paragraph or a comment, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | param | &str	free-text	the author a Word annotation names, text the parse checks
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_has_page_break() | ret | bool	generic	predicate
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret | String	free-text	the text of a comment paragraph, user text
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
-ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
-ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
+ambre-prose | src/logic/interop/apply/writer.rs | crate::logic::interop::apply::writer | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
+ambre-prose | src/logic/interop/apply/writer.rs | crate::logic::interop::apply::writer | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
 ambre-sync | src/converter.rs | crate::converter | digest_hex() | ret | Option<&'static str>	foreign-api	the hex digest the build script wrote, which FixedBytes::from_hex parses
 ambre-sync | build.rs | crate | FAMILIES | const | [&str;8]	generic	the name of each ConverterFamily as its digest file spells it
 ambre-pptx | src/error.rs | crate::error | PptxError::Xml.0 | field | String	free-text	foreign error message

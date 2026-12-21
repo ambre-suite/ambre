@@ -12,11 +12,13 @@ mod styles;
 mod walk;
 /// The writes of an import, checked first and taken back as one step.
 mod write;
+/// Where the write of an import stands between two slices.
+mod writer;
 
 pub(in crate::logic) use build::ImportOp;
 pub(in crate::logic) use styles::ImportStyles;
 pub(in crate::logic) use walk::Walk;
-pub(in crate::logic) use write::{ImportAnnotations, ImportWriter};
+pub(in crate::logic) use writer::{ImportAnnotations, ImportWriter};
 
 /// The import and export tests, through the engine.
 #[cfg(test)]
