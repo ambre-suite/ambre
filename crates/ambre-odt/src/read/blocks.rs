@@ -1,6 +1,6 @@
 //! The blocks of the body: paragraphs, headings and lists.
 
-use ambre_core::Bounded;
+use ambre_core::{Bounded, PrintLength, Pt};
 use ambre_docx::WordConstruct;
 use ambre_docx::model::{
     Block, HeadingDepth, Inline, ListDepth, ListInstance, ListKind, ListMembership, Paragraph,
@@ -191,6 +191,7 @@ impl Reader {
             Some(ListLevel {
                 kind: Some(kind),
                 exact,
+                ..
             }) => {
                 if !exact {
                     self.report
@@ -204,7 +205,46 @@ impl Reader {
             list: *id,
             level,
             kind,
+            // The marker a writer gives a list of none of its own reads as
+            // none, as the Word reader reads it (`ambre-spec-prose-import-export.md section 3`).
+            marker: ambre_docx::model::MarkerText::own(
+                defined.and_then(|level| level.marker),
+                kind,
+            ),
         })
+    }
+
+    /// The indents the list level of `list` gives its paragraph, as the Word
+    /// reader reads them. It sets aside the indents a writer gives a level
+    /// that has none of its own.
+    fn level_indents(
+        &mut self,
+        scope: &Scope,
+        style: Option<&str>,
+        list: &ListMembership,
+    ) -> (Option<PrintLength<Pt>>, Option<PrintLength<Pt>>) {
+        let Some((list_style, _, _)) = scope.list.as_ref() else {
+            return (None, None);
+        };
+        let list_style = list_style.clone().or_else(|| {
+            self.chain(Family::Paragraph, style)
+                .into_iter()
+                .find_map(|def| def.list_style.clone())
+        });
+        let Some(level) = list_style
+            .and_then(|name| self.lists.get(&name))
+            .and_then(|levels| levels.get(usize::from(list.level.get())).copied())
+        else {
+            return (None, None);
+        };
+        let depth = f32::from(list.level.get());
+        let written = level.indent_left == Some(PrintLength::new(36.0 * (depth + 1.0)))
+            && level.indent_first == Some(PrintLength::new(-18.0));
+        if written {
+            (None, None)
+        } else {
+            (level.indent_left, level.indent_first)
+        }
     }
 
     pub(super) fn paragraph(
@@ -250,6 +290,24 @@ impl Reader {
             .iter()
             .take_while(|def| named.is_none() || def.automatic);
         let align = own.clone().find_map(|def| def.align);
+        // The paragraph's own format: each field from the nearest automatic
+        // style that sets it, as the Word reader reads a paragraph's `pPr`.
+        // A named style, kept or not, carries its own.
+        // The alignment is the paragraph's own field, as the Word reader
+        // keeps it.
+        let mut format = ambre_docx::model::ParagraphFormat::default();
+        for def in chain.iter().take_while(|def| def.automatic) {
+            let set = def.format;
+            format.indent_left = format.indent_left.or(set.indent_left);
+            format.indent_right = format.indent_right.or(set.indent_right);
+            format.indent_first = format.indent_first.or(set.indent_first);
+            format.space_before = format.space_before.or(set.space_before);
+            format.space_after = format.space_after.or(set.space_after);
+            format.keep_next = format.keep_next.or(set.keep_next);
+            format.keep_lines = format.keep_lines.or(set.keep_lines);
+            format.widow_control = format.widow_control.or(set.widow_control);
+            format.line = format.line.or(set.line);
+        }
         // A style that declares its stops replaces its parent's.
         let tabs = chain
             .iter()
@@ -266,6 +324,14 @@ impl Reader {
             .map(|def| def.run.clone())
             .unwrap_or_default();
         let list = self.membership(scope, style);
+        // The list level's indents stand under the paragraph's own.
+        if let Some(membership) = &list
+            && format.indent_left.is_none()
+            && format.indent_first.is_none()
+        {
+            (format.indent_left, format.indent_first) =
+                self.level_indents(scope, style, membership);
+        }
         let mut inlines = Vec::new();
         if let Some(kind) = before {
             inlines.push(Inline::Break(kind));
@@ -285,8 +351,12 @@ impl Reader {
             style: named.map(ambre_core::Redacted::new),
             list,
             align,
+            format,
             tabs,
             inlines,
+            mark: Default::default(),
+            // A frame of OpenDocument is a `draw:frame`, never a paragraph.
+            placement: ambre_docx::model::Placement::InFlow,
         })
     }
 }

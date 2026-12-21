@@ -3,9 +3,9 @@ use super::{Flags, FlagsKind};
 #[derive(PartialEq, Eq)]
 enum Keys {}
 impl FlagsKind for Keys {
-    type Repr = u32;
+    type Repr = u64;
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Modifiers");
-    const ALL: u32 = 0b11;
+    const ALL: u64 = 0b11;
 }
 
 const A: Flags<Keys> = Flags::of::<1>();
@@ -43,9 +43,9 @@ fn a_member_constant_stands_in_a_pattern() {
 #[derive(PartialEq, Eq)]
 enum Wide {}
 impl FlagsKind for Wide {
-    type Repr = u32;
+    type Repr = u64;
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Wide");
-    const ALL: u32 = (1 << 28) | 1;
+    const ALL: u64 = (1 << 28) | 1;
 }
 
 #[test]

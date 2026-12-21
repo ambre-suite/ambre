@@ -368,6 +368,20 @@ impl ProseState {
                     kind,
                 }
             }
+            ProseCommand::SetSelectionList {
+                anchor,
+                focus,
+                style,
+                marker,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::SetSelectionList {
+                    anchor,
+                    focus,
+                    style,
+                    marker,
+                }
+            }
             ProseCommand::SetSelectionStyle {
                 anchor,
                 focus,

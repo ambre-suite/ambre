@@ -24,8 +24,8 @@ use crate::logic::document::mark::{self, InlineCode, MarkRoot, Script};
 use crate::message::BlockType;
 use crate::message::MarkKey;
 use crate::message::{
-    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, ParagraphStyle,
-    StyleId,
+    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, LoneLines,
+    ParagraphStyle, StyleId,
 };
 use ambre_core::Flag as _;
 use ambre_core::crdt::CrdtName as _;
@@ -306,6 +306,12 @@ pub(crate) fn write_paragraph_style(
     if let Some(keep) = style.keep_with_next {
         node.insert(NodeKey::KeepWithNext, keep.as_bool())?;
     }
+    if let Some(lone) = style.lone_lines {
+        node.insert(NodeKey::LoneLines, lone.as_bool())?;
+    }
+    if let Some(marker) = style.list_marker {
+        node.insert(NodeKey::ListMarker, marker_template(marker))?;
+    }
     if let Some(line_height) = style.line_height {
         let Some(map) = map_at(node, NodeKey::LineHeight).map(Fields::<LineHeightKey>::new) else {
             return Err(WriteError::Engine(loro::LoroError::NotFoundError(
@@ -344,13 +350,103 @@ pub(crate) fn changed_paragraph_style(
         line_height: kept(stored.line_height, wanted.line_height),
         keep_together: kept(stored.keep_together, wanted.keep_together),
         keep_with_next: kept(stored.keep_with_next, wanted.keep_with_next),
+        lone_lines: kept(stored.lone_lines, wanted.lone_lines),
+        list_marker: kept(stored.list_marker, wanted.list_marker),
     }
+}
+
+/// The text a list marker is stored as: `%` for the number between the two
+/// characters around it. A bullet is its character before the `%`.
+fn marker_template(marker: crate::message::ListMarker) -> String {
+    let mut text = String::new();
+    text.extend(marker.before);
+    text.push('%');
+    text.extend(marker.after);
+    text
+}
+
+/// The marker a stored text spells, `None` for an unreadable one.
+fn marker_of(text: &str) -> Option<crate::message::ListMarker> {
+    let mut chars = text.chars();
+    let first = chars.next()?;
+    let rest: Vec<char> = chars.collect();
+    let marker = match (first, rest.as_slice()) {
+        ('%', []) => crate::message::ListMarker::default(),
+        ('%', [after]) => crate::message::ListMarker {
+            before: None,
+            after: Some(*after),
+        },
+        (before, ['%']) => crate::message::ListMarker {
+            before: Some(before),
+            after: None,
+        },
+        (before, ['%', after]) => crate::message::ListMarker {
+            before: Some(before),
+            after: Some(*after),
+        },
+        (glyph, []) => crate::message::ListMarker {
+            before: Some(glyph),
+            after: None,
+        },
+        _ => return None,
+    };
+    Some(marker)
 }
 
 /// The paragraph style a block carries. An absent key is an unset property, and
 /// the default is what the cascade resolves (`PROSE-096`).
 #[must_use]
 pub fn read_paragraph_style(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
+    read_paragraph_style_inner(tree, id)
+}
+
+/// Write the marks of the paragraph mark of an empty paragraph, each under
+/// its key as a run stores it.
+///
+/// # Errors
+/// The CRDT engine's refusal of a write.
+pub(crate) fn write_mark_look(
+    node: &Fields<NodeKey>,
+    marks: &[(MarkKey, loro::LoroValue)],
+) -> Result<(), WriteError> {
+    if marks.is_empty() {
+        return Ok(());
+    }
+    let Some(map) = map_at(node, NodeKey::MarkLook) else {
+        return Err(WriteError::Engine(loro::LoroError::NotFoundError(
+            "the mark-look register refused a container".into(),
+        )));
+    };
+    for (key, value) in marks {
+        map.insert(key.as_str(), value.clone())?;
+    }
+    Ok(())
+}
+
+/// The marks of the paragraph mark of a block, as a run stores them: empty
+/// for a block that holds none.
+#[must_use]
+pub(crate) fn read_mark_look(tree: &LoroTree, id: &impl BlockRef) -> Vec<(String, String)> {
+    let Some(node) = block_fields(tree, id) else {
+        return Vec::new();
+    };
+    let Some(map) = node
+        .get(NodeKey::MarkLook)
+        .and_then(|found| found.into_container().ok())
+        .and_then(|container| container.into_map().ok())
+    else {
+        return Vec::new();
+    };
+    let mut marks = Vec::new();
+    map.for_each(|key, value| {
+        if let Ok(loro::LoroValue::String(text)) = value.into_value() {
+            marks.push((key.to_owned(), text.to_string()));
+        }
+    });
+    marks
+}
+
+fn read_paragraph_style_inner(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
     block_fields(tree, id).map_or_else(ParagraphStyle::default, |node| read_paragraph_fields(&node))
 }
 
@@ -370,6 +466,11 @@ pub(crate) fn read_paragraph_fields(node: &Fields<NodeKey>) -> ParagraphStyle {
         line_height: read_line_height(node),
         keep_together: read_bool(node, NodeKey::KeepTogether).map(KeepTogether::from_bool),
         keep_with_next: read_bool(node, NodeKey::KeepWithNext).map(KeepWithNext::from_bool),
+        lone_lines: read_bool(node, NodeKey::LoneLines).map(LoneLines::from_bool),
+        list_marker: node.get(NodeKey::ListMarker).and_then(|value| match value {
+            loro::ValueOrContainer::Value(loro::LoroValue::String(text)) => marker_of(&text),
+            _ => None,
+        }),
     }
 }
 

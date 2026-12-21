@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-066` | `INV` | The date field MUST be resolved from the document's own last-modified stamp, never from the reader's clock. | this spec section 3 | `ambre_prose::logic::bands::tests::two_readers_resolve_one_date_from_the_stamp_and_never_their_clock`; `::a_stamp_dates_this_peers_writes_and_never_undoes`; `ambre_prose::logic::document::band::tests::a_stamp_reads_as_its_utc_calendar_date` | none | verified |
 | `PROSE-FEAT-163` | `INV` | A field MUST be one atom to the caret: typing beside it never extends it. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole` | none | verified |
 | `PROSE-FEAT-283` | `INV` | A field MUST be selected whole and deleted whole. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole` | none | verified |
-| `PROSE-UI-047` | `OBS` | A field MUST be resolved when the page is drawn, from the page it is drawn on. | this spec section 4 | `ambre_prose::logic::bands::tests::a_field_is_resolved_from_the_page_it_is_drawn_on` | none | verified |
+| `PROSE-UI-047` | `OBS` | A field MUST be resolved when the page is drawn, from the page it is drawn on. | this spec section 4 | `ambre_prose::logic::bands::tests::a_field_is_resolved_from_the_page_it_is_drawn_on`; `ambre_prose::logic::interop::apply::tests::word::a_word_footer_lands_with_its_page_number` -- the run each page of the view draws | none | verified |
 | `PROSE-FEAT-164` | `CONC` | Two peers editing one band's block concurrently MUST converge on the text a body paragraph would carry for the same two edits. | this spec section 3 | `ambre_prose::logic::bands::tests::two_peers_typing_in_one_band_converge_as_a_paragraph_would` | none | verified |
 
 ### 1.2 Put a field in a band
@@ -108,6 +108,19 @@ ordinary editing command therefore works on a header by naming that block: typin
 styles, the cascade. There is no second editing surface and no command that carries another command
 (`PROSE-FEAT-160`). Two peers in one band merge as they would in a body paragraph
 (`PROSE-FEAT-164`).
+
+**A band a file brings.** A Word or OpenDocument file that replaces a new document brings its
+header and its footer with its page. The first line of each that shows anything lands in the band's
+block, and the side shows. A page number or a page count lands as the document's own field. A
+band holds one line, so a second line, a table or a picture is reported approximated.
+
+An export writes each shown band back, its fields as fields (`PROSE-IO-165`). The file's margin
+holds its band, so the margin gives the height of the band's line back. The body ends where the
+file ends it (`PROSE-IO-166`).
+
+**A field drawn on its page.** A band that holds a field is shaped again for each page the view
+draws, in the band's alignment. Its fields resolve from that page (`PROSE-UI-047`). Its text then
+draws without its marks.
 
 **The four fields.** A field is an inline mark carrying no rendered text
 (`ambre-spec-prose-schema.md section 3`): the page number, the page count, the last-modified date

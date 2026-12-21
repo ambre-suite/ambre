@@ -193,9 +193,21 @@ impl ProseState {
     ) -> ProseOutcome {
         let mut fold = MarkFold::default();
         let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        let tree = document::blocks(&self.doc);
         for (block, span) in self.block_spans(anchor, focus) {
+            // The paragraph's own setting, else its named style's
+            // (`PROSE-164`).
+            let lone_lines = crate::logic::layout::effective::EffectiveStyle::resolve(
+                &defaults,
+                &tree,
+                &tree_id(block),
+                ambre_core::Weight::Regular,
+            )
+            .lone_lines;
             fold.take_block(
                 &self.paragraph_style_of(&block),
+                lone_lines,
                 self.paragraph_kind_of(&block),
                 self.style_of(&block)
                     .filter(|style| sheet.get(style).is_some()),
@@ -203,6 +215,18 @@ impl ProseState {
             let Some(LoroValue::List(runs)) = self.marks_of(&block) else {
                 continue;
             };
+            // An empty block names the look of its paragraph mark.
+            if runs.is_empty() {
+                let look = document::read_mark_look(&document::blocks(&self.doc), &tree_id(block));
+                if !look.is_empty() {
+                    let mut marks = BTreeMap::new();
+                    for (key, value) in look {
+                        marks.insert(MarkKey::new(key), Opaque::<StoredMarkValues>::new(value));
+                    }
+                    fold.take(&marks);
+                }
+                continue;
+            }
             let mut at = Pos::<DocChar>::ZERO;
             for run in runs.iter() {
                 let LoroValue::Map(fields) = run else {
@@ -213,7 +237,13 @@ impl ProseState {
                 };
                 let len = ambre_core::char_len(text).as_axis::<DocChar>();
                 let covered = span.end.min(at + len).len_from(span.start.max(at));
-                if !covered.is_zero() {
+                // A caret reads the run before it, or the first run at the
+                // start of the block, as typing there would extend it.
+                let caret = span.is_empty()
+                    && !len.is_zero()
+                    && ((span.start > at && span.start <= at + len)
+                        || (span.start == Pos::<DocChar>::ZERO && at == Pos::<DocChar>::ZERO));
+                if !covered.is_zero() || caret {
                     fold.take(&marks_of_run(run));
                 }
                 at += len;
@@ -221,6 +251,8 @@ impl ProseState {
         }
         let mut marks = fold.finish();
         marks.values.styles = style_choices(&sheet);
+        (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
+        (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
         let mut outcome = ProseOutcome::nothing();
         outcome.display.push(ProseEvent::SelectionMarks {
             anchor,
@@ -228,6 +260,97 @@ impl ProseState {
             marks: Box::new(marks),
         });
         outcome
+    }
+
+    /// The text colours and the highlights the document holds, each in the
+    /// order the text first shows it. Each list fills a row of the picker at
+    /// most.
+    fn used_colours(&self) -> (Vec<ambre_core::Rgba>, Vec<ambre_core::Rgba>) {
+        /// The colours of one row of the picker.
+        const ROW: usize = 10;
+        let (mut inks, mut highlights) = (Vec::new(), Vec::new());
+        let keep = |list: &mut Vec<ambre_core::Rgba>, raw: Option<&LoroValue>| {
+            if let Some(LoroValue::String(raw)) = raw
+                && let Ok(colour) = mark::parse_color(raw)
+                && list.len() < ROW
+                && !list.contains(&colour)
+            {
+                list.push(colour);
+            }
+        };
+        for id in self.document_order() {
+            let Some(body) = self.body_of(&id) else {
+                continue;
+            };
+            let LoroValue::List(runs) = body.get_richtext_value() else {
+                continue;
+            };
+            for run in runs.iter() {
+                let LoroValue::Map(fields) = run else {
+                    continue;
+                };
+                let Some(LoroValue::Map(marks)) = fields.get(RUN_MARKS) else {
+                    continue;
+                };
+                keep(&mut inks, marks.get(MarkRoot::Ink.as_str()));
+                keep(&mut highlights, marks.get(MarkRoot::Highlight.as_str()));
+            }
+            if inks.len() >= ROW && highlights.len() >= ROW {
+                break;
+            }
+        }
+        (inks, highlights)
+    }
+
+    /// The bullets and the numberings the document's list items draw, each
+    /// once, in the order of the text. Each list fills a row of the marker
+    /// menus at most.
+    fn used_markers(
+        &self,
+    ) -> (
+        Vec<crate::message::ListMarker>,
+        Vec<(crate::message::OrderedStyle, crate::message::ListMarker)>,
+    ) {
+        const ROW: usize = 5;
+        let tree = document::blocks(&self.doc);
+        let (mut bullets, mut numberings) = (Vec::new(), Vec::new());
+        for id in self.document_order() {
+            let Some(style) = document::list_style_of(&tree, &id) else {
+                continue;
+            };
+            let marker = document::read_paragraph_style(&tree, &id)
+                .list_marker
+                .unwrap_or_default();
+            match style {
+                crate::message::ListStyle::Bullet => {
+                    let bullet = crate::message::ListMarker {
+                        before: Some(marker.before.unwrap_or('\u{2022}')),
+                        after: None,
+                    };
+                    if bullets.len() < ROW && !bullets.contains(&bullet) {
+                        bullets.push(bullet);
+                    }
+                }
+                crate::message::ListStyle::Ordered(ordered) => {
+                    let marker = if marker == crate::message::ListMarker::default() {
+                        crate::message::ListMarker {
+                            before: None,
+                            after: Some('.'),
+                        }
+                    } else {
+                        marker
+                    };
+                    if numberings.len() < ROW && !numberings.contains(&(ordered, marker)) {
+                        numberings.push((ordered, marker));
+                    }
+                }
+                crate::message::ListStyle::Todo(_) => {}
+            }
+            if bullets.len() >= ROW && numberings.len() >= ROW {
+                break;
+            }
+        }
+        (bullets, numberings)
     }
 
     /// What the paragraph style control names a block, or `None` for a
@@ -457,8 +580,10 @@ struct ValueFold {
     line_height: Fold<Option<crate::message::LineHeight>>,
     indent_left: Fold<PrintLength<Pt>>,
     indent_first: Fold<PrintLength<Pt>>,
+    lone_lines: Fold<crate::message::LoneLines>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
     named: Fold<Option<crate::message::StyleId>>,
+    list_marker: Fold<Option<crate::message::ListMarker>>,
 }
 
 impl ValueFold {
@@ -473,12 +598,18 @@ impl ValueFold {
             line_height: self.line_height.reading(None),
             indent_left: self.indent_left.reading(PrintLength::<Pt>::ZERO),
             indent_first: self.indent_first.reading(PrintLength::<Pt>::ZERO),
+            lone_lines: self.lone_lines.reading(crate::message::LoneLines::Guarded),
             kind: match self.kind {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
             },
             named: self.named.reading(None),
             styles: Vec::new(),
+            used_inks: Vec::new(),
+            used_highlights: Vec::new(),
+            list_marker: self.list_marker.reading(None),
+            used_bullets: Vec::new(),
+            used_numberings: Vec::new(),
         }
     }
 }
@@ -537,10 +668,12 @@ impl MarkFold {
     fn take_block(
         &mut self,
         paragraph: &crate::message::ParagraphStyle,
+        lone_lines: crate::message::LoneLines,
         kind: Option<crate::message::ParagraphKind>,
         named: Option<crate::message::StyleId>,
     ) {
         let v = &mut self.values;
+        v.lone_lines = std::mem::take(&mut v.lone_lines).with(lone_lines);
         v.named = std::mem::take(&mut v.named).with(named);
         v.align = std::mem::take(&mut v.align)
             .with(paragraph.align.unwrap_or(crate::message::Align::Left));
@@ -550,6 +683,7 @@ impl MarkFold {
         v.indent_first = std::mem::take(&mut v.indent_first)
             .with(paragraph.indent_first.unwrap_or(PrintLength::<Pt>::ZERO));
         v.kind = std::mem::take(&mut v.kind).with(kind);
+        v.list_marker = std::mem::take(&mut v.list_marker).with(paragraph.list_marker);
     }
 
     fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {

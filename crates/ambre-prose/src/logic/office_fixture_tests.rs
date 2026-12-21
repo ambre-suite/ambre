@@ -323,7 +323,12 @@ fn joined(blocks: &mut [IrBlock]) {
                 join(runs);
                 joined(children);
             }
-            IrBlock::Table { rows, .. } => {
+            IrBlock::Table { rows, columns, .. } => {
+                // A width to the point: each format counts a column in its
+                // own unit, which rounds a hair apart.
+                for width in columns.iter_mut() {
+                    *width = ambre_core::PrintLength::<ambre_core::Pt>::new(width.get().round());
+                }
                 for cell in rows.iter_mut().flat_map(|row| row.cells.iter_mut()) {
                     joined(&mut cell.blocks);
                 }

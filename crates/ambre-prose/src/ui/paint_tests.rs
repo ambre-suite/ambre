@@ -992,7 +992,7 @@ fn a_draft_after_a_bold_word_is_drawn_bold() {
             .expect("the paragraph is shaped again");
         let (start, end) = (at as usize, at as usize + 3);
         run.data().marks().iter().any(|span| {
-            span.bold == ambre_core::Weight::Bold
+            span.bold == Some(ambre_core::Weight::Bold)
                 && span.start <= Pos::<Byte>::from_usize(start)
                 && span.end >= Pos::<Byte>::from_usize(end)
         })
@@ -1902,4 +1902,193 @@ fn a_dotted_leader_paints_a_row_of_dots_across_its_tab() {
         right - left > f64::from(span) / 2.0,
         "the dots fill the gap"
     );
+}
+
+/// An item shaped again, as a face that arrives shapes it, takes its marker
+/// along. The number is shaped again in the face the item now draws. A
+/// layout that leaves the item alone keeps its shape (`PROSE-UI-407`).
+#[test]
+fn a_marker_is_shaped_again_with_its_item() {
+    use crate::logic::layout::measure::{MarkedSpan, shape_draft};
+    use crate::logic::layout::run::ShapedRun;
+    use crate::message::{ListStyle, OrderedStyle};
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let item = append(
+        &mut state,
+        BlockInit::ListItem {
+            style: ListStyle::Ordered(OrderedStyle::Decimal),
+        },
+        "one",
+    );
+    let mut ui = view_of(&mut state);
+    shape(&mut ui);
+    let first = ui
+        .marker_shapes
+        .get(&tree_id(item))
+        .expect("the item draws its number")
+        .run
+        .clone();
+    shape(&mut ui);
+    assert!(
+        ui.marker_shapes[&tree_id(item)].run.is_same(&first),
+        "a layout that leaves the item alone keeps its marker"
+    );
+    // The item is shaped again: a run of its own text and style, as the
+    // layout after a face arrives carries it.
+    let old = ui.shaped.blocks[&tree_id(item)].clone();
+    let style = old
+        .data()
+        .style()
+        .cloned()
+        .expect("the run keeps its style");
+    let text = old.data().text().to_owned();
+    let marks: Vec<MarkedSpan> = old.data().marks().to_vec();
+    let mut font_cx = parley::FontContext::new();
+    for bytes in crate::logic::layout::fonts::shipped_faces() {
+        crate::logic::layout::fonts::register_faces(&mut font_cx, &bytes);
+    }
+    let mut layout_cx = parley::LayoutContext::new();
+    let layout = shape_draft(&mut font_cx, &mut layout_cx, (&text, &marks), &style);
+    let again = ShapedRun::marked(&text, layout, &style, &marks);
+    let mut shaped = (*ui.shaped).clone();
+    shaped.blocks.insert(tree_id(item), again);
+    ui.shaped = std::sync::Arc::new(shaped);
+    shape(&mut ui);
+    assert!(
+        !ui.marker_shapes[&tree_id(item)].run.is_same(&first),
+        "an item shaped again shapes its marker again"
+    );
+}
+
+/// `PROSE-FEAT-369`: a row taller than a page is cut between two lines of
+/// its cells. So the table runs on to the next page instead of moving there
+/// whole and running past its foot. The table is drawn on every page it
+/// takes.
+#[test]
+fn a_row_taller_than_a_page_runs_on_to_the_next() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let cell = cell_at(&state, table, 0, 0);
+    type_in(&mut state, cell, &"word ".repeat(3000));
+    let ui = view_of(&mut state);
+    let body = ui.shaped.layout.body_height();
+    let laid = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .find(|block| block.block_id == table)
+        .expect("the table is laid out")
+        .clone();
+    assert!(
+        !laid.split_points.is_empty(),
+        "the row is cut across pages: one fragment of {} on a body of {body}",
+        laid.height
+    );
+    assert!(laid.y_in_page + laid.height <= body + Px::<Doc>::new(0.5));
+    assert!(
+        laid.continuation_heights
+            .iter()
+            .all(|height| *height <= body + Px::<Doc>::new(0.5))
+    );
+}
+
+/// `PROSE-FEAT-369`: a note called from a row lands on the page that row
+/// starts on, though the row above it was cut across pages. The call is
+/// counted among the cuts, not taken for the row's index.
+#[test]
+fn a_note_in_a_row_after_a_cut_one_lands_on_its_rows_page() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let above = cell_at(&state, table, 0, 0);
+    type_in(&mut state, above, &"word ".repeat(3000));
+    let below = cell_at(&state, table, 1, 0);
+    type_in(&mut state, below, "called");
+    state.handle_command(ProseCommand::InsertFootnote {
+        block_id: block_id(first_block_of(&state, below)),
+        pos: Pos::<DocChar>::new(6),
+        note_text: "the note".to_owned(),
+    });
+    let ui = view_of(&mut state);
+    let laid = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .find(|block| block.block_id == table)
+        .expect("the table is laid out");
+    let shape = &ui.shaped.tables[&table];
+    let second_row = shape.row_tops.as_slice()[1];
+    let cut = shape
+        .break_tops
+        .iter()
+        .position(|top| (top.get() - second_row.get()).abs() < 0.01)
+        .expect("the second row starts at a cut");
+    let row_page = laid
+        .split_points
+        .iter()
+        .rposition(|point| point.to_usize() <= cut)
+        .map_or(laid.page_start, |k| {
+            laid.page_start + Len::<crate::message::Page>::of(k + 1)
+        });
+    let note = laid.notes.first().expect("the call reserves its note");
+    assert!(laid.page_start < row_page, "the first row runs on");
+    assert_eq!(note.page, row_page, "the note sits on its row's page");
+}
+
+/// `PROSE-UI-408`: a caret in a table cell is a caret in the document, so
+/// the context panel shows the caret, not the page. The paragraph it names
+/// is the table's place in the flow.
+#[test]
+fn a_caret_in_a_cell_is_a_caret_for_the_panel() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let cell = cell_at(&state, table, 0, 0);
+    type_in(&mut state, cell, "inside");
+    let mut ui = view_of(&mut state);
+    ui.cursor = Some(CursorPosition {
+        block_id: block_id(first_block_of(&state, cell)),
+        offset: Pos::<DocChar>::new(2),
+        anchor: None,
+    });
+    assert_eq!(ui.caret_paragraph(), ui.flow_index(&table));
+    assert!(ui.caret_paragraph().is_some(), "the panel names a caret");
+}
+
+/// `PROSE-UI-411`: the hairline of a plain cell is drawn whole on its four
+/// sides. The stroke stands half outside the cell. So the clip of the table
+/// reaches a pixel past its top and its left as past its right and bottom.
+#[test]
+fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
+    let (mut state, _, _) = styled_table();
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let ops = surface.ops();
+    let mut clips: Vec<ambre_draw::Rect> = Vec::new();
+    let mut checked = 0;
+    for op in ops {
+        match op {
+            DrawOp::PushClip { rect } => clips.push(*rect),
+            DrawOp::PopClip => {
+                clips.pop();
+            }
+            DrawOp::StrokeRect { rect, color, .. } if *color == palette().sheet_border => {
+                let Some(clip) = clips.last() else { continue };
+                if rect.width() >= f64::from(ui.shaped.layout.page_width.get()) {
+                    continue;
+                }
+                checked += 1;
+                assert!(
+                    clip.x0 <= rect.x0 - 0.5 && clip.y0 <= rect.y0 - 0.5,
+                    "the hairline at {rect:?} stands outside the clip {clip:?}"
+                );
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(checked, 2, "two plain cells");
 }

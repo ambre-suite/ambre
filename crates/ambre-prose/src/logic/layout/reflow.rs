@@ -299,6 +299,50 @@ impl Paginator {
         self.window_with(pages, shaped)
     }
 
+    /// The text of each band that holds a field, shaped for each page of
+    /// `pages` in the band's alignment (`PROSE-UI-047`). Its fields take the
+    /// values of that page. A band of plain text draws its own run.
+    /// The fields resolve to text, so the marks of such a band are not
+    /// drawn.
+    pub fn band_pages(
+        &mut self,
+        document: &LoroDoc,
+        roots: &Roots,
+        pages: Span<Page>,
+    ) -> HashMap<(TreeID, Pos<Page>), ShapedRun> {
+        let mut out = HashMap::new();
+        let Some(tree) = document::blocks_read(document, roots) else {
+            return out;
+        };
+        let count = self.layout.page_count;
+        let holds_field = |id: &TreeID| {
+            document::get_block_text(document, id)
+                .to_string()
+                .contains(document::CARRIER)
+        };
+        for page in self.clamp(pages) {
+            let (header, footer) = self.layout.bands_on_page(page);
+            for band in [header, footer].into_iter().flatten() {
+                let Some(id) = band.block.filter(|id| holds_field(id)) else {
+                    continue;
+                };
+                let text = document::band::resolve(document, roots, &id, page, count);
+                let mut style = crate::logic::layout::effective::EffectiveStyle::resolve(
+                    &self.defaults,
+                    &tree,
+                    &id,
+                    ambre_core::Weight::Regular,
+                );
+                style.align = band.align;
+                let (_, run) =
+                    self.measurer
+                        .measure_run(&text, &style, self.page_box.content_width);
+                out.insert((id, page), run);
+            }
+        }
+        out
+    }
+
     /// The version stamped on the layout in force.
     #[must_use]
     pub fn version(&self) -> ambre_core::Seq<LayoutVersion> {
@@ -310,6 +354,7 @@ impl Paginator {
         let pages = self.clamp(pages);
         let range = self.blocks_between(pages).to_usize_range();
         let start = range.start;
+        let markers = super::markers::markers(&self.measured, range.clone());
         let all = &self.layout.blocks;
         let blocks = all.get(range.clone()).unwrap_or_default();
         let measured = self.measured.get(range).unwrap_or_default();
@@ -357,6 +402,7 @@ impl Paginator {
             tables,
         )
         .with_pictures(pictures)
+        .with_markers(markers)
         .with_window(Window {
             first_index: Pos::<Flow>::from_usize(start),
             pages,
@@ -453,6 +499,16 @@ impl Paginator {
     pub fn page_of(&self, block: &TreeID) -> Option<Pos<Page>> {
         let index = *self.order.get(block)?;
         Some(self.layout.blocks.get(index.to_usize())?.page_start)
+    }
+
+    /// The text of the note held in `block`, as the plan shaped it.
+    #[cfg(test)]
+    pub(crate) fn note_text(&self, block: &TreeID) -> Option<&ShapedRun> {
+        self.notes
+            .texts
+            .iter()
+            .find(|(id, _)| id == block)
+            .map(|(_, run)| run)
     }
 
     /// Lay the whole document out again, shaping every block.

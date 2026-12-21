@@ -3,6 +3,9 @@
 
 use ambre_core::{PrintLength, Pt, Refused, Refuses};
 
+/// The text a list item draws around its number, or its bullet
+/// (`features/ambre-spec-prose-lists.md section 3`).
+pub use ambre_prose_form::MarkerText as ListMarker;
 /// The tab stops of a paragraph, in the form's types
 /// (`features/ambre-spec-prose-tabs.md section 3`).
 pub use ambre_prose_form::{MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop};
@@ -63,7 +66,8 @@ impl LineHeightMode {
     }
 }
 
-/// A line height as a multiple of the font size: a bare ratio, finite and
+/// A line height as a multiple of the height of the face, its ascent and its
+/// descent, as Word and Google Docs count it. It is a bare ratio, finite and
 /// above zero. A zero or negative multiple would stack every line on one.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub struct LineSpacingMultiple(f32);
@@ -71,8 +75,11 @@ pub struct LineSpacingMultiple(f32);
 impl LineSpacingMultiple {
     /// Single spacing.
     pub const SINGLE: Self = Self(1.0);
-    /// One and a half lines, the seeded default.
+    /// One and a half lines.
     pub const ONE_AND_HALF: Self = Self(1.5);
+    /// The seeded default: one and a half times the font size in the page
+    /// serif, whose face is 1.362 times its size.
+    pub const SEEDED: Self = Self(1.1);
     /// The spacing an office suite offers just above single.
     pub const ONE_AND_FIFTEEN: Self = Self(1.15);
     /// Double spacing.
@@ -203,6 +210,17 @@ ambre_core::define_flag! {
         /// The paragraph moves with the next one to its page.
         WithNext,
     }
+
+    /// Whether a page break may leave one line of a paragraph alone on a
+    /// page (`features/ambre-spec-prose-pagination.md`).
+    pub enum LoneLines {
+        /// A break leaves at least two lines on each side (`PROSE-072`,
+        /// `PROSE-073`).
+        Guarded,
+        /// A break may leave one line alone, as a Word paragraph with its
+        /// widow control off (`PROSE-164`).
+        Allowed,
+    }
 }
 
 /// The nine paragraph properties, each one optional.
@@ -222,6 +240,9 @@ pub struct ParagraphStyle {
     pub line_height: Option<LineHeight>,
     pub keep_together: Option<KeepTogether>,
     pub keep_with_next: Option<KeepWithNext>,
+    pub lone_lines: Option<LoneLines>,
+    /// The text a list item draws around its number, or its bullet.
+    pub list_marker: Option<ListMarker>,
 }
 
 impl ParagraphStyle {

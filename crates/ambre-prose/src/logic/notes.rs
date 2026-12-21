@@ -71,7 +71,7 @@ impl ProseState {
             return Self::err_bad_range();
         }
         let id = self.ids.mint();
-        if let Err(e) = self.write_note(&id, text) {
+        if let Err(e) = self.write_note(&id, text).map(drop) {
             return Self::err_write(e);
         }
         if let Err(e) = Self::write_carrier(&body, at, &OwnedAnchor::Footnote(&id)) {
@@ -128,10 +128,14 @@ impl ProseState {
         note::entries(&self.doc, &self.roots)
     }
 
-    /// The entry of a new note, and the block holding its text. That block is a
-    /// root paragraph marked as a note, so the body flow never meets it
-    /// (`PROSE-FEAT-305`).
-    fn write_note(&self, id: &Id<Footnote>, text: &str) -> Result<(), document::WriteError> {
+    /// The entry of a new note, and the block holding its text, which it
+    /// answers. That block is a root paragraph marked as a note, so the body
+    /// flow never meets it (`PROSE-FEAT-305`).
+    pub(in crate::logic) fn write_note(
+        &self,
+        id: &Id<Footnote>,
+        text: &str,
+    ) -> Result<TreeID, document::WriteError> {
         let block = write_note_block(&self.doc, text)?;
         let annots = document::annots(&self.doc);
         let entry = annots
@@ -141,10 +145,8 @@ impl ProseState {
             document::AnnotKey::Kind,
             document::AnnotKind::Footnote.as_str(),
         )?;
-        entry
-            .insert(document::AnnotKey::NoteBlock, block.to_string())
-            .map(|_| ())
-            .map_err(document::WriteError::from)
+        entry.insert(document::AnnotKey::NoteBlock, block.to_string())?;
+        Ok(block)
     }
 
     /// One carrier character at `at`, marked with `anchor` under its root.

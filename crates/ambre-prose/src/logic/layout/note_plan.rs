@@ -13,8 +13,14 @@ use ambre_core::{Doc, Ordinal, Px};
 use loro::{LoroDoc, TreeID};
 use std::collections::HashMap;
 
-/// The room between a note's number and its text, in pixels.
-pub const NOTE_GAP: Px<Doc> = Px::<Doc>::new(4.0);
+/// The room between a note's number and its text, over the note's font
+/// size (`PROSE-166`). It is one space of the faces Ambre ships, as Word sets
+/// one after the number.
+pub const NOTE_GAP: f32 = 0.25;
+
+/// The size of a note's number over the size of its text: a superscript, as
+/// Word sets the number of a note (`PROSE-166`).
+pub const NOTE_NUMBER_SCALE: f32 = 0.65;
 
 /// One reachable note: its id, its ordinal, its text and the marked spans
 /// of it (`PROSE-UI-207`).
@@ -26,6 +32,9 @@ pub(crate) struct NoteKey {
     pub(super) ordinal: Ordinal<FootnoteCall>,
     pub(super) text: String,
     pub(super) marks: Vec<crate::logic::layout::measure::MarkedSpan>,
+    /// The style of the note's block: its own paragraph over the
+    /// document's defaults (`PROSE-166`).
+    pub(super) style: Option<EffectiveStyle>,
 }
 
 impl std::fmt::Debug for NoteKey {
@@ -61,6 +70,9 @@ pub(crate) struct NotePlan {
     calls: HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>>,
     /// Each note's ordinal, shaped height and block.
     notes: HashMap<Id<Footnote>, (Ordinal<FootnoteCall>, Px<Doc>, TreeID)>,
+    /// The band above the notes of a page: one line of the document's text
+    /// set single (`PROSE-167`).
+    separator: Px<Doc>,
     /// Each note's number as it was shaped.
     pub(crate) numbers: HashMap<Id<Footnote>, ShapedRun>,
     /// Each note's text as it was shaped, under the note's block, indented
@@ -78,17 +90,23 @@ impl NotePlan {
             return Vec::new();
         }
         let sheet = crate::logic::document::sheet::read_sheet(document, roots);
+        let defaults = document::read_defaults(document, roots);
+        let tree = document::blocks(document);
         note::ordinals(document, roots)
             .into_iter()
             .map(|(id, ordinal)| {
                 let (text, marks) = note::body(document, roots, &id)
                     .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet))
                     .unwrap_or_default();
+                let style = note::block(document, roots, &id).map(|block| {
+                    EffectiveStyle::resolve(&defaults, &tree, &block, ambre_core::Weight::Regular)
+                });
                 NoteKey {
                     id,
                     ordinal,
                     text,
                     marks,
+                    style,
                 }
             })
             .collect()
@@ -107,12 +125,24 @@ impl NotePlan {
             return Self::default();
         }
         let defaults = document::read_defaults(document, roots);
-        let style = EffectiveStyle::from_parts(
+        let plain = EffectiveStyle::from_parts(
             &defaults,
             &ParagraphStyle::default(),
             ambre_core::Weight::Regular,
         );
-        let width = style.text_width(content_width);
+        // Word's separator is a paragraph of the document's text, set
+        // single: the notes stand below one such line (`PROSE-167`).
+        let single = EffectiveStyle::from_parts(
+            &defaults,
+            &ParagraphStyle {
+                line_height: crate::message::LineSpacingMultiple::new(1.0)
+                    .map(crate::message::LineHeight::Multiple),
+                ..ParagraphStyle::default()
+            },
+            ambre_core::Weight::Regular,
+        );
+        let (line, _) = measurer.measure_run("x", &single, single.text_width(content_width));
+        let separator = line.text_height;
         let mut numbers = HashMap::with_capacity(key.len());
         let mut texts = Vec::with_capacity(key.len());
         let mut notes = HashMap::with_capacity(key.len());
@@ -121,23 +151,37 @@ impl NotePlan {
             ordinal,
             text,
             marks,
+            style,
         } in &key
         {
             let Some(block) = note::block(document, roots, id) else {
                 continue;
             };
-            let (number_metrics, number) =
-                measurer.measure_run(&ordinal.to_string(), &style, width);
-            let mut hung = style.clone();
-            hung.indent_left += number.data().full_width() + NOTE_GAP;
+            // The number opens the first line, where the paragraph's first
+            // line starts, and the text follows it. No line hangs under it,
+            // as Word lays a note out (`PROSE-166`).
+            let style = style.as_ref().unwrap_or(&plain);
+            let mut small = style.clone();
+            small.font_size = style.font_size * NOTE_NUMBER_SCALE;
+            small.indent_left = style.indent_left + style.indent_first;
+            small.indent_first = Px::<Doc>::ZERO;
+            let (number_metrics, number) = measurer.measure_run(
+                &ordinal.to_string(),
+                &small,
+                small.text_width(content_width),
+            );
+            let mut opened = style.clone();
+            opened.indent_first += number.data().full_width() + style.font_size * NOTE_GAP;
             let (metrics, _, run) = measurer.measure_with_lines(
                 (text, marks),
-                &hung,
-                hung.text_width(content_width),
+                &opened,
+                opened.text_width(content_width),
                 &[],
                 None,
             );
-            let height = metrics.text_height.max(number_metrics.text_height);
+            // The room the paragraph leaves below it is the note's, as the
+            // empty paragraph that ends a Word note is (`PROSE-IO-169`).
+            let height = metrics.text_height.max(number_metrics.text_height) + style.space_after;
             numbers.insert(*id, number);
             texts.push((block, run));
             notes.insert(*id, (*ordinal, height, block));
@@ -160,6 +204,7 @@ impl NotePlan {
             key,
             calls,
             notes,
+            separator,
             numbers,
             texts,
         }
@@ -185,6 +230,7 @@ impl NotePlan {
             ordinal,
             line,
             height,
+            lead: self.separator,
         })
     }
 }

@@ -993,3 +993,28 @@ fn a_change_of_a_stored_style_lays_its_paragraphs_out_again() {
     let added = PrintLength::<Pt>::new(24.0).to_doc_px().get();
     assert!((moved - added).abs() < 0.01, "moved {moved}, added {added}");
 }
+
+/// `PROSE-UI-410`: the panel reads whether a break may leave one line of
+/// the selected paragraphs alone, and writes it to each of them.
+#[test]
+fn the_reading_names_whether_a_paragraph_lets_a_line_stand_alone() {
+    let (mut state, first, _, anchor, focus) = fresh();
+    assert_eq!(
+        values(&mut state, anchor, focus).lone_lines,
+        Reading::Uniform(crate::message::LoneLines::Guarded)
+    );
+    let head = (first, Pos::<DocChar>::new(2));
+    state.handle_command(ProseCommand::SetSelectionParagraph {
+        anchor,
+        focus: head,
+        style: ParagraphStyle {
+            lone_lines: Some(crate::message::LoneLines::Allowed),
+            ..ParagraphStyle::default()
+        },
+    });
+    assert_eq!(
+        values(&mut state, anchor, head).lone_lines,
+        Reading::Uniform(crate::message::LoneLines::Allowed)
+    );
+    assert_eq!(values(&mut state, anchor, focus).lone_lines, Reading::Mixed);
+}

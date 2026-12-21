@@ -5,7 +5,7 @@
 use super::measure::at_least_floor_of;
 use crate::logic::document;
 use crate::message::{
-    Align, KeepTogether, KeepWithNext, LineHeight as StoredLineHeight, ParagraphStyle,
+    Align, KeepTogether, KeepWithNext, LineHeight as StoredLineHeight, LoneLines, ParagraphStyle,
 };
 use ambre_core::{Doc, Px};
 use ambre_core::{PrintLength, Pt, Weight};
@@ -31,14 +31,20 @@ pub struct EffectiveStyle {
     pub weight: Weight,
     /// The slant the block's text is set in, before its marks.
     pub slant: ambre_core::Slant,
+    /// Whether the block's text is drawn in capitals, before its marks
+    /// (`PROSE-IO-164`).
+    pub casing: ambre_core::Casing,
     pub align: Align,
     pub indent_first: Px<Doc>,
+    /// Where a list item's marker starts, from the left edge of its text.
+    pub marker_at: Px<Doc>,
     pub indent_left: Px<Doc>,
     pub indent_right: Px<Doc>,
     pub space_before: Px<Doc>,
     pub space_after: Px<Doc>,
     pub keep_together: KeepTogether,
     pub keep_with_next: KeepWithNext,
+    pub lone_lines: LoneLines,
     /// The block's own tab stops, by position (`PROSE-FEAT-343`).
     pub tab_stops: Vec<crate::message::TabStop>,
 }
@@ -91,6 +97,34 @@ impl EffectiveStyle {
         if let Some(named) = named.as_ref() {
             style.take_named(&defaults.styles.marks_of(named));
         }
+        // The look of the paragraph mark sets what the empty line stands
+        // in, as Word lays it out (`PROSE-IO-157`). Only an empty paragraph
+        // of a file holds one.
+        let look = document::read_mark_look(tree, id);
+        if !look.is_empty() {
+            let marks: document::sheet::StyleMarks = look
+                .into_iter()
+                .map(|(key, value)| {
+                    (
+                        crate::message::MarkKey::new(key),
+                        ambre_core::Opaque::new(value),
+                    )
+                })
+                .collect();
+            style.take_named(&marks);
+        }
+        // A list item is set in one step per level, its marker hanging in
+        // the step before its text.
+        if let Some(mark) = super::markers::ListMark::of(tree, &document::block_id(id)) {
+            let own = paragraph.indent_left.is_some() || paragraph.indent_first.is_some();
+            style.marker_at = super::markers::place_item(
+                &mark,
+                own,
+                style.font_size,
+                &mut style.indent_left,
+                &mut style.indent_first,
+            );
+        }
         style
     }
 
@@ -109,10 +143,34 @@ impl EffectiveStyle {
         }
         if get(MarkRoot::Bold).is_some() {
             self.weight = Weight::Bold;
+        } else if get(MarkRoot::Regular).is_some() {
+            // A style, or the mark of an empty paragraph, that turns off a
+            // bold it would take (`PROSE-IO-161`).
+            self.weight = Weight::Regular;
         }
         if get(MarkRoot::Italic).is_some() {
             self.slant = ambre_core::Slant::Italic;
         }
+        if get(MarkRoot::Caps).is_some() {
+            self.casing = ambre_core::Casing::Capitals;
+        }
+    }
+
+    /// The height one line of this style stands at, as the shaper sets it:
+    /// a multiple counts the height of the face (`PROSE-IO-153`).
+    #[must_use]
+    pub(crate) fn line_px(&self) -> Px<Doc> {
+        let face = crate::logic::layout::fonts::resolve(&self.font_family);
+        let size = self.font_size.get();
+        let height = match self.line_height {
+            LineHeight::FontSizeRelative(multiple) => size * multiple * face.line_factor(),
+            LineHeight::Absolute(height) => height,
+            LineHeight::MetricsRelative(multiple) => size * multiple * face.line_factor(),
+        };
+        Px::<Doc>::new(
+            self.at_least_floor
+                .map_or(height, |floor| height.max(floor.get())),
+        )
     }
 
     /// The same resolution, from parts a caller already holds.
@@ -132,6 +190,7 @@ impl EffectiveStyle {
             at_least_floor: at_least_floor_of(paragraph),
             weight,
             slant: ambre_core::Slant::Upright,
+            casing: ambre_core::Casing::AsTyped,
             align: paragraph.align.unwrap_or(Align::Left),
             indent_first: paragraph
                 .indent_first
@@ -155,7 +214,9 @@ impl EffectiveStyle {
                 .to_doc_px(),
             keep_together: paragraph.keep_together.unwrap_or_default(),
             keep_with_next: paragraph.keep_with_next.unwrap_or_default(),
+            lone_lines: paragraph.lone_lines.unwrap_or_default(),
             tab_stops: Vec::new(),
+            marker_at: Default::default(),
         }
     }
 

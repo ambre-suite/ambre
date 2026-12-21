@@ -283,3 +283,132 @@ fn text_typed_anywhere_lays_out_what_a_full_recomputation_would() {
         assert_eq!(reflowed.blocks, full.blocks, "{block:?}");
     }
 }
+
+/// `PROSE-166`: a note is laid out in the format of its own paragraph, as
+/// Word lays out a note. It keeps the line spacing of that paragraph. The
+/// number opens its first line, with no hang under it.
+#[test]
+fn a_note_takes_the_format_of_its_paragraph_and_hangs_nothing_under_its_number() {
+    let (mut state, ids) = document(&["body".to_owned()]);
+    let id = add(&mut state, ids[0], Pos::<DocChar>::new(4), "a note");
+    let height = |state: &ProseState| {
+        placed_notes(
+            &shipped_paginator()
+                .full(state.document(), state.roots())
+                .clone(),
+        )
+        .into_iter()
+        .find(|(note, _)| *note == id)
+        .map(|(_, height)| height)
+        .expect("the note is placed")
+    };
+    let block = note::block(state.document(), state.roots(), &id).expect("the note's block");
+    let spaced = |state: &ProseState, multiple: f32| {
+        let node = crate::logic::document::node_of(
+            &crate::logic::document::blocks(state.document()),
+            &block,
+        )
+        .expect("the note's node");
+        crate::logic::document::write_paragraph_style(
+            &node,
+            &crate::message::ParagraphStyle {
+                line_height: Some(crate::message::LineHeight::Multiple(
+                    crate::message::LineSpacingMultiple::new(multiple).expect("a multiple"),
+                )),
+                ..crate::message::ParagraphStyle::default()
+            },
+        )
+        .expect("the style writes");
+        state.document().commit();
+    };
+    spaced(&state, 1.0);
+    let single = height(&state);
+    spaced(&state, 2.0);
+    let double = height(&state);
+    assert!(
+        (double.get() - 2.0 * single.get()).abs() < 1.0,
+        "a note spaced double stands {double:?}, once {single:?}"
+    );
+    let mut paginator = shipped_paginator();
+    let _ = paginator.full(state.document(), state.roots());
+    let text = paginator
+        .note_text(&block)
+        .expect("the note's text is shaped");
+    assert_eq!(
+        text.data().indent(),
+        Px::<Doc>::ZERO,
+        "no line hangs under the number"
+    );
+}
+
+/// Each placed note and its height.
+fn placed_notes(layout: &PageLayout) -> Vec<(Id<Footnote>, Px<Doc>)> {
+    layout
+        .page_count
+        .span()
+        .into_iter()
+        .flat_map(|page| layout.footnotes_on_page(page))
+        .map(|note| (note.footnote_id, note.height))
+        .collect()
+}
+
+/// `PROSE-167`: the notes of a page stand below one line of the document's
+/// text set single. That line is the paragraph that holds Word's separator.
+/// A note stands with the room its paragraph leaves below it.
+#[test]
+fn the_notes_stand_below_a_line_of_text_set_single() {
+    let (mut state, ids) = document(&["body".to_owned(), "x".to_owned()]);
+    let id = add(&mut state, ids[0], Pos::<DocChar>::new(4), "a note");
+    let single = crate::message::ParagraphStyle {
+        line_height: Some(crate::message::LineHeight::Multiple(
+            crate::message::LineSpacingMultiple::new(1.0).expect("a multiple"),
+        )),
+        space_before: Some(ambre_core::PrintLength::ZERO),
+        space_after: Some(ambre_core::PrintLength::ZERO),
+        ..crate::message::ParagraphStyle::default()
+    };
+    let tree = crate::logic::document::blocks(state.document());
+    let line_block = tree_id(ids[1]);
+    crate::logic::document::write_paragraph_style(
+        &crate::logic::document::node_of(&tree, &line_block).expect("the line's node"),
+        &single,
+    )
+    .expect("the style writes");
+    let note_block = note::block(state.document(), state.roots(), &id).expect("the note's block");
+    crate::logic::document::write_paragraph_style(
+        &crate::logic::document::node_of(&tree, &note_block).expect("the note's node"),
+        &crate::message::ParagraphStyle {
+            space_after: Some(ambre_core::PrintLength::new(6.0)),
+            ..single
+        },
+    )
+    .expect("the style writes");
+    state.document().commit();
+    let layout = shipped_paginator()
+        .full(state.document(), state.roots())
+        .clone();
+    let line = layout
+        .blocks
+        .iter()
+        .find(|entry| entry.block_id == line_block)
+        .expect("the line is placed")
+        .height;
+    let note = placed_notes(&layout)
+        .into_iter()
+        .find(|(placed, _)| *placed == id)
+        .map(|(_, height)| height)
+        .expect("the note is placed");
+    let foot = layout
+        .blocks
+        .iter()
+        .map(|entry| entry.foot_height)
+        .fold(Px::<Doc>::ZERO, Px::max);
+    assert!(
+        (note.get() - line.get() - 8.0).abs() < 0.5,
+        "the note stands {note:?}: a line of {line:?} and 6 pt below it"
+    );
+    assert!(
+        (foot.get() - note.get() - line.get()).abs() < 0.5,
+        "the foot stands {foot:?}: the note {note:?} below a line of {line:?}"
+    );
+}

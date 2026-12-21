@@ -109,9 +109,29 @@ impl Reader {
                     }
                 }
                 "fldSimple" => {
-                    self.report
-                        .record(WordConstruct::Field, Outcome::Approximated);
-                    self.inlines(package, context, element, state, out)?;
+                    match element
+                        .w_attr("instr")
+                        .and_then(crate::model::FieldKind::of_instruction)
+                    {
+                        // The field stands where its result stood, in the
+                        // format of its first run (`ambre-spec-prose-import-export.md section 3`).
+                        Some(kind) => {
+                            let format = element
+                                .child(Ns::W, "r")
+                                .map(|run| self.run_format(run.child(Ns::W, "rPr")))
+                                .unwrap_or_default();
+                            out.push(Inline::Field(crate::model::Field {
+                                kind,
+                                format,
+                                shown: element.text(),
+                            }));
+                        }
+                        None => {
+                            self.report
+                                .record(WordConstruct::Field, Outcome::Approximated);
+                            self.inlines(package, context, element, state, out)?;
+                        }
+                    }
                 }
                 "sdt" => {
                     self.report
@@ -202,19 +222,40 @@ impl Reader {
             }
             if child.name() == "fldChar" {
                 match child.w_attr("fldCharType") {
-                    Some("begin") => {
-                        self.report
-                            .record(WordConstruct::Field, Outcome::Approximated);
-                        self.fields.begin();
-                    }
+                    Some("begin") => self.fields.begin(),
                     Some("separate") => self.fields.separate(),
-                    Some("end") => self.fields.end(),
+                    // A field the model does not hold keeps the value it
+                    // showed last, and is named approximated.
+                    Some("end") => match self.fields.end() {
+                        Some((kind, shown)) => {
+                            flush(&mut text, out);
+                            out.push(Inline::Field(crate::model::Field {
+                                kind,
+                                format: format.clone(),
+                                shown,
+                            }));
+                        }
+                        None => self
+                            .report
+                            .record(WordConstruct::Field, Outcome::Approximated),
+                    },
                     _ => {}
                 }
                 continue;
             }
             // The instruction of a field is no text the user reads.
             if self.fields.in_instruction() {
+                if child.name() == "instrText" {
+                    self.fields.instruction(&child.text());
+                }
+                continue;
+            }
+            // The result of a field the model holds is the value it showed
+            // last: the field replaces it.
+            if self.fields.in_held_result() {
+                if child.name() == "t" {
+                    self.fields.shown(&child.text());
+                }
                 continue;
             }
             match child.name() {
@@ -394,7 +435,6 @@ impl Reader {
         }
         let effects = [
             (props.small_caps, WordConstruct::SmallCaps, Outcome::Dropped),
-            (props.caps, WordConstruct::AllCaps, Outcome::Dropped),
             (
                 props.vanish,
                 WordConstruct::HiddenText,

@@ -185,7 +185,7 @@ attribute carries no `a` map.
 | Heading | 1 | `level` (`u8`, `1..=6`) |
 | ListItem | 2 | `ls` (`u8`: 0 bullet, 1 ordered, 2 todo), `lo` (`u8` when `ls` is 1: 0 decimal, 1 lower alpha, 2 upper alpha, 3 lower roman, 4 upper roman), `tc` (`bool` when `ls` is 2) |
 | Table | 3 | `col_widths` (a list of `f32`, one per column), `merged` (a map keyed on the anchor `TreeID`, each entry a map of `e`, the extent `TreeID`, and `n`, the Lamport stamp of the merge) |
-| TableRow | 4 | -- |
+| TableRow | 4 | `rh` (`f32`, the height the row keeps at least, in points), `rw` (`bool`, the row moves to the next page whole); only an import writes them (`PROSE-IO-171`, `PROSE-IO-172`) |
 | TableCell | 5 | `bg` (`"#rrggbb"`), `bt`, `bb`, `bl`, `br` (`f32`, the four border widths), `bc` (`"#rrggbb"`, the border colour), `pad` (`f32`), `va` (`u8`: 0 top, 1 middle, 2 bottom) |
 | CodeBlock | 6 | `lang` (String) |
 | Image | 7 | `content_hash` (String, the media address), `alt` (String), `w`, `h` (`i64`, the display size in page pixels, never the native one), `align` (`i64`: 0 block, 1 left, 2 right, 3 centre), `caption` (String) |
@@ -200,6 +200,8 @@ function is total (`PROSE-007`).
 | Mark key | Value | `ExpandType` | Owning feature |
 |---|---|---|---|
 | `b`, `i`, `u`, `s`, `sup`, `sub`, `c` | none: the key's presence is the value | `After` | inline-styles |
+| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`) | `After` | import-export |
+| `cp` | none: the key's presence is the value -- capitals drawn over the text as typed, which stays as typed (`PROSE-IO-164`) | `After` | import-export |
 | `a` | the URL | `None` | inline-styles |
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |
 | `fs` | the size in points: base 10, `.` separator, no exponent, no trailing zero, no unit -- `"11"` and `"11.5"`, never `"11.0pt"` (`PROSE-008`) | `After` | inline-styles |

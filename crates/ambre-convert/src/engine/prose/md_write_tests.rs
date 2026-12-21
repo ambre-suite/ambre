@@ -11,6 +11,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
+        format: Default::default(),
     }
 }
 
@@ -99,6 +100,7 @@ fn features(report: &FormReport) -> Vec<&'static str> {
 
 fn cell(text: &str) -> IrTableCell {
     IrTableCell {
+        border: None,
         styled: OwnStyle::Plain,
         blocks: vec![para(vec![IrRun::plain(text)])],
     }
@@ -106,12 +108,18 @@ fn cell(text: &str) -> IrTableCell {
 
 fn table() -> IrBlock {
     IrBlock::Table {
+        columns: Vec::new(),
+        rules: ambre_prose_form::TableRules::Drawn,
         merged: Merging::Unmerged,
         rows: vec![
             IrTableRow {
+                min_height: None,
+                cant_split: false,
                 cells: vec![cell("a"), cell("b")],
             },
             IrTableRow {
+                min_height: None,
+                cant_split: false,
                 cells: vec![cell("1"), cell("2")],
             },
         ],
@@ -121,11 +129,11 @@ fn table() -> IrBlock {
 #[test]
 fn blocks_and_marks_write_as_markdown() {
     let bold = IrRun {
-        bold: Weight::Bold,
+        bold: Some(Weight::Bold),
         ..IrRun::plain("bold")
     };
     let both = IrRun {
-        bold: Weight::Bold,
+        bold: Some(Weight::Bold),
         italic: Slant::Italic,
         ..IrRun::plain("both")
     };
@@ -138,6 +146,7 @@ fn blocks_and_marks_write_as_markdown() {
             style: None,
             level: StoredLevel::of(HeadingLevel::H2),
             runs: vec![IrRun::plain("Title")],
+            format: Default::default(),
         },
         para(vec![bold, both, IrRun::plain(" and "), link]),
         IrBlock::CodeBlock {
@@ -159,6 +168,8 @@ fn nested_lists_indent_under_their_marker() {
         style,
         runs: vec![IrRun::plain(text)],
         children,
+        format: Default::default(),
+        marker: Default::default(),
     };
     let doc = ir(vec![
         item(
@@ -185,6 +196,7 @@ fn a_level_beyond_six_is_spelled_six_and_reported() {
         style: None,
         level: StoredLevel::from_stored(9),
         runs: vec![IrRun::plain("deep")],
+        format: Default::default(),
     }]);
     let (text, report) = write(&doc, MarkdownFlavor::Gfm);
     assert_eq!(text, "###### deep\n");
@@ -201,6 +213,8 @@ fn commonmark_writes_no_table_todo_or_footnote() {
             style: IrListStyle::Todo(TodoMark::Open),
             runs: vec![IrRun::plain("task")],
             children: Vec::new(),
+            format: Default::default(),
+            marker: Default::default(),
         },
         para(vec![IrRun {
             footnote_ref: Some(Ordinal::<FootnoteCall>::FIRST),
@@ -210,6 +224,7 @@ fn commonmark_writes_no_table_todo_or_footnote() {
     doc.footnotes.push(IrFootnote {
         ordinal: Ordinal::<FootnoteCall>::FIRST,
         runs: vec![IrRun::plain("source")],
+        format: ambre_docx::model::ParagraphFormat::default(),
     });
     let (text, report) = write(&doc, MarkdownFlavor::CommonMark);
     assert!(!text.contains('|'), "{text}");
@@ -249,6 +264,9 @@ fn what_markdown_lacks_is_reported_once_each() {
         title: None,
         paged: Paging::Paged,
         bands: Banding::Banded,
+        page: None,
+        header: None,
+        footer: None,
     };
     let (_, report) = write(&doc, MarkdownFlavor::Gfm);
     assert_eq!(

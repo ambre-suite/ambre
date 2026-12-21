@@ -42,12 +42,16 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-015` | `OBS` | A footnote MUST appear on the same page as the line that references it, through any later relocation of that line. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::a_note_sits_on_the_page_of_the_line_that_calls_it` | none | verified |
 | `PROSE-018` | `OBS` | A block continuation MUST start at the top of its page. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_block_taller_than_a_page_splits_and_its_continuation_starts_at_the_top` | none | verified |
 | `PROSE-070` | `OBS` | A block continuation MUST NOT carry the block's leading margin. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_leading_margin_is_dropped_at_a_page_top` -- a page top is where every continuation starts | none | verified |
-| `PROSE-071` | `OBS` | A block MUST be broken only at a boundary its own type defines -- a text block between two lines, a table between two rows -- and never inside one. | this spec section 2 | proptest -- `ambre_prose::logic::layout::place::properties::a_split_cuts_at_rising_line_indices`; `ambre_prose::logic::layout::pass::tests::a_table_is_one_block_and_each_of_its_rows_is_a_break` | none | verified |
+| `PROSE-071` | `OBS` | A block MUST be broken only at a boundary its own type defines -- a text block between two lines, a table between two rows or between two lines of a row (`PROSE-FEAT-369`) -- and never inside one. | this spec section 2 | proptest -- `ambre_prose::logic::layout::place::properties::a_split_cuts_at_rising_line_indices`; `ambre_prose::logic::layout::pass::tests::a_table_is_one_block_and_each_of_its_rows_is_a_break` | none | verified |
 | `PROSE-072` | `OBS` | A block broken across pages MUST leave at least two of its lines on the page it breaks from, unless the whole block is three lines or fewer. | this spec section 2 | proptest -- `ambre_prose::logic::layout::place::properties::a_cut_leaves_two_lines_on_each_side`; `ambre_prose::logic::layout::place::tests::a_three_line_block_that_overflows_gives_up_the_two_line_rule` -- it requires the relaxation, so a rule held as an absolute fails it | none | verified |
 | `PROSE-073` | `OBS` | A block broken across pages MUST carry at least two of its lines onto the page it continues on, unless honouring that would leave fewer than two behind. | this spec section 2 | proptest -- `ambre_prose::logic::layout::place::properties::a_cut_leaves_two_lines_on_each_side`; `ambre_prose::logic::layout::place::tests::a_split_never_leaves_fewer_than_two_lines_on_either_side` | none | verified |
 | `PROSE-074` | `OBS` | A heading, or a block that asks to stay with its successor, MUST NOT be placed where fewer than two lines of what follows it fit under it, unless moving it would waste over a quarter of the page. | this spec section 2, the values the owner ruled | `ambre_prose::logic::layout::place::tests::a_heading_moves_rather_than_standing_alone_at_a_page_bottom`; `ambre_prose::logic::layout::place::tests::a_heading_with_room_under_it_stays_where_it_is` | none | verified |
-| `PROSE-075` | `OBS` | A block that asks to keep its lines together MUST NOT be broken across pages unless no page of its own holds it whole. Any other block MUST break where the page ends, under `PROSE-072` and `PROSE-073`. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 6 | not built | unbuilt -- lands with the `Prose takes the behaviours its choice study settled` Story (`ambre-roadmap.md` V1), with or after `PROSE-IO-131`. Until then `PROSE-149` holds | unimplemented |
-| `PROSE-149` | `OBS` | A block MUST NOT be broken across pages unless no page of its own holds it whole. | this spec section 2; `PROSE-075` | `ambre_prose::logic::layout::place::tests::a_block_a_whole_page_holds_moves_rather_than_splits`; `ambre_prose::layout::place::tests::a_block_kept_together_moves_whole_where_a_page_can_hold_it`; `ambre_prose::logic::layout::place::tests::a_block_kept_together_and_taller_than_a_page_splits_all_the_same` | none | verified |
+| `PROSE-075` | `OBS` | A block that asks to keep its lines together MUST NOT be broken across pages unless no page of its own holds it whole. Any other block MUST break where the page ends, under `PROSE-072` and `PROSE-073`. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 6 | `ambre_prose::logic::layout::place::tests::a_block_that_asks_nothing_breaks_where_the_page_ends`; `ambre_prose::layout::place::tests::a_block_kept_together_moves_whole_where_a_page_can_hold_it`; `ambre_prose::logic::layout::place::tests::a_block_kept_together_and_taller_than_a_page_splits_all_the_same` | none | verified |
+| `PROSE-164` | `OBS` | A block that lets a line stand alone MAY leave a single line on either side of a break, as a Word paragraph with its widow control off. `PROSE-072` and `PROSE-073` hold every other block. | this spec section 2; `ambre-spec-prose-import-export.md`, `PROSE-IO-167` | `ambre_prose::logic::layout::place::tests::a_block_that_lets_a_line_stand_alone_fills_the_page` | none | verified |
+| `PROSE-165` | `OBS` | The last line on a page MAY reach past the body by the room its line spacing adds above a single line, as Word lets it; no line MAY start past the body. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_last_line_reaches_past_the_body_by_the_room_its_spacing_adds` | none | verified |
+| `PROSE-166` | `OBS` | A note MUST be laid out in the format of its own paragraph, its number opening the first line at the note's indent, raised and set smaller, with a quarter of a space after it, as Word sets a note. | this spec section 2; `ambre-spec-prose-import-export.md`, `PROSE-IO-169` | `ambre_prose::logic::layout::footnote_pages::a_note_takes_the_format_of_its_paragraph_and_hangs_nothing_under_its_number` | none | verified |
+| `PROSE-167` | `OBS` | The notes of a page MUST stand below one line of the document's text, set single, that holds their separator. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::the_notes_stand_below_a_line_of_text_set_single` | none | verified |
+| `PROSE-168` | `OBS` | A table MAY leave a single row on either side of a break: a row is not a line, and no widow or orphan rule holds it, as Word breaks a table. | this spec section 2; `PROSE-FEAT-369` | `ambre_prose::logic::layout::pass::tests::a_table_may_leave_one_row_alone_on_a_page` | none | verified |
 | `PROSE-107` | `INV` | Pagination MUST measure on the faces the application ships and on those alone: a face the device happens to carry MUST NOT enter a measurement. | this spec section 2; `ambre-spec-render-assets.md`, `CANVAS-017` | structural -- `ambre_prose::logic::layout::belts::only_the_font_module_asks_a_context_what_it_holds` reads every source of the module and fails on a collection lookup outside `ambre_prose::logic::layout::fonts::resolve`, over a context `PROSE-114` seals | none | verified |
 | `PROSE-108` | `INV` | A family label MUST resolve to one shipped face by the label alone: the resolution MUST NOT read the faces a context holds. | this spec section 2; `ambre-spec-render-assets.md`, `CANVAS-017` | type-level -- `ambre_prose::logic::layout::fonts::resolve` takes a label and no context, so no device can reach it; `ambre_prose::logic::layout::fonts::tests::resolution_reads_the_label_and_nothing_else` | none | verified |
 | `PROSE-110` | `OBS` | A layout MUST name every script the document uses that had no face when it was measured. | this spec section 2 | `ambre_prose::logic::layout::reflow::convergence::a_latin_document_names_no_missing_script`; `ambre_prose::logic::layout::reflow::convergence::a_script_with_no_face_is_named_in_the_layout` | none | verified |
@@ -117,10 +121,10 @@ status values are normative in `ambre-spec-template.md`.
   section 4 says why.
 * **Boundary.** none: pagination runs on the Logic thread, reads the document and returns a value.
   `PROSE-025` (`features/ambre-spec-prose-engine.md section 1`) bans a network call from this crate.
-* **Verification.** 62 `verified`, 1 `unimplemented`. The five footnote rows run through the engine,
-  since a note is written by its command. Termination rests on `PROSE-078` and `PROSE-017`, which a
-  property over generated documents holds together. Two bans are structural, held by a test that
-  reads the module's own source. The schema holds `PROSE-065`.
+* **Verification.** 67 `verified`. The five footnote rows run through the engine, since a note is
+  written by its command. Termination rests on `PROSE-078` and `PROSE-017`, which a property over
+  generated documents holds together. Two bans are structural, held by a test that reads the
+  module's own source. The schema holds `PROSE-065`.
 
 ---
 
@@ -296,11 +300,15 @@ emitted. For each block, in order:
    that still does not fit on a fresh page is placed anyway;
 6. **it does not fit.** The unbreakable constraints are tested in the order of the table below,
    each one relaxed only against a geometric impossibility. What survives decides whether the
-   block moves whole or splits (`PROSE-149`). A block that asks for nothing will split, as Word,
-   Writer and Google Docs split a paragraph, once `PROSE-075` lands;
-7. **it splits.** A text block splits at a line, never inside one, keeping at least two lines on
-   each side of the break. A table splits at a row, never inside a cell, and an image and a heading
-   do not split at all (`PROSE-013`, `PROSE-014`). A fresh page that cannot hold two lines of the
+   block moves whole or splits. A block that asks for nothing splits, as Word, Writer and Google
+   Docs split a paragraph (`PROSE-075`);
+7. **it splits.** A text block splits at a line, never inside one. It keeps at least two lines
+   on each side of the break. It keeps one when it lets a line stand alone, as a Word paragraph
+   with its widow control off does (`PROSE-164`).
+
+   A table splits at a row, never inside a cell, and may leave
+   one row alone (`PROSE-168`). An image and a heading do not split at all (`PROSE-013`,
+   `PROSE-014`). A fresh page that cannot hold two lines of the
    block relaxes the rule rather than opening another page. That is what makes the loop terminate
    (`PROSE-017`).
 
@@ -325,7 +333,7 @@ relaxed. The two absolutes are `PROSE-012`.
 | 2 | a footnote on the page of its reference | never today: the footnote pushes the content down |
 | 3 | two lines minimum at a page bottom | when the block is three lines or fewer and overflows |
 | 4 | two lines minimum at a page top | when honouring it would break priority 3 |
-| 5 | a block kept whole (`PROSE-149`) | when the block is taller than a whole page |
+| 5 | a block that keeps its lines together (`PROSE-075`) | when the block is taller than a whole page |
 | 6 | a heading, or a block kept with its successor | when moving the predecessor would waste over a quarter of the page |
 | 7 | margin collapse | never |
 

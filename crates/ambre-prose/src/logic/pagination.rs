@@ -197,11 +197,14 @@ impl ProseState {
         } else {
             self.paginator.as_mut()
         };
-        let document = &self.doc;
+        let (document, roots) = (&self.doc, &self.roots);
         let mut layout: ShapedLayout = shown
             .map(|paginator| {
                 let _ = paginator.hold(document, window);
-                paginator.window(window)
+                let bands = paginator.band_pages(document, roots, window);
+                let mut layout = paginator.window(window);
+                layout.band_pages = bands;
+                layout
             })
             .unwrap_or_default();
         layout.measure = ambre_client_core::DocumentLocale::from_register(

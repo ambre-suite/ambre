@@ -163,6 +163,7 @@ pub fn family_stack(family: BundledFamily) -> FontFamily<'static> {
         BundledFamily::Metric(MetricFace::Arimo) => stand_in!("Arimo"),
         BundledFamily::Metric(MetricFace::Tinos) => stand_in!("Tinos"),
         BundledFamily::Metric(MetricFace::Cousine) => stand_in!("Cousine"),
+        BundledFamily::Metric(MetricFace::EbGaramond) => stand_in!("EB Garamond"),
         other => FontFamily::Single(FontFamilyName::Named(other.face_name().into())),
     }
 }

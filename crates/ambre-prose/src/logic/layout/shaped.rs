@@ -47,11 +47,20 @@ pub struct ShapedLayout {
     pub blocks: HashMap<TreeID, ShapedRun>,
     /// The number of every footnote the window draws, beside its text.
     pub notes: HashMap<Id<Footnote>, ShapedRun>,
+    /// The text of each band that holds a field, as each page of the window
+    /// draws it in the band's alignment (`PROSE-UI-047`). Its fields resolve
+    /// from that page.
+    pub band_pages: HashMap<(TreeID, Pos<Page>), ShapedRun>,
     /// The cells of every table of the window, placed and shaped.
     pub tables: HashMap<TreeID, Arc<TableShape>>,
     /// The box, the alternative text and the caption of every picture of
     /// the window.
     pub pictures: HashMap<TreeID, Arc<PictureShape>>,
+    /// The marker every list item of the window draws: a bullet or its
+    /// number, which the view shapes in the item's style.
+    /// The text of each list item's marker, and where it starts from the
+    /// left edge of the item's text.
+    pub markers: HashMap<TreeID, (String, Px<Doc>)>,
     /// Where each text block a cell of `tables` holds sits: its table, its
     /// cell and its place in the cell.
     cells: HashMap<TreeID, CellAt>,
@@ -171,6 +180,13 @@ impl ShapedLayout {
     #[must_use]
     pub fn with_pictures(mut self, pictures: HashMap<TreeID, Arc<PictureShape>>) -> Self {
         self.pictures = pictures;
+        self
+    }
+
+    /// The same layout, with the markers of the list items of its window.
+    #[must_use]
+    pub fn with_markers(mut self, markers: HashMap<TreeID, (String, Px<Doc>)>) -> Self {
+        self.markers = markers;
         self
     }
 
@@ -312,6 +328,9 @@ where
 pub struct TableShape {
     /// The top of each row from the table's top, and the bottom of the last.
     pub row_tops: IdxVec<Row, Px<Doc>>,
+    /// Where the table may be cut across pages, from its top, ending with
+    /// its bottom: the lines the page cuts count (`PROSE-FEAT-369`).
+    pub break_tops: Vec<Px<Doc>>,
     pub cells: IdxVec<ShapeCell, CellShape>,
 }
 

@@ -58,6 +58,22 @@ impl Context {
                 xml.close("w:r");
             }
             Inline::Link(link) => self.link(xml, link),
+            // A simple field, whose result a reader draws until it updates
+            // the field (`ambre-spec-prose-import-export.md section 3`).
+            Inline::Field(field) => {
+                xml.open("w:fldSimple", &[("w:instr", field.kind.instruction())]);
+                xml.open("w:r", &[]);
+                run_properties(xml, &field.format, None);
+                xml.open("w:t", &[]);
+                xml.text(if field.shown.is_empty() {
+                    "1"
+                } else {
+                    &field.shown
+                });
+                xml.close("w:t");
+                xml.close("w:r");
+                xml.close("w:fldSimple");
+            }
             Inline::Image(image) => self.image(xml, image),
         }
     }
@@ -239,11 +255,17 @@ pub(super) fn run_properties(xml: &mut XmlWriter, format: &RunFormat, style: Opt
             ],
         );
     }
-    if format.bold.as_bool() {
-        xml.empty("w:b", &[]);
+    match format.bold {
+        Some(ambre_core::Weight::Bold) => xml.empty("w:b", &[]),
+        // A regular weight turns off the bold of the style (`ambre-spec-prose-import-export.md section 3`).
+        Some(ambre_core::Weight::Regular) => xml.empty("w:b", &[("w:val", "0")]),
+        None => {}
     }
     if format.italic.as_bool() {
         xml.empty("w:i", &[]);
+    }
+    if format.casing.as_bool() {
+        xml.empty("w:caps", &[]);
     }
     if format.strike.as_bool() {
         xml.empty("w:strike", &[]);

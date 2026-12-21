@@ -202,6 +202,8 @@ async fn a_phone_format_bar_shows_its_field_alone() {
                 ambre_core::Px::<ambre_core::View>::new(120.0),
             )),
             active: None,
+            values: None,
+            held: true,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
         let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {

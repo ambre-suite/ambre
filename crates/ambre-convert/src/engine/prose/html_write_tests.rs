@@ -14,6 +14,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         tabs: Vec::new(),
         styled: OwnStyle::Plain,
         runs,
+        format: Default::default(),
     }
 }
 
@@ -166,7 +167,7 @@ fn hostile_run() -> impl Strategy<Value = IrRun> {
     )
         .prop_map(|(text, link, family, bits, bold)| IrRun {
             link: link.map(LinkUrl::new),
-            bold: if bold { Weight::Bold } else { Weight::Regular },
+            bold: bold.then_some(Weight::Bold),
             look: IrLook {
                 color: Some(Rgba::from_bits(bits)),
                 background: None,
@@ -196,12 +197,15 @@ proptest! {
                     style: IrListStyle::Todo(TodoMark::Done),
                     runs,
                     children: Vec::new(),
+                    format: Default::default(),
+                    marker: Default::default(),
                 },
                 IrBlock::CodeBlock { lang: None, text: code },
             ],
             footnotes: vec![IrFootnote {
                 ordinal: ambre_core::Ordinal::FIRST,
                 runs: vec![note],
+                format: ambre_docx::model::ParagraphFormat::default(),
             }],
             ..ProseIr::default()
         };
@@ -215,7 +219,7 @@ proptest! {
 #[test]
 fn a_written_form_reads_back_as_itself() {
     let marked = IrRun {
-        bold: Weight::Bold,
+        bold: Some(Weight::Bold),
         italic: Slant::Italic,
         underline: Underline::Underlined,
         strikethrough: Strikethrough::Struck,
@@ -232,6 +236,8 @@ fn a_written_form_reads_back_as_itself() {
         style,
         runs: vec![IrRun::plain(text)],
         children,
+        format: Default::default(),
+        marker: Default::default(),
     };
     let ir = ProseIr {
         blocks: vec![
@@ -239,6 +245,7 @@ fn a_written_form_reads_back_as_itself() {
                 style: None,
                 level: StoredLevel::from_stored(2),
                 runs: vec![IrRun::plain("Title")],
+                format: Default::default(),
             },
             para(vec![
                 IrRun::plain("plain "),

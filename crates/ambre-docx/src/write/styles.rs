@@ -22,7 +22,7 @@ use ambre_core::Flag as _;
 /// of the notes and the comments, a link and the grid of a table.
 pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
     if document.styles.is_empty() {
-        return role_styles();
+        return role_styles(document.default_paragraph.line);
     }
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
@@ -78,21 +78,81 @@ fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
     if *format == ParagraphFormat::default() {
         return;
     }
-    let on = |value: bool| if value { "1" } else { "0" };
     xml.open("w:pPr", &[]);
+    keeps(xml, format);
+    widow_control(xml, format);
+    spacing_and_indent(xml, format);
+    if let Some(align) = format.align {
+        xml.empty("w:jc", &[("w:val", alignment_value(align))]);
+    }
+    xml.close("w:pPr");
+}
+
+/// The value of `w:jc` for an alignment.
+pub(super) fn alignment_value(align: Alignment) -> &'static str {
+    match align {
+        Alignment::Start => "left",
+        Alignment::Center => "center",
+        Alignment::End => "right",
+        Alignment::Justified => "both",
+    }
+}
+
+/// `w:keepNext` and `w:keepLines`, which the schema puts first in a `w:pPr`
+/// after its style.
+pub(super) fn keeps(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    let on = |value: bool| if value { "1" } else { "0" };
     if let Some(keep) = format.keep_next {
         xml.empty("w:keepNext", &[("w:val", on(keep.as_bool()))]);
     }
     if let Some(keep) = format.keep_lines {
         xml.empty("w:keepLines", &[("w:val", on(keep.as_bool()))]);
     }
-    let spacing: Vec<(&str, String)> = [
+}
+
+/// `w:widowControl`, which the schema puts after `w:pageBreakBefore` and
+/// before `w:numPr`.
+pub(super) fn widow_control(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    if let Some(control) = format.widow_control {
+        xml.empty(
+            "w:widowControl",
+            &[("w:val", if control.as_bool() { "1" } else { "0" })],
+        );
+    }
+}
+
+/// `w:spacing` and `w:ind`, which the schema puts after the tabs and before
+/// the alignment.
+pub(super) fn spacing_and_indent(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    let mut spacing: Vec<(&str, String)> = [
         ("w:before", format.space_before),
         ("w:after", format.space_after),
     ]
     .into_iter()
     .filter_map(|(name, length)| Some((name, twips(length?))))
     .collect();
+    match format.line {
+        // A share of a line is stored in points, twelve to a single line;
+        // Word counts 240 to it.
+        Some(crate::word_style::LineSpacing::Auto(share)) => {
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a share of a line in 240ths fits an i64"
+            )]
+            let line = (share.get() * 20.0).round() as i64;
+            spacing.push(("w:line", line.to_string()));
+            spacing.push(("w:lineRule", "auto".to_owned()));
+        }
+        Some(crate::word_style::LineSpacing::Exact(height)) => {
+            spacing.push(("w:line", twips(height)));
+            spacing.push(("w:lineRule", "exact".to_owned()));
+        }
+        Some(crate::word_style::LineSpacing::AtLeast(height)) => {
+            spacing.push(("w:line", twips(height)));
+            spacing.push(("w:lineRule", "atLeast".to_owned()));
+        }
+        None => {}
+    }
     if !spacing.is_empty() {
         let attrs: Vec<(&str, &str)> = spacing.iter().map(|(k, v)| (*k, v.as_str())).collect();
         xml.empty("w:spacing", &attrs);
@@ -115,21 +175,13 @@ fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
         let attrs: Vec<(&str, &str)> = indent.iter().map(|(k, v)| (*k, v.as_str())).collect();
         xml.empty("w:ind", &attrs);
     }
-    if let Some(align) = format.align {
-        let value = match align {
-            Alignment::Start => "left",
-            Alignment::Center => "center",
-            Alignment::End => "right",
-            Alignment::Justified => "both",
-        };
-        xml.empty("w:jc", &[("w:val", value)]);
-    }
-    xml.close("w:pPr");
 }
 
 /// The styles of a document that names none: one per role of the model, and
-/// the styles of the structures the writer draws.
-pub(crate) fn role_styles() -> Payload<PartBytes> {
+/// the styles of the structures the writer draws. `line` is the line spacing
+/// the document sets for every paragraph, in place of the role default
+/// (`ambre-spec-prose-import-export.md section 3`).
+pub(crate) fn role_styles(line: Option<crate::word_style::LineSpacing>) -> Payload<PartBytes> {
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
     xml.open("w:docDefaults", &[]);
@@ -139,16 +191,14 @@ pub(crate) fn role_styles() -> Payload<PartBytes> {
     xml.close("w:rPr");
     xml.close("w:rPrDefault");
     xml.open("w:pPrDefault", &[]);
-    xml.open("w:pPr", &[]);
-    xml.empty(
-        "w:spacing",
-        &[
-            ("w:after", "160"),
-            ("w:line", "259"),
-            ("w:lineRule", "auto"),
-        ],
+    paragraph_properties(
+        &mut xml,
+        &ParagraphFormat {
+            space_after: Some(ambre_core::PrintLength::new(8.0)),
+            line: Some(line.unwrap_or(ROLE_LINE)),
+            ..ParagraphFormat::default()
+        },
     );
-    xml.close("w:pPr");
     xml.close("w:pPrDefault");
     xml.close("w:docDefaults");
     let headings = (1..=9_u8).map(|level| format!("Heading{level}"));
@@ -170,6 +220,11 @@ pub(crate) fn role_styles() -> Payload<PartBytes> {
     xml.close("w:styles");
     xml.finish()
 }
+
+/// The line spacing of the role styles: 259 in 240ths of a line, as Word
+/// 2016 sets its own.
+const ROLE_LINE: crate::word_style::LineSpacing =
+    crate::word_style::LineSpacing::Auto(ambre_core::PrintLength::new(12.95));
 
 /// The style a paragraph of `role` names when it names none of its own:
 /// `default_style` for the body role, the style of the role otherwise.
@@ -370,7 +425,7 @@ fn structure_styles(xml: &mut XmlWriter) {
 /// One definition per list, its nine levels each counting as the first
 /// paragraph at that level gave, or as the list's kind beneath.
 pub(super) fn numbering(
-    lists: &BTreeMap<WordId<ListInstance>, [Option<ListKind>; 9]>,
+    lists: &BTreeMap<WordId<ListInstance>, crate::write::context::ListLevels>,
 ) -> Payload<PartBytes> {
     let mut xml = XmlWriter::new();
     xml.open("w:numbering", &namespaces());
@@ -382,15 +437,21 @@ pub(super) fn numbering(
             .iter()
             .flatten()
             .next()
-            .copied()
-            .unwrap_or(ListKind::Bullet);
-        for (level, kind) in (0_u32..).zip(levels.iter()) {
-            let kind = kind.unwrap_or(match family {
-                ListKind::Bullet => ListKind::Bullet,
-                ListKind::Numbered(_) => ListKind::Numbered(NumberFormat::Decimal),
-            });
+            .map_or(ListKind::Bullet, |(kind, _)| *kind);
+        for (level, held) in (0_u8..).zip(levels.iter()) {
+            let (kind, marker) = held.unwrap_or((
+                match family {
+                    ListKind::Bullet => ListKind::Bullet,
+                    ListKind::Numbered(_) => ListKind::Numbered(NumberFormat::Decimal),
+                },
+                None,
+            ));
+            let level = u32::from(level);
             let (format, text) = match kind {
-                ListKind::Bullet => ("bullet", "\u{2022}".to_owned()),
+                ListKind::Bullet => (
+                    "bullet",
+                    marker.map_or_else(|| "\u{2022}".to_owned(), |m| m.level_text(kind, 0)),
+                ),
                 ListKind::Numbered(format) => (
                     match format {
                         NumberFormat::Decimal => "decimal",
@@ -399,7 +460,10 @@ pub(super) fn numbering(
                         NumberFormat::LowerRoman => "lowerRoman",
                         NumberFormat::UpperRoman => "upperRoman",
                     },
-                    format!("%{}.", level + 1),
+                    marker.map_or_else(
+                        || format!("%{}.", level + 1),
+                        |m| m.level_text(kind, u8::try_from(level).unwrap_or(0)),
+                    ),
                 ),
             };
             xml.open("w:lvl", &[("w:ilvl", &level.to_string())]);

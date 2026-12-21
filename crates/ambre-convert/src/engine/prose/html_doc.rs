@@ -38,6 +38,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
                     styled: OwnStyle::Plain,
                     runs,
                     tabs: Vec::new(),
+                    format: Default::default(),
                 });
                 continue;
             }
@@ -46,6 +47,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
                     style: None,
                     level: StoredLevel::of(level),
                     runs,
+                    format: Default::default(),
                 });
                 continue;
             }
@@ -64,6 +66,8 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
             style,
             runs,
             children: Vec::new(),
+            format: Default::default(),
+            marker: Default::default(),
         };
         nest(&mut out, depth, item, &mut losses);
     }
@@ -129,7 +133,7 @@ fn ir_run(run: &ClipRun) -> IrRun {
             ClipValue::Bool(_) | ClipValue::Int(_) | ClipValue::Float(_) => "",
         };
         match key.as_str() {
-            "b" => out.bold = Weight::Bold,
+            "b" => out.bold = Some(Weight::Bold),
             "i" => out.italic = Slant::Italic,
             "u" => out.underline = Underline::Underlined,
             "s" => out.strikethrough = Strikethrough::Struck,

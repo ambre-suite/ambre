@@ -99,7 +99,10 @@ pub use app_shell::{
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
 pub use avatar::{Avatar, avatar_initials};
-pub use color::{AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour};
+pub use color::{
+    AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour, SwatchSet, place_popover,
+    popover_behaviour,
+};
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};

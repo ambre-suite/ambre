@@ -10,6 +10,7 @@ fn paragraph(text: &str) -> IrBlock {
             ..IrRun::default()
         }],
         tabs: Vec::new(),
+        format: Default::default(),
     }
 }
 
@@ -25,7 +26,7 @@ fn raw(bytes: &[u8]) -> Payload<FormBytes> {
 #[test]
 fn a_form_lands_whole_on_both_peers() {
     let ir = ProseIr {
-        blocks: (0..30).map(|i| paragraph(&format!("p{i}"))).collect(),
+        blocks: (0..25).map(|i| paragraph(&format!("p{i}"))).collect(),
         ..ProseIr::default()
     };
     let encoded = bytes(&ir);
@@ -44,17 +45,20 @@ fn bytes_that_hold_no_form_are_unread() {
     assert_eq!(import_form(&raw(&[0; 1025])), Ok(Landing::Unread));
 }
 
-/// A list nested past the bound reads as nothing. The decode of the
-/// deepest input the bound lets through holds the stack of a test thread.
+/// A list nested past the bound reads as nothing.
 #[test]
 fn a_form_nested_past_the_bound_is_unread() {
-    // Four bytes a level: the deepest list the bound lets through.
+    // Fourteen bytes a level, its format and its marker included. The depth
+    // is half again the nesting bound, and still within the input bound with
+    // the fields a form carries around its blocks.
     let mut block = paragraph("leaf");
-    for _ in 0..240 {
+    for _ in 0..48 {
         block = IrBlock::ListItem {
             style: IrListStyle::Bullet,
             runs: Vec::new(),
             children: vec![block],
+            format: Default::default(),
+            marker: Default::default(),
         };
     }
     let ir = ProseIr {

@@ -38,6 +38,7 @@ enum Pick {
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
+    Lone(crate::message::LoneLines),
 }
 
 /// A reading of one property, as the value the panel's controls take.
@@ -63,7 +64,7 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
-        let selected = if signals.toolbar.with(|bar| bar.anchor.is_some()) {
+        let selected = if signals.toolbar.with(|bar| bar.held) {
             TextSelected::Held
         } else {
             TextSelected::Empty
@@ -173,15 +174,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         .into_any()
     };
 
-    // What the Logic thread read for this selection; the defaults before
-    // its answer arrives (`PROSE-UI-258`).
+    // What the Logic thread read for this selection. While its answer is on
+    // its way, what it read last (`PROSE-UI-409`). Before any answer, the
+    // defaults (`PROSE-UI-258`).
     let values = Memo::new(move |_| {
-        signals.toolbar.with(|bar| {
-            bar.active
-                .as_ref()
-                .map(|m| m.values.clone())
-                .unwrap_or_default()
-        })
+        signals
+            .toolbar
+            .with(|bar| bar.values.clone().unwrap_or_default())
     });
     let text_write = move |value: TextValue| signals.pick_text_write(value);
     let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
@@ -284,10 +283,18 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             // (`PROSE-UI-301`, `PROSE-UI-316`).
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
                 <div class="ambre-prose-chips">
-                    {colour_swatches(
-                        Signal::derive(move || values.with(|v| v.color.uniform().flatten())),
-                        Callback::new(move |c| text_write(TextValue::Colour(c))),
-                    )}
+                    <ColourField
+                        property=prop(panel::COLOUR)
+                        icon=icondata::LuBaseline
+                        value=Signal::derive(move || values.with(|v| v.color))
+                        default=Signal::stored(Rgba::from_bits(0x0000_00ff))
+                        reset_label=ambre_commands::tr!("Automatic", "Automatique")
+                        on_write=Callback::new(move |c| text_write(TextValue::Colour(c)))
+                        // The colour of text has no opacity to set.
+                        alpha_edit=ambre_chrome::AlphaEdit::Absent
+                        face=ambre_chrome::ColourFace::Strip
+                        used=Signal::derive(move || values.with(|v| v.used_inks.clone()))
+                    />
                     <ColourField
                         property=prop(panel::HIGHLIGHT)
                         icon=icondata::LuHighlighter
@@ -295,6 +302,9 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         default=Signal::stored(Rgba::from_bits(0xffff_00ff))
                         reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
                         on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
+                        face=ambre_chrome::ColourFace::Strip
+                        used=Signal::derive(move || values.with(|v| v.used_highlights.clone()))
+                        swatches=ambre_chrome::SwatchSet::Highlight
                     />
                 </div>
             </Field>
@@ -343,6 +353,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 </span>
             }
         };
+        let lone_choices = panel::LONE_CHOICES
+            .into_iter()
+            .map(|(value, label)| Choice {
+                value: Pick::Lone(value),
+                label: ambre_commands::shown(&label),
+                icon: None,
+            })
+            .collect::<Vec<_>>();
         let spacings = panel::LINE_SPACINGS
             .into_iter()
             .map(|(value, label)| Choice {
@@ -400,13 +418,35 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     label=ambre_commands::shown(&label)
                     pressed=Some(pressed)
                     reach=Some(Reach::Property(panel::KIND))
-                    on_press=Callback::new(move |()| text_write(TextValue::Kind(ParagraphKind::List(style))))
+                    // A press on the list the selection already is takes
+                    // the list off, back to a body paragraph.
+                    on_press=Callback::new(move |()| {
+                        let kind = if pressed.get_untracked() == Pressed::On {
+                            ParagraphKind::Body
+                        } else {
+                            ParagraphKind::List(style)
+                        };
+                        text_write(TextValue::Kind(kind));
+                    })
                 />
             }
         };
+        // The bulleted and the numbered list each carry the arrow of their
+        // marker menu.
         let lists = panel::LISTS
             .into_iter()
-            .map(|(style, label)| list(style, label))
+            .map(|(style, label)| {
+                let menu = match style {
+                    crate::message::ListStyle::Bullet => {
+                        Some(marker_menu(MarkerMenu::Bullets, values, text_write))
+                    }
+                    crate::message::ListStyle::Ordered(_) => {
+                        Some(marker_menu(MarkerMenu::Numbers, values, text_write))
+                    }
+                    crate::message::ListStyle::Todo(_) => None,
+                };
+                view! { {list(style, label)}{menu} }
+            })
             .collect_view();
         view! {
             // One joined group, the chosen side on the soft accent
@@ -473,6 +513,19 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left", "Gauche"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line", "Premi\u{e8}re ligne"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
                 </div>
+            </Field>
+            // Whether a page break may leave one line of a paragraph alone,
+            // as Word's widow and orphan control (`PROSE-UI-410`).
+            <Field label=ambre_commands::tr!("Widows and orphans", "Veuves et orphelines")>
+                <SelectField
+                    property=prop(panel::LONE_LINES)
+                    choices=lone_choices
+                    value=Signal::derive(move || picked(values.with(|v| v.lone_lines), Pick::Lone))
+                    on_write=Callback::new(move |pick: Pick| {
+                        let Pick::Lone(lone) = pick else { return };
+                        paragraph(ParagraphStyle { lone_lines: Some(lone), ..ParagraphStyle::default() });
+                    })
+                />
             </Field>
         }
         .into_any()
@@ -705,60 +758,6 @@ impl ambre_chrome::FieldLength for Inches {
     }
 }
 
-/// The four colours of the colour row, as the mockup draws them: the ink of
-/// the page first, which writes no colour, then three
-/// (`PROSE-UI-292`).
-const SWATCHES: [(Option<Rgba>, &str, ambre_commands::TitleWords); 4] = [
-    (
-        None,
-        "#000000",
-        ambre_commands::words!("Automatic", "Automatique"),
-    ),
-    (
-        Some(Rgba::from_bits(0xb453_0bff)),
-        "#b4530b",
-        ambre_commands::words!("Amber", "Ambre"),
-    ),
-    (
-        Some(Rgba::from_bits(0x2f6f_d6ff)),
-        "#2f6fd6",
-        ambre_commands::words!("Blue", "Bleu"),
-    ),
-    (
-        Some(Rgba::from_bits(0x2f8f_5bff)),
-        "#2f8f5b",
-        ambre_commands::words!("Green", "Vert"),
-    ),
-];
-
-/// The colour row: one swatch per colour, the chosen one pressed.
-fn colour_swatches(current: Signal<Option<Rgba>>, on_pick: Callback<Option<Rgba>>) -> AnyView {
-    let swatches = SWATCHES
-        .into_iter()
-        .map(|(colour, css, name)| {
-            let label = ambre_commands::shown(&name);
-            let pressed = move || Pressed::from_bool(current.get() == colour).aria();
-            view! {
-                <button
-                    class="ambre-swatch"
-                    aria-label=label
-                    title=label
-                    aria-pressed=pressed
-                    style:background-color=css
-                    on:mousedown=|ev| ev.prevent_default()
-                    on:click=move |_| on_pick.run(colour)
-                ></button>
-            }
-        })
-        .collect_view();
-    view! {
-        <div class="ambre-prose-chips" data-reach=Reach::Property(panel::COLOUR).marker()>
-            {swatches}
-        </div>
-    }
-    .into_any()
-}
-
 /// Move the keyboard focus to the first control of the page section
 /// (`PROSE-UI-324`). A panel that shows no page section takes no focus.
 fn focus_page_first() {
@@ -776,5 +775,232 @@ fn focus_page_first() {
         .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
     if let Some(first) = first {
         let _ = first.focus();
+    }
+}
+
+/// Which marker menu of the lists row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MarkerMenu {
+    Bullets,
+    Numbers,
+}
+
+/// The bullets the bullet menu offers.
+const BULLETS: [char; 15] = [
+    '\u{2022}', '\u{25e6}', '\u{25aa}', '\u{25ab}', '\u{2013}', '\u{27a2}', '\u{2794}', '\u{2713}',
+    '\u{2717}', '\u{2756}', '\u{25c6}', '\u{25c7}', '\u{2605}', '\u{2610}', '\u{276f}',
+];
+
+/// The numberings the numbering menu offers: the style of the number, and
+/// the characters before and after it.
+const NUMBERINGS: [(crate::message::OrderedStyle, Option<char>, Option<char>); 12] = {
+    use crate::message::OrderedStyle::{Decimal, LowerAlpha, LowerRoman, UpperAlpha, UpperRoman};
+    [
+        (Decimal, None, Some('.')),
+        (Decimal, None, Some(')')),
+        (Decimal, Some('('), Some(')')),
+        (Decimal, None, Some('-')),
+        (UpperRoman, None, Some('.')),
+        (UpperAlpha, None, Some('.')),
+        (LowerAlpha, None, Some('.')),
+        (LowerAlpha, None, Some(')')),
+        (LowerRoman, None, Some('.')),
+        (UpperAlpha, None, Some(')')),
+        (LowerAlpha, Some('('), Some(')')),
+        (LowerRoman, Some('('), Some(')')),
+    ]
+};
+
+/// `n`, from one to three, in an ordered style.
+fn spelled_small(style: crate::message::OrderedStyle, n: usize) -> &'static str {
+    use crate::message::OrderedStyle::{Decimal, LowerAlpha, LowerRoman, UpperAlpha, UpperRoman};
+    let table: [&str; 3] = match style {
+        Decimal => ["1", "2", "3"],
+        LowerAlpha => ["a", "b", "c"],
+        UpperAlpha => ["A", "B", "C"],
+        LowerRoman => ["i", "ii", "iii"],
+        UpperRoman => ["I", "II", "III"],
+    };
+    table.get(n).copied().unwrap_or("1")
+}
+
+/// The arrow beside a list button and the menu it opens. The menu holds the
+/// library of markers, those the document already draws, and the entry that
+/// turns the list off. The bullet menu also takes any other character. The marker the
+/// selection reads wears the ring.
+fn marker_menu(
+    menu: MarkerMenu,
+    values: Memo<SelectionValues>,
+    write: impl Fn(TextValue) + Copy + Send + Sync + 'static,
+) -> impl IntoView {
+    use crate::message::{ListMarker, ListStyle};
+    let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let root_ref = NodeRef::<leptos::html::Span>::new();
+    let popover_ref = NodeRef::<leptos::html::Div>::new();
+    ambre_chrome::popover_behaviour(open, root_ref, popover_ref);
+    let current = move || {
+        values.with(|v| match (v.kind, v.list_marker) {
+            (Reading::Uniform(Some(ParagraphKind::List(style))), Reading::Uniform(marker)) => {
+                Some((style, marker))
+            }
+            _ => None,
+        })
+    };
+    let pick = move |value: TextValue| {
+        write(value);
+        open.set(ambre_chrome::Openness::Closed);
+    };
+    let bullet_tile = move |glyph: char| {
+        let on = move || {
+            let held = match current() {
+                Some((ListStyle::Bullet, marker)) => {
+                    marker.and_then(|m| m.before).unwrap_or('\u{2022}')
+                }
+                _ => return "false",
+            };
+            if held == glyph { "true" } else { "false" }
+        };
+        let marker = ListMarker {
+            before: Some(glyph),
+            after: None,
+        };
+        view! {
+            <button
+                class="tile"
+                aria-label=glyph.to_string()
+                title=glyph.to_string()
+                aria-pressed=on
+                on:mousedown=move |ev| ev.prevent_default()
+                on:click=move |_| pick(TextValue::List(ListStyle::Bullet, marker))
+            >{glyph.to_string()}</button>
+        }
+    };
+    let number_tile = move |(style, before, after): (
+        crate::message::OrderedStyle,
+        Option<char>,
+        Option<char>,
+    )| {
+        let marker = ListMarker { before, after };
+        let spell = move |n: usize| {
+            let mut text = String::new();
+            text.extend(before);
+            text.push_str(spelled_small(style, n));
+            text.extend(after);
+            text
+        };
+        let on = move || match current() {
+            Some((ListStyle::Ordered(held), held_marker)) => {
+                let held_marker = held_marker.unwrap_or(ListMarker {
+                    before: None,
+                    after: Some('.'),
+                });
+                if held == style && held_marker == marker {
+                    "true"
+                } else {
+                    "false"
+                }
+            }
+            _ => "false",
+        };
+        let lines = (0..3)
+            .map(|n| view! { <span class="line">{spell(n)}<i></i></span> })
+            .collect_view();
+        view! {
+            <button
+                class="tile"
+                aria-label=spell(0)
+                aria-pressed=on
+                on:mousedown=move |ev| ev.prevent_default()
+                on:click=move |_| pick(TextValue::List(ListStyle::Ordered(style), marker))
+            >{lines}</button>
+        }
+    };
+    let (label, numbered) = match menu {
+        MarkerMenu::Bullets => (ambre_commands::tr!("Bullet", "Puce"), false),
+        MarkerMenu::Numbers => (ambre_commands::tr!("Numbering", "Num\u{e9}rotation"), true),
+    };
+    let body = move || {
+        if numbered {
+            let library = NUMBERINGS.into_iter().map(number_tile).collect_view();
+            let used = values.with(|v| v.used_numberings.clone());
+            let held = (!used.is_empty()).then(|| {
+                let tiles = used
+                    .into_iter()
+                    .map(|(style, m)| number_tile((style, m.before, m.after)))
+                    .collect_view();
+                view! {
+                    <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                    <div class="tiles numbers">{tiles}</div>
+                }
+            });
+            view! {
+                <h6>{ambre_commands::tr!("Library", "Biblioth\u{e8}que")}</h6>
+                <div class="tiles numbers">{library}</div>
+                {held}
+                <button
+                    class="none"
+                    on:mousedown=move |ev| ev.prevent_default()
+                    on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
+                >{ambre_commands::tr!("No numbering", "Aucune num\u{e9}rotation")}</button>
+            }
+            .into_any()
+        } else {
+            let library = BULLETS.into_iter().map(bullet_tile).collect_view();
+            let used = values.with(|v| v.used_bullets.clone());
+            let held = (!used.is_empty()).then(|| {
+                let tiles = used
+                    .into_iter()
+                    .filter_map(|m| m.before)
+                    .map(bullet_tile)
+                    .collect_view();
+                view! {
+                    <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                    <div class="tiles">{tiles}</div>
+                }
+            });
+            view! {
+                <h6>{ambre_commands::tr!("Library", "Biblioth\u{e8}que")}</h6>
+                <div class="tiles">{library}</div>
+                {held}
+                <label class="other">
+                    {ambre_commands::tr!("Another character", "Autre caract\u{e8}re")}
+                    <input
+                        type="text"
+                        maxlength="2"
+                        placeholder="\u{2731}"
+                        on:change=move |ev| {
+                            if let Some(glyph) = event_target_value(&ev).trim().chars().next() {
+                                pick(TextValue::List(
+                                    ListStyle::Bullet,
+                                    ListMarker { before: Some(glyph), after: None },
+                                ));
+                            }
+                        }
+                    />
+                </label>
+                <button
+                    class="none"
+                    on:mousedown=move |ev| ev.prevent_default()
+                    on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
+                >{ambre_commands::tr!("No bullet", "Aucune puce")}</button>
+            }
+            .into_any()
+        }
+    };
+    view! {
+        <span class="ambre-list-menu" node_ref=root_ref>
+            <ambre_chrome::IconButton
+                icon=icondata::LuChevronDown
+                label=label.to_string()
+                expanded=Some(Signal::from(open))
+                class="ambre-list-arrow"
+                on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+            />
+            <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
+                <div class="ambre-color-popover ambre-list-popover" node_ref=popover_ref>
+                    {body}
+                </div>
+            </Show>
+        </span>
     }
 }

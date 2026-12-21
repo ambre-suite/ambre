@@ -47,7 +47,15 @@ pub(crate) fn cell_frame(table: &TableShape, cell: &CellShape) -> Option<CellFra
     let y0 = table.row_top(cell.rows.start)?;
     let y1 = table.row_top(cell.rows.end)?;
     let pad = cell.style.padding;
-    let room = (y1 - y0 - pad * 2.0 - cell.content_height).max(Px::<Doc>::ZERO);
+    // The text stands past the top and the left edges (`PROSE-IO-171`).
+    let (edge_top, edge_left) = cell
+        .style
+        .border
+        .as_ref()
+        .map_or((Px::<Doc>::ZERO, Px::<Doc>::ZERO), |border| {
+            (border.top, border.inset_left())
+        });
+    let room = (y1 - y0 - pad * 2.0 - edge_top - cell.content_height).max(Px::<Doc>::ZERO);
     let shift = match cell.style.valign {
         VAlign::Top => Px::<Doc>::ZERO,
         VAlign::Middle => room / 2.0,
@@ -58,8 +66,8 @@ pub(crate) fn cell_frame(table: &TableShape, cell: &CellShape) -> Option<CellFra
         y0,
         x1: cell.x + cell.width,
         y1,
-        text_x: cell.x + pad,
-        text_y: y0 + pad + shift,
+        text_x: cell.x + pad + edge_left,
+        text_y: y0 + pad + edge_top + shift,
     })
 }
 

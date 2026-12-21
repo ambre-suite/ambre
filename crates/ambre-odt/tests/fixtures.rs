@@ -74,7 +74,12 @@ fn join_blocks(blocks: &mut [IrBlock]) {
                 *runs = join(std::mem::take(runs));
                 join_blocks(children);
             }
-            IrBlock::Table { rows, .. } => {
+            IrBlock::Table { rows, columns, .. } => {
+                // A width to the point: each format counts a column in its
+                // own unit, which rounds a hair apart.
+                for width in columns.iter_mut() {
+                    *width = ambre_core::PrintLength::<ambre_core::Pt>::new(width.get().round());
+                }
                 for cell in rows.iter_mut().flat_map(|row| row.cells.iter_mut()) {
                     join_blocks(&mut cell.blocks);
                 }
@@ -183,6 +188,7 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 styled,
                 runs: r,
                 tabs,
+                format: _,
             } => {
                 writeln!(out, "{pad}p {styled:?} {tabs:?} {}", runs(r)).ok();
             }
@@ -190,6 +196,7 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 style: _,
                 level,
                 runs: r,
+                format: _,
             } => {
                 writeln!(out, "{pad}h {level:?} {}", runs(r)).ok();
             }
@@ -197,11 +204,13 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 style,
                 runs: r,
                 children,
+                format: _,
+                marker: _,
             } => {
                 writeln!(out, "{pad}li {style:?} {}", runs(r)).ok();
                 dump_blocks(children, depth + 1, out);
             }
-            IrBlock::Table { merged, rows } => {
+            IrBlock::Table { merged, rows, .. } => {
                 writeln!(out, "{pad}table {merged:?}").ok();
                 for row in rows {
                     writeln!(out, "{pad} row").ok();

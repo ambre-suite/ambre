@@ -343,6 +343,17 @@ impl ProseState {
                 focus,
                 kind,
             } => self.set_selection_kind(anchor, focus, kind),
+            ProseCommand::SetSelectionList {
+                anchor,
+                focus,
+                style,
+                marker,
+            } => self.set_selection_list(
+                anchor,
+                focus,
+                crate::message::ParagraphKind::List(style),
+                Some(marker),
+            ),
             ProseCommand::SetSelectionStyle {
                 anchor,
                 focus,

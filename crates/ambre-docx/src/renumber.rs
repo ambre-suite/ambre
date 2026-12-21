@@ -151,7 +151,7 @@ impl Ids {
                 Inline::NoteCall(NoteKind::Footnote, id) => *id = self.footnotes.map(*id),
                 Inline::NoteCall(NoteKind::Endnote, id) => *id = self.endnotes.map(*id),
                 Inline::CommentStart(id) | Inline::CommentEnd(id) => *id = self.comments.map(*id),
-                Inline::Break(_) | Inline::Tab | Inline::Image(_) => {}
+                Inline::Break(_) | Inline::Tab | Inline::Image(_) | Inline::Field(_) => {}
             }
         }
     }

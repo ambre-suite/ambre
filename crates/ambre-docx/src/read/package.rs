@@ -73,7 +73,27 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         }
         !own
     });
-    if let Some(defaults) = defaults.filter(|defaults| *defaults != own_defaults) {
+    // A file of the writer's role styles that sets its own line spacing
+    // keeps that alone: the rest is the role defaults (`ambre-spec-prose-import-export.md section 3`).
+    let writer_own = document.styles.is_empty() && !reader.own.is_empty();
+    let defaults = defaults.map(|(run, paragraph)| {
+        let line_alone = ParagraphFormat {
+            line: own_defaults.1.line,
+            ..paragraph
+        } == own_defaults.1;
+        if (run.clone(), paragraph) == own_defaults {
+            (RunFormat::default(), ParagraphFormat::default())
+        } else if writer_own && run == own_defaults.0 && line_alone {
+            let line = ParagraphFormat {
+                line: paragraph.line,
+                ..ParagraphFormat::default()
+            };
+            (RunFormat::default(), line)
+        } else {
+            (run, paragraph)
+        }
+    });
+    if let Some(defaults) = defaults {
         (document.default_run, document.default_paragraph) = defaults;
     }
     let root = parse_part(&mut package, &main)?;
@@ -108,6 +128,7 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
                 _ => document.footer = Some(blocks),
             }
         }
+        push_margins(&mut document, section);
     }
     if let Some(part) = find(&main_rels, rel::FOOTNOTES) {
         document.footnotes = reader.notes(&mut package, &part, NoteKind::Footnote)?;
@@ -172,7 +193,7 @@ fn renamed_role(style: &WordStyle, own_styles: &[WordStyle]) -> bool {
 }
 
 fn writer_role_styles() -> Result<(Vec<WordStyle>, (RunFormat, ParagraphFormat)), DocxError> {
-    let root = xml::parse(&crate::write::styles::role_styles())?;
+    let root = xml::parse(&crate::write::styles::role_styles(None))?;
     Ok((word_styles(&read_styles(&root)), read_defaults(&root)))
 }
 
@@ -211,5 +232,41 @@ impl PartContext {
             }) if found.is(kind) => Some(name.clone()),
             _ => None,
         }
+    }
+}
+
+/// Count in the margins the bands that reach past them, as Word ends the
+/// body short of its header and its footer (`ambre-spec-prose-import-export.md section 3`).
+fn push_margins(document: &mut WordDocument, section: &Element) {
+    let distance = |name: &str| {
+        section
+            .child(Ns::W, "pgMar")
+            .and_then(|margins| crate::read::values::twips(margins.w_attr(name)))
+    };
+    let header = distance("header").zip(
+        document
+            .header
+            .as_deref()
+            .map(|blocks| crate::bands::band_height(document, blocks)),
+    );
+    let footer = distance("footer").zip(
+        document
+            .footer
+            .as_deref()
+            .map(|blocks| crate::bands::band_height(document, blocks)),
+    );
+    let Some(page) = document.page.as_mut() else {
+        return;
+    };
+    // A margin of the file is a whole number of twips, and so is the one
+    // written back.
+    let twips = |length: ambre_core::PrintLength<ambre_core::Pt>| {
+        ambre_core::PrintLength::new((length.get() * 20.0).round() / 20.0)
+    };
+    if let Some((from_edge, height)) = header {
+        page.margins.top = page.margins.top.max(twips(from_edge + height));
+    }
+    if let Some((from_edge, height)) = footer {
+        page.margins.bottom = page.margins.bottom.max(twips(from_edge + height));
     }
 }

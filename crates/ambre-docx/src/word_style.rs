@@ -33,6 +33,14 @@ ambre_core::define_flag! {
         /// Its lines stay together.
         Together,
     }
+    /// Whether a break may leave one line of a paragraph alone on a page:
+    /// `w:widowControl`, on where no level of the file sets it.
+    pub enum WidowControl {
+        /// A break may leave one line alone.
+        Off,
+        /// A break leaves at least two lines on each side.
+        On,
+    }
 }
 
 /// The paragraph properties a style or the document defaults set: each one
@@ -48,6 +56,22 @@ pub struct ParagraphFormat {
     pub space_after: Option<PrintLength<Pt>>,
     pub keep_next: Option<KeepNext>,
     pub keep_lines: Option<KeepLines>,
+    pub widow_control: Option<WidowControl>,
+    /// The spacing of the lines, as `w:spacing` sets it.
+    pub line: Option<LineSpacing>,
+}
+
+/// How a paragraph spaces its lines (`w:spacing`, `w:line` and
+/// `w:lineRule`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum LineSpacing {
+    /// A share of a single line. Word counts 240 to the line, so a single
+    /// line reads 12 pt here and a line and a half 18 pt.
+    Auto(PrintLength<Pt>),
+    /// An exact height.
+    Exact(PrintLength<Pt>),
+    /// A floor on the height.
+    AtLeast(PrintLength<Pt>),
 }
 
 /// One paragraph or character style of `styles.xml`.

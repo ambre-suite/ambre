@@ -152,6 +152,21 @@ impl Reader {
                         .record(WordConstruct::HiddenText, Outcome::Approximated);
                     self.inlines(element, state, pictures, out)?;
                 }
+                // The page number and the page count are fields the model
+                // holds, which stand where their result stood
+                // (`ambre-spec-prose-import-export.md section 3`).
+                (Ns::Text, name @ ("page-number" | "page-count")) => {
+                    self.flush_link(state, out);
+                    out.push(Inline::Field(ambre_docx::model::Field {
+                        kind: if name == "page-number" {
+                            ambre_docx::model::FieldKind::Page
+                        } else {
+                            ambre_docx::model::FieldKind::Pages
+                        },
+                        format: state.format.format(),
+                        shown: element.text(),
+                    }));
+                }
                 (Ns::Text, name) if is_field(name) => {
                     self.report
                         .record(WordConstruct::Field, Outcome::Approximated);
@@ -228,7 +243,6 @@ impl Reader {
     fn effects(&mut self, props: &RunProps) {
         let effects = [
             (props.small_caps, WordConstruct::SmallCaps, Outcome::Dropped),
-            (props.caps, WordConstruct::AllCaps, Outcome::Dropped),
             (
                 props.hidden,
                 WordConstruct::HiddenText,

@@ -12,7 +12,8 @@ pub use super::note_plan::NOTE_GAP;
 pub(crate) use super::note_plan::NoteKey;
 pub(crate) use super::note_plan::NotePlan;
 #[cfg(test)]
-pub(crate) use super::table::{cell_style, column_widths};
+pub(crate) use super::table::column_widths;
+pub(crate) use super::table::{cell_style, row_min_height, row_whole};
 use super::table::{table_calls, table_metrics};
 use crate::logic::Roots;
 use crate::logic::document::{self, Live};
@@ -20,7 +21,7 @@ use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{EffectiveStyle, Measurer};
 use crate::logic::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::logic::layout::run::ShapedRun;
-use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, Page};
+use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, LoneLines, Page};
 use ambre_core::Ordinal;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Doc, Flags, Px};
@@ -231,12 +232,15 @@ pub(crate) fn measure_band(
             space_after: Px::<Doc>::ZERO,
             keep_together: KeepTogether::Splittable,
             keep_with_next: KeepWithNext::Free,
+            lone_lines: LoneLines::Guarded,
+            overhang: Px::<Doc>::ZERO,
             metrics: None,
             notes: Vec::new(),
             run: None,
             text_len: None,
             table: None,
             picture: None,
+            list: None,
         };
     };
     let defaults = document::read_defaults(document, roots);
@@ -542,7 +546,20 @@ fn measure_one(
         BlockType::Table => {
             let (rows, shape) =
                 table_metrics(measurer, document, tree, defaults, id, content_width);
+            // A call sits on the first line of its row, counted among the
+            // cuts the table may take inside a row (`PROSE-FEAT-369`).
             notes = table_calls(scope, id);
+            for note in &mut notes {
+                let row = Pos::<ambre_bus::app::grid::Row>::from_usize(note.line.to_usize());
+                if let Some(top) = shape.row_top(row) {
+                    let line = shape
+                        .break_tops
+                        .iter()
+                        .position(|cut| (cut.get() - top.get()).abs() < 0.01)
+                        .unwrap_or(note.line.to_usize());
+                    note.line = Pos::<crate::logic::layout::measure::BlockLine>::from_usize(line);
+                }
+            }
             table = Some(Arc::new(shape));
             (rows.text_height, Some(rows))
         }
@@ -585,6 +602,18 @@ fn measure_one(
             (metrics.text_height, Some(metrics))
         }
     };
+    // A line spaced over one adds its room under the text, which the end of
+    // the body may take (`PROSE-165`).
+    let overhang = match (style.line_height, metrics.as_ref()) {
+        (parley::LineHeight::FontSizeRelative(multiple), Some(metrics)) if multiple > 1.0 => {
+            let first = match metrics.line_tops.as_slice() {
+                [top, next, ..] => *next - *top,
+                _ => Px::<Doc>::ZERO,
+            };
+            first * ((multiple - 1.0) / multiple)
+        }
+        _ => Px::<Doc>::ZERO,
+    };
     MeasuredBlock {
         block_id: *id,
         block_type,
@@ -593,12 +622,24 @@ fn measure_one(
         space_after: style.space_after,
         keep_together: style.keep_together,
         keep_with_next: style.keep_with_next,
+        // A table's breaks are its rows, which Word guards against no lone
+        // one (`PROSE-168`).
+        lone_lines: if block_type == BlockType::Table {
+            LoneLines::Allowed
+        } else {
+            style.lone_lines
+        },
+        overhang,
         metrics,
         notes,
         text_len: run.as_ref().map(|run| run.data().len()),
         run,
         table,
         picture,
+        list: super::markers::ListMark::of(tree, id).map(|mark| super::markers::ListMark {
+            at: style.marker_at,
+            ..mark
+        }),
     }
 }
 

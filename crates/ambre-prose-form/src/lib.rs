@@ -34,15 +34,16 @@ pub mod zone;
 
 pub use ambre_docx::WordConstruct;
 pub use ambre_docx::model::{
-    ImageBytes, ImageFormat, MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop,
+    CellBorder, FieldKind, ImageBytes, ImageFormat, MAX_TAB_STOPS, MarkerText, TabAlignment,
+    TabLeader, TabStop, TableRules,
 };
 /// The model of a named style of a file, as the Word model holds it.
 pub mod style_model;
 pub use bytes::{FormBytes, FormDecodeError, decode, encode};
 pub use ir::{
-    Banding, IrBlock, IrChange, IrComment, IrFootnote, IrImage, IrImageAlign, IrImageBytes,
-    IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrStyles, IrSuggestion, IrTableCell, IrTableRow,
-    IrThread, Merging, OwnStyle, Paging, ProseIr, Referencing,
+    Banding, IrBand, IrBandPart, IrBlock, IrChange, IrComment, IrFootnote, IrImage, IrImageAlign,
+    IrImageBytes, IrListStyle, IrMeta, IrOrderedStyle, IrReply, IrStyles, IrSuggestion,
+    IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging, ProseIr, Referencing,
 };
 pub use kinds::{
     CodeLang, DroppedElement, EmptyCodeLang, FootnoteCall, HeadingLevel, HeadingLevelCode,

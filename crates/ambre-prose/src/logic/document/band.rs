@@ -551,3 +551,70 @@ pub(crate) fn is_aside(tree: &LoroTree, id: &TreeID) -> bool {
 #[cfg(test)]
 #[path = "band_tests.rs"]
 mod tests;
+
+/// The line of a band as the form carries it: its text, its page fields,
+/// and its alignment (`PROSE-IO-165`). A date or a title field leaves as
+/// what it shows on the first page, which no file holds as a field.
+#[must_use]
+pub fn ir_band(document: &LoroDoc, roots: &Roots, band: &Band) -> Option<ambre_prose_form::IrBand> {
+    let block = band.block.as_ref()?;
+    let text = document::get_block_text(document, block);
+    let mut parts: Vec<ambre_prose_form::IrBandPart> = Vec::new();
+    let push_text =
+        |parts: &mut Vec<ambre_prose_form::IrBandPart>, text: &str| match parts.last_mut() {
+            Some(ambre_prose_form::IrBandPart::Text(held)) => held.push_str(text),
+            _ => parts.push(ambre_prose_form::IrBandPart::Text(text.to_owned())),
+        };
+    for span in text.to_delta() {
+        let TextDelta::Insert { insert, attributes } = span else {
+            continue;
+        };
+        let field = attributes.as_ref().and_then(|attributes| {
+            attributes
+                .iter()
+                .find(|(key, _)| key.starts_with("f:"))
+                .map(|(key, value)| field_of(key, value))
+        });
+        match field {
+            None => push_text(&mut parts, &insert),
+            Some(Some(HeaderField::PageNumber)) => {
+                for _ in insert.chars() {
+                    parts.push(ambre_prose_form::IrBandPart::Field(
+                        ambre_prose_form::FieldKind::Page,
+                    ));
+                }
+            }
+            Some(Some(HeaderField::PageCount)) => {
+                for _ in insert.chars() {
+                    parts.push(ambre_prose_form::IrBandPart::Field(
+                        ambre_prose_form::FieldKind::Pages,
+                    ));
+                }
+            }
+            Some(Some(field)) => {
+                let shown = field_value(
+                    document,
+                    roots,
+                    field,
+                    Pos::<Page>::ZERO,
+                    Len::<Page>::new(1),
+                );
+                for _ in insert.chars() {
+                    push_text(&mut parts, &shown);
+                }
+            }
+            Some(None) => {}
+        }
+    }
+    let align = match band.align {
+        Align::Center => Some(ambre_prose_form::style_model::Alignment::Center),
+        Align::Right => Some(ambre_prose_form::style_model::Alignment::End),
+        Align::Left | Align::Justify => None,
+    };
+    // The height is the Word writer's to measure, on the line it writes.
+    Some(ambre_prose_form::IrBand {
+        align,
+        parts,
+        height: ambre_core::PrintLength::ZERO,
+    })
+}

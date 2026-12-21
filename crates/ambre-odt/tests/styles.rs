@@ -45,7 +45,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
                     ..ParagraphFormat::default()
                 },
                 run: RunFormat {
-                    bold: ambre_core::Weight::Bold,
+                    bold: Some(ambre_core::Weight::Bold),
                     ..RunFormat::default()
                 },
                 ..style("Fancy", WordStyleKind::Paragraph)

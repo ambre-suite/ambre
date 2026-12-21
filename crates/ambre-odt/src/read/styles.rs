@@ -23,6 +23,14 @@ impl Reader {
                 continue;
             }
             for style in group.elements() {
+                if style.is(Ns::Style, "default-style")
+                    && style.attr(Ns::Style, "family") == Some("paragraph")
+                {
+                    self.default_line = style
+                        .child(Ns::Style, "paragraph-properties")
+                        .and_then(line_spacing);
+                    continue;
+                }
                 if style.is(Ns::Text, "list-style") {
                     if let Some(name) = style.attr(Ns::Style, "name") {
                         self.lists.insert(name.to_owned(), list_levels(style));
@@ -54,6 +62,12 @@ impl Reader {
                             .map(ambre_docx::model::KeepNext::from_bool),
                         keep_lines: keep("keep-together")
                             .map(ambre_docx::model::KeepLines::from_bool),
+                        // A widow count under two lets a break leave one
+                        // line alone, as Word's widow control off does.
+                        widow_control: pick("widows")
+                            .and_then(|count| count.trim().parse::<u32>().ok())
+                            .map(|count| ambre_docx::model::WidowControl::from_bool(count >= 2)),
+                        line: paragraph.and_then(line_spacing),
                     },
                     name: decode_name(display).to_lowercase(),
                     parent: style
@@ -79,10 +93,22 @@ impl Reader {
                         .child(Ns::Style, "table-column-properties")
                         .and_then(|p| p.attr(Ns::Style, "column-width"))
                         .and_then(points),
+                    column_share: style
+                        .child(Ns::Style, "table-column-properties")
+                        .and_then(|p| p.attr(Ns::Style, "rel-column-width"))
+                        .and_then(|share| share.trim_end_matches('*').parse::<f32>().ok())
+                        .filter(|share| share.is_finite() && *share > 0.0),
+                    table_width: style
+                        .child(Ns::Style, "table-properties")
+                        .and_then(|p| p.attr(Ns::Style, "width"))
+                        .and_then(points),
                     fill: style
                         .child(Ns::Style, "table-cell-properties")
                         .and_then(|p| p.attr(Ns::Fo, "background-color"))
                         .and_then(hex_color),
+                    ruled: style
+                        .child(Ns::Style, "table-cell-properties")
+                        .and_then(ruled),
                 };
                 self.styles.insert((family, name.to_owned()), def);
             }
@@ -289,20 +315,60 @@ fn list_levels(style: &Element) -> Vec<ListLevel> {
         else {
             continue;
         };
-        let defined = match level.name() {
+        let mut defined = match level.name() {
             "list-level-style-bullet" | "list-level-style-image" => ListLevel {
                 kind: Some(ListKind::Bullet),
                 exact: true,
+                marker: None,
+                indent_left: None,
+                indent_first: None,
             },
             "list-level-style-number" => number_level(level.attr(Ns::Style, "num-format")),
             _ => continue,
         };
+        // The marker, read as the Word reader reads `w:lvlText`: the plain
+        // one reads as none (`ambre-spec-prose-import-export.md section 3`).
+        defined.marker = match defined.kind {
+            Some(ListKind::Bullet) => level
+                .attr(Ns::Text, "bullet-char")
+                .and_then(ambre_docx::model::MarkerText::of_bullet),
+            Some(ListKind::Numbered(_)) => {
+                let prefix = level.attr(Ns::Style, "num-prefix").unwrap_or_default();
+                let suffix = level.attr(Ns::Style, "num-suffix").unwrap_or_default();
+                ambre_docx::model::MarkerText::of_numbered(&format!("{prefix}%1{suffix}"))
+            }
+            None => None,
+        };
+        // The indents of the level are those of its label alignment. In the
+        // older mode of a label width and position, they are the space before
+        // the label and its width. Each is 0 when absent, as LibreOffice lays
+        // it.
+        if let Some(properties) = level.child(Ns::Style, "list-level-properties") {
+            if let Some(alignment) = properties.child(Ns::Style, "list-level-label-alignment") {
+                let indent = |name: &str| alignment.attr(Ns::Fo, name).and_then(points);
+                defined.indent_left = indent("margin-left");
+                defined.indent_first = indent("text-indent");
+            } else {
+                let length = |name: &str| {
+                    properties
+                        .attr(Ns::Text, name)
+                        .and_then(points)
+                        .unwrap_or(ambre_core::PrintLength::ZERO)
+                };
+                let (before, width) = (length("space-before"), length("min-label-width"));
+                defined.indent_left = Some(before + width);
+                defined.indent_first = Some(-width);
+            }
+        }
         if levels.len() < at {
             levels.resize(
                 at,
                 ListLevel {
                     kind: Some(ListKind::Bullet),
                     exact: true,
+                    marker: None,
+                    indent_left: None,
+                    indent_first: None,
                 },
             );
         }
@@ -317,6 +383,9 @@ fn number_level(format: Option<&str>) -> ListLevel {
     let exact = |format| ListLevel {
         kind: Some(ListKind::Numbered(format)),
         exact: true,
+        marker: None,
+        indent_left: None,
+        indent_first: None,
     };
     match format.unwrap_or_default() {
         "1" => exact(NumberFormat::Decimal),
@@ -327,10 +396,60 @@ fn number_level(format: Option<&str>) -> ListLevel {
         "" => ListLevel {
             kind: None,
             exact: true,
+            marker: None,
+            indent_left: None,
+            indent_first: None,
         },
         _ => ListLevel {
             kind: Some(ListKind::Numbered(NumberFormat::Decimal)),
             exact: false,
+            marker: None,
+            indent_left: None,
+            indent_first: None,
         },
     }
+}
+
+/// Whether the cell properties draw a border: `None` when they name none,
+/// and a border of `none` or of no width draws nothing (`ambre-spec-prose-import-export.md section 3`).
+fn ruled(properties: &Element) -> Option<bool> {
+    let named: Vec<&str> = [
+        "border",
+        "border-top",
+        "border-bottom",
+        "border-left",
+        "border-right",
+    ]
+    .into_iter()
+    .filter_map(|side| properties.attr(Ns::Fo, side))
+    .collect();
+    (!named.is_empty()).then(|| {
+        named.iter().any(|border| {
+            let border = border.trim();
+            border != "none"
+                && !border.starts_with("0pt")
+                && !border.starts_with("0cm")
+                && !border.starts_with("0in")
+        })
+    })
+}
+
+/// The line spacing paragraph properties set. It is a percentage of the
+/// single line, which the model counts as 12 pt, an exact height, or a floor
+/// (`ambre-spec-prose-import-export.md section 3`).
+fn line_spacing(properties: &Element) -> Option<ambre_docx::model::LineSpacing> {
+    use ambre_docx::model::LineSpacing;
+    if let Some(height) = properties.attr(Ns::Fo, "line-height") {
+        let height = height.trim();
+        if let Some(percent) = height.strip_suffix('%') {
+            let share = percent.trim().parse::<f32>().ok()?;
+            return (share.is_finite() && share > 0.0)
+                .then(|| LineSpacing::Auto(ambre_core::PrintLength::new(share / 100.0 * 12.0)));
+        }
+        return points(height).map(LineSpacing::Exact);
+    }
+    properties
+        .attr(Ns::Style, "line-height-at-least")
+        .and_then(points)
+        .map(LineSpacing::AtLeast)
 }

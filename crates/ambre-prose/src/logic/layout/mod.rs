@@ -32,9 +32,11 @@ mod band_heights;
 #[cfg(test)]
 mod belts;
 /// The effective style one block is measured in.
-mod effective;
+pub(crate) mod effective;
 /// The inline marks of a block's text, as byte ranges the shaper reads.
-mod marked;
+pub(crate) mod marked;
+/// The markers of list items: the bullet or the number, and the indent.
+pub(crate) mod markers;
 /// The footnotes each page carries, planned before the body is placed.
 mod note_plan;
 /// The hit test, the caret boxes and the caret motion over a shaped run.
