@@ -230,3 +230,31 @@ fn a_tail_of_the_text_serves_the_lines_it_holds() {
         }
     }
 }
+
+#[test]
+fn each_glyph_run_of_a_shaped_run_maps_to_its_own_words() {
+    // One face throughout, and a colour on the middle word: the shaped run
+    // holds three glyph runs, each a slice of the same clusters.
+    let text = "amber stone amber";
+    let mut font_cx = shipped_font_context();
+    let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
+    let mut builder = text_builder(&mut layout_cx, &mut font_cx, text, BundledFamily::Sans);
+    builder.push_default(StyleProperty::FontSize(20.0));
+    builder.push(
+        StyleProperty::Brush(Brush::Solid(peniko::color::palette::css::RED)),
+        ambre_core::index::Span::new(Pos::from_usize(6), Pos::from_usize(11)),
+    );
+    let mut layout = builder.build();
+    layout.break_all_lines(None);
+    let mut read = Vec::new();
+    for line in layout.lines() {
+        for item in line.items() {
+            if let PositionedLayoutItem::GlyphRun(run) = item {
+                let mapped = run_text(&run, LayoutText::whole(text)).expect("the text maps");
+                assert_eq!(mapped.clusters.len(), run.glyphs().count());
+                read.push(mapped.text);
+            }
+        }
+    }
+    assert_eq!(read, ["amber ", "stone", " amber"]);
+}
